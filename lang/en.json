@@ -5599,5 +5599,17 @@
     "You asked for many suggestions in the last hour. Please wait a little, or write the reply yourself.": "You asked for many suggestions in the last hour. Please wait a little, or write the reply yourself.",
     "The daily limit of AI answers is used up. Write this reply yourself, or ask the owner to raise the limit in Integrations → AI Integration.": "The daily limit of AI answers is used up. Write this reply yourself, or ask the owner to raise the limit in Integrations → AI Integration.",
     "Let staff ask AI for a reply draft": "Let staff ask AI for a reply draft",
-    "Adds a \"Suggest reply\" button to the reply window. Only when someone presses it, the words of that conversation (no files, notes or other customers) go to the AI service set up in Integrations → AI Integration → Auto Messaging. The draft is never sent by itself.": "Adds a \"Suggest reply\" button to the reply window. Only when someone presses it, the words of that conversation (no files, notes or other customers) go to the AI service set up in Integrations → AI Integration → Auto Messaging. The draft is never sent by itself."
+    "Adds a \"Suggest reply\" button to the reply window. Only when someone presses it, the words of that conversation (no files, notes or other customers) go to the AI service set up in Integrations → AI Integration → Auto Messaging. The draft is never sent by itself.": "Adds a \"Suggest reply\" button to the reply window. Only when someone presses it, the words of that conversation (no files, notes or other customers) go to the AI service set up in Integrations → AI Integration → Auto Messaging. The draft is never sent by itself.",
+    "Suggest reply log": "Suggest reply log",
+    "Every time someone asked the AI for a reply draft in this mailbox, with what was answered. The newest 30 are shown.": "Every time someone asked the AI for a reply draft in this mailbox, with what was answered. The newest 30 are shown.",
+    "Deleted user": "Deleted user",
+    ":count characters sent": ":count characters sent",
+    ":in in / :out out tokens": ":in in / :out out tokens",
+    "Show the answer": "Show the answer",
+    "Nobody has asked for a reply draft yet.": "Nobody has asked for a reply draft yet.",
+    "Draft given": "Draft given",
+    "No answer": "No answer",
+    "AI service failed": "AI service failed",
+    "Stopped: hourly limit": "Stopped: hourly limit",
+    "Stopped: daily limit": "Stopped: daily limit"
 }

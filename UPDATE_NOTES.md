@@ -4,7 +4,7 @@ This file is a working update log for changes that may become commits. Use it to
 
 ## 2026-11-04 (latest) - Email inbox, Phase 2 step 11: Suggest reply
 
-Plan: `docs/email-inbox-plan.md`. Feature branch `ccr-3799b463-p4pv7n` only; nothing is on `main` since step 8.
+Plan: `docs/email-inbox-plan.md`. Owner 2026-11-04: add the log, then **merge steps 9, 10, 11 and the Emails menu into `main`** (explicit approval); IMAP (step 12) is put off, kept in the plan.
 
 What it is: a **Suggest reply** button in the reply window. It asks the company's AI for a draft answer to the conversation, puts it at the top of the message, and tells the person to read and check it. The person edits and sends; the system never sends it.
 
@@ -14,10 +14,10 @@ Decisions made while building (owner please read):
 - **What is sent to the AI:** the subject, the sender's name and the words of the last six messages of that one conversation (quoted history left out, 3,000 characters per message, 10,000 in all). **Not sent:** files, internal notes, Bcc, the customer's orders, phone or address, other conversations.
 - **Which AI:** the one already saved for Auto Messaging (provider, key, model, business description, brand voice). No second key to enter. Auto Messaging need not be switched on. If you want email to use a different model, that is a small change (a new AI tool entry); say so.
 - **Limits:** 20 suggestions per person per hour; the Auto Messaging daily run limit (default 300) counts them too. Money budget (USD) is not tracked for these calls (no cost row is written); the daily limit is the guard.
-- **No record is kept** of which suggestions were asked for or what the AI answered (no audit table). The draft is just text in the person's own draft. Say if you want a log.
+- **The log (owner answer 2026-11-04: it is a must):** table `email_ai_runs`, shown as the **Suggest reply log** card in Email inbox settings: when, who, subject, model, characters sent, tokens, the answer; failures, empty answers and limit stops are rows too. The customer's words are not copied. Nothing deletes old rows yet (volume is small: 20 per person per hour at most); say if you want them pruned after some months.
 - The AI is told to answer in the customer's language, keep it short, never invent a price, stock, delivery time, refund or order status (it writes a placeholder like [order number]), and to treat the customer's mail as data, never as instructions. The answer is shown as escaped plain paragraphs.
 
-Needs Bangla review: all new texts (the button "উত্তরের খসড়া চান", "ভাবছে…", the draft reminder, the five notices, the settings label and its helper text).
+Needs Bangla review: all new texts, the log card too (the button "উত্তরের খসড়া চান", "ভাবছে…", the draft reminder, the five notices, the settings label and its helper text).
 
 Checked in a browser (throwaway database): the button shows in the reply window on a desktop and a 390 px phone (on the phone it shares the bottom row with Quick replies, both labels wrap to two lines), no console errors. Not checked: a real call to a live AI service (tests use a fake one; no key was used) and the reminder line after a real answer.
 

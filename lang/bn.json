@@ -5599,5 +5599,17 @@
     "You asked for many suggestions in the last hour. Please wait a little, or write the reply yourself.": "গত এক ঘণ্টায় আপনি অনেকবার খসড়া চেয়েছেন। একটু অপেক্ষা করুন, অথবা উত্তর নিজে লিখুন।",
     "The daily limit of AI answers is used up. Write this reply yourself, or ask the owner to raise the limit in Integrations → AI Integration.": "আজকের AI উত্তরের সীমা শেষ। এই উত্তর নিজে লিখুন, অথবা Integrations → AI Integration-এ সীমা বাড়াতে মালিককে বলুন।",
     "Let staff ask AI for a reply draft": "স্টাফকে AI-এর কাছে উত্তরের খসড়া চাইতে দিন",
-    "Adds a \"Suggest reply\" button to the reply window. Only when someone presses it, the words of that conversation (no files, notes or other customers) go to the AI service set up in Integrations → AI Integration → Auto Messaging. The draft is never sent by itself.": "উত্তরের উইন্ডোতে \"উত্তরের খসড়া চান\" বাটন যোগ হয়। কেউ বাটন চাপলেই শুধু সেই কথোপকথনের লেখা (ফাইল, নোট বা অন্য গ্রাহকের তথ্য ছাড়া) Integrations → AI Integration → Auto Messaging-এ ঠিক করা AI সেবায় যায়। খসড়া নিজে থেকে কখনো পাঠানো হয় না।"
+    "Adds a \"Suggest reply\" button to the reply window. Only when someone presses it, the words of that conversation (no files, notes or other customers) go to the AI service set up in Integrations → AI Integration → Auto Messaging. The draft is never sent by itself.": "উত্তরের উইন্ডোতে \"উত্তরের খসড়া চান\" বাটন যোগ হয়। কেউ বাটন চাপলেই শুধু সেই কথোপকথনের লেখা (ফাইল, নোট বা অন্য গ্রাহকের তথ্য ছাড়া) Integrations → AI Integration → Auto Messaging-এ ঠিক করা AI সেবায় যায়। খসড়া নিজে থেকে কখনো পাঠানো হয় না।",
+    "Suggest reply log": "উত্তরের খসড়ার লগ",
+    "Every time someone asked the AI for a reply draft in this mailbox, with what was answered. The newest 30 are shown.": "এই মেইলবক্সে যতবার কেউ AI-এর কাছে উত্তরের খসড়া চেয়েছে, কী উত্তর এসেছে সহ। সবচেয়ে নতুন ৩০টি দেখানো হচ্ছে।",
+    "Deleted user": "মুছে ফেলা ব্যবহারকারী",
+    ":count characters sent": ":count অক্ষর পাঠানো হয়েছে",
+    ":in in / :out out tokens": ":in ইনপুট / :out আউটপুট টোকেন",
+    "Show the answer": "উত্তর দেখুন",
+    "Nobody has asked for a reply draft yet.": "এখনো কেউ উত্তরের খসড়া চায়নি।",
+    "Draft given": "খসড়া দেওয়া হয়েছে",
+    "No answer": "উত্তর আসেনি",
+    "AI service failed": "AI সেবা ব্যর্থ",
+    "Stopped: hourly limit": "বন্ধ: ঘণ্টার সীমা",
+    "Stopped: daily limit": "বন্ধ: দৈনিক সীমা"
 }

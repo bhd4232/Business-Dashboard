@@ -264,6 +264,38 @@
                     </div>
                 </form>
             </x-filament::section>
+
+            {{-- Suggest reply log --}}
+            <x-filament::section :heading="__('Suggest reply log')" :description="__('Every time someone asked the AI for a reply draft in this mailbox, with what was answered. The newest 30 are shown.')" collapsible :collapsed="$this->aiRuns->isEmpty()">
+                <ul class="divide-y divide-gray-200 text-sm dark:divide-white/10">
+                    @forelse ($this->aiRuns as $run)
+                        <li class="py-2" wire:key="ai-run-{{ $run->id }}">
+                            <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                                <span class="min-w-0 flex-1 truncate font-medium">{{ $run->subject !== null && $run->subject !== '' ? $run->subject : __('(no subject)') }}</span>
+                                <span class="text-xs text-gray-500 dark:text-gray-400">{{ $run->created_at?->timezone($this->company()->timezone ?: 'UTC')->translatedFormat('M j, g:i A') }}</span>
+                            </div>
+                            <div class="text-xs text-gray-500 dark:text-gray-400">
+                                {{ \App\Models\EmailAiRun::statusLabel($run->status) }}
+                                · {{ $run->user?->name ?? __('Deleted user') }}
+                                @if ($run->model) · {{ $run->model }}@endif
+                                · {{ __(':count characters sent', ['count' => number_format($run->prompt_chars)]) }}
+                                @if ($run->input_tokens !== null || $run->output_tokens !== null) · {{ __(':in in / :out out tokens', ['in' => number_format((int) $run->input_tokens), 'out' => number_format((int) $run->output_tokens)]) }}@endif
+                            </div>
+                            @if ($run->error)
+                                <p class="mt-1 text-xs text-danger-600 dark:text-danger-400">{{ $run->error }}</p>
+                            @endif
+                            @if ($run->answer)
+                                <details class="mt-1">
+                                    <summary class="cursor-pointer text-xs text-primary-600 dark:text-primary-400">{{ __('Show the answer') }}</summary>
+                                    <p class="mt-1 whitespace-pre-line rounded-lg bg-gray-50 p-2 text-xs dark:bg-white/5">{{ $run->answer }}</p>
+                                </details>
+                            @endif
+                        </li>
+                    @empty
+                        <li class="py-2 text-gray-500 dark:text-gray-400">{{ __('Nobody has asked for a reply draft yet.') }}</li>
+                    @endforelse
+                </ul>
+            </x-filament::section>
         </div>
     @endif
 </x-filament-panels::page>

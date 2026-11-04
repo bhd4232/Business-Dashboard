@@ -6,6 +6,7 @@ use App\Filament\Clusters\Crm;
 use App\Filament\Concerns\InEmailsMenu;
 use App\Filament\Pages\Concerns\ManagesEmailRules;
 use App\Models\Company;
+use App\Models\EmailAiRun;
 use App\Models\EmailLabel;
 use App\Models\EmailMailbox;
 use App\Models\StorefrontSetting;
@@ -311,6 +312,17 @@ class EmailInboxSettings extends Page
     }
 
     /** The email account this mailbox sends through, described. @return array<string, mixed> */
+    /** @return Collection<int, EmailAiRun> The newest "Suggest reply" tries of this mailbox, for the log card. */
+    #[Computed]
+    public function aiRuns(): Collection
+    {
+        $mailbox = $this->mailbox();
+
+        return $mailbox === null ? new Collection : EmailAiRun::query()
+            ->where('company_id', $this->company()->getKey())->where('mailbox_id', $mailbox->getKey())
+            ->with('user:id,name')->latest('id')->limit(30)->get();
+    }
+
     #[Computed]
     public function sending(): array
     {

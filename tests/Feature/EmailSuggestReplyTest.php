@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Filament\Pages\EmailInbox;
 use App\Filament\Pages\EmailInboxSettings;
 use App\Models\Company;
+use App\Models\EmailAiRun;
 use App\Models\EmailMailbox;
 use App\Models\EmailMessage;
 use App\Models\EmailThread;
@@ -347,6 +348,120 @@ class EmailSuggestReplyTest extends TestCase
 
         $this->assertTrue($this->suggester()->available($this->mailbox->fresh()));
         $this->assertFalse($this->suggester()->available($otherMailbox->fresh()), 'The other company has no AI key of its own.');
+    }
+
+    // --- The log ---------------------------------------------------------------------------------------
+
+    public function test_every_try_is_logged_with_who_what_model_size_tokens_and_the_answer(): void
+    {
+        $this->switchOn();
+        Http::fake(['api.anthropic.com/*' => Http::response(['content' => [['type' => 'text', 'text' => 'Dear Rahim, it is [price].']], 'usage' => ['input_tokens' => 120, 'output_tokens' => 30]])]);
+        $thread = $this->customerThread();
+
+        $this->suggester()->suggest($thread, $this->user);
+
+        $run = EmailAiRun::query()->sole();
+        $this->assertSame(EmailAiRun::OK, $run->status);
+        $this->assertSame($this->company->getKey(), $run->company_id);
+        $this->assertSame($this->mailbox->getKey(), $run->mailbox_id);
+        $this->assertSame($thread->getKey(), $run->thread_id);
+        $this->assertSame($this->user->getKey(), $run->user_id);
+        $this->assertSame('Power bank price', $run->subject);
+        $this->assertSame('test-model', $run->model);
+        $this->assertSame(120, $run->input_tokens);
+        $this->assertSame(30, $run->output_tokens);
+        $this->assertGreaterThan(20, $run->prompt_chars);
+        $this->assertSame('Dear Rahim, it is [price].', $run->answer);
+        $this->assertNull($run->error);
+    }
+
+    public function test_openai_style_token_counts_are_logged_too(): void
+    {
+        $this->switchOn();
+        app(AiSettingsService::class)->save($this->company->fresh(), AiSettingsService::TOOL_MESSAGING, ['enabled' => false, 'api_format' => 'openai', 'base_url' => 'https://llm.test/v1/chat/completions', 'model' => 'm2']);
+        Http::fake(['llm.test/*' => Http::response(['choices' => [['message' => ['content' => 'Hello there']]], 'usage' => ['prompt_tokens' => 50, 'completion_tokens' => 9]])]);
+
+        $this->suggester()->suggest($this->customerThread(), $this->user);
+
+        $run = EmailAiRun::query()->sole();
+        $this->assertSame([50, 9, 'm2'], [$run->input_tokens, $run->output_tokens, $run->model]);
+    }
+
+    public function test_empty_answers_failures_and_limit_stops_are_logged_and_a_refusal_before_the_ai_is_not(): void
+    {
+        $thread = $this->customerThread();
+
+        try {
+            $this->suggester()->suggest($thread, $this->user);
+        } catch (EmailSendException) {
+        }
+        $this->assertSame(0, EmailAiRun::query()->count(), 'Off for the mailbox: nothing was asked, nothing is logged.');
+
+        $this->switchOn();
+        Http::fake(['api.anthropic.com/*' => Http::sequence()
+            ->push(['content' => [['type' => 'text', 'text' => ' ']], 'usage' => []])
+            ->push(['error' => 'down'], 500)]);
+
+        foreach ([1, 2] as $ignored) {
+            try {
+                $this->suggester()->suggest($thread, $this->user);
+            } catch (EmailSendException) {
+            }
+        }
+
+        RateLimiter::clear('email-suggest-reply:user:'.$this->user->getKey());
+        app(AiSettingsService::class)->save($this->company->fresh(), AiSettingsService::TOOL_MESSAGING, ['enabled' => false, 'daily_run_limit' => 1]);
+
+        try {
+            $this->suggester()->suggest($thread, $this->user);
+        } catch (EmailSendException) {
+        }
+
+        $this->assertSame([EmailAiRun::EMPTY, EmailAiRun::FAILED, EmailAiRun::BLOCKED_DAY], EmailAiRun::query()->orderBy('id')->pluck('status')->all());
+        $this->assertNotNull(EmailAiRun::query()->where('status', EmailAiRun::FAILED)->value('error'));
+        $this->assertNull(EmailAiRun::query()->where('status', EmailAiRun::BLOCKED_DAY)->value('answer'));
+    }
+
+    public function test_the_hourly_stop_is_logged(): void
+    {
+        $this->switchOn();
+        $this->fakeAi();
+        $thread = $this->customerThread();
+
+        for ($i = 0; $i < EmailReplySuggester::PER_USER_PER_HOUR; $i++) {
+            $this->suggester()->suggest($thread, $this->user);
+        }
+
+        try {
+            $this->suggester()->suggest($thread, $this->user);
+        } catch (EmailSendException) {
+        }
+
+        $this->assertSame(1, EmailAiRun::query()->where('status', EmailAiRun::BLOCKED_PERSON)->count());
+    }
+
+    public function test_the_log_card_shows_the_tries_of_this_mailbox_only_and_the_customers_words_are_not_copied(): void
+    {
+        $this->switchOn();
+        $this->fakeAi('Dear Rahim, the answer is here.');
+        $this->suggester()->suggest($this->customerThread('SECRET CUSTOMER WORDS'), $this->user);
+
+        $other = $this->makeCompany('Other Co', 'other-co');
+        $otherMailbox = $this->makeMailbox($other, 'info@other.test');
+        EmailAiRun::withoutGlobalScopes()->create(['company_id' => $other->getKey(), 'mailbox_id' => $otherMailbox->getKey(), 'status' => EmailAiRun::OK, 'subject' => 'OTHER COMPANY SUBJECT', 'answer' => 'other answer']);
+
+        $this->assertSame(0, EmailAiRun::query()->where('answer', 'like', '%SECRET CUSTOMER WORDS%')->count());
+        $this->assertSame(1, EmailAiRun::query()->count(), 'The company scope hides the other company\'s rows.');
+
+        Auth::login(User::factory()->create(['role' => 'super_admin', 'is_active' => true]));
+
+        Livewire::test(EmailInboxSettings::class)
+            ->assertSee('Suggest reply log')
+            ->assertSee('Power bank price')
+            ->assertSee('Draft given')
+            ->assertSee('Dear Rahim, the answer is here.')
+            ->assertDontSee('OTHER COMPANY SUBJECT')
+            ->assertDontSee('SECRET CUSTOMER WORDS');
     }
 
     // --- The setting -----------------------------------------------------------------------------------

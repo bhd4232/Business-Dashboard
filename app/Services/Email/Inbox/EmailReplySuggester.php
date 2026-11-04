@@ -3,6 +3,7 @@
 namespace App\Services\Email\Inbox;
 
 use App\Models\Company;
+use App\Models\EmailAiRun;
 use App\Models\EmailMailbox;
 use App\Models\EmailMessage;
 use App\Models\EmailThread;
@@ -85,7 +86,19 @@ class EmailReplySuggester
         }
 
         $settings = $this->settings->all($company, AiSettingsService::TOOL_MESSAGING);
-        $this->checkLimits($company, $user, $settings);
+        $run = [
+            'company_id' => $company->getKey(), 'mailbox_id' => $mailbox->getKey(), 'thread_id' => $thread->getKey(),
+            'user_id' => $user->getKey(), 'subject' => mb_substr($this->oneLine((string) $thread->subject), 0, 255),
+            'model' => mb_substr((string) $settings['model'], 0, 120), 'prompt_chars' => mb_strlen($conversation),
+        ];
+
+        try {
+            $this->checkLimits($company, $user, $settings);
+        } catch (SuggestionBlocked $blocked) {
+            EmailAiRun::query()->create([...$run, 'status' => $blocked->status, 'error' => null]);
+
+            throw new EmailSendException($blocked->getMessage());
+        }
 
         $client = new AiLlmClient(
             (string) $settings['api_format'],
@@ -100,15 +113,23 @@ class EmailReplySuggester
             $answer = $client->chat($this->instructions($company, $mailbox, $settings), [['role' => 'user', 'content' => $conversation]], []);
         } catch (\Throwable $exception) {
             report($exception);
+            EmailAiRun::query()->create([...$run, 'status' => EmailAiRun::FAILED, 'error' => mb_substr($exception->getMessage(), 0, 190)]);
 
             throw new EmailSendException(__('The AI service did not answer. Try again in a moment, or write the reply yourself.'));
         }
 
+        $usage = (array) ($answer['usage'] ?? []);
+        $run['input_tokens'] = $usage['input_tokens'] ?? $usage['prompt_tokens'] ?? null;
+        $run['output_tokens'] = $usage['output_tokens'] ?? $usage['completion_tokens'] ?? null;
         $text = $this->cleanAnswer((string) ($answer['text'] ?? ''));
 
         if ($text === '') {
+            EmailAiRun::query()->create([...$run, 'status' => EmailAiRun::EMPTY]);
+
             throw new EmailSendException(__('The AI service gave no reply this time. Try again, or write the reply yourself.'));
         }
+
+        EmailAiRun::query()->create([...$run, 'status' => EmailAiRun::OK, 'answer' => mb_substr($text, 0, 8000)]);
 
         return $this->toHtml($text);
     }
@@ -168,19 +189,20 @@ class EmailReplySuggester
     }
 
     /** A person's hourly turns and the company's daily AI run limit are kept; both are counted when the AI is asked. */
+    /** @throws SuggestionBlocked */
     protected function checkLimits(Company $company, User $user, array $settings): void
     {
         $userKey = 'email-suggest-reply:user:'.$user->getKey();
 
         if (RateLimiter::tooManyAttempts($userKey, self::PER_USER_PER_HOUR)) {
-            throw new EmailSendException(__('You asked for many suggestions in the last hour. Please wait a little, or write the reply yourself.'));
+            throw new SuggestionBlocked(EmailAiRun::BLOCKED_PERSON, __('You asked for many suggestions in the last hour. Please wait a little, or write the reply yourself.'));
         }
 
         $dayKey = 'email-suggest-reply:company:'.$company->getKey().':'.now($company->timezone ?: 'UTC')->toDateString();
         $limit = max(1, (int) $settings['daily_run_limit']);
 
         if ((int) Cache::get($dayKey, 0) >= $limit) {
-            throw new EmailSendException(__('The daily limit of AI answers is used up. Write this reply yourself, or ask the owner to raise the limit in Integrations → AI Integration.'));
+            throw new SuggestionBlocked(EmailAiRun::BLOCKED_DAY, __('The daily limit of AI answers is used up. Write this reply yourself, or ask the owner to raise the limit in Integrations → AI Integration.'));
         }
 
         RateLimiter::hit($userKey, 3600);
