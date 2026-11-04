@@ -267,6 +267,8 @@ class OrdersTable
                         CourierBookingFeedback::run($action, fn () => app(CourierService::class)->updateStatus($record->latestCourierBooking, CourierBooking::STATUS_RETURNED, 'Marked returned from order list.'), __('Marked returned'));
                     }),
                 Action::make('print')
+                    ->label(__('Print'))
+                    ->icon('heroicon-o-printer')
                     ->url(fn (Order $record): string => route('orders.print', ['order' => $record, 'print' => 1]))
                     ->openUrlInNewTab(),
             ])

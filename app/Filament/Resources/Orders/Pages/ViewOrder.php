@@ -154,6 +154,9 @@ class ViewOrder extends ViewRecord
                 ->url(fn () => route('orders.summary-card.pdf', ['order' => $this->record]))
                 ->openUrlInNewTab(),
             Action::make('print')
+                ->label(__('Print'))
+                ->icon('heroicon-o-printer')
+                ->color('gray')
                 ->url(fn () => route('orders.print', ['order' => $this->record, 'print' => 1]))
                 ->openUrlInNewTab(),
             EditAction::make(),

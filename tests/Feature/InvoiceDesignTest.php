@@ -177,7 +177,8 @@ class InvoiceDesignTest extends TestCase
             ->assertDontSee('id="courier-slip"', false)
             ->assertDontSee('Thank You');
 
-        $this->assertStringNotContainsString('<svg', $response->getContent());
+        // The barcode is an SVG inside .barcode (the Print button carries a printer icon, also an SVG).
+        $this->assertStringNotContainsString('class="barcode"', $response->getContent());
     }
 
     public function test_mobile_layout_does_not_override_the_a4_print_layout(): void

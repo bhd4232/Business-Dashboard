@@ -2,7 +2,19 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-03 (latest) - Groq quick-setup: gpt-oss-120b as the default, only models Groq lists
+## 2026-11-04 (latest) - Printer icon on every Print button
+
+Owner (Bangla, with a screenshot of the order page's actions menu): add a print icon; wherever there is a Print, add the print icon. Also design the mobile order view and show the design first.
+
+What I did:
+- Two Filament actions had no icon: Print on the order page (`ViewOrder`) and on an order row (`OrdersTable`). Both now use `heroicon-o-printer`.
+- Nine Print buttons on standalone pages had text only: invoice, bulk invoice, Delivery Challan, courier handover sheet, trade report, admin report, investor statement, investor payout and project register. They include the new inline-SVG partial `partials/print-icon.blade.php`.
+- `InvoiceDesignTest` used "no `<svg` on the page" to prove the barcode is hidden; the Print button is an SVG now, so it checks for `class="barcode"` instead.
+- Mobile order view: design only, shown to the owner as an artifact; no code yet. Waiting for the owner's answer.
+
+Commit status: committed on the feature branch only; not on `main`.
+
+## 2026-11-03 - Groq quick-setup: gpt-oss-120b as the default, only models Groq lists
 
 Owner (Bangla): make `openai/gpt-oss-120b` the default model for Groq, and "give only the models that are on Groq's list".
 
