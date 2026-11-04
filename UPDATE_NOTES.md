@@ -23,7 +23,9 @@ Not tried: a real AI service (tests use fakes). First live check should be Pract
 
 Needs Bangla review: all new texts (settings section, AI log statuses, reasons such as "AI passed an email to staff", "Sent by AI" = "AI পাঠিয়েছে").
 
-Checks: `EmailAutoReplyTest` 39 tests, related email tests, parity, migration-name and module-guard tests pass; full suite passes (3893 passed, 7 skipped).
+**Audit of all email code (owner request 2026-11-05)** found and fixed: the AI could write to any address a stranger put in Reply-To (now one person only, and another domain goes to staff); it could repeat a link or phone number the stranger wrote into the mail (now only the owner's own); the "written by an AI" line is now added by the system, not left to the AI. Smaller: attachments were deleted if a step after saving failed; one company's failure stopped the scheduled email commands for the rest; thread counters loaded every message's full text. Checked and found sound: the webhook token and throttle, MIME parsing, HTML cleaning plus the sandboxed frame with CSP, attachment download (always a download, company and permission checked), company scoping of every email model, rules, snooze, trash, templates (all values escaped), page permissions. Not fixed, for your decision: nothing here checks SPF/DKIM/DMARC (it relies on Cloudflare Email Routing, please confirm it rejects forged senders); a stranger who knows one of our Message-IDs can add a message to that conversation (normal for mail programs); the search looks through message text without an index (slow only on very large mailboxes).
+
+Checks: `EmailAutoReplyTest` 42 tests, related email tests, parity, migration-name and module-guard tests pass; full suite passes (3893 passed, 7 skipped).
 
 Commit status: committed to the feature branch `ccr-3799b463-p4pv7n`; not on `main` (needs the owner's approval).
 

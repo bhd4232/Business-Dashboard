@@ -5669,7 +5669,6 @@
     "The answer is too long to send without a check.": "যাচাই ছাড়া পাঠানোর জন্য উত্তরটি অনেক বড়।",
     "The answer has a blank to fill in.": "উত্তরে পূরণ করার মতো ফাঁকা জায়গা আছে।",
     "The answer states a price or number that is not in the conversation or the instructions.": "উত্তরে এমন দাম বা সংখ্যা আছে যা কথোপকথনে বা নির্দেশনায় নেই।",
-    "The answer has a link that is not in the conversation or the instructions.": "উত্তরে এমন লিংক আছে যা কথোপকথনে বা নির্দেশনায় নেই।",
     "AI could not answer an email": "AI একটি ইমেইলের উত্তর দিতে পারেনি",
     "AI passed an email to staff": "AI একটি ইমেইল স্টাফের কাছে দিয়েছে",
     "AI answers mail by itself": "AI নিজে মেইলের উত্তর দেয়",
@@ -5691,5 +5690,8 @@
     "The reply ends with a short line saying so and that the customer can ask for a person.": "উত্তরের শেষে একটি ছোট লাইনে এটা জানানো হয়, আর গ্রাহক চাইলে মানুষ উত্তর দেবে।",
     "AI log": "AI লগ",
     "Every time someone asked the AI for a reply draft, and every time the AI looked at a received mail by itself, with what happened. The newest 30 are shown.": "কেউ যতবার AI-এর কাছে উত্তরের খসড়া চেয়েছে, আর AI যতবার নিজে কোনো মেইল দেখেছে, কী হয়েছে সহ। নতুন ৩০টি দেখানো হয়েছে।",
-    "The AI has not been used in this mailbox yet.": "এই মেইলবক্সে এখনো AI ব্যবহার হয়নি।"
+    "The AI has not been used in this mailbox yet.": "এই মেইলবক্সে এখনো AI ব্যবহার হয়নি।",
+    "The answer has a link that is not in the owner's instructions.": "উত্তরে এমন লিংক আছে যা মালিকের নির্দেশনায় নেই।",
+    "The mail asks for the answer to go to another address than the sender's, which only a person should do.": "মেইলটি উত্তর প্রেরকের ঠিকানার বদলে অন্য ঠিকানায় পাঠাতে বলছে; এটা শুধু একজন মানুষেরই করা উচিত।",
+    "This reply was written by an AI assistant. Reply to this email if you want a person to answer.": "এই উত্তরটি একজন AI সহকারী লিখেছে। কোনো ব্যক্তির উত্তর চাইলে এই ইমেইলের উত্তর দিন।"
 }

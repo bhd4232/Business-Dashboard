@@ -5669,7 +5669,6 @@
     "The answer is too long to send without a check.": "The answer is too long to send without a check.",
     "The answer has a blank to fill in.": "The answer has a blank to fill in.",
     "The answer states a price or number that is not in the conversation or the instructions.": "The answer states a price or number that is not in the conversation or the instructions.",
-    "The answer has a link that is not in the conversation or the instructions.": "The answer has a link that is not in the conversation or the instructions.",
     "AI could not answer an email": "AI could not answer an email",
     "AI passed an email to staff": "AI passed an email to staff",
     "AI answers mail by itself": "AI answers mail by itself",
@@ -5691,5 +5690,8 @@
     "The reply ends with a short line saying so and that the customer can ask for a person.": "The reply ends with a short line saying so and that the customer can ask for a person.",
     "AI log": "AI log",
     "Every time someone asked the AI for a reply draft, and every time the AI looked at a received mail by itself, with what happened. The newest 30 are shown.": "Every time someone asked the AI for a reply draft, and every time the AI looked at a received mail by itself, with what happened. The newest 30 are shown.",
-    "The AI has not been used in this mailbox yet.": "The AI has not been used in this mailbox yet."
+    "The AI has not been used in this mailbox yet.": "The AI has not been used in this mailbox yet.",
+    "The answer has a link that is not in the owner's instructions.": "The answer has a link that is not in the owner's instructions.",
+    "The mail asks for the answer to go to another address than the sender's, which only a person should do.": "The mail asks for the answer to go to another address than the sender's, which only a person should do.",
+    "This reply was written by an AI assistant. Reply to this email if you want a person to answer.": "This reply was written by an AI assistant. Reply to this email if you want a person to answer."
 }

@@ -65,11 +65,6 @@ class InboundEmailService
                 }
 
                 $result = DB::transaction(fn (): InboundEmailResult => $this->store($mailbox, $email, $stored));
-                $this->applyRules($mailbox, $result);
-                $this->alert($mailbox, $company, $result);
-                $this->autoReply($mailbox, $result);
-
-                return $result;
             } catch (UniqueConstraintViolationException) {
                 // The same message arrived twice at the same moment: the first one won.
                 $this->discardFiles($company, $stored);
@@ -84,6 +79,13 @@ class InboundEmailService
 
                 throw $exception;
             }
+
+            // The message is kept now: whatever happens below must never take its files away.
+            $this->applyRules($mailbox, $result);
+            $this->alert($mailbox, $company, $result);
+            $this->autoReply($mailbox, $result);
+
+            return $result;
         });
     }
 

@@ -129,7 +129,8 @@ class OutboundEmailService
         $mailbox = $original->mailbox()->firstOrFail();
         $this->guard($mailbox);
 
-        $to = EmailAddressList::parse($original->reply_to_addresses ?: [['address' => (string) $original->from_address, 'name' => $original->from_name]])['valid'];
+        // One person only, whatever the Reply-To header lists: a stranger must not be able to make the AI write to a list of third parties.
+        $to = array_slice(EmailAddressList::parse($original->reply_to_addresses ?: [['address' => (string) $original->from_address, 'name' => $original->from_name]])['valid'], 0, 1);
 
         $draft = $this->makeDraft($mailbox, $original->thread()->firstOrFail(), null, [
             'to_addresses' => $to,
