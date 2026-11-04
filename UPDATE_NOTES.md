@@ -2,7 +2,19 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-04 (latest) - Printer icon on every Print button
+## 2026-11-04 (latest) - Order page on a phone
+
+Owner approved the mobile design and asked to build it, and to design the desktop version too.
+
+What I did:
+- `ViewOrder::content()` now has a phone layout (`resources/views/filament/orders/mobile-view.blade.php`) and the old infolist; CSS (`.zz-ov-*` in `theme.css`) shows one by width (768px). The phone page header is hidden there; its job is done by the layout's own top bar, bottom bar and ⋯ sheet.
+- Actions come from the page's header actions (`ViewOrder::mobileActions()`), opened with `mountAction()`, so rules and pop-ups are unchanged. Edit gets a pencil icon; Order summary card is "Card" in the bar.
+- Checked in a real phone-size browser (light theme, sheet open) and at desktop width (unchanged). Dark theme not looked at in a browser.
+- Bilingual keys added (en + bn). Needs Bangla review: "Regular" (সাধারণ), "COD", "Card" (কার্ড).
+- Desktop version: design only, shown as an artifact; not built.
+- Tests: `OrderMobileViewTest` 5 new; order, courier, short shipment, reseller order and translation tests pass.
+
+## 2026-11-04 - Printer icon on every Print button
 
 Owner (Bangla, with a screenshot of the order page's actions menu): add a print icon; wherever there is a Print, add the print icon. Also design the mobile order view and show the design first.
 

@@ -30,6 +30,9 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
+use Filament\Schemas\Components\Group;
+use Filament\Schemas\Components\View;
+use Filament\Schemas\Schema;
 use Filament\Schemas\Components\Utilities\Get;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
@@ -57,6 +60,74 @@ class ViewOrder extends ViewRecord
             Cache::put($cacheKey, true, now()->addMinutes(5));
             app(AuditLogService::class)->record('viewed', $this->record);
         }
+    }
+
+    /**
+     * Two layouts of the same order (owner request 2026-11-04): a phone gets the card layout with a bottom action bar
+     * (`filament.orders.mobile-view`), a wider screen keeps the infolist. CSS hides the one that does not fit; the
+     * relation managers (payments, costs, history) are shared.
+     */
+    public function content(Schema $schema): Schema
+    {
+        if ($this->hasCombinedRelationManagerTabsWithContent()) {
+            return parent::content($schema);
+        }
+
+        return $schema->components([
+            View::make('filament.orders.mobile-view'),
+            Group::make([$this->getInfolistContentComponent()])
+                ->extraAttributes(['class' => 'zz-ov-desktop']),
+            $this->getRelationManagersContentComponent(),
+        ]);
+    }
+
+    /**
+     * The header actions the signed-in user can use right now, for the phone layout's bottom bar and "More" sheet.
+     * They are the page's own actions (same rules, same pop-ups); the layout only draws them differently.
+     *
+     * @return array<string, array{name: string, label: string, icon: ?string, color: string, url: ?string, newTab: bool}>
+     */
+    public function mobileActions(): array
+    {
+        $actions = [];
+
+        foreach ($this->getCachedHeaderActions() as $action) {
+            if (! $action instanceof Action || in_array($action->getName(), ['previousOrder', 'nextOrder'], true) || ! $action->isVisible()) {
+                continue;
+            }
+
+            $color = $action->getColor();
+
+            $actions[$action->getName()] = [
+                'name' => $action->getName(),
+                'label' => (string) $action->getLabel(),
+                'icon' => match (true) {
+                    is_string($action->getIcon()) => $action->getIcon(),
+                    $action->getIcon() instanceof \BackedEnum => str_starts_with((string) $action->getIcon()->value, 'heroicon-') ? (string) $action->getIcon()->value : 'heroicon-'.$action->getIcon()->value,
+                    $action->getName() === 'edit' => 'heroicon-o-pencil-square',
+                    default => null,
+                },
+                'color' => is_string($color) ? $color : 'gray',
+                'url' => $action->getUrl(),
+                'newTab' => $action->shouldOpenUrlInNewTab(),
+            ];
+        }
+
+        return $actions;
+    }
+
+    public function previousOrderUrl(): ?string
+    {
+        $id = $this->previousOrderId();
+
+        return $id === null ? null : OrderResource::getUrl('view', ['record' => $id]);
+    }
+
+    public function nextOrderUrl(): ?string
+    {
+        $id = $this->nextOrderId();
+
+        return $id === null ? null : OrderResource::getUrl('view', ['record' => $id]);
     }
 
     protected function getHeaderActions(): array
