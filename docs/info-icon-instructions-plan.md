@@ -94,7 +94,7 @@ Order is small to large so the pattern is proven on the smallest panel first. Ea
 
 **Note:** nothing on a screen changes in Phase 0 — no existing text was moved yet.
 
-### Phase 1 — Trade portal `/trade` (pilot, 9 files, 22 texts)
+### Phase 1 — Trade portal `/trade` (pilot, 9 files, 22 texts) — built 2026-11-04, waiting for the owner to look
 **Do**
 1.1 `php scripts/info-tip-audit.php --panel=trade --dynamic --blocks`; classify each line (section 3). Files: `BusinessProfile`, `CashBook`, `GoodsInResource`, `MoneyAccountResource`, `LcFileResource`, `LandedCost`, `ViewLcFile`, `DeliveryChallanResource` (plain texts) and `DueResource` (one conditional text). The page subheadings of `ListDues` and `LandedCost` show live totals and an LC number, so they stay.
 1.2 Convert with the procedure in section 5; add missing keys to both lang files (most Trade texts already use `__()`).
@@ -178,10 +178,12 @@ Batches (each its own change; file lists come from the audit):
 - [ ] Looked at in Bangla and English, 1366 px and 360 px, hover and tap
 ```
 
-## 8. Open questions for the owner
+## 8. Owner answers (2026-11-04)
 
-1. **Warnings that protect data or money** ("cannot be undone", "links you shared will stop working"): inside the ⓘ like everything else, or keep the short warning visible and put only the explanation in the ⓘ? (Default until answered: visible first sentence only for "cannot be undone"-type warnings.)
-2. **Modal confirmations and empty-table messages:** keep visible (default) or also move into an ⓘ?
-3. **ERP admin in Bangla (Phase 4.0):** switch from the user menu, English default — okay? (It is the optional Phase 7.1 of the i18n plan.)
-4. **"Trade Dashboard"** was taken to mean the Trade portal at `/trade`. Correct?
-5. The **Investor portal** and the **admin Investments** screens are included under IMS (Phase 3). Correct?
+All five were answered "as recommended":
+
+1. **Warnings that protect data or money** ("cannot be undone", "links you shared will stop working"): the first sentence stays visible; only the explanation goes into the ⓘ.
+2. **Modal confirmations and empty-table messages:** stay visible.
+3. **ERP admin in Bangla (Phase 4.0):** yes, a language switch in the user menu, English default (the optional Phase 7.1 of the i18n plan).
+4. **"Trade Dashboard"** = the Trade portal at `/trade`. Correct.
+5. The **Investor portal** and the **admin Investments** screens belong to IMS (Phase 3). Correct.
