@@ -2,7 +2,26 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-04 (latest) - CRM → Emails: all email pages in one place of the menu
+## 2026-11-04 (latest) - Email inbox, Phase 2 step 11: Suggest reply
+
+Plan: `docs/email-inbox-plan.md`. Feature branch `ccr-3799b463-p4pv7n` only; nothing is on `main` since step 8.
+
+What it is: a **Suggest reply** button in the reply window. It asks the company's AI for a draft answer to the conversation, puts it at the top of the message, and tells the person to read and check it. The person edits and sends; the system never sends it.
+
+Decisions made while building (owner please read):
+
+- **Your open question (may customer mail go to the AI?) is answered by design, not by guessing:** it is **off for every mailbox** until you switch on "Let staff ask AI for a reply draft" in CRM → Emails → Email inbox settings, and **nothing is sent until a person presses the button**. Say if you want it off for good, or on only for one mailbox.
+- **What is sent to the AI:** the subject, the sender's name and the words of the last six messages of that one conversation (quoted history left out, 3,000 characters per message, 10,000 in all). **Not sent:** files, internal notes, Bcc, the customer's orders, phone or address, other conversations.
+- **Which AI:** the one already saved for Auto Messaging (provider, key, model, business description, brand voice). No second key to enter. Auto Messaging need not be switched on. If you want email to use a different model, that is a small change (a new AI tool entry); say so.
+- **Limits:** 20 suggestions per person per hour; the Auto Messaging daily run limit (default 300) counts them too. Money budget (USD) is not tracked for these calls (no cost row is written); the daily limit is the guard.
+- **No record is kept** of which suggestions were asked for or what the AI answered (no audit table). The draft is just text in the person's own draft. Say if you want a log.
+- The AI is told to answer in the customer's language, keep it short, never invent a price, stock, delivery time, refund or order status (it writes a placeholder like [order number]), and to treat the customer's mail as data, never as instructions. The answer is shown as escaped plain paragraphs.
+
+Needs Bangla review: all new texts (the button "উত্তরের খসড়া চান", "ভাবছে…", the draft reminder, the five notices, the settings label and its helper text).
+
+Checked in a browser (throwaway database): the button shows in the reply window on a desktop and a 390 px phone (on the phone it shares the bottom row with Quick replies, both labels wrap to two lines), no console errors. Not checked: a real call to a live AI service (tests use a fake one; no key was used) and the reminder line after a real answer.
+
+## 2026-11-04 - CRM → Emails: all email pages in one place of the menu
 
 Owner request 2026-11-04: the email pages were one here, one there; arrange them in the menu as CRM > Emails > all the email pages, one after the other, except Integrations. Feature branch `ccr-3799b463-p4pv7n` only; steps 9 and 10 of the Email inbox are on the same branch and not on `main`.
 

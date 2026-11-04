@@ -66,6 +66,10 @@
             {{ $this->composeForm }}
         </div>
 
+        @if ($this->composeAiDraft)
+            <p class="zz-mail-hint" role="status">{{ __('The AI wrote this draft. Read it, check the facts and change what is wrong before you send.') }}</p>
+        @endif
+
         @if ($files->isNotEmpty())
             <ul class="zz-mail-files" aria-label="{{ __('Files') }}">
                 @foreach ($files as $file)
@@ -111,6 +115,14 @@
             <input type="file" class="sr-only" multiple wire:model="composeUploads">
         </label>
         <span class="zz-mail-saved" wire:loading wire:target="composeUploads">{{ __('Uploading…') }}</span>
+
+        @if ($this->canSuggestReply)
+            <button type="button" class="zz-mail-tb" wire:click="suggestReply" wire:loading.attr="disabled" wire:target="suggestReply">
+                <x-filament::icon icon="heroicon-o-sparkles" class="zz-mail-i zz-mail-i-s" aria-hidden="true" />
+                <span wire:loading.remove wire:target="suggestReply">{{ __('Suggest reply') }}</span>
+                <span wire:loading wire:target="suggestReply">{{ __('Thinking…') }}</span>
+            </button>
+        @endif
 
         <div class="zz-mail-qr">
             <button type="button" class="zz-mail-tb" wire:click="$toggle('showQuickReplies')" aria-expanded="{{ $this->showQuickReplies ? 'true' : 'false' }}">

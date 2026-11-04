@@ -205,6 +205,7 @@ class EmailInboxSettings extends Page
                         60 => __('After :count days', ['count' => 60]),
                         90 => __('After :count days', ['count' => 90]),
                     ])->helperText(__('A deleted conversation is removed for good this long after it went to Trash.')),
+                    Toggle::make('ai_suggest_reply')->label(__('Let staff ask AI for a reply draft'))->columnSpanFull()->helperText(__('Adds a "Suggest reply" button to the reply window. Only when someone presses it, the words of that conversation (no files, notes or other customers) go to the AI service set up in Integrations → AI Integration → Auto Messaging. The draft is never sent by itself.')),
                 ]),
             ]);
     }
@@ -226,6 +227,7 @@ class EmailInboxSettings extends Page
             'load_remote_images' => (bool) $mailbox->setting('load_remote_images'),
             'notify' => (bool) $mailbox->setting('notify'),
             'trash_days' => (int) $mailbox->setting('trash_days'),
+            'ai_suggest_reply' => (bool) $mailbox->setting('ai_suggest_reply'),
         ]);
     }
 
@@ -255,6 +257,7 @@ class EmailInboxSettings extends Page
                 'load_remote_images' => (bool) $state['load_remote_images'],
                 'notify' => (bool) $state['notify'],
                 'trash_days' => in_array((int) $state['trash_days'], [0, 7, 30, 60, 90], true) ? (int) $state['trash_days'] : 30,
+                'ai_suggest_reply' => (bool) ($state['ai_suggest_reply'] ?? false),
             ],
         ])->save();
 

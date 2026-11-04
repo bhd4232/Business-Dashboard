@@ -88,7 +88,7 @@ pushed to the feature branch `ccr-3799b463-p4pv7n`. Nothing goes to `main` witho
 | 8 | **Snooze and a Trash that empties itself** (Snoozed view, wake-up and bell, `trash_days` setting, `email:wake-snoozed`, `email:purge-trash`) | `4f0746d` (on `main`) | done |
 | 9 | **Scheduled send** (Send later in the compose window, Scheduled view, cancel / send now by the author) | `ddc35de` | done |
 | 10 | **Rules and address suggestions** (auto label / assign / archive by sender or subject; To / Cc suggestions from past contacts and customers) | `37fc520` | done |
-| 11 | **Suggest reply** (a draft for staff to edit; never sent by the system; uses the ERP's existing AI setup) | | planned |
+| 11 | **Suggest reply** (a draft for staff to edit; never sent by the system; uses the ERP's existing AI setup) | _this commit_ | done |
 | 12 | **IMAP checking** (a mailbox that cannot forward is read from its IMAP account) | | planned |
 
 ### What differs from the first plan
@@ -100,7 +100,7 @@ pushed to the feature branch `ccr-3799b463-p4pv7n`. Nothing goes to `main` witho
 - A lead made from an email needs a phone number (the CRM works from it); the lead source **Email** was added.
 - Create order opens the existing New Order page with the customer picked (`?customer=ID`); it does not make the order.
 - New mail alerts staff by default (bell and push); it is a setting of each mailbox.
-- Not built (Phase 2): snooze, scheduled send, rules, Suggest reply, IMAP checking, Amazon SES inbound, address
+- Not built (Phase 2): IMAP checking, Amazon SES inbound, address
   suggestions in To / Cc, a bottom reading pane, a Trash that empties itself after 30 days.
 
 ## What the owner has to do outside the ERP

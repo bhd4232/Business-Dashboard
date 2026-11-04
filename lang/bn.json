@@ -5588,5 +5588,16 @@
     "Create rule": "নিয়ম তৈরি করুন",
     "Give the sender or the subject to look for.": "কার প্রেরক বা কোন বিষয় খুঁজবেন তা লিখুন।",
     "Choose what the rule does: a label, a person, or archive.": "নিয়মটি কী করবে বাছুন: লেবেল, একজন ব্যক্তি, বা আর্কাইভ।",
-    "Suggested addresses": "প্রস্তাবিত ঠিকানা"
+    "Suggested addresses": "প্রস্তাবিত ঠিকানা",
+    "Suggest reply": "উত্তরের খসড়া চান",
+    "Thinking…": "ভাবছে…",
+    "The AI wrote this draft. Read it, check the facts and change what is wrong before you send.": "এই খসড়া AI লিখেছে। পাঠানোর আগে পড়ে দেখুন, তথ্য মিলিয়ে নিন এবং ভুল অংশ বদলে দিন।",
+    "Suggest reply is not switched on for this mailbox.": "এই মেইলবক্সে উত্তরের খসড়া চালু করা নেই।",
+    "There is no message from the customer to answer.": "উত্তর দেওয়ার মতো গ্রাহকের কোনো মেসেজ নেই।",
+    "The AI service did not answer. Try again in a moment, or write the reply yourself.": "AI সেবা সাড়া দেয়নি। একটু পরে আবার চেষ্টা করুন, অথবা উত্তর নিজে লিখুন।",
+    "The AI service gave no reply this time. Try again, or write the reply yourself.": "এবার AI কোনো উত্তর দেয়নি। আবার চেষ্টা করুন, অথবা উত্তর নিজে লিখুন।",
+    "You asked for many suggestions in the last hour. Please wait a little, or write the reply yourself.": "গত এক ঘণ্টায় আপনি অনেকবার খসড়া চেয়েছেন। একটু অপেক্ষা করুন, অথবা উত্তর নিজে লিখুন।",
+    "The daily limit of AI answers is used up. Write this reply yourself, or ask the owner to raise the limit in Integrations → AI Integration.": "আজকের AI উত্তরের সীমা শেষ। এই উত্তর নিজে লিখুন, অথবা Integrations → AI Integration-এ সীমা বাড়াতে মালিককে বলুন।",
+    "Let staff ask AI for a reply draft": "স্টাফকে AI-এর কাছে উত্তরের খসড়া চাইতে দিন",
+    "Adds a \"Suggest reply\" button to the reply window. Only when someone presses it, the words of that conversation (no files, notes or other customers) go to the AI service set up in Integrations → AI Integration → Auto Messaging. The draft is never sent by itself.": "উত্তরের উইন্ডোতে \"উত্তরের খসড়া চান\" বাটন যোগ হয়। কেউ বাটন চাপলেই শুধু সেই কথোপকথনের লেখা (ফাইল, নোট বা অন্য গ্রাহকের তথ্য ছাড়া) Integrations → AI Integration → Auto Messaging-এ ঠিক করা AI সেবায় যায়। খসড়া নিজে থেকে কখনো পাঠানো হয় না।"
 }
