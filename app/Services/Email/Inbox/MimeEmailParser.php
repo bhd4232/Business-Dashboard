@@ -63,6 +63,7 @@ class MimeEmailParser
             attachments: $this->attachments($message),
             rawSize: strlen($raw),
             automated: $this->isAutomated($message),
+            senderFailed: $this->senderCheckFailed($message),
         );
     }
 
@@ -79,6 +80,26 @@ class MimeEmailParser
             || $message->getHeader('List-Id') !== null
             || $message->getHeader('List-Unsubscribe') !== null
             || $message->getHeader('X-Auto-Response-Suppress') !== null;
+    }
+
+    /**
+     * Did the server that received the mail find the sender forged? Cloudflare (like any receiving server) writes the result
+     * of the SPF and DMARC checks into the mail. Only a failure counts, and any failure counts: a sender can write a "pass"
+     * of its own into a mail, but cannot take away the receiving server's "fail". A mail with no result in it is not marked.
+     */
+    protected function senderCheckFailed(Message $message): bool
+    {
+        foreach (['Authentication-Results', 'ARC-Authentication-Results', 'Received-SPF'] as $name) {
+            foreach ($message->getAllHeadersByName($name) as $header) {
+                $value = mb_strtolower((string) $header->getRawValue());
+
+                if (preg_match('/\b(?:dmarc|spf)\s*=\s*fail\b/', $value) === 1 || ($name === 'Received-SPF' && preg_match('/^\s*fail\b/', $value) === 1)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /** @return array<int, array{address: string, name: ?string}> */

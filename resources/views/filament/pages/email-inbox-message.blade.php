@@ -69,6 +69,9 @@
 
         @if ($open)
             <div class="zz-mail-msgbody">
+                @if ($message->auth_failed && ! $mine)
+                    <p class="zz-mail-alert" role="alert">{{ __('The sender could not be verified: this email may not come from the address it shows. Do not open links or send money or details because of it.') }}</p>
+                @endif
                 @if ($message->status === 'failed' && $message->error)
                     <p class="zz-mail-alert" role="alert">{{ $message->error }}</p>
                 @endif

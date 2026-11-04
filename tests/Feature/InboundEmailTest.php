@@ -202,6 +202,59 @@ class InboundEmailTest extends TestCase
         $this->assertSame('bulk price for 56-inch ceiling fans', EmailThreadResolver::normalizeSubject('RE: Re: Fwd: Bulk  price for 56-inch ceiling fans'));
     }
 
+    public function test_someone_who_copies_a_message_id_does_not_join_the_conversation_but_a_person_in_it_does(): void
+    {
+        $first = $this->receive('plain');
+
+        $forged = app(InboundEmailService::class)->receive($this->mailbox, str_replace(
+            ['purchase@rahimtraders.example', 'reply-1@rahimtraders.example'],
+            ['attacker@evil.test', 'forged-1@evil.test'],
+            $this->fixture('reply'),
+        ));
+
+        $this->assertTrue($forged->newThread, 'A stranger quoting our Message-ID starts a conversation of their own.');
+        $this->assertNotSame($first->message->thread_id, $forged->message->thread_id);
+
+        $own = $this->receive('reply');
+        $this->assertSame($first->message->thread_id, $own->message->thread_id, 'The customer of the conversation still joins it.');
+    }
+
+    public function test_a_person_copied_on_the_conversation_joins_it_by_the_ids(): void
+    {
+        $first = $this->receive('plain');
+        $first->message->forceFill(['cc_addresses' => [['address' => 'colleague@rahimtraders.example', 'name' => null]]])->save();
+
+        $reply = app(InboundEmailService::class)->receive($this->mailbox, str_replace(
+            ['purchase@rahimtraders.example', 'reply-1@rahimtraders.example'],
+            ['colleague@rahimtraders.example', 'colleague-1@rahimtraders.example'],
+            $this->fixture('reply'),
+        ));
+
+        $this->assertFalse($reply->newThread);
+        $this->assertSame($first->message->thread_id, $reply->message->thread_id);
+    }
+
+    public function test_a_failed_sender_check_marks_the_message_and_a_forged_pass_does_not_hide_it(): void
+    {
+        $fail = app(InboundEmailService::class)->receive($this->mailbox, "Authentication-Results: mx.cloudflare.net; dkim=none; spf=pass; dmarc=fail (p=reject)\n".$this->fixture('plain'));
+        $this->assertTrue($fail->message->fresh()->auth_failed);
+
+        $forged = app(InboundEmailService::class)->receive($this->mailbox, str_replace('plain-1', 'plain-2', "Authentication-Results: mx.example; dmarc=pass\nARC-Authentication-Results: i=1; mx.cloudflare.net; spf=fail\n".$this->fixture('plain')));
+        $this->assertTrue($forged->message->fresh()->auth_failed, 'A "pass" written by the sender cannot cancel the receiving server\'s "fail".');
+
+        $spf = app(InboundEmailService::class)->receive($this->mailbox, str_replace('abc123.def', 'abc123.spf', "Received-SPF: fail (domain does not designate the sender)\n".$this->fixture('plain')));
+        $this->assertTrue($spf->message->fresh()->auth_failed);
+    }
+
+    public function test_a_passed_or_missing_sender_check_does_not_mark_the_message(): void
+    {
+        $none = $this->receive('plain');
+        $this->assertFalse($none->message->fresh()->auth_failed);
+
+        $pass = app(InboundEmailService::class)->receive($this->mailbox, str_replace('abc123.def', 'abc123.pass', "Authentication-Results: mx.cloudflare.net; dkim=pass; spf=pass; dmarc=pass\n".$this->fixture('plain')));
+        $this->assertFalse($pass->message->fresh()->auth_failed);
+    }
+
     public function test_a_stranger_with_the_same_subject_starts_its_own_conversation(): void
     {
         $this->receive('plain');

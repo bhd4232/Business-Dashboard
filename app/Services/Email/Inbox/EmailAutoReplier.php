@@ -261,6 +261,10 @@ class EmailAutoReplier
             return __('The customer attached a file, which the AI cannot read.');
         }
 
+        if ($incoming->auth_failed) {
+            return __('The sender could not be verified (the SPF / DMARC check failed), so the From address may be forged.');
+        }
+
         if (($reason = $this->replyGoesElsewhere($incoming)) !== null) {
             return $reason;
         }

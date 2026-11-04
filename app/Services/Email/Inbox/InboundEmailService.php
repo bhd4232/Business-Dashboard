@@ -184,6 +184,7 @@ class InboundEmailService
             'body_html' => $email->html === null ? null : $this->sanitizer->clean($email->html),
             'is_read' => false,
             'is_automated' => $email->automated,
+            'auth_failed' => $email->senderFailed,
             'sent_at' => $email->date,
             'raw_size' => $email->rawSize,
         ]);

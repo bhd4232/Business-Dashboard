@@ -257,6 +257,21 @@ class EmailAutoReplyTest extends TestCase
         Mail::assertSent(ComposedEmail::class, fn (ComposedEmail $mail): bool => $mail->hasTo('rahim.work@x.test') && ! $mail->hasTo('second@x.test'));
     }
 
+    public function test_mail_whose_sender_check_failed_goes_to_staff_and_the_ai_is_not_asked(): void
+    {
+        $this->setAuto('live');
+        $this->fakeAi("REPLY\nWe are open 10am-8pm every day.");
+        $message = $this->incoming();
+        $message->forceFill(['auth_failed' => true])->save();
+
+        $run = $this->replier()->handle($message);
+
+        $this->assertSame(EmailAiRun::HANDED_OVER, $run->status);
+        $this->assertStringContainsString('forged', (string) $run->error);
+        Mail::assertNothingSent();
+        Http::assertNothingSent();
+    }
+
     public function test_a_link_or_phone_number_a_stranger_wrote_into_the_mail_is_not_repeated(): void
     {
         $this->setAuto('live');

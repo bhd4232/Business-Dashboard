@@ -47,7 +47,7 @@ class EmailMessage extends Model
     protected $fillable = [
         'company_id', 'thread_id', 'mailbox_id', 'direction', 'kind', 'status', 'message_id', 'in_reply_to',
         'references', 'from_address', 'from_name', 'reply_to_addresses', 'to_addresses', 'cc_addresses', 'bcc_addresses', 'subject',
-        'body_text', 'body_html', 'is_read', 'sent_at', 'send_after', 'user_id', 'generated_by', 'is_automated', 'provider_message_id', 'error', 'raw_size',
+        'body_text', 'body_html', 'is_read', 'sent_at', 'send_after', 'user_id', 'generated_by', 'is_automated', 'auth_failed', 'provider_message_id', 'error', 'raw_size',
     ];
 
     protected function casts(): array
@@ -59,6 +59,7 @@ class EmailMessage extends Model
             'bcc_addresses' => 'array',
             'is_read' => 'boolean',
             'is_automated' => 'boolean',
+            'auth_failed' => 'boolean',
             'sent_at' => 'datetime',
             'send_after' => 'datetime',
             'raw_size' => 'integer',
