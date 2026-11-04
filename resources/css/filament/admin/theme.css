@@ -3234,6 +3234,7 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
     .fi-grid-col:has(> .fi-sc-component > .zz-og-rm),
     .fi-grid-col:has(> .fi-sc-component > .zz-og-act),
     .fi-grid-col:has(> .fi-sc-component > .zz-og-side) { grid-column: 1 !important; grid-row: auto; position: static; }
+}
 
 /* Address suggestions under the To / Cc / Bcc boxes of the compose window. */
 .zz-mail-suggest {
