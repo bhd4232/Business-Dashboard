@@ -19,6 +19,10 @@ export default {
     }
 
     try {
+      if (!env.INBOX_URL) {
+        throw new Error("INBOX_URL is not set in this Worker's Variables and Secrets");
+      }
+
       const raw = await new Response(message.raw).arrayBuffer();
       const response = await fetch(env.INBOX_URL, {
         method: "POST",
@@ -33,8 +37,11 @@ export default {
         return;
       }
 
-      throw new Error("The ERP answered " + response.status);
+      const detail = (await response.text().catch(() => "")).slice(0, 300);
+      throw new Error("The ERP answered " + response.status + " " + detail);
     } catch (error) {
+      // The sender only ever sees "Temporary problem"; the real cause is written to the Worker's logs (Workers & Pages -> the Worker -> Logs).
+      console.error("ERP email inbox: " + (error && error.message ? error.message : String(error)));
       await rescue(message, env, "Temporary problem, please try again later");
     }
   },

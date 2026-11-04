@@ -48,6 +48,25 @@ sender --> Cloudflare Email Routing --> Email Worker --POST raw message--> ERP  
 Without `FALLBACK` the Worker tells the sender the message did not arrive when the ERP is down, instead of losing
 it quietly. With it, the message lands in the fallback mailbox and nobody is told anything went wrong.
 
+## When the sender gets "Temporary problem, please try again later"
+
+That sentence is the Worker's own answer (`555 5.7.1 Temporary problem...` in the sender's bounce): the Worker ran, but
+it could not hand the message to the ERP, and there is no `FALLBACK`. The Worker writes the real cause to its log:
+**Workers & Pages → `erp-email-inbox` → Logs** (turn on **Real-time Logs**, send a mail again, read the line that starts
+with `ERP email inbox:`). What the line means:
+
+| Log line | Cause and fix |
+|---|---|
+| `INBOX_URL is not set...` | The variable is missing or has another name. Add `INBOX_URL` as a Secret, then **Deploy** again. |
+| `Invalid URL` / `Failed to parse URL` | `INBOX_URL` is not the whole address. Copy it again from the ERP (CRM → Emails → Email inbox settings → Connection). |
+| `The ERP answered 404` | Wrong token or mailbox (also after **New token**: the old address is dead). Copy the new address into `INBOX_URL`. |
+| `The ERP answered 409 ... mailbox_not_receiving` | The mailbox is switched off or set to "only sends". Turn receiving on in the ERP. |
+| `The ERP answered 403` (an HTML page) | Cloudflare's own protection on the ERP's domain (Bot Fight Mode, a WAF rule) blocked the Worker. Add a skip rule for the path `/webhooks/email/` on the ERP's domain. |
+| `The ERP answered 500` / `502` / `503` | The ERP itself failed or is down or being deployed: look in the ERP's Deploy Error Logs; try again in a minute. |
+| `fetch failed` / `Network connection lost` | The ERP's address does not answer from Cloudflare (DNS, certificate, server down). Open the address in a browser: a `404` or `405` page is fine, a timeout is not. |
+
+Set `FALLBACK` (step 4) so a message is never refused while you fix it.
+
 ## What the ERP accepts (the contract)
 
 `POST /webhooks/email/{mailbox}/{token}`

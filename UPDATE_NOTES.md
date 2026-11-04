@@ -27,6 +27,8 @@ Needs Bangla review: all new texts (settings section, AI log statuses, reasons s
 
 Needs Bangla review also: the two sender-check texts.
 
+**Worker log (owner report 2026-11-05):** a test mail to a Cloudflare address bounced with `555 5.7.1 Temporary problem, please try again later`: that is the Worker's own rejection (no `FALLBACK` set), so the Worker ran but could not give the mail to the ERP. The Worker now logs the real cause and the setup doc has a table of causes; owner must paste the new script into the Worker (the settings page shows it once this branch is on `main`).
+
 Checks: `EmailAutoReplyTest` 42 tests, related email tests, parity, migration-name and module-guard tests pass; full suite passes (3893 passed, 7 skipped).
 
 Commit status: committed to the feature branch `ccr-3799b463-p4pv7n`; not on `main` (needs the owner's approval).
