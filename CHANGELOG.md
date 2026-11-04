@@ -1,5 +1,15 @@
 ## [Unreleased]
 
+### Changed
+
+- **On phones and tablets, a page's header buttons are in one three-line menu.** Owner request 2026-11-04. Below 1024px, on every admin page whose header has two or more buttons (about 50 pages — for example Orders, Products, Customers, Suppliers, Purchases, the Edit pages with Save changes / View / Delete, the order and supplier View pages), the header now shows no buttons at all: the page title moves up and all the buttons are in one three-line icon at the right end of the title row, with no background shape and only a soft shadow. A button that opens a form (such as Import Orders) still opens it, and a link (such as New order) still goes to its page. A page with a single header button keeps that button. Large screens are unchanged.
+- **“Import Nuport orders” is now “Import Orders”** on the Orders page (the button only; the import window still names Nuport so it is clear which file to bring).
+
+### Technical Notes
+
+- `resources/views/vendor/filament-panels/components/header/index.blade.php` is a copy of Filament's `components/header` (v5.8.4) with a mobile menu added: it clones the visible top-level header actions into `<x-filament-actions::group>` (an `ActionGroup` stays one entry with its own sub-menu), adds `zz-header-has-menu` to the `<header>` when there are two or more, and the CSS in `theme.css` (`max-width: 1023px`) hides `.fi-header-actions-ctn` and shows `.zz-header-menu`. Pages with their own header menu pass `:collapse-on-mobile="false"` (Storefront Settings does). **When Filament is upgraded, diff this file against `vendor/filament/filament/resources/views/components/header/index.blade.php`.**
+- The Products page's own phone-only "Product actions" group (`mobile*` actions, `.zz-products-mobile-actions`) is removed: the general menu replaces it; `ProductHeaderActionsResponsiveTest` is rewritten. New `PageHeaderMobileMenuTest`. Two new keys (`Import Orders`, `Page menu`) in `lang/en.json` and `lang/bn.json`. Needs `npm run build` on deploy (theme CSS). No migration.
+
 ## [2.124.0] - 2026-11-03
 
 **Release type:** Minor Feature Update

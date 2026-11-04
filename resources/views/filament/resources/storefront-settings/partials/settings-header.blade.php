@@ -35,6 +35,7 @@
     </div>
 
     <x-filament-panels::header
+        :collapse-on-mobile="false"
         :actions="$headerActions"
         :actions-alignment="$headerActionsAlignment"
         :breadcrumbs="$breadcrumbs"

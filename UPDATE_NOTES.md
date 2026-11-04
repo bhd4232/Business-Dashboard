@@ -290,6 +290,25 @@ Also: the card used to show the current section's name ("Publishing"); now only 
 Verified in a real browser (Playwright, throwaway sqlite in the scratchpad, never demo or live): Create Storefront Setting at 360 (menu opens, 16rem panel anchored right, "Theme & Layout" switches the section and the URL), 390 (same, measured), 820 (button aligned with Save) and 1280px (button hidden, rail as before); no sideways scroll; the page title moved from y=214 to y=79 (px at 360 wide). Related tests: PhaseFourAdminPagesTest, StorefrontSetting*, TranslationParityTest pass (8 tests). The Edit page uses the same header; its button row can hold more buttons, which wrap before the icon (not shown with extra buttons in the browser). Dark mode not checked by eye.
 
 Commit status: committed and pushed to `feature/storefront-settings-mobile-menu` only. Not on `main`.
+## 2026-11-04 - Page header buttons go into one three-line menu on phones
+
+Owner (Bangla): after the Storefront Settings menu, do the same on every page whose header has several buttons (Orders, Products and the rest). First list how many pages; then: no button stays in the header, put them all in the menu; rename "Import from Nuport" to "Import Orders".
+
+Inventory (runtime, super admin, empty record): 279 pages scanned in the admin panel, 53 with two or more header buttons (Edit 20, List 15, View 14, other 4; 22 with three or more); Trade panel 4, Investor office 10 (9 are the same resources). The owner then chose "all buttons in the menu, none in the header" and did not name a threshold or panels: I used two or more buttons and made it work in every panel because it is one shared header view.
+
+What I did (branch `feature/mobile-header-actions-menu`, from `main` at 27e18d7):
+- One override of Filament's header component (`resources/views/vendor/filament-panels/components/header/index.blade.php`) instead of 53 page edits. Below 1024px a header with two or more visible top-level buttons shows none of them; the page title moves up and one three-line icon (no background, soft shadow) sits at the right end of the title row; its list (16rem, hanging from the right edge) holds copies of the buttons. A group (dropdown) is one entry with its own sub-menu, so a page whose only button is a dropdown (the Inbox channel selector) is untouched. Storefront Settings keeps its own section menu (`:collapse-on-mobile="false"`).
+- Orders: "Import Nuport orders" button → "Import Orders" (bn: "অর্ডার ইমপোর্ট"); the window's heading still says "Import Nuport orders".
+- Products: removed its own phone-only "Product actions" group (it would have shown every button twice); rewrote its test.
+- 2 new keys: `Import Orders`, `Page menu` ("পেজ মেনু").
+
+Decisions to confirm: (1) threshold is two or more buttons; (2) the real buttons are only hidden by CSS below 1024px, the menu holds copies; (3) the View/Edit pages with many buttons (View Order has up to nine) now put all of them, including Previous / Next, into the menu.
+
+Verified in a real browser (Playwright, throwaway sqlite in the scratchpad, never demo or live): at 360px Orders, Products, Customers and Users show no header button, one menu icon, a heading moved up to y=85 (113 on desktop), the menu lists exactly the page's buttons (Orders: Import Orders, New order; Products: Import CSV, Sample CSV, Bulk Update Stock, Export CSV, New product); clicking Import Orders opens its window, clicking New order opens the create page; at 1280px the buttons are as before; Storefront Settings keeps its own menu; no sideways scroll, no console errors. Tests: PageHeaderMobileMenuTest (4), ProductHeaderActionsResponsiveTest, InboxPageTest, translation parity pass. The View/Edit pages with a record were not opened in the browser (the throwaway DB has no records); the menu is the same shared code. Dark mode not checked by eye. Full suite (plain `php artisan test`): 3771 passed, 7 skipped, 27 failed — all 27 in the four Email inbox suites from `main` (OutboundEmailServiceTest, InboundEmailTest, EmailSnoozeAndTrashTest, EmailInboxSettingsPageTest) with `Class ZBateson\MailMimeParser\Message not found`: this machine's `vendor` lacked the new `zbateson/mail-mime-parser` package that `main` added; after `composer install` those four suites pass (84 passed). Not caused by this change.
+
+Needs Bangla review: "পেজ মেনু", "অর্ডার ইমপোর্ট".
+
+Commit status: committed and pushed to `feature/mobile-header-actions-menu` only. Not on `main`.
 
 ## 2026-11-03 - Bottom bar: the company name is shown in full
 
