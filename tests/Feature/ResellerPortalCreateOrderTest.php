@@ -315,6 +315,32 @@ class ResellerPortalCreateOrderTest extends TestCase
         ], $lines);
     }
 
+    public function test_a_sold_out_product_cannot_be_picked_and_a_big_quantity_shows_a_warning(): void
+    {
+        $out = $this->pickProduct('Gone Watch', tier: 300, stock: 1, price: 450);
+        $out->forceFill(['stock' => 0])->save();
+        $low = $this->pickProduct('Few Rings', tier: 300, stock: 3, price: 450);
+        $pre = $this->pickProduct('Coming Bag', tier: 300, stock: 1, price: 450);
+        $pre->forceFill(['stock' => 0, 'is_preorder' => true])->save();
+        $this->asPortal();
+
+        // Sold out: the option is shown as such and refused, a pre-order is still allowed.
+        Livewire::test(CreateOrder::class)
+            ->assertSee('Gone Watch (Out of stock)')
+            ->fillForm(['name' => 'B', 'phone' => '01722000009', 'address' => 'House 1, Mirpur, Dhaka',
+                'items' => [['product_id' => $out->getKey(), 'quantity' => 1, 'price' => 500]]])
+            ->call('create')
+            ->assertHasFormErrors(['items.0.product_id'])
+            ->fillForm(['items' => [['product_id' => $pre->getKey(), 'quantity' => 1, 'price' => 500]]])
+            ->call('create')
+            ->assertHasNoFormErrors()
+            // More than the store has: a warning before the order is sent.
+            ->fillForm(['items' => [['product_id' => $low->getKey(), 'quantity' => 9, 'price' => 500]]])
+            ->assertSee('Only 3 in stock.')
+            ->fillForm(['items' => [['product_id' => $low->getKey(), 'quantity' => 3, 'price' => 500]]])
+            ->assertDontSee('Only 3 in stock.');
+    }
+
     protected function asPortal(): void
     {
         app(CompanyContext::class)->set($this->company);

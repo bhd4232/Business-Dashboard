@@ -1,6 +1,6 @@
 # Email Templates
 
-**Settings → Email Templates** is where the owner writes the emails the ERP sends. It is the email twin of **SMS Templates**. Every company has its own templates.
+**CRM → Emails → Email Templates** is where the owner writes the emails the ERP sends. It is the email twin of **SMS Templates**. Every company has its own templates.
 
 ## What can be written
 

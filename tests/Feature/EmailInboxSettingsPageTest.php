@@ -23,7 +23,7 @@ use Tests\Feature\Concerns\BuildsEmailInbox;
 use Tests\TestCase;
 
 /**
- * Settings → Email inbox (owner request 2026-11-02): who may open it, making a mailbox and seeing its forwarding address
+ * CRM → Emails → Email inbox settings (owner request 2026-11-02): who may open it, making a mailbox and seeing its forwarding address
  * once, a new address, the test mail, saving the connection / signature / behaviour, labels, and the settings taking effect
  * (the signature on replies, alerts for new mail).
  */

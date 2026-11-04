@@ -43,7 +43,7 @@ class EmailLog extends Model
 
     public const KIND_OWNER_DIGEST = 'owner_digest';
 
-    /** An order email written on Settings → Email Templates (placed, confirmed, shipped ...). */
+    /** An order email written on CRM → Emails → Email Templates (placed, confirmed, shipped ...). */
     public const KIND_ORDER = 'order';
 
     /** One of the owner's own templates, sent by hand from an order. */

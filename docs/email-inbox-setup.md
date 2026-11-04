@@ -2,7 +2,7 @@
 
 How mail sent to `info@yourdomain` gets into the ERP's Email inbox. Plan and decisions: `docs/email-inbox-plan.md`.
 The ERP side of the connection (the mailbox, its forwarding address, the test mail, the signature and how the inbox
-behaves) is **Settings → Email inbox**. The same six steps are also written on that page, with the Worker code and a Copy
+behaves) is **CRM → Emails → Email inbox settings**. The same six steps are also written on that page, with the Worker code and a Copy
 button, under **Show setup steps**.
 
 ## How it works
@@ -22,7 +22,7 @@ sender --> Cloudflare Email Routing --> Email Worker --POST raw message--> ERP  
 
 ## Steps in the ERP (once per address)
 
-1. **Settings → Email inbox → Add mailbox**: a name, the address (for example `info@yourdomain.com`) and, when the
+1. **CRM → Emails → Email inbox settings → Add mailbox**: a name, the address (for example `info@yourdomain.com`) and, when the
    company has several sites, which site's email account sends the replies (Integrations → Email Setup must be filled
    in for that site: Cloudflare Email Sending, Brevo, Amazon SES or any SMTP service).
 2. The page shows the mailbox's **forwarding address once**. Copy it now: only a hash is kept, and anyone who has the
@@ -37,11 +37,11 @@ sender --> Cloudflare Email Routing --> Email Worker --POST raw message--> ERP  
 3. **Workers & Pages → Create → Worker.** Name it `erp-email-inbox`, press **Edit code**, replace the code with
    the contents of `docs/email-inbox/cloudflare-email-worker.js`, **Deploy**.
 4. In the Worker's **Settings → Variables and Secrets** add:
-   - `INBOX_URL` as a **Secret**: the forwarding address of the mailbox, copied from the ERP (Settings → Email inbox).
+   - `INBOX_URL` as a **Secret**: the forwarding address of the mailbox, copied from the ERP (CRM → Emails → Email inbox settings).
    - `FALLBACK` as a **Text** variable: the verified fallback address from step 2.
 5. **Email Routing → Routing rules → Custom addresses → Create address:** `info` → action **Send to a Worker** →
    `erp-email-inbox`. Repeat for each address (`sales`, `support`...), or use a catch-all rule.
-6. In the ERP press **Send a test mail to this address** (Settings → Email inbox), or write to the address from another
+6. In the ERP press **Send a test mail to this address** (CRM → Emails → Email inbox settings), or write to the address from another
    account. The mail appears in **CRM → Email** within a few seconds, and the status on the Connection card changes from
    "Waiting for the first email" to "Receiving, last mail …".
 
@@ -64,7 +64,7 @@ it quietly. With it, the message lands in the fallback mailbox and nobody is tol
 | `422 unreadable_message` | not a readable email message |
 
 The token is a secret in the address: anyone who has the address can put mail into that mailbox, so treat it like a
-password. A new token (Settings → Email inbox → New token) stops the old address at once. Only a hash of it is stored.
+password. A new token (CRM → Emails → Email inbox settings → New token) stops the old address at once. Only a hash of it is stored.
 
 ## Limits and notes
 

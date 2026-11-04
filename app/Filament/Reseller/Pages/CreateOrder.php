@@ -92,6 +92,27 @@ class CreateOrder extends Page
             ? $product->activeVariants->firstWhere('id', (int) $get('variant_id'))
             : null;
         $hasVariants = fn (Get $get): bool => (bool) $products->get((int) $get('product_id'))?->has_variants;
+        // Sold out: no stock to order. A pre-order product is never stock-checked (as in the service).
+        $soldOut = fn (Product $product): bool => ! $product->is_preorder
+            && ($product->has_variants
+                ? $product->activeVariants->every(fn (ProductVariant $variant): bool => (int) $variant->stock <= 0)
+                : (int) $product->stock <= 0);
+        // Units available on a line, or null when it is not stock-checked or not yet chosen.
+        $lineStock = function (Get $get) use ($products, $lineVariant): ?int {
+            $product = $products->get((int) $get('product_id'));
+
+            if (! $product || $product->is_preorder) {
+                return null;
+            }
+
+            if ($product->has_variants) {
+                $variant = $lineVariant($get);
+
+                return $variant ? (int) $variant->stock : null;
+            }
+
+            return (int) $product->stock;
+        };
         // Lowest price allowed on a line, or null when the price is fixed.
         $minPrice = function (Get $get) use ($products, $service, $reseller, $lineVariant, $hasVariants): ?float {
             $product = $products->get((int) $get('product_id'));
@@ -212,8 +233,9 @@ class CreateOrder extends Page
                                 Select::make('product_id')
                                     ->label(__('Product'))
                                     ->options(fn (): array => $products->mapWithKeys(fn (Product $product): array => [
-                                        $product->getKey() => $product->name.' ('.__('Stock').': '.(int) $product->stock.')',
+                                        $product->getKey() => $product->name.' ('.($soldOut($product) ? __('Out of stock') : __('Stock').': '.(int) $product->stock).')',
                                     ])->all())
+                                    ->disableOptionWhen(fn (string $value): bool => ($product = $products->get((int) $value)) !== null && $soldOut($product))
                                     ->searchable()
                                     ->required()
                                     ->live()
@@ -228,9 +250,15 @@ class CreateOrder extends Page
                                     ->label(__('Option'))
                                     ->options(fn (Get $get): array => ($product = $products->get((int) $get('product_id'))) && $product->has_variants
                                         ? $product->activeVariants->mapWithKeys(fn (ProductVariant $variant): array => [
-                                            $variant->getKey() => ($variant->label() ?: ($variant->sku ?: '#'.$variant->getKey())).' ('.__('Stock').': '.(int) $variant->stock.')',
+                                            $variant->getKey() => ($variant->label() ?: ($variant->sku ?: '#'.$variant->getKey())).' ('.((int) $variant->stock <= 0 && ! $product->is_preorder ? __('Out of stock') : __('Stock').': '.(int) $variant->stock).')',
                                         ])->all()
                                         : [])
+                                    ->disableOptionWhen(function (string $value, Get $get) use ($products): bool {
+                                        $product = $products->get((int) $get('product_id'));
+                                        $variant = $product?->activeVariants->firstWhere('id', (int) $value);
+
+                                        return $product && $variant && ! $product->is_preorder && (int) $variant->stock <= 0;
+                                    })
                                     ->visible($hasVariants)
                                     ->required($hasVariants)
                                     ->live()
@@ -246,6 +274,11 @@ class CreateOrder extends Page
                                     ->minValue(1)
                                     ->default(1)
                                     ->required()
+                                    // Warn before submitting when the quantity is more than the store has.
+                                    ->hint(fn (Get $get): ?string => ($stock = $lineStock($get)) !== null && (int) $get('quantity') > $stock
+                                        ? __('Only :count in stock.', ['count' => $stock])
+                                        : null)
+                                    ->hintColor('danger')
                                     ->live(onBlur: true)
                                     ->columnSpan(1),
                                 TextInput::make('price')

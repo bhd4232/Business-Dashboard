@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Cache;
 
 /**
  * Mails the customer when their order is placed and whenever it reaches a new
- * stage, with the wording the owner wrote on Settings → Email Templates (owner
+ * stage, with the wording the owner wrote on CRM → Emails → Email Templates (owner
  * request 2026-10-24); the email twin of OrderStatusSmsService, with the same
  * stages. A stage with no wording sends nothing, so email only starts once the
  * owner has written one.

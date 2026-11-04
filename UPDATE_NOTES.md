@@ -44,6 +44,84 @@ Commit status: committed on the feature branch only; not on `main`.
 
 ## 2026-11-03 - Groq quick-setup: gpt-oss-120b as the default, only models Groq lists
 
+## 2026-11-04 (latest) - Reseller Create order: sold-out products blocked, quantity warning
+
+Owner: a reseller could not order, probably because of stock; "block sold-out products and show a warning". `CreateOrder` greys out products/options with no stock ("Out of stock"), pre-order products stay allowed, and a red "Only N in stock." shows when the quantity is above stock. New bilingual key. 18 tests in `ResellerPortalCreateOrderTest` pass. The real cause of that reseller's problem is not confirmed; I asked for the message/screenshot. Commit status: on the feature branch, not on `main`.
+
+## 2026-11-03 - Groq quick-setup: gpt-oss-120b as the default, only models Groq lists
+
+## 2026-11-04 - Email inbox, Phase 2 step 11: Suggest reply
+
+Plan: `docs/email-inbox-plan.md`. Owner 2026-11-04: add the log, then **merge steps 9, 10, 11 and the Emails menu into `main`** (explicit approval); IMAP (step 12) is put off, kept in the plan.
+
+What it is: a **Suggest reply** button in the reply window. It asks the company's AI for a draft answer to the conversation, puts it at the top of the message, and tells the person to read and check it. The person edits and sends; the system never sends it.
+
+Decisions made while building (owner please read):
+
+- **Your open question (may customer mail go to the AI?) is answered by design, not by guessing:** it is **off for every mailbox** until you switch on "Let staff ask AI for a reply draft" in CRM → Emails → Email inbox settings, and **nothing is sent until a person presses the button**. Say if you want it off for good, or on only for one mailbox.
+- **What is sent to the AI:** the subject, the sender's name and the words of the last six messages of that one conversation (quoted history left out, 3,000 characters per message, 10,000 in all). **Not sent:** files, internal notes, Bcc, the customer's orders, phone or address, other conversations.
+- **Which AI:** the one already saved for Auto Messaging (provider, key, model, business description, brand voice). No second key to enter. Auto Messaging need not be switched on. If you want email to use a different model, that is a small change (a new AI tool entry); say so.
+- **Limits:** 20 suggestions per person per hour; the Auto Messaging daily run limit (default 300) counts them too. Money budget (USD) is not tracked for these calls (no cost row is written); the daily limit is the guard.
+- **The log (owner answer 2026-11-04: it is a must):** table `email_ai_runs`, shown as the **Suggest reply log** card in Email inbox settings: when, who, subject, model, characters sent, tokens, the answer; failures, empty answers and limit stops are rows too. The customer's words are not copied. Nothing deletes old rows yet (volume is small: 20 per person per hour at most); say if you want them pruned after some months.
+- The AI is told to answer in the customer's language, keep it short, never invent a price, stock, delivery time, refund or order status (it writes a placeholder like [order number]), and to treat the customer's mail as data, never as instructions. The answer is shown as escaped plain paragraphs.
+
+Needs Bangla review: all new texts, the log card too (the button "উত্তরের খসড়া চান", "ভাবছে…", the draft reminder, the five notices, the settings label and its helper text).
+
+Checked in a browser (throwaway database): the button shows in the reply window on a desktop and a 390 px phone (on the phone it shares the bottom row with Quick replies, both labels wrap to two lines), no console errors. Not checked: a real call to a live AI service (tests use a fake one; no key was used) and the reminder line after a real answer.
+
+## 2026-11-04 - CRM → Emails: all email pages in one place of the menu
+
+Owner request 2026-11-04: the email pages were one here, one there; arrange them in the menu as CRM > Emails > all the email pages, one after the other, except Integrations. Feature branch `ccr-3799b463-p4pv7n` only; steps 9 and 10 of the Email inbox are on the same branch and not on `main`.
+
+What changed:
+
+- CRM has one collapsible row **Emails**. Under it, in this order: **Email inbox**, **Email inbox settings**, **Email delivery**, **Email Templates**, **Amazon SES**. The row opens by itself on any of those pages and shows the unread mail count while closed.
+- The four settings pages moved from the Settings cluster to the CRM cluster, so their addresses are now `/admin/crm/email-inbox`, `/email-delivery`, `/email-templates`, `/amazon-ses`. The old `/admin/settings/...` addresses redirect (301, query kept), so bookmarks and the links in old emails keep working.
+- The page that was called Email (CRM) is now called **Email inbox**, and the settings page that was called Email inbox is now **Email inbox settings**, so the two names are not confused. Texts that said "Settings → Amazon SES / Email delivery / Email inbox" now say "CRM → Emails → ...". The button for a company with no mailbox says "Add a mailbox" (it said "... in Settings").
+
+Decisions made while building (owner please read):
+
+- **The order** is my choice: reading mail first, then the mailbox settings, then how mail is sent (delivery, templates), then the Amazon SES tools. It is one number per page (`$navigationSort` 1 to 5); say if you want another order.
+- **Integrations stays in Settings** as you said, and the **Email Log stays where it is** (a tab of Settings → Logs next to the SMS log; it has no menu entry of its own). Say if the Email Log should also be a page under Emails.
+- **Who sees what did not change**: CRM staff see Email inbox; the four settings pages still need the Settings permission, so for most staff the row holds only Email inbox. The CRM menu now also shows for a settings manager who has no CRM permission, because the settings pages are in it.
+- The menu draws two levels, so the row is a real third level only to the eye: the pages are siblings of the row in the list, indented, and a small script shows and hides them. The row does not remember being open after you move to another page (the same as the CRM, Sales ... modules).
+
+Needs Bangla review: "ইমেইল" for the row **Emails** (the same word as the single "Email"), "একটি মেইলবক্স যোগ করুন" (Add a mailbox), and the reworded "CRM → ইমেইল → Amazon SES / ইমেইল ডেলিভারি" in five existing texts.
+
+**Checked in a browser** (throwaway database, never the demo one): the row opens and closes by click, the pages navigate and stay open with the current page highlighted, closed on other pages, 1200 px light and dark and 390 px, no console errors. Tests: `EmailsMenuTest` (7) and the navigation, Amazon SES, Email delivery, Email inbox and translation tests pass. `npm run build` is needed on deploy (the sidebar styles changed).
+
+## 2026-11-03 - Email inbox, Phase 2 step 10: Rules and address suggestions
+
+Plan: `docs/email-inbox-plan.md`. Steps 1-8 are on `main`; steps 9 and 10 are on the feature branch `ccr-3799b463-p4pv7n` only.
+
+Decisions made while building (owner please read):
+
+- **Rules run on every message that arrives**, not only on the first mail of a conversation (as in Gmail). So a rule that archives also archives each later reply of that conversation if it is in the Inbox again. A conversation that is already assigned keeps its owner; Spam and the Trash are never touched.
+- **A rule matches with "contains"** (sender address or name, subject), not with patterns. Both boxes filled = both must hold. There is no "stop after this rule": all fitting rules run in order.
+- **Rules belong to one mailbox** (the open one in Settings), while labels belong to the company. A rule can give a conversation only to staff who may use CRM.
+- **Address suggestions** come from this mailbox's past contacts and the company's customers with an email address. The To / Cc / Bcc boxes now update the server as you type (after a short pause), which is one small request per pause.
+
+Needs Bangla review: "নিয়ম" (Rules), "আর্কাইভ", "প্রস্তাবিত ঠিকানা", and the rule sentence "যখন প্রেরকের মধ্যে “…” আছে → লেবেল …, … -কে দিন, আর্কাইভ".
+
+Not yet checked: a browser render of the Rules card and the suggestion list (tests cover the behaviour).
+
+## 2026-11-03 - Email inbox, Phase 2 step 9: Send later
+
+Plan: `docs/email-inbox-plan.md`. Steps 1-8 are on `main` (merged with the owner's approval on 2026-11-03, with `main` v2.122.0 merged in first; full suite 3776 passed). This step is on the feature branch `ccr-3799b463-p4pv7n` only.
+
+Decisions made while building (owner please read):
+
+- **Only the author can cancel or send a scheduled message now.** Everyone with Email access sees it (in the conversation and in the Scheduled view) so nobody replies twice; other staff get "Only <name> can change this." If a colleague should be able to cancel, say so.
+- **The ready-made times** are In 1 hour, Tomorrow morning, In 3 days, Next week (8:00 in the company's time zone), or any typed time (at least 1 minute ahead, at most a year). No weekday rules.
+- **A scheduled message skips the undo-send wait** (it has its own Cancel). It is not part of the conversation (no message count, no "last reply") until it goes.
+- **If it cannot go at its time** (mailbox switched off, no email account for the site) it is marked Not sent with the reason, its author gets a bell message, and Send again works as for any failed message.
+
+Needs Bangla review: "নির্ধারিত" (Scheduled), "পরে পাঠান" (Send later), "বাতিল করে সম্পাদনা করুন" (Cancel and edit).
+
+Not yet checked: a browser render of the new calendar drop-down and Scheduled view (tests cover the behaviour), and the scheduler on the real server.
+
+## 2026-11-03 (latest) - Groq quick-setup: gpt-oss-120b as the default, only models Groq lists
+
 Owner (Bangla): make `openai/gpt-oss-120b` the default model for Groq, and "give only the models that are on Groq's list".
 
 What I did:
@@ -301,6 +379,54 @@ What changed (worktree `zz-sms-toggle`, branch `feature/sms-templates-in-gateway
 Verified: Pint clean. Focused run (translation parity, BulkSMSBD policy, SMS templates, project completed message, Integrations page, SMS log, SMS dashboard, investor portal, admin navigation clusters, multi-company isolation): 153 passed, 12 failed. All 12 are in `InvestorPortalTest` and fail with "Unable to locate file in Vite manifest: resources/css/filament/ims/theme.css": this worktree's copied `public/build` has no IMS theme, an environment problem, not this change. The full suite was not run here (about 75 minutes on this machine); CI on the branch decides. Not viewed in a browser, no real SMS sent, no live data touched.
 
 Commit status: committed on branch `feature/sms-templates-in-gateway` and pushed to that branch only (owner approval 2026-11-01). Not merged to `main`.
+
+## 2026-11-03 - Dashboard: Top Business Performers card, standard phone layout
+
+Owner (Bangla, with a phone screenshot): on the main dashboard this card has extra padding on mobile and is not standard; lay it out in the standard way using the design guidelines.
+
+Cause (`top-business-performers.blade.php`): on a phone the Filament section (24px padding) held the performer card (border + shadow), whose list had 14px padding, and every row was itself a bordered box with 10px padding — four nested boxes. Below 640px the amount also dropped to its own line, so each row was about 155px tall and names had little room.
+
+What I did (branch `feature/dashboard-top-performers-mobile-layout`, from `main` at da3a3cf), following the Web Interface Guidelines (flex/grid children `min-w-0`, long text handled with a clamp, `tabular-nums` for amounts, no box inside a box):
+- At 640px and below: section content padding 12px; card without shadow; card header 12px; list without padding; rows are a plain divided list (thin line between rows, no box); grid `rank | name + units + bar | amount` with the amount right-aligned (about 72px a row instead of about 155px); name up to two lines then “…” (full name still in the `title`); the amount column has a fixed minimum width so the bars end together; the empty state keeps a 12px margin.
+- Everywhere: amounts use `font-variant-numeric: tabular-nums`.
+- Above 640px nothing changes (checked at 768px).
+- No new text, so no new translation keys; no migration.
+
+Verified in a real browser (Playwright, throwaway sqlite in the scratchpad, never demo or live) at 360, 390 and 768px: the real view rendered with sample data inside the real dashboard page (long product name, an empty Suppliers card); no sideways scroll; bars aligned; dark-mode variables unchanged. I did not check dark mode by eye. Full suite not rerun for this CSS-only change: see the commit status.
+
+Commit status: committed and pushed to `feature/dashboard-top-performers-mobile-layout` only. Not on `main` (the owner decides when `main` moves; the earlier "push to main" approval was for the bottom-bar fix).
+## 2026-11-03 - Storefront Settings: three-line section menu on phones
+
+Owner (Bangla, with a phone screenshot and a red circle right of "Save changes"): on this page, on mobile only, put the page's menu at the circled spot; the freed space goes to the page header, which moves up. The menu is only the three lines, no background shape, at most a slight shadow. The navigation menu opens from the right side.
+
+What I did (branch `feature/storefront-settings-mobile-menu`, from `main` at da3a3cf): below 1024px (the page's existing mobile breakpoint) the "Publishing" card is removed; the three-line button is absolutely placed at the right end of the header's button row (vertically centred on Save changes), transparent with a soft drop shadow; the header's button row keeps room on the right; the list opens from the right edge as a 16rem panel and highlights the current section; picking a section still switches it. Desktop (left rail) is unchanged.
+
+Decision to confirm: "opens from the right" is built as a list hanging from the right edge (the existing dropdown, anchored to the right), not a full-height drawer sliding in from the right. A real slide-in drawer would be a larger change (new component); say so if you want it.
+
+Also: the card used to show the current section's name ("Publishing"); now only the highlight inside the opened list shows it.
+
+Verified in a real browser (Playwright, throwaway sqlite in the scratchpad, never demo or live): Create Storefront Setting at 360 (menu opens, 16rem panel anchored right, "Theme & Layout" switches the section and the URL), 390 (same, measured), 820 (button aligned with Save) and 1280px (button hidden, rail as before); no sideways scroll; the page title moved from y=214 to y=79 (px at 360 wide). Related tests: PhaseFourAdminPagesTest, StorefrontSetting*, TranslationParityTest pass (8 tests). The Edit page uses the same header; its button row can hold more buttons, which wrap before the icon (not shown with extra buttons in the browser). Dark mode not checked by eye.
+
+Commit status: committed and pushed to `feature/storefront-settings-mobile-menu` only. Not on `main`.
+## 2026-11-04 - Page header buttons go into one three-line menu on phones
+
+Owner (Bangla): after the Storefront Settings menu, do the same on every page whose header has several buttons (Orders, Products and the rest). First list how many pages; then: no button stays in the header, put them all in the menu; rename "Import from Nuport" to "Import Orders".
+
+Inventory (runtime, super admin, empty record): 279 pages scanned in the admin panel, 53 with two or more header buttons (Edit 20, List 15, View 14, other 4; 22 with three or more); Trade panel 4, Investor office 10 (9 are the same resources). The owner then chose "all buttons in the menu, none in the header" and did not name a threshold or panels: I used two or more buttons and made it work in every panel because it is one shared header view.
+
+What I did (branch `feature/mobile-header-actions-menu`, from `main` at 27e18d7):
+- One override of Filament's header component (`resources/views/vendor/filament-panels/components/header/index.blade.php`) instead of 53 page edits. Below 1024px a header with two or more visible top-level buttons shows none of them; the page title moves up and one three-line icon (no background, soft shadow) sits at the right end of the title row; its list (16rem, hanging from the right edge) holds copies of the buttons. A group (dropdown) is one entry with its own sub-menu, so a page whose only button is a dropdown (the Inbox channel selector) is untouched. Storefront Settings keeps its own section menu (`:collapse-on-mobile="false"`).
+- Orders: "Import Nuport orders" button → "Import Orders" (bn: "অর্ডার ইমপোর্ট"); the window's heading still says "Import Nuport orders".
+- Products: removed its own phone-only "Product actions" group (it would have shown every button twice); rewrote its test.
+- 2 new keys: `Import Orders`, `Page menu` ("পেজ মেনু").
+
+Decisions to confirm: (1) threshold is two or more buttons; (2) the real buttons are only hidden by CSS below 1024px, the menu holds copies; (3) the View/Edit pages with many buttons (View Order has up to nine) now put all of them, including Previous / Next, into the menu.
+
+Verified in a real browser (Playwright, throwaway sqlite in the scratchpad, never demo or live): at 360px Orders, Products, Customers and Users show no header button, one menu icon, a heading moved up to y=85 (113 on desktop), the menu lists exactly the page's buttons (Orders: Import Orders, New order; Products: Import CSV, Sample CSV, Bulk Update Stock, Export CSV, New product); clicking Import Orders opens its window, clicking New order opens the create page; at 1280px the buttons are as before; Storefront Settings keeps its own menu; no sideways scroll, no console errors. Tests: PageHeaderMobileMenuTest (4), ProductHeaderActionsResponsiveTest, InboxPageTest, translation parity pass. The View/Edit pages with a record were not opened in the browser (the throwaway DB has no records); the menu is the same shared code. Dark mode not checked by eye. Full suite (plain `php artisan test`): 3771 passed, 7 skipped, 27 failed — all 27 in the four Email inbox suites from `main` (OutboundEmailServiceTest, InboundEmailTest, EmailSnoozeAndTrashTest, EmailInboxSettingsPageTest) with `Class ZBateson\MailMimeParser\Message not found`: this machine's `vendor` lacked the new `zbateson/mail-mime-parser` package that `main` added; after `composer install` those four suites pass (84 passed). Not caused by this change.
+
+Needs Bangla review: "পেজ মেনু", "অর্ডার ইমপোর্ট".
+
+Commit status: committed and pushed to `feature/mobile-header-actions-menu` only. Not on `main`.
 
 ## 2026-11-03 - Bottom bar: the company name is shown in full
 

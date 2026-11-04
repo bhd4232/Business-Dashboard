@@ -1,5 +1,5 @@
 # Reseller Program & Portal
-> Last checked: 2026-10-23, reseller landing page (portal host front page, website footer, header logo pair and dark-mode toggle, Bangla switch, Anek Bangla, own Tailwind stylesheet) and the website banner button
+> Last checked: 2026-11-04, Create order sold-out products and stock warning; 2026-10-23, reseller landing page (portal host front page, website footer, header logo pair and dark-mode toggle, Bangla switch, Anek Bangla, own Tailwind stylesheet) and the website banner button
 
 ## What it does
 The Reseller Program & Portal module enables wholesale multi-vendor dropshipping, affiliate storefronts, commission earnings, and reseller account management. Approved resellers log into a dedicated Filament 5 portal (`/portal`) to browse wholesale catalogs, place customer dropship orders, track commission earnings, and request payout withdrawals to mobile banking or bank accounts. It allows resellers to launch their own branded affiliate stores on company subdomains (e.g. `shop.company.com`) or verified custom domains with automatic on-demand SSL issuance. The module supports customizable variation selling prices, security deposit ledgers, own-courier merchant account fulfillment, and self-service password recovery workflows.
@@ -50,7 +50,7 @@ The Reseller Program & Portal module enables wholesale multi-vendor dropshipping
 | `app/Providers/Filament/ResellerPanelProvider.php` | Configures the `/portal` panel, authentication guard, and bottom navigation hooks. |
 | `app/Filament/Reseller/Pages/Dashboard.php` | Reseller home screen showing balance cards, recent orders, and commission sparklines. |
 | `app/Filament/Reseller/Pages/Products.php` | Wholesale catalog browser displaying trade prices, suggested prices, and photo downloads. |
-| `app/Filament/Reseller/Pages/CreateOrder.php` | Portal dropship order placement form with live profit calculation. |
+| `app/Filament/Reseller/Pages/CreateOrder.php` | Portal dropship order placement form with live profit calculation; sold-out products are greyed out and a quantity above stock shows a warning. |
 | `app/Filament/Reseller/Pages/EditOrder.php` | Allows resellers to update recipient details before orders enter processing. |
 | `app/Filament/Reseller/Pages/Orders.php` | Reseller's order history table with live courier tracking links. |
 | `app/Filament/Reseller/Pages/Earnings.php` | Detailed financial breakdown of pending, earned, and withdrawn commissions. |

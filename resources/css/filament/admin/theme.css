@@ -26,7 +26,7 @@
     padding-block: 5px;
 }
 
-/* Settings -> Amazon SES. Section headings break evenly and every button is a
+/* CRM -> Emails -> Amazon SES. Section headings break evenly and every button is a
    comfortable touch target. On a phone the section header stacks (the title and
    text take the whole width, the action button sits full width under them)
    instead of squeezing the title into a one-word column next to the button, and
@@ -75,7 +75,7 @@
     }
 }
 
-/* Settings -> Amazon SES, section 2: email usage (owner request 2026-10-24, design "B").
+/* CRM -> Emails -> Amazon SES, section 2: email usage (owner request 2026-10-24, design "B").
    The gauge, the bars and the tables are plain CSS, no chart library. The colours are the
    reviewed data-visualisation set: blue for amounts, a lighter and a darker blue for sent and
    delivered, and green / grey / orange / red for what became of an email (every one of them
@@ -904,6 +904,40 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
     flex-shrink: 0;
 }
 
+/*
+ * CRM -> Emails (owner request 2026-11-04): a collapsible row inside the module submenu. Filament draws two levels, so
+ * the row's pages are siblings of the row (same data-zz-submenu key), indented, and shown only while the row is open.
+ * The sidebar script (sidebar-navigation.blade.php) toggles zz-sidebar-submenu-open / zz-sidebar-grandchild-open.
+ */
+.zz-sidebar-submenu-toggle > .fi-sidebar-item-btn {
+    cursor: pointer;
+}
+
+.zz-sidebar-submenu-toggle > .fi-sidebar-item-btn::after {
+    width: 0.4rem;
+    height: 0.4rem;
+    margin-inline: auto 0.2rem;
+    border-inline-end: 1.5px solid currentColor;
+    border-block-end: 1.5px solid currentColor;
+    color: var(--gray-400);
+    content: '';
+    flex-shrink: 0;
+    transform: rotate(45deg);
+    transition: transform 180ms ease;
+}
+
+.zz-sidebar-submenu-toggle.zz-sidebar-submenu-open > .fi-sidebar-item-btn::after {
+    transform: rotate(225deg);
+}
+
+.zz-sidebar-grandchild-item:not(.zz-sidebar-grandchild-open) {
+    display: none;
+}
+
+.zz-sidebar-menu-parent > .fi-sidebar-sub-group-items > .zz-sidebar-grandchild-item > .fi-sidebar-item-btn {
+    padding-inline-start: 1.5rem;
+}
+
 .zz-sidebar-menu-parent.fi-sidebar-route-active > .fi-sidebar-item-btn > .fi-sidebar-item-label,
 .zz-sidebar-menu-parent.fi-sidebar-route-active > .fi-sidebar-item-btn > .fi-icon {
     color: var(--primary-600);
@@ -940,10 +974,10 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
 }
 
 /* Keep a page's header action beside its title on mobile (Filament stacks
-   the header below its own sm breakpoint) — Products' mobile action menu,
-   the Inbox channel selector, and the Orders list's "New order" button. */
+   the header below its own sm breakpoint) — the Inbox channel selector and the
+   Orders list's "New order" button. (Products' own phone menu was replaced by
+   the general page header menu, .zz-header-menu below.) */
 @media (max-width: 63.999rem) {
-    .fi-header:has(.zz-products-mobile-actions),
     .fi-header:has(.zz-inbox-channel-selector),
     .fi-header:has(.zz-orders-mobile-header-action) {
         flex-direction: row;
@@ -951,7 +985,6 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
         justify-content: space-between;
     }
 
-    .fi-header:has(.zz-products-mobile-actions) .fi-header-actions-ctn,
     .fi-header:has(.zz-inbox-channel-selector) .fi-header-actions-ctn,
     .fi-header:has(.zz-orders-mobile-header-action) .fi-header-actions-ctn {
         margin-inline-start: auto;
@@ -2440,6 +2473,7 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
 }
 
 .zz-mail-field {
+    position: relative;
     display: flex;
     align-items: center;
     gap: 8px;
@@ -3200,4 +3234,107 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
     .fi-grid-col:has(> .fi-sc-component > .zz-og-rm),
     .fi-grid-col:has(> .fi-sc-component > .zz-og-act),
     .fi-grid-col:has(> .fi-sc-component > .zz-og-side) { grid-column: 1 !important; grid-row: auto; position: static; }
+
+/* Address suggestions under the To / Cc / Bcc boxes of the compose window. */
+.zz-mail-suggest {
+    position: absolute;
+    inset-inline: 14px;
+    top: 100%;
+    z-index: 5;
+    margin: 0;
+    padding: 4px;
+    list-style: none;
+    max-height: 240px;
+    overflow-y: auto;
+    border: 1px solid var(--m-line);
+    border-radius: 8px;
+    background: var(--m-surface);
+    box-shadow: 0 6px 18px rgb(0 0 0 / 0.14);
+}
+
+.zz-mail-suggest button {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    width: 100%;
+    min-height: 40px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    text-align: start;
+    color: var(--m-ink);
+}
+
+.zz-mail-suggest button:hover,
+.zz-mail-suggest button:focus-visible {
+    background: var(--m-hover);
+}
+
+.zz-mail-suggest span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--m-ink3);
+    font-size: 0.85em;
+}
+
+.zz-mail-suggest em {
+    margin-inline-start: auto;
+    font-style: normal;
+    font-size: 0.75em;
+    opacity: 0.7;
+}
+
+/*
+ * Page header menu (owner request 2026-11-04). Below 1024px a page whose header
+ * has two or more buttons (resources/views/vendor/filament-panels/components/
+ * header/index.blade.php) shows no buttons there: they are all in one
+ * three-line menu at the right end of the title row, no background shape, only a
+ * soft shadow. The page title takes the space the button row used.
+ */
+.zz-header-menu {
+    display: none;
+}
+
+@media (max-width: 1023px) {
+    .fi-header.zz-header-has-menu {
+        position: relative;
+        flex-direction: row;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 0.5rem;
+    }
+
+    .fi-header.zz-header-has-menu > :first-child {
+        min-width: 0;
+        flex: 1 1 auto;
+    }
+
+    .fi-header.zz-header-has-menu > .fi-header-actions-ctn {
+        display: none;
+    }
+
+    .fi-header.zz-header-has-menu > .zz-header-menu {
+        display: block;
+        flex: 0 0 auto;
+        margin-block: -0.25rem;
+    }
+
+    .zz-header-menu .fi-icon-btn,
+    .zz-header-menu .fi-icon-btn:hover,
+    .zz-header-menu .fi-icon-btn:focus-visible {
+        background: transparent;
+        box-shadow: none;
+    }
+
+    .zz-header-menu .fi-icon-btn svg {
+        filter: drop-shadow(0 1px 2px rgb(15 23 42 / 0.35));
+    }
+
+    .dark .zz-header-menu .fi-icon-btn svg {
+        filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.6));
+    }
+
+    .zz-header-menu .fi-dropdown-panel {
+        width: min(16rem, calc(100vw - 2rem));
+    }
 }

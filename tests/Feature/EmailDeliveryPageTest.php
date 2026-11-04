@@ -16,7 +16,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * Settings → Email delivery (owner request 2026-11-02): the usage and cost of whichever mail service the site
+ * CRM → Emails → Email delivery (owner request 2026-11-02): the usage and cost of whichever mail service the site
  * sends through, found from its SMTP host. Who may open it, which service is shown, whose emails are counted,
  * the cost settings, and the note for a service that does not report back.
  */
@@ -50,7 +50,7 @@ class EmailDeliveryPageTest extends TestCase
         $this->assertTrue(EmailDelivery::canAccess());
         $this->actingAs(Auth::user())
             ->withSession(['current_company_id' => $this->company->getKey(), 'current_company_selection_explicit' => true])
-            ->get('/admin/settings/email-delivery')
+            ->get('/admin/crm/email-delivery')
             ->assertOk()
             ->assertSee('Email delivery');
 

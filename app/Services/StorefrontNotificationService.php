@@ -44,13 +44,13 @@ class StorefrontNotificationService
     public const MAIL_CREDENTIAL_KEYS = ['mail_host', 'mail_port', 'mail_encryption', 'mail_username', 'mail_password', 'mail_from_address', 'mail_from_name'];
 
     /**
-     * notification_credentials keys of the Amazon SES connection and its event tracking (Settings → Amazon SES, not
+     * notification_credentials keys of the Amazon SES connection and its event tracking (CRM → Emails → Amazon SES, not
      * Storefront Settings): the AWS access key for the SES API, the names the tracking set-up created, and the two
      * cost numbers the owner types in (free emails each month, price of 1,000 emails; see SesUsageService).
      */
     public const SES_CREDENTIAL_KEYS = ['ses_api_key_id', 'ses_api_secret', 'ses_api_region', 'ses_config_set', 'ses_topic_arn', 'ses_tracking_enabled', 'ses_subscription_confirmed_at', 'ses_free_limit', 'ses_price_per_1000'];
 
-    /** notification_credentials keys edited on Settings → Email delivery: the free emails each month and the price of 1,000 (EmailUsageService). */
+    /** notification_credentials keys edited on CRM → Emails → Email delivery: the free emails each month and the price of 1,000 (EmailUsageService). */
     public const EMAIL_COST_KEYS = ['email_free_limit', 'email_price_per_1000'];
 
     /** Reply code BulkSMSBD-style gateways send (inside an HTTP 200) when the SMS was accepted. */
@@ -511,7 +511,7 @@ class StorefrontNotificationService
 
     public function sendResellerPasswordResetEmail(StorefrontSetting $setting, string $email, string $companyName, string $url, int $minutes): bool
     {
-        // The owner's wording (Settings → Email Templates) when she has written it, else the built-in mail.
+        // The owner's wording (CRM → Emails → Email Templates) when she has written it, else the built-in mail.
         $mail = app(EmailTemplateService::class)->mailableOr(
             (int) $setting->company_id,
             EmailTemplateService::RESELLER_RESET,
@@ -574,7 +574,7 @@ class StorefrontNotificationService
 
     /**
      * The Amazon SES configuration set to name on this site's mail, so SES reports what became of each message
-     * (Settings → Amazon SES). Null when tracking is off or the site's SMTP is not an SES endpoint.
+     * (CRM → Emails → Amazon SES). Null when tracking is off or the site's SMTP is not an SES endpoint.
      */
     protected function trackingConfigSet(StorefrontSetting $setting): ?string
     {

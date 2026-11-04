@@ -4,9 +4,12 @@ namespace App\Filament\Pages;
 
 use App\Filament\Clusters\Crm;
 use App\Filament\Concerns\HasGuardedNavigationBadge;
+use App\Filament\Concerns\InEmailsMenu;
 use App\Filament\Pages\Concerns\ComposesEmail;
 use App\Filament\Pages\Concerns\ManagesEmailConversation;
+use App\Filament\Pages\Concerns\SchedulesEmail;
 use App\Filament\Pages\Concerns\SnoozesEmail;
+use App\Filament\Pages\Concerns\SuggestsEmailAddresses;
 use App\Models\Company;
 use App\Models\EmailLabel;
 use App\Models\EmailMailbox;
@@ -40,8 +43,11 @@ class EmailInbox extends Page
 {
     use ComposesEmail;
     use HasGuardedNavigationBadge;
+    use InEmailsMenu;
     use ManagesEmailConversation;
+    use SchedulesEmail;
     use SnoozesEmail;
+    use SuggestsEmailAddresses;
 
     public const PAGE_SIZE = 30;
 
@@ -49,7 +55,7 @@ class EmailInbox extends Page
 
     protected static ?string $cluster = Crm::class;
 
-    protected static ?int $navigationSort = 3;
+    protected static ?int $navigationSort = 1;
 
     protected static ?string $title = 'Email';
 
@@ -100,6 +106,11 @@ class EmailInbox extends Page
 
     /** What the last poll saw; an unchanged value means the page need not be drawn again. */
     public ?string $signature = null;
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Email inbox');
+    }
 
     protected static function navigationBadge(): ?string
     {
@@ -390,7 +401,8 @@ class EmailInbox extends Page
             return false;
         }
 
-        return $isLast || in_array($message->getKey(), $this->opened, true);
+        // A scheduled message is always open: its time and its Send now / Cancel buttons are what the person came for.
+        return $isLast || $message->status === EmailMessage::STATUS_SCHEDULED || in_array($message->getKey(), $this->opened, true);
     }
 
     public function toggleMessage(int $messageId, bool $isLast): void

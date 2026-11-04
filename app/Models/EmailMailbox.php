@@ -33,6 +33,8 @@ class EmailMailbox extends Model
         'signature_on_replies' => true,
         // Days a conversation stays in Trash before it is deleted for good; 0 keeps it until someone empties the Trash.
         'trash_days' => 30,
+        // Off: the "Suggest reply" button is not offered. On: staff may press it to get an AI draft (text of that conversation goes to the AI service).
+        'ai_suggest_reply' => false,
     ];
 
     protected $fillable = [

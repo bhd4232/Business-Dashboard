@@ -9,7 +9,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Database\Query\Builder;
 
 /**
- * What Settings → Email delivery shows about email use (owner request 2026-10-24, made provider-neutral
+ * What CRM → Emails → Email delivery shows about email use (owner request 2026-10-24, made provider-neutral
  * 2026-11-02): how many emails went out, how many reached the recipient, bounced, were marked as spam or failed,
  * how much of the monthly free allowance is used, and an estimate of the cost. Everything is counted from this
  * company's Email Log, only the emails that went through the site's own mail service (the Email Log "via", for
