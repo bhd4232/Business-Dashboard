@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+## [2.124.2] - 2026-11-04
+
 **Release type:** Patch/Fix Update
 
 ### Fixed
@@ -9,7 +11,6 @@
 ### Technical Notes
 
 - `Reseller\Pages\CreateOrder`: `disableOptionWhen` on the product and option selects, a quantity `hint` with danger colour. New key `Only :count in stock.` (en + bn). Test `test_a_sold_out_product_cannot_be_picked_and_a_big_quantity_shows_a_warning`. No migration, no asset build.
-
 ## [2.124.1] - 2026-11-04
 
 **Release type:** Patch/Fix Update
