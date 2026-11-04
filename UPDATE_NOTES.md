@@ -72,6 +72,45 @@ Needs Bangla review: "নির্ধারিত" (Scheduled), "পরে প�
 
 Not yet checked: a browser render of the new calendar drop-down and Scheduled view (tests cover the behaviour), and the scheduler on the real server.
 
+## 2026-11-03 (latest) - Groq quick-setup: gpt-oss-120b as the default, only models Groq lists
+
+Owner (Bangla): make `openai/gpt-oss-120b` the default model for Groq, and "give only the models that are on Groq's list".
+
+What I did:
+- Picking Groq in the Quick setup already filled the first model of the preset (`openai/gpt-oss-120b`); that stays first, now with a comment saying the first entry is the default.
+- The Groq preset list was out of date. Checked against Groq's own pages (`console.groq.com/docs/models` and `/docs/deprecations`, 2026-11-03): `llama-4-scout` (shut down 2026-07-17), `qwen-qwq-32b` (2025-07-14) and `deepseek-r1-distill-llama-70b` (2025-10-02) are gone. The list is now `openai/gpt-oss-120b`, `openai/gpt-oss-20b`, `qwen/qwen3.8-27b`.
+- Left out although the models page still shows them: `llama-3.3-70b-versatile` and `llama-3.1-8b-instant` (the deprecations page says they were shut down on 2026-08-16 for free and developer accounts; the models page shows them with "contact sales" pricing only), `minimaxai/minimax-m2.7` and `meta-models/muse-spark-open` (also "contact sales" pricing, and absent from the free-plan limits table; this part is my reading, not Groq's words), and `openai/gpt-oss-safeguard-20b` (a safety classifier, not for reading orders). The Model field stays free text, so any of them can still be typed in.
+- New test in `IntegrationsPageTest` (38 tests there now pass): picking Groq fills `gpt-oss-120b`, the Groq base URL and the OpenAI-compatible format, and pins the model list.
+- Already-saved settings are not changed.
+
+Commit status: committed on the feature branch only; not on `main`.
+
+## 2026-11-02 - "Fill with AI" on the new-order form
+
+Owner (Bangla): add an AI feature to the order form so that giving the customer's information fills it automatically; do it with a free model if that is better; it may already exist in the CRM, tell me first how it can be done. After my plan: "put the settings on the Integrations page, no separate page needed".
+
+What I found: the CRM has no such feature (it has the Inbox auto-reply and Smart Scan, which reads pasted expense text); the AI client, per-tool provider settings and encrypted keys already existed, so this was built on them.
+
+What I did:
+- **New tool `order_autofill`** in `AiSettingsService` (the same per-tool provider / model / encrypted key as Auto Messaging, Ad Assistant and Landing Page Builder) with a new tab **Order Form AI Fill** under Settings → Integrations → AI Integration, including **Uses per day**. No new page. It does not fall back to the company's old shared AI key.
+- **`OrderAutofillService`**: reads one pasted message into customer, products, advance + payment method and note, and checks all of it against the real records (see CHANGELOG, Technical Notes). Works with any chat model: plain JSON, no tool calling.
+- **Order form**: a **Fill with AI** button (new orders only, shown once the tool is on) opens a box for the message and a switch "Create a new customer if this phone number is not in the system" (on). The form is filled and a notification lists what was done and what needs a person.
+- `AiLlmClient` no longer sends an empty `tools` list.
+- 35 new keys in `lang/en.json` and `lang/bn.json`.
+
+Things the owner should know:
+- Free plans have small limits and some providers may keep what they receive; the pasted message (name, phone, address) goes to the provider chosen in the tab. Read the provider's terms before using a customer's real data. I did not check any provider's terms.
+- Small free models can misread Bangla addresses. I did not run a live model (tests use a fake reply), so try about 20 real messages with the model you pick and tell me which one reads Bangla best.
+- The phone number is found by code, not by the model, and a product the model invents is dropped, so the usual failure is "product not found, add it by hand", not a wrong order.
+- A new customer is created at the moment of pressing **Read and fill** (before the order is saved) when the switch is on.
+- Photos / screenshots are not read yet (text only).
+
+Needs Bangla review: the new Bangla wording (all 35 keys; the "এআই" spelling, "ফিল", the notification lines, and the long tab note).
+
+Verified: `OrderAutofillTest` 17 passed, with the settings, AI, order form and isolation suites around it (165 passed). Full `php artisan test` on PHP 8.4 after merging the latest main: 3632 passed, 2 skipped, 1 failed. The one failure (`IntegrationsPageTest`, the SMS Templates page check) came from a stale Composer class map in this container, which still listed the page class that main deleted; after `composer dump-autoload` that test file passes (37 passed). I did not re-run the whole suite a second time.
+
+Commit status: committed on `claude/order-management-features-nafks7`; not pushed to `main` (needs the owner's approval).
+
 ## 2026-11-02 - Email inbox, Phase 2 step 8: Snooze and a Trash that empties itself
 
 Plan: `docs/email-inbox-plan.md` (Phase 2 steps 8-12 are listed there). Phase 1 (steps 1-7) is on the feature branch `ccr-3799b463-p4pv7n`; this is the first Phase 2 step on the same branch.
@@ -292,6 +331,73 @@ What changed (worktree `zz-sms-toggle`, branch `feature/sms-templates-in-gateway
 Verified: Pint clean. Focused run (translation parity, BulkSMSBD policy, SMS templates, project completed message, Integrations page, SMS log, SMS dashboard, investor portal, admin navigation clusters, multi-company isolation): 153 passed, 12 failed. All 12 are in `InvestorPortalTest` and fail with "Unable to locate file in Vite manifest: resources/css/filament/ims/theme.css": this worktree's copied `public/build` has no IMS theme, an environment problem, not this change. The full suite was not run here (about 75 minutes on this machine); CI on the branch decides. Not viewed in a browser, no real SMS sent, no live data touched.
 
 Commit status: committed on branch `feature/sms-templates-in-gateway` and pushed to that branch only (owner approval 2026-11-01). Not merged to `main`.
+
+## 2026-11-03 - Dashboard: Top Business Performers card, standard phone layout
+
+Owner (Bangla, with a phone screenshot): on the main dashboard this card has extra padding on mobile and is not standard; lay it out in the standard way using the design guidelines.
+
+Cause (`top-business-performers.blade.php`): on a phone the Filament section (24px padding) held the performer card (border + shadow), whose list had 14px padding, and every row was itself a bordered box with 10px padding — four nested boxes. Below 640px the amount also dropped to its own line, so each row was about 155px tall and names had little room.
+
+What I did (branch `feature/dashboard-top-performers-mobile-layout`, from `main` at da3a3cf), following the Web Interface Guidelines (flex/grid children `min-w-0`, long text handled with a clamp, `tabular-nums` for amounts, no box inside a box):
+- At 640px and below: section content padding 12px; card without shadow; card header 12px; list without padding; rows are a plain divided list (thin line between rows, no box); grid `rank | name + units + bar | amount` with the amount right-aligned (about 72px a row instead of about 155px); name up to two lines then “…” (full name still in the `title`); the amount column has a fixed minimum width so the bars end together; the empty state keeps a 12px margin.
+- Everywhere: amounts use `font-variant-numeric: tabular-nums`.
+- Above 640px nothing changes (checked at 768px).
+- No new text, so no new translation keys; no migration.
+
+Verified in a real browser (Playwright, throwaway sqlite in the scratchpad, never demo or live) at 360, 390 and 768px: the real view rendered with sample data inside the real dashboard page (long product name, an empty Suppliers card); no sideways scroll; bars aligned; dark-mode variables unchanged. I did not check dark mode by eye. Full suite not rerun for this CSS-only change: see the commit status.
+
+Commit status: committed and pushed to `feature/dashboard-top-performers-mobile-layout` only. Not on `main` (the owner decides when `main` moves; the earlier "push to main" approval was for the bottom-bar fix).
+## 2026-11-03 - Storefront Settings: three-line section menu on phones
+
+Owner (Bangla, with a phone screenshot and a red circle right of "Save changes"): on this page, on mobile only, put the page's menu at the circled spot; the freed space goes to the page header, which moves up. The menu is only the three lines, no background shape, at most a slight shadow. The navigation menu opens from the right side.
+
+What I did (branch `feature/storefront-settings-mobile-menu`, from `main` at da3a3cf): below 1024px (the page's existing mobile breakpoint) the "Publishing" card is removed; the three-line button is absolutely placed at the right end of the header's button row (vertically centred on Save changes), transparent with a soft drop shadow; the header's button row keeps room on the right; the list opens from the right edge as a 16rem panel and highlights the current section; picking a section still switches it. Desktop (left rail) is unchanged.
+
+Decision to confirm: "opens from the right" is built as a list hanging from the right edge (the existing dropdown, anchored to the right), not a full-height drawer sliding in from the right. A real slide-in drawer would be a larger change (new component); say so if you want it.
+
+Also: the card used to show the current section's name ("Publishing"); now only the highlight inside the opened list shows it.
+
+Verified in a real browser (Playwright, throwaway sqlite in the scratchpad, never demo or live): Create Storefront Setting at 360 (menu opens, 16rem panel anchored right, "Theme & Layout" switches the section and the URL), 390 (same, measured), 820 (button aligned with Save) and 1280px (button hidden, rail as before); no sideways scroll; the page title moved from y=214 to y=79 (px at 360 wide). Related tests: PhaseFourAdminPagesTest, StorefrontSetting*, TranslationParityTest pass (8 tests). The Edit page uses the same header; its button row can hold more buttons, which wrap before the icon (not shown with extra buttons in the browser). Dark mode not checked by eye.
+
+Commit status: committed and pushed to `feature/storefront-settings-mobile-menu` only. Not on `main`.
+## 2026-11-04 - Page header buttons go into one three-line menu on phones
+
+Owner (Bangla): after the Storefront Settings menu, do the same on every page whose header has several buttons (Orders, Products and the rest). First list how many pages; then: no button stays in the header, put them all in the menu; rename "Import from Nuport" to "Import Orders".
+
+Inventory (runtime, super admin, empty record): 279 pages scanned in the admin panel, 53 with two or more header buttons (Edit 20, List 15, View 14, other 4; 22 with three or more); Trade panel 4, Investor office 10 (9 are the same resources). The owner then chose "all buttons in the menu, none in the header" and did not name a threshold or panels: I used two or more buttons and made it work in every panel because it is one shared header view.
+
+What I did (branch `feature/mobile-header-actions-menu`, from `main` at 27e18d7):
+- One override of Filament's header component (`resources/views/vendor/filament-panels/components/header/index.blade.php`) instead of 53 page edits. Below 1024px a header with two or more visible top-level buttons shows none of them; the page title moves up and one three-line icon (no background, soft shadow) sits at the right end of the title row; its list (16rem, hanging from the right edge) holds copies of the buttons. A group (dropdown) is one entry with its own sub-menu, so a page whose only button is a dropdown (the Inbox channel selector) is untouched. Storefront Settings keeps its own section menu (`:collapse-on-mobile="false"`).
+- Orders: "Import Nuport orders" button → "Import Orders" (bn: "অর্ডার ইমপোর্ট"); the window's heading still says "Import Nuport orders".
+- Products: removed its own phone-only "Product actions" group (it would have shown every button twice); rewrote its test.
+- 2 new keys: `Import Orders`, `Page menu` ("পেজ মেনু").
+
+Decisions to confirm: (1) threshold is two or more buttons; (2) the real buttons are only hidden by CSS below 1024px, the menu holds copies; (3) the View/Edit pages with many buttons (View Order has up to nine) now put all of them, including Previous / Next, into the menu.
+
+Verified in a real browser (Playwright, throwaway sqlite in the scratchpad, never demo or live): at 360px Orders, Products, Customers and Users show no header button, one menu icon, a heading moved up to y=85 (113 on desktop), the menu lists exactly the page's buttons (Orders: Import Orders, New order; Products: Import CSV, Sample CSV, Bulk Update Stock, Export CSV, New product); clicking Import Orders opens its window, clicking New order opens the create page; at 1280px the buttons are as before; Storefront Settings keeps its own menu; no sideways scroll, no console errors. Tests: PageHeaderMobileMenuTest (4), ProductHeaderActionsResponsiveTest, InboxPageTest, translation parity pass. The View/Edit pages with a record were not opened in the browser (the throwaway DB has no records); the menu is the same shared code. Dark mode not checked by eye. Full suite (plain `php artisan test`): 3771 passed, 7 skipped, 27 failed — all 27 in the four Email inbox suites from `main` (OutboundEmailServiceTest, InboundEmailTest, EmailSnoozeAndTrashTest, EmailInboxSettingsPageTest) with `Class ZBateson\MailMimeParser\Message not found`: this machine's `vendor` lacked the new `zbateson/mail-mime-parser` package that `main` added; after `composer install` those four suites pass (84 passed). Not caused by this change.
+
+Needs Bangla review: "পেজ মেনু", "অর্ডার ইমপোর্ট".
+
+Commit status: committed and pushed to `feature/mobile-header-actions-menu` only. Not on `main`.
+
+## 2026-11-03 - Bottom bar: the company name is shown in full
+
+Owner (Bangla, with a phone screenshot): the company name in the bottom bar is not fully shown ("ZamZam ..."); how will you fix it?
+
+Cause: the bar had five equal columns and the company label was one `truncate` line, so a name wider than about 62px was cut. "ZamZam International" is about 100px at 11px.
+
+What I did (branch `feature/admin-bottom-navigation`, restarted from `main` at 20d38a0 because the first bar was already merged):
+- The company label may take **two lines** (`line-clamp-2`, `text-center`), so "ZamZam International" shows as "ZamZam" / "International"; only a name longer than two lines ends in "…". The button's `title` and the dropdown list it opens always carry the full name.
+- The five equal columns became `.zz-bottom-nav-grid` in `theme.css`: `0.9fr 1.1fr 3.5rem 1fr 1fr`. The company column is wider; both sides add up to 2fr, so the fixed middle column (the "+" is 56px) stays centred. My first try (`1fr 1.3fr 4rem 1.15fr 1.15fr`) fixed the company name but cut "Dashboard" to "Dashbo..." — caught in the browser and rebalanced using the measured label widths ("Dashboard" ≈ 57px, "International" ≈ 65px at 11px).
+- Cells now start at the top (`items-start`), so the four icons stay on one line when the company name takes two; the "+" cell keeps `self-end` (it sits where it was). The bar is 14px taller (57px → 71px at 360px wide, measured) only when the name wraps; the page's bottom padding (5rem + safe area) already covers it.
+- Below 360px wide the labels are 10px (11px from 360px up); the old equal columns already cut "Dashboard" on a 320px phone, now it fits.
+- No new keys, no migration.
+
+Verified: `AdminBottomNavigationTest` 15 passed (new test pins the clamp, the title and the grid class), Pint clean. In a real browser (Playwright, throwaway sqlite in the scratchpad, never demo or live) at 320, 360 and 390px with "ZamZam International", "ZamZam Gadget" and a 46-character name: every tab label whole, no label cut except the 46-character name (two lines then "…", as intended), "+" exactly at the screen centre, icons on one line, no sideways scroll. Full suite: see the commit status below.
+
+Decision to confirm: a name longer than two lines still ends in "…" in the bar (the full name is in the title and the list). If the owner prefers a short name, the company's name can be shortened on its Companies record; I did not add a separate "short name" field (not asked).
+
+Commit status: committed and pushed to `feature/admin-bottom-navigation` only. Not on `main` (the owner decides when `main` moves).
 
 ## 2026-11-01 - Admin bottom bar with a "+" quick-create (phones and tablets)
 

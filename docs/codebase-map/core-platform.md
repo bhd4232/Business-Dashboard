@@ -1,5 +1,5 @@
 # Core Platform
-> Last checked: 2026-11-01, branch `feature/admin-bottom-navigation` (admin phone bottom bar with quick-create popups), on main 288e7fb
+> Last checked: 2026-11-04, branch `feature/mobile-header-actions-menu` (page header phone menu), on main 27e18d7
 
 ## What it does
 The Core Platform provides the multi-tenant architectural foundation, role-based access control, and operational infrastructure for the entire ERP system. It isolates company data using global query scopes and automated tenant attribute injection on Eloquent models. It manages administrative users, custom roles with granular permission arrays, and five distinct Filament 5 panels (Admin, IMS Office, Investor Portal, Reseller Portal, Trade Portal). It implements system resilience through ModuleGuard failure isolation, rate-limited deployment error reporting, and defensive error pages. Additionally, it handles system-wide operations including automated encrypted backups to Cloudflare R2 and/or Google Drive, Coolify deployments, database schema migrations, and pre-authentication bcrypt protection via LoginGate.
@@ -97,6 +97,7 @@ The Core Platform provides the multi-tenant architectural foundation, role-based
 | --- | --- |
 | `app/Providers/Filament/AdminPanelProvider.php` | Configures the primary admin panel (`/admin`, ID: `admin`). |
 | `app/Livewire/AdminBottomNavigation.php` | The admin panel's phone/tablet bottom bar (below `lg`, mounted by a `LAYOUT_END` hook in `AdminPanelProvider`, inside `ModuleGuard`): Dashboard and company switch on the left, a raised "+" in the middle, Orders and Products on the right. The "+" menu opens four `CreateAction` popups (`createOrder`, `createProduct`, `createPurchase`, `createExpense`) that reuse each resource's own form (`Resource::form()` with operation `create`) and Create-page rules (order: transaction, stock-shortage check, first payment account; product: opening stock), each gated by the resource's `canCreate()`; a save lands on that resource's list. |
+| `resources/views/vendor/filament-panels/components/header/index.blade.php` | Override of Filament's page header (v5.8.4). Below `lg` a header with two or more visible top-level buttons shows none of them and one three-line menu (`.zz-header-menu`, CSS in `theme.css`) holds copies of them; `:collapse-on-mobile="false"` opts a custom header out (Storefront Settings). Diff against the vendor file on Filament upgrades. |
 | `app/Providers/Filament/ImsOfficePanelProvider.php` | Configures the IMS office management panel (`/office`, ID: `office`). |
 | `app/Providers/Filament/InvestorPanelProvider.php` | Configures the external investor portal (`/investor`, ID: `investor`). |
 | `app/Providers/Filament/ResellerPanelProvider.php` | Configures the reseller program portal (`/portal`, ID: `reseller`). |

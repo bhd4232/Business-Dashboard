@@ -49,7 +49,7 @@ class ListOrders extends ListRecords
             && auth()->user()?->canPerformModelAbility('update', Order::class));
 
         return Action::make('importNuportOrders')
-            ->label(__('Import Nuport orders'))
+            ->label(__('Import Orders'))
             ->icon('heroicon-o-arrow-up-tray')
             ->color('gray')
             ->visible($canImport)

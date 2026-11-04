@@ -1,5 +1,45 @@
 ## [Unreleased]
 
+## [2.124.1] - 2026-11-04
+
+**Release type:** Patch/Fix Update
+
+### Changed
+
+- **On phones and tablets, a page's header buttons are in one three-line menu.** Owner request 2026-11-04. Below 1024px, on every admin page whose header has two or more buttons (about 50 pages — for example Orders, Products, Customers, Suppliers, Purchases, the Edit pages with Save changes / View / Delete, the order and supplier View pages), the header now shows no buttons at all: the page title moves up and all the buttons are in one three-line icon at the right end of the title row, with no background shape and only a soft shadow. A button that opens a form (such as Import Orders) still opens it, and a link (such as New order) still goes to its page. A page with a single header button keeps that button. Large screens are unchanged.
+- **“Import Nuport orders” is now “Import Orders”** on the Orders page (the button only; the import window still names Nuport so it is clear which file to bring).
+
+### Fixed
+
+- **The Top Business Performers card is tidy on phones.** Owner report 2026-11-03: on the Dashboard the Top Products / Top Customers / Top Suppliers cards had too much padding on a phone — four boxes inside one another (the section, the card, the list and a bordered box for every row), so names were squeezed and every row was tall. On screens up to 640px the section's own padding is smaller, the cards have no shadow, the rows are a plain list with a thin line between them (no box), the amount sits to the right of the name (it used to drop to a line of its own), a long name takes two lines before it is cut with “…”, and the amount column has one width so the bars under the names end together. Amounts use tabular figures on every screen size. Tablets and desktop look as before.
+- **Storefront Settings: on a phone the section menu is a single three-line button.** Owner request 2026-11-03: the page used a whole card (“Publishing” with a menu icon) above the page title, which pushed the title and the Save button down. On phones and tablets (below 1024px) the card is gone: the page title and Save button move up, and the menu is just the three-line icon at the right end of the Save button row — no background shape, only a soft shadow. The list opens from the right edge and highlights the section you are on. Desktop is unchanged.
+
+### Technical Notes
+
+- `resources/views/vendor/filament-panels/components/header/index.blade.php` is a copy of Filament's `components/header` (v5.8.4) with a mobile menu added: it clones the visible top-level header actions into `<x-filament-actions::group>` (an `ActionGroup` stays one entry with its own sub-menu), adds `zz-header-has-menu` to the `<header>` when there are two or more, and the CSS in `theme.css` (`max-width: 1023px`) hides `.fi-header-actions-ctn` and shows `.zz-header-menu`. Pages with their own header menu pass `:collapse-on-mobile="false"` (Storefront Settings does). **When Filament is upgraded, diff this file against `vendor/filament/filament/resources/views/components/header/index.blade.php`.**
+- The Products page's own phone-only "Product actions" group (`mobile*` actions, `.zz-products-mobile-actions`) is removed: the general menu replaces it; `ProductHeaderActionsResponsiveTest` is rewritten. New `PageHeaderMobileMenuTest`. Two new keys (`Import Orders`, `Page menu`) in `lang/en.json` and `lang/bn.json`. Needs `npm run build` on deploy (theme CSS). No migration.
+- `top-business-performers.blade.php`: the section gets `zz-performers-section`; the `@media (max-width: 640px)` block is rewritten (section content padding 12px with a selector as specific as Filament's, no card shadow, borderless divided rows, `28px 1fr auto` grid, name clamped to two lines, amount column `min-width: 100px`). The widget's inline `<style>` is used, so no `npm run build` is needed. No migration, no new keys (no new text). Looked at in a browser at 360, 390 and 768px with sample data (a very long product name, an empty Suppliers list); not tied to a test because it is layout only.
+- `storefront-settings/partials/settings-header.blade.php`: the mobile `<x-filament::section>` wrapper and the section label are removed; the dropdown is `placement="bottom-end"`. `settings-page.blade.php` (`max-width: 1023px`): `.zz-storefront-settings-mobile-nav` is absolutely positioned in the sticky custom header (`inset-inline-end: 1rem; inset-block-end: 1.375rem`, which centres it on the Save button), the header's button row keeps `padding-inline-end: 3.25rem` so wrapping buttons never run under it, the toggle has a transparent background and a `drop-shadow`, and its panel is `min(16rem, 100vw - 2rem)` (Filament's panel is screen-wide up to its max width). Inline `<style>`, so no `npm run build`. No migration, no new keys. `PhaseFourAdminPagesTest` still pins the label, the header class and the rail.
+## [2.124.0] - 2026-11-03
+
+**Release type:** Minor Feature Update
+
+### Added
+
+- **"Fill with AI" on the new-order form.** Owner request 2026-11-02. Staff paste the message a customer sent (WhatsApp, Messenger, SMS) and the form fills itself: the customer (found by phone number, or created when the staff member leaves that switch on), the products at their catalog price, the advance with its payment method, and the note. The shipping zone and fee, the totals and the courier fraud check follow as if the customer had been chosen by hand, and a summary says what was filled and what needs a person (a product that is not in the catalog, a variation to choose, an address that differs from the saved one). Nothing is saved until **Create** is pressed. The button shows on a new order once a super admin has turned the tool on.
+- **Order Form AI Fill settings, on the Integrations page.** Settings → Integrations → AI Integration has a new tab with the switch, the provider quick-setup, API format, base URL, model, encrypted API key and **Uses per day**. It reads text only, so a small or free model is enough (Groq, Google Gemini, or an OpenRouter ":free" model); the tab warns that free plans have small limits and that the pasted message goes to the chosen provider. It never borrows the company's older shared AI key: it stays off until the owner switches it on.
+
+### Changed
+
+- The AI client sends no `tools` list when a call uses no tools (it used to send an empty one, which OpenAI itself and many free models refuse).
+- **Groq quick-setup models** (owner request 2026-11-03). Picking Groq on Settings → Integrations → AI Integration fills `openai/gpt-oss-120b` (it stays the first, default model) and the model list now holds only models Groq's own pages show for free and developer accounts: `openai/gpt-oss-120b`, `openai/gpt-oss-20b` and `qwen/qwen3.8-27b`. Removed names Groq has already shut down or no longer offers: `meta-llama/llama-4-scout-17b-16e-instruct`, `qwen-qwq-32b` and `deepseek-r1-distill-llama-70b`. Settings that were saved earlier are not touched.
+
+### Technical Notes
+
+- `OrderAutofillService` (`app/Services/OrderAutofill/`): the model gets the pasted message plus the products that look relevant (the whole catalog when it has 60 products or fewer) and answers with one JSON object, no tool calling, so any chat model works; `<think>` blocks, code fences and chatter around the JSON are tolerated. Everything it returns is re-checked: the phone number is found by code from the message (any spelling, Bangla digits) before the model's is used; a product or variation id that is not in the sent list is dropped; no price is asked for; a customer is matched by phone and never edited; the pasted text is not stored or logged. The daily limit is a per-company cache counter. `AiSettingsService::TOOL_ORDER_AUTOFILL` (`NO_LEGACY_FALLBACK`), `OrderForm::fillWithAi()`, `Integrations` tab. No schema change.
+- Tests: `OrderAutofillTest` 17 (reading, phone, made-up products, variations, wrapped answers, no `tools` key, large catalog, off/limit/provider errors, the form button, the Integrations tab). `AiSettingsServiceTest` now expects the new tool not to use the shared config. 35 new bilingual keys.
+## [2.123.0] - 2026-11-03
+
 **Release type:** Minor Feature Update
 
 ### Added
@@ -32,6 +72,10 @@
 - **The free emails each month and the price of 1,000 emails are now kept as `email_free_limit` and `email_price_per_1000`** per site (they are the owner's own numbers for whichever service is used). Values typed on the Amazon SES page earlier (`ses_free_limit`, `ses_price_per_1000`) are still read until the new page saves, and are then replaced by the new keys.
 - The Email Log's emails are counted per mail service (the log's "via" host), so after a switch from one service to another the numbers of the old service are not mixed into the new one's free allowance.
 
+### Fixed
+
+- **The company name in the phone bottom bar is shown in full.** Owner report 2026-11-03: the bar showed "ZamZam ..." for "ZamZam International" because the name was one line cut off in a column as narrow as the others. The company column is now a little wider and the name may take two lines ("ZamZam" / "International"); only a very long name (more than two lines) ends in "…", and the button's title and the list it opens always show the full name. Dashboard keeps room for its whole word, the "+" stays exactly in the middle, and on very small phones (under 360px wide) the bar's labels are a little smaller so they still fit. The icons stay on one line even when the company name takes two lines.
+
 ### Technical Notes
 
 - Email inbox step 11: `EmailReplySuggester` (`available()`, `lastReceived()`, `suggest()`), the `ComposesEmail::suggestReply()` action and `canSuggestReply` computed, the `ai_suggest_reply` mailbox setting (default off), and `tests/Feature/EmailSuggestReplyTest.php` (22 tests). It reuses `AiSettingsService` (`messaging` tool) and `AiLlmClient`. New table `email_ai_runs` (model `EmailAiRun`, company-owned, in `MultiCompanyIsolationTest`; migration `2026_11_04_100000`, index name written out for MySQL) holds the log; `SuggestionBlocked` carries a limit stop to it.
@@ -51,6 +95,7 @@
 - Tests: `EmailUsageServiceTest` (+2, was `SesUsageServiceTest`), new `EmailDeliveryPageTest` (10), `AmazonSesPageTest` (usage cases replaced by 2 account cases).
 - CRM → Emails menu: `App\Filament\Concerns\InEmailsMenu` (`clusterSubmenu()` returns "Emails") marks a page, and `App\Filament\Clusters\NavigationCluster` turns marked pages into one row plus the pages after it (the row sorts where its first page sorts, the pages by their own `$navigationSort`; badges are summed; open when a page is current). A separate marker is used on purpose, not Filament's `navigationGroup`, because Shipments and Containers already use that for "Purchases" and must not become a submenu. `Crm::submenuIcon()` gives the row its icon. Filament's sidebar item draws two levels only, so the pages are siblings of the row (`zz-sidebar-grandchild-item`, `data-zz-submenu`) and `resources/views/filament/partials/sidebar-navigation.blade.php` opens and closes them (`toggleSubmenu`, `aria-expanded`, keyboard Enter / Space) with the `.zz-sidebar-submenu-toggle` and `.zz-sidebar-grandchild-*` rules in `resources/css/filament/admin/theme.css`. `EmailInboxSettings`, `EmailDelivery`, `EmailTemplates` and `AmazonSes` changed cluster from `Settings` to `Crm` (route names `filament.admin.crm.pages.*`); every link in the code uses `::getUrl()`, so nothing else changed. Route `admin.settings.legacy-email-pages` in `routes/web.php` redirects the four old addresses (301, query string kept). New keys `Emails` and `Add a mailbox` in `lang/en.json` and `lang/bn.json`; the five keys that named the old location were reworded in both files. Tests: `tests/Feature/EmailsMenuTest.php` (7). Checked in a browser (throwaway database): the row opens, closes and navigates by click, light and dark, 1200 px and 390 px, no console errors.
 
+- `admin-bottom-navigation.blade.php`: the `<ul>` uses `.zz-bottom-nav-grid` (columns `0.9fr 1.1fr 3.5rem 1fr 1fr` in `resources/css/filament/admin/theme.css`; both sides add up to 2fr so the fixed middle column stays centred) instead of `grid-cols-5`, cells start at the top (`items-start`; the "+" cell keeps `self-end`), and the company label is `line-clamp-2` with a `title`. Tab labels are 10px below 360px, 11px from 360px. No migration, no new keys. Test: `AdminBottomNavigationTest::test_a_long_company_name_wraps_to_two_lines_instead_of_being_cut_to_one` (15 tests in the file). Needs `npm run build` on deploy, as for any theme change.
 ## [2.122.0] - 2026-11-02
 
 **Release type:** Minor Feature Update

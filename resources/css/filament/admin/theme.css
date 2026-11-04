@@ -974,10 +974,10 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
 }
 
 /* Keep a page's header action beside its title on mobile (Filament stacks
-   the header below its own sm breakpoint) — Products' mobile action menu,
-   the Inbox channel selector, and the Orders list's "New order" button. */
+   the header below its own sm breakpoint) — the Inbox channel selector and the
+   Orders list's "New order" button. (Products' own phone menu was replaced by
+   the general page header menu, .zz-header-menu below.) */
 @media (max-width: 63.999rem) {
-    .fi-header:has(.zz-products-mobile-actions),
     .fi-header:has(.zz-inbox-channel-selector),
     .fi-header:has(.zz-orders-mobile-header-action) {
         flex-direction: row;
@@ -985,7 +985,6 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
         justify-content: space-between;
     }
 
-    .fi-header:has(.zz-products-mobile-actions) .fi-header-actions-ctn,
     .fi-header:has(.zz-inbox-channel-selector) .fi-header-actions-ctn,
     .fi-header:has(.zz-orders-mobile-header-action) .fi-header-actions-ctn {
         margin-inline-start: auto;
@@ -1131,6 +1130,23 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
 .zz-bottom-nav .fi-dropdown,
 .zz-bottom-nav .fi-dropdown-trigger {
     width: 100%;
+}
+
+/*
+ * Dashboard | Company | + | Orders | Products. The company column is wider so a
+ * name such as "ZamZam International" fits on two lines instead of being cut to
+ * "ZamZam ..."; Dashboard keeps room for its own word. The sides add up to the
+ * same (0.9 + 1.1 = 1 + 1), so the fixed middle column — the "+", as wide as
+ * its button — stays in the centre of the screen. Measured at 11px: "Dashboard"
+ * ≈ 57px, "International" ≈ 65px.
+ */
+.zz-bottom-nav-grid {
+    grid-template-columns:
+        minmax(0, 0.9fr)
+        minmax(0, 1.1fr)
+        3.5rem
+        minmax(0, 1fr)
+        minmax(0, 1fr);
 }
 
 @media (max-width: 1023px) {
@@ -2977,4 +2993,59 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
     font-style: normal;
     font-size: 0.75em;
     opacity: 0.7;
+}
+
+/*
+ * Page header menu (owner request 2026-11-04). Below 1024px a page whose header
+ * has two or more buttons (resources/views/vendor/filament-panels/components/
+ * header/index.blade.php) shows no buttons there: they are all in one
+ * three-line menu at the right end of the title row, no background shape, only a
+ * soft shadow. The page title takes the space the button row used.
+ */
+.zz-header-menu {
+    display: none;
+}
+
+@media (max-width: 1023px) {
+    .fi-header.zz-header-has-menu {
+        position: relative;
+        flex-direction: row;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 0.5rem;
+    }
+
+    .fi-header.zz-header-has-menu > :first-child {
+        min-width: 0;
+        flex: 1 1 auto;
+    }
+
+    .fi-header.zz-header-has-menu > .fi-header-actions-ctn {
+        display: none;
+    }
+
+    .fi-header.zz-header-has-menu > .zz-header-menu {
+        display: block;
+        flex: 0 0 auto;
+        margin-block: -0.25rem;
+    }
+
+    .zz-header-menu .fi-icon-btn,
+    .zz-header-menu .fi-icon-btn:hover,
+    .zz-header-menu .fi-icon-btn:focus-visible {
+        background: transparent;
+        box-shadow: none;
+    }
+
+    .zz-header-menu .fi-icon-btn svg {
+        filter: drop-shadow(0 1px 2px rgb(15 23 42 / 0.35));
+    }
+
+    .dark .zz-header-menu .fi-icon-btn svg {
+        filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.6));
+    }
+
+    .zz-header-menu .fi-dropdown-panel {
+        width: min(16rem, calc(100vw - 2rem));
+    }
 }
