@@ -61,7 +61,7 @@ final class EmailProvider
 
         foreach (self::KNOWN as $pattern => [$key, $name]) {
             if (preg_match($pattern, $host) === 1) {
-                // Amazon SES reports delivered / bounced / complained back through its tracking (Settings → Amazon SES).
+                // Amazon SES reports delivered / bounced / complained back through its tracking (CRM → Emails → Amazon SES).
                 return new self($key, $name, $host, $via, $key === self::SES);
             }
         }
@@ -85,7 +85,7 @@ final class EmailProvider
         return $this->key === self::SERVER;
     }
 
-    /** Whether Settings → Amazon SES has its tracking switched on for this site (the only way a service reports back today). */
+    /** Whether CRM → Emails → Amazon SES has its tracking switched on for this site (the only way a service reports back today). */
     public function trackingOn(?StorefrontSetting $setting): bool
     {
         return $this->reportsBack && $setting !== null && SesTrackingService::isEnabled($setting);

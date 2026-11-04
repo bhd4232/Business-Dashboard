@@ -30,24 +30,27 @@
             <span class="zz-mail-from">{{ $mailbox->name }} &lt;{{ $mailbox->address }}&gt;</span>
         </div>
 
-        <div class="zz-mail-field">
+        <div class="zz-mail-field" x-data="{ open: true }" x-on:focusout="if (! $el.contains($event.relatedTarget)) open = false" x-on:focusin="open = true" x-on:keydown.escape="open = false">
             <label class="zz-mail-label" for="zz-mail-to">{{ __('To') }}</label>
-            <input id="zz-mail-to" type="text" wire:model="composeTo" autocomplete="off" spellcheck="false" placeholder="name@example.com" @class(['is-bad' => $this->composeInvalid !== []])>
+            <input id="zz-mail-to" type="text" wire:model.live.debounce.300ms="composeTo" autocomplete="off" spellcheck="false" placeholder="name@example.com" @class(['is-bad' => $this->composeInvalid !== []])>
+            @include('filament.pages.email-inbox-suggest', ['field' => 'to'])
             <span class="zz-mail-ccs">
                 @if (! $this->composeShowCc)<button type="button" wire:click="$set('composeShowCc', true)">{{ __('Cc') }}</button>@endif
                 @if (! $this->composeShowBcc)<button type="button" wire:click="$set('composeShowBcc', true)">{{ __('Bcc') }}</button>@endif
             </span>
         </div>
         @if ($this->composeShowCc)
-            <div class="zz-mail-field">
+            <div class="zz-mail-field" x-data="{ open: true }" x-on:focusout="if (! $el.contains($event.relatedTarget)) open = false" x-on:focusin="open = true" x-on:keydown.escape="open = false">
                 <label class="zz-mail-label" for="zz-mail-cc">{{ __('Cc') }}</label>
-                <input id="zz-mail-cc" type="text" wire:model="composeCc" autocomplete="off" spellcheck="false">
+                <input id="zz-mail-cc" type="text" wire:model.live.debounce.300ms="composeCc" autocomplete="off" spellcheck="false">
+                @include('filament.pages.email-inbox-suggest', ['field' => 'cc'])
             </div>
         @endif
         @if ($this->composeShowBcc)
-            <div class="zz-mail-field">
+            <div class="zz-mail-field" x-data="{ open: true }" x-on:focusout="if (! $el.contains($event.relatedTarget)) open = false" x-on:focusin="open = true" x-on:keydown.escape="open = false">
                 <label class="zz-mail-label" for="zz-mail-bcc">{{ __('Bcc') }}</label>
-                <input id="zz-mail-bcc" type="text" wire:model="composeBcc" autocomplete="off" spellcheck="false">
+                <input id="zz-mail-bcc" type="text" wire:model.live.debounce.300ms="composeBcc" autocomplete="off" spellcheck="false">
+                @include('filament.pages.email-inbox-suggest', ['field' => 'bcc'])
             </div>
         @endif
         @if ($this->composeInvalid !== [])
@@ -62,6 +65,10 @@
         <div class="zz-mail-editorwrap" wire:ignore.self>
             {{ $this->composeForm }}
         </div>
+
+        @if ($this->composeAiDraft)
+            <p class="zz-mail-hint" role="status">{{ __('The AI wrote this draft. Read it, check the facts and change what is wrong before you send.') }}</p>
+        @endif
 
         @if ($files->isNotEmpty())
             <ul class="zz-mail-files" aria-label="{{ __('Files') }}">
@@ -85,11 +92,37 @@
             <x-filament::icon icon="heroicon-o-paper-airplane" class="zz-mail-i" aria-hidden="true" />{{ __('Send') }}
         </button>
 
+        <x-filament::dropdown placement="top-start" width="xs">
+            <x-slot name="trigger">
+                <button type="button" class="zz-mail-ib" aria-label="{{ __('Send later') }}" title="{{ __('Send later') }}"><x-filament::icon icon="heroicon-o-calendar-days" class="zz-mail-i" aria-hidden="true" /></button>
+            </x-slot>
+            <x-filament::dropdown.list>
+                @foreach ($this->scheduleChoices() as $key => [$name, $at])
+                    <x-filament::dropdown.list.item wire:click="sendLater('{{ $key }}')" wire:key="schedule-{{ $key }}">
+                        {{ $name }} <span class="zz-mail-when">{{ $at->translatedFormat('D, g:i A') }}</span>
+                    </x-filament::dropdown.list.item>
+                @endforeach
+            </x-filament::dropdown.list>
+            <div class="zz-mail-snooze-custom">
+                <label for="schedule-custom">{{ __('Pick date and time') }}</label>
+                <input id="schedule-custom" type="datetime-local" wire:model="scheduleCustom" min="{{ $this->scheduleMin() }}">
+                <button type="button" class="zz-mail-btn zz-mail-btn-quiet" wire:click="sendLater('custom')">{{ __('Send later') }}</button>
+            </div>
+        </x-filament::dropdown>
+
         <label class="zz-mail-ib" title="{{ __('Attach files') }}" aria-label="{{ __('Attach files') }}">
             <x-filament::icon icon="heroicon-o-paper-clip" class="zz-mail-i" aria-hidden="true" />
             <input type="file" class="sr-only" multiple wire:model="composeUploads">
         </label>
         <span class="zz-mail-saved" wire:loading wire:target="composeUploads">{{ __('Uploading…') }}</span>
+
+        @if ($this->canSuggestReply)
+            <button type="button" class="zz-mail-tb" wire:click="suggestReply" wire:loading.attr="disabled" wire:target="suggestReply">
+                <x-filament::icon icon="heroicon-o-sparkles" class="zz-mail-i zz-mail-i-s" aria-hidden="true" />
+                <span wire:loading.remove wire:target="suggestReply">{{ __('Suggest reply') }}</span>
+                <span wire:loading wire:target="suggestReply">{{ __('Thinking…') }}</span>
+            </button>
+        @endif
 
         <div class="zz-mail-qr">
             <button type="button" class="zz-mail-tb" wire:click="$toggle('showQuickReplies')" aria-expanded="{{ $this->showQuickReplies ? 'true' : 'false' }}">

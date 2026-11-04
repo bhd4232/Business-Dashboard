@@ -815,6 +815,14 @@ Route::middleware('auth')->group(function (): void {
         ->whereIn('page', ['image-provider-settings', 'video-provider-settings', 'prompt-enhancer-settings', 'expense-scan-settings'])
         ->name('admin.ai-tools.legacy-provider-pages');
 
+    // The email pages moved from Settings to CRM → Emails (2026-11-04). Old links and bookmarks keep working, query string included.
+    Route::get('/admin/settings/{page}', fn (string $page) => redirect()->to(
+        "/admin/crm/{$page}".(filled($query = request()->getQueryString()) ? "?{$query}" : ''),
+        301,
+    ))
+        ->whereIn('page', ['email-inbox', 'email-delivery', 'email-templates', 'amazon-ses'])
+        ->name('admin.settings.legacy-email-pages');
+
     Route::get('/admin/{legacy}/{path?}', LegacyAdminClusterRedirectController::class)
         ->whereIn('legacy', LegacyAdminClusterRedirectController::legacySegments())
         ->where('path', '.*')

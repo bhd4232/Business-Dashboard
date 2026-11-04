@@ -1,7 +1,7 @@
 {{--
-    Settings → Amazon SES, section 2: the Amazon account itself (sandbox or production, the daily limit, the
+    CRM → Emails → Amazon SES, section 2: the Amazon account itself (sandbox or production, the daily limit, the
     fastest rate, Amazon's own view of the account), read by refresh(). The email usage, the free allowance and the
-    cost moved to Settings → Email delivery on 2026-11-02 so they work for any mail service; this section links
+    cost moved to CRM → Emails → Email delivery on 2026-11-02 so they work for any mail service; this section links
     to it. The styles are the .zz-use-* rules in resources/css/filament/admin/theme.css.
 --}}
 @php
@@ -58,7 +58,7 @@
     @if ($deliveryUrl)
         <p class="text-sm text-gray-500 dark:text-gray-400">
             {{ __('How many emails went out, how much of the free allowance is used and what it costs: see') }}
-            <a href="{{ $deliveryUrl }}" class="zz-use-link text-primary-600 dark:text-primary-400">{{ __('Settings → Email delivery') }}</a>.
+            <a href="{{ $deliveryUrl }}" class="zz-use-link text-primary-600 dark:text-primary-400">{{ __('CRM → Emails → Email delivery') }}</a>.
         </p>
     @endif
 </div>

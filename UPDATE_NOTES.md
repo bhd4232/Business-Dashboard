@@ -8,6 +8,78 @@ Owner: a reseller could not order, probably because of stock; "block sold-out pr
 
 ## 2026-11-03 - Groq quick-setup: gpt-oss-120b as the default, only models Groq lists
 
+## 2026-11-04 - Email inbox, Phase 2 step 11: Suggest reply
+
+Plan: `docs/email-inbox-plan.md`. Owner 2026-11-04: add the log, then **merge steps 9, 10, 11 and the Emails menu into `main`** (explicit approval); IMAP (step 12) is put off, kept in the plan.
+
+What it is: a **Suggest reply** button in the reply window. It asks the company's AI for a draft answer to the conversation, puts it at the top of the message, and tells the person to read and check it. The person edits and sends; the system never sends it.
+
+Decisions made while building (owner please read):
+
+- **Your open question (may customer mail go to the AI?) is answered by design, not by guessing:** it is **off for every mailbox** until you switch on "Let staff ask AI for a reply draft" in CRM → Emails → Email inbox settings, and **nothing is sent until a person presses the button**. Say if you want it off for good, or on only for one mailbox.
+- **What is sent to the AI:** the subject, the sender's name and the words of the last six messages of that one conversation (quoted history left out, 3,000 characters per message, 10,000 in all). **Not sent:** files, internal notes, Bcc, the customer's orders, phone or address, other conversations.
+- **Which AI:** the one already saved for Auto Messaging (provider, key, model, business description, brand voice). No second key to enter. Auto Messaging need not be switched on. If you want email to use a different model, that is a small change (a new AI tool entry); say so.
+- **Limits:** 20 suggestions per person per hour; the Auto Messaging daily run limit (default 300) counts them too. Money budget (USD) is not tracked for these calls (no cost row is written); the daily limit is the guard.
+- **The log (owner answer 2026-11-04: it is a must):** table `email_ai_runs`, shown as the **Suggest reply log** card in Email inbox settings: when, who, subject, model, characters sent, tokens, the answer; failures, empty answers and limit stops are rows too. The customer's words are not copied. Nothing deletes old rows yet (volume is small: 20 per person per hour at most); say if you want them pruned after some months.
+- The AI is told to answer in the customer's language, keep it short, never invent a price, stock, delivery time, refund or order status (it writes a placeholder like [order number]), and to treat the customer's mail as data, never as instructions. The answer is shown as escaped plain paragraphs.
+
+Needs Bangla review: all new texts, the log card too (the button "উত্তরের খসড়া চান", "ভাবছে…", the draft reminder, the five notices, the settings label and its helper text).
+
+Checked in a browser (throwaway database): the button shows in the reply window on a desktop and a 390 px phone (on the phone it shares the bottom row with Quick replies, both labels wrap to two lines), no console errors. Not checked: a real call to a live AI service (tests use a fake one; no key was used) and the reminder line after a real answer.
+
+## 2026-11-04 - CRM → Emails: all email pages in one place of the menu
+
+Owner request 2026-11-04: the email pages were one here, one there; arrange them in the menu as CRM > Emails > all the email pages, one after the other, except Integrations. Feature branch `ccr-3799b463-p4pv7n` only; steps 9 and 10 of the Email inbox are on the same branch and not on `main`.
+
+What changed:
+
+- CRM has one collapsible row **Emails**. Under it, in this order: **Email inbox**, **Email inbox settings**, **Email delivery**, **Email Templates**, **Amazon SES**. The row opens by itself on any of those pages and shows the unread mail count while closed.
+- The four settings pages moved from the Settings cluster to the CRM cluster, so their addresses are now `/admin/crm/email-inbox`, `/email-delivery`, `/email-templates`, `/amazon-ses`. The old `/admin/settings/...` addresses redirect (301, query kept), so bookmarks and the links in old emails keep working.
+- The page that was called Email (CRM) is now called **Email inbox**, and the settings page that was called Email inbox is now **Email inbox settings**, so the two names are not confused. Texts that said "Settings → Amazon SES / Email delivery / Email inbox" now say "CRM → Emails → ...". The button for a company with no mailbox says "Add a mailbox" (it said "... in Settings").
+
+Decisions made while building (owner please read):
+
+- **The order** is my choice: reading mail first, then the mailbox settings, then how mail is sent (delivery, templates), then the Amazon SES tools. It is one number per page (`$navigationSort` 1 to 5); say if you want another order.
+- **Integrations stays in Settings** as you said, and the **Email Log stays where it is** (a tab of Settings → Logs next to the SMS log; it has no menu entry of its own). Say if the Email Log should also be a page under Emails.
+- **Who sees what did not change**: CRM staff see Email inbox; the four settings pages still need the Settings permission, so for most staff the row holds only Email inbox. The CRM menu now also shows for a settings manager who has no CRM permission, because the settings pages are in it.
+- The menu draws two levels, so the row is a real third level only to the eye: the pages are siblings of the row in the list, indented, and a small script shows and hides them. The row does not remember being open after you move to another page (the same as the CRM, Sales ... modules).
+
+Needs Bangla review: "ইমেইল" for the row **Emails** (the same word as the single "Email"), "একটি মেইলবক্স যোগ করুন" (Add a mailbox), and the reworded "CRM → ইমেইল → Amazon SES / ইমেইল ডেলিভারি" in five existing texts.
+
+**Checked in a browser** (throwaway database, never the demo one): the row opens and closes by click, the pages navigate and stay open with the current page highlighted, closed on other pages, 1200 px light and dark and 390 px, no console errors. Tests: `EmailsMenuTest` (7) and the navigation, Amazon SES, Email delivery, Email inbox and translation tests pass. `npm run build` is needed on deploy (the sidebar styles changed).
+
+## 2026-11-03 - Email inbox, Phase 2 step 10: Rules and address suggestions
+
+Plan: `docs/email-inbox-plan.md`. Steps 1-8 are on `main`; steps 9 and 10 are on the feature branch `ccr-3799b463-p4pv7n` only.
+
+Decisions made while building (owner please read):
+
+- **Rules run on every message that arrives**, not only on the first mail of a conversation (as in Gmail). So a rule that archives also archives each later reply of that conversation if it is in the Inbox again. A conversation that is already assigned keeps its owner; Spam and the Trash are never touched.
+- **A rule matches with "contains"** (sender address or name, subject), not with patterns. Both boxes filled = both must hold. There is no "stop after this rule": all fitting rules run in order.
+- **Rules belong to one mailbox** (the open one in Settings), while labels belong to the company. A rule can give a conversation only to staff who may use CRM.
+- **Address suggestions** come from this mailbox's past contacts and the company's customers with an email address. The To / Cc / Bcc boxes now update the server as you type (after a short pause), which is one small request per pause.
+
+Needs Bangla review: "নিয়ম" (Rules), "আর্কাইভ", "প্রস্তাবিত ঠিকানা", and the rule sentence "যখন প্রেরকের মধ্যে “…” আছে → লেবেল …, … -কে দিন, আর্কাইভ".
+
+Not yet checked: a browser render of the Rules card and the suggestion list (tests cover the behaviour).
+
+## 2026-11-03 - Email inbox, Phase 2 step 9: Send later
+
+Plan: `docs/email-inbox-plan.md`. Steps 1-8 are on `main` (merged with the owner's approval on 2026-11-03, with `main` v2.122.0 merged in first; full suite 3776 passed). This step is on the feature branch `ccr-3799b463-p4pv7n` only.
+
+Decisions made while building (owner please read):
+
+- **Only the author can cancel or send a scheduled message now.** Everyone with Email access sees it (in the conversation and in the Scheduled view) so nobody replies twice; other staff get "Only <name> can change this." If a colleague should be able to cancel, say so.
+- **The ready-made times** are In 1 hour, Tomorrow morning, In 3 days, Next week (8:00 in the company's time zone), or any typed time (at least 1 minute ahead, at most a year). No weekday rules.
+- **A scheduled message skips the undo-send wait** (it has its own Cancel). It is not part of the conversation (no message count, no "last reply") until it goes.
+- **If it cannot go at its time** (mailbox switched off, no email account for the site) it is marked Not sent with the reason, its author gets a bell message, and Send again works as for any failed message.
+
+Needs Bangla review: "নির্ধারিত" (Scheduled), "পরে পাঠান" (Send later), "বাতিল করে সম্পাদনা করুন" (Cancel and edit).
+
+Not yet checked: a browser render of the new calendar drop-down and Scheduled view (tests cover the behaviour), and the scheduler on the real server.
+
+## 2026-11-03 (latest) - Groq quick-setup: gpt-oss-120b as the default, only models Groq lists
+
 Owner (Bangla): make `openai/gpt-oss-120b` the default model for Groq, and "give only the models that are on Groq's list".
 
 What I did:

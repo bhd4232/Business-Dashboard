@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * What Settings → Email delivery shows about email use (owner request 2026-10-24, provider-neutral since
+ * What CRM → Emails → Email delivery shows about email use (owner request 2026-10-24, provider-neutral since
  * 2026-11-02): the Email Log counted for one company, only the emails that went through the given mail service
  * (the log's "via"), by status, kind, week and month, with the free allowance and an estimated cost.
  */

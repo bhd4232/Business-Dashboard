@@ -5,6 +5,7 @@ namespace App\Filament\Pages\Concerns;
 use App\Models\EmailAttachment;
 use App\Models\EmailMessage;
 use App\Models\QuickReply;
+use App\Services\Email\Inbox\EmailReplySuggester;
 use App\Services\Email\Inbox\EmailSendException;
 use App\Services\Email\Inbox\OutboundEmailService;
 use App\Support\EmailAddressList;
@@ -61,6 +62,9 @@ trait ComposesEmail
 
     /** The message just sent, while it can still be taken back: {id: int, seconds: int}. */
     public ?array $sentUndo = null;
+
+    /** The window holds text the AI suggested and the person has not yet changed or sent: a reminder to read it. */
+    public bool $composeAiDraft = false;
 
     public string $noteText = '';
 
@@ -139,6 +143,7 @@ trait ComposesEmail
         $this->composeSavedAt = null;
         $this->showQuickReplies = false;
         $this->composeUploads = [];
+        $this->composeAiDraft = false;
         $this->composeForm->fill(['body' => (string) $draft->body_html]);
         $this->forgetData();
     }
@@ -203,8 +208,10 @@ trait ComposesEmail
         $this->composeTo = $this->composeCc = $this->composeBcc = $this->composeSubject = '';
         $this->composeShowCc = $this->composeShowBcc = $this->showQuickReplies = false;
         $this->composeInvalid = [];
+        $this->suggestField = null;
         $this->composeSavedAt = null;
         $this->composeUploads = [];
+        $this->composeAiDraft = false;
         $this->composeForm->fill(['body' => '']);
 
         // A conversation that was only the discarded draft is gone; do not stay on it.
@@ -310,6 +317,52 @@ trait ComposesEmail
         $this->showQuickReplies = false;
         $this->quickReplySearch = '';
         unset($this->quickReplies);
+    }
+
+    // --- Suggest reply ----------------------------------------------------------------------------------
+
+    /** The button shows when the mailbox allows it and the window answers a conversation that has a message from the customer. */
+    #[Computed]
+    public function canSuggestReply(): bool
+    {
+        $draft = $this->composeDraft();
+        $suggester = app(EmailReplySuggester::class);
+
+        return $draft !== null && $draft->thread !== null && $suggester->available($this->mailbox) && $suggester->lastReceived($draft->thread) !== null;
+    }
+
+    /**
+     * A draft answer from the company's AI, put at the top of the message for the person to read, change and send
+     * (owner request 2026-11-04). Runs only when this button is pressed; the system never sends it. The text of the
+     * conversation is all that leaves the ERP (see EmailReplySuggester).
+     */
+    public function suggestReply(): void
+    {
+        $this->authorizeManage();
+        $this->saveCompose();
+        $draft = $this->composeDraft();
+
+        if ($draft === null || $draft->thread === null) {
+            return;
+        }
+
+        try {
+            $html = app(EmailReplySuggester::class)->suggest($draft->thread, $this->user());
+        } catch (EmailSendException $exception) {
+            Notification::make()->title($exception->getMessage())->warning()->send();
+
+            return;
+        }
+
+        $editor = collect($this->composeForm->getFlatComponents())->first(fn ($component): bool => $component instanceof RichEditor);
+
+        if ($editor instanceof RichEditor) {
+            $editor->runCommands([EditorCommand::make('insertContent', [$html])]);
+        } else {
+            $this->composeForm->fill(['body' => $html.$this->composeBodyHtml()]);
+        }
+
+        $this->composeAiDraft = true;
     }
 
     // --- Sending ----------------------------------------------------------------------------------------

@@ -85,21 +85,24 @@ pushed to the feature branch `ccr-3799b463-p4pv7n`. Nothing goes to `main` witho
 
 | Step | What | Commit | Status |
 | --- | --- | --- | --- |
-| 8 | **Snooze and a Trash that empties itself** (Snoozed view, wake-up and bell, `trash_days` setting, `email:wake-snoozed`, `email:purge-trash`) | this commit | done |
-| 9 | **Scheduled send** (Send later in the compose window, Scheduled view, cancel) | | planned |
-| 10 | **Rules and address suggestions** (auto label / assign / archive by sender or subject; To / Cc suggestions from past contacts and customers) | | planned |
-| 11 | **Suggest reply** (a draft for staff to edit; never sent by the system; uses the ERP's existing AI setup) | | planned |
-| 12 | **IMAP checking** (a mailbox that cannot forward is read from its IMAP account) | | planned |
+| 8 | **Snooze and a Trash that empties itself** (Snoozed view, wake-up and bell, `trash_days` setting, `email:wake-snoozed`, `email:purge-trash`) | `4f0746d` (on `main`) | done |
+| 9 | **Scheduled send** (Send later in the compose window, Scheduled view, cancel / send now by the author) | `ddc35de` | done |
+| 10 | **Rules and address suggestions** (auto label / assign / archive by sender or subject; To / Cc suggestions from past contacts and customers) | `37fc520` | done |
+| 11 | **Suggest reply** (a draft for staff to edit; never sent by the system; uses the ERP's existing AI setup; every try logged in `email_ai_runs`, shown in Email inbox settings) | `536709f` + log | done |
+| 12 | **IMAP checking** (a mailbox that cannot forward is read from its IMAP account) | | **postponed** (owner 2026-11-04: not needed now; kept here for later) |
 
 ### What differs from the first plan
 
+- **Not scheduled yet (owner idea 2026-11-04):** the AI answering mail by itself once it is activated with the right instructions (like Auto Messaging for chats). Step 11 deliberately only drafts. If wanted it needs decisions first: which mail it may answer, the instructions and limits, a human-hand-over rule, and an exception to "never sent by the system".
+
+- **Where the pages are (owner request 2026-11-04):** every email page is one row of the CRM menu, **CRM → Emails**: Email inbox, Email inbox settings, Email delivery, Email Templates, Amazon SES, in that order. They moved from Settings, whose old addresses redirect; Integrations stays in Settings and the Email Log stays a tab of Settings → Logs. Where this document says "Settings → Email inbox" or "Settings → Email delivery" in the table above, read CRM → Emails → ... .
 - Drafts are private to the person writing them; Sent, Drafts, Starred and All mail are views, not folders.
 - Undo send is a countdown bar in the page (default 10 seconds, 0 to 60 in Settings); the page sends when it ends and
   `email:send-due` (every minute) is the backup for a closed page.
 - A lead made from an email needs a phone number (the CRM works from it); the lead source **Email** was added.
 - Create order opens the existing New Order page with the customer picked (`?customer=ID`); it does not make the order.
 - New mail alerts staff by default (bell and push); it is a setting of each mailbox.
-- Not built (Phase 2): snooze, scheduled send, rules, Suggest reply, IMAP checking, Amazon SES inbound, address
+- Not built (Phase 2): IMAP checking, Amazon SES inbound, address
   suggestions in To / Cc, a bottom reading pane, a Trash that empties itself after 30 days.
 
 ## What the owner has to do outside the ERP

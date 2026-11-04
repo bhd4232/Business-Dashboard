@@ -2,7 +2,8 @@
 
 namespace App\Filament\Pages;
 
-use App\Filament\Clusters\Settings;
+use App\Filament\Clusters\Crm;
+use App\Filament\Concerns\InEmailsMenu;
 use App\Filament\Concerns\ManagesCompanySite;
 use App\Models\StorefrontSetting;
 use App\Services\AuditLogService;
@@ -19,7 +20,7 @@ use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Locked;
 
 /**
- * Settings → Email delivery (owner request 2026-11-02, replacing the usage section of the Amazon SES page): what
+ * CRM → Emails → Email delivery (owner request 2026-11-02, replacing the usage section of the Amazon SES page): what
  * a site's email account sent, whichever mail service it is. The service is found from the SMTP host saved in
  * Integrations → Email Setup (EmailProvider); the numbers are counted from the company's Email Log for that
  * host (EmailUsageService), so Amazon SES, Cloudflare, Brevo, Gmail or any other SMTP service works the same
@@ -29,11 +30,12 @@ use Livewire\Attributes\Locked;
  */
 class EmailDelivery extends Page
 {
+    use InEmailsMenu;
     use ManagesCompanySite;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedPaperAirplane;
 
-    protected static ?string $cluster = Settings::class;
+    protected static ?string $cluster = Crm::class;
 
     protected static ?int $navigationSort = 3;
 

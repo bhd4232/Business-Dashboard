@@ -2,8 +2,11 @@
 
 namespace App\Filament\Pages;
 
-use App\Filament\Clusters\Settings;
+use App\Filament\Clusters\Crm;
+use App\Filament\Concerns\InEmailsMenu;
+use App\Filament\Pages\Concerns\ManagesEmailRules;
 use App\Models\Company;
+use App\Models\EmailAiRun;
 use App\Models\EmailLabel;
 use App\Models\EmailMailbox;
 use App\Models\StorefrontSetting;
@@ -30,7 +33,7 @@ use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 
 /**
- * Settings → Email inbox (owner request 2026-11-02, the approved "Email settings" design): a mailbox's connection (how mail
+ * CRM → Emails → Email inbox settings (owner request 2026-11-02, the approved "Email settings" design): a mailbox's connection (how mail
  * reaches the ERP: the forwarding address, shown once, a new one on request, a test mail), what it sends through, its
  * signature, how the inbox behaves (undo window, matching mail to customers, pictures, alerts) and the company's labels.
  * One page per company; the mailbox shown is picked at the top. Everything re-checks who is asking: Settings access and the
@@ -38,11 +41,14 @@ use Livewire\Attributes\Url;
  */
 class EmailInboxSettings extends Page
 {
+    use InEmailsMenu;
+    use ManagesEmailRules;
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedInboxArrowDown;
 
-    protected static ?string $cluster = Settings::class;
+    protected static ?string $cluster = Crm::class;
 
-    protected static ?int $navigationSort = 4;
+    protected static ?int $navigationSort = 2;
 
     protected static ?string $slug = 'email-inbox';
 
@@ -68,7 +74,7 @@ class EmailInboxSettings extends Page
 
     public static function getNavigationLabel(): string
     {
-        return __('Email inbox');
+        return __('Email inbox settings');
     }
 
     public function getTitle(): string
@@ -147,6 +153,7 @@ class EmailInboxSettings extends Page
 
     public function updatedMailboxId(): void
     {
+        $this->cancelRule();
         $this->forwardingUrl = null;
         unset($this->mailbox);
         $this->fillForm();
@@ -199,6 +206,7 @@ class EmailInboxSettings extends Page
                         60 => __('After :count days', ['count' => 60]),
                         90 => __('After :count days', ['count' => 90]),
                     ])->helperText(__('A deleted conversation is removed for good this long after it went to Trash.')),
+                    Toggle::make('ai_suggest_reply')->label(__('Let staff ask AI for a reply draft'))->columnSpanFull()->helperText(__('Adds a "Suggest reply" button to the reply window. Only when someone presses it, the words of that conversation (no files, notes or other customers) go to the AI service set up in Integrations → AI Integration → Auto Messaging. The draft is never sent by itself.')),
                 ]),
             ]);
     }
@@ -220,6 +228,7 @@ class EmailInboxSettings extends Page
             'load_remote_images' => (bool) $mailbox->setting('load_remote_images'),
             'notify' => (bool) $mailbox->setting('notify'),
             'trash_days' => (int) $mailbox->setting('trash_days'),
+            'ai_suggest_reply' => (bool) $mailbox->setting('ai_suggest_reply'),
         ]);
     }
 
@@ -249,6 +258,7 @@ class EmailInboxSettings extends Page
                 'load_remote_images' => (bool) $state['load_remote_images'],
                 'notify' => (bool) $state['notify'],
                 'trash_days' => in_array((int) $state['trash_days'], [0, 7, 30, 60, 90], true) ? (int) $state['trash_days'] : 30,
+                'ai_suggest_reply' => (bool) ($state['ai_suggest_reply'] ?? false),
             ],
         ])->save();
 
@@ -302,6 +312,17 @@ class EmailInboxSettings extends Page
     }
 
     /** The email account this mailbox sends through, described. @return array<string, mixed> */
+    /** @return Collection<int, EmailAiRun> The newest "Suggest reply" tries of this mailbox, for the log card. */
+    #[Computed]
+    public function aiRuns(): Collection
+    {
+        $mailbox = $this->mailbox();
+
+        return $mailbox === null ? new Collection : EmailAiRun::query()
+            ->where('company_id', $this->company()->getKey())->where('mailbox_id', $mailbox->getKey())
+            ->with('user:id,name')->latest('id')->limit(30)->get();
+    }
+
     #[Computed]
     public function sending(): array
     {
