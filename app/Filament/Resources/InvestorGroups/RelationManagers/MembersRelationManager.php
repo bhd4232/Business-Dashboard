@@ -73,10 +73,10 @@ class MembersRelationManager extends RelationManager
             DatePicker::make('invested_at')->label(__('Invested on'))->default(now())->maxDate(now())->required(),
             // IMS v2 (PRD FR-23): an optional tenor; the maturity date follows from it.
             TextInput::make('tenor_months')->label(__('Tenor in months (optional)'))->numeric()->integer()->minValue(1)->maxValue(240)
-                ->helperText(__('Leave empty for no fixed term: the money then leaves with a 60-day notice.')),
+                ->infoTip(__('Leave empty for no fixed term: the money then leaves with a 60-day notice.')),
             // IMS v2 (PRD FR-22): "waiting for the money" until someone confirms it.
             Toggle::make('pending')->label(__('The money has not arrived yet'))
-                ->helperText(__('It waits on "Money to confirm" and joins nothing until it is confirmed. While IMS is on, a new investor\'s money also waits for a verified KYC.'))
+                ->infoTip(__('It waits on "Money to confirm" and joins nothing until it is confirmed. While IMS is on, a new investor\'s money also waits for a verified KYC.'))
                 ->default(false)
                 ->hiddenOn('edit')
                 ->dehydrated(),

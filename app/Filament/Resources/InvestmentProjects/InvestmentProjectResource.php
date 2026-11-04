@@ -19,7 +19,6 @@ use App\Models\InvestorGroup;
 use App\Support\MoneyFormatter;
 use BackedEnum;
 use Closure;
-use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -57,72 +56,72 @@ class InvestmentProjectResource extends Resource
         return $schema->columns(1)->components([
             Section::make('Project Details')->schema([
                 TextInput::make('project_code')
-                    ->hintAction(static::fieldHelp('projectCodeHelp', 'Project Code', 'প্রতিটি investment project-এর স্বতন্ত্র রেফারেন্স নম্বর। এটি company ও বছর অনুযায়ী save করার সময় স্বয়ংক্রিয়ভাবে তৈরি হয়; হাতে লিখতে বা পরিবর্তন করতে হয় না।'))
+                    ->infoTip(__('A unique reference number for every investment project. It is created automatically when you save, by company and year; you do not need to type or change it.'))
                     ->disabled()->dehydrated(false)->placeholder('Generated on save'),
                 TextInput::make('name')
-                    ->hintAction(static::fieldHelp('projectNameHelp', 'Project Name', 'প্রজেক্টটি সহজে চেনার জন্য সংক্ষিপ্ত নাম দিন। উদাহরণ: “Shearing Machine Import 2026”। তালিকা, settlement এবং investor history-তে এই নাম দেখা যাবে।'))
+                    ->infoTip(__('Give the project a short name that makes it easy to recognise. Example: “Shearing Machine Import 2026”. This name shows in the list, in settlements and in the investor history.'))
                     ->required()->maxLength(255),
                 TextInput::make('deal_reference')
-                    ->hintAction(static::fieldHelp('dealReferenceHelp', 'Deal Reference', 'যে নির্দিষ্ট মেশিন, চালান বা ব্যবসায়িক deal-এর জন্য টাকা নেওয়া হচ্ছে তার নাম/রেফারেন্স লিখুন। উদাহরণ: “Shearing Machine (Taiwan Made)”।'))
+                    ->infoTip(__('Write the name or reference of the specific machine, shipment or business deal the money is being raised for. Example: “Shearing Machine (Taiwan Made)”.'))
                     ->maxLength(255),
                 Select::make('purchase_id')
-                    ->hintAction(static::fieldHelp('purchaseHelp', 'Linked Purchase', 'এই investment-এর টাকা দিয়ে করা existing Purchase record নির্বাচন করুন। এতে purchase invoice, costing ও project expense সহজে trace করা যাবে। Purchase এখনো তৈরি না হলে খালি রাখা যায়।'))
+                    ->infoTip(__('Choose the existing Purchase record made with this investment\'s money. This makes it easy to trace the purchase invoice, costing and project expenses. Leave empty if the Purchase has not been created yet.'))
                     ->relationship('purchase', 'purchase_number')->searchable()->preload(),
                 Select::make('duration_type')
-                    ->hintAction(static::fieldHelp('durationTypeHelp', 'Duration Type', 'চুক্তির সম্ভাব্য trade cycle নির্বাচন করুন। ২/৬/১২ মাস নিলে দিনের সংখ্যা স্বয়ংক্রিয়ভাবে নির্ধারিত হবে; অন্য মেয়াদের জন্য Custom days নির্বাচন করুন।'))
+                    ->infoTip(__('Choose the expected trade cycle of the deal. With 2, 6 or 12 months the number of days is set automatically; for any other term choose Custom days.'))
                     ->options(InvestmentProject::DURATIONS)->default('custom_days')->required()->live(),
                 TextInput::make('trade_cycle_days')
-                    ->hintAction(static::fieldHelp('tradeCycleDaysHelp', 'Trade Cycle Days', 'Custom duration হলে project শুরু থেকে expected settlement পর্যন্ত মোট দিন লিখুন। এই সংখ্যা annualized return report হিসাব করতে ব্যবহৃত হয়; প্রকৃত profit payout বদলায় না।'))
+                    ->infoTip(__('For a Custom duration, enter the total days from the start of the project to the expected settlement. This number is used to work out the annualized return report; the actual profit payout does not change.'))
                     ->numeric()->minValue(1)->required(fn (Get $get): bool => $get('duration_type') === 'custom_days')->visible(fn (Get $get): bool => $get('duration_type') === 'custom_days'),
                 DatePicker::make('start_date')
-                    ->hintAction(static::fieldHelp('startDateHelp', 'Start Date', 'যেদিন থেকে project-এর trade cycle ও investment period আনুষ্ঠানিকভাবে শুরু হবে সেই তারিখ।'))
+                    ->infoTip(__('The date from which the project\'s trade cycle and investment period officially start.'))
                     ->default(now())->required(),
                 DatePicker::make('end_date')
-                    ->hintAction(static::fieldHelp('endDateHelp', 'Expected End Date', 'Project বা trade cycle শেষ হওয়ার প্রত্যাশিত তারিখ। নিশ্চিত না হলে খালি রাখা যায়; এটি Start Date-এর আগে হতে পারবে না।'))
+                    ->infoTip(__('The expected date on which the project or trade cycle ends. Leave empty if you are not sure; it cannot be before the Start Date.'))
                     ->afterOrEqual('start_date'),
                 DatePicker::make('investment_opens_at')
                     ->label('Investment Window Opens')
-                    ->hintAction(static::fieldHelp('investmentOpensHelp', 'Investment Window Opens', 'যেদিন থেকে investor-রা এই project-এ টাকা জমা দেওয়া শুরু করতে পারবেন। ঐচ্ছিক — খালি রাখলে কোনো window restriction থাকবে না।')),
+                    ->infoTip(__('The date from which investors can start putting money into this project. Optional — if left empty there is no window restriction.')),
                 DatePicker::make('investment_closes_at')
                     ->label('Investment Window Closes')
-                    ->hintAction(static::fieldHelp('investmentClosesHelp', 'Investment Window Closes', 'এই তারিখের পর নতুন investment যোগ করতে গেলে বিশেষ অনুমতি (Override) এবং একটি কারণ লাগবে। ঐচ্ছিক — খালি রাখলে কোনো window restriction থাকবে না।'))
+                    ->infoTip(__('After this date, adding a new investment needs a special permission (Override) and a reason. Optional — if left empty there is no window restriction.'))
                     ->afterOrEqual('investment_opens_at'),
                 TextInput::make('target_amount')
-                    ->hintAction(static::fieldHelp('targetAmountHelp', 'Target Amount', 'এই project-এর জন্য মোট কত টাকা investor-দের কাছ থেকে সংগ্রহের লক্ষ্য তা লিখুন। এটি funding progress দেখায়; settlement profit calculation-এ সরাসরি ব্যবহার হয় না।'))
+                    ->infoTip(__('Enter the total amount you aim to raise from investors for this project. It shows the funding progress; it is not used directly in the settlement profit calculation.'))
                     ->numeric()->prefix('৳')->minValue(0),
                 TextInput::make('company_contribution_amount')
-                    ->hintAction(static::fieldHelp('companyContributionHelp', 'Company Contribution', 'Investor-রা target-এর চেয়ে কম দিলে company নিজে যত টাকা পূরণ করেছে। এই অংশও investor-pool rate-এ profit পায়, যা company-র net-এর সাথে যোগ হয়। gap না থাকলে ০ রাখুন।'))
+                    ->infoTip(__('The amount the company filled in itself when investors gave less than the target. This part also earns profit at the investor-pool rate, which is added to the company\'s net. Keep 0 if there is no gap.'))
                     ->numeric()->prefix('৳')->minValue(0)->default(0)->required()->live(debounce: 500),
                 TextInput::make('company_contribution_note')
-                    ->hintAction(static::fieldHelp('companyContributionNoteHelp', 'Contribution Note', 'কেন company gap পূরণ করল — সংক্ষিপ্ত নোট (ঐচ্ছিক)।'))
+                    ->infoTip(__('A short note on why the company filled the gap (optional).'))
                     ->maxLength(255)
                     ->visible(fn (Get $get): bool => (float) $get('company_contribution_amount') > 0),
                 FundSourceSelect::make('receiving_fund_source_id')
                     ->label('Receiving Fund Source')
-                    ->hintAction(static::fieldHelp('receivingFundSourceHelp', 'Receiving Fund Source', 'ঐচ্ছিক। নির্বাচন করলে investor-দের প্রতিটি নতুন investment একটি pending capital investment voucher হিসেবে এই fund source-এ বুক হবে — কেউ verify/approve করবে বিদ্যমান Voucher workflow-এ। খালি রাখলে কোনো voucher তৈরি হবে না।')),
+                    ->infoTip(__('Optional. If chosen, every new investment from investors is booked to this fund source as a pending capital investment voucher — someone verifies or approves it in the existing Voucher workflow. If left empty, no voucher is created.')),
                 FundSourceSelect::make('payout_fund_source_id')
                     ->label('Payout Fund Source')
-                    ->hintAction(static::fieldHelp('payoutFundSourceHelp', 'Payout Fund Source', 'ঐচ্ছিক। নির্বাচন করলে investor/channel-partner payout "Mark as Paid" করলে একটি pending investor payout voucher তৈরি হবে এই fund source থেকে।')),
+                    ->infoTip(__('Optional. If chosen, marking an investor or channel-partner payout as "Mark as Paid" creates a pending investor payout voucher from this fund source.')),
                 Select::make('status')
-                    ->hintAction(static::fieldHelp('statusHelp', 'Project Status', 'Open = investment নেওয়া হচ্ছে; Running = deal চলছে; Closed = হিসাব প্রস্তুত এবং settlement করা যাবে। Settled status হাতে দেওয়া যায় না—Calculate & Settle action সফল হলে স্বয়ংক্রিয়ভাবে হয়।'))
+                    ->infoTip(__('Open = taking investment; Running = the deal is on; Closed = the figures are ready and the project can be settled. The Settled status cannot be set by hand — it is set automatically when the Calculate & Settle action succeeds.'))
                     ->options(fn (?InvestmentProject $record): array => $record?->status === 'settled' ? ['settled' => 'Settled'] : array_diff_key(InvestmentProject::STATUSES, ['settled' => true]))->default('open')->required(),
                 Textarea::make('description')
-                    ->hintAction(static::fieldHelp('descriptionHelp', 'Description', 'Deal-এর উদ্দেশ্য, পণ্য, expected sales plan, investor-কে আগে জানানো direct cost বা অন্যান্য গুরুত্বপূর্ণ শর্ত লিখুন। এটি transparency ও audit reference হিসেবে থাকবে।'))
+                    ->infoTip(__('Write the purpose of the deal, the goods, the expected sales plan, any direct cost told to investors in advance and other important terms. It stays as a transparency and audit reference.'))
                     ->rows(3)->columnSpanFull(),
             ])->columns(2),
             Section::make('Profit Split (%)')
-                ->description('The three shares must total exactly 100%. Defaults are 40% investor, 10% channel partner, and 50% company.')
+                ->infoTip(__('The three shares must total exactly 100%. Defaults are 40% investor, 10% channel partner, and 50% company.'))
                 ->schema([
                     TextInput::make('investor_share_percent')
-                        ->hintAction(static::fieldHelp('investorShareHelp', 'Investor Share', 'Direct project costs বাদ দেওয়ার পর যে Net Profit থাকবে, তার কত শতাংশ investor pool-এ যাবে। প্রত্যেক investor তার বিনিয়োগের অনুপাতে এই pool থেকে profit পাবেন। বর্তমান default 40%।'))
+                        ->infoTip(__('The percentage of the Net Profit left after direct project costs that goes to the investor pool. Each investor gets profit from this pool in proportion to their investment. The current default is 40%.'))
                         ->numeric()->default(40)->minValue(0)->maxValue(100)->suffix('%')->required()
                         ->live(debounce: 500),
                     TextInput::make('channel_partner_share_percent')
-                        ->hintAction(static::fieldHelp('channelShareHelp', 'Channel Partner Share', 'Net Profit-এর যে শতাংশ eligible channel partner পাবেন। বর্তমান version-এ একটি project-এ একজন partner সমর্থিত; direct investor-এর সংশ্লিষ্ট unallocated share Company Net-এ যোগ হয়। Default 10%।'))
+                        ->infoTip(__('The percentage of Net Profit that the eligible channel partner receives. In the current version one partner per project is supported; the matching unallocated share of a direct investor is added to Company Net. Default 10%.'))
                         ->numeric()->default(10)->minValue(0)->maxValue(100)->suffix('%')->required()
                         ->live(debounce: 500),
                     TextInput::make('company_share_percent')
-                        ->hintAction(static::fieldHelp('companyShareHelp', 'Company Share', 'Net Profit-এর কোম্পানির চুক্তিভিত্তিক অংশ। এর সঙ্গে channel partner ছাড়া আসা investment-এর unallocated channel share যোগ হতে পারে। বর্তমান default 50%।'))
+                        ->infoTip(__('The company\'s contractual share of Net Profit. The unallocated channel share of investments that came without a channel partner may be added to it. The current default is 50%.'))
                         ->numeric()->default(50)->minValue(0)->maxValue(100)->suffix('%')->required()
                         ->live(debounce: 500)
                         ->rule(fn (Get $get): Closure => static::profitSplitValidationRule($get)),
@@ -157,20 +156,6 @@ class InvestmentProjectResource extends Resource
             + (float) ($get('company_share_percent') ?? 0);
     }
 
-    private static function fieldHelp(string $name, string $heading, string $description): Action
-    {
-        return Action::make($name)
-            ->label("Help for {$heading}")
-            ->icon(Heroicon::OutlinedInformationCircle)
-            ->iconButton()
-            ->color('gray')
-            ->tooltip("{$heading} কী কাজে ব্যবহার হয়")
-            ->modalHeading($heading)
-            ->modalDescription($description)
-            ->modalSubmitAction(false)
-            ->modalCancelActionLabel('Close');
-    }
-
     public static function infolist(Schema $schema): Schema
     {
         return $schema->columns(1)->components([
@@ -198,12 +183,13 @@ class InvestmentProjectResource extends Resource
                     ->label('Company Contribution')
                     ->moneyWithoutTrailingZeroes('BDT')
                     ->placeholder('-')
+                    // info-tip:keep (record data: the contribution note)
                     ->hint(fn (InvestmentProject $record): ?string => $record->company_contribution_note),
                 TextEntry::make('capital_base')
                     ->label('Total Capital Base')
                     ->state(fn (InvestmentProject $record): float => $record->totalCapitalBase())
                     ->moneyWithoutTrailingZeroes('BDT')
-                    ->helperText('Investor + company contribution — settlement-এ profit pool ও rate per lac এর উপর হিসাব হয়।'),
+                    ->infoTip(__('Investor + company contribution — the profit pool and the rate per lac in the settlement are worked out on this.')),
                 TextEntry::make('capital_gap')
                     ->label(__('Capital base vs landed cost'))
                     ->state(fn (InvestmentProject $record): ?string => $record->capitalBaseGap() === null ? null : ViewInvestmentProject::capitalGapMessage($record))

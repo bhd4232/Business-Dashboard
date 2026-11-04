@@ -61,9 +61,9 @@ class InvestmentsRelationManager extends RelationManager
             DatePicker::make('invested_at')->default(now())->required(),
             // IMS v2 (PRD FR-23): an optional tenor; the maturity date follows from it.
             TextInput::make('tenor_months')->label(__('Tenor in months (optional)'))->numeric()->integer()->minValue(1)->maxValue(240)
-                ->helperText(__('Leave empty for no fixed term: the money then leaves with a 60-day notice.')),
+                ->infoTip(__('Leave empty for no fixed term: the money then leaves with a 60-day notice.')),
             Toggle::make('pending')->label(__('The money has not arrived yet'))
-                ->helperText(__('It waits on "Money to confirm" and is not part of any settlement until it is confirmed.'))
+                ->infoTip(__('It waits on "Money to confirm" and is not part of any settlement until it is confirmed.'))
                 ->default(false)
                 ->hiddenOn('edit'),
             Textarea::make('override_reason')
@@ -71,7 +71,7 @@ class InvestmentsRelationManager extends RelationManager
                 ->rows(2)
                 ->visible(fn (): bool => $this->windowRequiresOverride())
                 ->required(fn (): bool => $this->windowRequiresOverride())
-                ->helperText('এই project-এর investment window বন্ধ — এখানে একটি কারণ audit log-এ থাকবে।'),
+                ->infoTip(__('The investment window of this project is closed — a reason will be kept here in the audit log.')),
         ]);
     }
 

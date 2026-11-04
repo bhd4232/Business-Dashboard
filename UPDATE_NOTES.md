@@ -2,7 +2,20 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-04 (latest) - ⓘ icon, Phase 2: Reseller portal and the admin's Resellers cluster
+## 2026-11-04 (latest) - ⓘ icon, Phase 3: IMS Office, Investor portal, admin Investments cluster
+
+Owner said "ফেজ ৩ শুরু করো" (the Phase 1 and Phase 2 phone looks are still not approved).
+- **IMS Office:** ImsSettings 3 (the domain note now sits on its section), JoinWithInvite 2. **Investor portal:** ForgotPassword 2, Register 1, Profile 1, Requests 2 (one is a closure), invite page (moved to the section heading ⓘ), statement note (ⓘ in place of the grey line).
+- **Admin Investments cluster:** 38 texts converted by line (Investor Portal Settings 6, Agreement templates 1, Channel partners 1, Project form + view 2 + the Profit split note, Investor groups 9, Investors 8, Investor drafts 8, Settlements, Payout batches 1, Investments / Members / Withdrawal notices relation managers) plus 20 `fieldHelp()` buttons on the project form (a click-only pop-up) replaced by `->infoTip()`; `fieldHelp()` deleted.
+- **Bangla typed in PHP moved to `lang/bn.json`** (21 texts): the English text is my translation and the key; the Bangla value is the owner's original text, word for word, so the Bangla panels read the same as before. Placeholders `:cost :net :items` added where a live value was glued to a Bangla sentence.
+- **Kept visible (`info-tip:keep`):** live values (settlement revenue/direct cost/net, investor pool for the manual profit, exchange rate on file, payout total), the list of cost items without proof, the contribution note, empty-list messages, status messages (reset/sign-in code sent, invite link not valid or not switched on, staff preview cannot change a password), the Messages section pointer on Investor Portal Settings.
+- **Tests:** `InvestmentsAdminInfoTipTest` (4 admin screens, also asserts no "Help for" button), `ImsInfoTipTest` (office settings; investor profile and statement). A mutation (helperText put back) made the admin test fail.
+- Baseline 570 → 497 (438 PHP + 59 Blade); every remaining text is in the ERP admin.
+- **Needs Bangla review:** 3 new Bangla translations written by me (`The three shares must total exactly 100%…`, `Effective date is automatically set to 60 days after this.`, `Leave blank if this is a general exit notice…`); and 21 English translations of the owner's Bangla texts (the English side is new text: owner to read).
+- **Decision for the owner:** the ERP admin has no language switch until Phase 4.0, so until then the project-form help that used to open in Bangla now reads in **English** (the Bangla appears once the switch exists). If the owner prefers Bangla first, the answer is to build Phase 4.0 next.
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr`; full suite 3628 passed, 6 skipped, 1 failed (an old assertion looking for the removed "Help for" buttons, rewritten; `InvestmentSettlementTest` then 68 passed).
+
+## 2026-11-04 - ⓘ icon, Phase 2: Reseller portal and the admin's Resellers cluster
 
 Owner said "ফেজ ২ শুরু করো" (after the Phase 1 report; the plan asked for an "approved" on the phone look first, the owner chose to start; the Phase 1 look is still open).
 - **Audit extended to Blade** (`InfoTipAudit::scanBladeSource()`, wired into `scanPaths`, the script and `InfoTipGuardTest`): grey one-sentence lines in `resources/views/filament`. Baseline 539 → 570 = 498 PHP + 72 Blade (the 72 are ERP, IMS and Investor views, for later phases). Four new `InfoTipAuditTest` cases.

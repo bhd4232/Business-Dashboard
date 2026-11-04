@@ -123,14 +123,14 @@ class JoinWithInvite extends SimplePage
                     ->disabled(fn (): bool => $this->invite()?->contact_type === 'email')
                     ->dehydrated(),
                 DatePicker::make('date_of_birth')->label(__('Date of birth'))->required()->maxDate(now()->subYears(18))
-                    ->helperText(__('You must be 18 or older.')),
+                    ->infoTip(__('You must be 18 or older.')),
                 TextInput::make('nid_number')->label(__('NID number'))->required()->maxLength(30),
                 TextInput::make('guardian_name')->label(__('Father\'s or husband\'s name'))->maxLength(255),
                 TextInput::make('address')->label(__('Address'))->maxLength(500),
                 NomineesRelationManager::nomineesRepeater(),
                 TextInput::make('password')->label(__('Password'))->password()->revealable()->autocomplete('new-password')->required()
                     ->rule(ImsPassword::rule())->same('passwordConfirmation')
-                    ->helperText(__('At least 10 characters, with letters and numbers.')),
+                    ->infoTip(__('At least 10 characters, with letters and numbers.')),
                 TextInput::make('passwordConfirmation')->label(__('Password again'))->password()->revealable()->autocomplete('new-password')->required()->dehydrated(false),
             ]);
     }
@@ -139,6 +139,7 @@ class JoinWithInvite extends SimplePage
     {
         if (! $this->invite()) {
             return $schema->components([
+                // info-tip:keep (status: the invite link is no longer valid)
                 Text::make(__('This invite link is not valid any more. Please ask the office for a new one.')),
                 Actions::make([Action::make('login')->label(__('Go to sign in'))->url(Filament::getLoginUrl())->link()]),
             ]);

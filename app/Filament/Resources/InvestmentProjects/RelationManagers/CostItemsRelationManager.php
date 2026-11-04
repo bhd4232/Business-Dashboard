@@ -95,6 +95,7 @@ class CostItemsRelationManager extends RelationManager
                 ->required($foreign)
                 ->live(debounce: 500)
                 ->afterStateUpdated($fillAmount)
+                // info-tip:keep (live value: the exchange rate on file for the chosen date)
                 ->helperText(function (Get $get): ?string {
                     if (blank($get('currency')) || $get('currency') === ExchangeRate::BASE) {
                         return null;

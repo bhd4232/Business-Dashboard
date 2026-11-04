@@ -93,7 +93,7 @@ class InvestorDraftResource extends Resource
     {
         return $schema->columns(1)->components([
             Section::make(__('Review before confirming'))
-                ->description(__('Check every field against the original. Nothing is added to the investor list until you confirm.'))
+                ->infoTip(__('Check every field against the original. Nothing is added to the investor list until you confirm.'))
                 ->schema([
                     TextEntry::make('blocking_issues')
                         ->label(__('Must be fixed before confirming'))
@@ -131,10 +131,10 @@ class InvestorDraftResource extends Resource
                             ->all())
                         ->getOptionLabelFromRecordUsing(fn (Investor $record): string => "{$record->name} ({$record->phone})")
                         ->live()
-                        ->helperText(__('Pick an investor who already exists to add only the investment below to them. Their details are not changed. Leave empty to create a new investor.')),
+                        ->infoTip(__('Pick an investor who already exists to add only the investment below to them. Their details are not changed. Leave empty to create a new investor.')),
                 ]),
             Section::make(__('Investment'))
-                ->description(__('Filled in when a project and amount are set. Confirming then records the investment, with the stamp and cheque numbers as its security instrument.'))
+                ->infoTip(__('Filled in when a project and amount are set. Confirming then records the investment, with the stamp and cheque numbers as its security instrument.'))
                 ->schema(static::investmentFields(withAmount: true))
                 ->columns(2),
             Section::make(__('Investor Identity'))->visible(fn (Get $get): bool => blank($get('existing_investor_id')))->schema([
@@ -284,7 +284,7 @@ class InvestorDraftResource extends Resource
                     ->mapWithKeys(fn (InvestorGroup $group): array => [$group->getKey() => trim($group->group_code.' — '.$group->name)])
                     ->all())
                 ->searchable()
-                ->helperText(__('New money joins a group that is still open.')),
+                ->infoTip(__('New money joins a group that is still open.')),
             Select::make('project_id')
                 ->label(__('Project (not in a group)'))
                 ->options(fn (): array => InvestmentProject::query()
@@ -310,7 +310,7 @@ class InvestorDraftResource extends Resource
             ->label(__('Channel Partner'))
             ->options(fn (): array => ChannelPartner::query()->where('is_active', true)->orderBy('name')->pluck('name', 'id')->all())
             ->searchable()
-            ->helperText(__('Applied to the new investors in this import. A row with its own channel partner column keeps that one; investors who already exist are not changed.'));
+            ->infoTip(__('Applied to the new investors in this import. A row with its own channel partner column keeps that one; investors who already exist are not changed.'));
     }
 
     /**

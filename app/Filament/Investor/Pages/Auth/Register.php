@@ -101,7 +101,7 @@ class Register extends BaseRegister
             ]),
             Checkbox::make('accept_agreement')
                 ->label(fn (): string => __('I have read and agree to the :title.', ['title' => (string) $agreement?->title]))
-                ->helperText(__('You can read it again any time under Agreements after signing in.'))
+                ->infoTip(__('You can read it again any time under Agreements after signing in.'))
                 ->accepted()
                 ->visible($agreement !== null),
             Text::make(fn (): string => (string) $agreement?->body)->visible($agreement !== null)->extraAttributes(['class' => 'max-h-64 overflow-y-auto whitespace-pre-line text-sm']),

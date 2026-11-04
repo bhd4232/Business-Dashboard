@@ -110,11 +110,12 @@ Order is small to large so the pattern is proven on the smallest panel first. Ea
 **Tests:** `ResellerInfoTipTest` (portal: My Store, Profile, New order, Saved payout accounts), `ResellerAdminInfoTipTest` (Reseller Settings, sales report, edit reseller), `InfoTipAuditTest` (the Blade scanner), shared helper `tests/Concerns/AssertsInfoTips.php`. The texts inside a modal (Reseller Levels create form) and on Edit order are covered by the baseline only.
 **Done when:** as Phase 1, for the portal pages the reseller sees; the owner approves the look on a phone.
 
-### Phase 3 — IMS (investments)
+### Phase 3 — IMS (investments) — built 2026-11-04, waiting for the owner to look
 3.1 **IMS Office `/office`:** 3 files + `resources/views/filament/ims` (29 files).
 3.2 **Investor portal `/investor`:** 5 files + `resources/views/filament/investor` (16 files). Sign-in/invite subheadings stay (section 3.4).
 3.3 **Admin Investments cluster** (`/admin`): `InvestorGroups`, `Investors`, `InvestorDrafts`, `InvestmentProjects`, `ProjectSettlements`, `InvestmentRecords`, `ChannelPartners`, `InvestorRequests`, `AgreementTemplates`, `PayoutBatches`, `ExchangeRates` (the eleven resources of the Investments cluster, ~45 texts).
 3.4 Replace the two `fieldHelp()` help-modals (click-only) with ⓘ; move the 17 Bangla texts typed in PHP into `lang/bn.json` (English text becomes the key) — a Bangla review item for the owner.
+**Built (2026-11-04).** 3.1 IMS Office: `ImsSettings` (3), `JoinWithInvite` (2); the empty-list messages in `resources/views/filament/ims` are kept (`info-tip:keep`). 3.2 Investor portal: `ForgotPassword` 2, `Register` 1, `Profile` 1, `Requests` 2; Blade: invite-link page (heading ⓘ), statement note; sign-in/invite status lines kept. 3.3 Admin Investments cluster: 38 texts by line plus the project form. 3.4 The `fieldHelp()` pop-ups of `InvestmentProjectResource` (20) are now `->infoTip()` and the method is deleted (the other `fieldHelpAction()` is `CloudStorageSettings`, batch 4a); 21 Bangla texts typed in PHP moved to `lang/bn.json` with an English key (my translation; the Bangla value is the owner's original word for word). Kept visible: live values (settlement revenue/net, investor pool, exchange rate on file, payout total), unproven cost items, the contribution note, status messages. Tests: `InvestmentsAdminInfoTipTest`, `Ims/ImsInfoTipTest`. Texts inside modals (Withdrawal notices, Payout batches, Investor drafts import) are covered by the baseline only.
 **Done when:** every IMS screen in all three places reads in the ⓘ, and no Bangla is typed in the Investments PHP.
 
 ### Phase 4 — ERP admin `/admin` (517 texts, 102 files), in batches

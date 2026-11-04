@@ -46,13 +46,13 @@ class SecurityInstrumentsRelationManager extends RelationManager
     public function form(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Contract (ডিট পেপার)')->schema([
+            Section::make(__('Contract (deed paper)'))->schema([
                 DatePicker::make('contract_date'),
                 TextInput::make('contract_reference')->placeholder('Project-01/2026-INV-01')
                     ->default(fn (): ?string => $this->getOwnerRecord()->project?->project_code),
                 TagsInput::make('stamp_serial_numbers')
                     ->label('Stamp Serial Numbers')
-                    ->helperText('৩টি ৳১০০ স্ট্যাম্পের সিরিয়াল নম্বর — প্রতিটি লিখে Enter চাপুন।')
+                    ->infoTip(__('Serial numbers of the 3 Tk 100 stamps — type each one and press Enter.'))
                     ->columnSpanFull(),
                 FileUpload::make('contract_document_path')
                     ->label('Signed Contract Scan')
@@ -69,11 +69,11 @@ class SecurityInstrumentsRelationManager extends RelationManager
                 TextInput::make('cheque_account_number'),
                 TextInput::make('cheque_account_holder')->placeholder('TASNEEM KNITTING INDUSTRY'),
                 TextInput::make('cheque_amount')->numeric()->prefix('৳')->default(fn (): float => (float) $this->getOwnerRecord()->amount)
-                    ->helperText('সাধারণত investment amount-এর সমান (মূলধনের ১০০%)।'),
+                    ->infoTip(__('Usually equal to the investment amount (100% of the capital).')),
                 Select::make('cheque_status')->options(InvestorSecurityInstrument::CHEQUE_STATUSES)->default('held_by_investor')->required(),
                 Toggle::make('investor_signed_cheque_terms')
                     ->label('Investor signed "won\'t cash unless breach"')
-                    ->helperText('চুক্তির ধারা ৭ — বিনিয়োগকারী স্বাক্ষর করেছেন যে চুক্তিভঙ্গ ছাড়া চেক ভাঙাবেন না।'),
+                    ->infoTip(__('Clause 7 of the agreement — the investor has signed that they will not cash the cheque unless the agreement is breached.')),
             ])->columns(2),
             Section::make('Guarantor')->schema([
                 TextInput::make('guarantor_name'),

@@ -89,19 +89,19 @@ class InvestorPortalSettings extends Page
             ->statePath('data')
             ->components([
                 Section::make(__('Investor portal'))
-                    ->description(__('Investors and channel partners sign in with their phone to see their own investments, statement, payouts, documents and commissions. Nobody can sign in until you invite them from their page.'))
+                    ->infoTip(__('Investors and channel partners sign in with their phone to see their own investments, statement, payouts, documents and commissions. Nobody can sign in until you invite them from their page.'))
                     ->schema([
                         Toggle::make('investor_portal_enabled')
                             ->label(__('Investor portal enabled')),
                         TextInput::make('investor_portal_domain')
                             ->label(__('Investor portal domain'))
-                            ->helperText(__('Leave blank to use "investor." + this company\'s own domain. Super Admin only.'))
+                            ->infoTip(__('Leave blank to use "investor." + this company\'s own domain. Super Admin only.'))
                             ->maxLength(255)
                             ->disabled(fn (): bool => ! static::isSuperAdmin()),
                         Text::make(fn (): HtmlString|string => $this->portalAddress()),
                     ]),
                 Section::make(__('IMS v2 on its own domain'))
-                    ->description(__('IMS v2 opens on a separate main domain you bought (not a subdomain): the investor portal at the domain itself, the IMS office at /office. Point the domain and its www to the server first (Cloudflare and Coolify, see IMS-V2/ARCHITECTURE.md). Super Admin only.'))
+                    ->infoTip(__('IMS v2 opens on a separate main domain you bought (not a subdomain): the investor portal at the domain itself, the IMS office at /office. Point the domain and its www to the server first (Cloudflare and Coolify, see IMS-V2/ARCHITECTURE.md). Super Admin only.'))
                     ->schema([
                         Toggle::make('ims_enabled')
                             ->label(__('IMS v2 switched on'))
@@ -109,24 +109,25 @@ class InvestorPortalSettings extends Page
                         TextInput::make('ims_domain')
                             ->label(__('IMS domain'))
                             ->placeholder('example.com')
-                            ->helperText(__('The main domain only, for example example.com. www.example.com opens it too.'))
+                            ->infoTip(__('The main domain only, for example example.com. www.example.com opens it too.'))
                             ->maxLength(255)
                             ->disabled(fn (): bool => ! (Auth::user()?->hasPermission('ims.domain.manage') ?? false)),
                         Text::make(fn (): HtmlString|string => $this->imsAddress()),
                     ]),
                 Section::make(__('One sign-in for all businesses'))
-                    ->description(__('An investor who has an account with the same phone number in several businesses signs in once at this address and moves between the businesses from the top bar. It is the same for every company. Each business\'s own address keeps working. Point the domain to the server first (Cloudflare and Coolify). Super Admin only.'))
+                    ->infoTip(__('An investor who has an account with the same phone number in several businesses signs in once at this address and moves between the businesses from the top bar. It is the same for every company. Each business\'s own address keeps working. Point the domain to the server first (Cloudflare and Coolify). Super Admin only.'))
                     ->schema([
                         TextInput::make('ims_central_domain')
                             ->label(__('Central sign-in address'))
                             ->placeholder('ims.example.com')
-                            ->helperText(__('Leave blank to turn it off.'))
+                            ->infoTip(__('Leave blank to turn it off.'))
                             ->maxLength(255)
                             ->disabled(fn (): bool => ! (Auth::user()?->hasPermission('ims.domain.manage') ?? false)),
                         Text::make(fn (): HtmlString|string => $this->centralAddress()),
                     ]),
                 Section::make(__('Messages'))
                     ->schema([
+                        // info-tip:keep (the whole content of the Messages section: a pointer to the SMS Templates and Integrations pages)
                         Text::make(__('The SMS investors get (sign-in and password-reset codes, project started, completed and profit settled) are written on Settings → SMS Templates. The SMS gateway is set on Settings → Integrations.')),
                     ]),
                 Section::make(__('Accounts'))

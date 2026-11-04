@@ -12,6 +12,7 @@
         </x-filament::section>
     @empty
         <x-filament::section>
+            {{-- info-tip:keep (empty-state message) --}}
             <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Nothing waiting for you to accept.') }}</p>
         </x-filament::section>
     @endforelse

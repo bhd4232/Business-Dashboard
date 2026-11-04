@@ -3,6 +3,7 @@
 
     <x-filament::section :heading="__('Matured or maturing in 30 days')" icon="heroicon-o-calendar-days">
         @if ($rows === [])
+            {{-- info-tip:keep (empty-state message) --}}
             <p class="text-sm text-gray-600">{{ __('Nothing matures in the next 30 days.') }}</p>
         @else
             <ul>

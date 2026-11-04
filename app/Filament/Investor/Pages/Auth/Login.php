@@ -77,12 +77,14 @@ class Login extends BaseLogin
                 ->autocomplete('current-password')
                 ->required()
                 // The central sign-in has no password reset: that is done on the business's own address.
+                // info-tip:keep (forgot-password link, not instruction text)
                 ->hint(filament()->hasPasswordReset() && ! $this->onCentralHost()
                     ? new HtmlString(Blade::render('<x-filament::link :href="filament()->getRequestPasswordResetUrl()" tabindex="3">{{ __(\'Forgot your password?\') }}</x-filament::link>'))
                     : null)
                 ->visible(fn (): bool => $this->mode === 'password'),
             TextInput::make('code')
                 ->label(__('SMS code'))
+                // info-tip:keep (status: where the sign-in code was sent)
                 ->helperText(fn (): string => __('The 6-digit code sent by SMS to :phone. It expires in 1 minute.', ['phone' => (string) $this->codePhone]))
                 ->required()
                 ->maxLength(10)

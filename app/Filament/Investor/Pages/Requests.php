@@ -85,7 +85,7 @@ class Requests extends Page implements HasTable
                         ->options(fn (): array => collect(InvestorRequest::TYPES)
                             ->when($this->company()?->imsIsLive(), fn ($types) => $types->except(InvestorRequest::TYPE_SUPPORT))
                             ->map(fn (string $label): string => __($label))->all())
-                        ->helperText(fn (): ?string => $this->company()?->imsIsLive() ? __('A question for the office? Use Support instead.') : null)
+                        ->infoTip(fn (): ?string => $this->company()?->imsIsLive() ? __('A question for the office? Use Support instead.') : null)
                         ->required()
                         ->live(),
 
@@ -95,7 +95,7 @@ class Requests extends Page implements HasTable
                         ->options(fn (): array => $targets())
                         ->required()
                         ->visible($isType(InvestorRequest::TYPE_TOP_UP))
-                        ->helperText(__('New money joins a group that is still open. A group that has started takes no new members.')),
+                        ->infoTip(__('New money joins a group that is still open. A group that has started takes no new members.')),
                     TextInput::make('amount')->label(__('Amount'))->numeric()->minValue(1)->prefix($currency)->required()->visible($isType(InvestorRequest::TYPE_TOP_UP)),
                     Select::make('payment_method')->label(__('How you sent the money'))->options(collect(Investment::PAYMENT_METHODS)->map(fn (string $label): string => __($label))->all())->required()->visible($isType(InvestorRequest::TYPE_TOP_UP)),
                     TextInput::make('payment_reference')->label(__('Transaction / slip reference'))->maxLength(100)->visible($isType(InvestorRequest::TYPE_TOP_UP)),

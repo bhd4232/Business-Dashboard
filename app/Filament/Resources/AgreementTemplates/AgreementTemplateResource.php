@@ -90,7 +90,7 @@ class AgreementTemplateResource extends Resource
             TextInput::make('title')->label(__('Title'))->required()->maxLength(255),
             Textarea::make('body')
                 ->label(__('Agreement text'))
-                ->helperText(__('Paste the agreement exactly as it should be read. The portal shows it as written, line by line.'))
+                ->infoTip(__('Paste the agreement exactly as it should be read. The portal shows it as written, line by line.'))
                 ->required()
                 ->rows(20),
         ]);

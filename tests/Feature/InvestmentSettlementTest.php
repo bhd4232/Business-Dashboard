@@ -864,8 +864,8 @@ class InvestmentSettlementTest extends TestCase
         $this->get('/admin/investments/project-settlements')->assertOk();
         $this->get('/admin/investments/investment-projects/create')
             ->assertOk()
-            ->assertSee('Help for Project Name')
-            ->assertSee('Help for Investor Share')
+            // The field help is an ⓘ icon now (ⓘ plan Phase 3); the texts are covered by InvestmentsAdminInfoTipTest.
+            ->assertSee('Give the project a short name that makes it easy to recognise.', false)
             ->assertSee('Profit split is valid');
         $this->get("/admin/investments/investment-projects/{$project->id}")
             ->assertOk()

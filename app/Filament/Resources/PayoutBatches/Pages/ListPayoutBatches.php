@@ -50,10 +50,11 @@ class ListPayoutBatches extends ListRecords
                             ->bulkToggleable()
                             ->required()
                             ->visible($payables['eligible']->isNotEmpty()),
+                        // info-tip:keep (empty-state message)
                         Text::make(__('No payout is ready for a batch.'))->visible($payables['eligible']->isEmpty()),
                         FundSourceSelect::make('fund_source_id')
                             ->label(__('Fund source'))
-                            ->helperText(__('The payout voucher is booked from this fund source. Left empty, the projects\' payout fund source is used when they all share one; otherwise no voucher is booked.')),
+                            ->infoTip(__('The payout voucher is booked from this fund source. Left empty, the projects\' payout fund source is used when they all share one; otherwise no voucher is booked.')),
                         DatePicker::make('payout_date')->label(__('Payout date'))->default(now()->toDateString()),
                         Textarea::make('notes')->label(__('Notes'))->maxLength(2000),
                         Section::make(__('Left out (:count)', ['count' => $payables['left_out']->count()]))

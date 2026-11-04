@@ -139,7 +139,7 @@ class InvestorRequestResource extends Resource
                     ])
                     ->schema(fn (InvestorRequest $record): array => array_values(array_filter([
                         $record->type === InvestorRequest::TYPE_TOP_UP ? Select::make('target')->label(__('Add to group'))->options(fn (): array => app(InvestmentTargets::class)->options())->required()
-                            ->helperText(__('The group the investor asked for. If it has started since, pick another open group.')) : null,
+                            ->infoTip(__('The group the investor asked for. If it has started since, pick another open group.')) : null,
                         $record->type === InvestorRequest::TYPE_TOP_UP ? TextInput::make('amount')->label(__('Amount received'))->numeric()->minValue(0.01)->required() : null,
                         $record->type === InvestorRequest::TYPE_TOP_UP ? DatePicker::make('invested_at')->label(__('Received on'))->required() : null,
                         $record->type === InvestorRequest::TYPE_TOP_UP ? Select::make('payment_method')->label(__('Payment method'))->options(Investment::PAYMENT_METHODS)->required() : null,
