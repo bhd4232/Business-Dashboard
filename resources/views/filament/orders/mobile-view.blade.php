@@ -70,9 +70,6 @@
         @if ($nextUrl)
             <a href="{{ $nextUrl }}" class="zz-ov-ib" aria-label="{{ __('Next order') }}"><x-filament::icon icon="heroicon-o-arrow-down" class="zz-ov-i" /></a>
         @endif
-        <button type="button" class="zz-ov-ib" x-on:click="more = true" aria-label="{{ __('More actions') }}">
-            <x-filament::icon icon="heroicon-o-ellipsis-horizontal" class="zz-ov-i" />
-        </button>
     </div>
 
     <div class="zz-ov-body">
@@ -252,9 +249,10 @@
             <button type="button" wire:click="mountAction('{{ $primary['name'] }}')" class="zz-ov-go">
                 <x-filament::icon :icon="$primary['icon'] ?? 'heroicon-o-arrow-path-rounded-square'" class="zz-ov-i zz-ov-sm" />{{ $primary['label'] }}
             </button>
-        @else
-            <button type="button" class="zz-ov-go" x-on:click="more = true">{{ __('More actions') }}</button>
         @endif
+        <button type="button" class="zz-ov-dk" x-on:click="more = true" aria-label="{{ __('More actions') }}">
+            <x-filament::icon icon="heroicon-o-ellipsis-horizontal" class="zz-ov-i" />{{ __('Action') }}
+        </button>
     </div>
 
     {{-- more sheet --}}

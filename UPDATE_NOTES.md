@@ -8,6 +8,7 @@ Owner approved the mobile design and asked to build it, and to design the deskto
 
 What I did:
 - `ViewOrder::content()` now has a phone layout (`resources/views/filament/orders/mobile-view.blade.php`) and the old infolist; CSS (`.zz-ov-*` in `theme.css`) shows one by width (768px). The phone page header is hidden there; its job is done by the layout's own top bar, bottom bar and ⋯ sheet.
+- Owner follow-up: Change status is a compact button and the ⋯ actions moved to an Action button at the right end of the bottom bar (the top ⋯ is gone).
 - Actions come from the page's header actions (`ViewOrder::mobileActions()`), opened with `mountAction()`, so rules and pop-ups are unchanged. Edit gets a pencil icon; Order summary card is "Card" in the bar.
 - Checked in a real phone-size browser (light theme, sheet open) and at desktop width (unchanged). Dark theme not looked at in a browser.
 - Bilingual keys added (en + bn). Needs Bangla review: "Regular" (সাধারণ), "COD", "Card" (কার্ড).
