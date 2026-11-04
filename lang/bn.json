@@ -5605,5 +5605,8 @@
     "Courier Status": "কুরিয়ার স্টেটাস",
     "No activity recorded yet.": "এখনো কোনো কার্যকলাপ নেই।",
     "Card": "কার্ড",
-    "Action": "অ্যাকশন"
+    "Action": "অ্যাকশন",
+    "Weight (kg)": "ওজন (কেজি)",
+    "Approval Type": "অনুমোদনের ধরন",
+    "Review Note": "রিভিউ নোট"
 }

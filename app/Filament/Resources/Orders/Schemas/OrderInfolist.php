@@ -49,6 +49,42 @@ class OrderInfolist
             : null;
     }
 
+    /**
+     * One readable line per advance payment a reseller sent for an own-courier order (verified, waiting, rejected,
+     * paid online or taken from their deposit). Used by the infolist and the order page layouts.
+     *
+     * @return array<int, string>
+     */
+    public static function resellerPaymentLines(Order $record): array
+    {
+        return $record->resellerAdvancePayments
+            ->map(fn (StorefrontPayment $payment): string => match (true) {
+                $payment->gateway === ResellerOwnCourierService::GATEWAY_DEPOSIT => __(':amount from the reseller\'s deposit', ['amount' => number_format((float) $payment->amount, 2)]),
+                app(ResellerOwnCourierService::class)->isOnline($payment) => __(':amount paid online with :gateway (:status)', [
+                    'amount' => number_format((float) $payment->amount, 2),
+                    'gateway' => ResellerOwnCourierService::ONLINE_GATEWAYS[$payment->gateway],
+                    'status' => match ($payment->status) {
+                        StorefrontPayment::STATUS_PENDING => __('Waiting for the online payment'),
+                        StorefrontPayment::STATUS_COMPLETED => __('Confirmed by the gateway'),
+                        StorefrontPayment::STATUS_FAILED => __('Not completed'),
+                        default => $payment->status,
+                    },
+                ]),
+                default => __(':amount from :sender, transaction :transaction (:status)', [
+                    'amount' => number_format((float) $payment->amount, 2),
+                    'sender' => $payment->payment_method,
+                    'transaction' => $payment->transaction_id,
+                    'status' => match ($payment->status) {
+                        StorefrontPayment::STATUS_PENDING => __('Waiting for verification'),
+                        StorefrontPayment::STATUS_COMPLETED => __('Verified'),
+                        StorefrontPayment::STATUS_FAILED => __('Rejected'),
+                        default => $payment->status,
+                    },
+                ]),
+            })
+            ->all();
+    }
+
     /** The warning under "The courier has the old amount": what the courier will collect, what is needed, what to do. */
     public static function codMismatchMessage(Order $record): string
     {
@@ -164,32 +200,7 @@ class OrderInfolist
                             }),
                         TextEntry::make('reseller_advance_payments')
                             ->label(__('Payments'))
-                            ->state(fn (Order $record): array => $record->resellerAdvancePayments
-                                ->map(fn (StorefrontPayment $payment): string => match (true) {
-                                    $payment->gateway === ResellerOwnCourierService::GATEWAY_DEPOSIT => __(':amount from the reseller\'s deposit', ['amount' => number_format((float) $payment->amount, 2)]),
-                                    app(ResellerOwnCourierService::class)->isOnline($payment) => __(':amount paid online with :gateway (:status)', [
-                                        'amount' => number_format((float) $payment->amount, 2),
-                                        'gateway' => ResellerOwnCourierService::ONLINE_GATEWAYS[$payment->gateway],
-                                        'status' => match ($payment->status) {
-                                            StorefrontPayment::STATUS_PENDING => __('Waiting for the online payment'),
-                                            StorefrontPayment::STATUS_COMPLETED => __('Confirmed by the gateway'),
-                                            StorefrontPayment::STATUS_FAILED => __('Not completed'),
-                                            default => $payment->status,
-                                        },
-                                    ]),
-                                    default => __(':amount from :sender, transaction :transaction (:status)', [
-                                        'amount' => number_format((float) $payment->amount, 2),
-                                        'sender' => $payment->payment_method,
-                                        'transaction' => $payment->transaction_id,
-                                        'status' => match ($payment->status) {
-                                            StorefrontPayment::STATUS_PENDING => __('Waiting for verification'),
-                                            StorefrontPayment::STATUS_COMPLETED => __('Verified'),
-                                            StorefrontPayment::STATUS_FAILED => __('Rejected'),
-                                            default => $payment->status,
-                                        },
-                                    ]),
-                                })
-                                ->all())
+                            ->state(fn (Order $record): array => self::resellerPaymentLines($record))
                             ->listWithLineBreaks()
                             ->placeholder('-')
                             ->columnSpan(2),

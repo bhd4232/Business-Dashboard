@@ -2,7 +2,22 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-04 (latest) - Order page on a phone
+## 2026-11-04 (latest) - Order page on a computer
+
+Owner approved the desktop design ("ডেস্কটপ ডিজাইন ঠিক আছে, কোডে বানাও").
+
+What I did:
+- `ViewOrder::content()` no longer draws the infolist. From 768px up it draws five blocks next to the phone view: `desktop-head` (breadcrumb, title, chips, one action row, ⋯ menu, courier-amount bar), `desktop-main` (items table, totals, note), `desktop-side` (customer, payment, courier / own courier, return charge, risk and cost folds), the shared relation-manager tabs (rendered once) and `desktop-activity`. CSS (`.zz-og*` / `.zz-od-*` in `theme.css`) turns the schema's children into one grid using `:has()` on the `.fi-grid-col` wrappers; the page header is hidden at every width. 768–1024px is one column.
+- The action row and menu use the same `ViewOrder::mobileActions()` list as the phone, so rules and pop-ups are unchanged. Row: Book courier, Print, Order summary card, Edit, Change status; the rest under ⋯.
+- `OrderInfolist::resellerPaymentLines()` pulled out of the infolist so the three layouts share it. `OrderInfolist::configure()` is unchanged but unused on this page.
+- The phone view got the reseller deposit lines, return charge and risk approval rows it was missing.
+- Looked at in a real browser: 1280px light and dark (menu open), 900px, phone width; Change status opens its pop-up. Not tested with a reseller own-courier order in a browser.
+- New keys: Weight (kg), Approval Type, Review Note (en + bn). Needs Bangla review: "ওজন (কেজি)", "অনুমোদনের ধরন", "রিভিউ নোট".
+- Tests: `OrderMobileViewTest` now 7.
+
+Commit status: committed on the feature branch only; not on `main`.
+
+## 2026-11-04 - Order page on a phone
 
 Owner approved the mobile design and asked to build it, and to design the desktop version too.
 

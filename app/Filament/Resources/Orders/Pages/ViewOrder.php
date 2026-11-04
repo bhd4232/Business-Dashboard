@@ -31,9 +31,9 @@ use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Schemas\Components\Group;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
-use Filament\Schemas\Components\Utilities\Get;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\HtmlString;
@@ -64,8 +64,10 @@ class ViewOrder extends ViewRecord
 
     /**
      * Two layouts of the same order (owner request 2026-11-04): a phone gets the card layout with a bottom action bar
-     * (`filament.orders.mobile-view`), a wider screen keeps the infolist. CSS hides the one that does not fit; the
-     * relation managers (payments, costs, history) are shared.
+     * (`filament.orders.mobile-view`), a wide screen gets the header with one action row, a main column (items, totals,
+     * the payments / costs / history tabs, activity) and a side column that stays in view (`filament.orders.desktop-*`).
+     * CSS shows the one that fits, as one grid on a wide screen; the relation managers (payments, costs, history) are
+     * rendered once and shared. The old infolist (OrderInfolist) is no longer drawn on this page.
      */
     public function content(Schema $schema): Schema
     {
@@ -75,14 +77,16 @@ class ViewOrder extends ViewRecord
 
         return $schema->components([
             View::make('filament.orders.mobile-view'),
-            Group::make([$this->getInfolistContentComponent()])
-                ->extraAttributes(['class' => 'zz-ov-desktop']),
-            $this->getRelationManagersContentComponent(),
+            Group::make([View::make('filament.orders.desktop-head')])->extraAttributes(['class' => 'zz-og zz-og-head']),
+            Group::make([View::make('filament.orders.desktop-main')])->extraAttributes(['class' => 'zz-og zz-og-main']),
+            Group::make([View::make('filament.orders.desktop-side')])->extraAttributes(['class' => 'zz-og zz-og-side']),
+            Group::make([$this->getRelationManagersContentComponent()])->extraAttributes(['class' => 'zz-og-rm']),
+            Group::make([View::make('filament.orders.desktop-activity')])->extraAttributes(['class' => 'zz-og zz-og-act']),
         ]);
     }
 
     /**
-     * The header actions the signed-in user can use right now, for the phone layout's bottom bar and "More" sheet.
+     * The header actions the signed-in user can use right now, for the phone layout's bottom bar and "More" sheet and the wide layout's action row and ⋯ menu.
      * They are the page's own actions (same rules, same pop-ups); the layout only draws them differently.
      *
      * @return array<string, array{name: string, label: string, icon: ?string, color: string, url: ?string, newTab: bool}>

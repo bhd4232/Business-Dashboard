@@ -5605,5 +5605,8 @@
     "Courier Status": "Courier Status",
     "No activity recorded yet.": "No activity recorded yet.",
     "Card": "Card",
-    "Action": "Action"
+    "Action": "Action",
+    "Weight (kg)": "Weight (kg)",
+    "Approval Type": "Approval Type",
+    "Review Note": "Review Note"
 }

@@ -76,7 +76,7 @@
         @if ($codMismatch !== '')
             <div class="zz-ov-card zz-ov-alert">
                 <x-filament::icon icon="heroicon-o-exclamation-triangle" class="zz-ov-i" />
-                <p>{{ $codMismatch }}</p>
+                <p><strong>{{ __('The courier has the old amount') }}</strong><br>{{ $codMismatch }}</p>
             </div>
         @endif
 
@@ -140,8 +140,21 @@
                     @if ($ownCourier->outstandingAmount($order) > 0)
                         <div><span>{{ __('Still to receive') }}</span><b>{{ $money($ownCourier->outstandingAmount($order)) }}</b></div>
                     @endif
+                    @if ($ownCourier->creditedFrom($order) > 0)
+                        <div><span>{{ __('Added to the reseller\'s deposit') }}</span><b>{{ $money($ownCourier->creditedFrom($order)) }}</b></div>
+                    @endif
+                    @if ($ownCourier->refundedTo($order) > 0)
+                        <div><span>{{ __('Returned to the reseller\'s deposit') }}</span><b>{{ $money($ownCourier->refundedTo($order)) }}</b></div>
+                    @endif
                     <div><span>{{ __('Packed') }}</span><b>{{ $order->reseller_parcel_packed_at?->format('d M Y, h:i A') ?? __('Not yet') }}</b></div>
                 </div>
+                @if (($paymentLines = OrderInfolist::resellerPaymentLines($order)) !== [])
+                    <ul class="zz-ov-feed">
+                        @foreach ($paymentLines as $line)
+                            <li>{{ $line }}</li>
+                        @endforeach
+                    </ul>
+                @endif
             </div>
         @else
             <div class="zz-ov-card">
@@ -193,6 +206,13 @@
             </div>
         </div>
 
+        @if (($returnCharge = $ownCourier?->returnChargeOf($order) ?? app(ResellerOwnCourierService::class)->returnChargeOf($order)) > 0)
+            <div class="zz-ov-card">
+                <h3 class="zz-ov-h">{{ __('Return charge') }}</h3>
+                <div class="zz-ov-kv"><div><span>{{ __('Taken from the reseller\'s deposit') }}</span><b>{{ $money($returnCharge) }}</b></div></div>
+            </div>
+        @endif
+
         @if (filled($order->note))
             <div class="zz-ov-card">
                 <h3 class="zz-ov-h">{{ __('Note') }}</h3>
@@ -215,6 +235,8 @@
             <div class="zz-ov-kv">
                 <div><span>{{ __('Checked At') }}</span><b>{{ $risk?->created_at?->format('d M Y, h:i A') ?? __('Never') }}</b></div>
                 <div><span>{{ __('Review Status') }}</span><b>{{ \App\Models\CustomerRiskReview::STATUSES[$order->latestRiskReview?->status ?? ''] ?? __('Not required') }}</b></div>
+                <div><span>{{ __('Approval Type') }}</span><b>{{ \App\Models\CustomerRiskReview::TYPES[$order->latestRiskReview?->approval_type ?? ''] ?? __('Not required') }}</b></div>
+                <div><span>{{ __('Review Note') }}</span><b>{{ filled($order->latestRiskReview?->review_note) ? $order->latestRiskReview->review_note : '—' }}</b></div>
             </div>
         </details>
 

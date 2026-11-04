@@ -60,11 +60,40 @@ class OrderMobileViewTest extends TestCase
             ->assertSee('Grand total');
     }
 
-    public function test_the_wide_layout_is_still_on_the_page(): void
+    public function test_the_wide_layout_has_the_header_two_columns_and_the_shared_tabs(): void
     {
         Livewire::test(ViewOrder::class, ['record' => $this->order->getKey()])
-            ->assertSeeHtml('zz-ov-desktop')
-            ->assertSee('Customer Success & Risk Score');
+            ->assertSeeHtml('zz-og-head')
+            ->assertSeeHtml('zz-og-main')
+            ->assertSeeHtml('zz-og-side')
+            ->assertSeeHtml('zz-od-bar')
+            ->assertSee('Mobile Earbuds')
+            ->assertSee('Customer risk score')
+            ->assertSee('Weight, costs and profit')
+            ->assertSee('Payments History')
+            ->assertSee('Activity');
+    }
+
+    public function test_the_wide_action_row_has_the_main_actions_and_the_rest_sit_under_the_menu(): void
+    {
+        $page = Livewire::test(ViewOrder::class, ['record' => $this->order->getKey()]);
+
+        // Row: Book courier, Print, Order summary card, Edit and the main Change status button.
+        $head = $page->html();
+        $this->assertMatchesRegularExpression('/class="zz-od-bar".*mountAction\(\'bookCourier\'\).*zz-od-pri/s', $head);
+
+        // Not in the row, so under the ⋯ menu.
+        $page->assertSeeHtml('zz-od-menu')->assertSee('Order summary card (PDF)');
+    }
+
+    public function test_a_reseller_order_shows_the_deposit_and_payment_lines_on_the_wide_layout(): void
+    {
+        $this->order->forceFill(['reseller_own_courier' => true, 'reseller_parcel_id' => 'PARCEL-77', 'reseller_courier_name' => 'Own Rider'])->save();
+
+        Livewire::test(ViewOrder::class, ['record' => $this->order->getKey()])
+            ->assertSee('Reseller\'s own courier')
+            ->assertSee('PARCEL-77')
+            ->assertSee('Own Rider');
     }
 
     public function test_the_bottom_bar_and_sheet_carry_the_pages_own_actions(): void
