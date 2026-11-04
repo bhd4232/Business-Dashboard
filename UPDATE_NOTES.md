@@ -2,7 +2,21 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-04 (latest) - ⓘ icon, Phase 1: Trade portal
+## 2026-11-04 (latest) - ⓘ icon, Phase 2: Reseller portal and the admin's Resellers cluster
+
+Owner said "ফেজ ২ শুরু করো" (after the Phase 1 report; the plan asked for an "approved" on the phone look first, the owner chose to start; the Phase 1 look is still open).
+- **Audit extended to Blade** (`InfoTipAudit::scanBladeSource()`, wired into `scanPaths`, the script and `InfoTipGuardTest`): grey one-sentence lines in `resources/views/filament`. Baseline 539 → 570 = 498 PHP + 72 Blade (the 72 are ERP, IMS and Investor views, for later phases). Four new `InfoTipAuditTest` cases.
+- **Reseller portal:** 15 PHP texts and 3 Blade paragraphs moved into an ⓘ (My Store 6, Profile 2, New order 4, Edit order 2, Forgot password 1; product details 2, Saved payout accounts → the page heading). Texts unchanged, no new keys.
+- **Admin Resellers cluster:** Reseller Settings 22, Reseller Levels 3, Reseller form 2 (one text had no `__()`; new key in both lang files), Reseller sales report (heading ⓘ).
+- **Kept visible on purpose (`info-tip:keep`):** live values and money the reseller must read (lowest allowed price, what the reseller pays and the suggested price, available balance, the exact extra amount, payment instructions), the code-sent lines of Forgot password and Apply, the pending-application message, the best-sellers caption, the DNS set-up status, the "Words you can use" list under each SMS box, the guide-page link, the deposit balance on the manual-deposit form.
+- **Fix found by the browser check:** the ⓘ next to a page title dropped under the title (Filament's icon button is a block-level box). `<x-info-tip>` now wraps it in an inline box.
+- **Tests:** `ResellerInfoTipTest` (4 portal screens), `ResellerAdminInfoTipTest` (3 admin screens), shared `tests/Concerns/AssertsInfoTips.php` (plain string search; the first version used a regex that hung on the 600 KB admin page). 3 mutation checks (a `helperText` / `description` put back made each fail). `InfoTip|TranslationParity` tests: 39 passed.
+- **Browser** (Playwright, 1366 and 360 px; English and Bangla for the portal, English for the admin, which has no language switch yet): no grey instruction lines, no horizontal scroll, every tooltip 350 px wide and inside the screen, hover and tap work; the heading ⓘ sits right after the title.
+- **Needs Bangla review:** "The public store is reachable at {your-domain}/store/{slug}. Unique per company. Leave blank to auto-generate on approval." (new key in `lang/bn.json`).
+- **Decisions for the owner to change:** (1) the MyStore slug and subdomain texts end with "links you already shared will stop working": moved whole into the ⓘ; (2) the "Words you can use" line stays visible; (3) the Reseller Levels texts and the Edit order texts are not browser-checked, only covered by the baseline.
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr`; full suite 3623 passed, 6 skipped, 0 failed.
+
+## 2026-11-04 - ⓘ icon, Phase 1: Trade portal
 
 Owner said "ওকে প্রশ্ন করো" and answered the five plan questions (all as recommended; recorded in section 8 of `docs/info-icon-instructions-plan.md`). Then converted the Trade portal:
 - 21 `->helperText()` / Section `->description()` calls in 9 files became `->infoTip()` (BusinessProfile 7, CashBook 1, DeliveryChallanResource 4, GoodsInResource 1, LcFileResource 6, LandedCost 1, ViewLcFile 1, MoneyAccountResource 1). The texts are unchanged and already had Bangla in `lang/bn.json`; no new keys.

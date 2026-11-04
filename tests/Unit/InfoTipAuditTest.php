@@ -160,4 +160,55 @@ class InfoTipAuditTest extends TestCase
         $this->assertSame('investor', InfoTipAudit::panel('app/Filament/Investor/Pages/X.php'));
         $this->assertSame('erp', InfoTipAudit::panel('app/Filament/Resources/Orders/OrderResource.php'));
     }
+
+    public function test_blade_views_are_named_by_panel(): void
+    {
+        $this->assertSame('reseller', InfoTipAudit::panel('resources/views/filament/reseller/pages/dashboard.blade.php'));
+        $this->assertSame('ims', InfoTipAudit::panel('resources/views/filament/ims/x.blade.php'));
+        $this->assertSame('investor', InfoTipAudit::panel('resources/views/filament/investor/x.blade.php'));
+        $this->assertSame('erp', InfoTipAudit::panel('resources/views/filament/pages/x.blade.php'));
+    }
+
+    public function test_a_grey_sentence_in_a_blade_view_is_a_plain_instruction(): void
+    {
+        $findings = InfoTipAudit::scanBladeSource(<<<'BLADE'
+            <p class="text-sm text-gray-500 dark:text-gray-400">
+                {{ __('Save the numbers you get paid on once, then pick one.') }}
+            </p>
+            <div class="text-xs text-gray-600">Add this product to your store to set the price.</div>
+            BLADE, 'resources/views/filament/reseller/pages/x.blade.php');
+
+        $this->assertCount(2, $findings);
+        $this->assertSame('instruction', $findings[0]['type']);
+        $this->assertTrue($findings[0]['static']);
+        $this->assertSame('Save the numbers you get paid on once, then pick one.', $findings[0]['text']);
+        $this->assertSame(1, $findings[0]['line']);
+        $this->assertSame('Add this product to your store to set the price.', $findings[1]['text']);
+        $this->assertSame(['resources/views/filament/reseller/pages/x.blade.php' => 2], InfoTipAudit::countsByFile($findings));
+    }
+
+    public function test_labels_values_and_other_colours_in_a_blade_view_are_not_counted(): void
+    {
+        $findings = InfoTipAudit::scanBladeSource(<<<'BLADE'
+            <div class="text-gray-500">{{ __('Sale amount') }}</div>
+            <p class="text-sm text-gray-500">{{ __(':amount was taken from your deposit because it was returned.', ['amount' => $a]) }}</p>
+            <p class="text-sm text-gray-500">{{ $reseller->reseller_note }}</p>
+            <p class="text-sm text-white/80">{{ __('Welcome back to your store, we missed you so much.') }}</p>
+            <p class="text-sm text-gray-900">{{ __('This is a normal sentence in the normal text colour.') }}</p>
+            BLADE);
+
+        $this->assertSame([], $findings);
+    }
+
+    public function test_a_blade_line_marked_keep_is_not_counted(): void
+    {
+        $findings = InfoTipAudit::scanBladeSource(<<<'BLADE'
+            {{-- info-tip:keep (status message) --}}
+            <p class="text-sm text-gray-500">{{ __('We will let you know once it is approved.') }}</p>
+            BLADE, 'resources/views/filament/reseller/pages/x.blade.php');
+
+        $this->assertCount(1, $findings);
+        $this->assertTrue($findings[0]['kept']);
+        $this->assertSame([], InfoTipAudit::countsByFile($findings));
+    }
 }

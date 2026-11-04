@@ -150,6 +150,7 @@ class CreateOrder extends Page
                                 'own' => __('My own courier (I pay the full amount in advance)'),
                             ])
                             ->disableOptionWhen(fn (string $value): bool => $value === 'own' && $paymentOptions === [])
+                            // info-tip:keep (notice: tells the reseller why the option is unavailable)
                             ->helperText($paymentOptions === [] ? __('Own courier orders are not available yet: the store has no payment method set up.') : null)
                             ->default('store')
                             ->required()
@@ -161,7 +162,7 @@ class CreateOrder extends Page
                             ->visible($ownCourier),
                         TextInput::make('parcel_id')
                             ->label(__('Parcel ID'))
-                            ->helperText(__('The parcel or consignment ID from your courier. The store puts it on the package.'))
+                            ->infoTip(__('The parcel or consignment ID from your courier. The store puts it on the package.'))
                             ->required($ownCourier)
                             ->maxLength(100)
                             ->visible($ownCourier),
@@ -169,7 +170,7 @@ class CreateOrder extends Page
                     ->columns(2),
 
                 Section::make(__('Advance payment'))
-                    ->description(__('Send the full amount shown in the order summary, then enter the payment details. The store packs the parcel after checking the payment.'))
+                    ->infoTip(__('Send the full amount shown in the order summary, then enter the payment details. The store packs the parcel after checking the payment.'))
                     ->visible($mustPay)
                     ->schema([
                         Select::make('payment_method_id')
@@ -177,6 +178,7 @@ class CreateOrder extends Page
                             ->options(fn (): array => $paymentOptions)
                             ->required($mustPay)
                             ->live()
+                            // info-tip:keep (live payment instructions: the amount or the store's own account details)
                             ->helperText(fn (Get $get): ?string => $online($get)
                                 ? __('You will go to the secure payment page to pay :amount. The store packs the parcel once the payment is confirmed.', [
                                     'amount' => MoneyFormatter::currency((float) ($this->summary()['to_send'] ?? 0), $this->currency()),
@@ -199,7 +201,7 @@ class CreateOrder extends Page
                     ->columns(2),
 
                 Section::make(__('Products'))
-                    ->description(fn (Get $get): string => $get('delivery_method') === 'own'
+                    ->infoTip(fn (Get $get): string => $get('delivery_method') === 'own'
                         ? __('Only products in your store can be ordered. Set the price your customer pays; you pay the store price plus the packaging charge per piece, and there is no profit to withdraw on these orders. Your customer only ever sees your price.')
                         : __('Only products in your store can be ordered. Payment is cash on delivery.'))
                     ->schema([
@@ -257,6 +259,7 @@ class CreateOrder extends Page
                                     // reseller always sets the price their customer sees.
                                     ->disabled(fn (Get $get): bool => $minPrice($get) === null)
                                     ->dehydrated()
+                                    // info-tip:keep (live value: the lowest price allowed for the chosen product)
                                     ->helperText(fn (Get $get): ?string => ($min = $minPrice($get)) !== null
                                         ? __('At least :amount.', ['amount' => MoneyFormatter::number($min)])
                                         : null)
@@ -327,7 +330,7 @@ class CreateOrder extends Page
             ->numeric()
             ->minValue(fn (): float => $owed())
             ->placeholder(fn (): string => MoneyFormatter::number($owed()))
-            ->helperText(fn (): string => __('Leave empty if you sent exactly :amount. If you sent more, the extra goes to your deposit and pays your next orders.', [
+            ->infoTip(fn (): string => __('Leave empty if you sent exactly :amount. If you sent more, the extra goes to your deposit and pays your next orders.', [
                 'amount' => MoneyFormatter::currency($owed(), $currency),
             ]))
             ->columnSpanFull();

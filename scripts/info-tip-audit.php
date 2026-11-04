@@ -29,7 +29,7 @@ foreach (array_slice($argv, 1) as $argument) {
     $options[$name] = $value;
 }
 
-$findings = InfoTipAudit::scanPaths($root, ['app/Filament', 'app/Ims']);
+$findings = InfoTipAudit::scanPaths($root, ['app/Filament', 'app/Ims', 'resources/views/filament']);
 $counts = InfoTipAudit::countsByFile($findings);
 $violations = InfoTipAudit::violations($findings);
 

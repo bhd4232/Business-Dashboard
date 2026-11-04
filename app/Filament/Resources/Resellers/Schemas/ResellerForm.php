@@ -51,7 +51,7 @@ class ResellerForm
                         // Only this reseller's own company's levels can be picked (owner decision 2026-10-16).
                         Select::make('reseller_level_id')
                             ->label(__('Reseller level'))
-                            ->helperText(__('Set by hand. The reseller sees the level name, and its return charge and minimum withdrawal apply when the level sets them.'))
+                            ->infoTip(__('Set by hand. The reseller sees the level name, and its return charge and minimum withdrawal apply when the level sets them.'))
                             ->options(fn (?Customer $record): array => ResellerLevel::withoutGlobalScopes()
                                 ->withoutTrashed()
                                 ->where('company_id', $record?->company_id ?? app(CompanyContext::class)->id())
@@ -63,7 +63,7 @@ class ResellerForm
                             ->native(false),
                         TextInput::make('reseller_slug')
                             ->label('Store URL slug')
-                            ->helperText('The public store is reachable at {your-domain}/store/{slug}. Unique per company. Leave blank to auto-generate on approval.')
+                            ->infoTip(__('The public store is reachable at {your-domain}/store/{slug}. Unique per company. Leave blank to auto-generate on approval.'))
                             ->maxLength(255)
                             ->rule('alpha_dash')
                             ->unique(

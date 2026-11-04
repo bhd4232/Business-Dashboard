@@ -90,7 +90,7 @@ class MyStore extends Page
                                 ignorable: $reseller,
                                 modifyRuleUsing: fn (Unique $rule): Unique => $rule->where('company_id', $reseller->company_id),
                             )
-                            ->helperText(__('Only letters, numbers, dashes and underscores. If you change this, links you already shared will stop working.')),
+                            ->infoTip(__('Only letters, numbers, dashes and underscores. If you change this, links you already shared will stop working.')),
 
                         TextInput::make('reseller_subdomain')
                             ->label(__('Store subdomain'))
@@ -107,7 +107,7 @@ class MyStore extends Page
                                 modifyRuleUsing: fn (Unique $rule): Unique => $rule->where('company_id', $reseller->company_id),
                             )
                             ->suffix(fn (): string => '.'.$this->company()?->domain)
-                            ->helperText(__('Your store opens at this address. Leave it empty to keep using the long link. If you change it, links you already shared will stop working.')),
+                            ->infoTip(__('Your store opens at this address. Leave it empty to keep using the long link. If you change it, links you already shared will stop working.')),
 
                         TextInput::make('reseller_custom_domain')
                             ->label(__('Your own domain'))
@@ -131,21 +131,21 @@ class MyStore extends Page
                                     }
                                 },
                             ])
-                            ->helperText(__('Optional. A domain you own, for example myshop.com. Save it, then point it to us as shown below and press Check DNS.')),
+                            ->infoTip(__('Optional. A domain you own, for example myshop.com. Save it, then point it to us as shown below and press Check DNS.')),
 
                         TextInput::make('reseller_store_name')
                             ->label(__('Store name'))
                             ->maxLength(255)
                             ->placeholder($reseller->business_name ?: $reseller->name)
-                            ->helperText(__('Shown at the top of your store. Leave it empty to use your business name.')),
+                            ->infoTip(__('Shown at the top of your store. Leave it empty to use your business name.')),
 
                         $this->logoUpload('reseller_logo')
                             ->label(__('Logo (light mode)'))
-                            ->helperText(__('Shown at the top of your store instead of the store name. A wide logo on a transparent background works best (about 400 x 100 px).')),
+                            ->infoTip(__('Shown at the top of your store instead of the store name. A wide logo on a transparent background works best (about 400 x 100 px).')),
 
                         $this->logoUpload('reseller_logo_dark')
                             ->label(__('Logo (dark mode)'))
-                            ->helperText(__('Optional. A light-coloured version of your logo for visitors using dark mode. If empty, the light-mode logo is used.')),
+                            ->infoTip(__('Optional. A light-coloured version of your logo for visitors using dark mode. If empty, the light-mode logo is used.')),
                     ]),
             ]);
     }

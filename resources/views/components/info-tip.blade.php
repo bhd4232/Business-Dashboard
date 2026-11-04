@@ -9,6 +9,8 @@
 @props(['text' => null])
 
 @if (filled($text))
+    {{-- Filament's icon button is a block-level flex box; the wrapper keeps it on the line of the heading or label it follows. --}}
+    <span style="display: inline-flex; vertical-align: middle;">
     <x-filament::icon-button
         icon="heroicon-o-information-circle"
         color="gray"
@@ -18,4 +20,5 @@
         :loading-indicator="false"
         {{ $attributes->class(['fi-info-tip']) }}
     />
+    </span>
 @endif

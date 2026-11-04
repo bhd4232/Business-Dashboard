@@ -4617,5 +4617,6 @@
     "It is in a returned or refunded order (:orders), which can never be moved to trash.": "এটি একটি রিটার্ন বা রিফান্ড হওয়া অর্ডারে (:orders) আছে, যা কখনো ট্র্যাশে যায় না।",
     "It is in :count orders. A product ordered more than :max times cannot be moved to trash. Choose the reason \"Test product\" only for a product made for testing.": "এটি :count টি অর্ডারে আছে। :max বারের বেশি অর্ডার হওয়া পণ্য ট্র্যাশে যায় না। \"টেস্ট পণ্য\" কারণটি শুধু টেস্টের জন্য বানানো পণ্যে বেছে নিন।",
     "Money was received, or the goods were shipped, delivered or completed, in these orders: :orders.": "এই অর্ডারগুলোতে টাকা নেওয়া হয়েছে, অথবা মাল পাঠানো, ডেলিভারি বা সম্পন্ন হয়ে গেছে: :orders।",
-    "Choose a reason: this product is in orders or purchases that go to trash with it.": "একটি কারণ বেছে নিন: এই পণ্যের অর্ডার বা পারচেজগুলোও এর সঙ্গে ট্র্যাশে যাবে।"
+    "Choose a reason: this product is in orders or purchases that go to trash with it.": "একটি কারণ বেছে নিন: এই পণ্যের অর্ডার বা পারচেজগুলোও এর সঙ্গে ট্র্যাশে যাবে।",
+    "The public store is reachable at {your-domain}/store/{slug}. Unique per company. Leave blank to auto-generate on approval.": "পাবলিক স্টোর {your-domain}/store/{slug} ঠিকানায় খোলে। প্রতিটি কোম্পানিতে এটি আলাদা হতে হবে। খালি রাখলে অনুমোদনের সময় নিজে থেকে তৈরি হবে।"
 }

@@ -31,7 +31,7 @@ class InfoTipGuardTest extends TestCase
     /** @return list<array<string, mixed>> */
     private function findings(): array
     {
-        return InfoTipAudit::scanPaths($this->root, ['app/Filament', 'app/Ims']);
+        return InfoTipAudit::scanPaths($this->root, ['app/Filament', 'app/Ims', 'resources/views/filament']);
     }
 
     public function test_no_file_prints_more_plain_instruction_text_than_its_baseline(): void
@@ -64,7 +64,7 @@ class InfoTipGuardTest extends TestCase
             [],
             $problems,
             "Instruction text must go inside an ⓘ icon: write ->infoTip(__('English text')) instead of "
-            ."->helperText() / ->description(), and add the key to lang/en.json and lang/bn.json. "
+            .'->helperText() / ->description(), and add the key to lang/en.json and lang/bn.json. '
             ."If the text must stay visible (a data-loss warning, a live status), mark it '// info-tip:keep (reason)'. "
             .'See CLAUDE.md and docs/info-icon-instructions-plan.md.'
         );

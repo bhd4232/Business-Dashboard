@@ -109,6 +109,7 @@ class Withdrawals extends Page implements HasTable
                     ->prefix($currency)
                     ->minValue($minimum)
                     ->maxValue($available)
+                    // info-tip:keep (live value: the balance the reseller can withdraw)
                     ->helperText(__('Available to withdraw').': '.MoneyFormatter::currency($available, $currency))
                     ->validationMessages([
                         'min' => __('The minimum withdrawal is :amount.', ['amount' => MoneyFormatter::number($minimum)]),

@@ -123,6 +123,60 @@ final class InfoTipAudit
     }
 
     /**
+     * Grey instruction paragraphs in a Blade view: an element in grey text
+     * (`text-gray-400/500/600`) whose whole content is one plain sentence,
+     * written as `{{ __('English sentence.') }}` or as literal text. A sentence
+     * is six words or more and ends with a full stop; labels, headings and
+     * lines built from `:placeholders` (live values) are not counted.
+     * Convert one with `<x-info-tip :text="__('…')" />` next to the heading, or
+     * mark it `{{-- info-tip:keep (reason) --}}` on the same or the previous line.
+     *
+     * @return list<array{file: string, line: int, type: string, method: string, component: string, static: bool, kept: bool, in_scope: bool, text: ?string}>
+     */
+    public static function scanBladeSource(string $code, string $file = ''): array
+    {
+        $pattern = '/<(p|div|span|small|li)\b([^>]*)>\s*(?:\{\{\s*__\(\s*([\'"])((?:(?!\3)[^\\\\]|\\\\.)*)\3\s*\)\s*\}\}|([A-Z][^<>{}@]*))\s*<\/\1>/s';
+
+        if (preg_match_all($pattern, $code, $matches, PREG_SET_ORDER | PREG_OFFSET_CAPTURE) === false) {
+            return [];
+        }
+
+        $lines = explode("\n", $code);
+        $findings = [];
+
+        foreach ($matches as $match) {
+            $attributes = $match[2][0];
+
+            if (! preg_match('/text-(?:gray|slate)-(?:400|500|600)/', $attributes) || str_contains($attributes, 'text-white')) {
+                continue;
+            }
+
+            $text = trim(isset($match[5]) && $match[5][0] !== '' ? $match[5][0] : stripcslashes($match[4][0] ?? ''));
+
+            if (str_word_count($text) < 6 || ! str_ends_with($text, '.')) {
+                continue;
+            }
+
+            $line = substr_count(substr($code, 0, $match[0][1]), "\n") + 1;
+            $nearby = ($lines[$line - 1] ?? '').' '.($lines[$line - 2] ?? '');
+
+            $findings[] = [
+                'file' => $file,
+                'line' => $line,
+                'type' => 'instruction',
+                'method' => 'blade',
+                'component' => $match[1][0],
+                'static' => true,
+                'kept' => str_contains($nearby, self::KEEP_MARKER),
+                'in_scope' => true,
+                'text' => $text,
+            ];
+        }
+
+        return $findings;
+    }
+
+    /**
      * Scans every .php file under the given folders (relative to $base).
      *
      * @param  list<string>  $folders
@@ -157,7 +211,11 @@ final class InfoTipAudit
 
         foreach ($paths as $path) {
             $relative = ltrim(substr($path, strlen($base)), '/');
-            array_push($findings, ...self::scanSource((string) file_get_contents($path), $relative));
+            $code = (string) file_get_contents($path);
+
+            array_push($findings, ...(str_ends_with($relative, '.blade.php')
+                ? self::scanBladeSource($code, $relative)
+                : self::scanSource($code, $relative)));
         }
 
         return $findings;
@@ -206,6 +264,11 @@ final class InfoTipAudit
             str_starts_with($file, 'app/Filament/Ims/') => 'ims',
             str_starts_with($file, 'app/Filament/Investor/') => 'investor',
             str_starts_with($file, 'app/Filament/') => 'erp',
+            str_starts_with($file, 'resources/views/filament/reseller/') => 'reseller',
+            str_starts_with($file, 'resources/views/filament/ims/') => 'ims',
+            str_starts_with($file, 'resources/views/filament/investor/') => 'investor',
+            str_starts_with($file, 'resources/views/filament/trade/') => 'trade',
+            str_starts_with($file, 'resources/views/') => 'erp',
             default => 'other',
         };
     }

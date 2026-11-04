@@ -27,9 +27,5 @@
         </x-filament::section>
     </div>
 
-    <p class="text-sm text-gray-500 dark:text-gray-400">
-        {{ __('Only confirmed, processing and completed orders count as sales. Orders are placed in the period by their order date; "Paid out" is what was paid to resellers in the period.') }}
-    </p>
-
     {{ $this->table }}
 </x-filament-panels::page>

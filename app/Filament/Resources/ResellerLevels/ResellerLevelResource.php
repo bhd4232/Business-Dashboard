@@ -77,7 +77,7 @@ class ResellerLevelResource extends Resource
                 ->validationMessages(['unique' => __('This is already used, possibly by an item in Trash. Use another one, or restore or permanently delete the one in Trash.')]),
             TextInput::make('sort_order')
                 ->label(__('Order in lists'))
-                ->helperText(__('A smaller number is listed first.'))
+                ->infoTip(__('A smaller number is listed first.'))
                 ->numeric()
                 ->integer()
                 ->minValue(0)
@@ -85,12 +85,12 @@ class ResellerLevelResource extends Resource
                 ->required(),
             TextInput::make('return_charge')
                 ->label(__('Return charge for this level'))
-                ->helperText(__('Leave empty to use the company amount (:amount). A lower amount here rewards the level.', ['amount' => $defaults['return_charge']]))
+                ->infoTip(__('Leave empty to use the company amount (:amount). A lower amount here rewards the level.', ['amount' => $defaults['return_charge']]))
                 ->numeric()
                 ->minValue(0),
             TextInput::make('min_withdrawal')
                 ->label(__('Minimum withdrawal for this level'))
-                ->helperText(__('Leave empty to use the company amount (:amount). A lower amount here rewards the level.', ['amount' => $defaults['min_withdrawal']]))
+                ->infoTip(__('Leave empty to use the company amount (:amount). A lower amount here rewards the level.', ['amount' => $defaults['min_withdrawal']]))
                 ->numeric()
                 ->minValue(0),
         ])->columns(2);
