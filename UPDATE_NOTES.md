@@ -277,6 +277,19 @@ What I did (branch `feature/dashboard-top-performers-mobile-layout`, from `main`
 Verified in a real browser (Playwright, throwaway sqlite in the scratchpad, never demo or live) at 360, 390 and 768px: the real view rendered with sample data inside the real dashboard page (long product name, an empty Suppliers card); no sideways scroll; bars aligned; dark-mode variables unchanged. I did not check dark mode by eye. Full suite not rerun for this CSS-only change: see the commit status.
 
 Commit status: committed and pushed to `feature/dashboard-top-performers-mobile-layout` only. Not on `main` (the owner decides when `main` moves; the earlier "push to main" approval was for the bottom-bar fix).
+## 2026-11-03 - Storefront Settings: three-line section menu on phones
+
+Owner (Bangla, with a phone screenshot and a red circle right of "Save changes"): on this page, on mobile only, put the page's menu at the circled spot; the freed space goes to the page header, which moves up. The menu is only the three lines, no background shape, at most a slight shadow. The navigation menu opens from the right side.
+
+What I did (branch `feature/storefront-settings-mobile-menu`, from `main` at da3a3cf): below 1024px (the page's existing mobile breakpoint) the "Publishing" card is removed; the three-line button is absolutely placed at the right end of the header's button row (vertically centred on Save changes), transparent with a soft drop shadow; the header's button row keeps room on the right; the list opens from the right edge as a 16rem panel and highlights the current section; picking a section still switches it. Desktop (left rail) is unchanged.
+
+Decision to confirm: "opens from the right" is built as a list hanging from the right edge (the existing dropdown, anchored to the right), not a full-height drawer sliding in from the right. A real slide-in drawer would be a larger change (new component); say so if you want it.
+
+Also: the card used to show the current section's name ("Publishing"); now only the highlight inside the opened list shows it.
+
+Verified in a real browser (Playwright, throwaway sqlite in the scratchpad, never demo or live): Create Storefront Setting at 360 (menu opens, 16rem panel anchored right, "Theme & Layout" switches the section and the URL), 390 (same, measured), 820 (button aligned with Save) and 1280px (button hidden, rail as before); no sideways scroll; the page title moved from y=214 to y=79 (px at 360 wide). Related tests: PhaseFourAdminPagesTest, StorefrontSetting*, TranslationParityTest pass (8 tests). The Edit page uses the same header; its button row can hold more buttons, which wrap before the icon (not shown with extra buttons in the browser). Dark mode not checked by eye.
+
+Commit status: committed and pushed to `feature/storefront-settings-mobile-menu` only. Not on `main`.
 
 ## 2026-11-03 - Bottom bar: the company name is shown in full
 
