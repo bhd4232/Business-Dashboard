@@ -11,11 +11,17 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
 
+/**
+ * The Products header used to carry its own phone-only "Product actions" copy of
+ * its buttons. Since 2026-11-04 every page header turns its buttons into one
+ * three-line page menu below 1024px (see PageHeaderMobileMenuTest), so the page
+ * only declares its buttons once.
+ */
 class ProductHeaderActionsResponsiveTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_mobile_uses_one_native_action_menu_and_desktop_keeps_individual_buttons(): void
+    public function test_the_products_header_declares_each_button_once_and_no_phone_only_copy(): void
     {
         [$company, $user] = $this->makeCompanyAndUser();
         $this->actingAs($user)->withSession(['current_company_id' => $company->id]);
@@ -26,40 +32,17 @@ class ProductHeaderActionsResponsiveTest extends TestCase
             ->assertActionExists('bulkUpdateStock')
             ->assertActionExists('exportCsv')
             ->assertActionExists('create')
-            ->assertActionExists('mobileImportCsv')
-            ->assertActionExists('mobileDownloadSampleCsv')
-            ->assertActionExists('mobileBulkUpdateStock')
-            ->assertActionExists('mobileExportCsv')
-            ->assertActionExists('mobileCreate')
-            ->assertSeeHtml('zz-products-mobile-actions')
-            ->assertSeeHtml('lg:!hidden')
-            ->assertSeeHtml('!hidden lg:!inline-grid');
+            ->assertActionDoesNotExist('mobileImportCsv')
+            ->assertActionDoesNotExist('mobileCreate')
+            ->assertDontSeeHtml('zz-products-mobile-actions');
 
-        $groups = collect($component->instance()->getCachedHeaderActions())
-            ->filter(fn (mixed $action): bool => $action instanceof ActionGroup);
+        $actions = $component->instance()->getCachedHeaderActions();
 
-        $this->assertCount(1, $groups);
-
-        /** @var ActionGroup $mobileMenu */
-        $mobileMenu = $groups->first();
-
-        $this->assertTrue($mobileMenu->isIconButton());
-        $this->assertSame('Product actions', $mobileMenu->getLabel());
-        $this->assertSame('heroicon-o-ellipsis-vertical', $mobileMenu->getIcon());
-        $this->assertSame('bottom-end', $mobileMenu->getDropdownPlacement());
         $this->assertSame(
-            ['mobileImportCsv', 'mobileDownloadSampleCsv', 'mobileBulkUpdateStock', 'mobileExportCsv', 'mobileCreate'],
-            array_keys($mobileMenu->getFlatActions()),
+            ['importCsv', 'downloadSampleCsv', 'bulkUpdateStock', 'exportCsv', 'create'],
+            array_values(array_map(fn ($action) => $action->getName(), $actions)),
         );
-    }
-
-    public function test_products_header_has_mobile_side_by_side_alignment_scoped_to_its_menu(): void
-    {
-        $theme = file_get_contents(resource_path('css/filament/admin/theme.css'));
-
-        $this->assertStringContainsString('@media (max-width: 63.999rem)', $theme);
-        $this->assertStringContainsString('.fi-header:has(.zz-products-mobile-actions)', $theme);
-        $this->assertStringContainsString('justify-content: space-between', $theme);
+        $this->assertEmpty(array_filter($actions, fn (mixed $action): bool => $action instanceof ActionGroup));
     }
 
     /** @return array{0: Company, 1: User} */

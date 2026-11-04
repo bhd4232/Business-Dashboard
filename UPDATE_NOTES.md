@@ -262,6 +262,26 @@ Verified: Pint clean. Focused run (translation parity, BulkSMSBD policy, SMS tem
 
 Commit status: committed on branch `feature/sms-templates-in-gateway` and pushed to that branch only (owner approval 2026-11-01). Not merged to `main`.
 
+## 2026-11-04 - Page header buttons go into one three-line menu on phones
+
+Owner (Bangla): after the Storefront Settings menu, do the same on every page whose header has several buttons (Orders, Products and the rest). First list how many pages; then: no button stays in the header, put them all in the menu; rename "Import from Nuport" to "Import Orders".
+
+Inventory (runtime, super admin, empty record): 279 pages scanned in the admin panel, 53 with two or more header buttons (Edit 20, List 15, View 14, other 4; 22 with three or more); Trade panel 4, Investor office 10 (9 are the same resources). The owner then chose "all buttons in the menu, none in the header" and did not name a threshold or panels: I used two or more buttons and made it work in every panel because it is one shared header view.
+
+What I did (branch `feature/mobile-header-actions-menu`, from `main` at 27e18d7):
+- One override of Filament's header component (`resources/views/vendor/filament-panels/components/header/index.blade.php`) instead of 53 page edits. Below 1024px a header with two or more visible top-level buttons shows none of them; the page title moves up and one three-line icon (no background, soft shadow) sits at the right end of the title row; its list (16rem, hanging from the right edge) holds copies of the buttons. A group (dropdown) is one entry with its own sub-menu, so a page whose only button is a dropdown (the Inbox channel selector) is untouched. Storefront Settings keeps its own section menu (`:collapse-on-mobile="false"`).
+- Orders: "Import Nuport orders" button → "Import Orders" (bn: "অর্ডার ইমপোর্ট"); the window's heading still says "Import Nuport orders".
+- Products: removed its own phone-only "Product actions" group (it would have shown every button twice); rewrote its test.
+- 2 new keys: `Import Orders`, `Page menu` ("পেজ মেনু").
+
+Decisions to confirm: (1) threshold is two or more buttons; (2) the real buttons are only hidden by CSS below 1024px, the menu holds copies; (3) the View/Edit pages with many buttons (View Order has up to nine) now put all of them, including Previous / Next, into the menu.
+
+Verified in a real browser (Playwright, throwaway sqlite in the scratchpad, never demo or live): at 360px Orders, Products, Customers and Users show no header button, one menu icon, a heading moved up to y=85 (113 on desktop), the menu lists exactly the page's buttons (Orders: Import Orders, New order; Products: Import CSV, Sample CSV, Bulk Update Stock, Export CSV, New product); clicking Import Orders opens its window, clicking New order opens the create page; at 1280px the buttons are as before; Storefront Settings keeps its own menu; no sideways scroll, no console errors. Tests: PageHeaderMobileMenuTest (4), ProductHeaderActionsResponsiveTest, InboxPageTest, translation parity pass. The View/Edit pages with a record were not opened in the browser (the throwaway DB has no records); the menu is the same shared code. Dark mode not checked by eye. Full suite: see the commit status.
+
+Needs Bangla review: "পেজ মেনু", "অর্ডার ইমপোর্ট".
+
+Commit status: committed and pushed to `feature/mobile-header-actions-menu` only. Not on `main`.
+
 ## 2026-11-03 - Bottom bar: the company name is shown in full
 
 Owner (Bangla, with a phone screenshot): the company name in the bottom bar is not fully shown ("ZamZam ..."); how will you fix it?
