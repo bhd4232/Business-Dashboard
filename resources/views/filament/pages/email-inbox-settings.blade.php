@@ -1,5 +1,5 @@
 {{--
-    Settings → Email inbox (owner request 2026-11-02, the approved "Email settings" design): how a mailbox receives and sends,
+    CRM → Emails → Email inbox settings (owner request 2026-11-02, the approved "Email settings" design): how a mailbox receives and sends,
     its signature, how the inbox behaves, and the labels. Receiving is Cloudflare Email Routing pushing each mail to the ERP
     (docs/email-inbox-setup.md); only a hash of the forwarding address is kept, so the address is shown once, when it is made.
 --}}

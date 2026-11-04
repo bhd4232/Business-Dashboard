@@ -1,5 +1,5 @@
 {{--
-    Settings → Email delivery: email usage for whichever mail service the site uses (owner request 2026-10-24,
+    CRM → Emails → Email delivery: email usage for whichever mail service the site uses (owner request 2026-10-24,
     design "B", made provider-neutral 2026-11-02): the free monthly limit as a gauge, four numbers, the emails by
     kind and by month, sent against delivered by week and what became of the emails. Counted from the Email Log by
     EmailUsageService. The styles are the .zz-use-* rules in resources/css/filament/admin/theme.css.
@@ -54,7 +54,7 @@
     @if (! $trackingOn && $totals['sent'] > 0)
         <x-filament::section>
             @if ($provider->isAmazonSes())
-                <p class="text-sm">{{ __('Delivery tracking is off, so "Delivered", "Bounced" and "Marked as spam" cannot be counted. Turn it on in Settings → Amazon SES.') }}</p>
+                <p class="text-sm">{{ __('Delivery tracking is off, so "Delivered", "Bounced" and "Marked as spam" cannot be counted. Turn it on in CRM → Emails → Amazon SES.') }}</p>
             @else
                 <p class="text-sm">{{ __(':provider does not report back what became of an email, so every email it accepted stays "Sent"; "Delivered", "Bounced" and "Marked as spam" are not counted.', ['provider' => $name]) }}</p>
             @endif

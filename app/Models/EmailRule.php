@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * An automatic action on mail that arrives in a mailbox (Settings → Email inbox → Rules): when the sender and / or the
+ * An automatic action on mail that arrives in a mailbox (CRM → Emails → Email inbox settings → Rules): when the sender and / or the
  * subject contains some text, put a label on the conversation, give it to a person, archive it. Company-owned.
  */
 class EmailRule extends Model

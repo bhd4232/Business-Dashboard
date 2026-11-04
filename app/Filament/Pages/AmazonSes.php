@@ -2,7 +2,8 @@
 
 namespace App\Filament\Pages;
 
-use App\Filament\Clusters\Settings;
+use App\Filament\Clusters\Crm;
+use App\Filament\Concerns\InEmailsMenu;
 use App\Filament\Concerns\ManagesCompanySite;
 use App\Models\StorefrontSetting;
 use App\Services\AuditLogService;
@@ -33,18 +34,19 @@ use Livewire\Attributes\Locked;
  * the SES account behind it. The AWS key is kept per site, encrypted, with the
  * other notification credentials (StorefrontNotificationService::SES_CREDENTIAL_KEYS).
  * Email usage and cost (owner request 2026-10-24) moved to the provider-neutral
- * Settings → Email delivery page on 2026-11-02; this page keeps the Amazon account
+ * CRM → Emails → Email delivery page on 2026-11-02; this page keeps the Amazon account
  * itself (sandbox or production, the daily limit) and links to it.
  */
 class AmazonSes extends Page
 {
+    use InEmailsMenu;
     use ManagesCompanySite;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCloud;
 
-    protected static ?string $cluster = Settings::class;
+    protected static ?string $cluster = Crm::class;
 
-    protected static ?int $navigationSort = 4;
+    protected static ?int $navigationSort = 5;
 
     protected string $view = 'filament.pages.amazon-ses';
 

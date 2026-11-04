@@ -10,7 +10,7 @@ use App\Models\User;
 use Throwable;
 
 /**
- * Runs the mailbox's rules (Settings → Email inbox → Rules) on a message that has just arrived, in their order. Every
+ * Runs the mailbox's rules (CRM → Emails → Email inbox settings → Rules) on a message that has just arrived, in their order. Every
  * rule that fits does its part: a label is added, an unassigned conversation is given to the person (only a member of
  * staff who may use CRM), a conversation still in the Inbox is archived. Spam and the Trash are never touched. A rule
  * can never lose mail: a failure is reported and the message stays as it came.

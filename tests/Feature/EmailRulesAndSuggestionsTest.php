@@ -24,7 +24,7 @@ use Tests\TestCase;
 
 /**
  * Email inbox, Phase 2 step 10 (docs/email-inbox-plan.md): rules that label, assign or archive mail as it arrives (and
- * the Rules card in Settings → Email inbox that manages them), and address suggestions in the To / Cc / Bcc boxes.
+ * the Rules card in CRM → Emails → Email inbox settings that manages them), and address suggestions in the To / Cc / Bcc boxes.
  */
 class EmailRulesAndSuggestionsTest extends TestCase
 {

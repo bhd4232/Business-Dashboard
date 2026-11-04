@@ -10,7 +10,7 @@ use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
 /**
- * One email written on Settings → Email Templates (see
+ * One email written on CRM → Emails → Email Templates (see
  * App\Services\EmailTemplateService): the subject and body the owner wrote,
  * already filled with the order's or the person's values, in the company's
  * branded layout, with a plain-text version. A link becomes a button; an IMS

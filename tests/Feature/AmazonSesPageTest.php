@@ -18,7 +18,7 @@ use Tests\Feature\Concerns\FakesAws;
 use Tests\TestCase;
 
 /**
- * Settings → Amazon SES (owner request 2026-10-23): who may open it, saving the
+ * CRM → Emails → Amazon SES (owner request 2026-10-23): who may open it, saving the
  * AWS key (the secret is never sent back to the browser), reading the account,
  * and the actions that change Amazon SES.
  */
@@ -51,7 +51,7 @@ class AmazonSesPageTest extends TestCase
         $this->assertTrue(AmazonSes::canAccess());
         $this->actingAs(Auth::user())
             ->withSession(['current_company_id' => $this->company->getKey(), 'current_company_selection_explicit' => true])
-            ->get('/admin/settings/amazon-ses')
+            ->get('/admin/crm/amazon-ses')
             ->assertOk()
             ->assertSee('Amazon SES');
 
@@ -347,7 +347,7 @@ class AmazonSesPageTest extends TestCase
         $this->assertStringContainsString('.zz-ses .zz-ses-actions .fi-btn', $css);
     }
 
-    /** Owner request 2026-11-02: the usage and cost moved to Settings → Email delivery; this page keeps the Amazon account. */
+    /** Owner request 2026-11-02: the usage and cost moved to CRM → Emails → Email delivery; this page keeps the Amazon account. */
     public function test_the_page_shows_the_amazon_account_and_points_to_email_delivery(): void
     {
         $this->saveKey();
@@ -356,7 +356,7 @@ class AmazonSesPageTest extends TestCase
         Livewire::test(AmazonSes::class)->call('refresh')
             ->assertSee('2. Your Amazon SES account')
             ->assertSee('more allowed today')
-            ->assertSee('Settings → Email delivery')
+            ->assertSee('CRM → Emails → Email delivery')
             ->assertDontSee('Cost settings')
             ->assertDontSee('Month by month');
     }

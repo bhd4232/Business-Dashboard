@@ -2,7 +2,8 @@
 
 namespace App\Filament\Pages;
 
-use App\Filament\Clusters\Settings;
+use App\Filament\Clusters\Crm;
+use App\Filament\Concerns\InEmailsMenu;
 use App\Filament\Pages\Concerns\ManagesEmailRules;
 use App\Models\Company;
 use App\Models\EmailLabel;
@@ -31,7 +32,7 @@ use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 
 /**
- * Settings → Email inbox (owner request 2026-11-02, the approved "Email settings" design): a mailbox's connection (how mail
+ * CRM → Emails → Email inbox settings (owner request 2026-11-02, the approved "Email settings" design): a mailbox's connection (how mail
  * reaches the ERP: the forwarding address, shown once, a new one on request, a test mail), what it sends through, its
  * signature, how the inbox behaves (undo window, matching mail to customers, pictures, alerts) and the company's labels.
  * One page per company; the mailbox shown is picked at the top. Everything re-checks who is asking: Settings access and the
@@ -39,13 +40,14 @@ use Livewire\Attributes\Url;
  */
 class EmailInboxSettings extends Page
 {
+    use InEmailsMenu;
     use ManagesEmailRules;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedInboxArrowDown;
 
-    protected static ?string $cluster = Settings::class;
+    protected static ?string $cluster = Crm::class;
 
-    protected static ?int $navigationSort = 4;
+    protected static ?int $navigationSort = 2;
 
     protected static ?string $slug = 'email-inbox';
 
@@ -71,7 +73,7 @@ class EmailInboxSettings extends Page
 
     public static function getNavigationLabel(): string
     {
-        return __('Email inbox');
+        return __('Email inbox settings');
     }
 
     public function getTitle(): string

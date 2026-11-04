@@ -61,7 +61,7 @@
                     </x-filament::section>
                 @endif
 
-                {{-- 2. The Amazon account and its daily limit; the email usage is on Settings → Email delivery --}}
+                {{-- 2. The Amazon account and its daily limit; the email usage is on CRM → Emails → Email delivery --}}
                 @include('filament.pages.amazon-ses-account')
 
                 {{-- 3. Domains and addresses --}}

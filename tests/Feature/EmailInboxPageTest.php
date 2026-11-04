@@ -82,7 +82,7 @@ class EmailInboxPageTest extends TestCase
         Livewire::test(EmailInbox::class)->assertSeeHtml($settings)->assertSee('Mailbox settings');
 
         app(CompanyContext::class)->set($this->makeCompany('Empty Co', 'empty-co'));
-        Livewire::test(EmailInbox::class)->assertSee('Add a mailbox in Settings');
+        Livewire::test(EmailInbox::class)->assertSee('Add a mailbox');
     }
 
     public function test_a_company_without_a_mailbox_is_told_so(): void

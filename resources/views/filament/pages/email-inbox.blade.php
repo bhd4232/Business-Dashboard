@@ -16,7 +16,7 @@
                 <h2>{{ __('No mailbox yet') }}</h2>
                 <p>{{ __('A mailbox is an email address the company reads here. Once one is added, the mail sent to it appears in this page.') }}</p>
                 @if (\App\Filament\Pages\EmailInboxSettings::canAccess())
-                    <x-filament::button tag="a" :href="\App\Filament\Pages\EmailInboxSettings::getUrl()" color="gray">{{ __('Add a mailbox in Settings') }}</x-filament::button>
+                    <x-filament::button tag="a" :href="\App\Filament\Pages\EmailInboxSettings::getUrl()" color="gray">{{ __('Add a mailbox') }}</x-filament::button>
                 @endif
             </div>
         </x-filament::section>

@@ -2,7 +2,28 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-03 (latest) - Email inbox, Phase 2 step 10: Rules and address suggestions
+## 2026-11-04 (latest) - CRM → Emails: all email pages in one place of the menu
+
+Owner request 2026-11-04: the email pages were one here, one there; arrange them in the menu as CRM > Emails > all the email pages, one after the other, except Integrations. Feature branch `ccr-3799b463-p4pv7n` only; steps 9 and 10 of the Email inbox are on the same branch and not on `main`.
+
+What changed:
+
+- CRM has one collapsible row **Emails**. Under it, in this order: **Email inbox**, **Email inbox settings**, **Email delivery**, **Email Templates**, **Amazon SES**. The row opens by itself on any of those pages and shows the unread mail count while closed.
+- The four settings pages moved from the Settings cluster to the CRM cluster, so their addresses are now `/admin/crm/email-inbox`, `/email-delivery`, `/email-templates`, `/amazon-ses`. The old `/admin/settings/...` addresses redirect (301, query kept), so bookmarks and the links in old emails keep working.
+- The page that was called Email (CRM) is now called **Email inbox**, and the settings page that was called Email inbox is now **Email inbox settings**, so the two names are not confused. Texts that said "Settings → Amazon SES / Email delivery / Email inbox" now say "CRM → Emails → ...". The button for a company with no mailbox says "Add a mailbox" (it said "... in Settings").
+
+Decisions made while building (owner please read):
+
+- **The order** is my choice: reading mail first, then the mailbox settings, then how mail is sent (delivery, templates), then the Amazon SES tools. It is one number per page (`$navigationSort` 1 to 5); say if you want another order.
+- **Integrations stays in Settings** as you said, and the **Email Log stays where it is** (a tab of Settings → Logs next to the SMS log; it has no menu entry of its own). Say if the Email Log should also be a page under Emails.
+- **Who sees what did not change**: CRM staff see Email inbox; the four settings pages still need the Settings permission, so for most staff the row holds only Email inbox. The CRM menu now also shows for a settings manager who has no CRM permission, because the settings pages are in it.
+- The menu draws two levels, so the row is a real third level only to the eye: the pages are siblings of the row in the list, indented, and a small script shows and hides them. The row does not remember being open after you move to another page (the same as the CRM, Sales ... modules).
+
+Needs Bangla review: "ইমেইল" for the row **Emails** (the same word as the single "Email"), "একটি মেইলবক্স যোগ করুন" (Add a mailbox), and the reworded "CRM → ইমেইল → Amazon SES / ইমেইল ডেলিভারি" in five existing texts.
+
+**Checked in a browser** (throwaway database, never the demo one): the row opens and closes by click, the pages navigate and stay open with the current page highlighted, closed on other pages, 1200 px light and dark and 390 px, no console errors. Tests: `EmailsMenuTest` (7) and the navigation, Amazon SES, Email delivery, Email inbox and translation tests pass. `npm run build` is needed on deploy (the sidebar styles changed).
+
+## 2026-11-03 - Email inbox, Phase 2 step 10: Rules and address suggestions
 
 Plan: `docs/email-inbox-plan.md`. Steps 1-8 are on `main`; steps 9 and 10 are on the feature branch `ccr-3799b463-p4pv7n` only.
 

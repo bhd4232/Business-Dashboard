@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Auth;
 
 /**
  * "Email the customer" on an order (owner request 2026-10-24): staff pick one
- * of the company's own email templates (Settings → Email Templates → My
+ * of the company's own email templates (CRM → Emails → Email Templates → My
  * templates) and it is mailed to the order's customer with this order's values
  * filled in, through the company's email account. The result is in the Email
  * Log. Shown only when the company has made at least one template and the

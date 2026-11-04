@@ -53,7 +53,7 @@ The Sales, Orders & Couriers module orchestrates customer acquisition, order ful
 | `app/Services/OrderSummaryCardImageService.php` | Draws the same card as a PNG on the server (Imagick + Pango, Bangla-safe) for the automatic WhatsApp card. |
 | `app/Services/OrderActivityFeedService.php` | Combines audit logs, status changes, and courier events into a unified order timeline. |
 | `app/Services/OrderStatusSmsService.php` | Texts the customer when an order is created (`order.placed`) and at each new stage, using the owner's SMS Templates wording. |
-| `app/Services/OrderStatusEmailService.php` | The same for email (Settings → Email Templates): `Order::created` and `OrderStatusTransition::created` queue `SendOrderEmailJob` only when that stage has a written template. |
+| `app/Services/OrderStatusEmailService.php` | The same for email (CRM → Emails → Email Templates): `Order::created` and `OrderStatusTransition::created` queue `SendOrderEmailJob` only when that stage has a written template. |
 | `app/Services/OrderWhatsAppCardService.php` | Sends the summary card picture on WhatsApp (official Cloud API, approved image-header template) on order creation and each stage change. |
 | `app/Services/OrderWhatsAppSettings.php` | Company settings for the WhatsApp order card (on/off, channel, template), stored in `companies.settings`. |
 | `app/Services/ShippingFeeService.php` | Calculates inside/outside Dhaka shipping fees based on customer address and weight. |

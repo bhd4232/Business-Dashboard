@@ -87,12 +87,13 @@ pushed to the feature branch `ccr-3799b463-p4pv7n`. Nothing goes to `main` witho
 | --- | --- | --- | --- |
 | 8 | **Snooze and a Trash that empties itself** (Snoozed view, wake-up and bell, `trash_days` setting, `email:wake-snoozed`, `email:purge-trash`) | `4f0746d` (on `main`) | done |
 | 9 | **Scheduled send** (Send later in the compose window, Scheduled view, cancel / send now by the author) | `ddc35de` | done |
-| 10 | **Rules and address suggestions** (auto label / assign / archive by sender or subject; To / Cc suggestions from past contacts and customers) | this commit | done |
+| 10 | **Rules and address suggestions** (auto label / assign / archive by sender or subject; To / Cc suggestions from past contacts and customers) | `37fc520` | done |
 | 11 | **Suggest reply** (a draft for staff to edit; never sent by the system; uses the ERP's existing AI setup) | | planned |
 | 12 | **IMAP checking** (a mailbox that cannot forward is read from its IMAP account) | | planned |
 
 ### What differs from the first plan
 
+- **Where the pages are (owner request 2026-11-04):** every email page is one row of the CRM menu, **CRM → Emails**: Email inbox, Email inbox settings, Email delivery, Email Templates, Amazon SES, in that order. They moved from Settings, whose old addresses redirect; Integrations stays in Settings and the Email Log stays a tab of Settings → Logs. Where this document says "Settings → Email inbox" or "Settings → Email delivery" in the table above, read CRM → Emails → ... .
 - Drafts are private to the person writing them; Sent, Drafts, Starred and All mail are views, not folders.
 - Undo send is a countdown bar in the page (default 10 seconds, 0 to 60 in Settings); the page sends when it ends and
   `email:send-due` (every minute) is the backup for a closed page.

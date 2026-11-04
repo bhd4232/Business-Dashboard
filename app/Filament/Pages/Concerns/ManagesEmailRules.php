@@ -10,7 +10,7 @@ use Illuminate\Support\Collection;
 use Livewire\Attributes\Computed;
 
 /**
- * The Rules card of Settings → Email inbox (Phase 2, docs/email-inbox-plan.md): list, add, edit, switch on / off and
+ * The Rules card of CRM → Emails → Email inbox settings (Phase 2, docs/email-inbox-plan.md): list, add, edit, switch on / off and
  * delete the rules of the open mailbox. A rule says: when the sender and / or the subject contains some text, put a
  * label on the conversation, give it to a person, archive it (EmailRuleEngine does it as mail arrives). Used by
  * App\Filament\Pages\EmailInboxSettings, which provides company(), mailbox() and $companyId. Only this company's
