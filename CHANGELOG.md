@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [2.124.1] - 2026-11-04
+
+**Release type:** Patch/Fix Update
+
 ### Changed
 
 - **On phones and tablets, a page's header buttons are in one three-line menu.** Owner request 2026-11-04. Below 1024px, on every admin page whose header has two or more buttons (about 50 pages — for example Orders, Products, Customers, Suppliers, Purchases, the Edit pages with Save changes / View / Delete, the order and supplier View pages), the header now shows no buttons at all: the page title moves up and all the buttons are in one three-line icon at the right end of the title row, with no background shape and only a soft shadow. A button that opens a form (such as Import Orders) still opens it, and a link (such as New order) still goes to its page. A page with a single header button keeps that button. Large screens are unchanged.
@@ -16,7 +20,6 @@
 - The Products page's own phone-only "Product actions" group (`mobile*` actions, `.zz-products-mobile-actions`) is removed: the general menu replaces it; `ProductHeaderActionsResponsiveTest` is rewritten. New `PageHeaderMobileMenuTest`. Two new keys (`Import Orders`, `Page menu`) in `lang/en.json` and `lang/bn.json`. Needs `npm run build` on deploy (theme CSS). No migration.
 - `top-business-performers.blade.php`: the section gets `zz-performers-section`; the `@media (max-width: 640px)` block is rewritten (section content padding 12px with a selector as specific as Filament's, no card shadow, borderless divided rows, `28px 1fr auto` grid, name clamped to two lines, amount column `min-width: 100px`). The widget's inline `<style>` is used, so no `npm run build` is needed. No migration, no new keys (no new text). Looked at in a browser at 360, 390 and 768px with sample data (a very long product name, an empty Suppliers list); not tied to a test because it is layout only.
 - `storefront-settings/partials/settings-header.blade.php`: the mobile `<x-filament::section>` wrapper and the section label are removed; the dropdown is `placement="bottom-end"`. `settings-page.blade.php` (`max-width: 1023px`): `.zz-storefront-settings-mobile-nav` is absolutely positioned in the sticky custom header (`inset-inline-end: 1rem; inset-block-end: 1.375rem`, which centres it on the Save button), the header's button row keeps `padding-inline-end: 3.25rem` so wrapping buttons never run under it, the toggle has a transparent background and a `drop-shadow`, and its panel is `min(16rem, 100vw - 2rem)` (Filament's panel is screen-wide up to its max width). Inline `<style>`, so no `npm run build`. No migration, no new keys. `PhaseFourAdminPagesTest` still pins the label, the header class and the rail.
-
 ## [2.124.0] - 2026-11-03
 
 **Release type:** Minor Feature Update
