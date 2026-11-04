@@ -38,6 +38,7 @@ class InboundEmailService
         protected CompanyStorageService $storage,
         protected CompanyContext $context,
         protected EmailRuleEngine $rules,
+        protected EmailAutoReplier $autoReplier,
     ) {}
 
     /**
@@ -66,6 +67,7 @@ class InboundEmailService
                 $result = DB::transaction(fn (): InboundEmailResult => $this->store($mailbox, $email, $stored));
                 $this->applyRules($mailbox, $result);
                 $this->alert($mailbox, $company, $result);
+                $this->autoReply($mailbox, $result);
 
                 return $result;
             } catch (UniqueConstraintViolationException) {
@@ -92,6 +94,16 @@ class InboundEmailService
 
         if ($thread !== null) {
             $this->rules->apply($mailbox, $thread, (string) $result->message->from_address, $result->message->from_name, (string) $result->message->subject);
+        }
+    }
+
+    /** Lets the AI answer the message after the mailbox's waiting time, when the owner switched that on; it can never fail the delivery. */
+    protected function autoReply(EmailMailbox $mailbox, InboundEmailResult $result): void
+    {
+        try {
+            $this->autoReplier->schedule($mailbox, $result);
+        } catch (Throwable $exception) {
+            report($exception);
         }
     }
 
@@ -169,6 +181,7 @@ class InboundEmailService
             'body_text' => $text,
             'body_html' => $email->html === null ? null : $this->sanitizer->clean($email->html),
             'is_read' => false,
+            'is_automated' => $email->automated,
             'sent_at' => $email->date,
             'raw_size' => $email->rawSize,
         ]);

@@ -35,6 +35,16 @@ class EmailMailbox extends Model
         'trash_days' => 30,
         // Off: the "Suggest reply" button is not offered. On: staff may press it to get an AI draft (text of that conversation goes to the AI service).
         'ai_suggest_reply' => false,
+        // The AI answering received mail by itself (step 13): 'off', 'practice' (the answer is only written in the log) or 'live' (it is sent).
+        'ai_auto_reply' => 'off',
+        // The owner's own words: what the AI may answer, what it must hand to staff, what to say. Sent to the AI with every automatic run.
+        'ai_auto_instructions' => '',
+        // Minutes to wait after a message arrives, so a customer's second message is answered once and staff can step in first.
+        'ai_auto_delay_minutes' => 5,
+        // Most automatic runs this mailbox may start in one hour.
+        'ai_auto_hourly_limit' => 10,
+        // The reply ends with a short line saying an AI assistant wrote it.
+        'ai_auto_disclose' => true,
     ];
 
     protected $fillable = [

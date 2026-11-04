@@ -2,7 +2,32 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-04 (latest) - Email inbox, Phase 2 step 11: Suggest reply
+## 2026-11-05 (latest) - Email inbox, Phase 2 step 13: the AI answers mail by itself
+
+Plan: `docs/email-inbox-plan.md` (step 13 and its notes). Owner 2026-11-04: "AI active with the right instructions works on its own" -- started with number one after steps 9-11 and the Emails menu went to `main` (`3edb43a`, suite 3854 passed).
+
+**Nothing is switched on.** Every mailbox is `off`. The owner opens CRM → Emails → Email inbox settings → **AI answers mail by itself**, writes the instructions, and picks **Practice** first: the AI's answers are only written in the AI log, so you can read what it would have said before it sends anything. **Live** sends.
+
+Decisions I took (owner please read and change what you do not like):
+
+- **Which mail it answers:** only mail the owner's instructions cover. It may use only the owner's words, the business description and brand voice (AI Integration), and the conversation. No orders, stock or prices are read.
+- **When a person takes over:** assigning the conversation to someone, or any staff reply, stops the AI for that conversation for good.
+- **What always goes to staff** (bell message in live mode, mail stays unread): a file attached; the words refund, return, complaint, cancel, lawyer, legal, police, fraud, manager and the Bangla words for them; two AI replies already in the conversation; the AI unsure; an answer with a blank, a price, number or link that was not given to it; daily AI limit used up.
+- **Limits:** 2 AI replies per conversation, 4 per sender a day, hourly cap per mailbox (default 10), the daily AI run limit shared with Suggest reply.
+- **Waiting time:** 5 minutes by default (0 to 60).
+- **An AI line at the end** of every reply ("written by an AI assistant, reply if you want a person"): on by default, the owner can turn it off. I recommend keeping it.
+- **Other robots:** the reply carries `Auto-Submitted: auto-replied`; the AI never answers mail with that header, bulk / list mail, noreply senders, out-of-office subjects or its own company's mailboxes.
+- The Suggest reply log is now the **AI log** and shows both kinds.
+
+Not tried: a real AI service (tests use fakes). First live check should be Practice on a real mailbox for a few days.
+
+Needs Bangla review: all new texts (settings section, AI log statuses, reasons such as "AI passed an email to staff", "Sent by AI" = "AI পাঠিয়েছে").
+
+Checks: `EmailAutoReplyTest` 39 tests, related email tests, parity, migration-name and module-guard tests pass; full suite passes (3893 passed, 7 skipped).
+
+Commit status: committed to the feature branch `ccr-3799b463-p4pv7n`; not on `main` (needs the owner's approval).
+
+## 2026-11-04 - Email inbox, Phase 2 step 11: Suggest reply
 
 Plan: `docs/email-inbox-plan.md`. Owner 2026-11-04: add the log, then **merge steps 9, 10, 11 and the Emails menu into `main`** (explicit approval); IMAP (step 12) is put off, kept in the plan.
 

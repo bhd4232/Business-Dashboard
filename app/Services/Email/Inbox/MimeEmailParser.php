@@ -62,7 +62,23 @@ class MimeEmailParser
             date: $this->date($message),
             attachments: $this->attachments($message),
             rawSize: strlen($raw),
+            automated: $this->isAutomated($message),
         );
+    }
+
+    /**
+     * Machine mail (RFC 3834 Auto-Submitted, bulk or list mail, out-of-office notices): nobody, and no AI, should answer it.
+     */
+    protected function isAutomated(Message $message): bool
+    {
+        $auto = mb_strtolower(trim((string) $message->getHeaderValue('Auto-Submitted')));
+        $precedence = mb_strtolower(trim((string) $message->getHeaderValue('Precedence')));
+
+        return ($auto !== '' && $auto !== 'no')
+            || in_array($precedence, ['bulk', 'junk', 'list', 'auto_reply'], true)
+            || $message->getHeader('List-Id') !== null
+            || $message->getHeader('List-Unsubscribe') !== null
+            || $message->getHeader('X-Auto-Response-Suppress') !== null;
     }
 
     /** @return array<int, array{address: string, name: ?string}> */

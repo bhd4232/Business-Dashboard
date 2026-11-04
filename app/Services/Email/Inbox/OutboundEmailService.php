@@ -116,6 +116,33 @@ class OutboundEmailService
         ]);
     }
 
+    /**
+     * The AI's own reply to a received message (Phase 2 step 13): the same reply a person would send (To from Reply-To or
+     * From, "Re:" subject, threading headers, the mailbox signature), without the quoted history, sent at once with no undo
+     * window and marked `generated_by = ai`. Returns the message; its `status` says whether the mail server took it.
+     *
+     * @param  string  $html  the reply as paragraphs of HTML; it is cleaned here
+     */
+    public function sendAutomaticReply(EmailMessage $original, string $html): EmailMessage
+    {
+        $this->guard($original);
+        $mailbox = $original->mailbox()->firstOrFail();
+        $this->guard($mailbox);
+
+        $to = EmailAddressList::parse($original->reply_to_addresses ?: [['address' => (string) $original->from_address, 'name' => $original->from_name]])['valid'];
+
+        $draft = $this->makeDraft($mailbox, $original->thread()->firstOrFail(), null, [
+            'to_addresses' => $to,
+            'subject' => $this->prefixed('Re', (string) $original->subject),
+            'body_html' => $html.($mailbox->setting('signature_on_replies') ? $this->signatureBlock($mailbox) : ''),
+            'in_reply_to' => $original->message_id,
+            'references' => trim(implode(' ', array_slice(array_filter([...preg_split('/\s+/', (string) $original->references, -1, PREG_SPLIT_NO_EMPTY), $original->message_id]), -20))) ?: null,
+            'generated_by' => 'ai',
+        ]);
+
+        return $this->queue($draft, null, null, true);
+    }
+
     /** A forward: a conversation of its own, the original's text below a header block, its files copied. */
     public function startForward(EmailMessage $original, User $user): EmailMessage
     {
@@ -241,7 +268,7 @@ class OutboundEmailService
      * Sends the draft: it becomes a message that waits out the mailbox's undo window (none when that is 0, then it goes
      * at once). Refused, with the reason, when nobody is addressed, too many are, or there is nothing to send.
      */
-    public function queue(EmailMessage $draft, User $user, ?CarbonInterface $at = null): EmailMessage
+    public function queue(EmailMessage $draft, ?User $user, ?CarbonInterface $at = null, bool $immediately = false): EmailMessage
     {
         $this->guardDraft($draft);
         $mailbox = $draft->mailbox()->firstOrFail();
@@ -271,14 +298,14 @@ class OutboundEmailService
             throw new EmailSendException(__('Pick a time that is still ahead (within a year).'));
         }
 
-        $undo = $at !== null ? 0 : max(0, min(self::MAX_UNDO_SECONDS, (int) $mailbox->setting('undo_send_seconds')));
+        $undo = $at !== null || $immediately ? 0 : max(0, min(self::MAX_UNDO_SECONDS, (int) $mailbox->setting('undo_send_seconds')));
 
         $draft->forceFill([
             'kind' => EmailMessage::KIND_MESSAGE,
             'status' => $at !== null ? EmailMessage::STATUS_SCHEDULED : EmailMessage::STATUS_PENDING,
             'direction' => EmailMessage::OUT,
             'message_id' => Str::uuid()->toString().'@'.$this->domainOf($mailbox->address),
-            'user_id' => $user->getKey(),
+            'user_id' => $user?->getKey(),
             'is_read' => true,
             'sent_at' => $at ?? now(),
             'send_after' => $at ?? now()->addSeconds($undo),
@@ -418,6 +445,7 @@ class OutboundEmailService
             inReplyTo: $message->in_reply_to,
             references: array_values(array_filter(preg_split('/\s+/', (string) $message->references, -1, PREG_SPLIT_NO_EMPTY) ?: [])),
             files: $files,
+            automatic: $message->generated_by === 'ai',
         );
 
         $result = $this->notifications->sendComposed(
@@ -540,7 +568,7 @@ class OutboundEmailService
     }
 
     /** @param  array<string, mixed>  $values */
-    protected function makeDraft(EmailMailbox $mailbox, EmailThread $thread, User $user, array $values): EmailMessage
+    protected function makeDraft(EmailMailbox $mailbox, EmailThread $thread, ?User $user, array $values): EmailMessage
     {
         if (isset($values['body_html'])) {
             $values['body_html'] = $this->sanitizer->clean((string) $values['body_html']);
@@ -558,7 +586,7 @@ class OutboundEmailService
             'from_name' => $mailbox->name,
             'subject' => '',
             'is_read' => true,
-            'user_id' => $user->getKey(),
+            'user_id' => $user?->getKey(),
             ...$values,
         ]);
 

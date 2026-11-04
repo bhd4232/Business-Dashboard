@@ -45,7 +45,7 @@
         <button type="button" class="zz-mail-msghead" wire:click="toggleMessage({{ $message->id }}, {{ $isLast ? 'true' : 'false' }})" aria-expanded="{{ $open ? 'true' : 'false' }}">
             <span class="zz-mail-av {{ $this->avatarClass($message->from_address) }}" aria-hidden="true">{{ $this->initials($message->from_name, $message->from_address) }}</span>
             <span class="zz-mail-who">
-                <b>{{ $mine ? __('Me') : $name }}</b>
+                <b>{{ $message->generated_by === 'ai' ? __('Sent by AI') : ($mine ? __('Me') : $name) }}</b>
                 @if ($open)
                     <span class="zz-mail-to">{{ __('to :names', ['names' => $addresses($message->to_addresses) ?: __('(no recipient)')]) }}</span>
                 @else
