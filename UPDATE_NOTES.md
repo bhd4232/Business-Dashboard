@@ -2,7 +2,11 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-03 (latest) - Groq quick-setup: gpt-oss-120b as the default, only models Groq lists
+## 2026-11-04 (latest) - Reseller Create order: sold-out products blocked, quantity warning
+
+Owner: a reseller could not order, probably because of stock; "block sold-out products and show a warning". `CreateOrder` greys out products/options with no stock ("Out of stock"), pre-order products stay allowed, and a red "Only N in stock." shows when the quantity is above stock. New bilingual key. 18 tests in `ResellerPortalCreateOrderTest` pass. The real cause of that reseller's problem is not confirmed; I asked for the message/screenshot. Commit status: on the feature branch, not on `main`.
+
+## 2026-11-03 - Groq quick-setup: gpt-oss-120b as the default, only models Groq lists
 
 Owner (Bangla): make `openai/gpt-oss-120b` the default model for Groq, and "give only the models that are on Groq's list".
 

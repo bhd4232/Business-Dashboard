@@ -1,5 +1,15 @@
 ## [Unreleased]
 
+**Release type:** Patch/Fix Update
+
+### Fixed
+
+- **Reseller portal, Create order: a sold-out product can no longer be picked, and a too-big quantity warns at once.** Owner request 2026-11-04, after a reseller said they could not order (likely a product with no stock). A product (or a variation option) with no stock now shows "Out of stock" in the list and is greyed out; before, it showed "Stock: 0", could be chosen, and only failed on Send with a red message a phone user could miss. When the quantity typed is more than the stock, a red "Only N in stock." appears under the quantity before sending. A pre-order product is still orderable (it is not stock-checked). The server check is unchanged.
+
+### Technical Notes
+
+- `Reseller\Pages\CreateOrder`: `disableOptionWhen` on the product and option selects, a quantity `hint` with danger colour. New key `Only :count in stock.` (en + bn). Test `test_a_sold_out_product_cannot_be_picked_and_a_big_quantity_shows_a_warning`. No migration, no asset build.
+
 ## [2.124.1] - 2026-11-04
 
 **Release type:** Patch/Fix Update
