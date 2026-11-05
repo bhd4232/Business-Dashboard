@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+## [2.128.0] - 2026-11-05
+
 **Release type:** Minor Feature Update
 
 ### Changed
@@ -9,7 +11,6 @@
 ### Technical Notes
 
 - `Reseller\Pages\Products` is no longer a Filament table (`HasTable` removed): Livewire state `search`, `filter`, `categoryId`, `limit`, `expanded`, `selecting`, `selected`; computed `products`, `counts`, `hasMore`, `categories`; `rowFor()` builds each row; `toggleStore`, `stepPrice`, `savePrice`, `applyPercent` are the row buttons; Filament page actions `viewDetails`, `variationPrices` (take `arguments['product']`) and `bulkAddToStore` / `bulkRemoveFromStore` / `bulkSetPrice` (use `selected`). The price rules (`setPrice`, `applySuggestedPercent`, variation prices) are untouched. View `resources/views/filament/reseller/pages/products.blade.php`. New keys (en + bn): Select, Suggested :amount, You pay the store :amount, Lower price, Raise price, = Suggested, Your profit per unit, Remove from my store, Add to my store, Show more, Variations: :count (and Price updated. / This product has no wholesale rate... / Actions from the first version). Tests rewritten for the new page (22). Needs `npm run build` on deploy (new utility classes). No migration.
-
 ## [2.127.0] - 2026-11-05
 
 **Release type:** Minor Feature Update
