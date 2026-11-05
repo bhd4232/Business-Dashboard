@@ -65,7 +65,7 @@ class StockPoolResource extends Resource
         return $schema->columns(1)->components([
             Section::make('Shared Stock')
                 ->columnSpanFull()
-                ->description('Link products across companies that physically share one warehouse\'s stock. Selling in any linked company updates the same live quantity everywhere — no company ever shows a stale or double-counted number.')
+                ->infoTip(__('Link products across companies that physically share one warehouse\'s stock. Selling in any linked company updates the same live quantity everywhere — no company ever shows a stale or double-counted number.'))
                 ->schema([
                     Select::make('source_product_id')
                         ->label('Source product (holds the real stock)')
@@ -73,7 +73,7 @@ class StockPoolResource extends Resource
                         ->searchable()
                         ->required()
                         ->live()
-                        ->helperText('The product whose opening/purchase history represents the real physical inventory — usually the main/wholesale company\'s product. Its own stock movement log carries the true history; every other linked product below is a pass-through.'),
+                        ->infoTip(__('The product whose opening/purchase history represents the real physical inventory — usually the main/wholesale company\'s product. Its own stock movement log carries the true history; every other linked product below is a pass-through.')),
                     Select::make('member_product_ids')
                         ->label('Other linked products (pass-through)')
                         ->options(fn (Get $get, ?StockPool $record): array => self::productOptions(
@@ -84,7 +84,7 @@ class StockPoolResource extends Resource
                         ->searchable()
                         ->required()
                         ->minItems(1)
-                        ->helperText('Other companies\' products that sell the exact same physical units. Simple (non-variant) products only.'),
+                        ->infoTip(__('Other companies\' products that sell the exact same physical units. Simple (non-variant) products only.')),
                 ])
                 ->columns(1),
         ]);

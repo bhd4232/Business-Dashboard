@@ -2,7 +2,18 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-05 (latest) - ⓘ icon, Phase 4c: Sales, orders, couriers
+## 2026-11-05 (latest) - ⓘ icon, Phase 4d: Catalog, inventory, purchasing
+
+Owner said "পরবর্তি কাজ কর" after the Phase 4c report, which proposed 4d next.
+- **Converted (39):** `ProductForm` 14, `ListProducts` (import) 1, `PurchaseForm` 11, `ListPurchases` (import) 3, `SupplierForm` 3, `ListSuppliers` (import) 1, `StockPoolResource` 3, `BulkLinkStockPools` 1, `StockMovementForm` 1 (the damage-source field), `MediaResource` 1. No text was reworded.
+- **Not converted (left for 4g):** the closure `helperText` on the stock movement note ("Required when stock is manually adjusted." etc.) and other dynamic items.
+- **Keys:** 20 new keys in both lang files; 19 texts were already in `__()`. **Needs Bangla review:** all 20 Bangla translations.
+- **Tests:** `CatalogPurchasingInfoTipTest` (product, purchase, supplier, stock pool create screens and Bulk link). The damage-source field (shown only for type Damage), the variation fields (shown only when "has variations" is on), the import dialogs and the media upload are covered by the baseline only.
+- **Browser** (Playwright; English at 1366 px, Bangla at 360 px): product, purchase, supplier and stock pool create screens: 0 grey lines, no horizontal scroll, the ⓘ box 350 px inside the screen.
+- **Baseline** 165 → 126 texts (48 files).
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr`; full suite 3677 passed, 6 skipped.
+
+## 2026-11-05 - ⓘ icon, Phase 4c: Sales, orders, couriers
 
 Owner said "পরবর্তি কাজ কর" after the Phase 4b report, which proposed 4c next.
 - **Converted (42):** `Orders` (`OrderForm` 5, `OrdersTable` 8 incl. the bulk and single "Book courier" dialogs, `ListOrders` 5 = the Nuport import, `ViewOrder` 2, `PaymentsRelationManager`, `OrderInfolist`, `ChangeOrderWorkflowAction`), `CourierProviderResource` 12, `CourierBookingResource`, `CustomerBlacklistResource`, `ListCustomers` (import), `CustomerForm`, `QuotationForm`, `LeadForm`, and the `CustomerRiskAlerts` widget (table heading + ⓘ through `InfoTip::heading()`).

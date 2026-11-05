@@ -59,7 +59,7 @@ class StockMovementForm
                             ->native(false)
                             ->visible(fn (Get $get): bool => $get('type') === 'damage')
                             ->required(fn (Get $get): bool => $get('type') === 'damage')
-                            ->helperText(__('Pick "Customer return damage" for pieces a customer sent back damaged and "Shipment damage" for pieces found damaged when a shipment was opened.')),
+                            ->infoTip(__('Pick "Customer return damage" for pieces a customer sent back damaged and "Shipment damage" for pieces found damaged when a shipment was opened.')),
 
                         TextInput::make('reference_type')
                             ->label('Reference Type')

@@ -32,7 +32,7 @@ class ListSuppliers extends ListRecords
                         ->directory('imports/suppliers')
                         ->acceptedFileTypes(['text/csv', 'text/plain', 'application/csv', 'application/vnd.ms-excel'])
                         ->required()
-                        ->helperText('Existing suppliers are matched by email first, then phone, then company name.'),
+                        ->infoTip(__('Existing suppliers are matched by email first, then phone, then company name.')),
                 ])
                 ->action(function (array $data, SupplierCsvService $suppliers): void {
                     abort_unless(

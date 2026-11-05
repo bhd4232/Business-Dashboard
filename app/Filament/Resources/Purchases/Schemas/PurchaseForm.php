@@ -102,7 +102,7 @@ class PurchaseForm
                             ->default('draft')
                             ->required()
                             ->live()
-                            ->helperText('Stock is increased only when the status is Received. Cancelled purchases remove related stock movements.'),
+                            ->infoTip(__('Stock is increased only when the status is Received. Cancelled purchases remove related stock movements.')),
 
                         Toggle::make('update_cost_price')
                             ->label('Update product cost price')
@@ -123,7 +123,7 @@ class PurchaseForm
 
                         TextInput::make('pi_number')
                             ->label('PI Number')
-                            ->helperText(__('Leave empty — filled automatically the first time you click "Generate PI".'))
+                            ->infoTip(__('Leave empty — filled automatically the first time you click "Generate PI".'))
                             ->maxLength(255),
 
                         DatePicker::make('pi_date')
@@ -131,7 +131,7 @@ class PurchaseForm
 
                         TextInput::make('ci_number')
                             ->label('CI Number')
-                            ->helperText(__('Leave empty — filled automatically the first time you click "Generate CI".'))
+                            ->infoTip(__('Leave empty — filled automatically the first time you click "Generate CI".'))
                             ->maxLength(255),
 
                         DatePicker::make('ci_date')
@@ -139,7 +139,7 @@ class PurchaseForm
 
                         TextInput::make('pl_number')
                             ->label(__('PL Number'))
-                            ->helperText(__('Leave empty — filled automatically the first time you click "Generate PL".'))
+                            ->infoTip(__('Leave empty — filled automatically the first time you click "Generate PL".'))
                             ->maxLength(255),
 
                         DatePicker::make('pl_date')
@@ -149,7 +149,7 @@ class PurchaseForm
                     ->collapsible(),
 
                 Section::make(__('Trade Documents'))
-                    ->description(__('Feeds the printable PI / CI / PL documents (Purchase > Generate PI/CI/PL). CI and PL also need Delivery Terms, Port of Loading, and Port of Discharge filled in below before they can be generated.'))
+                    ->infoTip(__('Feeds the printable PI / CI / PL documents (Purchase > Generate PI/CI/PL). CI and PL also need Delivery Terms, Port of Loading, and Port of Discharge filled in below before they can be generated.'))
                     ->columnSpanFull()
                     ->schema([
                         TextInput::make('delivery_terms')
@@ -181,14 +181,14 @@ class PurchaseForm
                             ->numeric()
                             ->prefix('$')
                             ->minValue(0)
-                            ->helperText(__('International freight only, in USD — separate from the "Freight to Ctg" BDT cost below, which may include additional inland charges.')),
+                            ->infoTip(__('International freight only, in USD — separate from the "Freight to Ctg" BDT cost below, which may include additional inland charges.')),
 
                         TextInput::make('exchange_rate')
                             ->label(__('Exchange Rate (BDT per USD)'))
                             ->numeric()
                             ->minValue(0)
                             ->step('0.0001')
-                            ->helperText(__('Informational only — does not change the BDT costs above.')),
+                            ->infoTip(__('Informational only — does not change the BDT costs above.')),
 
                         Textarea::make('terms_conditions')
                             ->label(__('Payment Terms / Terms & Conditions'))
@@ -370,7 +370,7 @@ class PurchaseForm
                                     ->integer()
                                     ->minValue(0)
                                     ->default(0)
-                                    ->helperText(__('Billed but not delivered.')),
+                                    ->infoTip(__('Billed but not delivered.')),
 
                                 TextInput::make('damaged_quantity')
                                     ->columnSpan(self::itemSpan(2))
@@ -378,7 +378,7 @@ class PurchaseForm
                                     ->integer()
                                     ->minValue(0)
                                     ->default(0)
-                                    ->helperText(__('Delivered but not sellable.')),
+                                    ->infoTip(__('Delivered but not sellable.')),
 
                                 TextInput::make('unit_cost')
                                     ->columnSpan(self::itemSpan(3))
@@ -417,7 +417,7 @@ class PurchaseForm
                                 TextInput::make('hs_code')
                                     ->columnSpan(self::itemSpan(2))
                                     ->label(__('HS Code'))
-                                    ->helperText(__('Defaults from the product; override per purchase if needed.'))
+                                    ->infoTip(__('Defaults from the product; override per purchase if needed.'))
                                     ->maxLength(50),
 
                                 TextInput::make('spec_note')
@@ -500,7 +500,7 @@ class PurchaseForm
                     ->collapsible(),
 
                 Section::make(__('Costs After Arrival'))
-                    ->description(__('Packaging, ad and other costs paid per product after the goods reached the house. They feed the Supplier Report and do not change the purchase total.'))
+                    ->infoTip(__('Packaging, ad and other costs paid per product after the goods reached the house. They feed the Supplier Report and do not change the purchase total.'))
                     ->columnSpanFull()
                     ->schema([
                         Repeater::make('product_costs')

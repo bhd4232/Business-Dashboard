@@ -77,7 +77,7 @@ class ListProducts extends ListRecords
                         ->directory('imports/products')
                         ->acceptedFileTypes(['text/csv', 'text/plain', 'application/csv', 'application/vnd.ms-excel'])
                         ->required()
-                        ->helperText('Use SKU as the unique key. Existing SKUs will be updated.'),
+                        ->infoTip(__('Use SKU as the unique key. Existing SKUs will be updated.')),
                 ])
                 ->action(function (array $data, ProductCsvService $products): void {
                     abort_unless(

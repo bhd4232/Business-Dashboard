@@ -73,7 +73,7 @@ class BulkLinkStockPools extends Page implements HasTable
                     ->searchable()
                     ->live()
                     ->afterStateUpdated(fn () => $this->resetSelection())
-                    ->helperText('Usually the wholesale/main company. Its products own the physical inventory.'),
+                    ->infoTip(__('Usually the wholesale/main company. Its products own the physical inventory.')),
                 Select::make('targetCompanyId')
                     ->label('Linked company (sells the same units)')
                     ->options(fn (): array => $this->companyOptions(exclude: $this->sourceCompanyId))
