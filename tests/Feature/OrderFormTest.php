@@ -375,7 +375,8 @@ class OrderFormTest extends TestCase
         $user = User::factory()->create(['role' => 'super_admin', 'is_active' => true]);
         $this->actingAs($user)->withSession(['current_company_id' => $company->id]);
 
-        $sections = collect(Livewire::test(CreateOrder::class)->instance()->getSchema('form')->getComponents())
+        // The sections sit inside the page's main and side columns (redesign 2026-11-05), so walk the whole tree.
+        $sections = collect(Livewire::test(CreateOrder::class)->instance()->getSchema('form')->getFlatComponents(withHidden: true))
             ->filter(fn ($component): bool => $component instanceof Section)
             ->mapWithKeys(fn (Section $section): array => [
                 (string) $section->getHeading() => array_keys($section->getChildSchema()->getFlatFields()),

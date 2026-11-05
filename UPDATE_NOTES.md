@@ -2,6 +2,17 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
+## 2026-11-05 - Create order and Edit order pages redesigned
+
+Owner request: "অর্ডার তৈরির পেজ এবং অর্ডার এডিট পেজ কে রি ডিজাইন করে আমাকে দেখাও".
+
+What I did:
+- Same layout as the redesigned Edit purchase page: top card (invoice number, status, customer, date, live Total / Paid / Due), main column (Customer, Items as cards, Invoice Details, Note), side column that stays in view (Totals, Payment with a live summary and paid share). On a phone the items stack and the Save / Cancel row sticks above the bottom bar.
+- Nothing about saving changed (field names, totals, stock, advance-edit rules). `OrderFormTest` now finds its sections inside the columns; new `OrderFormRedesignTest`.
+- Looked at in a real browser on a scratch database: computer and phone widths, light and dark, create and edit. Not browser-checked: an order with variations, a reseller own-courier order, and the Bangla text.
+- New Bangla keys (please read): "New order", "No customer chosen yet", "Pick a product above to start the order.", "Shipping Fee".
+- Commit status: committed to `claude/order-management-features-nafks7`, not on `main`.
+
 ## 2026-11-05 - Advance / paid amount editable on the order edit page
 
 Owner request: "কোন অর্ডার তৈরির পর এডিট পেজ থেকে অগ্রিম পেমেন্ট ফিল্ড এডিট করা যেতে হবে।"

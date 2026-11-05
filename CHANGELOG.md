@@ -1,5 +1,15 @@
 ## [Unreleased]
 
+### Changed
+
+- **The Create order and Edit order pages are redesigned, on a computer and on a phone.** Owner request 2026-11-05, same look as the redesigned Edit purchase page. A top card shows the invoice number, customer, date, status and the live Total / Paid / Due while you work. **Customer** (with the courier fraud check), **Items**, **Invoice Details** and **Note** are separate cards in the main column. Every item is a card: the product (and its variation) on top, then quantity, unit price and subtotal, with a count of products and pieces under the cards, so nothing scrolls sideways on a phone. A side column stays in view on a wide screen: **Totals** (discount, VAT, shipping fee) and **Payment** (advance / paid amount, payment method) with a live summary — products, discount, VAT, shipping, grand total, the paid share and the due amount the courier collects. On a phone the Create order / Save changes and Cancel buttons stick to the bottom above the app's bottom bar. Nothing about saving changed: same fields, same totals, same stock and payment rules.
+
+### Technical Notes
+
+- `Resources\Orders\Schemas\OrderForm::configure()` now builds a head `View`, then a `Grid` of two `Group`s (`mainSections()`, `sideSections()`); field names, hooks and the Fill with AI button are unchanged. `subtotal`, `total_amount` and `due_amount` are hidden state (shown by the summary view); the items repeater lost `->table()` and uses card items with `OrderFormData::itemTitle()` as the item label.
+- New `Resources\Orders\Support\OrderFormData` (live numbers read from the raw form state), `Pages\Concerns\SummarisesOrderForm` (`formSummary()`, phone footer class, page class; used by `CreateOrder` and `EditOrder`, which also define their footer buttons), views `resources/views/filament/orders/form-{head,summary,items-strip}.blade.php`. The CSS is the Edit purchase page's (`.zz-pe-*`, `.zz-pw-*`), no new rules.
+- `OrderFormTest` reads the Payment / Totals sections through `getFlatComponents()` because they are now nested; new `OrderFormRedesignTest`.
+
 ## [2.130.0] - 2026-11-05
 
 **Release type:** Minor Feature Update

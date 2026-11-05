@@ -6,6 +6,7 @@ use App\Filament\Concerns\HasStickyHeaderFormActions;
 use App\Filament\Resources\Orders\OrderResource;
 use App\Filament\Resources\Orders\Pages\Concerns\HandlesStockShortages;
 use App\Filament\Resources\Orders\Pages\Concerns\ReportsStockErrors;
+use App\Filament\Resources\Orders\Pages\Concerns\SummarisesOrderForm;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Services\ResellerOrderAssignmentService;
@@ -17,6 +18,7 @@ class CreateOrder extends CreateRecord
     use HandlesStockShortages;
     use HasStickyHeaderFormActions;
     use ReportsStockErrors;
+    use SummarisesOrderForm;
 
     protected static string $resource = OrderResource::class;
 
@@ -42,6 +44,15 @@ class CreateOrder extends CreateRecord
 
         $this->form->fill([...$this->data, 'customer_id' => $customerId]);
         $this->form->getComponent('customer_id')?->callAfterStateUpdated();
+    }
+
+    /** The phone footer row (a wide screen keeps Save in the page header): Create order and Cancel. */
+    protected function getFormActions(): array
+    {
+        return [
+            $this->getCreateFormAction()->label(__('Create order')),
+            $this->getCancelFormAction(),
+        ];
     }
 
     protected function getHeaderActions(): array
