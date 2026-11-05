@@ -2,7 +2,22 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-04 (latest) - Order page on a computer
+## 2026-11-05 (latest) - Purchase page redesign
+
+Owner approved the Purchase design on the canvas ("ডিজাইন ঠিক আছে, কোডে বানাও").
+
+What I did:
+- `ViewPurchase::content()` draws the new page (header card + one action row, items, China to BD costs, costs after arrival, shipments table, note last, sticky side column; phone: payment + Documents / Edit / Received buttons under the header, ⋯ sheet). One set of blocks, CSS picks phone or wide (`.zz-pv-*`). Colours: company colour ladder + Filament scales, light and dark.
+- New actions Mark as received and Cancel purchase (draft only, with confirmation); both go through the normal save, so stock and supplier balance follow the existing rules. The pop-up counts only sellable pieces.
+- Shipments table (existing relation manager) is now editable on the View page for a draft.
+- Differences from the canvas: the Items total adds a "China to BD costs" line (the real total includes it; the canvas numbers did not); the shipments card is the existing table, not a custom card; empty Trade-detail rows and an empty Note / Costs after arrival are hidden.
+- Browser check: 1440px light + dark, menu and pop-up, 390px with the sheet. Not checked: a received or cancelled purchase in a browser (covered by tests), RTL/very long supplier names.
+- Needs Bangla review: "ল্যান্ডেড", "বণ্টিত খরচ", "কাগজপত্রের তথ্য", "ট্রেড ডকুমেন্ট", "পাওয়া গেছে হিসেবে চিহ্নিত করুন".
+- Tests: `PurchaseViewPageTest` (11).
+
+Full suite: 3877 passed, 2 skipped. Commit status: committed on the feature branch only; not on `main`.
+
+## 2026-11-04 - Order page on a computer
 
 Owner approved the desktop design ("ডেস্কটপ ডিজাইন ঠিক আছে, কোডে বানাও").
 

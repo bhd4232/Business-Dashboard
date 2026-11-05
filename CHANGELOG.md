@@ -1,6 +1,15 @@
 ## [Unreleased]
 
-**Release type:** Patch/Fix Update
+**Release type:** Minor Feature Update
+
+### Added
+
+- **The Purchase page is redesigned, on a computer and on a phone, with every action visible.** Owner request 2026-11-05 (design approved on the canvas). A header card in the company colour shows the purchase number, date, supplier, status and which of LC / PI / CI / PL are set, with one action row: **Generate PI / CI / PL** (CI and PL show a small lock until Delivery Terms and the two ports are filled), **Edit**, **Mark as received** (draft only) and a ⋯ menu with **Open LC file** and **Cancel purchase**. Below it: Items (with short / damaged / landed cost, and a total that now adds the China to BD costs so the lines add up), China to BD costs with the landed total, Costs after arrival, the shipments table, and the Note last. A side column that stays in view shows Payment (total, paid, due, progress), Supplier (Call, Open supplier), Document tracking (a print button for each paper) and Trade details. On a phone the same cards stack in one column: the payment card, then Documents / Edit / Received buttons, the supplier, the items as small blocks, and a ⋯ sheet with all actions. Colours follow the company colour and Filament's own palette, in light and dark.
+- **Mark as received and Cancel purchase buttons.** Same effect as changing Status in Edit: Received raises stock by the sellable pieces (short and damaged ones stay out), Cancel removes the purchase's stock movements and keeps its shipment records. Both ask first and show what will happen; only a draft purchase shows them.
+
+### Changed
+
+- **Shipments can be added, edited and deleted from the Purchase page** of a draft purchase (before, only on the Edit page). Received and cancelled purchases stay read-only history.
 
 ### Fixed
 
@@ -8,6 +17,7 @@
 
 ### Technical Notes
 
+- `ViewPurchase::content()` replaces the infolist (`PurchaseInfolist` is no longer drawn there) with five blocks (`resources/views/filament/purchases/head|main|side|note.blade.php`; the side block is rendered as `all` for a wide screen and `top` / `bottom` for a phone). CSS: `.zz-pv-*` at the end of `resources/css/filament/admin/theme.css` (needs `npm run build`), grid placement by `:has()` on the `.fi-grid-col` wrappers like the Order page. `PurchaseViewData::for()` prepares the numbers. `ShipmentsRelationManager::isReadOnly()` now depends on the status only and has a Livewire listener `zz-purchase-add-shipment`. 40 new keys (en + bn). New `PurchaseViewPageTest` (11 tests). No migration. Looked at in a real browser at 1440px (light and dark, ⋯ menu, Mark-as-received pop-up) and 390px (sheet open).
 - `Reseller\Pages\CreateOrder`: `disableOptionWhen` on the product and option selects, a quantity `hint` with danger colour. New key `Only :count in stock.` (en + bn). Test `test_a_sold_out_product_cannot_be_picked_and_a_big_quantity_shows_a_warning`. No migration, no asset build.
 
 ## [2.124.1] - 2026-11-04
