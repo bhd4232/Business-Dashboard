@@ -2,7 +2,18 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-05 (latest) - ⓘ icon, Phase 4b: Storefront cluster
+## 2026-11-05 (latest) - ⓘ icon, Phase 4c: Sales, orders, couriers
+
+Owner said "পরবর্তি কাজ কর" after the Phase 4b report, which proposed 4c next.
+- **Converted (42):** `Orders` (`OrderForm` 5, `OrdersTable` 8 incl. the bulk and single "Book courier" dialogs, `ListOrders` 5 = the Nuport import, `ViewOrder` 2, `PaymentsRelationManager`, `OrderInfolist`, `ChangeOrderWorkflowAction`), `CourierProviderResource` 12, `CourierBookingResource`, `CustomerBlacklistResource`, `ListCustomers` (import), `CustomerForm`, `QuotationForm`, `LeadForm`, and the `CustomerRiskAlerts` widget (table heading + ⓘ through `InfoTip::heading()`).
+- **Kept visible:** the "Sold :sold, already checked :back, still to check :left." line of `PutReturnedGoodsBackInStockAction` (live counts; marked `info-tip:keep`).
+- **Keys:** 30 new keys in both lang files. **Needs Bangla review:** all 30 Bangla translations.
+- **Tests:** `SalesCouriersInfoTipTest` (courier provider, blacklist, lead, quotation, customer, order create screens). The provider-type-specific courier fields, the order dialogs and the Nuport import are covered by the baseline only.
+- **Browser** (Playwright; English at 1366 px, Bangla at 360 px): the same six screens: 0 grey lines, no horizontal scroll, the ⓘ box inside the screen.
+- **Baseline** 208 → 165 texts (58 files).
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr`; full suite 3672 passed, 6 skipped.
+
+## 2026-11-05 - ⓘ icon, Phase 4b: Storefront cluster
 
 Owner said "পরবর্তি কাজ কর" after the Phase 4a follow-up report, which proposed 4b next.
 - **Converted (166):** `StorefrontSettingResource` (all eleven sections; 91 + theme description), `NextjsDesignSections` (26), `StorefrontSlideResource` (10) and `ListStorefrontSlides` (2, the pagination toggles in the Hero Slides settings modal), `StorefrontPageResource` (7), `StorefrontPaymentMethodResource` (4 + 1 closure), `ProductCarouselResource` (8), `OfferForm` (10 + 1 closure), `CategoryForm` (3). Section descriptions (`->description()` on a Section) became `->infoTip()` too.

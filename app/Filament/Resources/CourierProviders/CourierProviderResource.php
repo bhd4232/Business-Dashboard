@@ -72,7 +72,7 @@ class CourierProviderResource extends Resource
                         ->preload()
                         ->required(fn (): bool => app(CompanyContext::class)->isAllCompanies())
                         ->visible(fn (): bool => app(CompanyContext::class)->isAllCompanies())
-                        ->helperText('Select the company that will own this courier provider.'),
+                        ->infoTip(__('Select the company that will own this courier provider.')),
                     Select::make('driver')
                         ->label('Select Delivery Partner')
                         ->options(CourierProvider::DRIVERS)
@@ -118,7 +118,7 @@ class CourierProviderResource extends Resource
                         ->default(true),
                     Toggle::make('is_default')
                         ->label('Set as default courier')
-                        ->helperText('New orders (including from the storefront) are pre-assigned to this courier. Only one provider per company can be default — turning this on turns it off for any other provider.')
+                        ->infoTip(__('New orders (including from the storefront) are pre-assigned to this courier. Only one provider per company can be default — turning this on turns it off for any other provider.'))
                         ->default(false),
                 ])
                 ->columns(2)
@@ -245,7 +245,7 @@ class CourierProviderResource extends Resource
                     TextInput::make('settings.default_store_id')
                         ->label('Default Store ID')
                         ->numeric()
-                        ->helperText('Pathao merchant panel > Stores. Used when the booking form does not override it.')
+                        ->infoTip(__('Pathao merchant panel > Stores. Used when the booking form does not override it.'))
                         ->visible(fn (Get $get): bool => $get('driver') === CourierProvider::DRIVER_PATHAO),
                     TextInput::make('credentials.access_token')
                         ->label('API Access Token')
@@ -268,7 +268,7 @@ class CourierProviderResource extends Resource
                         ->maxLength(255),
                     TextInput::make('settings.default_package_code')
                         ->label('Default Package Code')
-                        ->helperText('From E-Courier packages list. Used when the booking form does not override it.')
+                        ->infoTip(__('From E-Courier packages list. Used when the booking form does not override it.'))
                         ->visible(fn (Get $get): bool => $get('driver') === CourierProvider::DRIVER_ECOURIER),
                     Placeholder::make('webhook_callback_url')
                         ->label(fn (Get $get): string => $get('driver') === CourierProvider::DRIVER_STEADFAST ? __('Webhook Callback URL') : __('Webhook URL'))
@@ -305,15 +305,15 @@ class CourierProviderResource extends Resource
                     Toggle::make('settings.webhook_signature_required')
                         ->label('Require Webhook Signature')
                         ->default(true)
-                        ->helperText('Turn off only if the courier confirms it does not sign/authenticate webhook requests — otherwise incoming webhooks are rejected.'),
+                        ->infoTip(__('Turn off only if the courier confirms it does not sign/authenticate webhook requests — otherwise incoming webhooks are rejected.')),
                     TextInput::make('settings.tracking_url')
                         ->label('Tracking URL Template')
                         ->placeholder('https://example.com/track/{tracking_id}')
-                        ->helperText('Use {tracking_id} as the placeholder.'),
+                        ->infoTip(__('Use {tracking_id} as the placeholder.')),
                     TextInput::make('settings.label_url')
                         ->label('Label URL Template')
                         ->placeholder('https://example.com/label/{reference}')
-                        ->helperText('Use {tracking_id} or {reference}.'),
+                        ->infoTip(__('Use {tracking_id} or {reference}.')),
                 ])
                 ->columns(2)
                 ->visible(fn (Get $get): bool => in_array($get('driver'), CourierProvider::API_DRIVERS, true))
@@ -321,7 +321,7 @@ class CourierProviderResource extends Resource
 
             Section::make('External Fraud Check (Merchant Panel Login)')
                 ->columnSpanFull()
-                ->description('Optional. Lets staff look up a phone number\'s delivery success/cancel history on this courier\'s own merchant panel before booking. These are the courier\'s website login credentials, separate from the API keys above.')
+                ->infoTip(__('Optional. Lets staff look up a phone number\'s delivery success/cancel history on this courier\'s own merchant panel before booking. These are the courier\'s website login credentials, separate from the API keys above.'))
                 ->schema([
                     TextInput::make('credentials.fraud_check.username')
                         ->label(fn (Get $get): string => $get('driver') === CourierProvider::DRIVER_REDX ? 'Merchant Phone Number' : 'Merchant Email / Username')
@@ -349,25 +349,25 @@ class CourierProviderResource extends Resource
                         ->numeric()
                         ->minValue(1)
                         ->placeholder((string) CourierProvider::MONITORING_DEFAULTS['stale_after_days'])
-                        ->helperText('Alert admins when a booking has no final status after this many days.'),
+                        ->infoTip(__('Alert admins when a booking has no final status after this many days.')),
                     TextInput::make('settings.sync_failure_alert_threshold')
                         ->label('Sync Failure Alert Threshold')
                         ->numeric()
                         ->minValue(1)
                         ->placeholder((string) CourierProvider::MONITORING_DEFAULTS['sync_failure_alert_threshold'])
-                        ->helperText('Alert admins after this many consecutive sync failures.'),
+                        ->infoTip(__('Alert admins after this many consecutive sync failures.')),
                     TextInput::make('settings.sync_batch_limit')
                         ->label('Sync Batch Limit')
                         ->numeric()
                         ->minValue(1)
                         ->placeholder((string) CourierProvider::MONITORING_DEFAULTS['sync_batch_limit'])
-                        ->helperText('Maximum bookings synced per scheduled run.'),
+                        ->infoTip(__('Maximum bookings synced per scheduled run.')),
                     TextInput::make('settings.sync_cooldown_minutes')
                         ->label('Sync Cooldown (minutes)')
                         ->numeric()
                         ->minValue(1)
                         ->placeholder((string) CourierProvider::MONITORING_DEFAULTS['sync_cooldown_minutes'])
-                        ->helperText('Skip bookings synced more recently than this.'),
+                        ->infoTip(__('Skip bookings synced more recently than this.')),
                 ])
                 ->columns(2)
                 ->visible(fn (Get $get): bool => in_array($get('driver'), CourierProvider::API_DRIVERS, true))

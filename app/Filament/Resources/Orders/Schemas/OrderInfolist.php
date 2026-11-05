@@ -232,7 +232,7 @@ class OrderInfolist
                 // (owner request 2026-10-23); the Payments History table
                 // below is where a payment is added.
                 Section::make(__('Payment'))
-                    ->description(__('Add or change payments in the Payments History table below. The courier is asked to collect only the due amount.'))
+                    ->infoTip(__('Add or change payments in the Payments History table below. The courier is asked to collect only the due amount.'))
                     ->icon('heroicon-o-banknotes')
                     ->columnSpanFull()
                     ->schema([

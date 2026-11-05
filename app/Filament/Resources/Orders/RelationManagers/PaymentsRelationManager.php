@@ -63,7 +63,7 @@ class PaymentsRelationManager extends RelationManager
                 ->native(false)
                 ->visible(fn (): bool => OrderPayment::accountOptions() !== [])
                 ->required(fn (): bool => OrderPayment::accountOptions() !== [])
-                ->helperText(__('The account the payment was received into. Its balance updates automatically.')),
+                ->infoTip(__('The account the payment was received into. Its balance updates automatically.')),
             Select::make('method')
                 ->options(OrderPayment::METHODS)
                 ->default('cash')

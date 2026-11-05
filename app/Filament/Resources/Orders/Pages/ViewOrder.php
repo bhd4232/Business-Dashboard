@@ -173,7 +173,7 @@ class ViewOrder extends ViewRecord
                 }),
             TextInput::make('tracking_id')
                 ->label('Tracking ID')
-                ->helperText('Leave blank to auto-generate a manual tracking ID.')
+                ->infoTip(__('Leave blank to auto-generate a manual tracking ID.'))
                 ->maxLength(255),
             // Prefilled by the action's ->fillForm() from
             // CourierService::bookingFormDefaults() — the single source of
@@ -293,7 +293,7 @@ class ViewOrder extends ViewRecord
                         ->numeric()
                         ->minValue(0.01)
                         ->required()
-                        ->helperText(__('Change it if a different amount arrived. Anything above the order total goes to the reseller\'s deposit for their next orders.')),
+                        ->infoTip(__('Change it if a different amount arrived. Anything above the order total goes to the reseller\'s deposit for their next orders.')),
                     Select::make('account_id')
                         ->label(__('Received into'))
                         ->options(fn (): array => OrderPayment::accountOptions())

@@ -289,7 +289,7 @@ class OrdersTable
                                 ->rows(3)
                                 ->maxLength(1000)
                                 ->required(fn (Get $get): bool => in_array($get('stage'), Order::REASON_REQUIRED_STAGES, true))
-                                ->helperText('Orders that cannot legally reach the selected stage will be skipped.'),
+                                ->infoTip(__('Orders that cannot legally reach the selected stage will be skipped.')),
                         ])
                         ->requiresConfirmation()
                         ->deselectRecordsAfterCompletion()
@@ -475,7 +475,7 @@ class OrdersTable
                 })
                 ->required()
                 ->native(false)
-                ->helperText('Applies to every selected order. Pre-filled from the default courier — change it if this batch needs a different one. Pathao/RedX/E-Courier need per-order details and aren\'t offered here; use "Book courier" on an individual order for those.'),
+                ->infoTip(__('Applies to every selected order. Pre-filled from the default courier — change it if this batch needs a different one. Pathao/RedX/E-Courier need per-order details and aren\'t offered here; use "Book courier" on an individual order for those.')),
         ];
     }
 
@@ -633,7 +633,7 @@ class OrdersTable
                 ->required()
                 ->live()
                 ->native(false)
-                ->helperText('Defaults to this order\'s assigned courier (or the company default) — change it here if this order needs a different one.'),
+                ->infoTip(__('Defaults to this order\'s assigned courier (or the company default) — change it here if this order needs a different one.')),
 
             Placeholder::make('risk_notice')
                 ->label('Customer Risk Check')
@@ -644,7 +644,7 @@ class OrdersTable
                 }),
             TextInput::make('tracking_id')
                 ->label('Tracking ID')
-                ->helperText('Leave blank to auto-generate a manual tracking ID.')
+                ->infoTip(__('Leave blank to auto-generate a manual tracking ID.'))
                 ->maxLength(255),
             TextInput::make('recipient_name')
                 ->required()
@@ -692,12 +692,12 @@ class OrdersTable
             TextInput::make('ph_store_id')
                 ->label('Store ID')
                 ->numeric()
-                ->helperText('Leave blank to use the provider default store.')
+                ->infoTip(__('Leave blank to use the provider default store.'))
                 ->visible(fn (Get $get): bool => $driverOf($get) === CourierProvider::DRIVER_PATHAO),
             TextInput::make('ph_recipient_city')
                 ->label('City ID')
                 ->numeric()
-                ->helperText('Pathao city/zone/area IDs from the merchant panel or API city list.')
+                ->infoTip(__('Pathao city/zone/area IDs from the merchant panel or API city list.'))
                 ->visible(fn (Get $get): bool => $driverOf($get) === CourierProvider::DRIVER_PATHAO),
             TextInput::make('ph_recipient_zone')
                 ->label('Zone ID')
@@ -721,7 +721,7 @@ class OrdersTable
             // RedX-only
             TextInput::make('rx_delivery_area')
                 ->label('Delivery Area Name')
-                ->helperText('RedX area name, e.g. from the RedX areas list.')
+                ->infoTip(__('RedX area name, e.g. from the RedX areas list.'))
                 ->required(fn (Get $get): bool => $driverOf($get) === CourierProvider::DRIVER_REDX)
                 ->visible(fn (Get $get): bool => $driverOf($get) === CourierProvider::DRIVER_REDX),
             TextInput::make('rx_delivery_area_id')
@@ -753,7 +753,7 @@ class OrdersTable
                 ->visible(fn (Get $get): bool => $driverOf($get) === CourierProvider::DRIVER_ECOURIER),
             TextInput::make('ec_package_code')
                 ->label('Package Code')
-                ->helperText('Leave blank to use the provider default package.')
+                ->infoTip(__('Leave blank to use the provider default package.'))
                 ->visible(fn (Get $get): bool => $driverOf($get) === CourierProvider::DRIVER_ECOURIER),
         ];
     }

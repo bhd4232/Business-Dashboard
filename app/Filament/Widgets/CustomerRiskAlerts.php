@@ -5,6 +5,7 @@ namespace App\Filament\Widgets;
 use App\Filament\Concerns\GuardsWidgetRendering;
 use App\Filament\Resources\Customers\CustomerResource;
 use App\Models\CustomerRiskProfile;
+use App\Support\InfoTip;
 use Filament\Actions\Action;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -32,8 +33,7 @@ class CustomerRiskAlerts extends TableWidget
     public function table(Table $table): Table
     {
         return $table
-            ->heading('Customer Risk Alerts')
-            ->description('High-risk and blacklisted customer profiles that need review before shipping.')
+            ->heading(InfoTip::heading(__('Customer Risk Alerts'), __('High-risk and blacklisted customer profiles that need review before shipping.')))
             ->query(fn (): Builder => CustomerRiskProfile::query()
                 ->with('customer')
                 ->whereIn('risk_level', [CustomerRiskProfile::LEVEL_HIGH, CustomerRiskProfile::LEVEL_BLACKLISTED])

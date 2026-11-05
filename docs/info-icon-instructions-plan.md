@@ -123,7 +123,7 @@ Order is small to large so the pattern is proven on the smallest panel first. Ea
 Batches (each its own change; file lists come from the audit):
 - 4a **Settings and tool pages — built 2026-11-05** — `app/Filament/Pages` (128 texts in 21 files, baseline 497 → 369). Follow-up the same day: the audit now counts `description=` on `<x-filament::section>` in Blade, and the 39 found were converted (2 of them in the Investor portal).
 - 4b **Storefront cluster — built 2026-11-05** — `StorefrontSettingResource` (all sections), `NextjsDesignSections`, slides, pages, payment methods, carousels, offers, categories: 166 texts, baseline 369 → 208. The theme description and the banner-size note are closures through `__()`. `StorefrontClusterInfoTipTest`; texts not rendered on a plain screen are covered by the baseline only.
-- 4c **Sales, orders, couriers** — `Orders`, `CourierProviders`, quotations, customers, bookings, blacklists (~45).
+- 4c **Sales, orders, couriers — built 2026-11-05** — `Orders` (form, table, bulk and single courier booking, Nuport import), `CourierProviders`, bookings, blacklists, customers, quotations, the lead form, the Customer Risk Alerts widget: 42 texts, baseline 208 → 165. `SalesCouriersInfoTipTest`.
 - 4d **Catalog, inventory, purchasing** — `Products`, `Purchases`, `Suppliers`, `StockPools`, stock movements, media (~45).
 - 4e **Accounts and finance** — vouchers, expenses, `ExpenseScans`, customer payments, `FundSources` (~15).
 - 4f **CRM, ads, AI, company** — `MetaAdAccounts` (its 5 old tooltips become `infoTip`), `Broadcasts`, `ConversationChannels`, quick replies, knowledge, `Companies`, users, documentation (~55).

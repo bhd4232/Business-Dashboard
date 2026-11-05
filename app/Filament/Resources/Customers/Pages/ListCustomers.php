@@ -32,7 +32,7 @@ class ListCustomers extends ListRecords
                         ->directory('imports/customers')
                         ->acceptedFileTypes(['text/csv', 'text/plain', 'application/csv', 'application/vnd.ms-excel'])
                         ->required()
-                        ->helperText('Existing customers are matched by email first, then phone.'),
+                        ->infoTip(__('Existing customers are matched by email first, then phone.')),
                 ])
                 ->action(function (array $data, CustomerCsvService $customers): void {
                     abort_unless(

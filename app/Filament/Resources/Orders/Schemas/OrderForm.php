@@ -211,7 +211,7 @@ class OrderForm
                                 ->all())
                             ->placeholder('None')
                             ->native(false)
-                            ->helperText('Pre-selects which courier "Book courier" defaults to. Pre-filled from the default courier on new orders; change it anytime before booking.'),
+                            ->infoTip(__('Pre-selects which courier "Book courier" defaults to. Pre-filled from the default courier on new orders; change it anytime before booking.')),
                     ])
                     ->columns(2)
                     ->collapsible()
@@ -403,7 +403,7 @@ class OrderForm
 
                         TextInput::make('total_amount')
                             ->label(__('Grand total'))
-                            ->helperText(__('Products − discount + VAT + shipping. This is what the customer owes in all.'))
+                            ->infoTip(__('Products − discount + VAT + shipping. This is what the customer owes in all.'))
                             ->numeric()
                             ->prefix('৳')
                             ->readOnly(),
@@ -416,7 +416,7 @@ class OrderForm
                 // payment goes (owner request 2026-10-23): it used to sit
                 // among the totals as a plain "Paid Amount".
                 Section::make(__('Payment'))
-                    ->description(__('Enter the advance or payment the customer has already paid. The courier is asked to collect only the due amount.'))
+                    ->infoTip(__('Enter the advance or payment the customer has already paid. The courier is asked to collect only the due amount.'))
                     ->icon('heroicon-o-banknotes')
                     ->columnSpanFull()
                     ->schema([
@@ -459,11 +459,11 @@ class OrderForm
                             ->dehydrated(false)
                             ->visible(fn (string $operation): bool => $operation === 'create')
                             ->required(fn (Get $get): bool => (float) ($get('paid_amount') ?? 0) > 0 && OrderPayment::accountOptions() !== [])
-                            ->helperText(__('The account the paid amount was received into. Its balance updates automatically.')),
+                            ->infoTip(__('The account the paid amount was received into. Its balance updates automatically.')),
 
                         TextInput::make('due_amount')
                             ->label(__('Due amount'))
-                            ->helperText(__('Grand total minus the payment received. The courier collects this.'))
+                            ->infoTip(__('Grand total minus the payment received. The courier collects this.'))
                             ->numeric()
                             ->prefix('৳')
                             ->readOnly()

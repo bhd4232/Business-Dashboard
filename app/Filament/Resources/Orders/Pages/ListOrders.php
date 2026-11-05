@@ -71,23 +71,23 @@ class ListOrders extends ListRecords
                     ->directory('imports/nuport-orders')
                     ->acceptedFileTypes(['text/csv', 'text/plain', 'application/csv', 'application/vnd.ms-excel'])
                     ->required()
-                    ->helperText(__('In Nuport open Orders, then Action, then Export As CSV. Uploading a newer export again never duplicates orders.')),
+                    ->infoTip(__('In Nuport open Orders, then Action, then Export As CSV. Uploading a newer export again never duplicates orders.')),
                 Textarea::make('sku_map')
                     ->label(__('SKU mapping'))
                     ->rows(5)
                     ->placeholder("NUPORT-SKU = ERP-SKU\nNUPORT-SKU = ERP-SKU")
-                    ->helperText(__('One line per Nuport SKU the ERP does not have: Nuport SKU, an equals sign, then the SKU of the ERP product or variant. It is remembered for the next import.')),
+                    ->infoTip(__('One line per Nuport SKU the ERP does not have: Nuport SKU, an equals sign, then the SKU of the ERP product or variant. It is remembered for the next import.')),
                 Toggle::make('create_missing')
                     ->label(__('Create missing products'))
-                    ->helperText(__('A product no SKU or mapping finds is created inactive with stock 0 and cost price 0, so no order is skipped. Set the cost price in the product afterwards.'))
+                    ->infoTip(__('A product no SKU or mapping finds is created inactive with stock 0 and cost price 0, so no order is skipped. Set the cost price in the product afterwards.'))
                     ->default(false),
                 Toggle::make('open_live')
                     ->label(__('Bring open orders in as live orders'))
-                    ->helperText(__('An order Nuport still has approved or processing, with no courier parcel yet, comes in as a live order: it takes stock and you ship it from the ERP. Stock can go below zero; the result lists the products that are short. Turn off to bring it in as history.'))
+                    ->infoTip(__('An order Nuport still has approved or processing, with no courier parcel yet, comes in as a live order: it takes stock and you ship it from the ERP. Stock can go below zero; the result lists the products that are short. Turn off to bring it in as history.'))
                     ->default(true),
                 Toggle::make('preview_only')
                     ->label(__('Preview only (save nothing)'))
-                    ->helperText(__('Turn this off to save the orders.'))
+                    ->infoTip(__('Turn this off to save the orders.'))
                     ->default(true),
             ])
             ->action(function (array $data, NuportOrderImportService $service) use ($canImport): void {
