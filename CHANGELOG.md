@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+## [2.126.0] - 2026-11-05
+
 **Release type:** Minor Feature Update
 
 ### Added
@@ -20,7 +22,6 @@
 - Next.js: `GET/POST /api/v1/storefront/support-chat[/send|/reset]` with the company API key and an `X-Support-Visitor` token (`docs/api/storefront-api.md` §6.1). `GET /site` now carries `support_chat.enabled`. The Blade storefront draws the button itself; the Next.js site draws it from its own `SupportChat` component (branch `feature/support-chat` of the website repo, not committed), which talks to its own `/api/support-chat` route. The Blade chat POSTs (`support-chat/*`) are exempt from CSRF because the visitor token header is the credential.
 - Not in this version: a live person replying inside the chat (by design the bot gives the number), staff reply to a dashboard chat, voice, and product cards in the website chat.
 - `SupportChatTest` (18). 37 new bilingual keys.
-
 ## [2.125.0] - 2026-11-05
 
 **Release type:** Minor Feature Update
