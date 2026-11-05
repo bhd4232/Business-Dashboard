@@ -41,12 +41,14 @@
                             <x-filament::button wire:click="discardDraft" wire:confirm="{{ __('Discard the draft and go back to the live text?') }}" color="danger" outlined>
                                 {{ __('Discard draft') }}
                             </x-filament::button>
+                            {{-- info-tip:keep (state of the draft) --}}
                             <span class="text-xs text-gray-500 dark:text-gray-400">{{ __('A draft is saved. It is not live until you publish.') }}</span>
                         @endif
                     </div>
                 </x-slot>
             @else
                 <x-slot name="footer">
+                    {{-- info-tip:keep (permission notice) --}}
                     <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('Only people who can manage settings can change these instructions.') }}</p>
                 </x-slot>
             @endif

@@ -19,6 +19,7 @@
                 <div class="h-2 rounded-full bg-primary-600" style="width: {{ $percent }}%"></div>
             </div>
             @if ($total > 0 && $done === $total)
+                {{-- info-tip:keep (status) --}}
                 <p class="mt-3 text-sm text-gray-600 dark:text-gray-300">{{ __('Everything is ready. The AI can talk to real customers.') }}</p>
             @endif
         </x-filament::section>

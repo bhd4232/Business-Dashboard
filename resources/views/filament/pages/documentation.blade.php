@@ -15,6 +15,7 @@
             </x-filament::input.wrapper>
 
             @if ($categories->isEmpty())
+                {{-- info-tip:keep (empty state) --}}
                 <p class="text-sm text-gray-500 dark:text-gray-400">
                     {{ __('No guides match your search yet.') }}
                 </p>
@@ -63,6 +64,7 @@
                     {{ \Filament\Forms\Components\RichEditor\RichContentRenderer::make($article->content) }}
                 </div>
             @else
+                {{-- info-tip:keep (empty state) --}}
                 <p class="text-sm text-gray-500 dark:text-gray-400">
                     {{ __('No guide selected yet. Ask an administrator to add step-by-step guides in Settings → Documentation.') }}
                 </p>

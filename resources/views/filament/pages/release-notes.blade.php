@@ -16,6 +16,7 @@
                     </x-filament::badge>
                 </x-slot>
 
+                {{-- info-tip:keep (warning before upgrading) --}}
                 <p class="text-sm text-gray-600 dark:text-gray-400">
                     Your installed release remains identified separately below. Save unfinished work before upgrading.
                 </p>
@@ -36,7 +37,7 @@
         <x-filament::section
             icon="heroicon-o-rocket-launch"
             icon-color="primary"
-            :heading="'Installed version: v'.$release['version']"
+            :heading="\App\Support\InfoTip::heading('Installed version: v'.$release['version'], __('Release History below is limited to the version this user has acknowledged.'))"
             :description="'Released '.($release['date'] ?? 'date not available').($release['short_commit'] ? ' - Commit '.$release['short_commit'] : '')"
         >
             <x-slot name="afterHeader">
@@ -44,10 +45,6 @@
                     {{ $release['type_label'] }}
                 </x-filament::badge>
             </x-slot>
-
-            <p class="text-sm text-gray-600 dark:text-gray-400">
-                Release History below is limited to the version this user has acknowledged.
-            </p>
 
             <x-slot name="footer">
                 <x-filament::button

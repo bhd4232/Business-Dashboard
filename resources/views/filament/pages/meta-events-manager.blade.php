@@ -77,6 +77,7 @@
                         <h4 class="mb-2 text-sm font-semibold text-gray-700 dark:text-gray-200">What we attempted to send</h4>
                         @php $sendLog = $this->sendLogRows(); @endphp
                         @if ($sendLog->isEmpty())
+                            {{-- info-tip:keep (empty state) --}}
                             <p class="text-sm text-gray-500 dark:text-gray-400">No local delivery attempts in this window.</p>
                         @else
                             <table class="w-full text-sm">

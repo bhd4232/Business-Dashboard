@@ -57,6 +57,7 @@
             </div>
         </x-filament::section>
 
+        {{-- info-tip:keep (warning before upgrading) --}}
         <p class="text-sm text-gray-600 dark:text-gray-400">
             Upgrading performs one full reload and clears cached app files.
             Save any unfinished form, note, or draft before continuing.

@@ -1051,6 +1051,7 @@
                                             <span class="block truncate text-xs text-gray-500 dark:text-gray-400">{{ $quickReply->body }}</span>
                                         </button>
                                     @empty
+                                        {{-- info-tip:keep (empty state) --}}
                                         <p class="text-sm text-gray-500 dark:text-gray-400">
                                             No quick replies saved yet. Add some from CRM → Quick Replies.
                                         </p>
@@ -1283,6 +1284,7 @@
                     </div>
                 @else
                     <x-filament::section compact icon="heroicon-o-information-circle" heading="Conversation details">
+                        {{-- info-tip:keep (empty state) --}}
                         <p class="text-sm text-gray-600 dark:text-gray-300">Contact, assignment, AI, and channel health appear here.</p>
                     </x-filament::section>
                 @endif

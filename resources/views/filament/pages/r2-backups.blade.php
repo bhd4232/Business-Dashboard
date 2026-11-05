@@ -106,6 +106,7 @@
                     </p>
                 @else
                     <p class="mt-1 text-3xl font-semibold tracking-tight">—</p>
+                    {{-- info-tip:keep (status) --}}
                     <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ __('Needs a few backups to measure; see the examples below.') }}</p>
                 @endif
             </x-filament::section>
@@ -200,6 +201,7 @@
 
             @if ($d['examples'] !== [])
                 <h4 class="mt-5 text-sm font-semibold">{{ __('Examples with this backup schedule') }}</h4>
+                {{-- info-tip:keep (status) --}}
                 <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('Nothing to measure yet, so these use typical sizes. The real figures appear after the first backups reach R2.') }}</p>
                 <div class="mt-2 overflow-x-auto">
                     <table class="w-full text-sm">
@@ -287,6 +289,7 @@
         {{-- Latest files --}}
         <x-filament::section :heading="__('Latest files')">
             @if ($report['files'] === [])
+                {{-- info-tip:keep (empty state) --}}
                 <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('No backup copies are stored in R2 yet.') }}</p>
             @else
                 <div class="overflow-x-auto">
@@ -317,6 +320,7 @@
         {{-- Recent uploads --}}
         <x-filament::section :heading="\App\Support\InfoTip::heading(__('Recent uploads and tests'), __('The latest backups that were sent to R2, restore tests read from it, and attempts that failed.'))">
             @if ($d['recent_runs'] === [])
+                {{-- info-tip:keep (empty state) --}}
                 <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Nothing has been sent to R2 yet.') }}</p>
             @else
                 <div class="overflow-x-auto">

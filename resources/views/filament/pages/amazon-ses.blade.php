@@ -72,9 +72,11 @@
                         @if (! empty($overview['errors']['identities']))
                             <p class="text-sm text-danger-600 dark:text-danger-400">{{ $overview['errors']['identities'] }}</p>
                         @elseif (($overview['identities'] ?? []) === [])
+                            {{-- info-tip:keep (empty state) --}}
                             <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Nothing is verified in this account yet. Add the domain emails are sent from.') }}</p>
                         @else
                             @unless ($this->canRemoveDomains())
+                                {{-- info-tip:keep (permission notice) --}}
                                 <p class="mb-2 text-xs text-gray-500 dark:text-gray-400">{{ __('Only a super admin can remove a domain or address.') }}</p>
                             @endunless
                             <ul class="divide-y divide-gray-200 text-sm dark:divide-white/10">
@@ -110,6 +112,7 @@
                                                 @endforeach
                                             </div>
                                         @elseif ($identity['verification'] !== 'SUCCESS' && $identity['type'] !== 'DOMAIN')
+                                            {{-- info-tip:keep (status of this address) --}}
                                             <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">{{ __('Amazon emailed a link to this address. Click it to finish.') }}</p>
                                         @endif
                                     </li>
@@ -133,6 +136,7 @@
                         @endif
                         <div class="zz-ses-actions mt-3">{{ $this->disableTrackingAction }}</div>
                     @else
+                        {{-- info-tip:keep (status of the tracking) --}}
                         <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Off. Needs this site to be reachable on a public https address, because Amazon posts the reports to it.') }}</p>
                         <div class="zz-ses-actions mt-3">{{ $this->enableTrackingAction }}</div>
                     @endif

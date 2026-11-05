@@ -210,6 +210,7 @@
                                         </p>
                                     @endif
                                 @elseif (! $card['configured'])
+                                    {{-- info-tip:keep (status of this courier) --}}
                                     <p class="text-sm text-gray-500 dark:text-gray-400">
                                         {{ __('Add this courier\'s login on Courier → Providers to include it in the check.') }}
                                     </p>
@@ -250,6 +251,7 @@
                             @endforeach
                         </div>
                     @else
+                        {{-- info-tip:keep (status of this number) --}}
                         <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('This number has not ordered from your store yet.') }}</p>
                     @endif
                 </x-filament::section>

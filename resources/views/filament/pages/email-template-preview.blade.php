@@ -12,5 +12,6 @@
         ></iframe>
     </div>
 @else
+    {{-- info-tip:keep (prompt: nothing to preview yet) --}}
     <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Write the message first, then preview it.') }}</p>
 @endif

@@ -49,12 +49,14 @@
                         <span class="font-semibold">{{ number_format($row['total']) }}</span>
                     </div>
                 @empty
+                    {{-- info-tip:keep (empty state) --}}
                     <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('The AI did not hand over any chat in this period.') }}</p>
                 @endforelse
             </x-filament::section>
 
             <x-filament::section :heading="__('By channel')">
                 @if ($report['channels']->isEmpty())
+                    {{-- info-tip:keep (empty state) --}}
                     <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('No customer messages in this period.') }}</p>
                 @else
                     <div class="overflow-x-auto">
@@ -64,7 +66,7 @@
                                     <th class="py-1.5 pe-3 font-medium">{{ __('Channel') }}</th>
                                     <th class="py-1.5 pe-3 font-medium text-right">{{ __('Chats') }}</th>
                                     <th class="py-1.5 pe-3 font-medium text-right">{{ __('Handed over') }}</th>
-                                    <th class="py-1.5 pe-3 font-medium text-right">{{ __('Average first reply') }}</th>
+                                    <th class="py-1.5 pe-3 font-medium text-right">{{ __('Average first reply') }} <x-info-tip :text="__('First reply time counts from the moment the AI handed the chat over until a person first answered it.')" /></th>
                                     <th class="py-1.5 font-medium text-right">{{ __('Late') }}</th>
                                 </tr>
                             </thead>
@@ -84,9 +86,5 @@
                 @endif
             </x-filament::section>
         </div>
-
-        <p class="text-xs text-gray-500 dark:text-gray-400">
-            {{ __('First reply time counts from the moment the AI handed the chat over until a person first answered it.') }}
-        </p>
     </div>
 </x-filament-panels::page>

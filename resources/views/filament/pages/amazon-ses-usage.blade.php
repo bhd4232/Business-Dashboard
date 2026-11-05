@@ -39,8 +39,7 @@
 <div class="zz-use space-y-4" id="ses-usage">
     <div class="zz-use-head">
         <div class="min-w-0">
-            <h2 class="text-base font-semibold text-gray-950 dark:text-white">{{ __('2. Email usage') }}</h2>
-            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ __('Counted from this company\'s Email Log: the emails sent through Amazon SES. Amazon\'s own limits belong to the whole AWS account, so every company that uses it shares them.') }}</p>
+            <h2 class="text-base font-semibold text-gray-950 dark:text-white">{{ __('2. Email usage') }} <x-info-tip :text="__('Counted from this company\'s Email Log: the emails sent through Amazon SES. Amazon\'s own limits belong to the whole AWS account, so every company that uses it shares them.')" /></h2>
         </div>
         <div class="zz-use-seg" role="group" aria-label="{{ __('Month') }}">
             <button type="button" wire:click="showMonth(0)" aria-pressed="{{ $isCurrent ? 'true' : 'false' }}" @class(['is-on' => $isCurrent])>{{ __('This month') }}</button>
@@ -133,6 +132,7 @@
     {{-- By kind of email --}}
     <x-filament::section :heading="__('By kind of email')" :description="$usage['month']['label']">
         @if ($usage['kinds'] === [])
+            {{-- info-tip:keep (empty state) --}}
             <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('No email went through Amazon SES in this month.') }}</p>
         @else
             <div class="zz-use-table" role="table" aria-label="{{ __('By kind of email') }}">
@@ -209,6 +209,7 @@
     <div class="zz-use-mid">
         <x-filament::section :heading="__('Sent and delivered, week by week')">
             @if ($weeks['rows'] === [] || $totals['sent'] === 0)
+                {{-- info-tip:keep (empty state) --}}
                 <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('No email went through Amazon SES in this month.') }}</p>
             @else
                 <div class="zz-use-legend">
@@ -297,9 +298,11 @@
                     @endif
                 </dl>
                 @if ($account['enforcement'] !== '' && $account['enforcement'] !== 'HEALTHY')
+                    {{-- info-tip:keep (warning that depends on the account state) --}}
                     <p class="mt-3 text-xs text-gray-500 dark:text-gray-400">{{ __('Too many bounces or complaints put an account under review. Find the cause in the Email Log and remove bad addresses before Amazon pauses sending.') }}</p>
                 @endif
             @else
+                {{-- info-tip:keep (empty state) --}}
                 <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Save the key and press Refresh.') }}</p>
             @endif
         </x-filament::section>
@@ -312,6 +315,7 @@
         @endif
 
         @if ($attempts === 0)
+            {{-- info-tip:keep (empty state) --}}
             <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('No email went through Amazon SES in this month.') }}</p>
         @else
             <div class="zz-use-stack" role="img" aria-label="{{ __('Of :total emails: :delivered delivered, :waiting waiting for a report, :problems bounced or spam, :failed failed to send', ['total' => number_format($attempts), 'delivered' => number_format($totals['delivered']), 'waiting' => number_format($totals['waiting']), 'problems' => number_format($totals['problems']), 'failed' => number_format($totals['failed'])]) }}">

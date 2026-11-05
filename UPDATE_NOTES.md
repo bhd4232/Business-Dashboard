@@ -2,7 +2,19 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-05 (latest) - ⓘ icon, Phase 4f: CRM, ads, AI, company
+## 2026-11-05 (latest) - ⓘ icon, Phase 4g: Blade pages and widgets
+
+Owner said "পরবর্তি কাজ কর" after the Phase 4f report, which proposed 4g next.
+- **Sorted (60):** 12 converted, 48 kept visible on purpose.
+- **Converted (12):** AI Inbox report (the first-reply note is now on the "Average first reply" column heading), Amazon SES usage (on its "2. Email usage" heading), Courier Merchant Dashboard ("Click a card…", on the heading), Integrations (both notes, on their headings), Release Notes (the Release History note is part of the "Installed version" section heading through `InfoTip::heading()`), SMS dashboard (2 notes), supplier report footnote, To Chase footnote, the expense photo hint, and `AttachedVideoPreview` (`helperText` → `infoTip`). Where a note had no heading to sit on (SMS, supplier report, To Chase, photo hint), the ⓘ takes the place of the grey line.
+- **Kept (48), each with `{{-- info-tip:keep (reason) --}}`:** empty states ("No generations yet…", "No email went through Amazon SES…"), statuses ("Everything is ready…", "Off. Needs this site to be reachable…"), the "Select a single company from the switcher above…" prompts, which are the only content of their section, permission notices, and the two "save unfinished work before upgrading" warnings. If you want any of these in an ⓘ too, say which.
+- **Keys:** 4 new keys in both lang files (the rest were already in `__()`). **Needs Bangla review:** these 4.
+- **Tests:** `BladePagesInfoTipTest` (courier merchant dashboard, To Chase, Integrations, SMS dashboard; AI inbox report, supplier report, release notes and Amazon SES only check that the page still renders). The AI inbox report note, the release note and the SMS balance note appear only with data, so they are not asserted.
+- **Browser** (Playwright; English at 1366 px, Bangla at 360 px): Integrations, SMS dashboard, Courier Merchant Dashboard, To Chase, Amazon SES: no horizontal scroll, the ⓘ box inside the screen. Amazon SES shows 2 grey lines, which are kept statuses.
+- **Baseline** 60 → 0 texts. **The audit now counts 0 for the ERP** (the plan's "Done when"). Phase 5 (clean-up) is next.
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr`; full suite 3697 passed, 6 skipped.
+
+## 2026-11-05 - ⓘ icon, Phase 4f: CRM, ads, AI, company
 
 Owner said "পরবর্তি কাজ কর" after the Phase 4e report, which proposed 4f next.
 - **Converted (55):** `MetaAdAccountResource` (the five `hintIcon()->hintIconTooltip()` pairs and 9 grey lines), `BroadcastForm` 7, `ConversationChannelResource` 7, `QuickReplyResource` 2, `CompanyFaqResource` 2, `KnowledgeDocumentResource` 3, `CompanyResource` 11, `UserForm` 2, `DocumentationArticleResource` 6. No text was reworded.
