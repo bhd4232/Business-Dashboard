@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+## [2.129.0] - 2026-11-05
+
 **Release type:** Minor Feature Update
 
 ### Added
@@ -9,7 +11,6 @@
 ### Technical Notes
 
 - New `App\Services\ResellerOrderAssignmentService` (`resellers()`, `label()`, `stampBasePrices()`): `Resources\Orders\Schemas\OrderForm` has a `reseller_customer_id` Select (create only; disabled on edit, not dehydrated there); `Pages\CreateOrder::afterCreate()` calls `stampBasePrices()`, which freezes `order_items.reseller_base_price` from `ResellerPricing::basePrice()` / `ProductVariant::resellerCost()` and runs `ResellerCommissionService::sync()` (a reseller who is not approved in the order's company is dropped). No migration. Tests `OrderAssignToResellerTest` (6). New keys: Assign to reseller, Not assigned, the helper text, Assigned when the order was placed. (en + bn).
-
 ## [2.128.0] - 2026-11-05
 
 **Release type:** Minor Feature Update
