@@ -8,7 +8,7 @@
 </head>
 <body>
     <div class="print-actions">
-        <button class="print-button" id="invoice-print-button" type="button">Print</button>
+        <button class="print-button" id="invoice-print-button" type="button">@include('partials.print-icon')Print</button>
     </div>
 
     @foreach ($orders as $order)

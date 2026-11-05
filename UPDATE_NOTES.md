@@ -37,6 +37,54 @@ Checks: `EmailAutoReplyTest` 42 tests, related email tests, parity, migration-na
 
 Commit status: committed to the feature branch `ccr-3799b463-p4pv7n`; not on `main` (needs the owner's approval).
 
+## 2026-11-04 (latest) - Order page on a computer
+
+Owner approved the desktop design ("ডেস্কটপ ডিজাইন ঠিক আছে, কোডে বানাও").
+
+What I did:
+- `ViewOrder::content()` no longer draws the infolist. From 768px up it draws five blocks next to the phone view: `desktop-head` (breadcrumb, title, chips, one action row, ⋯ menu, courier-amount bar), `desktop-main` (items table, totals, note), `desktop-side` (customer, payment, courier / own courier, return charge, risk and cost folds), the shared relation-manager tabs (rendered once) and `desktop-activity`. CSS (`.zz-og*` / `.zz-od-*` in `theme.css`) turns the schema's children into one grid using `:has()` on the `.fi-grid-col` wrappers; the page header is hidden at every width. 768–1024px is one column.
+- The action row and menu use the same `ViewOrder::mobileActions()` list as the phone, so rules and pop-ups are unchanged. Row: Book courier, Print, Order summary card, Edit, Change status; the rest under ⋯.
+- `OrderInfolist::resellerPaymentLines()` pulled out of the infolist so the three layouts share it. `OrderInfolist::configure()` is unchanged but unused on this page.
+- The phone view got the reseller deposit lines, return charge and risk approval rows it was missing.
+- Looked at in a real browser: 1280px light and dark (menu open), 900px, phone width; Change status opens its pop-up. Not tested with a reseller own-courier order in a browser.
+- New keys: Weight (kg), Approval Type, Review Note (en + bn). Needs Bangla review: "ওজন (কেজি)", "অনুমোদনের ধরন", "রিভিউ নোট".
+- Tests: `OrderMobileViewTest` now 7.
+
+Commit status: committed on the feature branch only; not on `main`.
+
+## 2026-11-04 - Order page on a phone
+
+Owner approved the mobile design and asked to build it, and to design the desktop version too.
+
+What I did:
+- `ViewOrder::content()` now has a phone layout (`resources/views/filament/orders/mobile-view.blade.php`) and the old infolist; CSS (`.zz-ov-*` in `theme.css`) shows one by width (768px). The phone page header is hidden there; its job is done by the layout's own top bar, bottom bar and ⋯ sheet.
+- Owner follow-up: Change status is a compact button and the ⋯ actions moved to an Action button at the right end of the bottom bar (the top ⋯ is gone).
+- Actions come from the page's header actions (`ViewOrder::mobileActions()`), opened with `mountAction()`, so rules and pop-ups are unchanged. Edit gets a pencil icon; Order summary card is "Card" in the bar.
+- Checked in a real phone-size browser (light theme, sheet open) and at desktop width (unchanged). Dark theme not looked at in a browser.
+- Bilingual keys added (en + bn). Needs Bangla review: "Regular" (সাধারণ), "COD", "Card" (কার্ড).
+- Desktop version: design only, shown as an artifact; not built.
+- Tests: `OrderMobileViewTest` 5 new; order, courier, short shipment, reseller order and translation tests pass.
+
+## 2026-11-04 - Printer icon on every Print button
+
+Owner (Bangla, with a screenshot of the order page's actions menu): add a print icon; wherever there is a Print, add the print icon. Also design the mobile order view and show the design first.
+
+What I did:
+- Two Filament actions had no icon: Print on the order page (`ViewOrder`) and on an order row (`OrdersTable`). Both now use `heroicon-o-printer`.
+- Nine Print buttons on standalone pages had text only: invoice, bulk invoice, Delivery Challan, courier handover sheet, trade report, admin report, investor statement, investor payout and project register. They include the new inline-SVG partial `partials/print-icon.blade.php`.
+- `InvoiceDesignTest` used "no `<svg` on the page" to prove the barcode is hidden; the Print button is an SVG now, so it checks for `class="barcode"` instead.
+- Mobile order view: design only, shown to the owner as an artifact; no code yet. Waiting for the owner's answer.
+
+Commit status: committed on the feature branch only; not on `main`.
+
+## 2026-11-03 - Groq quick-setup: gpt-oss-120b as the default, only models Groq lists
+
+## 2026-11-04 (latest) - Reseller Create order: sold-out products blocked, quantity warning
+
+Owner: a reseller could not order, probably because of stock; "block sold-out products and show a warning". `CreateOrder` greys out products/options with no stock ("Out of stock"), pre-order products stay allowed, and a red "Only N in stock." shows when the quantity is above stock. New bilingual key. 18 tests in `ResellerPortalCreateOrderTest` pass. The real cause of that reseller's problem is not confirmed; I asked for the message/screenshot. Commit status: on the feature branch, not on `main`.
+
+## 2026-11-03 - Groq quick-setup: gpt-oss-120b as the default, only models Groq lists
+
 ## 2026-11-04 - Email inbox, Phase 2 step 11: Suggest reply
 
 Plan: `docs/email-inbox-plan.md`. Owner 2026-11-04: add the log, then **merge steps 9, 10, 11 and the Emails menu into `main`** (explicit approval); IMAP (step 12) is put off, kept in the plan.

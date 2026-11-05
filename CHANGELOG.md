@@ -6,6 +6,18 @@
 ### Technical Notes
 - CSS only (`resources/css/filament/admin/theme.css`, scoped with `body:has(.zz-mail-page)` inside the 760px rule) plus one link in `email-inbox.blade.php`. New key `Back to ERP` in en/bn. Run `npm run build` to ship it.
 
+
+## [2.124.2] - 2026-11-04
+
+**Release type:** Patch/Fix Update
+
+### Fixed
+
+- **Reseller portal, Create order: a sold-out product can no longer be picked, and a too-big quantity warns at once.** Owner request 2026-11-04, after a reseller said they could not order (likely a product with no stock). A product (or a variation option) with no stock now shows "Out of stock" in the list and is greyed out; before, it showed "Stock: 0", could be chosen, and only failed on Send with a red message a phone user could miss. When the quantity typed is more than the stock, a red "Only N in stock." appears under the quantity before sending. A pre-order product is still orderable (it is not stock-checked). The server check is unchanged.
+
+### Technical Notes
+
+- `Reseller\Pages\CreateOrder`: `disableOptionWhen` on the product and option selects, a quantity `hint` with danger colour. New key `Only :count in stock.` (en + bn). Test `test_a_sold_out_product_cannot_be_picked_and_a_big_quantity_shows_a_warning`. No migration, no asset build.
 ## [2.124.1] - 2026-11-04
 
 **Release type:** Patch/Fix Update
@@ -37,11 +49,15 @@
 
 ### Changed
 
+- **Order page on a phone** (owner request 2026-11-04, design approved). Under 768px wide the order page shows cards instead of the long label-and-value list: the invoice number with a back button; status chips; the customer with one-tap Call and WhatsApp; Payment (grand total, a paid bar, paid and due); Courier (with Book courier); Items; Totals; and folded Weight / costs / profit, Customer risk score and Activity. A bottom bar holds Print, Card, Edit, a compact Change status button and, at the right end, an Action button that opens a sheet with every action the page has (each with an icon). They are the page's own actions, so permissions and pop-ups are unchanged. Wider screens keep the page as before.
+- **Order page on a computer** (owner request 2026-11-04, design approved). From 768px up the order page has the same cards as the phone, in two columns. The top has the invoice number, date and status chips, and one action row: previous / next order, Book courier, Print, Order summary card, Edit and the main Change status button; every other action (Mark delivered, Mark returned, Fewer pieces sent, Order summary card PDF, Email the customer, the reseller actions and so on) sits under a ⋯ menu, each with an icon. The left column is the items table with the totals under it, the note, the Payments History / Associated Costs / Status History tabs (where a payment is added) and the activity. The right column stays in view while scrolling: the customer with Call and WhatsApp, Payment (total, paid bar, paid and due), Courier (with Book courier) or the reseller's own-courier card, the return charge, and folded Customer risk score and Weight / costs / profit. The courier-amount warning is a bar across the top. Between 768px and 1024px the page is one column. Nothing is removed: the invoice, customer, status, courier, risk (now also approval type and review note) and totals figures are all still shown. The phone page also shows the reseller deposit lines, the return charge and the risk approval rows it lacked.
+- **Printer icon on every Print button** (owner request 2026-11-04). The Print action on the order page and in the order list, and the Print buttons on the invoice, bulk invoice, Delivery Challan, courier handover sheet, report, investor statement and investor report pages, now show a printer icon (the buttons that already had one are unchanged). New shared partial `resources/views/partials/print-icon.blade.php`.
 - The AI client sends no `tools` list when a call uses no tools (it used to send an empty one, which OpenAI itself and many free models refuse).
 - **Groq quick-setup models** (owner request 2026-11-03). Picking Groq on Settings → Integrations → AI Integration fills `openai/gpt-oss-120b` (it stays the first, default model) and the model list now holds only models Groq's own pages show for free and developer accounts: `openai/gpt-oss-120b`, `openai/gpt-oss-20b` and `qwen/qwen3.8-27b`. Removed names Groq has already shut down or no longer offers: `meta-llama/llama-4-scout-17b-16e-instruct`, `qwen-qwq-32b` and `deepseek-r1-distill-llama-70b`. Settings that were saved earlier are not touched.
 
 ### Technical Notes
 
+- `ViewOrder::content()` shows `filament.orders.mobile-view` next to the infolist (wrapped in `.zz-ov-desktop`); CSS in `resources/css/filament/admin/theme.css` (`.zz-ov-*`) picks one by width and hides the page header on a phone. `ViewOrder::mobileActions()` lists the visible header actions for the bar and sheet. Tests: `OrderMobileViewTest` 5.
 - `OrderAutofillService` (`app/Services/OrderAutofill/`): the model gets the pasted message plus the products that look relevant (the whole catalog when it has 60 products or fewer) and answers with one JSON object, no tool calling, so any chat model works; `<think>` blocks, code fences and chatter around the JSON are tolerated. Everything it returns is re-checked: the phone number is found by code from the message (any spelling, Bangla digits) before the model's is used; a product or variation id that is not in the sent list is dropped; no price is asked for; a customer is matched by phone and never edited; the pasted text is not stored or logged. The daily limit is a per-company cache counter. `AiSettingsService::TOOL_ORDER_AUTOFILL` (`NO_LEGACY_FALLBACK`), `OrderForm::fillWithAi()`, `Integrations` tab. No schema change.
 - Tests: `OrderAutofillTest` 17 (reading, phone, made-up products, variations, wrapped answers, no `tools` key, large catalog, off/limit/provider errors, the form button, the Integrations tab). `AiSettingsServiceTest` now expects the new tool not to use the shared config. 35 new bilingual keys.
 ## [2.123.0] - 2026-11-03

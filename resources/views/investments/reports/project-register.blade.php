@@ -16,7 +16,7 @@
 </head>
 <body>
     <div class="print-actions">
-        <button class="print-button" id="report-print" type="button">Print</button>
+        <button class="print-button" id="report-print" type="button">@include('partials.print-icon')Print</button>
     </div>
 
     <div class="sheet">

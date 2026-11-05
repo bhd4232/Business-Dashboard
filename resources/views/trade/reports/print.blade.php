@@ -36,7 +36,7 @@
     </style>
 </head>
 <body>
-    <div class="tools"><button type="button" id="report-print">{{ __('Print') }}</button></div>
+    <div class="tools"><button type="button" id="report-print">@include('partials.print-icon'){{ __('Print') }}</button></div>
 
     <div class="header">
         <div class="brand">{{ $company?->name }} — {{ $report['title'] }}</div>
