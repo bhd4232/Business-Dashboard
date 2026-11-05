@@ -265,6 +265,45 @@
                 </form>
             </x-filament::section>
 
+            {{-- Import from another mailbox (IMAP) --}}
+            @if ($this->imports->isNotEmpty())
+                <x-filament::section :heading="__('Import')" :description="__('Mail copied from another mailbox. Use the Import mail button at the top to start one.')" wire:poll.5s>
+                    <ul class="divide-y divide-gray-200 text-sm dark:divide-white/10">
+                        @foreach ($this->imports as $import)
+                            <li class="py-2" wire:key="email-import-{{ $import->id }}">
+                                <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                                    <span class="min-w-0 flex-1 truncate font-medium">{{ $import->username }} · {{ $import->host }}</span>
+                                    <span class="text-xs text-gray-500 dark:text-gray-400">{{ $import->created_at?->timezone($this->company()->timezone ?: 'UTC')->translatedFormat('M j, g:i A') }}</span>
+                                </div>
+                                <div class="text-xs text-gray-500 dark:text-gray-400">
+                                    @if ($import->status === \App\Models\EmailImport::DONE)
+                                        {{ __('Finished') }}
+                                    @elseif ($import->status === \App\Models\EmailImport::FAILED)
+                                        <span class="text-danger-600 dark:text-danger-400">{{ __('Stopped') }}</span>
+                                    @elseif ($import->status === \App\Models\EmailImport::RUNNING)
+                                        {{ __('Running') }}
+                                    @else
+                                        {{ __('Waiting to start') }}
+                                    @endif
+                                    · {{ __(':done of :total messages', ['done' => number_format($import->processed()), 'total' => number_format($import->total)]) }}
+                                    · {{ __(':count copied', ['count' => number_format($import->imported)]) }}
+                                    @if ($import->skipped > 0) · {{ __(':count already here', ['count' => number_format($import->skipped)]) }}@endif
+                                    @if ($import->failed > 0) · {{ __(':count could not be read', ['count' => number_format($import->failed)]) }}@endif
+                                </div>
+                                @if ($import->isActive() && $import->total > 0)
+                                    <div class="mt-1 h-1.5 overflow-hidden rounded-full bg-gray-200 dark:bg-white/10">
+                                        <div class="h-full rounded-full bg-primary-600" style="width: {{ min(100, (int) round($import->processed() / max(1, $import->total) * 100)) }}%"></div>
+                                    </div>
+                                @endif
+                                @if ($import->error)
+                                    <p class="mt-1 text-xs text-danger-600 dark:text-danger-400">{{ $import->error }}</p>
+                                @endif
+                            </li>
+                        @endforeach
+                    </ul>
+                </x-filament::section>
+            @endif
+
             {{-- AI log: Suggest reply and the automatic replies --}}
             <x-filament::section :heading="__('AI log')" :description="__('Every time someone asked the AI for a reply draft, and every time the AI looked at a received mail by itself, with what happened. The newest 30 are shown.')" collapsible :collapsed="$this->aiRuns->isEmpty()">
                 <ul class="divide-y divide-gray-200 text-sm dark:divide-white/10">
