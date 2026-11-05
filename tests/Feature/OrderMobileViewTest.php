@@ -1,0 +1,132 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Filament\Resources\Orders\Pages\ViewOrder;
+use App\Models\Company;
+use App\Models\CourierBooking;
+use App\Models\CourierProvider;
+use App\Models\Customer;
+use App\Models\Order;
+use App\Models\OrderItem;
+use App\Models\Product;
+use App\Models\StockMovement;
+use App\Models\User;
+use App\Services\CompanyContext;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+/**
+ * Owner request 2026-11-04: the order page has a phone layout (cards, bottom action bar, "More" sheet) next to the
+ * infolist. Both come from the same order and the same page actions.
+ */
+class OrderMobileViewTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Order $order;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $company = Company::query()->create([
+            'name' => 'Mobile Co', 'slug' => 'mobile-co', 'invoice_prefix' => 'MOB', 'currency' => 'BDT', 'timezone' => 'Asia/Dhaka', 'is_active' => true,
+        ]);
+        app(CompanyContext::class)->set($company);
+        $this->actingAs(User::factory()->create(['role' => 'super_admin', 'is_active' => true]))
+            ->withSession(['current_company_id' => $company->id]);
+
+        $product = Product::query()->create(['name' => 'Mobile Earbuds', 'sku' => 'MOB-001', 'price' => 900, 'sale_price' => 900, 'stock' => 0]);
+        StockMovement::query()->create(['product_id' => $product->id, 'type' => 'opening', 'quantity' => 10]);
+        $customer = Customer::query()->create(['name' => 'Mobile Buyer', 'phone' => '01712345678', 'address' => 'Dhaka']);
+        $this->order = Order::query()->create(['customer_id' => $customer->id, 'status' => Order::STATUS_DRAFT, 'source' => Order::SOURCE_ADMIN]);
+        OrderItem::query()->create(['order_id' => $this->order->id, 'product_id' => $product->id, 'quantity' => 2, 'unit_price' => 900]);
+        $this->order->forceFill(['status' => Order::STATUS_PROCESSING])->save();
+        $this->order->refresh();
+    }
+
+    public function test_the_phone_layout_shows_the_order_customer_money_and_items(): void
+    {
+        Livewire::test(ViewOrder::class, ['record' => $this->order->getKey()])
+            ->assertSeeHtml('zz-ov-bar')
+            ->assertSee($this->order->order_number)
+            ->assertSee('Mobile Buyer')
+            ->assertSeeHtml('href="tel:01712345678"')
+            ->assertSeeHtml('https://wa.me/8801712345678')
+            ->assertSee('Mobile Earbuds')
+            ->assertSee('৳ 1,800')
+            ->assertSee('Grand total');
+    }
+
+    public function test_the_wide_layout_has_the_header_two_columns_and_the_shared_tabs(): void
+    {
+        Livewire::test(ViewOrder::class, ['record' => $this->order->getKey()])
+            ->assertSeeHtml('zz-og-head')
+            ->assertSeeHtml('zz-og-main')
+            ->assertSeeHtml('zz-og-side')
+            ->assertSeeHtml('zz-od-bar')
+            ->assertSee('Mobile Earbuds')
+            ->assertSee('Customer risk score')
+            ->assertSee('Weight, costs and profit')
+            ->assertSee('Payments History')
+            ->assertSee('Activity');
+    }
+
+    public function test_the_wide_action_row_has_the_main_actions_and_the_rest_sit_under_the_menu(): void
+    {
+        $page = Livewire::test(ViewOrder::class, ['record' => $this->order->getKey()]);
+
+        // Row: Book courier, Print, Order summary card, Edit and the main Change status button.
+        $head = $page->html();
+        $this->assertMatchesRegularExpression('/class="zz-od-bar".*mountAction\(\'bookCourier\'\).*zz-od-pri/s', $head);
+
+        // Not in the row, so under the ⋯ menu.
+        $page->assertSeeHtml('zz-od-menu')->assertSee('Order summary card (PDF)');
+    }
+
+    public function test_a_reseller_order_shows_the_deposit_and_payment_lines_on_the_wide_layout(): void
+    {
+        $this->order->forceFill(['reseller_own_courier' => true, 'reseller_parcel_id' => 'PARCEL-77', 'reseller_courier_name' => 'Own Rider'])->save();
+
+        Livewire::test(ViewOrder::class, ['record' => $this->order->getKey()])
+            ->assertSee('Reseller\'s own courier')
+            ->assertSee('PARCEL-77')
+            ->assertSee('Own Rider');
+    }
+
+    public function test_the_bottom_bar_and_sheet_carry_the_pages_own_actions(): void
+    {
+        Livewire::test(ViewOrder::class, ['record' => $this->order->getKey()])
+            ->assertSeeHtml("mountAction('changeWorkflowStatus')")
+            ->assertSeeHtml("mountAction('orderSummaryCard')")
+            ->assertSeeHtml('class="zz-ov-sheet-wrap"')
+            ->assertSee('Order actions')
+            ->assertSeeHtml('orders/'.$this->order->getKey().'/print');
+    }
+
+    public function test_courier_actions_follow_the_booking(): void
+    {
+        $page = Livewire::test(ViewOrder::class, ['record' => $this->order->getKey()]);
+        $page->assertSeeHtml("mountAction('bookCourier')")->assertDontSeeHtml("mountAction('markDelivered')");
+
+        $provider = CourierProvider::query()->create(['name' => 'Mobile Courier', 'driver' => 'steadfast', 'is_active' => true]);
+        CourierBooking::query()->create([
+            'order_id' => $this->order->id, 'courier_provider_id' => $provider->id, 'status' => CourierBooking::STATUS_BOOKED,
+            'tracking_id' => 'MOB-1', 'recipient_name' => 'Mobile Buyer', 'cod_amount' => $this->order->courierCodAmount(),
+        ]);
+
+        Livewire::test(ViewOrder::class, ['record' => $this->order->getKey()])
+            ->assertSee('MOB-1')
+            ->assertSeeHtml("mountAction('markDelivered')")
+            ->assertDontSeeHtml("mountAction('bookCourier')");
+    }
+
+    public function test_the_header_actions_still_work_from_the_page(): void
+    {
+        Livewire::test(ViewOrder::class, ['record' => $this->order->getKey()])
+            ->assertActionVisible('changeWorkflowStatus')
+            ->assertActionVisible('print');
+    }
+}

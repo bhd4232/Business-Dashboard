@@ -25,7 +25,7 @@
     </style>
 </head>
 <body>
-    <div class="actions"><button type="button" id="print-button">{{ __('Print') }}</button></div>
+    <div class="actions"><button type="button" id="print-button">@include('partials.print-icon'){{ __('Print') }}</button></div>
 
     <h1>{{ __('Courier handover sheet') }}</h1>
     <p class="meta">{{ $company['name'] ?? '' }} · {{ $provider->name }} · {{ $sheet['date']->format('d M Y') }}</p>

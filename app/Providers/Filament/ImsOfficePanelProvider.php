@@ -27,9 +27,12 @@ use App\Http\Middleware\ResolveCompanyFromImsDomain;
 use App\Http\Middleware\ResolveImsOfficeCompany;
 use App\Http\Middleware\RestrictPortalHosts;
 use App\Http\Middleware\SetImsOfficeLocale;
+use App\Http\Controllers\SupportChatController;
 use App\Models\Company;
 use App\Services\CompanyContext;
 use App\Services\CompanySettingsService;
+use App\Services\SupportChat\SupportSurface;
+use App\Support\SupportChatWidget;
 use Filament\Enums\ThemeMode;
 use Filament\FontProviders\LocalFontProvider;
 use Filament\Http\Middleware\Authenticate;
@@ -131,6 +134,9 @@ class ImsOfficePanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::BODY_START, fn (): View => view('filament.ims.icon-rail', ['rail' => OfficeNavigation::rail()]))
             // Phones and tablets: the bottom tab bar with its sheets (DESIGN.md §6.2).
             ->renderHook(PanelsRenderHook::BODY_END, fn (): View => view('filament.ims.office.mobile-nav'))
+            // Support chat for IMS office staff (19_SUPPORT_CHAT_PLAN.md); its own guide, numbers and chats.
+            ->authenticatedRoutes(fn () => SupportChatController::routes(SupportSurface::IMS_OFFICE))
+            ->renderHook(PanelsRenderHook::BODY_END, fn (): View|string => SupportChatWidget::forPanel(SupportSurface::IMS_OFFICE))
             ->renderHook(PanelsRenderHook::GLOBAL_SEARCH_BEFORE, fn (): View => view('filament.ims.office.company-picker'))
             ->renderHook(PanelsRenderHook::GLOBAL_SEARCH_BEFORE, fn (): View => view('filament.ims.office.language-switch'))
             ->renderHook(PanelsRenderHook::GLOBAL_SEARCH_AFTER, fn (): View => view('filament.ims.theme-toggle'))

@@ -2,7 +2,107 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-05 (latest) - Reseller Products: phone-first list (design C)
+## 2026-11-05 (latest) - Email inbox: phone full-screen mode
+
+Owner request: on a phone the ERP header and bottom bar made the inbox too small. On a phone only, the Email page now hides them (and the page margins) and shows a **Back to ERP** button in the mail's top bar. Desktop unchanged. Needs Bangla review: "ERP-তে ফিরুন".
+
+## 2026-11-05 - Email inbox, Phase 2 step 13: the AI answers mail by itself
+
+Plan: `docs/email-inbox-plan.md` (step 13 and its notes). Owner 2026-11-04: "AI active with the right instructions works on its own" -- started with number one after steps 9-11 and the Emails menu went to `main` (`3edb43a`, suite 3854 passed).
+
+**Nothing is switched on.** Every mailbox is `off`. The owner opens CRM → Emails → Email inbox settings → **AI answers mail by itself**, writes the instructions, and picks **Practice** first: the AI's answers are only written in the AI log, so you can read what it would have said before it sends anything. **Live** sends.
+
+Decisions I took (owner please read and change what you do not like):
+
+- **Which mail it answers:** only mail the owner's instructions cover. It may use only the owner's words, the business description and brand voice (AI Integration), and the conversation. No orders, stock or prices are read.
+- **When a person takes over:** assigning the conversation to someone, or any staff reply, stops the AI for that conversation for good.
+- **What always goes to staff** (bell message in live mode, mail stays unread): a file attached; the words refund, return, complaint, cancel, lawyer, legal, police, fraud, manager and the Bangla words for them; two AI replies already in the conversation; the AI unsure; an answer with a blank, a price, number or link that was not given to it; daily AI limit used up.
+- **Limits:** 2 AI replies per conversation, 4 per sender a day, hourly cap per mailbox (default 10), the daily AI run limit shared with Suggest reply.
+- **Waiting time:** 5 minutes by default (0 to 60).
+- **An AI line at the end** of every reply ("written by an AI assistant, reply if you want a person"): on by default, the owner can turn it off. I recommend keeping it.
+- **Other robots:** the reply carries `Auto-Submitted: auto-replied`; the AI never answers mail with that header, bulk / list mail, noreply senders, out-of-office subjects or its own company's mailboxes.
+- The Suggest reply log is now the **AI log** and shows both kinds.
+
+Not tried: a real AI service (tests use fakes). First live check should be Practice on a real mailbox for a few days.
+
+Needs Bangla review: all new texts (settings section, AI log statuses, reasons such as "AI passed an email to staff", "Sent by AI" = "AI পাঠিয়েছে").
+
+**Audit of all email code (owner request 2026-11-05)** found and fixed: the AI could write to any address a stranger put in Reply-To (now one person only, and another domain goes to staff); it could repeat a link or phone number the stranger wrote into the mail (now only the owner's own); the "written by an AI" line is now added by the system, not left to the AI. Smaller: attachments were deleted if a step after saving failed; one company's failure stopped the scheduled email commands for the rest; thread counters loaded every message's full text. Checked and found sound: the webhook token and throttle, MIME parsing, HTML cleaning plus the sandboxed frame with CSP, attachment download (always a download, company and permission checked), company scoping of every email model, rules, snooze, trash, templates (all values escaped), page permissions. **Then, at the owner's word "solve it":** a mail whose SPF or DMARC check failed (as written into the mail by Cloudflare) is marked with a red warning and the AI never answers it; and a mail quoting a conversation's ids joins it only when its sender is already in it. **Please check once with a real mail** that Cloudflare's result is really in the message the Worker sends (the ERP does not keep the raw mail, so it cannot be looked up afterwards): in the Worker add `console.log(message.headers.get('authentication-results'), message.headers.get('received-spf'))`, send one mail from Gmail, and read the Worker's live logs. If both are empty the warning can never appear and I will take the result from where Cloudflare puts it. Left as is: the search over message text has no index (a full-text index changes how words match, Bangla included; later, when a mailbox is large).
+
+Needs Bangla review also: the two sender-check texts.
+
+**Worker log (owner report 2026-11-05):** a test mail to a Cloudflare address bounced with `555 5.7.1 Temporary problem, please try again later`: that is the Worker's own rejection (no `FALLBACK` set), so the Worker ran but could not give the mail to the ERP. The Worker now logs the real cause and the setup doc has a table of causes; owner must paste the new script into the Worker (the settings page shows it once this branch is on `main`).
+
+Checks: `EmailAutoReplyTest` 42 tests, related email tests, parity, migration-name and module-guard tests pass; full suite passes (3893 passed, 7 skipped).
+
+Commit status: committed to the feature branch `ccr-3799b463-p4pv7n`; not on `main` (needs the owner's approval).
+
+## 2026-11-04 - Support chat (written 2026-11-02, merged onto v2.124.2) on the website and every dashboard (item 15)
+
+Owner request: the AI automation chat becomes the website's support chat; a customer who wants a person gets our phone / WhatsApp number; the same for resellers, IMS and the trade dashboard; each dashboard keeps its own rules and no dashboard's data reaches another. "IMS" and "trade dashboard" exist only on `origin/main` (`ImsOfficePanelProvider`, `InvestorPanelProvider`, `TradePortalPanelProvider`), so this work is on branch `feature/support-chat` (worktree `zz-support-chat`, from `origin/main`).
+
+Owner answers: use the existing AI agent settings; the hand-over number is a separate setting per dashboard. Defaults taken where the owner did not answer (change on request): the Reseller bot reads a guide written from the portal's page names (`resources/support-chat/reseller-portal.txt`); asking for a person sends a staff alert (names the place only, never the chat), on by default per place.
+
+What was built (plan `19_SUPPORT_CHAT_PLAN.md`, all four phases): see the CHANGELOG entry. New files: `app/Services/SupportChat/*`, `app/Http/Controllers/SupportChatController.php`, `app/Support/SupportChatWidget.php`, `app/Models/SupportChat{Thread,Message}.php`, migration `2026_11_02_100000_create_support_chat_tables.php`, `app/Filament/Pages/SupportChatSettings.php` (+ view), `resources/views/support-chat/widget.blade.php`, `resources/support-chat/reseller-portal.txt`, `tests/Feature/SupportChatTest.php`. Edited: the four panel providers (route + button hook), `routes/web.php`, `routes/api.php`, `storefront/layout.blade.php`, `AiReplyService` (two constants public), `AiLlmClient` (no empty `tools`), `MultiCompanyIsolationTest`, `docs/api/storefront-api.md` §6.1, `lang/en.json` + `lang/bn.json` (37 keys).
+
+Next.js site (repo `zz-nextjs-site`, branch `feature/support-chat` from `main` 38ba336, uncommitted): `src/app/api/support-chat/route.ts` (adds the company key and an httpOnly `zi-support` visitor cookie), `src/components/layout/SupportChat.tsx` (button above the floating help, drawn only when `/site` says `support_chat.enabled`), `erp.ts` (`supportVisitor` option), `types.ts`, `layout.tsx`, 10 `support.*` keys in both languages. `npx tsc --noEmit` is clean. It needs the ERP side deployed first.
+
+Checked: the new tests, and the widget rendered in the built-in browser with a stub API (button, panel, message bubbles, Call / WhatsApp buttons, no console errors). That check found and fixed a Blade compile error in the widget view that the route tests could not see. Not verified: a real AI provider call; the Next.js widget in a browser (no ERP key locally); the dashboards' buttons inside the real panels; phone width; the migration on the live database (deploy runs it).
+
+Open points for the owner:
+
+- Turn each place on in **CRM → Support chat** and type its phone / WhatsApp numbers (blank = Company Settings hotline / WhatsApp). Nothing shows until then.
+- The reseller bot's guide is short and only names the pages; it states no commission, deposit or withdrawal rule because none was given. Send the real rules if the bot should explain them.
+- Needs Bangla review: all 37 new keys (the Bangla was written by the assistant).
+- AI cost: the website bot counts against the Auto Messaging daily run limit (separate counter), but its tokens are not added to the AI Inbox daily budget figure.
+- Status: committed on `feature/support-chat` (9db37fbc), merged to `main` 2026-11-05 on the owner's say-so.
+
+
+## 2026-11-04 (latest) - Order page on a computer
+
+Owner approved the desktop design ("ডেস্কটপ ডিজাইন ঠিক আছে, কোডে বানাও").
+
+What I did:
+- `ViewOrder::content()` no longer draws the infolist. From 768px up it draws five blocks next to the phone view: `desktop-head` (breadcrumb, title, chips, one action row, ⋯ menu, courier-amount bar), `desktop-main` (items table, totals, note), `desktop-side` (customer, payment, courier / own courier, return charge, risk and cost folds), the shared relation-manager tabs (rendered once) and `desktop-activity`. CSS (`.zz-og*` / `.zz-od-*` in `theme.css`) turns the schema's children into one grid using `:has()` on the `.fi-grid-col` wrappers; the page header is hidden at every width. 768–1024px is one column.
+- The action row and menu use the same `ViewOrder::mobileActions()` list as the phone, so rules and pop-ups are unchanged. Row: Book courier, Print, Order summary card, Edit, Change status; the rest under ⋯.
+- `OrderInfolist::resellerPaymentLines()` pulled out of the infolist so the three layouts share it. `OrderInfolist::configure()` is unchanged but unused on this page.
+- The phone view got the reseller deposit lines, return charge and risk approval rows it was missing.
+- Looked at in a real browser: 1280px light and dark (menu open), 900px, phone width; Change status opens its pop-up. Not tested with a reseller own-courier order in a browser.
+- New keys: Weight (kg), Approval Type, Review Note (en + bn). Needs Bangla review: "ওজন (কেজি)", "অনুমোদনের ধরন", "রিভিউ নোট".
+- Tests: `OrderMobileViewTest` now 7.
+
+Commit status: committed on the feature branch only; not on `main`.
+
+## 2026-11-04 - Order page on a phone
+
+Owner approved the mobile design and asked to build it, and to design the desktop version too.
+
+What I did:
+- `ViewOrder::content()` now has a phone layout (`resources/views/filament/orders/mobile-view.blade.php`) and the old infolist; CSS (`.zz-ov-*` in `theme.css`) shows one by width (768px). The phone page header is hidden there; its job is done by the layout's own top bar, bottom bar and ⋯ sheet.
+- Owner follow-up: Change status is a compact button and the ⋯ actions moved to an Action button at the right end of the bottom bar (the top ⋯ is gone).
+- Actions come from the page's header actions (`ViewOrder::mobileActions()`), opened with `mountAction()`, so rules and pop-ups are unchanged. Edit gets a pencil icon; Order summary card is "Card" in the bar.
+- Checked in a real phone-size browser (light theme, sheet open) and at desktop width (unchanged). Dark theme not looked at in a browser.
+- Bilingual keys added (en + bn). Needs Bangla review: "Regular" (সাধারণ), "COD", "Card" (কার্ড).
+- Desktop version: design only, shown as an artifact; not built.
+- Tests: `OrderMobileViewTest` 5 new; order, courier, short shipment, reseller order and translation tests pass.
+
+## 2026-11-04 - Printer icon on every Print button
+
+Owner (Bangla, with a screenshot of the order page's actions menu): add a print icon; wherever there is a Print, add the print icon. Also design the mobile order view and show the design first.
+
+What I did:
+- Two Filament actions had no icon: Print on the order page (`ViewOrder`) and on an order row (`OrdersTable`). Both now use `heroicon-o-printer`.
+- Nine Print buttons on standalone pages had text only: invoice, bulk invoice, Delivery Challan, courier handover sheet, trade report, admin report, investor statement, investor payout and project register. They include the new inline-SVG partial `partials/print-icon.blade.php`.
+- `InvoiceDesignTest` used "no `<svg` on the page" to prove the barcode is hidden; the Print button is an SVG now, so it checks for `class="barcode"` instead.
+- Mobile order view: design only, shown to the owner as an artifact; no code yet. Waiting for the owner's answer.
+
+Commit status: committed on the feature branch only; not on `main`.
+
+## 2026-11-03 - Groq quick-setup: gpt-oss-120b as the default, only models Groq lists
+
+## 2026-11-04 (latest) - Reseller Create order: sold-out products blocked, quantity warning
+
+## 2026-11-05 - Reseller Products: phone-first list (design C)
 
 - `Reseller\Pages\Products` uses a column layout: a compact row (photo, name + SKU + category, price + profit, in-my-store switch) and a collapsed panel (suggested price, your cost, editable your price) opened by a chevron. Tap on the row still opens Details. Row actions: Variation prices (button, when it applies) and a three-dot menu (Details, Set price = suggested + %, Copy link, WhatsApp, Download photos). The bulk percent logic moved into `applySuggestedPercent()` shared with the new row action. SKU is now searchable.
 - Picked by the owner from three designs on the Design canvas (A cards, B shop grid, C quick edit list). Desktop (owner request 2026-11-05, "build the desktop version too"): from 1024px the row itself carries suggested price, your cost and the editable price (columns `*_lg`, labelled above), the chevron and panel are hidden by CSS. Still a column layout, not a table with a header row (Filament cannot mix the two), so there are no sortable column headings, only the Sort by menu.
@@ -109,7 +209,6 @@ What I did:
 - **New tool `order_autofill`** in `AiSettingsService` (the same per-tool provider / model / encrypted key as Auto Messaging, Ad Assistant and Landing Page Builder) with a new tab **Order Form AI Fill** under Settings → Integrations → AI Integration, including **Uses per day**. No new page. It does not fall back to the company's old shared AI key.
 - **`OrderAutofillService`**: reads one pasted message into customer, products, advance + payment method and note, and checks all of it against the real records (see CHANGELOG, Technical Notes). Works with any chat model: plain JSON, no tool calling.
 - **Order form**: a **Fill with AI** button (new orders only, shown once the tool is on) opens a box for the message and a switch "Create a new customer if this phone number is not in the system" (on). The form is filled and a notification lists what was done and what needs a person.
-- `AiLlmClient` no longer sends an empty `tools` list.
 - 35 new keys in `lang/en.json` and `lang/bn.json`.
 
 Things the owner should know:

@@ -265,8 +265,8 @@
                 </form>
             </x-filament::section>
 
-            {{-- Suggest reply log --}}
-            <x-filament::section :heading="__('Suggest reply log')" :description="__('Every time someone asked the AI for a reply draft in this mailbox, with what was answered. The newest 30 are shown.')" collapsible :collapsed="$this->aiRuns->isEmpty()">
+            {{-- AI log: Suggest reply and the automatic replies --}}
+            <x-filament::section :heading="__('AI log')" :description="__('Every time someone asked the AI for a reply draft, and every time the AI looked at a received mail by itself, with what happened. The newest 30 are shown.')" collapsible :collapsed="$this->aiRuns->isEmpty()">
                 <ul class="divide-y divide-gray-200 text-sm dark:divide-white/10">
                     @forelse ($this->aiRuns as $run)
                         <li class="py-2" wire:key="ai-run-{{ $run->id }}">
@@ -276,13 +276,17 @@
                             </div>
                             <div class="text-xs text-gray-500 dark:text-gray-400">
                                 {{ \App\Models\EmailAiRun::statusLabel($run->status) }}
-                                · {{ $run->user?->name ?? __('Deleted user') }}
+                                @if ($run->isAuto())
+                                    · {{ __('Automatic') }}@if ($run->contact) · {{ $run->contact }}@endif
+                                @else
+                                    · {{ $run->user?->name ?? __('Deleted user') }}
+                                @endif
                                 @if ($run->model) · {{ $run->model }}@endif
                                 · {{ __(':count characters sent', ['count' => number_format($run->prompt_chars)]) }}
                                 @if ($run->input_tokens !== null || $run->output_tokens !== null) · {{ __(':in in / :out out tokens', ['in' => number_format((int) $run->input_tokens), 'out' => number_format((int) $run->output_tokens)]) }}@endif
                             </div>
                             @if ($run->error)
-                                <p class="mt-1 text-xs text-danger-600 dark:text-danger-400">{{ $run->error }}</p>
+                                <p class="mt-1 text-xs {{ $run->status === \App\Models\EmailAiRun::FAILED ? 'text-danger-600 dark:text-danger-400' : 'text-gray-600 dark:text-gray-300' }}">{{ $run->error }}</p>
                             @endif
                             @if ($run->answer)
                                 <details class="mt-1">
@@ -292,7 +296,7 @@
                             @endif
                         </li>
                     @empty
-                        <li class="py-2 text-gray-500 dark:text-gray-400">{{ __('Nobody has asked for a reply draft yet.') }}</li>
+                        <li class="py-2 text-gray-500 dark:text-gray-400">{{ __('The AI has not been used in this mailbox yet.') }}</li>
                     @endforelse
                 </ul>
             </x-filament::section>

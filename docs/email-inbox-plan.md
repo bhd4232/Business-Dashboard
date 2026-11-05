@@ -53,7 +53,7 @@ inbound (the owner does not use SES now) and a bottom reading pane.
   mailboxes and separate inboxes; staff switch company to switch between them.
 - **Attachments** are stored on the private disk, served only to signed-in staff of the same company through a
   controller (no public URL). Limit per mail 25 MiB (the provider's own limit).
-- **No read tracking** (no tracking pixels), no auto-reply, no AI sending.
+- **No read tracking** (no tracking pixels). Automatic AI replies exist only from step 13, off by default per mailbox, with a practice mode (see the step 13 notes below).
 
 ## Data model (all company-owned)
 
@@ -89,11 +89,20 @@ pushed to the feature branch `ccr-3799b463-p4pv7n`. Nothing goes to `main` witho
 | 9 | **Scheduled send** (Send later in the compose window, Scheduled view, cancel / send now by the author) | `ddc35de` | done |
 | 10 | **Rules and address suggestions** (auto label / assign / archive by sender or subject; To / Cc suggestions from past contacts and customers) | `37fc520` | done |
 | 11 | **Suggest reply** (a draft for staff to edit; never sent by the system; uses the ERP's existing AI setup; every try logged in `email_ai_runs`, shown in Email inbox settings) | `536709f` + log | done |
+| 13 | **AI answers mail by itself** (per mailbox: off / practice / live; the owner's instructions; wait before answering; hand-over rules; limits; "Sent by AI"; every turn in the AI log) | this commit | done (practice first) |
 | 12 | **IMAP checking** (a mailbox that cannot forward is read from its IMAP account) | | **postponed** (owner 2026-11-04: not needed now; kept here for later) |
 
 ### What differs from the first plan
 
-- **Not scheduled yet (owner idea 2026-11-04):** the AI answering mail by itself once it is activated with the right instructions (like Auto Messaging for chats). Step 11 deliberately only drafts. If wanted it needs decisions first: which mail it may answer, the instructions and limits, a human-hand-over rule, and an exception to "never sent by the system".
+- **Step 13, the AI answering mail by itself (owner request 2026-11-04: "AI active with the right instructions works on its own").** It is the one place where the system sends mail without a person pressing Send, so it is fenced in. The decisions below were taken with safe defaults while building, for the owner to change:
+  - **Off by default, per mailbox.** `Practice` writes every answer only in the AI log (nothing is sent) so the owner can judge the AI first; `Live` sends. Both need an AI key (Integrations → AI Integration); Auto Messaging need not be on.
+  - **The owner's words** (CRM → Emails → Email inbox settings → "AI answers mail by itself") say what the AI may answer and which facts it may use. The AI may use **only** those, the business description and brand voice, and the conversation. It has no access to orders, stock or prices.
+  - **It waits** (default 5 minutes) after a message arrives, so a customer's second message is answered once, and staff can answer first.
+  - **It stays out** when a person is on the conversation (assigned, or a staff member already replied), when the mail is machine mail (`Auto-Submitted`, bulk / list headers, noreply senders, out-of-office subjects) or from one of the company's own mailboxes, when the conversation is not open in the Inbox, and when a newer message exists (that one is answered instead).
+  - **It hands over to staff** (a bell message in live mode; the mail simply stays unread in the Inbox) instead of answering when the customer attached a file; mentions a refund, return, complaint, cancellation or legal matter (English and Bangla words); the conversation already had two AI replies; the daily AI run limit is used up; the AI itself says it is unsure (its first line is `REPLY` or `HANDOVER: reason`; anything else counts as unsure); or the answer is not safe: a blank like [order number], a price, phone number or link that is not in the conversation or the owner's instructions, or an over-long answer. What the AI wanted to say stays in the log.
+  - **Limits:** 2 AI replies per conversation, 4 per sender a day, the mailbox's hourly cap (5 to 50, default 10), and the company's daily AI run limit (shared with Suggest reply).
+  - **What leaves the ERP** is only the conversation's words, as for Suggest reply. The reply is escaped plain text, ends with a line saying an AI wrote it (owner can turn that off), carries `Auto-Submitted: auto-replied` so other robots do not answer it, is shown in the conversation as **Sent by AI**, and is sent at once (no undo window).
+  - Not built: reading orders or stock for the AI, learning from past answers, a per-conversation "stop the AI" button (assigning the conversation to a person already stops it), pruning old log rows.
 
 - **Where the pages are (owner request 2026-11-04):** every email page is one row of the CRM menu, **CRM → Emails**: Email inbox, Email inbox settings, Email delivery, Email Templates, Amazon SES, in that order. They moved from Settings, whose old addresses redirect; Integrations stays in Settings and the Email Log stays a tab of Settings → Logs. Where this document says "Settings → Email inbox" or "Settings → Email delivery" in the table above, read CRM → Emails → ... .
 - Drafts are private to the person writing them; Sent, Drafts, Starred and All mail are views, not folders.

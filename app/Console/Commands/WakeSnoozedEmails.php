@@ -32,6 +32,9 @@ class WakeSnoozedEmails extends Command
 
             try {
                 $total += $maintenance->wakeSnoozed();
+            } catch (\Throwable $exception) {
+                // One company's trouble must not stop the others.
+                report($exception);
             } finally {
                 $context->clear();
             }

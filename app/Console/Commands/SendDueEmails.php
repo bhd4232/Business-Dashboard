@@ -32,6 +32,9 @@ class SendDueEmails extends Command
 
             try {
                 $total += $outbound->deliverDue();
+            } catch (\Throwable $exception) {
+                // One company's trouble must not stop the others.
+                report($exception);
             } finally {
                 $context->clear();
             }
