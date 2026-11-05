@@ -2,7 +2,19 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-05 (latest) - ⓘ icon, Phase 4e: Accounts and finance
+## 2026-11-05 (latest) - ⓘ icon, Phase 4f: CRM, ads, AI, company
+
+Owner said "পরবর্তি কাজ কর" after the Phase 4e report, which proposed 4f next.
+- **Converted (55):** `MetaAdAccountResource` (the five `hintIcon()->hintIconTooltip()` pairs and 9 grey lines), `BroadcastForm` 7, `ConversationChannelResource` 7, `QuickReplyResource` 2, `CompanyFaqResource` 2, `KnowledgeDocumentResource` 3, `CompanyResource` 11, `UserForm` 2, `DocumentationArticleResource` 6. No text was reworded.
+- **Combined on purpose:** App Secret, Access Token and Facebook Page ID had an old tooltip and a grey line. The ⓘ now shows the tooltip, then the line, each word for word (a closure, because the "never shown again once saved" part depends on whether the account exists).
+- **Currency text of Companies:** the old key had "BDT (৳)"; the guard needs an English key without ৳, so the key is "Currency code, for example BDT (Tk)." (same as Phase 4a); the Bangla value keeps ৳.
+- **Keys:** 39 new keys in both lang files. **Needs Bangla review:** all 39 Bangla translations (the Meta setup instructions and the Conversation Channel setup steps most of all).
+- **Tests:** `CrmAdsCompanyInfoTipTest` (9 create screens). Texts shown only for a given state (Broadcast audience filters and WhatsApp template, the WABA ID, the icon field of an article category, the edit-time "never shown again" part) are covered by the baseline only.
+- **Browser** (Playwright; English at 1366 px, Bangla at 360 px): Meta Ad Account, Conversation Channel, Company, Broadcast and User create screens: 0 grey lines, no horizontal scroll, the ⓘ box inside the screen.
+- **Baseline** 115 → 60 texts (33 files). What is left is the Blade pages and widgets (4g).
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr`; full suite 3689 passed, 6 skipped.
+
+## 2026-11-05 - ⓘ icon, Phase 4e: Accounts and finance
 
 Owner said "পরবর্তি কাজ কর" after the Phase 4d report, which proposed 4e next.
 - **Converted (11):** `ExpenseScanForm` 5, `ExpenseInfolist` 1, `CustomerPaymentForm` 1, `FundSourceResource` 2, `PayoutProofAction` 1, and the Fund Transfers table of the Vouchers page (`FundTransfersWidget`). A table has no `->infoTip()`, so its heading is `InfoTip::heading(__('Fund Transfers'), __('…'))`; "Fund Transfers" is a new key. The audit found 11, not the ~15 the plan estimated.

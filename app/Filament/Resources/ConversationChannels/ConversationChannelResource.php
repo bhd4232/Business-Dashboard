@@ -86,7 +86,7 @@ class ConversationChannelResource extends Resource
                     ->label(fn (Get $get): string => $get('provider') === 'messenger'
                         ? 'Facebook Page ID'
                         : 'WhatsApp Phone Number ID')
-                    ->helperText('WhatsApp: copy Phone Number ID from API Setup. This is not the WhatsApp Business Account (WABA) ID. Messenger: enter the Facebook Page ID.')
+                    ->infoTip(__('WhatsApp: copy Phone Number ID from API Setup. This is not the WhatsApp Business Account (WABA) ID. Messenger: enter the Facebook Page ID.'))
                     ->required()
                     ->maxLength(255)
                     // The provider+external_id pair is globally unique (the
@@ -101,7 +101,7 @@ class ConversationChannelResource extends Resource
                     ]),
                 TextInput::make('waba_id')
                     ->label('WhatsApp Business Account ID (WABA ID)')
-                    ->helperText('Find this separately in WhatsApp Manager. It is required to subscribe the app to messages webhooks.')
+                    ->infoTip(__('Find this separately in WhatsApp Manager. It is required to subscribe the app to messages webhooks.'))
                     ->required(fn (Get $get): bool => (bool) $get('is_active') && $get('provider') === 'whatsapp')
                     ->visible(fn (Get $get): bool => $get('provider') === 'whatsapp')
                     ->maxLength(255),
@@ -115,7 +115,7 @@ class ConversationChannelResource extends Resource
             ])->columns(2),
 
             Section::make('Credentials & Webhook Setup')
-                ->description('1. Use a permanent system-user token. 2. Copy the callback URL and verify token into Meta. 3. Subscribe the WhatsApp app to the messages field. 4. Save, then run Test & Subscribe from the channel list.')
+                ->infoTip(__('1. Use a permanent system-user token. 2. Copy the callback URL and verify token into Meta. 3. Subscribe the WhatsApp app to the messages field. 4. Save, then run Test & Subscribe from the channel list.'))
                 ->columnSpanFull()->schema([
                     TextInput::make('access_token')
                         ->label('Access Token')
@@ -123,27 +123,27 @@ class ConversationChannelResource extends Resource
                         ->revealable()
                         ->required(fn (Get $get, ?ConversationChannel $record): bool => (bool) $get('is_active') && blank($record?->access_token))
                         ->placeholder('Leave blank to keep the saved token…')
-                        ->helperText('Stored encrypted. WhatsApp: use a permanent system-user token with messaging and management permissions. Messenger: use a Page access token.'),
+                        ->infoTip(__('Stored encrypted. WhatsApp: use a permanent system-user token with messaging and management permissions. Messenger: use a Page access token.')),
                     TextInput::make('app_secret')
                         ->label('Meta App Secret')
                         ->password()
                         ->revealable()
                         ->required(fn (Get $get, ?ConversationChannel $record): bool => (bool) $get('is_active') && blank($record?->app_secret))
                         ->placeholder('Leave blank to keep the saved secret…')
-                        ->helperText('Stored encrypted. Used to verify webhook signatures (X-Hub-Signature-256).'),
+                        ->infoTip(__('Stored encrypted. Used to verify webhook signatures (X-Hub-Signature-256).')),
                     TextInput::make('verify_token')
                         ->label('Webhook Verify Token')
                         ->password()
                         ->revealable()
                         ->required(fn (Get $get, ?ConversationChannel $record): bool => (bool) $get('is_active') && blank($record?->verify_token))
                         ->placeholder('Leave blank to keep the saved verify token…')
-                        ->helperText('Any private random string; paste the same value in the Meta webhook subscription form.'),
+                        ->infoTip(__('Any private random string; paste the same value in the Meta webhook subscription form.')),
                     TextInput::make('webhook_url')
                         ->label('Webhook URL')
                         ->default(fn (): string => route('webhooks.meta.handle'))
                         ->readOnly()
                         ->dehydrated(false)
-                        ->helperText('Paste this exact HTTPS callback URL into the Meta app webhook settings. Subscribe to the messages field.'),
+                        ->infoTip(__('Paste this exact HTTPS callback URL into the Meta app webhook settings. Subscribe to the messages field.')),
                 ])->columns(2),
         ]);
     }

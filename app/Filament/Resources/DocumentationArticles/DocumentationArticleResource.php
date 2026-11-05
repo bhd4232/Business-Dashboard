@@ -56,7 +56,7 @@ class DocumentationArticleResource extends Resource
         return $schema->columns(1)->components([
             Section::make(__('Article'))
                 ->columnSpanFull()
-                ->description(__('Step-by-step guidance shown to everyone in the app\'s Documentation menu.'))
+                ->infoTip(__('Step-by-step guidance shown to everyone in the app\'s Documentation menu.'))
                 ->schema([
                     Select::make('documentation_category_id')
                         ->label(__('Category'))
@@ -68,18 +68,18 @@ class DocumentationArticleResource extends Resource
                             TextInput::make('name')->label(__('Name'))->required()->maxLength(120),
                             TextInput::make('icon')
                                 ->label(__('Icon'))
-                                ->helperText(__('Heroicon name, e.g. heroicon-o-truck. Leave blank for the default.'))
+                                ->infoTip(__('Heroicon name, e.g. heroicon-o-truck. Leave blank for the default.'))
                                 ->maxLength(60),
                             TextInput::make('sort_order')->label(__('Sort order'))->numeric()->default(0),
                         ]),
                     Toggle::make('is_published')
                         ->label(__('Published'))
                         ->default(true)
-                        ->helperText(__('Unpublished articles are hidden from the Documentation menu.')),
+                        ->infoTip(__('Unpublished articles are hidden from the Documentation menu.')),
                     Toggle::make('is_public')
                         ->label(__('Publicly shareable'))
                         ->default(false)
-                        ->helperText(__('Off by default: visible only to signed-in staff. Turn on to also show this article at /guides — a read-only page anyone with the link can open without logging in.')),
+                        ->infoTip(__('Off by default: visible only to signed-in staff. Turn on to also show this article at /guides — a read-only page anyone with the link can open without logging in.')),
                     TextInput::make('title')
                         ->label(__('Title'))
                         ->required()
@@ -101,7 +101,7 @@ class DocumentationArticleResource extends Resource
                         ->label(__('Content'))
                         ->required()
                         ->columnSpanFull()
-                        ->helperText(__('Write the guide as numbered steps — this is what staff will follow.'))
+                        ->infoTip(__('Write the guide as numbered steps — this is what staff will follow.'))
                         ->tools([
                             RichEditorTool::make('unlink')
                                 ->label(__('Remove link'))
@@ -133,7 +133,7 @@ class DocumentationArticleResource extends Resource
             ->schema([
                 FileUpload::make('markdown_file')
                     ->label(__('Markdown file'))
-                    ->helperText(__('.md or .txt file. Browsers report inconsistent MIME types for .md files, so any file type is accepted here — only its text content is read.'))
+                    ->infoTip(__('.md or .txt file. Browsers report inconsistent MIME types for .md files, so any file type is accepted here — only its text content is read.'))
                     ->storeFiles(false)
                     ->maxSize(2048),
                 Textarea::make('markdown')

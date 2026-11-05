@@ -47,11 +47,11 @@ class QuickReplyResource extends Resource
                     ->required()
                     ->maxLength(255)
                     ->placeholder('delivery')
-                    ->helperText('Short label shown in the Inbox insert list - not sent to the customer.'),
+                    ->infoTip(__('Short label shown in the Inbox insert list - not sent to the customer.')),
                 Textarea::make('body')
                     ->required()
                     ->rows(3)
-                    ->helperText('Inserted into the reply box exactly as written, ready to edit before sending.'),
+                    ->infoTip(__('Inserted into the reply box exactly as written, ready to edit before sending.')),
                 Toggle::make('is_active')
                     ->label('Active')
                     ->default(true),

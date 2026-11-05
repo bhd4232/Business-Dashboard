@@ -105,7 +105,7 @@ class UserForm
                             ->rule(Password::defaults())
                             ->required(fn (string $operation): bool => $operation === 'create')
                             ->dehydrated(fn (?string $state): bool => filled($state))
-                            ->helperText('Leave blank while editing to keep the current password.'),
+                            ->infoTip(__('Leave blank while editing to keep the current password.')),
                     ]),
 
                 Section::make('Company Access')
@@ -151,7 +151,7 @@ class UserForm
                                 ->all() : [])
                             ->searchable()
                             ->preload()
-                            ->helperText('Used when staff sign in or when no company is selected.')
+                            ->infoTip(__('Used when staff sign in or when no company is selected.'))
                             ->afterStateHydrated(function (Select $component, ?User $record): void {
                                 if (! $record?->exists) {
                                     return;

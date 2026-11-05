@@ -49,11 +49,11 @@ class CompanyFaqResource extends Resource
                 Textarea::make('answer')
                     ->required()
                     ->rows(3)
-                    ->helperText('Sent to the customer exactly as written when this FAQ matches.'),
+                    ->infoTip(__('Sent to the customer exactly as written when this FAQ matches.')),
                 TextInput::make('keywords')
                     ->maxLength(255)
                     ->placeholder('ডেলিভারি, delivery charge, কত দিন')
-                    ->helperText('Comma-separated trigger words. If a customer message contains one, this answer is sent instantly (no AI call).'),
+                    ->infoTip(__('Comma-separated trigger words. If a customer message contains one, this answer is sent instantly (no AI call).')),
                 Toggle::make('is_active')
                     ->label('Active')
                     ->default(true),

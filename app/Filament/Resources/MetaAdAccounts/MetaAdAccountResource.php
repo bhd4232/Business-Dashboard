@@ -71,7 +71,7 @@ class MetaAdAccountResource extends Resource
                         ->preload()
                         ->required(fn (): bool => app(CompanyContext::class)->isAllCompanies())
                         ->visible(fn (): bool => app(CompanyContext::class)->isAllCompanies())
-                        ->helperText('Select the company that will own this ad account.'),
+                        ->infoTip(__('Select the company that will own this ad account.')),
                     TextInput::make('name')
                         ->label('Account Label')
                         ->placeholder('e.g. Main Store')
@@ -82,7 +82,7 @@ class MetaAdAccountResource extends Resource
                         ->default(true),
                     Toggle::make('is_default')
                         ->label('Set as default ad account')
-                        ->helperText('The Meta Ads dashboard opens to this account when a company has more than one. Only one account per company can be default.')
+                        ->infoTip(__('The Meta Ads dashboard opens to this account when a company has more than one. Only one account per company can be default.'))
                         ->default(false),
                 ])
                 ->columns(2)
@@ -90,50 +90,42 @@ class MetaAdAccountResource extends Resource
 
             Section::make('API Credentials')
                 ->columnSpanFull()
-                ->description('From Meta Business Settings > System Users (or an app you control) with ads_management/ads_read permission on this ad account.')
+                ->infoTip(__('From Meta Business Settings > System Users (or an app you control) with ads_management/ads_read permission on this ad account.'))
                 ->schema([
                     TextInput::make('credentials.app_id')
                         ->label('App ID')
                         ->required()
                         ->maxLength(255)
-                        ->hintIcon(Heroicon::OutlinedInformationCircle)
-                        ->hintIconTooltip('developers.facebook.com → My Apps → select your app → Settings > Basic. The "App ID" is shown at the top of that page.'),
+                        ->infoTip(__('developers.facebook.com → My Apps → select your app → Settings > Basic. The "App ID" is shown at the top of that page.')),
                     TextInput::make('credentials.app_secret')
                         ->label('App Secret')
                         ->password()
                         ->revealable()
                         ->required(fn (?MetaAdAccount $record): bool => $record === null)
                         ->maxLength(255)
-                        ->hintIcon(Heroicon::OutlinedInformationCircle)
-                        ->hintIconTooltip('Same page as App ID: developers.facebook.com → My Apps → your app → Settings > Basic. Click "Show" next to "App Secret" (it may ask you to re-enter your Facebook password).')
-                        ->helperText(fn (?MetaAdAccount $record): ?string => $record
-                            ? 'Never shown again once saved — leave blank to keep the existing value.'
-                            : null),
+                        ->infoTip(fn (?MetaAdAccount $record): string => $record
+                            ? __('Same page as App ID: developers.facebook.com → My Apps → your app → Settings > Basic. Click "Show" next to "App Secret" (it may ask you to re-enter your Facebook password).').' '.__('Never shown again once saved — leave blank to keep the existing value.')
+                            : __('Same page as App ID: developers.facebook.com → My Apps → your app → Settings > Basic. Click "Show" next to "App Secret" (it may ask you to re-enter your Facebook password).')),
                     TextInput::make('credentials.access_token')
                         ->label('Access Token')
                         ->password()
                         ->revealable()
                         ->required(fn (?MetaAdAccount $record): bool => $record === null)
                         ->maxLength(2000)
-                        ->hintIcon(Heroicon::OutlinedInformationCircle)
-                        ->hintIconTooltip('business.facebook.com/settings → System Users → select/create a System User → "Generate New Token" → pick your app → tick ads_management + ads_read → Generate Token. Copy the full token (usually starts with "EAA..." and is long) — it is shown only once.')
-                        ->helperText(fn (?MetaAdAccount $record): string => $record
-                            ? 'A long-lived System User or Page access token with ads permissions. Also assign it access to your Pixel under Business Settings > Data Sources for the Ads > Events Manager page to work. Never shown again once saved — leave blank to keep the existing value.'
-                            : 'A long-lived System User or Page access token with ads permissions.'),
+                        ->infoTip(fn (?MetaAdAccount $record): string => __('business.facebook.com/settings → System Users → select/create a System User → "Generate New Token" → pick your app → tick ads_management + ads_read → Generate Token. Copy the full token (usually starts with "EAA..." and is long) — it is shown only once.').' '.($record
+                            ? __('A long-lived System User or Page access token with ads permissions. Also assign it access to your Pixel under Business Settings > Data Sources for the Ads > Events Manager page to work. Never shown again once saved — leave blank to keep the existing value.')
+                            : __('A long-lived System User or Page access token with ads permissions.'))),
                     TextInput::make('credentials.ad_account_id')
                         ->label('Ad Account ID')
                         ->placeholder('act_123456789 or 123456789')
                         ->required()
                         ->maxLength(64)
-                        ->hintIcon(Heroicon::OutlinedInformationCircle)
-                        ->hintIconTooltip('business.facebook.com/settings → Accounts > Ad Accounts → select the ad account. The ID is shown right under its name (e.g. act_123456789 — with or without the "act_" prefix, both work here).'),
+                        ->infoTip(__('business.facebook.com/settings → Accounts > Ad Accounts → select the ad account. The ID is shown right under its name (e.g. act_123456789 — with or without the "act_" prefix, both work here).')),
                     TextInput::make('credentials.page_id')
                         ->label('Facebook Page ID')
                         ->placeholder('e.g. 100064012345678')
                         ->maxLength(64)
-                        ->hintIcon(Heroicon::OutlinedInformationCircle)
-                        ->hintIconTooltip('business.facebook.com/settings → Accounts > Pages → select the Page. The Page ID is shown under its name. (Or on the Page itself: About → Page Transparency.)')
-                        ->helperText('Only needed to create new ads (Meta Business Settings > Accounts > Pages). Not required for viewing/syncing/pausing existing campaigns.'),
+                        ->infoTip(fn (): string => __('business.facebook.com/settings → Accounts > Pages → select the Page. The Page ID is shown under its name. (Or on the Page itself: About → Page Transparency.)').' '.__('Only needed to create new ads (Meta Business Settings > Accounts > Pages). Not required for viewing/syncing/pausing existing campaigns.')),
                 ])
                 ->columns(2)
                 ->collapsible(),
@@ -146,12 +138,12 @@ class MetaAdAccountResource extends Resource
                         ->placeholder('USD')
                         ->maxLength(8)
                         ->suffix(fn (Get $get): string => MoneyFormatter::symbol((string) ($get('currency') ?: 'USD')))
-                        ->helperText('Filled in automatically the first time Test Connection succeeds; you can also set it manually.'),
+                        ->infoTip(__('Filled in automatically the first time Test Connection succeeds; you can also set it manually.')),
                     TextInput::make('exchange_rate_to_company_currency')
                         ->label('Exchange Rate to Company Currency')
                         ->numeric()
                         ->minValue(0)
-                        ->helperText('Only needed when the ad account currency differs from the company currency.'),
+                        ->infoTip(__('Only needed when the ad account currency differs from the company currency.')),
                 ])
                 ->columns(2)
                 ->collapsible()
@@ -159,13 +151,13 @@ class MetaAdAccountResource extends Resource
 
             Section::make('AI Marketing Assistant Guardrails')
                 ->columnSpanFull()
-                ->description('Phase D: the AI assistant only ever proposes drafts (never spends on its own — see the Ads > AI Assistant page), but it is switched off entirely for this account until a Max Daily Budget is set here. There is no default spending ceiling.')
+                ->infoTip(__('Phase D: the AI assistant only ever proposes drafts (never spends on its own — see the Ads > AI Assistant page), but it is switched off entirely for this account until a Max Daily Budget is set here. There is no default spending ceiling.'))
                 ->schema([
                     TextInput::make('ai_daily_budget_min')
                         ->label('Min Daily Budget')
                         ->numeric()
                         ->minValue(0)
-                        ->helperText('In this account\'s own currency. Leave blank for no floor.'),
+                        ->infoTip(__('In this account\'s own currency. Leave blank for no floor.')),
                     TextInput::make('ai_daily_budget_max')
                         ->label('Max Daily Budget')
                         ->numeric()
@@ -184,7 +176,7 @@ class MetaAdAccountResource extends Resource
                                 $fail('The Max Daily Budget must be greater than or equal to the Min Daily Budget.');
                             }
                         })
-                        ->helperText('Required for the AI assistant to generate recommendations for this account.'),
+                        ->infoTip(__('Required for the AI assistant to generate recommendations for this account.')),
                     TextInput::make('ai_max_duration_days')
                         ->label('Max Suggested Duration (days)')
                         ->numeric()
@@ -192,7 +184,7 @@ class MetaAdAccountResource extends Resource
                         ->minValue(1)
                         ->maxValue(90)
                         ->default(30)
-                        ->helperText('Advisory only — shown to you as guidance, not enforced on Meta (there is no scheduling field yet).'),
+                        ->infoTip(__('Advisory only — shown to you as guidance, not enforced on Meta (there is no scheduling field yet).')),
                 ])
                 ->columns(3)
                 ->collapsible()

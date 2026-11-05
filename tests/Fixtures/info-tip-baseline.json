@@ -1,17 +1,8 @@
 {
     "_note": "Plain instruction texts still printed as text, per file. The guard test (tests/Unit/InfoTipGuardTest.php) fails when a file goes above its number. Lower it with: php scripts/info-tip-audit.php --write-baseline",
-    "total": 115,
+    "total": 60,
     "files": {
         "app/Filament/Forms/Components/AttachedVideoPreview.php": 1,
-        "app/Filament/Resources/Broadcasts/Schemas/BroadcastForm.php": 7,
-        "app/Filament/Resources/Companies/CompanyResource.php": 11,
-        "app/Filament/Resources/CompanyFaqs/CompanyFaqResource.php": 2,
-        "app/Filament/Resources/ConversationChannels/ConversationChannelResource.php": 7,
-        "app/Filament/Resources/DocumentationArticles/DocumentationArticleResource.php": 6,
-        "app/Filament/Resources/KnowledgeDocuments/KnowledgeDocumentResource.php": 3,
-        "app/Filament/Resources/MetaAdAccounts/MetaAdAccountResource.php": 15,
-        "app/Filament/Resources/QuickReplies/QuickReplyResource.php": 2,
-        "app/Filament/Resources/Users/Schemas/UserForm.php": 2,
         "resources/views/filament/components/login-captcha.blade.php": 1,
         "resources/views/filament/expense-scans/images.blade.php": 1,
         "resources/views/filament/fraud-check/page.blade.php": 2,

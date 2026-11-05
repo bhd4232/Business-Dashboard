@@ -126,7 +126,7 @@ Batches (each its own change; file lists come from the audit):
 - 4c **Sales, orders, couriers — built 2026-11-05** — `Orders` (form, table, bulk and single courier booking, Nuport import), `CourierProviders`, bookings, blacklists, customers, quotations, the lead form, the Customer Risk Alerts widget: 42 texts, baseline 208 → 165. `SalesCouriersInfoTipTest`.
 - 4d **Catalog, inventory, purchasing — built 2026-11-05** — `ProductForm`, `PurchaseForm`, `SupplierForm`, `StockPoolResource` and Bulk link, the stock movement form, the media upload, and the three import dialogs: 39 texts, baseline 165 → 126. `CatalogPurchasingInfoTipTest`.
 - 4e **Accounts and finance — built 2026-11-05** — Smart Scan form, the Expense view, the customer payment form, `FundSources`, the payout proof upload, the Fund Transfers table on the Vouchers page (heading through `InfoTip::heading()`): 11 texts, baseline 126 → 115. `FinanceInfoTipTest`.
-- 4f **CRM, ads, AI, company** — `MetaAdAccounts` (its 5 old tooltips become `infoTip`), `Broadcasts`, `ConversationChannels`, quick replies, knowledge, `Companies`, users, documentation (~55).
+- 4f **CRM, ads, AI, company — built 2026-11-05** — `MetaAdAccounts` (its old tooltips became `infoTip`), `Broadcasts`, `ConversationChannels`, quick replies, FAQs, knowledge documents, `Companies`, users, documentation articles: 55 texts, baseline 115 → 60. `CrmAdsCompanyInfoTipTest`.
 - 4g **Blade pages and widgets** — `resources/views/filament/pages` (56 files), widgets, table descriptions, the remaining dynamic items.
 **Tests / Done when:** as Phase 1 per batch; the audit shows 0 for the ERP.
 

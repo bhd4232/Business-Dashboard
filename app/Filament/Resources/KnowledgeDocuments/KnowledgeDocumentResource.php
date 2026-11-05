@@ -77,12 +77,12 @@ class KnowledgeDocumentResource extends Resource
                     ->required()
                     ->rows(16)
                     ->maxLength(KnowledgeDocument::MAX_CONTENT)
-                    ->helperText(__('Write one topic under each heading (a line starting with #). The AI picks a short passage of up to about 700 characters and it is sent to the customer exactly as written, so put full sentences with the real numbers here.'))
+                    ->infoTip(__('Write one topic under each heading (a line starting with #). The AI picks a short passage of up to about 700 characters and it is sent to the customer exactly as written, so put full sentences with the real numbers here.'))
                     ->hintAction(static::importAction()),
                 Hidden::make('source_file'),
                 Toggle::make('is_active')
                     ->label(__('Active'))
-                    ->helperText(__('Only active documents are used by the AI.'))
+                    ->infoTip(__('Only active documents are used by the AI.'))
                     ->default(true),
             ]),
         ]);
@@ -98,7 +98,7 @@ class KnowledgeDocumentResource extends Resource
             ->schema([
                 FileUpload::make('file')
                     ->label(__('File'))
-                    ->helperText(__('Only the text of the file is read. Up to 200 KB.'))
+                    ->infoTip(__('Only the text of the file is read. Up to 200 KB.'))
                     ->storeFiles(false)
                     ->maxSize(200)
                     ->required(),
