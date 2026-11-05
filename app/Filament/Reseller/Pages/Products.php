@@ -9,54 +9,47 @@ use App\Models\ProductVariant;
 use App\Models\ResellerProduct;
 use App\Services\CompanyContext;
 use App\Services\ResellerPricing;
-use App\Support\ClipboardCopy;
 use App\Support\CompanyMedia;
 use App\Support\MoneyFormatter;
 use BackedEnum;
 use Filament\Actions\Action;
-use Filament\Actions\ActionGroup;
-use Filament\Actions\BulkAction;
-use Filament\Actions\BulkActionGroup;
 use Filament\Facades\Filament;
-use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
-use Filament\Support\Enums\Alignment;
-use Filament\Support\Enums\FontWeight;
-use Filament\Support\Enums\TextSize;
 use Filament\Support\Icons\Heroicon;
-use Filament\Tables\Columns\ImageColumn;
-use Filament\Tables\Columns\Layout\Panel;
-use Filament\Tables\Columns\Layout\Split;
-use Filament\Tables\Columns\Layout\Stack;
-use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Columns\TextInputColumn;
-use Filament\Tables\Columns\ToggleColumn;
-use Filament\Tables\Concerns\InteractsWithTable;
-use Filament\Tables\Contracts\HasTable;
-use Filament\Tables\Filters\Filter;
-use Filament\Tables\Filters\SelectFilter;
-use Filament\Tables\Table;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection as SupportCollection;
+use Livewire\Attributes\Computed;
 
 /**
  * Reseller portal Phase 4 (13_RESELLER_PORTAL_PLAN.md §3 row 3): the
- * company catalog with an "in my store" toggle, the reseller's own price
+ * company catalog with an "in my store" switch, the reseller's own price
  * (never below the wholesale-tier-derived base price -- ResellerPricing is
  * the single source of truth for that floor, same rule the storefront's own
  * price-update endpoint enforces), and per-product share/download actions.
  *
+ * The page is the phone-first "quick edit list" the owner picked on
+ * 2026-11-05 (design C): a summary strip with search and the three counts, a
+ * compact row per product, and the tapped row opening in place with a price
+ * stepper, +10/+20/+30% chips, the live profit and the share actions. It is a
+ * plain Livewire view, not a Filament table (a table layout could not give the
+ * chips, stepper and live profit).
+ *
  * Picks and prices are loaded once per request into $picks (product_id =>
- * ['is_active' => bool, 'price' => ?float]) and mutated in place so the
- * table doesn't need to re-query ResellerProduct on every cell.
+ * ['is_active' => bool, 'price' => ?float]) and mutated in place so the list
+ * doesn't re-query ResellerProduct for every row.
  */
-class Products extends Page implements HasTable
+class Products extends Page
 {
-    use InteractsWithTable;
+    /** How much the - / + buttons move the price. */
+    public const PRICE_STEP = 10;
+
+    /** How many products one "Show more" adds. */
+    public const PAGE_SIZE = 20;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedShoppingBag;
 
@@ -72,6 +65,26 @@ class Products extends Page implements HasTable
     /** @var array<int, array{is_active: bool, price: ?float, variant_prices: array<int, float>}> */
     public array $picks = [];
 
+    /** Search box: product name or SKU. */
+    public string $search = '';
+
+    /** all | in_store | not_added | no_rate */
+    public string $filter = 'all';
+
+    public ?int $categoryId = null;
+
+    /** How many products are listed (grows with "Show more"). */
+    public int $limit = self::PAGE_SIZE;
+
+    /** The product whose row is open. */
+    public ?int $expanded = null;
+
+    /** Select mode: checkboxes on the rows and the bulk bar. */
+    public bool $selecting = false;
+
+    /** @var array<int, int|string> */
+    public array $selected = [];
+
     public static function canAccess(array $parameters = []): bool
     {
         $reseller = Filament::auth()->user();
@@ -82,6 +95,12 @@ class Products extends Page implements HasTable
     public function getTitle(): string
     {
         return __('Products');
+    }
+
+    /** The page draws its own title in the summary strip. */
+    public function getHeading(): string|Htmlable
+    {
+        return '';
     }
 
     public function mount(): void
@@ -103,6 +122,11 @@ class Products extends Page implements HasTable
         $company = app(CompanyContext::class)->company();
 
         return $company;
+    }
+
+    public function currency(): string
+    {
+        return $this->company()->currency ?: 'BDT';
     }
 
     protected function costPerUnit(): float
@@ -128,346 +152,379 @@ class Products extends Page implements HasTable
             ->all();
     }
 
-    public function table(Table $table): Table
+    // ---- the list -----------------------------------------------------
+
+    /** What the reseller can pick from: the company's active, available products. */
+    protected function catalogQuery(): Builder
+    {
+        return Product::query()
+            ->where('is_active', true)
+            ->where('status', Product::STATUS_AVAILABLE);
+    }
+
+    /** Products with no wholesale rate to sell from (a plain product without tiers, or a variable one with no active variation). */
+    protected function withoutWholesaleRate(Builder $query): Builder
+    {
+        return $query->where(fn (Builder $q) => $q
+            ->where(fn (Builder $plain) => $plain
+                ->where('has_variants', false)
+                ->where(fn (Builder $tiers) => $tiers->whereNull('tier_prices')->orWhereJsonLength('tier_prices', 0)))
+            ->orWhere(fn (Builder $variable) => $variable
+                ->where('has_variants', true)
+                ->whereDoesntHave('variants', fn (Builder $variants) => $variants->where('is_active', true))));
+    }
+
+    protected function filteredQuery(): Builder
+    {
+        $query = $this->catalogQuery();
+
+        if (($term = trim($this->search)) !== '') {
+            $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $term).'%';
+            $query->where(fn (Builder $q) => $q->where('name', 'like', $like)->orWhere('sku', 'like', $like));
+        }
+
+        if ($this->categoryId) {
+            $query->where('category_id', $this->categoryId);
+        }
+
+        return match ($this->filter) {
+            'in_store' => $query->whereIn('id', $this->activePickedProductIds()),
+            'not_added' => $query->whereNotIn('id', $this->activePickedProductIds()),
+            'no_rate' => $this->withoutWholesaleRate($query),
+            default => $query,
+        };
+    }
+
+    /** @return SupportCollection<int, Product> */
+    #[Computed]
+    public function products(): SupportCollection
+    {
+        return $this->filteredQuery()
+            ->with(['category', 'variants'])
+            ->orderBy('name')
+            ->orderBy('id')
+            ->limit($this->limit + 1)
+            ->get();
+    }
+
+    #[Computed]
+    public function hasMore(): bool
+    {
+        return $this->products()->count() > $this->limit;
+    }
+
+    /** @return array{in_store: int, not_added: int, no_rate: int} */
+    #[Computed]
+    public function counts(): array
+    {
+        $inStore = $this->catalogQuery()->whereIn('id', $this->activePickedProductIds())->count();
+        $total = $this->catalogQuery()->count();
+
+        return [
+            'in_store' => $inStore,
+            'not_added' => $total - $inStore,
+            'no_rate' => $this->withoutWholesaleRate($this->catalogQuery())->count(),
+        ];
+    }
+
+    /** @return SupportCollection<int, string> */
+    #[Computed]
+    public function categories(): SupportCollection
+    {
+        return Product::query()
+            ->where('is_active', true)
+            ->where('status', Product::STATUS_AVAILABLE)
+            ->whereNotNull('category_id')
+            ->with('category:id,name')
+            ->get(['id', 'category_id'])
+            ->pluck('category.name', 'category_id')
+            ->filter()
+            ->sort();
+    }
+
+    public function updatedSearch(): void
+    {
+        $this->resetList();
+    }
+
+    public function updatedCategoryId(): void
+    {
+        $this->categoryId = $this->categoryId ?: null;
+        $this->resetList();
+    }
+
+    public function setFilter(string $filter): void
+    {
+        // Tapping the open count again goes back to all products.
+        $this->filter = ($this->filter === $filter || ! in_array($filter, ['in_store', 'not_added', 'no_rate'], true)) ? 'all' : $filter;
+        $this->resetList();
+    }
+
+    public function showMore(): void
+    {
+        $this->limit += self::PAGE_SIZE;
+        unset($this->products, $this->hasMore);
+    }
+
+    protected function resetList(): void
+    {
+        $this->limit = self::PAGE_SIZE;
+        $this->expanded = null;
+        $this->selected = [];
+        unset($this->products, $this->hasMore, $this->counts);
+    }
+
+    public function toggleExpand(int $productId): void
+    {
+        $this->expanded = $this->expanded === $productId ? null : $productId;
+    }
+
+    public function toggleSelecting(): void
+    {
+        $this->selecting = ! $this->selecting;
+        $this->selected = [];
+        $this->expanded = null;
+    }
+
+    public function toggleSelected(int $productId): void
+    {
+        $this->selected = in_array($productId, array_map('intval', $this->selected), true)
+            ? array_values(array_filter($this->selected, fn ($id): bool => (int) $id !== $productId))
+            : [...$this->selected, $productId];
+    }
+
+    // ---- one row's numbers --------------------------------------------
+
+    /**
+     * Everything a row needs, for the signed-in reseller only: the labels,
+     * the numeric price and profit the stepper starts from, and the share
+     * links.
+     *
+     * @return array<string, mixed>
+     */
+    public function rowFor(Product $record): array
     {
         $costPerUnit = $this->costPerUnit();
-        $currency = $this->company()->currency ?: 'BDT';
+        $currency = $this->currency();
+        $pick = $this->picks[$record->getKey()] ?? null;
+        $inStore = (bool) ($pick['is_active'] ?? false);
+        $base = ResellerPricing::basePrice($record, $costPerUnit);
+        $money = fn (float $amount): string => MoneyFormatter::currency($amount, $currency);
 
-        $suggestedColumn = fn (string $name): TextColumn => TextColumn::make($name)
-            ->label(__('Suggested price'))
-            ->description(__('Suggested price'), position: 'above')
-            ->weight(FontWeight::SemiBold)
-            ->state(function (Product $record) use ($currency): string {
-                if ($record->has_variants) {
-                    $suggested = array_filter(array_column($this->variationRows($record), 'suggested'), fn ($price): bool => $price !== null);
+        if ($record->has_variants) {
+            $rows = $this->variationRows($record);
+            $suggested = array_filter(array_column($rows, 'suggested'), fn ($price): bool => $price !== null);
+            $costs = array_filter(array_column($rows, 'cost'), fn ($cost): bool => $cost !== null);
+            $commissions = array_filter(array_column($rows, 'commission'), fn ($commission): bool => $commission !== null);
 
-                    return $suggested === [] ? '—' : __('From :amount', ['amount' => MoneyFormatter::currency(min($suggested), $currency)]);
+            $suggestedLabel = $suggested === [] ? '—' : __('From :amount', ['amount' => $money(min($suggested))]);
+            $costLabel = $costs === [] ? __('No wholesale rate') : __('From :amount', ['amount' => $money(min($costs))]);
+            $priceLabel = $inStore ? __('Per variation') : '—';
+            $profitLabel = ! $inStore || $commissions === []
+                ? '—'
+                : (min($commissions) === max($commissions)
+                    ? $money(min($commissions))
+                    : MoneyFormatter::number(min($commissions)).' – '.$money(max($commissions)));
+            $price = null;
+            $profit = null;
+            $hasRate = $costs !== [];
+            $subtitle = __('Variations: :count', ['count' => count($rows)]);
+        } else {
+            $suggestedRaw = $record->baseSellingPrice();
+            $price = $inStore ? ($pick['price'] ?? $suggestedRaw) : null;
+            $profit = $base !== null && $price !== null ? max(0, $price - $base) : null;
+
+            $suggestedLabel = $money($suggestedRaw);
+            $costLabel = $base === null ? __('No wholesale rate') : $money($base);
+            $priceLabel = $price === null ? '—' : $money($price);
+            $profitLabel = $profit === null ? '—' : $money($profit);
+            $hasRate = $base !== null;
+            $subtitle = $record->sku;
+        }
+
+        return [
+            'id' => (int) $record->getKey(),
+            'name' => $record->name,
+            'subtitle' => collect([$subtitle, $record->category?->name])->filter()->implode(' · '),
+            'image' => CompanyMedia::filamentPublicUrl($record->image ?: Arr::first($record->gallery_images ?? []), $record),
+            'hasVariants' => (bool) $record->has_variants,
+            'hasRate' => $hasRate,
+            'inStore' => $inStore,
+            'suggested' => $suggestedLabel,
+            'cost' => $costLabel,
+            'priceLabel' => $priceLabel,
+            'profitLabel' => $profitLabel,
+            'hasProfit' => $profitLabel !== '—',
+            'price' => $price,
+            'profit' => $profit,
+            'canPrice' => $inStore && ! $record->has_variants && $base !== null,
+            'hasPhotos' => $record->allImagePaths() !== [],
+            'whatsappUrl' => 'https://wa.me/?text='.rawurlencode($record->name.' -- '.$this->storeProductUrl($record)),
+            'storeUrl' => $this->storeProductUrl($record),
+            'photosUrl' => route('reseller.portal.products.photos', $record),
+        ];
+    }
+
+    // ---- what the row buttons do --------------------------------------
+
+    /** The product, only if it is in the reseller's own company catalog. */
+    protected function findProduct(int $productId): Product
+    {
+        return $this->catalogQuery()->with(['category', 'variants'])->findOrFail($productId);
+    }
+
+    public function toggleStore(int $productId): void
+    {
+        $record = $this->findProduct($productId);
+        $inStore = ! ($this->picks[$productId]['is_active'] ?? false);
+
+        $this->setInStore($record, $inStore);
+        // A product just added opens, so its price can be set straight away.
+        $this->expanded = $inStore ? $productId : $this->expanded;
+        $this->refreshLists();
+    }
+
+    /** Tapping - or + moves the price by PRICE_STEP, never below what the reseller pays. */
+    public function stepPrice(int $productId, int $direction): void
+    {
+        $record = $this->findProduct($productId);
+        $costPerUnit = $this->costPerUnit();
+        $base = ResellerPricing::basePrice($record, $costPerUnit);
+        $current = $this->picks[$productId]['price'] ?? $record->baseSellingPrice();
+
+        if ($record->has_variants || $base === null || ! ($this->picks[$productId]['is_active'] ?? false)) {
+            return;
+        }
+
+        $this->setPrice($record, max($base, round($current + ($direction >= 0 ? 1 : -1) * self::PRICE_STEP, 2)), $costPerUnit);
+    }
+
+    /** The price typed into the box; blank goes back to the suggested price. */
+    public function savePrice(int $productId, mixed $value): void
+    {
+        $record = $this->findProduct($productId);
+
+        $this->setPrice($record, $value === null || trim((string) $value) === '' || ! is_numeric($value) ? null : (float) $value, $this->costPerUnit());
+    }
+
+    /** The +10 / +20 / +30 % and "= Suggested" chips (0 = the suggested price itself). */
+    public function applyPercent(int $productId, float $percent): void
+    {
+        $record = $this->findProduct($productId);
+
+        $this->applySuggestedPercent($record, $percent, $this->costPerUnit())
+            ? $this->notifyDone(__('Price updated.'))
+            : Notification::make()->title(__('This product has no wholesale rate, so its price cannot be set.'))->warning()->send();
+    }
+
+    protected function refreshLists(): void
+    {
+        unset($this->products, $this->hasMore, $this->counts);
+    }
+
+    // ---- actions (modals) ---------------------------------------------
+
+    public function viewDetailsAction(): Action
+    {
+        return Action::make('viewDetails')
+            ->label(__('Details'))
+            ->slideOver()
+            ->modalWidth('3xl')
+            ->modalHeading(fn (array $arguments): string => $this->findProduct((int) ($arguments['product'] ?? 0))->name)
+            ->modalContent(fn (array $arguments) => view('filament.reseller.pages.partials.product-details', $this->detailsFor($this->findProduct((int) ($arguments['product'] ?? 0)))))
+            ->modalSubmitAction(false)
+            ->modalCancelActionLabel(__('Close'));
+    }
+
+    public function variationPricesAction(): Action
+    {
+        return Action::make('variationPrices')
+            ->label(__('Variation prices'))
+            ->modalHeading(fn (array $arguments): string => __('Variation prices: :name', ['name' => $this->findProduct((int) ($arguments['product'] ?? 0))->name]))
+            ->modalDescription(__('Set the price your customer pays for each variation, never below what you pay the store. Leave a price empty to use the suggested price.'))
+            ->schema(fn (array $arguments): array => $this->variationFields($this->findProduct((int) ($arguments['product'] ?? 0))))
+            ->fillForm(fn (array $arguments): array => $this->variationFormState($this->findProduct((int) ($arguments['product'] ?? 0))))
+            ->action(fn (array $arguments, array $data) => $this->saveVariationPrices($this->findProduct((int) ($arguments['product'] ?? 0)), $data));
+    }
+
+    public function bulkAddToStoreAction(): Action
+    {
+        return Action::make('bulkAddToStore')
+            ->label(__('Add to store'))
+            ->icon(Heroicon::OutlinedPlus)
+            ->action(function (): void {
+                $records = $this->selectedRecords();
+
+                foreach ($records as $record) {
+                    $this->setInStore($record, true);
                 }
 
-                return MoneyFormatter::currency($record->baseSellingPrice(), $currency);
+                $this->afterBulk(__('Added :count products to your store.', ['count' => $records->count()]));
             });
+    }
 
-        $costColumn = fn (string $name): TextColumn => TextColumn::make($name)
-            ->label(__('Your cost'))
-            ->description(__('Your cost'), position: 'above')
-            ->weight(FontWeight::SemiBold)
-            ->state(function (Product $record) use ($costPerUnit, $currency): string {
-                if ($record->has_variants) {
-                    $costs = array_filter(array_column($this->variationRows($record), 'cost'), fn ($cost): bool => $cost !== null);
+    public function bulkRemoveFromStoreAction(): Action
+    {
+        return Action::make('bulkRemoveFromStore')
+            ->label(__('Remove from store'))
+            ->icon(Heroicon::OutlinedMinus)
+            ->color('danger')
+            ->requiresConfirmation()
+            ->action(function (): void {
+                $records = $this->selectedRecords();
 
-                    return $costs === [] ? __('No wholesale rate') : __('From :amount', ['amount' => MoneyFormatter::currency(min($costs), $currency)]);
+                foreach ($records as $record) {
+                    $this->setInStore($record, false);
                 }
 
-                $base = ResellerPricing::basePrice($record, $costPerUnit);
-
-                return $base === null ? __('No wholesale rate') : MoneyFormatter::currency($base, $currency);
+                $this->afterBulk(__('Removed :count products from your store.', ['count' => $records->count()]));
             });
+    }
 
-        // The editable price. It is used twice (the phone panel and the desktop row), under two names.
-        $priceInput = fn (string $name): TextInputColumn => TextInputColumn::make($name)
-            ->label(__('Your price'))
-            ->type('number')
-            ->placeholder(fn (Product $record): ?string => $record->has_variants ? __('Per variation') : null)
-            ->rules(['nullable', 'numeric', 'min:0'])
-            ->getStateUsing(fn (Product $record): ?float => $this->picks[$record->getKey()]['price'] ?? null)
-            ->updateStateUsing(function (Product $record, mixed $state) use ($costPerUnit): ?float {
-                return $this->setPrice($record, $state === null || $state === '' ? null : (float) $state, $costPerUnit);
-            })
-            ->disabled(fn (Product $record): bool => ! ($this->picks[$record->getKey()]['is_active'] ?? false)
-                || $record->has_variants
-                || ResellerPricing::basePrice($record, $costPerUnit) === null);
-
-        return $table
-            ->query(fn (): Builder => Product::query()
-                ->with(['category', 'variants'])
-                ->where('is_active', true)
-                ->where('status', Product::STATUS_AVAILABLE))
-            // Phone-first list (owner pick "C", 2026-11-05): one compact row per
-            // product -- photo, name, price, profit, in-my-store switch -- and a
-            // chevron that opens the pricing panel (suggested price, cost and the
-            // editable "Your price") under the row. The columns keep their names,
-            // so sorting, search and the table-column tests are unchanged.
-            ->columns([
-                Split::make([
-                    // The main image, else the first gallery photo; opens the details on tap.
-                    ImageColumn::make('image')
-                        ->label('')
-                        ->state(fn (Product $record): ?string => CompanyMedia::filamentPublicUrl($record->image ?: Arr::first($record->gallery_images ?? []), $record))
-                        ->height(56)
-                        ->square()
-                        ->grow(false),
-
-                    Stack::make([
-                        TextColumn::make('name')
-                            ->label(__('Product'))
-                            ->weight(FontWeight::SemiBold)
-                            ->lineClamp(2)
-                            ->description(fn (Product $record): ?string => $record->sku)
-                            ->searchable(['name', 'sku'])
-                            ->sortable(),
-
-                        TextColumn::make('category.name')
-                            ->label(__('Category'))
-                            ->size(TextSize::Small)
-                            ->color('gray'),
-                    ])->space(1),
-
-                    // Desktop (large screens): suggested price, cost and the editable price in the row.
-                    Stack::make([$suggestedColumn('suggested_price_lg')])
-                        ->visibleFrom('lg')->grow(false)->extraAttributes(['style' => 'width:8rem;flex:none']),
-
-                    Stack::make([$costColumn('your_cost_lg')])
-                        ->visibleFrom('lg')->grow(false)->extraAttributes(['style' => 'width:8rem;flex:none']),
-
-                    Stack::make([
-                        TextColumn::make('your_price_label_lg')->label('')->state(__('Your price'))->size(TextSize::Small)->color('gray'),
-                        $priceInput('your_price_lg'),
-                    ])->visibleFrom('lg')->grow(false)->extraAttributes(['style' => 'width:9rem;flex:none']),
-
-                    Stack::make([
-                        TextColumn::make('price_summary')
-                            ->label(__('Your price'))
-                            ->state(function (Product $record) use ($currency): string {
-                                $pick = $this->picks[$record->getKey()] ?? null;
-
-                                if (! ($pick['is_active'] ?? false)) {
-                                    return '—';
-                                }
-
-                                if ($record->has_variants) {
-                                    return __('Per variation');
-                                }
-
-                                $price = $pick['price'] ?? $record->baseSellingPrice();
-
-                                return $price === null ? '—' : MoneyFormatter::currency($price, $currency);
-                            })
-                            ->weight(FontWeight::Bold)
-                            ->hiddenFrom('lg')
-                            ->alignEnd(),
-
-                        TextColumn::make('commission_per_unit')
-                            ->label(__('Profit per unit'))
-                            ->state(function (Product $record) use ($costPerUnit, $currency): string {
-                                $pick = $this->picks[$record->getKey()] ?? null;
-
-                                if ($record->has_variants) {
-                                    $commissions = array_filter(array_column($this->variationRows($record), 'commission'), fn ($commission): bool => $commission !== null);
-
-                                    if (! ($pick['is_active'] ?? false) || $commissions === []) {
-                                        return '—';
-                                    }
-
-                                    return min($commissions) === max($commissions)
-                                        ? MoneyFormatter::currency(min($commissions), $currency)
-                                        : MoneyFormatter::number(min($commissions)).' – '.MoneyFormatter::currency(max($commissions), $currency);
-                                }
-
-                                $base = ResellerPricing::basePrice($record, $costPerUnit);
-
-                                if ($base === null || ! ($pick['is_active'] ?? false)) {
-                                    return '—';
-                                }
-
-                                $price = $pick['price'] ?? $record->baseSellingPrice();
-
-                                return MoneyFormatter::currency(max(0, $price - $base), $currency);
-                            })
-                            ->prefix(fn (?string $state): ?string => $state === null || $state === '—' ? null : '+')
-                            ->size(TextSize::Small)
-                            ->color('success')
-                            ->alignEnd(),
-                    ])->alignment(Alignment::End)->space(1)->grow(false)->extraAttributes(['style' => 'min-width:5.5rem']),
-
-                    ToggleColumn::make('in_store')
-                        ->label(__('In my store'))
-                        ->getStateUsing(fn (Product $record): bool => $this->picks[$record->getKey()]['is_active'] ?? false)
-                        ->updateStateUsing(function (Product $record, mixed $state): bool {
-                            $this->setInStore($record, (bool) $state);
-
-                            return (bool) $state;
-                        })
-                        ->grow(false),
-                ]),
-
-                // Phone: opens with the chevron at the end of the row (the panel and
-                // the chevron are hidden from the large breakpoint, where the same
-                // three values sit in the row itself).
-                Panel::make([
-                    Split::make([
-                        Stack::make([
-                            $suggestedColumn('suggested_price'),
-                        ]),
-
-                        Stack::make([
-                            $costColumn('your_cost'),
-                        ]),
-
-                        // A product with variations is priced per variation (the Variation prices action).
-                        Stack::make([
-                            TextColumn::make('your_price_label')
-                                ->label('')
-                                ->state(__('Your price'))
-                                ->size(TextSize::Small)
-                                ->color('gray'),
-
-                            $priceInput('your_price'),
-                        ]),
-                    ])->from('sm'),
-                ])->collapsed(),
+    public function bulkSetPriceAction(): Action
+    {
+        return Action::make('bulkSetPrice')
+            ->label(__('Set price = suggested + %'))
+            ->icon(Heroicon::OutlinedCalculator)
+            ->schema([
+                TextInput::make('percent')
+                    ->label(__('Percent above suggested price'))
+                    ->numeric()
+                    ->default(0)
+                    ->minValue(-100)
+                    ->required(),
             ])
-            ->filters([
-                SelectFilter::make('category_id')
-                    ->label(__('Category'))
-                    ->relationship('category', 'name')
-                    ->searchable(),
+            ->action(function (array $data): void {
+                $percent = (float) $data['percent'];
+                $costPerUnit = $this->costPerUnit();
+                $updated = 0;
+                $skipped = 0;
 
-                Filter::make('in_store')
-                    ->label(__('In my store'))
-                    ->query(fn (Builder $query): Builder => $query->whereIn('id', $this->activePickedProductIds()))
-                    ->toggle(),
+                foreach ($this->selectedRecords() as $record) {
+                    $this->applySuggestedPercent($record, $percent, $costPerUnit) ? $updated++ : $skipped++;
+                }
 
-                Filter::make('not_in_store')
-                    ->label(__('Not in my store'))
-                    ->query(fn (Builder $query): Builder => $query->whereNotIn('id', $this->activePickedProductIds()))
-                    ->toggle(),
+                $this->afterBulk(__('Updated the price for :updated products (:skipped skipped -- not in your store or no wholesale rate).', [
+                    'updated' => $updated,
+                    'skipped' => $skipped,
+                ]));
+            });
+    }
 
-                Filter::make('no_wholesale_rate')
-                    ->label(__('No wholesale rate'))
-                    ->query(fn (Builder $query): Builder => $query->where(fn (Builder $q) => $q
-                        ->where(fn (Builder $plain) => $plain
-                            ->where('has_variants', false)
-                            ->where(fn (Builder $tiers) => $tiers->whereNull('tier_prices')->orWhereJsonLength('tier_prices', 0)))
-                        ->orWhere(fn (Builder $variable) => $variable
-                            ->where('has_variants', true)
-                            ->whereDoesntHave('variants', fn (Builder $variants) => $variants->where('is_active', true)))))
-                    ->toggle(),
-            ])
-            ->toolbarActions([
-                BulkActionGroup::make([
-                    BulkAction::make('addToStore')
-                        ->label(__('Add to store'))
-                        ->icon(Heroicon::OutlinedPlus)
-                        ->action(function (Collection $records): void {
-                            foreach ($records as $record) {
-                                $this->setInStore($record, true);
-                            }
+    /** The ticked products, only those of the reseller's own company catalog. */
+    protected function selectedRecords(): Collection
+    {
+        return $this->catalogQuery()
+            ->with(['category', 'variants'])
+            ->whereIn('id', array_map('intval', $this->selected))
+            ->get();
+    }
 
-                            $this->notifyDone(__('Added :count products to your store.', ['count' => $records->count()]));
-                        })
-                        ->deselectRecordsAfterCompletion(),
-
-                    BulkAction::make('removeFromStore')
-                        ->label(__('Remove from store'))
-                        ->icon(Heroicon::OutlinedMinus)
-                        ->color('danger')
-                        ->requiresConfirmation()
-                        ->action(function (Collection $records): void {
-                            foreach ($records as $record) {
-                                $this->setInStore($record, false);
-                            }
-
-                            $this->notifyDone(__('Removed :count products from your store.', ['count' => $records->count()]));
-                        })
-                        ->deselectRecordsAfterCompletion(),
-
-                    BulkAction::make('setPriceFromSuggested')
-                        ->label(__('Set price = suggested + %'))
-                        ->icon(Heroicon::OutlinedCalculator)
-                        ->schema([
-                            TextInput::make('percent')
-                                ->label(__('Percent above suggested price'))
-                                ->numeric()
-                                ->default(0)
-                                ->minValue(-100)
-                                ->required(),
-                        ])
-                        ->action(function (Collection $records, array $data) use ($costPerUnit): void {
-                            $percent = (float) $data['percent'];
-                            $updated = 0;
-                            $skipped = 0;
-
-                            foreach ($records as $record) {
-                                $this->applySuggestedPercent($record, $percent, $costPerUnit) ? $updated++ : $skipped++;
-                            }
-
-                            $this->notifyDone(__('Updated the price for :updated products (:skipped skipped -- not in your store or no wholesale rate).', [
-                                'updated' => $updated,
-                                'skipped' => $skipped,
-                            ]));
-                        })
-                        ->deselectRecordsAfterCompletion(),
-                ]),
-            ])
-            ->recordAction('viewDetails')
-            ->recordActions([
-                // Shown on the row only when it applies: opens the per-variation prices.
-                Action::make('variationPrices')
-                    ->label(__('Variation prices'))
-                    ->icon(Heroicon::OutlinedAdjustmentsHorizontal)
-                    ->button()
-                    ->visible(fn (Product $record): bool => $record->has_variants && ($this->picks[$record->getKey()]['is_active'] ?? false))
-                    ->modalHeading(fn (Product $record): string => __('Variation prices: :name', ['name' => $record->name]))
-                    ->modalDescription(__('Set the price your customer pays for each variation, never below what you pay the store. Leave a price empty to use the suggested price.'))
-                    ->schema(fn (Product $record): array => $this->variationFields($record))
-                    ->fillForm(fn (Product $record): array => $this->variationFormState($record))
-                    ->action(fn (Product $record, array $data) => $this->saveVariationPrices($record, $data)),
-
-                ActionGroup::make([
-                    Action::make('viewDetails')
-                        ->label(__('Details'))
-                        ->icon(Heroicon::OutlinedEye)
-                        ->slideOver()
-                        ->modalWidth('3xl')
-                        ->modalHeading(fn (Product $record): string => $record->name)
-                        ->modalContent(fn (Product $record) => view('filament.reseller.pages.partials.product-details', $this->detailsFor($record)))
-                        ->modalSubmitAction(false)
-                        ->modalCancelActionLabel(__('Close')),
-
-                    Action::make('quickPrice')
-                        ->label(__('Set price = suggested + %'))
-                        ->icon(Heroicon::OutlinedCalculator)
-                        ->visible(fn (Product $record): bool => (bool) ($this->picks[$record->getKey()]['is_active'] ?? false))
-                        ->modalHeading(fn (Product $record): string => $record->name)
-                        ->schema([
-                            Select::make('percent')
-                                ->label(__('Percent above suggested price'))
-                                ->options([0 => '0%', 10 => '+10%', 20 => '+20%', 30 => '+30%'])
-                                ->default(10)
-                                ->required(),
-                        ])
-                        ->action(function (Product $record, array $data) use ($costPerUnit): void {
-                            $done = $this->applySuggestedPercent($record, (float) $data['percent'], $costPerUnit);
-
-                            $done
-                                ? $this->notifyDone(__('Price updated.'))
-                                : Notification::make()->title(__('This product has no wholesale rate, so its price cannot be set.'))->warning()->send();
-                        }),
-
-                    Action::make('copyLink')
-                        ->label(__('Copy link'))
-                        ->icon(Heroicon::OutlinedLink)
-                        ->alpineClickHandler(fn (Product $record): string => ClipboardCopy::alpineHandler(
-                            $this->storeProductUrl($record),
-                            __('Copied to clipboard'),
-                        )),
-
-                    Action::make('shareWhatsapp')
-                        ->label(__('Share on WhatsApp'))
-                        ->icon(Heroicon::OutlinedShare)
-                        ->url(fn (Product $record): string => 'https://wa.me/?text='.rawurlencode($record->name.' -- '.$this->storeProductUrl($record)))
-                        ->openUrlInNewTab(),
-
-                    Action::make('downloadPhotos')
-                        ->label(__('Download photos'))
-                        ->icon(Heroicon::OutlinedArrowDownTray)
-                        ->visible(fn (Product $record): bool => $record->allImagePaths() !== [])
-                        ->url(fn (Product $record): string => route('reseller.portal.products.photos', $record))
-                        ->openUrlInNewTab(),
-                ])->label(__('Actions'))->icon(Heroicon::OutlinedEllipsisVertical)->iconButton(),
-            ])
-            ->searchPlaceholder(__('Search name or SKU...'))
-            ->defaultSort('name');
+    protected function afterBulk(string $message): void
+    {
+        $this->selected = [];
+        $this->refreshLists();
+        $this->notifyDone($message);
     }
 
     /**

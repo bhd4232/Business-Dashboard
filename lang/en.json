@@ -5865,5 +5865,16 @@
     "The sender could not be verified: this email may not come from the address it shows. Do not open links or send money or details because of it.": "The sender could not be verified: this email may not come from the address it shows. Do not open links or send money or details because of it.",
     "Price updated.": "Price updated.",
     "This product has no wholesale rate, so its price cannot be set.": "This product has no wholesale rate, so its price cannot be set.",
-    "Actions": "Actions"
+    "Actions": "Actions",
+    "Select": "Select",
+    "Suggested :amount": "Suggested :amount",
+    "You pay the store :amount": "You pay the store :amount",
+    "Lower price": "Lower price",
+    "Raise price": "Raise price",
+    "= Suggested": "= Suggested",
+    "Your profit per unit": "Your profit per unit",
+    "Remove from my store": "Remove from my store",
+    "Add to my store": "Add to my store",
+    "Show more": "Show more",
+    "Variations: :count": "Variations: :count"
 }

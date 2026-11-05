@@ -127,26 +127,3 @@
         padding-bottom: calc(5rem + env(safe-area-inset-bottom));
     }
 }
-
-/*
- * Products page on a phone (resources/views/filament/reseller/pages/products.blade.php):
- * the row's expand chevron and the actions menu get a 44px touch target.
- */
-@media (max-width: 767px) {
-    .fi-ta-record-collapse-btn,
-    .fi-ta-record .fi-ta-actions .fi-icon-btn {
-        min-width: 2.75rem;
-        min-height: 2.75rem;
-    }
-}
-
-/*
- * Products page on a computer (1024px and up): the three pricing values are in
- * the row itself, so the phone's expand chevron and pricing panel are not shown.
- */
-@media (min-width: 1024px) {
-    .fi-ta-record-collapse-btn,
-    .fi-ta-record-content.fi-collapsible {
-        display: none !important;
-    }
-}

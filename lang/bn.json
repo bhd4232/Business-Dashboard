@@ -5865,5 +5865,16 @@
     "The sender could not be verified: this email may not come from the address it shows. Do not open links or send money or details because of it.": "প্রেরককে যাচাই করা যায়নি: এই ইমেইল দেখানো ঠিকানা থেকে নাও আসতে পারে। এর কারণে কোনো লিংক খুলবেন না, টাকা বা তথ্য পাঠাবেন না।",
     "Price updated.": "দাম আপডেট হয়েছে।",
     "This product has no wholesale rate, so its price cannot be set.": "এই পণ্যের পাইকারি রেট নেই, তাই দাম সেট করা যাবে না।",
-    "Actions": "অ্যাকশন"
+    "Actions": "অ্যাকশন",
+    "Select": "বাছাই করুন",
+    "Suggested :amount": "প্রস্তাবিত :amount",
+    "You pay the store :amount": "আপনি স্টোরকে দেবেন :amount",
+    "Lower price": "দাম কমান",
+    "Raise price": "দাম বাড়ান",
+    "= Suggested": "= প্রস্তাবিত",
+    "Your profit per unit": "প্রতি পিসে আপনার লাভ",
+    "Remove from my store": "আমার স্টোর থেকে সরান",
+    "Add to my store": "আমার স্টোরে যোগ করুন",
+    "Show more": "আরও দেখান",
+    "Variations: :count": "ভ্যারিয়েশন: :count"
 }

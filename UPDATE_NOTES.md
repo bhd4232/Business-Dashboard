@@ -138,13 +138,12 @@ Commit status: committed on the feature branch only; not on `main`.
 
 ## 2026-11-04 (latest) - Reseller Create order: sold-out products blocked, quantity warning
 
-## 2026-11-05 - Reseller Products: phone-first list (design C)
+## 2026-11-05 (latest) - Reseller Products: rebuilt to match design C
 
-- `Reseller\Pages\Products` uses a column layout: a compact row (photo, name + SKU + category, price + profit, in-my-store switch) and a collapsed panel (suggested price, your cost, editable your price) opened by a chevron. Tap on the row still opens Details. Row actions: Variation prices (button, when it applies) and a three-dot menu (Details, Set price = suggested + %, Copy link, WhatsApp, Download photos). The bulk percent logic moved into `applySuggestedPercent()` shared with the new row action. SKU is now searchable.
-- Picked by the owner from three designs on the Design canvas (A cards, B shop grid, C quick edit list). Desktop (owner request 2026-11-05, "build the desktop version too"): from 1024px the row itself carries suggested price, your cost and the editable price (columns `*_lg`, labelled above), the chevron and panel are hidden by CSS. Still a column layout, not a table with a header row (Filament cannot mix the two), so there are no sortable column headings, only the Sort by menu.
-- Tests: `ResellerPortalProductsTest` (20). New keys: `Price updated.`, `This product has no wholesale rate, so its price cannot be set.`, `Actions` (en + bn). `npm run build` needed (theme CSS).
-- Not checked in a real browser: the page was rendered only as static HTML, so the open/close of the pricing panel and the menus were not seen working. Please look at it on a phone after deploy.
-- Commit status: on the feature branch `claude/reseller-module-status-v9tobe`, not on main.
+- Owner feedback on the live phone screenshot: "no similarity with your design". The Filament table layout (first version, already on main) could not give the strip with counts, chips, stepper and live profit, so `Reseller\Pages\Products` is now a plain Livewire page with its own Blade view (see CHANGELOG Technical Notes for the state, methods and actions). Search by name or SKU, three count filters, category filter, Show more (20 at a time), Select mode with the three bulk actions, row open-in-place with stepper / % chips / live profit / WhatsApp, Copy link, Photos, Details, Remove.
+- Same pricing rules as before (floor = wholesale base, variation prices, bulk percent). Details slide-over and variation modal are Filament page actions fed `product` as an argument.
+- Tests: `ResellerPortalProductsTest` rewritten (22 pass). Rendered as static HTML at 390px and 1280px with the real theme CSS and checked against the design; the live behaviour (taps, Livewire round trips, modals) was not run in a browser.
+- Commit status: feature branch `claude/reseller-module-status-v9tobe` only; main moves on the owner's approval.
 
 ## 2026-11-04 - Reseller Create order: sold-out products blocked, quantity warning
 

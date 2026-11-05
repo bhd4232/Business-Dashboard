@@ -10,6 +10,7 @@ use App\Models\ProductVariant;
 use App\Models\ResellerProduct;
 use App\Services\CompanyContext;
 use App\Support\MoneyFormatter;
+use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -39,8 +40,8 @@ class ResellerPortalProductsTest extends TestCase
         $this->asPortal($company, $reseller);
 
         Livewire::test(Products::class)
-            ->assertCanSeeTableRecords([$ownProduct])
-            ->assertCanNotSeeTableRecords([$otherProduct]);
+            ->assertSee('Own Product')
+            ->assertDontSee('Other Company Product');
     }
 
     public function test_toggling_in_my_store_creates_and_removes_the_reseller_product_row(): void
@@ -51,8 +52,7 @@ class ResellerPortalProductsTest extends TestCase
         $this->asPortal($company, $reseller);
 
         Livewire::test(Products::class)
-            ->assertTableColumnStateSet('in_store', false, $product)
-            ->call('updateTableColumnState', 'in_store', (string) $product->getKey(), true);
+            ->call('toggleStore', $product->getKey());
 
         $this->assertDatabaseHas('reseller_products', [
             'customer_id' => $reseller->getKey(),
@@ -61,8 +61,7 @@ class ResellerPortalProductsTest extends TestCase
         ]);
 
         Livewire::test(Products::class)
-            ->assertTableColumnStateSet('in_store', true, $product)
-            ->call('updateTableColumnState', 'in_store', (string) $product->getKey(), false);
+            ->call('toggleStore', $product->getKey());
 
         $this->assertDatabaseMissing('reseller_products', [
             'customer_id' => $reseller->getKey(),
@@ -85,7 +84,7 @@ class ResellerPortalProductsTest extends TestCase
 
         // Base price = wholesale tier (100) + company's reseller_cost_per_unit (0, unset) = 100.
         Livewire::test(Products::class)
-            ->call('updateTableColumnState', 'your_price', (string) $product->getKey(), '50');
+            ->call('savePrice', $product->getKey(), '50');
 
         $this->assertDatabaseHas('reseller_products', [
             'customer_id' => $reseller->getKey(),
@@ -94,7 +93,7 @@ class ResellerPortalProductsTest extends TestCase
         ]);
 
         Livewire::test(Products::class)
-            ->call('updateTableColumnState', 'your_price', (string) $product->getKey(), '120');
+            ->call('savePrice', $product->getKey(), '120');
 
         $this->assertDatabaseHas('reseller_products', [
             'customer_id' => $reseller->getKey(),
@@ -112,13 +111,15 @@ class ResellerPortalProductsTest extends TestCase
         $this->asPortal($company, $reseller);
 
         Livewire::test(Products::class)
-            ->callTableBulkAction('addToStore', [$first, $second]);
+            ->set('selected', [$first->getKey(), $second->getKey()])
+            ->callAction('bulkAddToStore');
 
         $this->assertDatabaseHas('reseller_products', ['customer_id' => $reseller->getKey(), 'product_id' => $first->getKey()]);
         $this->assertDatabaseHas('reseller_products', ['customer_id' => $reseller->getKey(), 'product_id' => $second->getKey()]);
 
         Livewire::test(Products::class)
-            ->callTableBulkAction('removeFromStore', [$first, $second]);
+            ->set('selected', [$first->getKey(), $second->getKey()])
+            ->callAction('bulkRemoveFromStore');
 
         $this->assertDatabaseMissing('reseller_products', ['customer_id' => $reseller->getKey(), 'product_id' => $first->getKey()]);
         $this->assertDatabaseMissing('reseller_products', ['customer_id' => $reseller->getKey(), 'product_id' => $second->getKey()]);
@@ -139,7 +140,8 @@ class ResellerPortalProductsTest extends TestCase
         $this->asPortal($company, $reseller);
 
         Livewire::test(Products::class)
-            ->callTableBulkAction('setPriceFromSuggested', [$inStore, $notInStore], data: ['percent' => 10]);
+            ->set('selected', [$inStore->getKey(), $notInStore->getKey()])
+            ->callAction('bulkSetPrice', data: ['percent' => 10]);
 
         // Suggested (200) + 10% = 220.
         $this->assertDatabaseHas('reseller_products', [
@@ -172,7 +174,7 @@ class ResellerPortalProductsTest extends TestCase
 
         $this->asPortal($company, $reseller);
 
-        $html = $this->detailsHtml(Livewire::test(Products::class)->mountTableAction('viewDetails', $product), $product);
+        $html = $this->detailsHtml(Livewire::test(Products::class)->mountAction('viewDetails', ['product' => $product->getKey()]), $product);
 
         foreach (['Waterproof and light', 'Acme', '0.5 kg', 'products/main.jpg', 'products/side.jpg', 'Copy description', ' 135<', ' 250<', ' 115<'] as $expected) {
             $this->assertStringContainsString($expected, $html);   // cost 120 + 15, own price, commission
@@ -202,8 +204,10 @@ class ResellerPortalProductsTest extends TestCase
 
         $this->asPortal($company, $reseller);
 
-        $page = Livewire::test(Products::class)->assertTableActionVisible('downloadPhotos', $product);
-        $html = $this->detailsHtml($page->mountTableAction('viewDetails', $product), $product);
+        $page = Livewire::test(Products::class)
+            ->call('toggleExpand', $product->getKey())
+            ->assertSeeHtml('products/'.$product->getKey().'/photos');
+        $html = $this->detailsHtml($page->mountAction('viewDetails', ['product' => $product->getKey()]), $product);
 
         foreach (['Color: Red', 'VAR-RED', 'products/red.jpg', 'No wholesale rate'] as $expected) {
             $this->assertStringContainsString($expected, $html);
@@ -267,7 +271,7 @@ class ResellerPortalProductsTest extends TestCase
 
         $this->asPortal($company, $alice);
 
-        $html = $this->detailsHtml(Livewire::test(Products::class)->mountTableAction('viewDetails', $product), $product);
+        $html = $this->detailsHtml(Livewire::test(Products::class)->mountAction('viewDetails', ['product' => $product->getKey()]), $product);
         $this->assertStringContainsString(' 333<', $html);
         foreach ([' 777<', 'Bob', 'bob-shop'] as $secret) {
             $this->assertStringNotContainsString($secret, $html);
@@ -275,7 +279,7 @@ class ResellerPortalProductsTest extends TestCase
 
         $this->asPortal($company, $bob);
 
-        $html = $this->detailsHtml(Livewire::test(Products::class)->mountTableAction('viewDetails', $product), $product);
+        $html = $this->detailsHtml(Livewire::test(Products::class)->mountAction('viewDetails', ['product' => $product->getKey()]), $product);
         $this->assertStringContainsString(' 777<', $html);
         foreach ([' 333<', 'Test Reseller'] as $secret) {
             $this->assertStringNotContainsString($secret, $html);
@@ -290,7 +294,7 @@ class ResellerPortalProductsTest extends TestCase
 
         $this->asPortal($company, $reseller);
 
-        Livewire::test(Products::class)->assertCanNotSeeTableRecords([$foreign]);
+        Livewire::test(Products::class)->assertDontSee('Foreign Product');
     }
 
     public function test_the_photo_download_route_is_scoped_to_the_reseller_and_their_own_company(): void
@@ -309,66 +313,90 @@ class ResellerPortalProductsTest extends TestCase
             ->assertNotFound();
     }
 
-    /** @return array{0: Company, 1: Customer} */
-    public function test_the_row_quick_price_action_sets_suggested_plus_percent_for_a_product_in_the_store(): void
+    public function test_the_percent_chips_set_suggested_plus_percent_and_show_the_live_profit(): void
     {
-        [$company, $reseller] = $this->setUpCompany('products-quick-price.example.test');
-        $inStore = $this->makeProduct($company, 'Quick Product', tierPrice: 100, sellingPrice: 200);
-        $notInStore = $this->makeProduct($company, 'Quick Not Added', tierPrice: 100, sellingPrice: 200);
+        [$company, $reseller] = $this->setUpCompany('products-chips.example.test');
+        $inStore = $this->makeProduct($company, 'Chip Product', tierPrice: 100, sellingPrice: 200);
+        $notInStore = $this->makeProduct($company, 'Chip Not Added', tierPrice: 100, sellingPrice: 200);
 
-        ResellerProduct::query()->create([
-            'customer_id' => $reseller->getKey(),
-            'product_id' => $inStore->getKey(),
-            'is_active' => true,
-        ]);
+        ResellerProduct::query()->create(['customer_id' => $reseller->getKey(), 'product_id' => $inStore->getKey(), 'is_active' => true]);
 
         $this->asPortal($company, $reseller);
 
-        $page = Livewire::test(Products::class)
-            ->assertTableActionVisible('quickPrice', $inStore)
-            ->assertTableActionHidden('quickPrice', $notInStore)
-            ->callTableAction('quickPrice', $inStore, data: ['percent' => 20])
-            ->assertHasNoTableActionErrors();
+        $page = Livewire::test(Products::class)->call('applyPercent', $inStore->getKey(), 20);
 
-        // Suggested (200) + 20% = 240.
-        $this->assertDatabaseHas('reseller_products', [
-            'customer_id' => $reseller->getKey(),
-            'product_id' => $inStore->getKey(),
-            'price' => 240,
-        ]);
+        // Suggested (200) + 20% = 240; profit = 240 - 100.
+        $this->assertDatabaseHas('reseller_products', ['customer_id' => $reseller->getKey(), 'product_id' => $inStore->getKey(), 'price' => 240]);
+        $row = $page->instance()->rowFor($inStore);
+        $this->assertSame(MoneyFormatter::currency(240, 'BDT'), $row['priceLabel']);
+        $this->assertSame(MoneyFormatter::currency(140, 'BDT'), $row['profitLabel']);
+
+        // "= Suggested" is +0%.
+        $page->call('applyPercent', $inStore->getKey(), 0);
+        $this->assertDatabaseHas('reseller_products', ['product_id' => $inStore->getKey(), 'price' => 200]);
+
+        // A product that is not in the store is not touched.
+        $page->call('applyPercent', $notInStore->getKey(), 20);
         $this->assertDatabaseMissing('reseller_products', ['product_id' => $notInStore->getKey()]);
-
-        // The row shows the new price and the profit (240 - 100 base).
-        $page->assertTableColumnStateSet('price_summary', MoneyFormatter::currency(240, $company->currency ?: 'BDT'), $inStore)
-            ->assertTableColumnStateSet('commission_per_unit', MoneyFormatter::currency(140, $company->currency ?: 'BDT'), $inStore);
     }
 
-    public function test_the_desktop_row_has_its_own_editable_price_that_saves_like_the_phone_one(): void
+    public function test_the_price_stepper_moves_by_ten_and_never_below_what_the_reseller_pays(): void
     {
-        [$company, $reseller] = $this->setUpCompany('products-desktop.example.test');
-        $product = $this->makeProduct($company, 'Desktop Product', tierPrice: 100, sellingPrice: 200);
-
-        ResellerProduct::query()->create([
-            'customer_id' => $reseller->getKey(),
-            'product_id' => $product->getKey(),
-            'is_active' => true,
-        ]);
+        [$company, $reseller] = $this->setUpCompany('products-stepper.example.test');
+        $product = $this->makeProduct($company, 'Step Product', tierPrice: 100, sellingPrice: 200);
+        ResellerProduct::query()->create(['customer_id' => $reseller->getKey(), 'product_id' => $product->getKey(), 'is_active' => true, 'price' => 105]);
 
         $this->asPortal($company, $reseller);
 
         $page = Livewire::test(Products::class)
-            ->assertTableColumnStateSet('suggested_price_lg', MoneyFormatter::currency(200, 'BDT'), $product)
-            ->assertTableColumnStateSet('your_cost_lg', MoneyFormatter::currency(100, 'BDT'), $product)
-            ->call('updateTableColumnState', 'your_price_lg', (string) $product->getKey(), '50');
+            ->call('toggleExpand', $product->getKey())
+            ->assertSeeHtml('data-price-input')
+            ->call('stepPrice', $product->getKey(), 1);
+        $this->assertDatabaseHas('reseller_products', ['product_id' => $product->getKey(), 'price' => 115]);
 
-        // Below the base price (100): refused, as on the phone.
-        $this->assertDatabaseHas('reseller_products', ['product_id' => $product->getKey(), 'price' => null]);
-
-        $page->call('updateTableColumnState', 'your_price_lg', (string) $product->getKey(), '130');
-
-        $this->assertDatabaseHas('reseller_products', ['product_id' => $product->getKey(), 'price' => 130]);
+        // 115 - 10 = 105, then 105 - 10 would be 95: it stops at the base price (100).
+        $page->call('stepPrice', $product->getKey(), -1)->call('stepPrice', $product->getKey(), -1);
+        $this->assertDatabaseHas('reseller_products', ['product_id' => $product->getKey(), 'price' => 100]);
     }
 
+    public function test_search_the_three_counts_and_the_filters_narrow_the_list(): void
+    {
+        [$company, $reseller] = $this->setUpCompany('products-filters.example.test');
+        $mine = $this->makeProduct($company, 'Alpha Mine');
+        $other = $this->makeProduct($company, 'Beta Other');
+        $noRate = $this->makeProduct($company, 'Gamma NoRate', tierPrice: null);
+        $other->update(['sku' => 'FIND-ME-77']);
+        ResellerProduct::query()->create(['customer_id' => $reseller->getKey(), 'product_id' => $mine->getKey(), 'is_active' => true]);
+
+        $this->asPortal($company, $reseller);
+
+        $page = Livewire::test(Products::class);
+        $this->assertSame(['in_store' => 1, 'not_added' => 2, 'no_rate' => 1], $page->instance()->counts());
+
+        $page->set('search', 'FIND-ME')->assertSee('Beta Other')->assertDontSee('Alpha Mine')->set('search', '')
+            ->call('setFilter', 'in_store')->assertSee('Alpha Mine')->assertDontSee('Beta Other')
+            ->call('setFilter', 'not_added')->assertSee('Beta Other')->assertDontSee('Alpha Mine')
+            ->call('setFilter', 'no_rate')->assertSee('Gamma NoRate')->assertDontSee('Alpha Mine')
+            ->call('setFilter', 'no_rate')->assertSee('Alpha Mine')->assertSee('Beta Other');
+    }
+
+    public function test_show_more_adds_a_page_of_products(): void
+    {
+        [$company, $reseller] = $this->setUpCompany('products-more.example.test');
+
+        foreach (range(1, Products::PAGE_SIZE + 3) as $n) {
+            $this->makeProduct($company, 'Bulkitem '.str_pad((string) $n, 3, '0', STR_PAD_LEFT));
+        }
+
+        $this->asPortal($company, $reseller);
+
+        Livewire::test(Products::class)
+            ->assertSee('Bulkitem 020')->assertDontSee('Bulkitem 021')->assertSeeHtml('data-products-more')
+            ->call('showMore')
+            ->assertSee('Bulkitem 023')->assertDontSeeHtml('data-products-more');
+    }
+
+    /** @return array{0: Company, 1: Customer} */
     protected function setUpCompany(string $domain): array
     {
         $company = Company::query()->create([
@@ -427,25 +455,26 @@ class ResellerPortalProductsTest extends TestCase
         $this->asPortal($company, $reseller);
 
         // Not in the store yet: nothing to price.
-        Livewire::test(Products::class)->assertTableActionHidden('variationPrices', $product);
+        Livewire::test(Products::class)->call('toggleExpand', $product->getKey())->assertDontSee('Variation prices');
 
         ResellerProduct::query()->create(['customer_id' => $reseller->getKey(), 'product_id' => $product->getKey(), 'is_active' => true]);
         $page = Livewire::test(Products::class);
 
         // The product row is priced per variation: cost from the lowest one, no single price. Until
         // the reseller sets prices, each sells at the admin's suggested price: M 799-701 = 98, L 849-743 = 106, XL 999-887 = 112.
-        $page->assertTableColumnStateSet('your_cost', 'From '.MoneyFormatter::currency(701, 'BDT'), $product)
-            ->assertTableColumnStateSet('suggested_price', 'From '.MoneyFormatter::currency(799, 'BDT'), $product)
-            ->assertTableColumnStateSet('commission_per_unit', MoneyFormatter::number(98).' – '.MoneyFormatter::currency(112, 'BDT'), $product)
-            ->assertTableActionVisible('variationPrices', $product);
+        $row = $page->instance()->rowFor($product);
+        $this->assertSame('From '.MoneyFormatter::currency(701, 'BDT'), $row['cost']);
+        $this->assertSame('From '.MoneyFormatter::currency(799, 'BDT'), $row['suggested']);
+        $this->assertSame(MoneyFormatter::number(98).' – '.MoneyFormatter::currency(112, 'BDT'), $row['profitLabel']);
+        $page->call('toggleExpand', $product->getKey())->assertSee('Variation prices');
 
         // A price below what the reseller pays is refused and nothing is saved.
-        $page->callTableAction('variationPrices', $product, data: ['price_'.$medium->getKey() => 400])
-            ->assertHasTableActionErrors();
+        $page->callAction(TestAction::make('variationPrices')->arguments(['product' => $product->getKey()]), data: ['price_'.$medium->getKey() => 400])
+            ->assertHasActionErrors();
         $this->assertNull(ResellerProduct::query()->where('product_id', $product->getKey())->value('variant_prices'));
 
         // Good prices are saved; blank = suggested.
-        Livewire::test(Products::class)->callTableAction('variationPrices', $product, data: [
+        Livewire::test(Products::class)->callAction(TestAction::make('variationPrices')->arguments(['product' => $product->getKey()]), data: [
             'price_'.$medium->getKey() => 750,
             'price_'.$large->getKey() => '',
             'price_'.$extraLarge->getKey() => 999,
@@ -454,8 +483,10 @@ class ResellerPortalProductsTest extends TestCase
         $this->assertEquals([$medium->getKey() => 750.0, $extraLarge->getKey() => 999.0], $saved);
 
         // The listing now shows the reseller's own commission: M 750-701 = 49, L still the suggested 106, XL 999-887 = 112.
-        Livewire::test(Products::class)
-            ->assertTableColumnStateSet('commission_per_unit', MoneyFormatter::number(49).' – '.MoneyFormatter::currency(112, 'BDT'), $product);
+        $this->assertSame(
+            MoneyFormatter::number(49).' – '.MoneyFormatter::currency(112, 'BDT'),
+            Livewire::test(Products::class)->instance()->rowFor($product)['profitLabel'],
+        );
     }
 
     public function test_one_resellers_variation_prices_never_reach_another_reseller(): void
@@ -470,14 +501,14 @@ class ResellerPortalProductsTest extends TestCase
         ResellerProduct::query()->create(['customer_id' => $other->getKey(), 'product_id' => $product->getKey(), 'is_active' => true, 'variant_prices' => [$medium->getKey() => 888]]);
 
         $this->asPortal($company, $reseller);
-        $page = Livewire::test(Products::class)->mountTableAction('viewDetails', $product);
+        $page = Livewire::test(Products::class)->mountAction('viewDetails', ['product' => $product->getKey()]);
         $html = $this->detailsHtml($page, $product);
 
         $this->assertStringContainsString('777', $html);
         $this->assertStringNotContainsString('888', $html);
 
         // Saving as the first reseller leaves the other's prices alone.
-        Livewire::test(Products::class)->callTableAction('variationPrices', $product, data: ['price_'.$medium->getKey() => 790]);
+        Livewire::test(Products::class)->callAction(TestAction::make('variationPrices')->arguments(['product' => $product->getKey()]), data: ['price_'.$medium->getKey() => 790]);
         $this->assertEquals([$medium->getKey() => 790.0], ResellerProduct::query()->where('customer_id', $reseller->getKey())->value('variant_prices'));
         $this->assertEquals([$medium->getKey() => 888.0], ResellerProduct::query()->where('customer_id', $other->getKey())->value('variant_prices'));
     }
@@ -489,7 +520,7 @@ class ResellerPortalProductsTest extends TestCase
         ResellerProduct::query()->create(['customer_id' => $reseller->getKey(), 'product_id' => $product->getKey(), 'is_active' => true, 'variant_prices' => [$medium->getKey() => 800]]);
         $this->asPortal($company, $reseller);
 
-        $html = $this->detailsHtml(Livewire::test(Products::class)->mountTableAction('viewDetails', $product), $product);
+        $html = $this->detailsHtml(Livewire::test(Products::class)->mountAction('viewDetails', ['product' => $product->getKey()]), $product);
 
         $this->assertStringContainsString('Size: M', $html);
         $this->assertStringContainsString('691', $html);   // what the reseller pays for M: its own price
@@ -510,7 +541,8 @@ class ResellerPortalProductsTest extends TestCase
         $this->asPortal($company, $reseller);
 
         Livewire::test(Products::class)
-            ->callTableBulkAction('setPriceFromSuggested', [$inStore, $notInStore], data: ['percent' => 10]);
+            ->set('selected', [$inStore->getKey(), $notInStore->getKey()])
+            ->callAction('bulkSetPrice', data: ['percent' => 10]);
 
         // The suggested prices +10%: 799 -> 878.90, 849 -> 933.90, 999 -> 1098.90.
         $this->assertEquals(
@@ -521,7 +553,8 @@ class ResellerPortalProductsTest extends TestCase
 
         // A big cut never goes below what the reseller pays: 799 -90% would be 79.90, so M stays at 691.
         Livewire::test(Products::class)
-            ->callTableBulkAction('setPriceFromSuggested', [$inStore], data: ['percent' => -90]);
+            ->set('selected', [$inStore->getKey()])
+            ->callAction('bulkSetPrice', data: ['percent' => -90]);
         $this->assertEquals(
             [$medium->getKey() => 691.0, $large->getKey() => 733.0, $extraLarge->getKey() => 877.0],
             ResellerProduct::query()->where('product_id', $inStore->getKey())->value('variant_prices'),
@@ -537,22 +570,24 @@ class ResellerPortalProductsTest extends TestCase
         $this->asPortal($company, $reseller);
 
         // The listing only counts the variations that can be sold: M 799-691 = 108, XL 999-877 = 122.
-        Livewire::test(Products::class)
-            ->assertTableColumnStateSet('commission_per_unit', MoneyFormatter::number(108).' – '.MoneyFormatter::currency(122, 'BDT'), $product);
+        $this->assertSame(
+            MoneyFormatter::number(108).' – '.MoneyFormatter::currency(122, 'BDT'),
+            Livewire::test(Products::class)->instance()->rowFor($product)['profitLabel'],
+        );
 
         // The details say so instead of showing the wholesale rate as a price.
-        $html = $this->detailsHtml(Livewire::test(Products::class)->mountTableAction('viewDetails', $product), $product);
+        $html = $this->detailsHtml(Livewire::test(Products::class)->mountAction('viewDetails', ['product' => $product->getKey()]), $product);
         $this->assertStringContainsString('Set your price', $html);
 
         // The bulk percent leaves it alone: nothing to add the percent to.
-        Livewire::test(Products::class)->callTableBulkAction('setPriceFromSuggested', [$product], data: ['percent' => 10]);
+        Livewire::test(Products::class)->set('selected', [$product->getKey()])->callAction('bulkSetPrice', data: ['percent' => 10]);
         $this->assertEquals(
             [$medium->getKey() => 878.9, $extraLarge->getKey() => 1098.9],
             ResellerProduct::query()->where('product_id', $product->getKey())->value('variant_prices'),
         );
 
         // Their own price for it is saved like any other.
-        Livewire::test(Products::class)->callTableAction('variationPrices', $product, data: [
+        Livewire::test(Products::class)->callAction(TestAction::make('variationPrices')->arguments(['product' => $product->getKey()]), data: [
             'price_'.$medium->getKey() => '',
             'price_'.$large->getKey() => 780,
             'price_'.$extraLarge->getKey() => '',
@@ -571,9 +606,9 @@ class ResellerPortalProductsTest extends TestCase
         $this->asPortal($company, $reseller);
 
         Livewire::test(Products::class)
-            ->filterTable('no_wholesale_rate', true)
-            ->assertCanSeeTableRecords([$unpriced, $noRate])
-            ->assertCanNotSeeTableRecords([$priced, $plain]);
+            ->call('setFilter', 'no_rate')
+            ->assertSee('Unpriced Shirt')->assertSee('Plain Without Rate')
+            ->assertDontSee('Priced Shirt')->assertDontSee('Plain With Rate');
     }
 
     /**
