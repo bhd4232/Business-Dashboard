@@ -388,6 +388,20 @@ website has no translation for.
 Passing `X-Customer-Token` on `POST /checkout` (or the payment finalize call) also records "Order placed" in the
 customer's account activity; a missing or expired token never affects the order.
 
+## 6.1 Support chat (the website chat button)
+
+The company switches it on in **CRM → Support chat → Website**. Until then every call below answers `404`. `GET /site` carries `support_chat.enabled` so the site knows whether to draw the button. The bot answers from the company's FAQs, knowledge documents and product prices, hands a visitor who asks for a person the phone / WhatsApp numbers set for the website, and (when the company AI is on and live) uses the company AI. It never answers from any dashboard's guide or chats.
+
+The Next.js **server** creates one random token per browser (16–80 characters of `A–Z a–z 0–9 _ -`), keeps it in a cookie, and sends it as `X-Support-Visitor` on every call, with the company API key. The token is the visitor's only credential; the ERP stores only its hash.
+
+| Call | Body | Answer |
+|---|---|---|
+| `GET /support-chat` | – | `{data: {enabled, messages[], contact{phone, whatsapp, phone_url, whatsapp_url, hours}}}`. Starts a chat (greeting) if the visitor has none open. |
+| `POST /support-chat/send` | `{text}` (max 1000) | `{data: {messages: [the visitor's message, the answer]}}`. Answer `source` is `contact`, `saved_answer`, `guide`, `ai` or `fallback`; `contact` and `fallback` carry `contact` (show Call / WhatsApp buttons from `phone_url` / `whatsapp_url`). `429` after 15 messages a minute per visitor. |
+| `POST /support-chat/reset` | – | A fresh chat: `{data: {messages: [greeting]}}`. |
+
+Messages look like `{id, role: "user"|"assistant", body, source, contact, at}`. Render `body` as plain text (keep line breaks), never as HTML.
+
 ## 7. Keeping the website fresh
 
 The website caches ERP responses and refreshes them when the ERP sends a signed

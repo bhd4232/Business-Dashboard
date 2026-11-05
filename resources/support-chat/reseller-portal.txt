@@ -1,0 +1,39 @@
+# Reseller portal
+
+The reseller portal is where a reseller of this company signs in to sell the company's products to their own customers. The menu has these pages: Dashboard, Create order, Orders, Fraud Checker, Products, Earnings, Withdrawals, Payout accounts, My Store and Profile. The deposit balance is shown at the top of every page, beside the user menu.
+
+## Dashboard
+The Dashboard is the home page. It gives a summary of the reseller's orders and earnings. Open it from the logo or from the Dashboard menu item.
+
+## Create order
+Use Create order to place an order for a customer. Choose the products, fill in the customer's name, phone number and address, then save. A new order appears in Orders. To change an order that is still editable, open it from Orders and press Edit.
+
+## Orders
+Orders lists every order the reseller has placed, with its status. Open an order to see its items and its tracking. If an order cannot be edited any more, ask the company's team.
+
+## Fraud Checker
+Fraud Checker is a page for checking a customer before an order is sent. Open it from the menu and follow the fields on the page.
+
+## Products
+Products lists the products the reseller can sell. From here the reseller can copy a product's store link and share it, for example on WhatsApp.
+
+## Earnings
+Earnings shows what the reseller has earned. Open this page to see the amounts. The assistant does not state any amount.
+
+## Withdrawals
+Withdrawals is where the reseller asks to take earned money out. Payout accounts must be added first. Open the page to see the status of each request.
+
+## Payout accounts
+Payout accounts holds the bank or mobile wallet accounts where money is sent. Add an account here before asking for a withdrawal. Check the account number twice.
+
+## My Store
+My Store is where the reseller sets up their own online store: the Store URL name, an optional store subdomain and an optional own domain. Warning: if the URL name, subdomain or domain is changed, links already shared will stop working.
+
+## Profile
+Profile holds the reseller's name, phone number and password. To change the password, open Profile.
+
+## Sign in and password
+Sign in with the phone number and password. If the password is forgotten, use the "Forgot password" link on the sign-in page; a code is sent by SMS to the phone number. Never share the code with anyone.
+
+## Talking to a person
+For anything not written here, such as commission rates, deposit rules or a stuck order, contact the company's team by phone or WhatsApp.

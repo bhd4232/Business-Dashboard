@@ -40,9 +40,12 @@ use App\Http\Middleware\ResolveCompanyFromCentralInvestorSession;
 use App\Http\Middleware\ResolveCompanyFromInvestorPortalDomain;
 use App\Http\Middleware\RestrictPortalHosts;
 use App\Http\Middleware\SetInvestorPortalLocale;
+use App\Http\Controllers\SupportChatController;
 use App\Models\Company;
 use App\Services\CompanyContext;
 use App\Services\CompanySettingsService;
+use App\Services\SupportChat\SupportSurface;
+use App\Support\SupportChatWidget;
 use Filament\Actions\Action;
 use Filament\Enums\ThemeMode;
 use Filament\FontProviders\LocalFontProvider;
@@ -187,6 +190,9 @@ class InvestorPanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::SIMPLE_PAGE_START, fn (): View => view('filament.ims.auth-tools', ['panel' => 'investor']))
             // Phones: Home / Investments / Payouts / Menu along the bottom of the screen.
             ->renderHook(PanelsRenderHook::BODY_END, fn (): View => view('filament.investor.mobile-nav'))
+            // Support chat for signed-in investors (19_SUPPORT_CHAT_PLAN.md); its own guide, numbers and chats.
+            ->authenticatedRoutes(fn () => SupportChatController::routes(SupportSurface::INVESTOR))
+            ->renderHook(PanelsRenderHook::BODY_END, fn (): View|string => SupportChatWidget::forPanel(SupportSurface::INVESTOR))
             // IMS v2 look (IMS-V2/DESIGN.md): the shared green IMS theme.
             ->viteTheme('resources/css/filament/ims/theme.css')
             ->middleware([

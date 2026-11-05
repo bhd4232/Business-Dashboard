@@ -17,6 +17,7 @@ use App\Filament\Reseller\Pages\PayoutAccounts;
 use App\Filament\Reseller\Pages\Products;
 use App\Filament\Reseller\Pages\Profile;
 use App\Filament\Reseller\Pages\Withdrawals;
+use App\Http\Controllers\SupportChatController;
 use App\Http\Middleware\ResolveCompanyFromResellerPortalDomain;
 use App\Http\Middleware\RestrictPortalHosts;
 use App\Http\Middleware\SetResellerPortalLocale;
@@ -26,6 +27,8 @@ use App\Services\CompanyContext;
 use App\Services\CompanySettingsService;
 use App\Services\DynamicColorService;
 use App\Services\ResellerOwnCourierService;
+use App\Services\SupportChat\SupportSurface;
+use App\Support\SupportChatWidget;
 use App\Support\ModuleGuard;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
@@ -87,6 +90,9 @@ class ResellerPanelProvider extends PanelProvider
                 Profile::class,
             ])
             ->homeUrl(Dashboard::class)
+            // Support chat for signed-in resellers (19_SUPPORT_CHAT_PLAN.md); its own guide, numbers and chats.
+            ->authenticatedRoutes(fn () => SupportChatController::routes(SupportSurface::RESELLER))
+            ->renderHook(PanelsRenderHook::BODY_END, fn (): View|string => SupportChatWidget::forPanel(SupportSurface::RESELLER))
             // The name at the top of the user menu opens the Profile page (owner request, 2026-10-10).
             ->userMenuItems([
                 'profile' => fn (Action $action): Action => $action->url(fn (): string => Profile::getUrl()),

@@ -1290,7 +1290,8 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
     height: 28px;
 }
 
-.zz-mail-menu-btn {
+.zz-mail-menu-btn,
+.zz-mail-exit {
     display: none;
 }
 
@@ -2269,6 +2270,43 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
 
 /* A phone: the folders become a drawer over the list. */
 @media (max-width: 760px) {
+    /*
+     * Full-screen on a phone (owner request 2026-11-05): the panel's top bar, the bottom bar and the page margins
+     * give way, so the mailbox gets the whole screen. "Back to ERP" in the mail's own top bar leads out.
+     * Only while the Email page is on screen (body:has), and never on a desktop.
+     */
+    body:has(.zz-mail-page) .fi-topbar,
+    body:has(.zz-mail-page) .zz-bottom-nav-root,
+    body:has(.zz-mail-page) .fi-page-header,
+    body:has(.zz-mail-page) .fi-header {
+        display: none;
+    }
+
+    body:has(.zz-mail-page) .fi-main-ctn {
+        padding-bottom: 0;
+    }
+
+    body:has(.zz-mail-page) .fi-main {
+        padding: 0;
+        max-width: none;
+    }
+
+    body:has(.zz-mail-page) .fi-page,
+    body:has(.zz-mail-page) .fi-page-content {
+        gap: 0;
+        padding: 0;
+    }
+
+    .zz-mail-page .zz-mail {
+        height: 100dvh;
+        min-height: 0;
+        padding: 8px 10px 0;
+    }
+
+    .zz-mail-exit {
+        display: inline-grid;
+    }
+
     /* Leaves room for the app's own bottom bar, so the last rows are never under it. */
     .zz-mail {
         height: calc(100dvh - 14rem);
