@@ -35,7 +35,7 @@ class CategoryForm
                 TextInput::make('tagline')
                     ->label(__('Tagline'))
                     ->maxLength(80)
-                    ->helperText(__('A short line (for example "Earbuds · TWS · Headsets") shown under the category name on the Next.js website\'s category cards.'))
+                    ->infoTip(__('A short line (for example "Earbuds · TWS · Headsets") shown under the category name on the Next.js website\'s category cards.'))
                     ->columnSpanFull(),
                 ...self::mediaFields(),
                 Toggle::make('is_active')
@@ -52,7 +52,7 @@ class CategoryForm
     {
         return FileUpload::make('image')
             ->label('Category image')
-            ->helperText('Recommended: square, at least 400×400px. The image is automatically compressed to WebP and takes priority over the selected icon.')
+            ->infoTip(__('Recommended: square, at least 400×400px. The image is automatically compressed to WebP and takes priority over the selected icon.'))
             ->image()
             ->maxSize(1024)
             ->tap(static::browserCompactImagePrecompression())
@@ -77,7 +77,7 @@ class CategoryForm
             ->label('Category icon')
             ->live()
             ->dehydrateStateUsing(fn (?string $state): ?string => StorefrontCategoryIcons::normalize($state))
-            ->helperText('Used when no category image is uploaded. Leave empty to show the first letter of the category name.')
+            ->infoTip(__('Used when no category image is uploaded. Leave empty to show the first letter of the category name.'))
             ->columnSpanFull();
     }
 }

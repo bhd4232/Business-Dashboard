@@ -2,7 +2,19 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-05 (latest) - ⓘ icon, Phase 4a follow-up: Blade section descriptions
+## 2026-11-05 (latest) - ⓘ icon, Phase 4b: Storefront cluster
+
+Owner said "পরবর্তি কাজ কর" after the Phase 4a follow-up report, which proposed 4b next.
+- **Converted (166):** `StorefrontSettingResource` (all eleven sections; 91 + theme description), `NextjsDesignSections` (26), `StorefrontSlideResource` (10) and `ListStorefrontSlides` (2, the pagination toggles in the Hero Slides settings modal), `StorefrontPageResource` (7), `StorefrontPaymentMethodResource` (4 + 1 closure), `ProductCarouselResource` (8), `OfferForm` (10 + 1 closure), `CategoryForm` (3). Section descriptions (`->description()` on a Section) became `->infoTip()` too.
+- **Closures:** the theme description (`StorefrontThemeRegistry::themeDescription()`), the slide banner-size note (`bannerHelperText()`), the offer slug note and the online-gateway note of a payment method. The registry strings stay English in the registry and go through `__()` where they are shown, so the API output is not changed. The 8 registry strings are keys in both lang files.
+- **Words copied exactly.** Nothing shortened or reworded. Some texts were already in `__()` (52 of them): they only changed the method.
+- **Keys:** 116 new keys in both lang files (106 + 10). **Needs Bangla review:** all 116 Bangla translations.
+- **Tests:** `StorefrontClusterInfoTipTest` (6 create screens + 8 Storefront Settings sections of a Blade row). About 33 of the new texts are not rendered on a plain create or edit screen (the company picker when there is only one company, Marketplace Pro and Noor Solar template fields, the Next.js sections, the pagination modal of Hero Slides, fields shown only for a given state); the baseline covers them.
+- **Browser** (Playwright; English at 1366 px, Bangla at 360 px): Storefront Settings (Publishing, Design System, Checkout), Hero Slides, Product Carousels and Offers: 0 grey lines, no horizontal scroll, the ⓘ box 350 px inside the screen.
+- **Baseline** 369 → 208 texts (74 files). The rest is outside the Storefront cluster (batches 4c–4g).
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr`; full suite 3666 passed, 6 skipped.
+
+## 2026-11-05 - ⓘ icon, Phase 4a follow-up: Blade section descriptions
 
 Owner said "পরবর্তি কাজ কর" after the Phase 4a report, which named the audit gap as the next step.
 - **Audit:** `InfoTipAudit` now counts `description=` / `:description=` on `<x-filament::section>` in Blade views. It reads the whole opening tag (also over several lines, a quoted value may hold `>`); a literal (plain text or `__('…')`) is a static instruction, an expression is dynamic; the keep marker works on the same line or up to two lines above. `InfoTipAuditTest` covers it.

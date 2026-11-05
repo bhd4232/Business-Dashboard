@@ -59,14 +59,14 @@ class StorefrontPageResource extends Resource
         return $schema->columns(1)->components([
             Section::make('Page')
                 ->columnSpanFull()
-                ->description('Create public storefront pages such as About, Return Policy, Privacy Policy, and Terms.')
+                ->infoTip(__('Create public storefront pages such as About, Return Policy, Privacy Policy, and Terms.'))
                 ->schema([
                     Select::make('company_id')
                         ->relationship('company', 'name', modifyQueryUsing: fn ($query) => CompanyMedia::constrainCompanyQuery($query))
                         ->rule(CompanyMedia::companyAccessRule())
                         ->required(fn (): bool => app(CompanyContext::class)->isAllCompanies())
                         ->visible(fn (): bool => app(CompanyContext::class)->isAllCompanies())
-                        ->helperText('Select the company that will own this page.')
+                        ->infoTip(__('Select the company that will own this page.'))
                         ->searchable()
                         ->preload()
                         ->live(),
@@ -78,11 +78,11 @@ class StorefrontPageResource extends Resource
                         ->rule(fn (Get $get, ?StorefrontPage $record) => Rule::exists('storefront_settings', 'id')
                             ->where('company_id', (int) ($get('company_id') ?? $record?->company_id ?? app(CompanyContext::class)->id())))
                         ->placeholder(__('All sites'))
-                        ->helperText(__('Leave on "All sites" to show it on both the Blade storefront and the Next.js site, or pick one site to keep it off the other.')),
+                        ->infoTip(__('Leave on "All sites" to show it on both the Blade storefront and the Next.js site, or pick one site to keep it off the other.')),
                     Toggle::make('is_published')
                         ->label('Published')
                         ->default(false)
-                        ->helperText('Unpublished pages return a 404 publicly.'),
+                        ->infoTip(__('Unpublished pages return a 404 publicly.')),
                     TextInput::make('title')
                         ->required()
                         ->maxLength(255),
@@ -92,15 +92,15 @@ class StorefrontPageResource extends Resource
                         ->alphaDash()
                         ->unique(table: 'storefront_pages', column: 'slug', ignoreRecord: true, modifyRuleUsing: fn ($rule, $get) => $rule->where('company_id', $get('company_id')))
                         ->validationMessages(['unique' => __('This is already used, possibly by an item in Trash. Use another one, or restore or permanently delete the one in Trash.')])
-                        ->helperText('Used in the public URL: /pages/your-slug'),
+                        ->infoTip(__('Used in the public URL: /pages/your-slug')),
                     Textarea::make('excerpt')
                         ->rows(2)
                         ->maxLength(500)
-                        ->helperText('Short subtitle shown under the page title.')
+                        ->infoTip(__('Short subtitle shown under the page title.'))
                         ->columnSpanFull(),
                     FileUpload::make('cover_image')
                         ->label('Cover image (optional)')
-                        ->helperText('Wide banner shown at the top of the page. Automatically compressed to WebP on upload.')
+                        ->infoTip(__('Wide banner shown at the top of the page. Automatically compressed to WebP on upload.'))
                         ->image()
                         ->maxSize(2048)
                         ->tap(static::browserImagePrecompression())

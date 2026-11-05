@@ -49,38 +49,38 @@ class ProductCarouselResource extends Resource
         return $schema->columns(1)->components([
             Section::make('Carousel')
                 ->columnSpanFull()
-                ->description('Curated, titled product sections shown on the storefront homepage. Products are hand-picked; only active, available products are shown publicly.')
+                ->infoTip(__('Curated, titled product sections shown on the storefront homepage. Products are hand-picked; only active, available products are shown publicly.'))
                 ->schema([
                     Select::make('company_id')
                         ->relationship('company', 'name')
                         ->required(fn (): bool => app(CompanyContext::class)->isAllCompanies())
                         ->visible(fn (): bool => app(CompanyContext::class)->isAllCompanies())
-                        ->helperText('Select the company that will own this carousel.')
+                        ->infoTip(__('Select the company that will own this carousel.'))
                         ->searchable()
                         ->preload()
                         ->live(),
                     Toggle::make('is_active')
                         ->label('Active')
                         ->default(true)
-                        ->helperText('Inactive carousels are hidden from the storefront.'),
+                        ->infoTip(__('Inactive carousels are hidden from the storefront.')),
                     TextInput::make('title')
                         ->required()
                         ->maxLength(255)
-                        ->helperText('Shown as the section heading, e.g. "Best Sellers".'),
+                        ->infoTip(__('Shown as the section heading, e.g. "Best Sellers".')),
                     TextInput::make('subtitle')
                         ->maxLength(255)
-                        ->helperText('Optional short line under the heading.'),
+                        ->infoTip(__('Optional short line under the heading.')),
                     TextInput::make('sort_order')
                         ->numeric()
                         ->default(0)
                         ->minValue(0)
-                        ->helperText('Lower numbers appear first on the homepage.'),
+                        ->infoTip(__('Lower numbers appear first on the homepage.')),
                 ])
                 ->columns(2),
 
             Section::make('Products')
                 ->columnSpanFull()
-                ->description('Hand-pick the products for this carousel. Only products of the selected company are listed.')
+                ->infoTip(__('Hand-pick the products for this carousel. Only products of the selected company are listed.'))
                 ->schema([
                     Select::make('products')
                         ->relationship(
@@ -96,7 +96,7 @@ class ProductCarouselResource extends Resource
                         ->preload()
                         ->required()
                         ->columnSpanFull()
-                        ->helperText('Pick at least one product. Out-of-scope company products are never shown publicly.'),
+                        ->infoTip(__('Pick at least one product. Out-of-scope company products are never shown publicly.')),
                 ]),
         ]);
     }

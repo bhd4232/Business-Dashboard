@@ -43,7 +43,7 @@ class OfferForm
                         ->rule(CompanyMedia::companyAccessRule())
                         ->required(fn (): bool => app(CompanyContext::class)->isAllCompanies())
                         ->visible(fn (): bool => app(CompanyContext::class)->isAllCompanies())
-                        ->helperText('Select the company that will own this offer.')
+                        ->infoTip(__('Select the company that will own this offer.'))
                         ->searchable()
                         ->preload()
                         ->live(),
@@ -58,7 +58,7 @@ class OfferForm
                         ->default(Offer::STATUS_DRAFT)
                         ->required()
                         ->native(false)
-                        ->helperText('Only published offers are visible on the storefront.'),
+                        ->infoTip(__('Only published offers are visible on the storefront.')),
                     TextInput::make('title')
                         ->required()
                         ->live(onBlur: true)
@@ -70,16 +70,16 @@ class OfferForm
                         ->alphaDash()
                         ->unique(table: 'offers', column: 'slug', ignoreRecord: true, modifyRuleUsing: fn ($rule, Get $get) => $rule->where('company_id', $get('company_id')))
                         ->validationMessages(['unique' => __('This is already used, possibly by an item in Trash. Use another one, or restore or permanently delete the one in Trash.')])
-                        ->helperText(fn (Get $get): string => $get('type') === Offer::TYPE_COLLECTION
+                        ->infoTip(fn (Get $get): string => $get('type') === Offer::TYPE_COLLECTION
                             ? __('Only an identifier for this collection — it has no public page.')
-                            : 'Used in the public URL: /offers/your-slug'),
+                            : __('Used in the public URL: /offers/your-slug')),
                     Textarea::make('short_description')
                         ->rows(2)
                         ->maxLength(500)
                         ->columnSpanFull(),
                     FileUpload::make('cover_image')
                         ->label('Cover image')
-                        ->helperText('Used as the landing page hero banner and social share image. Automatically compressed to WebP.')
+                        ->infoTip(__('Used as the landing page hero banner and social share image. Automatically compressed to WebP.'))
                         ->image()
                         ->maxSize(2048)
                         ->tap(static::browserImagePrecompression())
@@ -97,14 +97,14 @@ class OfferForm
                     Toggle::make('online_payment_required')
                         ->visible(fn (Get $get): bool => $get('type') !== Offer::TYPE_COLLECTION)
                         ->label('Require full online payment')
-                        ->helperText('When on, checkout for this offer requires the full amount paid online (no Cash on Delivery).')
+                        ->infoTip(__('When on, checkout for this offer requires the full amount paid online (no Cash on Delivery).'))
                         ->inline(false),
                 ])
                 ->columns(2),
 
             Section::make(__('Collection'))
                 ->columnSpanFull()
-                ->description(__('A curated product list for the Next.js storefront. It has no landing page or checkout of its own.'))
+                ->infoTip(__('A curated product list for the Next.js storefront. It has no landing page or checkout of its own.'))
                 ->schema([
                     Select::make('collection_kind')
                         ->label(__('Collection kind'))
@@ -115,7 +115,7 @@ class OfferForm
                     DateTimePicker::make('starts_at')
                         ->label(__('Starts at'))
                         ->seconds(false)
-                        ->helperText(__('Leave empty to start immediately.')),
+                        ->infoTip(__('Leave empty to start immediately.')),
                     DateTimePicker::make('ends_at')
                         ->label(__('Ends at'))
                         ->seconds(false)
@@ -127,14 +127,14 @@ class OfferForm
                                 $fail(__('The end time must be after the start time.'));
                             }
                         })
-                        ->helperText(__('A Flash Sale needs an end time — it drives the countdown. The collection disappears automatically after this time.')),
+                        ->infoTip(__('A Flash Sale needs an end time — it drives the countdown. The collection disappears automatically after this time.')),
                 ])
                 ->columns(3)
                 ->visible(fn (Get $get): bool => $get('type') === Offer::TYPE_COLLECTION),
 
             Section::make('Components')
                 ->columnSpanFull()
-                ->description('Combo offers: add every component product. Single offers: usually one row. Collections: add the products in display order.')
+                ->infoTip(__('Combo offers: add every component product. Single offers: usually one row. Collections: add the products in display order.'))
                 ->schema([
                     Repeater::make('items')
                         ->relationship()
@@ -176,7 +176,7 @@ class OfferForm
                                 ->prefix('৳')
                                 ->minValue(0)
                                 ->visible(fn (Get $get): bool => $get('../../type') === Offer::TYPE_COLLECTION)
-                                ->helperText(__('Optional. Shown instead of the normal price while this collection is live.')),
+                                ->infoTip(__('Optional. Shown instead of the normal price while this collection is live.')),
                         ])
                         ->columns(3)
                         ->defaultItems(1)
@@ -226,7 +226,7 @@ class OfferForm
             Section::make('Landing Page')
                 ->columnSpanFull()
                 ->visible(fn (Get $get): bool => $get('type') !== Offer::TYPE_COLLECTION)
-                ->description('Sections shown top to bottom on the public landing page. The checkout form always appears fixed at the bottom, regardless of these sections. Use the "Generate with AI" button (after saving) to draft this automatically.')
+                ->infoTip(__('Sections shown top to bottom on the public landing page. The checkout form always appears fixed at the bottom, regardless of these sections. Use the "Generate with AI" button (after saving) to draft this automatically.'))
                 ->schema([
                     Repeater::make('blocks')
                         ->label('Sections')

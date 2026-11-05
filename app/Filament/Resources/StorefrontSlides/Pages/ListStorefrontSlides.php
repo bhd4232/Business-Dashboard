@@ -47,11 +47,11 @@ class ListStorefrontSlides extends ListRecords
             ->schema([
                 Toggle::make('banner_pagination_desktop')
                     ->label('Show pagination on desktop')
-                    ->helperText('Screens 1024px and wider.')
+                    ->infoTip(__('Screens 1024px and wider.'))
                     ->default(true),
                 Toggle::make('banner_pagination_mobile')
                     ->label('Show pagination on mobile')
-                    ->helperText('Screens narrower than 1024px.')
+                    ->infoTip(__('Screens narrower than 1024px.'))
                     ->default(true),
             ])
             ->action(function (array $data): void {
