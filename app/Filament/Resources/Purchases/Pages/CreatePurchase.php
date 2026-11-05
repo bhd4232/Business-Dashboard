@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Purchases\Pages;
 
+use App\Filament\Resources\Purchases\Pages\Concerns\SummarisesPurchaseForm;
 use App\Filament\Resources\Purchases\PurchaseResource;
 use App\Filament\Resources\Purchases\Schemas\PurchaseWizard;
 use App\Filament\Resources\Purchases\Support\PurchaseWizardData;
@@ -19,6 +20,7 @@ use Illuminate\Validation\ValidationException;
  */
 class CreatePurchase extends CreateRecord
 {
+    use SummarisesPurchaseForm;
     use HasWizard {
         getWizardComponent as protected wizardWithoutExtraActions;
     }
@@ -61,16 +63,6 @@ class CreatePurchase extends CreateRecord
         return [...parent::getPageClasses(), 'zz-pw-page'];
     }
 
-    /**
-     * What the steps show about the form so far (see {@see PurchaseWizardData}).
-     *
-     * @return array<string, mixed>
-     */
-    public function wizardSummary(): array
-    {
-        return PurchaseWizardData::summary($this->data ?? []);
-    }
-
     protected function getHeaderActions(): array
     {
         return [
@@ -111,7 +103,7 @@ class CreatePurchase extends CreateRecord
             ->requiresConfirmation(fn (): bool => $this->isCreatingAsReceived())
             ->modalHeading(__('Create this purchase as received?'))
             ->modalDescription(fn (): string => __(':count pcs will be added to stock now. Cancelling the purchase later takes them out again.', [
-                'count' => number_format($this->wizardSummary()['pieces']),
+                'count' => number_format($this->formSummary()['pieces']),
             ]))
             ->modalSubmitActionLabel(__('Create and receive'));
     }
@@ -124,7 +116,7 @@ class CreatePurchase extends CreateRecord
             ->requiresConfirmation(fn (): bool => $this->isCreatingAsReceived())
             ->modalHeading(__('Create this purchase as received?'))
             ->modalDescription(fn (): string => __(':count pcs will be added to stock now. Cancelling the purchase later takes them out again.', [
-                'count' => number_format($this->wizardSummary()['pieces']),
+                'count' => number_format($this->formSummary()['pieces']),
             ]))
             ->modalSubmitActionLabel(__('Create and receive'));
     }

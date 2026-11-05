@@ -215,15 +215,16 @@ class PurchaseCsvImportTest extends TestCase
         $this->assertStringContainsString('date,sku,product,quantity,unit_cost,short_qty,damaged_qty', $response->streamedContent());
     }
 
-    public function test_the_purchase_form_lays_the_item_fields_out_in_a_grid_not_one_row(): void
+    public function test_the_purchase_form_lays_the_item_fields_out_as_cards_not_one_row(): void
     {
         $form = file_get_contents(app_path('Filament/Resources/Purchases/Schemas/PurchaseForm.php'));
 
-        $items = substr($form, strpos($form, "Section::make('Items')"), strpos($form, "Section::make('China to BD Costs')") - strpos($form, "Section::make('Items')"));
+        $start = strpos($form, 'protected static function itemCardsRepeater');
+        $items = substr($form, $start, strpos($form, 'protected static function setItemSubtotal') - $start);
 
         $this->assertStringNotContainsString('->table([', $items);
-        $this->assertStringContainsString("->columns(['default' => 1, 'md' => 12])", $items);
-        $this->assertSame(13, substr_count($items, '->columnSpan(self::itemSpan('));
+        $this->assertStringContainsString("->columns(['default' => 1, 'md' => 3])", $items);
+        $this->assertStringContainsString('->collapsed()', $items);
     }
 
     /**

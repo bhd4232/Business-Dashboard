@@ -3686,3 +3686,51 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
     /* sit above the phone bottom bar (about 5rem + the safe area, see .zz-bottom-nav) */
     body:has(.zz-bottom-nav) .zz-pw-page .fi-sc-wizard-footer { bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px)); }
 }
+
+/* Edit purchase (owner request 2026-11-05, redesign; PurchaseForm::configure() / EditPurchase). A top card with the live
+   status and totals (.zz-pe-head), a main column and a side column that stays in view on a wide screen (.zz-pe-side).
+   Reuses the Purchase page's colour tokens from .zz-pv and the summary lines of the create wizard (.zz-pw-sum). On a
+   phone the Save / Cancel row sticks to the bottom of the screen above the app's bottom bar. */
+.zz-pe-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.875rem 1.5rem; background: var(--pv-surface); border: 1px solid var(--pv-line); border-inline-start: 0.25rem solid var(--pv-accent); border-radius: 1rem; padding: 1rem 1.25rem; box-shadow: 0 1px 2px rgb(9 9 11 / 0.05); }
+.zz-pe-head-main { min-width: 0; }
+.zz-pe-head-title { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
+.zz-pe-head-title h2 { margin: 0; font-size: 1.375rem; font-weight: 800; color: var(--pv-heading); overflow-wrap: anywhere; }
+.zz-pe-head-sub { margin: 0.25rem 0 0; font-size: 0.875rem; color: var(--pv-muted); overflow-wrap: anywhere; }
+.zz-pe-chip { display: inline-flex; align-items: center; padding: 0.125rem 0.625rem; border-radius: 999px; font-size: 0.75rem; font-weight: 700; background: var(--pv-hover); color: var(--pv-ink); }
+.zz-pe-chip-ok { background: var(--pv-okbg); color: var(--pv-okink); }
+.zz-pe-chip-warn { background: var(--pv-warnbg); color: var(--pv-warnink); }
+.zz-pe-chip-bad { background: var(--pv-badbg); color: var(--pv-badink); }
+.zz-pe-head-nums { display: flex; gap: 0.5rem; margin: 0; }
+.zz-pe-head-nums > div { min-width: 6.5rem; padding: 0.5rem 0.875rem; border-radius: 0.75rem; background: var(--pv-soft); color: var(--pv-softink); }
+.zz-pe-head-nums dt { font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; opacity: 0.85; }
+.zz-pe-head-nums dd { margin: 0; font-size: 1rem; font-weight: 800; white-space: nowrap; }
+.zz-pe-head-nums .zz-pe-due { background: var(--pv-warnbg); color: var(--pv-warnink); }
+
+.zz-pe-summary { margin-top: 0.25rem; }
+.zz-pe-summary .zz-pw-sum { padding-top: 0; }
+
+/* the main and side columns: the side column stays in view while the main one scrolls */
+.fi-grid-col:has(> .fi-sc-component > .zz-pe-side) { align-self: start; min-width: 0; }
+.fi-grid-col:has(> .fi-sc-component > .zz-pe-main) { min-width: 0; }
+@media (min-width: 1024px) {
+    .fi-grid-col:has(> .fi-sc-component > .zz-pe-side) { position: sticky; top: 5rem; }
+}
+
+/* the footer Save / Cancel row is for phones only; a wide screen has Save in the page header */
+@media (min-width: 1024px) {
+    .zz-pe-footer { display: none; }
+}
+@media (max-width: 1023px) {
+    .zz-pe-footer {
+        position: sticky; bottom: 0; z-index: 20; margin-inline: -1rem; padding: 0.75rem 1rem;
+        background: var(--color-white, #fff); border-top: 1px solid rgb(9 9 11 / 0.1);
+    }
+    .dark .zz-pe-footer { background: var(--gray-900); border-top-color: rgb(255 255 255 / 0.1); }
+    body:has(.zz-bottom-nav) .zz-pe-footer { bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px)); }
+}
+@media (max-width: 47.9375rem) {
+    .zz-pe-head { padding: 0.875rem; }
+    .zz-pe-head-nums { width: 100%; }
+    .zz-pe-head-nums > div { flex: 1; min-width: 0; padding: 0.5rem 0.625rem; }
+    .zz-pe-head-nums dd { font-size: 0.9375rem; }
+}

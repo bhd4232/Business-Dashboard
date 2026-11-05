@@ -89,6 +89,7 @@ class PurchaseWizardData
             'totalRaw' => $total,
             'paid' => $money($paid),
             'due' => $money($due),
+            'dueRaw' => $due,
             'landed' => $money($subtotal + $costTotal),
             'paidPercent' => $total > 0 ? (int) min(100, round($paid / $total * 100)) : 0,
             'tradeMissing' => $missing,
@@ -96,6 +97,19 @@ class PurchaseWizardData
             'note' => (string) ($state['note'] ?? ''),
             'status' => (string) ($state['status'] ?? 'draft'),
         ];
+    }
+
+    /**
+     * The summary for a view drawn inside the purchase form, wherever the form is hosted: the create / edit pages answer
+     * with `formSummary()`; any other host (the "+" quick-add pop-up in the bottom bar) is read from the form's own state.
+     *
+     * @return array<string, mixed>
+     */
+    public static function forForm(object $livewire, \Filament\Schemas\Schema $schema): array
+    {
+        return method_exists($livewire, 'formSummary')
+            ? $livewire->formSummary()
+            : self::summary($schema->getRawState());
     }
 
     /**
@@ -166,10 +180,7 @@ class PurchaseWizardData
             return __('Product');
         }
 
-        static $cache = [];
-
-        $cache[$productId] ??= Product::query()->find($productId);
-        $product = $cache[$productId];
+        $product = Product::query()->find($productId);
 
         if (! $product) {
             return __('Product');

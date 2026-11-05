@@ -2,7 +2,22 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-05 (latest) - Create purchase in five steps
+## 2026-11-05 (latest) - Edit purchase redesign
+
+Owner request: "পারচেজ এডিট পেজটাও রিডিজাইন কর" (no separate design round; I followed the Create wizard's look).
+
+What I did:
+- `PurchaseForm::configure()` now draws: a top card (number, status, supplier, date, live Total / Paid / Due), a main column (Supplier and date, Items as cards with the Create page's product search box, China to BD costs, Costs After Arrival, Trade Documents and Document Tracking folded, Note) and a side column (Status buttons, Update product cost price, Discount / VAT / Paid, live summary) that stays in view on a wide screen.
+- Phone: one column, Save / Cancel sticks to the bottom above the app's bottom bar (desktop keeps Save in the page header).
+- The item-card and search builders moved from `PurchaseWizard` into `PurchaseForm` and are shared. `wizardSummary()` became `formSummary()` (trait `SummarisesPurchaseForm`).
+- Same fields and saving rules. Difference to know: the product of an existing line is not a drop-down any more; remove the line and add the other product. Allocated / landed cost per item sit under "More details".
+- Looked at in a real browser: 1440px light and dark (sticky side column), 390px (top card, sticky Save row). Not looked at: a received or cancelled purchase in a browser (tests cover saving), Bangla layout.
+- Needs Bangla review (new keys): "সাপ্লায়ার ও তারিখ", "ল্যান্ডেড ইউনিট খরচ", the Status help text.
+- Tests: `PurchaseEditPageTest` (8); the old edit-page test in `PurchaseCreateWizardTest` was replaced.
+
+Full suite: 3974 passed, 2 skipped. Commit status: committed on the feature branch `claude/order-management-features-nafks7` only; not on `main`.
+
+## 2026-11-05 - Create purchase in five steps
 
 Owner picked Option B (steps) for the Create purchase page, desktop and phone ("দুইটারই অপশন b হইছে। সেটা বানাও").
 

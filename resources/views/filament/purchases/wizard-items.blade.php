@@ -1,9 +1,9 @@
 {{--
     Create purchase, step Items (owner request 2026-11-05, design Option B): the running count under the product cards.
-    Reads the wizard's form state through the page (CreatePurchase::wizardSummary()). CSS: theme.css (.zz-pw-*).
+    Reads the wizard's form state through the page (CreatePurchase::formSummary()). CSS: theme.css (.zz-pw-*).
 --}}
 @php
-    $d = $getLivewire()->wizardSummary();
+    $d = \App\Filament\Resources\Purchases\Support\PurchaseWizardData::forForm($getLivewire(), $getContainer());
 @endphp
 
 <div class="zz-pv zz-pw-strip">

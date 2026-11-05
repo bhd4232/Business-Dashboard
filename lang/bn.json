@@ -5862,5 +5862,9 @@
     "The mail asks for the answer to go to another address than the sender's, which only a person should do.": "মেইলটি উত্তর প্রেরকের ঠিকানার বদলে অন্য ঠিকানায় পাঠাতে বলছে; এটা শুধু একজন মানুষেরই করা উচিত।",
     "This reply was written by an AI assistant. Reply to this email if you want a person to answer.": "এই উত্তরটি একজন AI সহকারী লিখেছে। কোনো ব্যক্তির উত্তর চাইলে এই ইমেইলের উত্তর দিন।",
     "The sender could not be verified (the SPF / DMARC check failed), so the From address may be forged.": "প্রেরককে যাচাই করা যায়নি (SPF / DMARC পরীক্ষা ব্যর্থ), তাই From ঠিকানাটা ভুয়া হতে পারে।",
-    "The sender could not be verified: this email may not come from the address it shows. Do not open links or send money or details because of it.": "প্রেরককে যাচাই করা যায়নি: এই ইমেইল দেখানো ঠিকানা থেকে নাও আসতে পারে। এর কারণে কোনো লিংক খুলবেন না, টাকা বা তথ্য পাঠাবেন না।"
+    "The sender could not be verified: this email may not come from the address it shows. Do not open links or send money or details because of it.": "প্রেরককে যাচাই করা যায়নি: এই ইমেইল দেখানো ঠিকানা থেকে নাও আসতে পারে। এর কারণে কোনো লিংক খুলবেন না, টাকা বা তথ্য পাঠাবেন না।",
+    "Supplier and date": "সাপ্লায়ার ও তারিখ",
+    "Allocated Cost": "বণ্টিত খরচ",
+    "Landed Unit Cost": "ল্যান্ডেড ইউনিট খরচ",
+    "Stock is increased only when the status is Received. Cancelled purchases remove related stock movements.": "স্ট্যাটাস Received হলেই স্টক বাড়ে। বাতিল করা পারচেজের স্টক মুভমেন্ট সরিয়ে নেওয়া হয়।"
 }

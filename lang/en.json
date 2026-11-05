@@ -5862,5 +5862,9 @@
     "The mail asks for the answer to go to another address than the sender's, which only a person should do.": "The mail asks for the answer to go to another address than the sender's, which only a person should do.",
     "This reply was written by an AI assistant. Reply to this email if you want a person to answer.": "This reply was written by an AI assistant. Reply to this email if you want a person to answer.",
     "The sender could not be verified (the SPF / DMARC check failed), so the From address may be forged.": "The sender could not be verified (the SPF / DMARC check failed), so the From address may be forged.",
-    "The sender could not be verified: this email may not come from the address it shows. Do not open links or send money or details because of it.": "The sender could not be verified: this email may not come from the address it shows. Do not open links or send money or details because of it."
+    "The sender could not be verified: this email may not come from the address it shows. Do not open links or send money or details because of it.": "The sender could not be verified: this email may not come from the address it shows. Do not open links or send money or details because of it.",
+    "Supplier and date": "Supplier and date",
+    "Allocated Cost": "Allocated Cost",
+    "Landed Unit Cost": "Landed Unit Cost",
+    "Stock is increased only when the status is Received. Cancelled purchases remove related stock movements.": "Stock is increased only when the status is Received. Cancelled purchases remove related stock movements."
 }

@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Filament\Resources\Purchases\Pages\CreatePurchase;
-use App\Filament\Resources\Purchases\Pages\EditPurchase;
 use App\Filament\Resources\Purchases\Schemas\PurchaseWizard;
 use App\Filament\Resources\Purchases\Support\PurchaseWizardData;
 use App\Models\Company;
@@ -19,7 +18,7 @@ use Tests\TestCase;
 
 /**
  * Owner request 2026-11-05: "Create purchase" as five short steps (Supplier, Items, Costs, Trade documents, Review),
- * design Option B. The edit page keeps the one-page form.
+ * design Option B. The edit page is covered by PurchaseEditPageTest.
  */
 class PurchaseCreateWizardTest extends TestCase
 {
@@ -306,16 +305,5 @@ class PurchaseCreateWizardTest extends TestCase
         $this->assertCount(1, $items);
         $this->assertSame($product->id, (int) $items[0]['product_id']);
         $this->assertEquals(12, $items[0]['unit_cost']);
-    }
-
-    public function test_the_edit_page_keeps_the_one_page_form(): void
-    {
-        $purchase = Purchase::query()->create(['supplier_id' => $this->supplier->id, 'status' => 'draft']);
-
-        Livewire::test(EditPurchase::class, ['record' => $purchase->getKey()])
-            ->assertSuccessful()
-            ->assertSee('Purchase Details')
-            ->assertSee('Save changes')
-            ->assertDontSee('Check and create');
     }
 }

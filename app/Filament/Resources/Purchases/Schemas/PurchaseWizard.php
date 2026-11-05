@@ -2,13 +2,9 @@
 
 namespace App\Filament\Resources\Purchases\Schemas;
 
-use App\Filament\Resources\Purchases\Support\PurchaseWizardData;
-use App\Models\Product;
 use App\Models\Purchase;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Hidden;
-use Filament\Forms\Components\Repeater;
-use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -19,7 +15,6 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Components\Wizard\Step;
-use Illuminate\Support\Str;
 
 /**
  * The "Create purchase" page as five short steps (owner request 2026-11-05, design Option B): Supplier, Items, Costs,
@@ -76,79 +71,9 @@ class PurchaseWizard extends PurchaseForm
             ->description(__('What you buy'))
             ->icon('heroicon-o-cube')
             ->schema([
-                Select::make('product_search')
-                    ->label(__('Add a product'))
-                    ->placeholder(__('Search by name, SKU or brand'))
-                    ->prefixIcon('heroicon-o-magnifying-glass')
-                    ->searchable()
-                    ->getSearchResultsUsing(fn (string $search): array => self::searchProducts($search))
-                    ->getOptionLabelUsing(fn ($value): ?string => self::productLabel(Product::query()->find($value)))
-                    ->actionSchemaModel(Product::class)
-                    ->createOptionForm(self::productCreateForm())
-                    ->createOptionUsing(fn (array $data): int => self::createProduct($data))
-                    ->dehydrated(false)
-                    ->live()
-                    ->afterStateUpdated(fn (Get $get, Set $set, $state) => self::addProductRow($get, $set, $state))
-                    ->columnSpanFull(),
+                self::productSearchField(),
 
-                Repeater::make('items')
-                    ->label(__('Products on this purchase'))
-                    ->relationship()
-                    ->schema([
-                        Hidden::make('product_id')->required(),
-
-                        TextInput::make('quantity')
-                            ->label(__('Quantity'))
-                            ->integer()
-                            ->minValue(1)
-                            ->default(1)
-                            ->required()
-                            ->live(onBlur: true)
-                            ->afterStateUpdated(function (Get $get, Set $set): void {
-                                self::setItemSubtotal($get, $set);
-                                self::setPurchaseTotalsFromRepeater($get, $set);
-                            }),
-
-                        TextInput::make('unit_cost')
-                            ->label(__('Unit cost'))
-                            ->numeric()
-                            ->prefix('৳')
-                            ->minValue(0)
-                            ->required()
-                            ->live(onBlur: true)
-                            ->afterStateUpdated(function (Get $get, Set $set): void {
-                                self::setItemSubtotal($get, $set);
-                                self::setPurchaseTotalsFromRepeater($get, $set);
-                            }),
-
-                        TextInput::make('subtotal')
-                            ->label(__('Subtotal'))
-                            ->numeric()
-                            ->prefix('৳')
-                            ->readOnly(),
-
-                        Section::make(__('More details'))
-                            ->description(__('Short and damaged pieces, HS code, FOB price and weights — all optional.'))
-                            ->collapsible()
-                            ->collapsed()
-                            ->compact()
-                            ->columnSpanFull()
-                            ->columns(['default' => 1, 'md' => 3])
-                            ->schema(self::itemDetailFields()),
-                    ])
-                    ->columns(['default' => 1, 'md' => 3])
-                    ->itemLabel(fn (array $state): string => PurchaseWizardData::itemTitle($state['product_id'] ?? null))
-                    ->defaultItems(0)
-                    ->minItems(1)
-                    ->validationMessages([
-                        'min' => __('Add at least one product.'),
-                        'required' => __('Add at least one product.'),
-                    ])
-                    ->addable(false)
-                    ->reorderable(false)
-                    ->live()
-                    ->afterStateUpdated(fn (Get $get, Set $set) => self::setPurchaseTotals($get, $set))
-                    ->columnSpanFull(),
+                self::itemCardsRepeater(),
 
                 View::make('filament.purchases.wizard-items')
                     ->columnSpanFull(),
@@ -284,134 +209,5 @@ class PurchaseWizard extends PurchaseForm
                     ]),
             ])
             ->columns(1);
-    }
-
-    /**
-     * The optional fields of one item card (folded under "More details").
-     *
-     * @return array<int, \Filament\Schemas\Components\Component>
-     */
-    protected static function itemDetailFields(): array
-    {
-        return [
-            TextInput::make('short_quantity')
-                ->label(__('Short Qty'))
-                ->integer()
-                ->minValue(0)
-                ->default(0)
-                ->helperText(__('Billed but not delivered.')),
-
-            TextInput::make('damaged_quantity')
-                ->label(__('Damaged Qty'))
-                ->integer()
-                ->minValue(0)
-                ->default(0)
-                ->helperText(__('Delivered but not sellable.')),
-
-            TextInput::make('hs_code')
-                ->label(__('HS Code'))
-                ->helperText(__('Defaults from the product; override per purchase if needed.'))
-                ->maxLength(50),
-
-            TextInput::make('fob_unit_price_usd')
-                ->label(__('FOB Price (USD)'))
-                ->numeric()
-                ->prefix('$')
-                ->minValue(0),
-
-            TextInput::make('spec_note')
-                ->label(__('Spec / Model Note'))
-                ->placeholder(__('e.g. 7.5L 220V 1850W'))
-                ->maxLength(255),
-
-            TextInput::make('net_weight_kg')
-                ->label(__('Net Weight (kg)'))
-                ->numeric()
-                ->minValue(0)
-                ->step('0.001'),
-
-            TextInput::make('gross_weight_kg')
-                ->label(__('Gross Weight (kg)'))
-                ->numeric()
-                ->minValue(0)
-                ->step('0.001'),
-        ];
-    }
-
-    /**
-     * Active products matching the typed words (name, SKU, barcode or brand), newest names first in the list.
-     *
-     * @return array<int|string, string>
-     */
-    protected static function searchProducts(string $search): array
-    {
-        $term = trim($search);
-
-        return Product::query()
-            ->where('is_active', true)
-            ->when($term !== '', fn ($query) => $query->where(function ($query) use ($term): void {
-                $like = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $term) . '%';
-
-                $query->where('name', 'like', $like)
-                    ->orWhere('sku', 'like', $like)
-                    ->orWhere('barcode', 'like', $like)
-                    ->orWhere('brand', 'like', $like);
-            }))
-            ->orderBy('name')
-            ->limit(30)
-            ->get()
-            ->mapWithKeys(fn (Product $product): array => [$product->getKey() => self::productLabel($product)])
-            ->all();
-    }
-
-    protected static function productLabel(?Product $product): ?string
-    {
-        if (! $product) {
-            return null;
-        }
-
-        return collect([
-            $product->name,
-            $product->sku ? "SKU: {$product->sku}" : null,
-            $product->brand ? "Brand: {$product->brand}" : null,
-        ])->filter()->join(' | ');
-    }
-
-    /**
-     * Adds the picked product as a new item card (quantity 1, the product's cost price) and clears the search box.
-     */
-    protected static function addProductRow(Get $get, Set $set, mixed $productId): void
-    {
-        if (blank($productId)) {
-            return;
-        }
-
-        $set('product_search', null);
-
-        $product = Product::query()->find($productId);
-
-        if (! $product) {
-            return;
-        }
-
-        $unitCost = (float) ($product->cost_price ?? 0);
-        $items = $get('items') ?? [];
-
-        $items[(string) Str::uuid()] = [
-            'product_id' => $product->getKey(),
-            'quantity' => 1,
-            'short_quantity' => 0,
-            'damaged_quantity' => 0,
-            'unit_cost' => $unitCost,
-            'subtotal' => $unitCost,
-            'hs_code' => $product->hs_code,
-            'spec_note' => null,
-            'fob_unit_price_usd' => null,
-            'net_weight_kg' => null,
-            'gross_weight_kg' => null,
-        ];
-
-        $set('items', $items);
-        self::setPurchaseTotals($get, $set);
     }
 }
