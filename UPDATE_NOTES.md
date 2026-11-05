@@ -34,6 +34,11 @@ Full suite: 3877 passed, 2 skipped. Commit status: committed on the feature bran
 
 ## 2026-11-04 - Order page on a computer
 ## 2026-11-05 (latest) - Email inbox: phone full-screen mode
+## 2026-11-05 (latest) - Email inbox: import the old Hostinger mailboxes over IMAP
+
+Owner request: three mailboxes, each separately, with Sent. Settings page → **Import mail** (address, password, server `imap.hostinger.com`, port 993). Details and limits are in `docs/email-inbox-setup.md` ("Importing the old mailboxes"). Decisions I took: only Inbox and Sent are read; the old server is never changed; the password is kept encrypted only while it runs; the same mail is never copied twice. **Not tried against the real Hostinger server** (the build environment cannot reach it): the first real import should be one small mailbox. A reply from Sent can show as its own conversation if the mail it answers is not in the same import. Needs the queue worker to be running. New migration `2026_11_07_100000`. Needs Bangla review: the 26 new texts (the Import card and button).
+
+## 2026-11-05 - Email inbox: phone full-screen mode
 
 Owner request: on a phone the ERP header and bottom bar made the inbox too small. On a phone only, the Email page now hides them (and the page margins) and shows a **Back to ERP** button in the mail's top bar. Desktop unchanged. Needs Bangla review: "ERP-তে ফিরুন".
 

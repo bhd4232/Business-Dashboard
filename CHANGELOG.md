@@ -50,9 +50,11 @@
 **Release type:** Minor Feature Update
 
 ### Added
+- **Email inbox, import mail from another mailbox (IMAP).** Email inbox settings → **Import mail**: enter the old account's address, password and IMAP server (Hostinger: `imap.hostinger.com`, port 993). The ERP reads the Inbox and the Sent folder (read-only; nothing changes on the old server) and copies the mail into the chosen ERP mailbox with its original dates, already read, with no staff alert, rule or AI answer. A mail already held is skipped, so it can be started again; progress shows on an **Import** card. The password is kept encrypted only while the import runs and is removed when it ends.
 - **Email inbox, phone full-screen mode.** On a phone (760px or narrower) the Email page hides the panel's top bar, the bottom bar and the page margins, so the mailbox fills the screen; a **Back to ERP** button in the mail's own top bar leads out. Desktop and tablet are unchanged.
 
 ### Technical Notes
+- IMAP: a small socket-based client (`Email/Inbox/Imap/ImapConnection`, no PHP imap extension), `ImapMailImporter` (rounds of ~45 s), `ImportImapMailJob`, `InboundEmailService::import()`, model/table `EmailImport` / `email_imports` (new migration `2026_11_07_100000`), tests `EmailImapImportTest` with a pretend server (`tests/Support/FakeImapServer`). Needs a running queue worker. Not tried against the real Hostinger server (no network access from the build environment).
 - CSS only (`resources/css/filament/admin/theme.css`, scoped with `body:has(.zz-mail-page)` inside the 760px rule) plus one link in `email-inbox.blade.php`. New key `Back to ERP` in en/bn. Run `npm run build` to ship it.
 
 ## [2.124.2] - 2026-11-04

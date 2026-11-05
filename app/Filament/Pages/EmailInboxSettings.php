@@ -6,7 +6,9 @@ use App\Filament\Clusters\Crm;
 use App\Filament\Concerns\InEmailsMenu;
 use App\Filament\Pages\Concerns\ManagesEmailRules;
 use App\Models\Company;
+use App\Jobs\ImportImapMailJob;
 use App\Models\EmailAiRun;
+use App\Models\EmailImport;
 use App\Models\EmailLabel;
 use App\Models\EmailMailbox;
 use App\Models\StorefrontSetting;
@@ -101,6 +103,52 @@ class EmailInboxSettings extends Page
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('importMail')
+                ->label(__('Import mail'))
+                ->icon(Heroicon::OutlinedArrowDownTray)
+                ->color('gray')
+                ->visible(fn (): bool => $this->mailbox() !== null)
+                ->modalHeading(__('Import mail from another mailbox'))
+                ->modalDescription(__('The ERP reads the Inbox and the Sent folder of that mail account over IMAP and copies the mail into this mailbox, with its own dates. Nothing is changed or deleted on the old mail server, and nobody is alerted. The password is used only for this import and is removed when it ends.'))
+                ->modalSubmitActionLabel(__('Start import'))
+                ->schema(fn (): array => [
+                    TextInput::make('username')->label(__('Email address of the old mailbox'))->email()->required()->maxLength(190)
+                        ->default(fn (): ?string => $this->mailbox()?->address),
+                    TextInput::make('password')->label(__('Password'))->password()->revealable()->required()->maxLength(190),
+                    TextInput::make('host')->label(__('Mail server (IMAP)'))->required()->maxLength(190)->default('imap.hostinger.com')
+                        ->helperText(__('Hostinger: imap.hostinger.com. Another provider: the IMAP server name it gives.')),
+                    TextInput::make('port')->label(__('Port'))->numeric()->required()->minValue(1)->maxValue(65535)->default(993)
+                        ->helperText(__('993 (secure connection).')),
+                ])
+                ->action(function (array $data): void {
+                    $mailbox = $this->mailbox();
+
+                    if ($mailbox === null || ! static::canAccess()) {
+                        return;
+                    }
+
+                    if (EmailImport::query()->where('mailbox_id', $mailbox->getKey())->whereIn('status', [EmailImport::QUEUED, EmailImport::RUNNING])->exists()) {
+                        Notification::make()->title(__('An import of this mailbox is already running.'))->warning()->send();
+
+                        return;
+                    }
+
+                    $import = EmailImport::query()->create([
+                        'company_id' => $this->company()->getKey(),
+                        'mailbox_id' => $mailbox->getKey(),
+                        'user_id' => Auth::id(),
+                        'host' => mb_strtolower(trim((string) $data['host'])),
+                        'port' => (int) $data['port'],
+                        'username' => trim((string) $data['username']),
+                        'password' => (string) $data['password'],
+                        'status' => EmailImport::QUEUED,
+                    ]);
+
+                    ImportImapMailJob::dispatch($import->getKey());
+                    unset($this->imports);
+
+                    Notification::make()->title(__('Import started. Progress is shown under Import.'))->success()->send();
+                }),
             Action::make('addMailbox')
                 ->label(__('Add mailbox'))
                 ->icon(Heroicon::OutlinedPlus)
@@ -349,6 +397,17 @@ class EmailInboxSettings extends Page
     }
 
     /** The email account this mailbox sends through, described. @return array<string, mixed> */
+    /** @return Collection<int, EmailImport> The newest mail imports of this mailbox, for the Import card. */
+    #[Computed]
+    public function imports(): Collection
+    {
+        $mailbox = $this->mailbox();
+
+        return $mailbox === null ? new Collection : EmailImport::query()
+            ->where('company_id', $this->company()->getKey())->where('mailbox_id', $mailbox->getKey())
+            ->latest('id')->limit(5)->get();
+    }
+
     /** @return Collection<int, EmailAiRun> The newest "Suggest reply" tries of this mailbox, for the log card. */
     #[Computed]
     public function aiRuns(): Collection

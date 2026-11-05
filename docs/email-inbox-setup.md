@@ -92,3 +92,15 @@ password. A new token (CRM → Emails → Email inbox settings → New token) st
 - Plain mail and mail with files up to 15 MB are kept. `<style>` blocks in HTML mail are removed (inline styles
   stay), so some newsletters look plainer than in Gmail.
 - No read tracking, no auto-reply and no pictures loaded from other servers unless the mailbox allows it.
+
+
+## Importing the old mailboxes (IMAP)
+
+To bring the mail of an existing mail account (for example Hostinger) into a mailbox here: open **CRM → Emails → Email inbox settings**, pick the ERP mailbox (make one first with **Add mailbox**), press **Import mail**, and enter the old account's email address and password. The server is `imap.hostinger.com`, port `993` for Hostinger (another provider: the IMAP server name it gives). Do one mailbox at a time; the old address and the ERP mailbox should be the same address.
+
+- It reads the **Inbox** and the **Sent** folder (Spam, Trash and Drafts are left out). It only reads: nothing on the old server is changed, moved or deleted, and its "unread" marks stay as they were.
+- The mail keeps its own date, is already marked read, and sends no staff alert, no rule and no AI answer. Sent mail shows under **Sent**.
+- The **Import** card on the settings page shows the progress and refreshes itself. A big mailbox takes a while; it runs on the queue in rounds of about 45 seconds, so the queue worker must be running (production uses Redis with a supervised worker).
+- Starting it again is safe: a mail already held (same Message-ID) is skipped. If it stopped with an error, starting it again carries on.
+- The password is kept encrypted only while the import runs and is removed when it ends or stops. The queue carries only the import's number.
+- A reply you sent can end up as its own conversation when the mail it answered is not in the same import. Messages from different mailboxes are never mixed.
