@@ -462,22 +462,19 @@ class OrderForm
                             ->required()
                             ->live(debounce: self::TOTALS_DEBOUNCE_MS)
                             ->afterStateUpdated(fn (Get $get, Set $set) => self::setOrderTotals($get, $set))
-                            // Once the order exists, paid_amount is derived from the
-                            // Payments History ledger (OrderPayment rows, recomputed by
-                            // Order::recalculatePaidAmount()) shown on this page and on
-                            // the order's view page — corrections go through that ledger
-                            // (add/edit/delete a payment row) instead of typing a new
-                            // total here. readOnly() alone only blocks typing though; the
-                            // field's stale value (from whenever the page was loaded)
-                            // would still be submitted and silently overwrite whatever
-                            // the ledger had just recalculated, so dehydrated(false) on
-                            // edit stops it being written back at all. Still a normal
-                            // editable + saved field at creation time, which auto-seeds
-                            // the first ledger row (see Order::booted()'s `created` hook).
-                            ->readOnly(fn (string $operation): bool => $operation === 'edit')
+                            // Once the order exists, paid_amount is the sum of the Payments
+                            // History ledger (OrderPayment rows, recomputed by
+                            // Order::recalculatePaidAmount()). The field can be typed on edit
+                            // too (owner request 2026-11-05), but its value is never written to
+                            // the order directly: dehydrated(false) keeps a stale copy from the
+                            // time the page was loaded from overwriting what the ledger just
+                            // recalculated, and EditOrder hands a changed value to
+                            // OrderPaidAmountService, which adds or lowers ledger rows. Still a
+                            // normal saved field at creation time, which auto-seeds the first
+                            // ledger row (see Order::booted()'s `created` hook).
                             ->dehydrated(fn (string $operation): bool => $operation !== 'edit')
                             ->helperText(fn (string $operation): string => $operation === 'edit'
-                                ? __('To add an advance or any other payment, use the Payments History table below this form (add, edit or delete a payment there).')
+                                ? __('You can change the advance here: a higher amount adds a payment, a lower amount takes the difference off the latest payments. Every payment is listed in Payments History below.')
                                 : __('Money received so far. Leave 0 if nothing is paid yet; you can add more payments later from the order.')),
 
                         // Which account the customer paid into (Cash, bKash,
@@ -490,8 +487,11 @@ class OrderForm
                             ->searchable()
                             ->native(false)
                             ->dehydrated(false)
-                            ->visible(fn (string $operation): bool => $operation === 'create')
-                            ->required(fn (Get $get): bool => (float) ($get('paid_amount') ?? 0) > 0 && OrderPayment::accountOptions() !== [])
+                            // On edit it only appears when the advance is raised: that new money needs an account.
+                            ->visible(fn (string $operation, Get $get, ?Order $record): bool => $operation === 'create'
+                                || (float) ($get('paid_amount') ?? 0) > self::ledgerTotal($record))
+                            ->required(fn (string $operation, Get $get, ?Order $record): bool => OrderPayment::accountOptions() !== []
+                                && (float) ($get('paid_amount') ?? 0) > ($operation === 'create' ? 0 : self::ledgerTotal($record)))
                             ->helperText(__('The account the paid amount was received into. Its balance updates automatically.')),
 
                         TextInput::make('due_amount')
@@ -521,6 +521,12 @@ class OrderForm
                     ->collapsible()
                     ->persistCollapsed(),
             ]);
+    }
+
+    /** What the order's Payments History already adds up to (0 for an order that is not saved yet). */
+    protected static function ledgerTotal(?Order $record): float
+    {
+        return $record?->exists ? (float) $record->payments()->sum('amount') : 0.0;
     }
 
     /**

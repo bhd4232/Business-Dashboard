@@ -2,7 +2,7 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-05 (latest) - Hide out-of-stock products
+## 2026-11-05 - Hide out-of-stock products
 
 Owner request: "যে প্রোডাক্ট স্টক আউট সেটা রিসেলার এবং স্টোরফ্রন্টে শো করবে না হাইড হয়ে থাকবে।"
 

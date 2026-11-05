@@ -15,6 +15,7 @@ use Filament\Schemas\Schema;
 use Filament\Tables\Columns\Summarizers\Sum;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Livewire\Attributes\On;
 
 /**
  * Order-level "Payments History" ledger (OrderPayment) — every add/edit/
@@ -34,6 +35,13 @@ class PaymentsRelationManager extends RelationManager
     protected static string $relationship = 'payments';
 
     protected static ?string $title = 'Payments History';
+
+    /**
+     * The edit page changes the ledger when staff type a new Advance / paid amount (OrderPaidAmountService); having a
+     * listener makes this table draw itself again so the rows shown are the rows saved.
+     */
+    #[On('order-payment-updated')]
+    public function redrawAfterPaymentChange(): void {}
 
     public function form(Schema $schema): Schema
     {

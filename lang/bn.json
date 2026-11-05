@@ -5866,5 +5866,8 @@
     "Supplier and date": "সাপ্লায়ার ও তারিখ",
     "Allocated Cost": "বণ্টিত খরচ",
     "Landed Unit Cost": "ল্যান্ডেড ইউনিট খরচ",
-    "Stock is increased only when the status is Received. Cancelled purchases remove related stock movements.": "স্ট্যাটাস Received হলেই স্টক বাড়ে। বাতিল করা পারচেজের স্টক মুভমেন্ট সরিয়ে নেওয়া হয়।"
+    "Stock is increased only when the status is Received. Cancelled purchases remove related stock movements.": "স্ট্যাটাস Received হলেই স্টক বাড়ে। বাতিল করা পারচেজের স্টক মুভমেন্ট সরিয়ে নেওয়া হয়।",
+    "You can change the advance here: a higher amount adds a payment, a lower amount takes the difference off the latest payments. Every payment is listed in Payments History below.": "এখানে অগ্রিম বদলানো যায়: বেশি করলে নতুন পেমেন্ট যোগ হবে, কম করলে সর্বশেষ পেমেন্টগুলো থেকে ব্যবধান বাদ যাবে। প্রতিটি পেমেন্ট নিচের পেমেন্ট হিস্ট্রিতে দেখা যায়।",
+    "Payment of :amount added to Payments History": "পেমেন্ট হিস্ট্রিতে :amount টাকার পেমেন্ট যোগ হয়েছে",
+    "Payments History lowered by :amount": "পেমেন্ট হিস্ট্রি :amount টাকা কমানো হয়েছে"
 }
