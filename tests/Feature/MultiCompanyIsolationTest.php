@@ -38,6 +38,7 @@ use App\Models\CustomerRiskReview;
 use App\Models\DeliveryChallan;
 use App\Models\DeliveryChallanItem;
 use App\Models\EmailAiRun;
+use App\Models\EmailImport;
 use App\Models\EmailAttachment;
 use App\Models\EmailLabel;
 use App\Models\EmailLog;
@@ -179,7 +180,7 @@ class MultiCompanyIsolationTest extends TestCase
             FundSource::class, Voucher::class,
             VoucherAttachment::class, FundTransfer::class,
             StorefrontSlide::class, SmsTemplate::class, SmsLog::class, EmailLog::class, EmailTemplate::class,
-            EmailMailbox::class, EmailThread::class, EmailMessage::class, EmailAttachment::class, EmailLabel::class, EmailRule::class, EmailAiRun::class,
+            EmailMailbox::class, EmailThread::class, EmailMessage::class, EmailAttachment::class, EmailLabel::class, EmailRule::class, EmailAiRun::class, EmailImport::class,
             Lead::class, Quotation::class, QuotationItem::class,
             AiInstructionVersion::class, AttentionItem::class, Conversation::class, ConversationChannel::class, ConversationModeEvent::class,
             ChaseMark::class, ChatOrderLink::class, CompanyFaq::class, KnowledgeDocument::class, QuickReply::class,

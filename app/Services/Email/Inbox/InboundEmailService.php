@@ -89,6 +89,55 @@ class InboundEmailService
         });
     }
 
+    /**
+     * Takes in an OLD message read from the company's previous mail server (owner request 2026-11-05: the Hostinger mailboxes).
+     * It is the same storage as {@see self::receive()} (parsing, files, Message-ID de-duplication, conversations), but the
+     * message keeps its own date, is already read, and nothing else happens: no staff alert, no rules, no AI answer.
+     *
+     * @param  string  $direction  EmailMessage::IN for the Inbox, EmailMessage::OUT for the Sent folder
+     * @return InboundEmailResult|null null when the text is not a readable message
+     */
+    public function import(EmailMailbox $mailbox, string $raw, string $direction): ?InboundEmailResult
+    {
+        try {
+            $email = $this->parser->parse($raw, null);
+        } catch (\InvalidArgumentException) {
+            return null;
+        }
+
+        $company = Company::query()->findOrFail($mailbox->company_id);
+
+        return $this->context->within($company, function () use ($mailbox, $company, $email, $direction): InboundEmailResult {
+            $held = EmailMessage::query()->where('mailbox_id', $mailbox->getKey())->where('message_id', $email->messageId)->first();
+
+            if ($held !== null) {
+                return new InboundEmailResult($held, true, false);
+            }
+
+            $stored = [];
+
+            try {
+                foreach ($email->attachments as $attachment) {
+                    $stored[] = [$attachment, $this->storage->putPrivate($company, 'email-attachments', Str::uuid()->toString().'.bin', $attachment->content)];
+                }
+
+                return DB::transaction(fn (): InboundEmailResult => $this->store($mailbox, $email, $stored, $direction));
+            } catch (UniqueConstraintViolationException) {
+                $this->discardFiles($company, $stored);
+
+                return new InboundEmailResult(
+                    EmailMessage::query()->where('mailbox_id', $mailbox->getKey())->where('message_id', $email->messageId)->firstOrFail(),
+                    true,
+                    false,
+                );
+            } catch (Throwable $exception) {
+                $this->discardFiles($company, $stored);
+
+                throw $exception;
+            }
+        });
+    }
+
     /** The mailbox's rules (label, assign, archive) on the message just kept; they can never fail the delivery. */
     protected function applyRules(EmailMailbox $mailbox, InboundEmailResult $result): void
     {
@@ -145,8 +194,9 @@ class InboundEmailService
     }
 
     /** @param  array<int, array{0: ParsedAttachment, 1: string}>  $stored */
-    protected function store(EmailMailbox $mailbox, ParsedEmail $email, array $stored): InboundEmailResult
+    protected function store(EmailMailbox $mailbox, ParsedEmail $email, array $stored, ?string $imported = null): InboundEmailResult
     {
+        $out = $imported === EmailMessage::OUT;
         $thread = $this->threads->resolve($mailbox, $email);
         $newThread = $thread === null;
         $text = mb_substr($email->text, 0, 1_000_000);
@@ -157,9 +207,10 @@ class InboundEmailService
                 'company_id' => $mailbox->company_id,
                 'mailbox_id' => $mailbox->getKey(),
                 'subject' => $email->subject,
-                'folder' => EmailThread::FOLDER_INBOX,
-                'contact_email' => $email->fromAddress,
-                'contact_name' => $email->fromName,
+                // Sent mail has no Inbox of its own: a conversation that only we wrote lives under Sent / All mail.
+                'folder' => $out ? EmailThread::FOLDER_ARCHIVED : EmailThread::FOLDER_INBOX,
+                'contact_email' => $out ? ($email->to[0]['address'] ?? $email->fromAddress) : $email->fromAddress,
+                'contact_name' => $out ? ($email->to[0]['name'] ?? null) : $email->fromName,
                 'status' => EmailThread::STATUS_OPEN,
             ]);
         }
@@ -168,9 +219,9 @@ class InboundEmailService
             'company_id' => $mailbox->company_id,
             'thread_id' => $thread->getKey(),
             'mailbox_id' => $mailbox->getKey(),
-            'direction' => EmailMessage::IN,
+            'direction' => $out ? EmailMessage::OUT : EmailMessage::IN,
             'kind' => EmailMessage::KIND_MESSAGE,
-            'status' => EmailMessage::STATUS_RECEIVED,
+            'status' => $out ? EmailMessage::STATUS_SENT : EmailMessage::STATUS_RECEIVED,
             'message_id' => $email->messageId,
             'in_reply_to' => $email->inReplyTo,
             'references' => $email->references === [] ? null : implode(' ', $email->references),
@@ -182,7 +233,7 @@ class InboundEmailService
             'subject' => $email->subject,
             'body_text' => $text,
             'body_html' => $email->html === null ? null : $this->sanitizer->clean($email->html),
-            'is_read' => false,
+            'is_read' => $imported !== null,
             'is_automated' => $email->automated,
             'auth_failed' => $email->senderFailed,
             'sent_at' => $email->date,
@@ -202,11 +253,46 @@ class InboundEmailService
             ]);
         }
 
-        $this->updateThread($mailbox, $thread, $email, $snippet, $stored !== []);
+        $imported === null
+            ? $this->updateThread($mailbox, $thread, $email, $snippet, $stored !== [])
+            : $this->updateImportedThread($mailbox, $thread, $email, $snippet, $stored !== [], $out);
 
-        $mailbox->forceFill(['last_received_at' => now()])->save();
+        if ($imported === null) {
+            $mailbox->forceFill(['last_received_at' => now()])->save();
+        }
 
         return new InboundEmailResult($message, false, $newThread);
+    }
+
+    /**
+     * The conversation counters for an old, already read message: its own date, nothing unread, and the folder, snooze and
+     * status of the conversation are left as they are (an old mail must not pull a conversation back into the Inbox).
+     */
+    protected function updateImportedThread(EmailMailbox $mailbox, EmailThread $thread, ParsedEmail $email, string $snippet, bool $hasFiles, bool $out): void
+    {
+        $newest = $thread->last_message_at === null || $email->date->gte($thread->last_message_at);
+
+        $thread->message_count = $thread->message_count + 1;
+        $thread->has_attachments = $thread->has_attachments || $hasFiles;
+
+        if ($newest) {
+            $thread->snippet = $snippet;
+            $thread->last_message_at = $email->date;
+        }
+
+        if ($out) {
+            $thread->last_outbound_at = $thread->last_outbound_at === null || $email->date->gt($thread->last_outbound_at) ? $email->date : $thread->last_outbound_at;
+        } else {
+            $thread->last_inbound_at = $thread->last_inbound_at === null || $email->date->gt($thread->last_inbound_at) ? $email->date : $thread->last_inbound_at;
+        }
+
+        if ($thread->customer_id === null && $thread->lead_id === null && $mailbox->setting('match_customers')) {
+            $match = $this->contacts->match((int) $mailbox->company_id, (string) $thread->contact_email);
+            $thread->customer_id = $match['customer_id'];
+            $thread->lead_id = $match['lead_id'];
+        }
+
+        $thread->save();
     }
 
     protected function updateThread(EmailMailbox $mailbox, EmailThread $thread, ParsedEmail $email, string $snippet, bool $hasFiles): void
