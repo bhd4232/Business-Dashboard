@@ -46,7 +46,6 @@ What I did:
 
 Full suite: 3974 passed, 2 skipped. Commit status: committed on the feature branch `claude/order-management-features-nafks7` only; not on `main`.
 
-## 2026-11-05 (latest) - ERP order: assign to a reseller
 ## 2026-11-05 - ERP order: assign to a reseller
 
 Owner: "when placing an order in the ERP dashboard there must be an option to assign a reseller; it is added to that reseller's account and they see it from their own dashboard". The Create order form has **Assign to reseller** (approved resellers of the company; only when `reseller_module_enabled`). After the items are saved, `ResellerOrderAssignmentService::stampBasePrices()` freezes each line's base price (wholesale rate + the company's reseller cost per unit, or the variation's price + it) and books the commission, so the order shows in the reseller's portal Orders and their Earnings (pending, payable on delivery). Profit = (order unit price - base price) x quantity; lines with no wholesale rate earn nothing. 11 tests (`OrderAssignToResellerTest`).
