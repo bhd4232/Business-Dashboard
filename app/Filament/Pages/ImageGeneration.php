@@ -215,7 +215,7 @@ class ImageGeneration extends Page
 
                 FileUpload::make('reference_image')
                     ->label('Start from an image (optional)')
-                    ->helperText('Upload a photo to reimagine with your prompt, or to remove its background — instead of generating from scratch. The provider that runs it is picked automatically.')
+                    ->infoTip(__('Upload a photo to reimagine with your prompt, or to remove its background — instead of generating from scratch. The provider that runs it is picked automatically.'))
                     ->image()
                     ->tap(static::browserImagePrecompression())
                     ->disk(fn (): string => CompanyMedia::publicDiskName())
@@ -552,7 +552,7 @@ class ImageGeneration extends Page
                         GeneratedImageAttacher::PRODUCT_SLOT_GALLERY => 'Add to the product gallery',
                         GeneratedImageAttacher::PRODUCT_SLOT_FEATURED => 'Set as the featured image',
                     ])
-                    ->helperText('The featured image is also the photo Meta ad creatives use for this product.'),
+                    ->infoTip(__('The featured image is also the photo Meta ad creatives use for this product.')),
             ])
             ->action(function (array $arguments, array $data): void {
                 $generation = $this->resolveGeneration($arguments);

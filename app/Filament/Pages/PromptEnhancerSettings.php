@@ -121,7 +121,7 @@ class PromptEnhancerSettings extends Page
             ->statePath('data')
             ->components([
                 Section::make('Enhancer model')
-                    ->description('The ✨ Enhance button rewrites a rough prompt before generation. This is its own provider/key so you can point it at a small, cheap model.')
+                    ->infoTip(__('The ✨ Enhance button rewrites a rough prompt before generation. This is its own provider/key so you can point it at a small, cheap model.'))
                     ->columns(2)
                     ->schema([
                         Toggle::make('enabled')
@@ -160,7 +160,7 @@ class PromptEnhancerSettings extends Page
                                 : 'Stored encrypted per company.'),
                     ]),
                 Section::make('Brand visual style')
-                    ->description('Folded into every enhancement so images stay on-brand without restating it each time. Optional.')
+                    ->infoTip(__('Folded into every enhancement so images stay on-brand without restating it each time. Optional.'))
                     ->schema([
                         Textarea::make('brand_style')
                             ->hiddenLabel()
@@ -169,7 +169,7 @@ class PromptEnhancerSettings extends Page
                             ->placeholder('e.g. Warm, premium, natural daylight. Muted earthy palette. Avoid harsh studio flash and neon colours.'),
                     ]),
                 Section::make('Context guides')
-                    ->description('Expert defaults ship in the app. Override any of them here for this company — leave blank to keep the default.')
+                    ->infoTip(__('Expert defaults ship in the app. Override any of them here for this company — leave blank to keep the default.'))
                     ->collapsible()
                     ->collapsed()
                     ->schema($this->guideOverrideFields()),

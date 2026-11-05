@@ -462,7 +462,7 @@ class Integrations extends Page
         if ($messagingExtras) {
             $fields[] = MarkdownEditor::make("{$prefix}sales_guidelines")
                 ->label('সেলস এজেন্টের কথাবার্তার নির্দেশনা')
-                ->helperText('লেখা, শিরোনাম, তালিকা ও উদাহরণ এডিট করে Save changes চাপুন। সেভ করা নির্দেশনা এই কোম্পানির পরবর্তী AI উত্তরে ব্যবহৃত হবে। উদাহরণের দাম ও প্রতিশ্রুতি প্রকৃত তথ্য নয়; FAQ-এর প্রস্তুত উত্তর আলাদাভাবে এডিট করতে হবে। ছবি শনাক্তকরণ বা নতুন অর্ডার-অ্যাকশন শুধু নির্দেশনা লিখে চালু হয় না।')
+                ->infoTip(__('Edit the text, headings, lists and examples, then press Save changes. The saved instructions are used in this company\'s next AI replies. The prices and promises in the examples are not real facts; the ready-made FAQ answers must be edited separately. Image recognition or new order actions are not switched on just by writing instructions.'))
                 ->toolbarButtons(['bold', 'italic', 'heading', 'bulletList', 'orderedList', 'blockquote', 'table', 'undo', 'redo'])
                 ->maxLength(16000)
                 ->hintAction(Action::make('restoreSalesGuidelines')
@@ -470,7 +470,7 @@ class Integrations extends Page
                     ->action(fn (Set $set) => $set("{$prefix}sales_guidelines", app(AiSettingsService::class)->defaultSalesGuidelines())))
                 ->columnSpanFull();
             $fields[] = Toggle::make("{$prefix}ai_live")->label(__('AI answers real customers (live)'))
-                ->helperText(__('Off is practice mode: the AI answers only chats marked as test chats in the Inbox. Turn this on when you are happy with the test chat. You can also go live from the Setup checklist.'));
+                ->infoTip(__('Off is practice mode: the AI answers only chats marked as test chats in the Inbox. Turn this on when you are happy with the test chat. You can also go live from the Setup checklist.'));
             $fields[] = Toggle::make("{$prefix}vision_enabled")
                 ->label('Read customer images (vision)')
                 ->live()
@@ -479,12 +479,12 @@ class Integrations extends Page
                         $set($prefix.'max_run_tokens', 30000);
                     }
                 })
-                ->helperText('Requires a vision-capable model. Enabling raises the per-run token budget to at least 30,000 for image input; review the budget before saving. The latest customer image is sent privately to your AI provider.');
+                ->infoTip(__('Requires a vision-capable model. Enabling raises the per-run token budget to at least 30,000 for image input; review the budget before saving. The latest customer image is sent privately to your AI provider.'));
             $fields[] = Toggle::make("{$prefix}image_model_enabled")
                 ->label('Use a separate model for images')
                 ->live()
                 ->visible(fn (Get $get): bool => (bool) $get("{$prefix}vision_enabled"))
-                ->helperText('Off: the photo is sent straight to the model above, which must itself be vision-capable. On: a dedicated model/provider below reads the photo first and hands the agent a text description — useful when your main model has no vision support, or a different provider does a better or cheaper job just on photos.');
+                ->infoTip(__('Off: the photo is sent straight to the model above, which must itself be vision-capable. On: a dedicated model/provider below reads the photo first and hands the agent a text description — useful when your main model has no vision support, or a different provider does a better or cheaper job just on photos.'));
             $imageFieldsActive = fn (Get $get): bool => (bool) $get("{$prefix}vision_enabled") && (bool) $get("{$prefix}image_model_enabled");
             foreach ($this->providerConnectionFields("{$prefix}image_", $imageFieldsActive) as $field) {
                 $fields[] = $field->visible($imageFieldsActive);
@@ -492,11 +492,11 @@ class Integrations extends Page
             $fields[] = Toggle::make("{$prefix}voice_enabled")
                 ->label('Transcribe voice messages')
                 ->live()
-                ->helperText("Requires a Whisper-compatible transcription model (OpenAI, Groq, or a self-hosted Whisper server). The customer's voice note is sent privately to this provider; the transcript is saved onto the message and answered like a normal text message.");
+                ->infoTip(__('Requires a Whisper-compatible transcription model (OpenAI, Groq, or a self-hosted Whisper server). The customer\'s voice note is sent privately to this provider; the transcript is saved onto the message and answered like a normal text message.'));
             $fields[] = TextInput::make("{$prefix}voice_provider")
                 ->label('Provider name (label only)')
                 ->placeholder('e.g. OpenAI, Groq')
-                ->helperText("Just for your own reference — doesn't affect the request.")
+                ->infoTip(__('Just for your own reference — doesn\'t affect the request.'))
                 ->maxLength(100)
                 ->visible(fn (Get $get): bool => (bool) $get("{$prefix}voice_enabled"));
             $fields[] = TextInput::make("{$prefix}voice_base_url")
@@ -504,7 +504,7 @@ class Integrations extends Page
                 ->url()
                 ->maxLength(500)
                 ->placeholder('Leave blank for https://api.openai.com/v1/audio/transcriptions')
-                ->helperText('e.g. Groq: https://api.groq.com/openai/v1/audio/transcriptions')
+                ->infoTip(__('e.g. Groq: https://api.groq.com/openai/v1/audio/transcriptions'))
                 ->columnSpanFull()
                 ->visible(fn (Get $get): bool => (bool) $get("{$prefix}voice_enabled"));
             $fields[] = TextInput::make("{$prefix}voice_model")
@@ -522,47 +522,47 @@ class Integrations extends Page
                     ? 'Already saved and encrypted — leave blank to keep it.'
                     : 'Stored encrypted per company.')
                 ->visible(fn (Get $get): bool => (bool) $get("{$prefix}voice_enabled"));
-            $fields[] = Toggle::make("{$prefix}review_mode")->label('Draft replies for staff review')->helperText('Suggestions appear in CRM → Sales Automation. No automatic reply is sent in this mode.');
-            $fields[] = Toggle::make("{$prefix}proactive_mode_enabled")->label('Proactive follow-up questions')->helperText('After fully answering, the agent may also ask one natural next-step question (size/colour, quantity, delivery area) to help move the sale forward. Off by default: it answers only what was asked.');
-            $fields[] = Toggle::make("{$prefix}objection_handling_enabled")->label('Handle mild price objections')->helperText('A mild "can you reduce it a bit?" message reaches the agent, which may restate value or ask a clarifying question — grounded in real catalog facts, never an invented discount. Off by default: any discount/bargaining language always hands off to a human.');
-            $fields[] = Toggle::make("{$prefix}cross_sell_enabled")->label('Suggest related products (cross-sell)')->helperText('Lets the agent offer one real same-category product alongside its answer. Off by default: the agent only discusses what the customer asked about.');
+            $fields[] = Toggle::make("{$prefix}review_mode")->label('Draft replies for staff review')->infoTip(__('Suggestions appear in CRM → Sales Automation. No automatic reply is sent in this mode.'));
+            $fields[] = Toggle::make("{$prefix}proactive_mode_enabled")->label('Proactive follow-up questions')->infoTip(__('After fully answering, the agent may also ask one natural next-step question (size/colour, quantity, delivery area) to help move the sale forward. Off by default: it answers only what was asked.'));
+            $fields[] = Toggle::make("{$prefix}objection_handling_enabled")->label('Handle mild price objections')->infoTip(__('A mild "can you reduce it a bit?" message reaches the agent, which may restate value or ask a clarifying question — grounded in real catalog facts, never an invented discount. Off by default: any discount/bargaining language always hands off to a human.'));
+            $fields[] = Toggle::make("{$prefix}cross_sell_enabled")->label('Suggest related products (cross-sell)')->infoTip(__('Lets the agent offer one real same-category product alongside its answer. Off by default: the agent only discusses what the customer asked about.'));
             $fields[] = TextInput::make("{$prefix}takeover_minutes")->label(__('Team time before the chat returns to the AI (minutes)'))
                 ->numeric()->minValue(30)->maxValue(1440)->required()
-                ->helperText(__('Used when someone takes over a chat, answers it, or the AI hands it over. When the time is up the chat goes back to the AI on its own. 360 = 6 hours.'));
+                ->infoTip(__('Used when someone takes over a chat, answers it, or the AI hands it over. When the time is up the chat goes back to the AI on its own. 360 = 6 hours.'));
             $fields[] = TextInput::make("{$prefix}response_target_minutes")->label(__('Reply target for handed-over chats (minutes)'))
                 ->numeric()->minValue(0)->maxValue(1440)->required()
-                ->helperText(__('A chat the AI hands to the team should get a first reply from a person within this time. Late chats are marked on the Needs attention page. 0 = no target.'));
+                ->infoTip(__('A chat the AI hands to the team should get a first reply from a person within this time. Late chats are marked on the Needs attention page. 0 = no target.'));
             $fields[] = TextInput::make("{$prefix}reply_delay_seconds")->label(__('Wait before answering (seconds)'))
                 ->numeric()->minValue(0)->maxValue(15)->required()
-                ->helperText(__('The AI waits this long after a message, so two quick messages get one combined answer. 0 answers every message on its own.'));
+                ->infoTip(__('The AI waits this long after a message, so two quick messages get one combined answer. 0 answers every message on its own.'));
             $fields[] = Toggle::make("{$prefix}handover_notice_enabled")->label(__('Tell the customer when a person takes over'))
-                ->helperText(__('When the AI hands a chat to the team it sends one short message saying a colleague is looking into it. It never promises a time.'));
+                ->infoTip(__('When the AI hands a chat to the team it sends one short message saying a colleague is looking into it. It never promises a time.'));
             $fields[] = Toggle::make("{$prefix}rich_replies_enabled")->label(__('Neatly arranged replies'))
-                ->helperText(__('Product facts go on their own lines with small labels: price, sizes, stock, delivery charge. Off: compact one-line replies.'));
+                ->infoTip(__('Product facts go on their own lines with small labels: price, sizes, stock, delivery charge. Off: compact one-line replies.'));
             $fields[] = Select::make("{$prefix}address_style")->label(__('How the AI addresses the customer in Bangla'))
                 ->options(['none' => __('No title, only "apni"'), 'sir_maam' => __('Sir / Madam'), 'bhaiya_apu' => __('Bhaiya / Apu')])
                 ->required()->native(false)
-                ->helperText(__('The AI picks the title from what the customer wrote or their name. If it cannot tell, it uses no title.'));
+                ->infoTip(__('The AI picks the title from what the customer wrote or their name. If it cannot tell, it uses no title.'));
             $fields[] = Toggle::make("{$prefix}typing_indicator_enabled")->label(__('Show "Seen" and "typing..." while the AI answers'))
-                ->helperText(__('The customer sees the message marked as seen and a typing sign until the answer arrives (Messenger and WhatsApp).'));
+                ->infoTip(__('The customer sees the message marked as seen and a typing sign until the answer arrives (Messenger and WhatsApp).'));
             $fields[] = Toggle::make("{$prefix}product_cards_enabled")->label(__('Send product cards on Messenger'))
-                ->helperText(__('After an answer that names products, Messenger customers also get a swipeable row of cards with the photo, the price and a button. Products without a photo get no card. Off: text only.'));
-            $fields[] = Toggle::make("{$prefix}personalization_enabled")->label('Personalize by purchase history')->helperText('Lets the agent greet a returning customer and reference their past orders. Off by default: no purchase-history signal is shown to the agent.');
+                ->infoTip(__('After an answer that names products, Messenger customers also get a swipeable row of cards with the photo, the price and a button. Products without a photo get no card. Off: text only.'));
+            $fields[] = Toggle::make("{$prefix}personalization_enabled")->label('Personalize by purchase history')->infoTip(__('Lets the agent greet a returning customer and reference their past orders. Off by default: no purchase-history signal is shown to the agent.'));
             foreach (['daily_run_limit' => 'Daily run limit', 'max_run_tokens' => 'Token budget per run', 'daily_budget_usd' => 'Daily estimated budget (USD)', 'input_cost_per_million' => 'Input price per million tokens (USD)', 'output_cost_per_million' => 'Output price per million tokens (USD)'] as $key => $label) {
                 $fields[] = TextInput::make($prefix.$key)->label($label)->numeric()->minValue(0)->required();
             }
-            $fields[] = Toggle::make("{$prefix}sales_follow_ups_enabled")->label('Enable sales follow-ups')->helperText(__('Reminders for a customer who was sent a checkout link or a quotation and has not ordered. They stop on a purchase, an opt-out, or when a person takes the chat.'));
+            $fields[] = Toggle::make("{$prefix}sales_follow_ups_enabled")->label('Enable sales follow-ups')->infoTip(__('Reminders for a customer who was sent a checkout link or a quotation and has not ordered. They stop on a purchase, an opt-out, or when a person takes the chat.'));
             $fields[] = TextInput::make("{$prefix}follow_up_schedule_hours")->label(__('Reminder times (hours after the last message from the customer)'))->required()
-                ->helperText(__('Separate the hours with commas, for example 1, 6, 24, 48. A new message from the customer starts the count again.'));
+                ->infoTip(__('Separate the hours with commas, for example 1, 6, 24, 48. A new message from the customer starts the count again.'));
             $fields[] = TextInput::make("{$prefix}follow_up_weekly_count")->label(__('Weekly reminders after that'))
                 ->numeric()->minValue(0)->maxValue(12)->required()
-                ->helperText(__('One reminder a week, this many times. 0 = none.'));
+                ->infoTip(__('One reminder a week, this many times. 0 = none.'));
             $fields[] = TextInput::make("{$prefix}follow_up_quiet_start_hour")->label(__('No reminders from (hour, 0-23)'))->numeric()->minValue(0)->maxValue(23)->required();
             $fields[] = TextInput::make("{$prefix}follow_up_quiet_end_hour")->label(__('No reminders until (hour, 0-23)'))->numeric()->minValue(0)->maxValue(23)->required()
-                ->helperText(__('Company time. A reminder due in these hours waits until the end hour.'));
+                ->infoTip(__('Company time. A reminder due in these hours waits until the end hour.'));
             $fields[] = Textarea::make("{$prefix}follow_up_message")->label(__('Messenger and Instagram reminder text'))->rows(3)->maxLength(900)
-                ->helperText(__('These channels allow a normal message only within 24 hours of the last message from the customer. Write {link} where the order link should go. Left empty, those reminders go to your team on the Needs attention page instead.'));
-            $fields[] = TextInput::make("{$prefix}follow_up_template")->label('Approved WhatsApp follow-up template')->helperText('Template must accept one body parameter: customer name.');
+                ->infoTip(__('These channels allow a normal message only within 24 hours of the last message from the customer. Write {link} where the order link should go. Left empty, those reminders go to your team on the Needs attention page instead.'));
+            $fields[] = TextInput::make("{$prefix}follow_up_template")->label('Approved WhatsApp follow-up template')->infoTip(__('Template must accept one body parameter: customer name.'));
             $fields[] = TextInput::make("{$prefix}follow_up_template_language")->label('Template language')->maxLength(20);
             $fields[] = TextInput::make("{$prefix}confidence_threshold")
                 ->label('Confidence threshold (0–1)')
@@ -571,7 +571,7 @@ class Integrations extends Page
                 ->minValue(0)
                 ->maxValue(1)
                 ->required()
-                ->helperText('Replies below this confidence are held for a human instead of being sent.');
+                ->infoTip(__('Replies below this confidence are held for a human instead of being sent.'));
             $fields[] = TextInput::make("{$prefix}max_consecutive_ai_replies")
                 ->label('Max consecutive AI replies')
                 ->numeric()
@@ -618,7 +618,7 @@ class Integrations extends Page
                 ->searchable()
                 ->live()
                 ->dehydrated(false)
-                ->helperText('Fills in the provider name, base URL, and API format for you, and offers that provider\'s models below — everything stays editable, and picking nothing here is fine too.')
+                ->infoTip(__('Fills in the provider name, base URL, and API format for you, and offers that provider\'s models below — everything stays editable, and picking nothing here is fine too.'))
                 ->afterStateHydrated(function (Select $component, Get $get) use ($presets, $prefix): void {
                     $currentProvider = trim((string) $get("{$prefix}provider"));
                     $match = collect($presets)->search(fn (array $preset): bool => $preset['label'] === $currentProvider);
@@ -642,14 +642,14 @@ class Integrations extends Page
                     'anthropic' => 'Anthropic (Claude Messages API)',
                     'openai' => 'OpenAI-compatible (Chat Completions)',
                 ])
-                ->helperText('Almost every non-Anthropic provider (OpenAI, DeepSeek, Groq, Mistral, OpenRouter, xAI, a self-hosted Ollama/vLLM, ...) speaks the "OpenAI-compatible" format — pick that and set the base URL below to add any of them.')
+                ->infoTip(__('Almost every non-Anthropic provider (OpenAI, DeepSeek, Groq, Mistral, OpenRouter, xAI, a self-hosted Ollama/vLLM, ...) speaks the "OpenAI-compatible" format — pick that and set the base URL below to add any of them.'))
                 ->required($requiredWhen)
                 ->live()
                 ->native(false),
             TextInput::make("{$prefix}provider")
                 ->label('Provider name (label only)')
                 ->placeholder('e.g. DeepSeek, Groq, OpenRouter')
-                ->helperText("Just for your own reference — doesn't affect the request. Auto-filled by the quick-setup picker above.")
+                ->infoTip(__('Just for your own reference — doesn\'t affect the request. Auto-filled by the quick-setup picker above.'))
                 ->required($requiredWhen)
                 ->maxLength(100),
             TextInput::make("{$prefix}base_url")
@@ -657,7 +657,7 @@ class Integrations extends Page
                 ->url()
                 ->maxLength(500)
                 ->placeholder("Leave blank for the API format's own default endpoint")
-                ->helperText('e.g. DeepSeek: https://api.deepseek.com/chat/completions')
+                ->infoTip(__('e.g. DeepSeek: https://api.deepseek.com/chat/completions'))
                 ->columnSpanFull(),
             Select::make("{$prefix}model_picker")
                 ->label('Popular models for this provider')
@@ -665,7 +665,7 @@ class Integrations extends Page
                 ->searchable()
                 ->live()
                 ->dehydrated(false)
-                ->helperText('A short, curated list — providers ship new models often, so if a search here comes up empty, just type any model name straight into the Model field below instead.')
+                ->infoTip(__('A short, curated list — providers ship new models often, so if a search here comes up empty, just type any model name straight into the Model field below instead.'))
                 ->afterStateHydrated(function (Select $component, Get $get) use ($prefix): void {
                     $component->state(trim((string) $get("{$prefix}model")) ?: null);
                 })
@@ -878,7 +878,7 @@ class Integrations extends Page
             ->schema([
                 TextInput::make('phone')
                     ->label(__('Phone number'))
-                    ->helperText(__('Your own number, in the form 01XXXXXXXXX.'))
+                    ->infoTip(__('Your own number, in the form 01XXXXXXXXX.'))
                     ->tel()
                     ->required()
                     ->maxLength(40),
@@ -950,7 +950,7 @@ class Integrations extends Page
             ->schema([
                 TextInput::make('woo_order_id')
                     ->label('WooCommerce order ID')
-                    ->helperText('The number shown on the order in WooCommerce (e.g. 38044) — not the ERP order number.')
+                    ->infoTip(__('The number shown on the order in WooCommerce (e.g. 38044) — not the ERP order number.'))
                     ->numeric()
                     ->required(),
             ])
@@ -1221,7 +1221,7 @@ class Integrations extends Page
                         $this->settingId = (int) $state;
                         $this->mount(app(AiSettingsService::class));
                     })
-                    ->helperText(__('Payment gateway, Meta pixel and website webhook settings belong to one site. Pick the site you are editing; WooCommerce and the AI tools are shared by the company.'))
+                    ->infoTip(__('Payment gateway, Meta pixel and website webhook settings belong to one site. Pick the site you are editing; WooCommerce and the AI tools are shared by the company.'))
                     ->columnSpanFull(),
                 Tabs::make('integrations')
                     ->columnSpanFull()
@@ -1261,7 +1261,7 @@ class Integrations extends Page
                                     ->url()
                                     ->maxLength(255)
                                     ->placeholder('https://zamzamgadgetbd.com')
-                                    ->helperText('Root URL of the WooCommerce site. Do not include /wp-json.')
+                                    ->infoTip(__('Root URL of the WooCommerce site. Do not include /wp-json.'))
                                     ->columnSpanFull(),
                                 TextInput::make('woocommerce_credentials.consumer_key')
                                     ->label('Consumer key')
@@ -1287,7 +1287,7 @@ class Integrations extends Page
                                             ->icon(Heroicon::ArrowPath)
                                             ->action(fn (Set $set) => $set('woocommerce_credentials.webhook_secret', Str::random(40))),
                                     )
-                                    ->helperText('Must match exactly what you paste as the Secret when creating the webhook in WooCommerce.')
+                                    ->infoTip(__('Must match exactly what you paste as the Secret when creating the webhook in WooCommerce.'))
                                     ->columnSpanFull(),
                                 Placeholder::make('woocommerce_webhook_url')
                                     ->label('Webhook delivery URL')
@@ -1320,7 +1320,7 @@ class Integrations extends Page
                                     ->label('Webhook delivery URL')
                                     ->url()
                                     ->maxLength(255)
-                                    ->helperText('Where ZamZam ERP sends order status and stock/price change notifications.')
+                                    ->infoTip(__('Where ZamZam ERP sends order status and stock/price change notifications.'))
                                     ->columnSpanFull(),
                                 TextInput::make('website_api_credentials.webhook_secret')
                                     ->label('Webhook signing secret')
@@ -1332,11 +1332,11 @@ class Integrations extends Page
                                             ->icon(Heroicon::ArrowPath)
                                             ->action(fn (Set $set) => $set('website_api_credentials.webhook_secret', Str::random(40))),
                                     )
-                                    ->helperText('Give this to your website developer to verify the X-ZamZam-Signature header.')
+                                    ->infoTip(__('Give this to your website developer to verify the X-ZamZam-Signature header.'))
                                     ->columnSpanFull(),
                                 Toggle::make('website_api_credentials.is_enabled')
                                     ->label('Send webhooks')
-                                    ->helperText('Off by default — turn on once the webhook URL and secret above are saved and your website is ready to receive them.')
+                                    ->infoTip(__('Off by default — turn on once the webhook URL and secret above are saved and your website is ready to receive them.'))
                                     ->columnSpanFull(),
                                 SchemaActions::make([$this->testWebsiteWebhookAction()])
                                     ->columnSpanFull(),
@@ -1347,7 +1347,7 @@ class Integrations extends Page
                             ->schema([
                                 Toggle::make('online_payment_enabled')
                                     ->label('Enable online payments')
-                                    ->helperText('Turn on only after the selected gateway\'s credentials below are set.')
+                                    ->infoTip(__('Turn on only after the selected gateway\'s credentials below are set.'))
                                     ->columnSpanFull(),
                                 Select::make('online_payment_gateway')
                                     ->label('Active gateway')
@@ -1367,14 +1367,14 @@ class Integrations extends Page
                                     ->url()
                                     ->maxLength(255)
                                     ->placeholder(ZiniPayClient::DEFAULT_BASE_URL)
-                                    ->helperText('Leave empty for the default. Change only if ZiniPay gives you a different API host.')
+                                    ->infoTip(__('Leave empty for the default. Change only if ZiniPay gives you a different API host.'))
                                     ->visible(fn (Get $get): bool => $get('online_payment_gateway') === 'zinipay'),
                                 TextInput::make('payment_credentials.paystation_merchant_id')
                                     ->label('PayStation Merchant ID')
                                     ->password()
                                     ->revealable()
                                     ->maxLength(255)
-                                    ->helperText('This company\'s own PayStation MID — do not reuse another company\'s or website\'s MID.')
+                                    ->infoTip(__('This company\'s own PayStation MID — do not reuse another company\'s or website\'s MID.'))
                                     ->visible(fn (Get $get): bool => $get('online_payment_gateway') === 'paystation'),
                                 TextInput::make('payment_credentials.paystation_password')
                                     ->label('PayStation Password / API key')
@@ -1387,7 +1387,7 @@ class Integrations extends Page
                                     ->url()
                                     ->maxLength(255)
                                     ->placeholder(PayStationClient::DEFAULT_BASE_URL)
-                                    ->helperText('Leave empty for the default. Change only if PayStation gives you a different API host.')
+                                    ->infoTip(__('Leave empty for the default. Change only if PayStation gives you a different API host.'))
                                     ->visible(fn (Get $get): bool => $get('online_payment_gateway') === 'paystation'),
                                 Placeholder::make('payment_note')
                                     ->hiddenLabel()
@@ -1435,7 +1435,7 @@ class Integrations extends Page
                                             $fail(__('The URL has no :missing in it, so the number and the text would never reach the gateway. Replace the sample words (Receiver, TestSMS) with {phone} and {message}, for example: http://bulksmsbd.net/api/smsapi?api_key={api_key}&type=text&number={phone}&senderid={sender_id}&message={message}', ['missing' => implode(' / ', $missing)]));
                                         }
                                     })
-                                    ->helperText(__('You do not need to edit this. Type the API key and the sender ID below and this address is built from them; {phone} and {message} are filled in each time a message is sent. Leave empty to turn SMS off for this site.'))
+                                    ->infoTip(__('You do not need to edit this. Type the API key and the sender ID below and this address is built from them; {phone} and {message} are filled in each time a message is sent. Leave empty to turn SMS off for this site.'))
                                     ->columnSpanFull(),
                                 // new-password keeps the browser from filling the login password into this box (the gateway
                                 // then answers "User Id not found"); a space copied with the key is dropped on save.
@@ -1448,7 +1448,7 @@ class Integrations extends Page
                                     ->maxLength(255)
                                     ->live(debounce: 600)
                                     ->afterStateUpdated(fn () => $this->fillEmptyGatewayUrl())
-                                    ->helperText(__('Stored encrypted.')),
+                                    ->infoTip(__('Stored encrypted.')),
                                 TextInput::make('notification_credentials.sms_sender_id')
                                     ->label(__('SMS sender ID'))
                                     ->dehydrateStateUsing(fn (?string $state): ?string => $state === null ? null : trim($state))
@@ -1466,7 +1466,7 @@ class Integrations extends Page
 
                                         return new HtmlString('<code style="word-break: break-all">'.e(SmsGatewayUrl::preview($url, (string) $get('notification_credentials.sms_api_key'), (string) $get('notification_credentials.sms_sender_id'))).'</code>');
                                     })
-                                    ->helperText(__('The API key is shown only in part.'))
+                                    ->infoTip(__('The API key is shown only in part.'))
                                     ->columnSpanFull(),
                                 // Only for the SMS Dashboard: the gateway has no price API, so the cost is worked out from this.
                                 TextInput::make('notification_credentials.sms_price_per_sms')
@@ -1474,13 +1474,13 @@ class Integrations extends Page
                                     ->numeric()
                                     ->minValue(0)
                                     ->prefix('৳')
-                                    ->helperText(__('What one SMS part costs you at BulkSMSBD (a Bangla or long message takes more than one part). Used only to estimate the cost on the SMS Dashboard.')),
+                                    ->infoTip(__('What one SMS part costs you at BulkSMSBD (a Bangla or long message takes more than one part). Used only to estimate the cost on the SMS Dashboard.')),
                                 TextInput::make('notification_credentials.sms_low_balance_alert')
                                     ->label(__('Warn me when the balance is below'))
                                     ->numeric()
                                     ->minValue(0)
                                     ->prefix('৳')
-                                    ->helperText(__('The SMS Dashboard shows a red warning when the BulkSMSBD balance is below this amount. Leave empty for no warning.')),
+                                    ->infoTip(__('The SMS Dashboard shows a red warning when the BulkSMSBD balance is below this amount. Leave empty for no warning.')),
                                 Placeholder::make('sms_gateway_wording_note')
                                     ->hiddenLabel()
                                     ->content(__('This URL only delivers messages. The wording of each SMS is written on Settings → SMS Templates, and your branding comes from the sender ID and the wording you write there.'))
@@ -1503,7 +1503,7 @@ class Integrations extends Page
                                     ->maxLength(30)
                                     ->live(onBlur: true)
                                     ->dehydrated(false)
-                                    ->helperText(__('Using Amazon SES? Type the AWS region your SES account sends from (for example ap-southeast-1) and the host, port 587 and TLS below are filled in. Then enter the SES SMTP user name and password (SES console → SMTP settings → Create SMTP credentials) and a From address on a domain verified in SES. Everything stays editable.'))
+                                    ->infoTip(__('Using Amazon SES? Type the AWS region your SES account sends from (for example ap-southeast-1) and the host, port 587 and TLS below are filled in. Then enter the SES SMTP user name and password (SES console → SMTP settings → Create SMTP credentials) and a From address on a domain verified in SES. Everything stays editable.'))
                                     ->afterStateHydrated(function (TextInput $component, Get $get): void {
                                         // Show the region again when the saved host is an SES endpoint.
                                         if (preg_match(self::SES_HOST_PATTERN, (string) $get('notification_credentials.mail_host'), $match)) {
@@ -1536,7 +1536,7 @@ class Integrations extends Page
                                     ->options(['tls' => 'TLS', 'ssl' => 'SSL', '' => __('None')])
                                     // "None" must reach the database as an empty string: null would be read back as TLS.
                                     ->dehydrateStateUsing(fn (?string $state): string => (string) $state)
-                                    ->helperText(__('Port 465 connects over SSL; any other port starts with TLS when the mail server offers it.')),
+                                    ->infoTip(__('Port 465 connects over SSL; any other port starts with TLS when the mail server offers it.')),
                                 TextInput::make('notification_credentials.mail_username')
                                     ->label(__('SMTP username'))
                                     ->maxLength(255),
@@ -1545,12 +1545,12 @@ class Integrations extends Page
                                     ->password()
                                     ->revealable()
                                     ->maxLength(255)
-                                    ->helperText(__('Stored encrypted.')),
+                                    ->infoTip(__('Stored encrypted.')),
                                 TextInput::make('notification_credentials.mail_from_address')
                                     ->label(__('From address'))
                                     ->email()
                                     ->maxLength(255)
-                                    ->helperText(__('Defaults to the SMTP username if that is an email address. Amazon SES and most providers need a From address on a verified domain — Amazon SES user names are not email addresses, so fill this in.')),
+                                    ->infoTip(__('Defaults to the SMTP username if that is an email address. Amazon SES and most providers need a From address on a verified domain — Amazon SES user names are not email addresses, so fill this in.')),
                                 TextInput::make('notification_credentials.mail_from_name')
                                     ->label(__('From name'))
                                     ->maxLength(255),
@@ -1587,18 +1587,18 @@ class Integrations extends Page
                                                 Toggle::make('meta_capi_enabled')
                                                     ->label('Server-side events')
                                                     ->live()
-                                                    ->helperText('Provider failure never blocks checkout or order operations.'),
+                                                    ->infoTip(__('Provider failure never blocks checkout or order operations.')),
                                                 TextInput::make('meta_tracking_credentials.access_token')
                                                     ->label('Conversions API access token')
                                                     ->password()
                                                     ->revealable()
                                                     ->maxLength(1000)
-                                                    ->helperText('Stored encrypted and kept separate from WhatsApp/Messenger channel tokens.')
+                                                    ->infoTip(__('Stored encrypted and kept separate from WhatsApp/Messenger channel tokens.'))
                                                     ->visible(fn (Get $get): bool => (bool) $get('meta_capi_enabled')),
                                                 TextInput::make('meta_tracking_credentials.test_event_code')
                                                     ->label('Test event code')
                                                     ->maxLength(100)
-                                                    ->helperText('Optional. Clear the Events Manager test code before production traffic.')
+                                                    ->infoTip(__('Optional. Clear the Events Manager test code before production traffic.'))
                                                     ->visible(fn (Get $get): bool => (bool) $get('meta_capi_enabled')),
                                                 Repeater::make('meta_tracking_credentials.additional_pixels')
                                                     ->label('Additional Pixels / Datasets')
@@ -1619,7 +1619,7 @@ class Integrations extends Page
                                                     ])
                                                     ->columns(3)
                                                     ->addActionLabel('Add Pixel / Dataset')
-                                                    ->helperText('The complete list is encrypted with the primary CAPI credentials. A token is optional for browser-only delivery.')
+                                                    ->infoTip(__('The complete list is encrypted with the primary CAPI credentials. A token is optional for browser-only delivery.'))
                                                     ->columnSpanFull(),
                                                 Repeater::make('meta_domain_verification_tags')
                                                     ->label('Domain verification values')
@@ -1631,7 +1631,7 @@ class Integrations extends Page
                                                             ->maxLength(255),
                                                     ])
                                                     ->addActionLabel('Add verification value')
-                                                    ->helperText('Enter only the content value from Meta, not the full HTML meta tag.')
+                                                    ->infoTip(__('Enter only the content value from Meta, not the full HTML meta tag.'))
                                                     ->columnSpanFull(),
                                             ])
                                             ->columns(2),
@@ -1646,10 +1646,10 @@ class Integrations extends Page
                                                 Toggle::make('meta_consent_required')
                                                     ->label('Require customer consent')
                                                     ->live()
-                                                    ->helperText('Off by default: Pixel and server events fire for every visitor immediately. Turn on only if local regulation requires an accept/decline choice before measurement — while on, Pixel and server events stay off until each customer accepts.'),
+                                                    ->infoTip(__('Off by default: Pixel and server events fire for every visitor immediately. Turn on only if local regulation requires an accept/decline choice before measurement — while on, Pixel and server events stay off until each customer accepts.')),
                                                 Toggle::make('meta_advanced_matching_enabled')
                                                     ->label('Authenticated-customer advanced matching')
-                                                    ->helperText('Initializes each browser Pixel with SHA-256 hashed account identifiers; raw identifiers are never embedded.')
+                                                    ->infoTip(__('Initializes each browser Pixel with SHA-256 hashed account identifiers; raw identifiers are never embedded.'))
                                                     ->visible(fn (Get $get): bool => (bool) $get('meta_browser_tracking_enabled')),
                                                 Textarea::make('meta_consent_message')
                                                     ->label('Consent message')
@@ -1671,7 +1671,7 @@ class Integrations extends Page
                                                 Toggle::make('meta_browser_tracking_enabled')
                                                     ->label('Browser Pixel events')
                                                     ->live()
-                                                    ->helperText('Tracks only the selected storefront events after consent, when consent is required.'),
+                                                    ->infoTip(__('Tracks only the selected storefront events after consent, when consent is required.')),
                                                 CheckboxList::make('meta_browser_events')
                                                     ->label('Browser events to send')
                                                     ->options(StorefrontMetaTrackingService::BROWSER_EVENTS)
@@ -1681,7 +1681,7 @@ class Integrations extends Page
                                                 Toggle::make('meta_custom_events_enabled')
                                                     ->label('Custom behavioural events')
                                                     ->live()
-                                                    ->helperText('Use stable CSS selectors that exist on the storefront.')
+                                                    ->infoTip(__('Use stable CSS selectors that exist on the storefront.'))
                                                     ->visible(fn (Get $get): bool => (bool) $get('meta_browser_tracking_enabled')),
                                                 Repeater::make('meta_custom_events')
                                                     ->label('Link, click, visibility, and time events')
@@ -1730,7 +1730,7 @@ class Integrations extends Page
                                                     ->options(StorefrontMetaTrackingService::PURCHASE_TIMINGS)
                                                     ->required()
                                                     ->live()
-                                                    ->helperText('Delayed Purchase retains encrypted attribution only until successful server delivery.'),
+                                                    ->infoTip(__('Delayed Purchase retains encrypted attribution only until successful server delivery.')),
                                                 TextInput::make('meta_purchase_success_ratio_threshold')
                                                     ->label('Trusted courier success ratio')
                                                     ->numeric()
@@ -1752,7 +1752,7 @@ class Integrations extends Page
                                                 Toggle::make('meta_status_events_enabled')
                                                     ->label('Order status events')
                                                     ->live()
-                                                    ->helperText('Events use hashed customer identifiers and never inherit the admin browser session.'),
+                                                    ->infoTip(__('Events use hashed customer identifiers and never inherit the admin browser session.')),
                                                 CheckboxList::make('meta_status_events')
                                                     ->label('Lifecycle events to send')
                                                     ->options(StorefrontMetaTrackingService::STATUS_EVENTS)

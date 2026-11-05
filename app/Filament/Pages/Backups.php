@@ -66,7 +66,7 @@ class Backups extends Page
         return $schema
             ->components([
                 Section::make('Google Drive Backup')
-                    ->description('Configure Drive credentials once, then upload full app backups manually or automatically.')
+                    ->infoTip(__('Configure Drive credentials once, then upload full app backups manually or automatically.'))
                     ->icon(Heroicon::OutlinedCloudArrowUp)
                     ->headerActions([
                         Action::make('configureGoogleDrive')
@@ -99,16 +99,16 @@ class Backups extends Page
                                     ->label('Enable Google Drive backup'),
                                 Toggle::make('googleDriveAutoUpload')
                                     ->label(__('Auto upload to Drive'))
-                                    ->helperText(__('Sends the hourly and daily database backups and the daily full app backup to Google Drive, encrypted, and deletes older copies there.')),
+                                    ->infoTip(__('Sends the hourly and daily database backups and the daily full app backup to Google Drive, encrypted, and deletes older copies there.')),
                                 TextInput::make('googleDriveFolderId')
                                     ->label('Google Drive Folder ID')
                                     ->placeholder('1AbCdEfGhIjKlMnOpQrStUvWxYz...')
-                                    ->helperText('Use the value after /folders/ in the Google Drive folder URL.')
+                                    ->infoTip(__('Use the value after /folders/ in the Google Drive folder URL.'))
                                     ->autocomplete(false),
                                 TextInput::make('googleDriveServiceAccountPath')
                                     ->label('Service Account JSON Path')
                                     ->placeholder('/app/storage/keys/google-drive.json')
-                                    ->helperText('Optional absolute path when the JSON file is stored on the server.')
+                                    ->infoTip(__('Optional absolute path when the JSON file is stored on the server.'))
                                     ->autocomplete(false),
                                 Textarea::make('googleDriveServiceAccountJson')
                                     ->label('Service Account JSON')
@@ -137,7 +137,7 @@ class Backups extends Page
                     ]),
 
                 Section::make(__('Cloudflare R2'))
-                    ->description(__('An off-site copy that needs no Google Workspace. Set up, test, see the stored copies and the estimated bill on the R2 Backups page.'))
+                    ->infoTip(__('An off-site copy that needs no Google Workspace. Set up, test, see the stored copies and the estimated bill on the R2 Backups page.'))
                     ->icon(Heroicon::OutlinedCloud)
                     ->headerActions([
                         Action::make('openR2Backups')
@@ -160,7 +160,7 @@ class Backups extends Page
                     ]),
 
                 Section::make('Full App Backups')
-                    ->description('Creates a ZIP archive with app files, public uploads, environment files, and a database backup.')
+                    ->infoTip(__('Creates a ZIP archive with app files, public uploads, environment files, and a database backup.'))
                     ->icon(Heroicon::OutlinedArchiveBoxArrowDown)
                     ->headerActions([
                         Action::make('createFullAppBackup')
@@ -187,7 +187,7 @@ class Backups extends Page
                     ]),
 
                 Section::make('Database Backups')
-                    ->description(__('Database backups are stored privately. Each type (hourly, daily, before deploy, manual) keeps its own latest files, so one type never pushes out another.'))
+                    ->infoTip(__('Database backups are stored privately. Each type (hourly, daily, before deploy, manual) keeps its own latest files, so one type never pushes out another.'))
                     ->icon(Heroicon::OutlinedCircleStack)
                     ->headerActions([
                         Action::make('createDatabaseBackup')
@@ -205,7 +205,7 @@ class Backups extends Page
                     ]),
 
                 Section::make(__('Backup history'))
-                    ->description(__('The last 20 backup attempts, newest first. A failed attempt shows the reason.'))
+                    ->infoTip(__('The last 20 backup attempts, newest first. A failed attempt shows the reason.'))
                     ->icon(Heroicon::OutlinedClock)
                     ->schema([
                         RepeatableEntry::make('backupRunRows')

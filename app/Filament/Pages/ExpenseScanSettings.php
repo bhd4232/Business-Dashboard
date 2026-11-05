@@ -91,7 +91,7 @@ class ExpenseScanSettings extends Page
             ->statePath('data')
             ->components([
                 Section::make('Vision model')
-                    ->description('Reads photos of handwritten or printed expense notes (Bangla and English) into draft expense lines. The model must support image input. Drafts are never published until someone reviews them.')
+                    ->infoTip(__('Reads photos of handwritten or printed expense notes (Bangla and English) into draft expense lines. The model must support image input. Drafts are never published until someone reviews them.'))
                     ->columns(2)
                     ->schema([
                         Toggle::make('enabled')

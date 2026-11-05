@@ -2,7 +2,20 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-05 (latest) - ⓘ icon, Phase 4.0: ERP admin language switch
+## 2026-11-05 (latest) - ⓘ icon, Phase 4a: ERP admin settings and tool pages
+
+Owner said "ফেজ ৪a শুরু করো" (Phase 4.0, the language switch, was committed as `273a69c`).
+- **Converted:** 128 static texts in 21 `app/Filament/Pages` files (Integrations 64; Backups 8; Company Settings 8; Cloud Storage 7; R2 Backups 5; Product Setup 4; Amazon SES, Create Meta Ad Campaign, Order WhatsApp Card, Prompt Enhancer, Video Generation, Video Provider Settings 3 each; and 2 or 1 in the rest). Converted by script from the audit list (`->helperText(X)` / Section `->description(X)` → `->infoTip(__(X))`), 3 double-quoted ones by hand.
+- **Bangla typed in PHP:** one (Integrations, AI instructions editor). The Bangla value in `lang/bn.json` is the original word for word; the English key is my translation.
+- **"৳" in an English key:** "Currency code, for example BDT (৳)." became "…BDT (Tk)." (Company Settings, Product Setup); the Bangla keeps ৳. `CompanyResource` still has the old plain text (batch 4f) and will share the new key.
+- **Tests:** `AdminSettingsPagesInfoTipTest` (10 pages; texts in an ⓘ, none printed). Six texts on fields that do not render in a test database (Drive folder, R2 bucket, provider cost fields, Meta events window, ad budget) are covered by the baseline only.
+- **Browser** (Playwright, 1366 px English and Bangla; 360 px English and Bangla; hover and tap): Integrations (29 icons), Company Settings (8), Cloud Storage (17), Backups (6), Product Setup (4): 0 grey lines, no horizontal scroll, tooltips 350 px and inside a 360 px screen. Image Provider Settings and R2 Backups still show grey lines: those are `<x-filament::section description>` in Blade views.
+- **Audit gap found:** `InfoTipAudit` does not count `description=` / `:description=` on `<x-filament::section>` in Blade (24 uses in 11 files, among them `resources/views/filament/ims/portal/kyc.blade.php` and `nominees.blade.php` of the Investor portal, which Phase 3 missed). Plan: teach the audit to count them (it adds to the baseline), convert the two Investor ones first, the rest in Phase 4g.
+- Baseline 497 → 369 (all in the ERP admin).
+- **Needs Bangla review:** 79 new Bangla translations written by me (the Settings / Integrations / Backups / R2 / Cloud storage / AI tools texts, listed in `lang/bn.json` by their English keys added in this commit).
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr`; full suite 3643 passed, 6 skipped, 0 failed.
+
+## 2026-11-05 - ⓘ icon, Phase 4.0: ERP admin language switch
 
 Owner said "পরবর্তি কাজ কর" after the Phase 3 report, which named 4.0 as the next step.
 - **Switch:** user menu item "Switch to Bangla" / "Switch to English" (`AdminPanelProvider`), `GET /admin/language/{locale}` (`AdminLocaleController`, returns to the same page), `SetAdminLocale` (session `admin_locale`; English when nothing is chosen) in the panel middleware after `AuthenticateSession` and in `persistentMiddleware` so Livewire requests keep the language. Per-user saved preference (a `users.locale` column) is not built; the choice lasts for the browser session like the other panels.

@@ -99,7 +99,7 @@ class VideoProviderSettings extends Page
                     ->schema($this->providerFields())
                     ->columnSpanFull(),
                 Section::make(__('Save to Google Drive'))
-                    ->description(__('Lets staff send a copy of a finished video to a Google Drive folder. The storefront keeps playing the video from this app’s own storage.'))
+                    ->infoTip(__('Lets staff send a copy of a finished video to a Google Drive folder. The storefront keeps playing the video from this app’s own storage.'))
                     ->schema([
                         TextInput::make('drive_folder_id')
                             ->label(__('Google Drive folder ID or link'))
@@ -160,7 +160,7 @@ class VideoProviderSettings extends Page
                 ->minValue(0)
                 ->step('0.0001')
                 ->default(0)
-                ->helperText(__('Optional. Used only to estimate spend on the Video Governance usage dashboard (AI Tools → Tool Menu → Video Governance) — not billed.')),
+                ->infoTip(__('Optional. Used only to estimate spend on the Video Governance usage dashboard (AI Tools → Tool Menu → Video Governance) — not billed.')),
             TextInput::make('base_url')
                 ->label(fn (Get $get): string => $get('api_format') === 'custom' ? 'Submit URL (required)' : 'Base URL (optional)')
                 ->url()
@@ -174,7 +174,7 @@ class VideoProviderSettings extends Page
                 ->required(fn (Get $get): bool => $get('api_format') === 'custom')
                 ->visible(fn (Get $get): bool => $get('api_format') === 'custom')
                 ->placeholder('https://your-host/jobs/{job_id}')
-                ->helperText('The status-check URL for a submitted job. {job_id} is replaced with the provider\'s own job id.')
+                ->infoTip(__('The status-check URL for a submitted job. {job_id} is replaced with the provider\'s own job id.'))
                 ->columnSpanFull(),
             TextInput::make('api_key')
                 ->label('API key')

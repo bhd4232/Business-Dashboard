@@ -107,7 +107,7 @@ class OrderWhatsAppCard extends Page
             ->statePath('data')
             ->components([
                 Section::make(__('How it works'))
-                    ->description(__('The customer is sent the order summary card as a picture on WhatsApp when the order is created and every time it reaches a new stage (confirmed, processing, shipping, delivered, completed, cancelled, returned, refunded). It goes through the official WhatsApp Cloud API only: a QR-linked WhatsApp Web channel is never used for automatic messages. A number without WhatsApp is skipped. Orders of resellers and imported past orders are never sent, nor customers who opted out.'))
+                    ->infoTip(__('The customer is sent the order summary card as a picture on WhatsApp when the order is created and every time it reaches a new stage (confirmed, processing, shipping, delivered, completed, cancelled, returned, refunded). It goes through the official WhatsApp Cloud API only: a QR-linked WhatsApp Web channel is never used for automatic messages. A number without WhatsApp is skipped. Orders of resellers and imported past orders are never sent, nor customers who opted out.'))
                     ->schema([
                         Text::make(fn (): string => $images->canRender()
                             ? __('This server can draw the card picture.')
@@ -122,14 +122,14 @@ class OrderWhatsAppCard extends Page
                         Select::make('channel_id')
                             ->label(__('WhatsApp channel'))
                             ->options(fn (): array => $this->company() ? app(OrderWhatsAppSettings::class)->channelOptions($this->company()) : [])
-                            ->helperText(__('Only your active Cloud API or Coexistence channels are listed. Add one under Chat Channels.'))
+                            ->infoTip(__('Only your active Cloud API or Coexistence channels are listed. Add one under Chat Channels.'))
                             ->live()
                             ->required(fn (callable $get): bool => (bool) $get('enabled')),
                         Select::make('template_choice')
                             ->label(__('Approved template'))
                             ->options(fn (callable $get): array => $this->templateOptions((int) $get('channel_id')))
                             ->searchable()
-                            ->helperText(__('Create the template in Meta Business Manager with an Image header and a body with exactly five variables, in this order: {{1}} customer name, {{2}} order number, {{3}} status, {{4}} total, {{5}} amount due. Only approved templates like that are listed.'))
+                            ->infoTip(__('Create the template in Meta Business Manager with an Image header and a body with exactly five variables, in this order: {{1}} customer name, {{2}} order number, {{3}} status, {{4}} total, {{5}} amount due. Only approved templates like that are listed.'))
                             ->required(fn (callable $get): bool => (bool) $get('enabled')),
                     ]),
             ]);

@@ -139,7 +139,7 @@ class MetaEventsManager extends Page implements HasTable
                 ->live()
                 ->maxWidth(Width::ExtraSmall)
                 ->selectablePlaceholder(false)
-                ->helperText('Applies to the Pixel Health panel below, not the Audiences list.')
+                ->infoTip(__('Applies to the Pixel Health panel below, not the Audiences list.'))
                 ->afterStateUpdated(fn () => $this->loadPixelHealth()),
         ]);
     }
@@ -451,7 +451,7 @@ class MetaEventsManager extends Page implements HasTable
                 ->maxLength(8)
                 ->required(fn (Get $get): bool => $get('type') === MetaAudience::SUBTYPE_LOOKALIKE)
                 ->visible(fn (Get $get): bool => $get('type') === MetaAudience::SUBTYPE_LOOKALIKE)
-                ->helperText('2-letter country code, e.g. BD. Editable — a Lookalike may target a different market than its source visitors.'),
+                ->infoTip(__('2-letter country code, e.g. BD. Editable — a Lookalike may target a different market than its source visitors.')),
             TextInput::make('lookalike_ratio')
                 ->label('Audience Size')
                 ->numeric()
