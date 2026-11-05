@@ -209,7 +209,7 @@ class VideoGeneration extends Page
                     ->rows(3)
                     ->maxLength(2000)
                     ->live(onBlur: true)
-                    ->helperText(fn (): ?string => $this->selectedProviderUsesPrompt()
+                    ->infoTip(fn (): ?string => $this->selectedProviderUsesPrompt()
                         ? null
                         : __('The selected provider makes the video from the starting image only — this prompt is saved with the video but not sent to it.'))
                     ->placeholder('Slow push-in on the product, soft studio lighting, subtle steam rising from the cup')
@@ -242,7 +242,7 @@ class VideoGeneration extends Page
                     ->required()
                     ->native(false)
                     ->live()
-                    ->helperText(fn (): ?string => $this->hasConfiguredProvider()
+                    ->infoTip(fn (): ?string => $this->hasConfiguredProvider()
                         ? null
                         : __('No video provider is configured yet. A super admin can add one on Settings → Integrations → Video Providers.')),
 

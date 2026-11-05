@@ -140,9 +140,9 @@ class ProductForm
                             ->required(fn ($get): bool => ! $get('has_variants'))
                             ->disabled(fn ($get): bool => (bool) $get('has_variants'))
                             ->dehydrated(fn ($get): bool => ! $get('has_variants'))
-                            ->helperText(fn (?Product $record): string => $record?->stock_pool_id
-                                ? 'This product\'s stock is shared with a linked product in another company (Inventory > Shared Stock Pools) — selling either one updates this same live number.'
-                                : 'Saving this value creates an opening or adjustment stock movement. When variations are enabled, stock is tracked per variation and this field becomes the automatic sum of variation stock.'),
+                            ->infoTip(fn (?Product $record): string => $record?->stock_pool_id
+                                ? __('This product\'s stock is shared with a linked product in another company (Inventory > Shared Stock Pools) — selling either one updates this same live number.')
+                                : __('Saving this value creates an opening or adjustment stock movement. When variations are enabled, stock is tracked per variation and this field becomes the automatic sum of variation stock.')),
 
                         TextInput::make('reorder_level')
                             ->label('Reorder Level')

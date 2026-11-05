@@ -176,8 +176,8 @@ class ImageGeneration extends Page
                     ->rows(4)
                     ->maxLength(2000)
                     ->live(onBlur: true)
-                    ->helperText(fn (Get $get): ?string => $this->isBackgroundRemovalUpload($get)
-                        ? 'Not needed for background removal.'
+                    ->infoTip(fn (Get $get): ?string => $this->isBackgroundRemovalUpload($get)
+                        ? __('Not needed for background removal.')
                         : null)
                     ->placeholder('A studio product photo of a matte-black stainless steel water bottle on a warm neutral background, soft daylight, subtle shadow')
                     ->columnSpanFull(),
@@ -209,7 +209,7 @@ class ImageGeneration extends Page
                     ->default(fn (): ?string => $this->defaultProfileId())
                     ->required()
                     ->native(false)
-                    ->helperText(fn (): ?string => $this->hasConfiguredProvider()
+                    ->infoTip(fn (): ?string => $this->hasConfiguredProvider()
                         ? null
                         : __('No image provider is configured yet. A super admin can add one on Settings → Integrations → Image Providers.')),
 

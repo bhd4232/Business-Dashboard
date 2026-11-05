@@ -126,9 +126,9 @@ class ExpenseScanSettings extends Page
                             ->revealable()
                             ->maxLength(500)
                             ->placeholder(fn (Get $get): string => $get('has_api_key') ? '••••••••' : 'sk-...')
-                            ->helperText(fn (Get $get): string => $get('has_api_key')
-                                ? 'Saved and encrypted — leave blank to keep it.'
-                                : 'Stored encrypted per company.'),
+                            ->infoTip(fn (Get $get): string => $get('has_api_key')
+                                ? __('Saved and encrypted — leave blank to keep it.')
+                                : __('Stored encrypted per company.')),
                     ]),
             ]);
     }

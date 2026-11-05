@@ -2,7 +2,20 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-05 (latest) - ⓘ icon, Phase 4g: Blade pages and widgets
+## 2026-11-05 (latest) - ⓘ icon, Phase 5: clean-up
+
+Owner said "কর" after the Phase 4g report, which proposed Phase 5.
+- **5.1 dynamic items (54):** 38 instruction closures converted to `->infoTip(fn …)` (plain strings wrapped in `__()`; the two texts built with a constant got a `:url` / `:max` placeholder: "Leave blank for live. Sandbox: :url", "Up to :max photos…"). Kept visible with a marker: live counts, computed amounts, the selected report's description, the state of a purchase, alert-service messages, and 8 Blade section descriptions with live data.
+- **5.2 old helpers:** the only one left is `CloudStorageSettings::fieldHelpAction()` (8 R2 help modals with step lists and a link to Cloudflare's guide). Not converted: an ⓘ cannot carry the link. **Owner decision needed.**
+- **5.3 strict guard:** baseline file and `--write-baseline` removed; `InfoTipGuardTest` fails on any plain instruction text. I added one to check; it failed, then removed it.
+- **5.4 docs:** `CLAUDE.md`, `PROJECT_GUIDE.md`, `docs/info-icon-instructions-plan.md`, `docs/codebase-map/core-platform.md`.
+- **Not done (open):** the 40 text-block items (`Text::make` / `Placeholder::content`; 35 in the ERP, 5 in the IMS and Investor portals): intro paragraphs of tabs (Integrations, Email and SMS templates) and conditional notes in modals. A tab has no ⓘ yet, so each needs a design decision. They are not counted by the guard.
+- **Keys:** 33 new keys in both lang files. **Needs Bangla review:** all 33 Bangla translations.
+- **Tests:** three existing InfoTip tests extended (stock movement notes, order status and payment notes, the product stock note).
+- **Browser** (Playwright; English at 1366 px, Bangla at 360 px): stock movement, order and courier provider create screens: 0 grey lines, no horizontal scroll, the ⓘ box inside the screen.
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr`; full suite 3697 passed, 6 skipped.
+
+## 2026-11-05 - ⓘ icon, Phase 4g: Blade pages and widgets
 
 Owner said "পরবর্তি কাজ কর" after the Phase 4f report, which proposed 4g next.
 - **Sorted (60):** 12 converted, 48 kept visible on purpose.

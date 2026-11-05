@@ -118,9 +118,9 @@ class CloudStorageSettings extends Page
                             ->password()
                             ->revealable()
                             ->required(fn (Get $get): bool => (bool) $get('enabled') && ! app(StorageSettingsService::class)->hasSecretAccessKey())
-                            ->helperText(fn (): string => $this->hasStoredSecretAccessKey()
-                                ? 'A secret is stored encrypted. Leave blank to keep it.'
-                                : 'No secret key is stored yet.')
+                            ->infoTip(fn (): string => $this->hasStoredSecretAccessKey()
+                                ? __('A secret is stored encrypted. Leave blank to keep it.')
+                                : __('No secret key is stored yet.'))
                             ->autocomplete('new-password'),
                         TextInput::make('endpoint')
                             ->label('S3 endpoint')

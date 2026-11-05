@@ -9,7 +9,6 @@
  *   php scripts/info-tip-audit.php --file=app/Filament/Pages/MyStore.php
  *   php scripts/info-tip-audit.php --dynamic --blocks add the closures and the text blocks to the list
  *   php scripts/info-tip-audit.php --json             machine-readable
- *   php scripts/info-tip-audit.php --write-baseline   store today's counts as the new ceiling
  *
  * Panels: erp (/admin), ims (/office), investor (/investor), reseller (/portal), trade (/trade).
  * Needs only PHP: no composer install, no database.
@@ -21,7 +20,6 @@ use App\Support\InfoTipAudit;
 require __DIR__.'/../app/Support/InfoTipAudit.php';
 
 $root = dirname(__DIR__);
-$baselinePath = $root.'/tests/Fixtures/info-tip-baseline.json';
 $options = [];
 
 foreach (array_slice($argv, 1) as $argument) {
@@ -41,18 +39,6 @@ if ($violations !== []) {
     }
 
     echo "\n";
-}
-
-if (isset($options['write-baseline'])) {
-    file_put_contents($baselinePath, json_encode([
-        '_note' => 'Plain instruction texts still printed as text, per file. The guard test (tests/Unit/InfoTipGuardTest.php) fails when a file goes above its number. Lower it with: php scripts/info-tip-audit.php --write-baseline',
-        'total' => array_sum($counts),
-        'files' => $counts,
-    ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)."\n");
-
-    echo 'Baseline written: '.array_sum($counts).' texts in '.count($counts)." files.\n";
-
-    exit(0);
 }
 
 $panel = isset($options['panel']) && $options['panel'] !== true ? (string) $options['panel'] : null;

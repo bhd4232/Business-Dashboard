@@ -190,6 +190,7 @@ class ViewOrder extends ViewRecord
                 ->numeric()
                 ->prefix('৳')
                 ->minValue(0)
+                // info-tip:keep (a computed amount)
                 ->helperText(fn (): string => app(CourierService::class)->codHelperText($this->record)),
             Textarea::make('note')
                 ->rows(2),

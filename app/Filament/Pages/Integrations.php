@@ -518,9 +518,9 @@ class Integrations extends Page
                 ->revealable()
                 ->maxLength(500)
                 ->placeholder(fn (Get $get): string => $get("{$prefix}voice_has_api_key") ? '••••••••' : 'sk-...')
-                ->helperText(fn (Get $get): string => $get("{$prefix}voice_has_api_key")
-                    ? 'Already saved and encrypted — leave blank to keep it.'
-                    : 'Stored encrypted per company.')
+                ->infoTip(fn (Get $get): string => $get("{$prefix}voice_has_api_key")
+                    ? __('Already saved and encrypted — leave blank to keep it.')
+                    : __('Stored encrypted per company.'))
                 ->visible(fn (Get $get): bool => (bool) $get("{$prefix}voice_enabled"));
             $fields[] = Toggle::make("{$prefix}review_mode")->label('Draft replies for staff review')->infoTip(__('Suggestions appear in CRM → Sales Automation. No automatic reply is sent in this mode.'));
             $fields[] = Toggle::make("{$prefix}proactive_mode_enabled")->label('Proactive follow-up questions')->infoTip(__('After fully answering, the agent may also ask one natural next-step question (size/colour, quantity, delivery area) to help move the sale forward. Off by default: it answers only what was asked.'));
@@ -682,9 +682,9 @@ class Integrations extends Page
                 ->revealable()
                 ->maxLength(500)
                 ->placeholder(fn (Get $get): string => $get("{$prefix}has_api_key") ? '••••••••' : 'sk-...')
-                ->helperText(fn (Get $get): string => $get("{$prefix}has_api_key")
-                    ? 'Already saved and encrypted — leave blank to keep it.'
-                    : 'Stored encrypted per company.'),
+                ->infoTip(fn (Get $get): string => $get("{$prefix}has_api_key")
+                    ? __('Already saved and encrypted — leave blank to keep it.')
+                    : __('Stored encrypted per company.')),
         ];
     }
 

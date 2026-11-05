@@ -34,6 +34,7 @@
             </x-filament::section>
         @endif
 
+        {{-- info-tip:keep (the release date, a live value) --}}
         <x-filament::section
             icon="heroicon-o-rocket-launch"
             icon-color="primary"

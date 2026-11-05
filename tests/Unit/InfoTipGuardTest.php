@@ -8,17 +8,13 @@ use PHPUnit\Framework\TestCase;
 /**
  * Enforces CLAUDE.md "Instruction text goes in an ⓘ icon" for all new work.
  *
- * The screens are converted panel by panel (docs/info-icon-instructions-plan.md),
- * so some plain `->helperText('...')` / `->description('...')` still exist. They
- * are counted per file in tests/Fixtures/info-tip-baseline.json. A change may
- * never raise a file's number: new instruction text is written with
- * `->infoTip(__('English text'))`. Converting a screen lowers the number; then
- * run `php scripts/info-tip-audit.php --write-baseline`.
+ * Every panel is converted (docs/info-icon-instructions-plan.md, Phase 5), so this
+ * is strict: no file may print a plain `->helperText('...')` / `->description('...')`
+ * instruction. New instruction text is written with `->infoTip(__('English text'))`;
+ * a text that must stay visible carries `// info-tip:keep (reason)`.
  */
 class InfoTipGuardTest extends TestCase
 {
-    private const BASELINE = 'tests/Fixtures/info-tip-baseline.json';
-
     private string $root;
 
     protected function setUp(): void
@@ -34,21 +30,12 @@ class InfoTipGuardTest extends TestCase
         return InfoTipAudit::scanPaths($this->root, ['app/Filament', 'app/Ims', 'resources/views/filament']);
     }
 
-    public function test_no_file_prints_more_plain_instruction_text_than_its_baseline(): void
+    public function test_no_file_prints_a_plain_instruction_text(): void
     {
-        $this->assertFileExists($this->root.'/'.self::BASELINE);
-
-        $baseline = json_decode((string) file_get_contents($this->root.'/'.self::BASELINE), true, flags: JSON_THROW_ON_ERROR)['files'];
         $findings = $this->findings();
         $problems = [];
 
         foreach (InfoTipAudit::countsByFile($findings) as $file => $count) {
-            $allowed = $baseline[$file] ?? 0;
-
-            if ($count <= $allowed) {
-                continue;
-            }
-
             $lines = [];
 
             foreach ($findings as $f) {
@@ -57,7 +44,7 @@ class InfoTipGuardTest extends TestCase
                 }
             }
 
-            $problems[] = "{$file}: {$count} plain instruction text(s), allowed {$allowed} (lines ".implode(', ', $lines).')';
+            $problems[] = "{$file}: {$count} plain instruction text(s) (lines ".implode(', ', $lines).')';
         }
 
         $this->assertSame(
@@ -78,12 +65,5 @@ class InfoTipGuardTest extends TestCase
         );
 
         $this->assertSame([], $messages, '->infoTip() takes __(\'English text\') and the Bangla goes in lang/bn.json.');
-    }
-
-    public function test_the_baseline_matches_a_real_total(): void
-    {
-        $baseline = json_decode((string) file_get_contents($this->root.'/'.self::BASELINE), true, flags: JSON_THROW_ON_ERROR);
-
-        $this->assertSame(array_sum($baseline['files']), $baseline['total'], 'Re-run: php scripts/info-tip-audit.php --write-baseline');
     }
 }

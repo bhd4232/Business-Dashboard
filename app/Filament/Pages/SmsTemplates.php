@@ -163,8 +163,9 @@ class SmsTemplates extends Page
                 ->maxLength(SmsTemplateService::MAX_LENGTH)
                 ->placeholder($definition['default'])
                 ->live(debounce: 500)
+                // info-tip:keep (a live character count)
                 ->hint(fn (Get $get): string => $this->lengthNote((string) ($get($field) ?: $definition['default'])))
-                ->helperText($this->placeholderHelp($definition['placeholders'], $definition['default'] !== null))
+                ->infoTip($this->placeholderHelp($definition['placeholders'], $definition['default'] !== null))
                 ->columnSpanFull();
 
             if ($definition['suggested'] !== null) {

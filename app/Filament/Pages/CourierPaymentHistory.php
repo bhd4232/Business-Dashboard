@@ -253,6 +253,7 @@ class CourierPaymentHistory extends Page implements HasTable
 
         if (is_array($consignments) && $consignments !== []) {
             $sections[] = Section::make('Consignments')
+                // info-tip:keep (a live count)
                 ->description(count($consignments).' '.str('consignment')->plural(count($consignments)).' cleared under this settlement')
                 ->schema([$this->consignmentsRepeater($consignments)]);
         }

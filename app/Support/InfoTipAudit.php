@@ -279,7 +279,7 @@ final class InfoTipAudit
 
     /**
      * How many plain instruction texts each file still prints as text: the
-     * number the guard test compares with its baseline.
+     * number the guard test requires to be zero.
      *
      * @param  list<array{file: string, type: string, static: bool, kept: bool, in_scope: bool}>  $findings
      * @return array<string, int>

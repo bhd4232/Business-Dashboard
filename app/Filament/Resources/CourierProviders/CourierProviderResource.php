@@ -193,11 +193,11 @@ class CourierProviderResource extends Resource
                             CourierProvider::DRIVER_ECOURIER => ECourierClient::DEFAULT_BASE_URL,
                             default => SteadfastCourierClient::DEFAULT_BASE_URL,
                         })
-                        ->helperText(fn (Get $get): string => match ($get('driver')) {
-                            CourierProvider::DRIVER_PATHAO => 'Leave blank for live. Sandbox: '.PathaoCourierClient::SANDBOX_BASE_URL,
-                            CourierProvider::DRIVER_REDX => 'Leave blank for live. Sandbox: '.RedxCourierClient::SANDBOX_BASE_URL,
-                            CourierProvider::DRIVER_ECOURIER => 'Leave blank for live. Staging: '.ECourierClient::STAGING_BASE_URL,
-                            default => 'Leave blank for the live default: '.SteadfastCourierClient::DEFAULT_BASE_URL,
+                        ->infoTip(fn (Get $get): string => match ($get('driver')) {
+                            CourierProvider::DRIVER_PATHAO => __('Leave blank for live. Sandbox: :url', ['url' => PathaoCourierClient::SANDBOX_BASE_URL]),
+                            CourierProvider::DRIVER_REDX => __('Leave blank for live. Sandbox: :url', ['url' => RedxCourierClient::SANDBOX_BASE_URL]),
+                            CourierProvider::DRIVER_ECOURIER => __('Leave blank for live. Staging: :url', ['url' => ECourierClient::STAGING_BASE_URL]),
+                            default => __('Leave blank for the live default: :url', ['url' => SteadfastCourierClient::DEFAULT_BASE_URL]),
                         }),
                     TextInput::make('credentials.api_key')
                         ->label('API Key')
@@ -275,7 +275,7 @@ class CourierProviderResource extends Resource
                         ->content(fn (?CourierProvider $record): string => $record?->exists
                             ? route('couriers.webhook', $record)
                             : __('Save this provider first — the webhook URL appears here after saving.'))
-                        ->helperText(fn (Get $get): ?string => $get('driver') === CourierProvider::DRIVER_STEADFAST
+                        ->infoTip(fn (Get $get): ?string => $get('driver') === CourierProvider::DRIVER_STEADFAST
                             ? __('Paste this into Steadfast\'s merchant panel → Webhook → Callback URL.')
                             : null)
                         ->columnSpanFull(),
@@ -292,16 +292,16 @@ class CourierProviderResource extends Resource
                                 ->tooltip(__('Generate'))
                                 ->action(fn (Set $set) => $set('credentials.webhook_secret', Str::random(40))),
                         )
-                        ->helperText(fn (Get $get): string => $get('driver') === CourierProvider::DRIVER_STEADFAST
+                        ->infoTip(fn (Get $get): string => $get('driver') === CourierProvider::DRIVER_STEADFAST
                             ? __('Generate a token here, then paste the exact same value into Steadfast\'s merchant panel → Webhook → Auth token. Steadfast sends it as Authorization: Bearer <token> and signs every request with it (X-Signature, HMAC-SHA256); both are checked.')
-                            : 'Used to verify the signature this courier sends with each webhook request.'),
+                            : __('Used to verify the signature this courier sends with each webhook request.')),
                     TextInput::make('settings.signature_header')
                         ->label('Webhook Signature Header')
                         ->placeholder(fn (Get $get): string => $get('driver') === CourierProvider::DRIVER_STEADFAST ? 'Authorization (default — leave blank)' : 'X-Courier-Signature (default — leave blank)')
                         ->maxLength(100)
-                        ->helperText(fn (Get $get): string => $get('driver') === CourierProvider::DRIVER_STEADFAST
-                            ? 'Steadfast sends its token in the standard Authorization header — leave this blank unless Steadfast tells you otherwise.'
-                            : 'Leave blank to use this courier\'s standard header; only override if the courier documents a different one.'),
+                        ->infoTip(fn (Get $get): string => $get('driver') === CourierProvider::DRIVER_STEADFAST
+                            ? __('Steadfast sends its token in the standard Authorization header — leave this blank unless Steadfast tells you otherwise.')
+                            : __('Leave blank to use this courier\'s standard header; only override if the courier documents a different one.')),
                     Toggle::make('settings.webhook_signature_required')
                         ->label('Require Webhook Signature')
                         ->default(true)

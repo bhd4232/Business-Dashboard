@@ -79,7 +79,7 @@ class ExpenseScanForm
                         ->disk(fn (): string => app(CompanyStorageService::class)->privateDiskName())
                         ->visibility('private')
                         ->saveUploadedFileUsing(fn (TemporaryUploadedFile $file): string => static::storeImage($file))
-                        ->helperText('Up to '.ExpenseScan::MAX_IMAGES.' photos (JPG, PNG or WebP, 10 MB each). Pages of the same note can go in one scan.')
+                        ->infoTip(__('Up to :max photos (JPG, PNG or WebP, 10 MB each). Pages of the same note can go in one scan.', ['max' => ExpenseScan::MAX_IMAGES]))
                         ->required(fn (Get $get): bool => blank($get('source_text')))
                         ->validationMessages(['required' => __('Upload a photo or paste your expenses as text.')]),
                     Textarea::make('source_text')
@@ -105,6 +105,7 @@ class ExpenseScanForm
         return [
             DatePicker::make('expense_date')
                 ->label('Date')
+                // info-tip:keep (a warning about the scanned data)
                 ->helperText(fn (Get $get): ?string => blank($get('expense_date')) ? 'No date found on the note — please set one.' : null),
             TextInput::make('amount')
                 ->label('Amount')

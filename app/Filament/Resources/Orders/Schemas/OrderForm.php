@@ -180,9 +180,9 @@ class OrderForm
                             ->required()
                             ->live()
                             ->disabled(fn (?Order $record): bool => (bool) $record?->exists)
-                            ->helperText(fn (?Order $record): string => $record?->exists
-                                ? 'Use Change status to follow the controlled workflow.'
-                                : 'Controls invoice, stock, accounts, and sales reporting.'),
+                            ->infoTip(fn (?Order $record): string => $record?->exists
+                                ? __('Use Change status to follow the controlled workflow.')
+                                : __('Controls invoice, stock, accounts, and sales reporting.')),
 
                         Select::make('delivery_status')
                             ->label('Delivery Status')
@@ -190,9 +190,9 @@ class OrderForm
                             ->default('not_booked')
                             ->required()
                             ->disabled(fn (?Order $record): bool => (bool) $record?->exists)
-                            ->helperText(fn (?Order $record): string => $record?->exists
-                                ? 'Use Change status or courier actions to update delivery progress.'
-                                : 'Controls courier progress shown on storefront tracking.'),
+                            ->infoTip(fn (?Order $record): string => $record?->exists
+                                ? __('Use Change status or courier actions to update delivery progress.')
+                                : __('Controls courier progress shown on storefront tracking.')),
 
                         Select::make('courier_provider_id')
                             ->label('Courier')
@@ -219,7 +219,7 @@ class OrderForm
 
                 Section::make('Items')
                     ->columnSpanFull()
-                    ->description(fn (?Order $record): ?string => $record?->reseller_own_courier
+                    ->infoTip(fn (?Order $record): ?string => $record?->reseller_own_courier
                         ? __('The reseller sends this order with their own courier and has paid for these items in advance, so only the reseller can add or change items, from the reseller portal.')
                         : null)
                     ->schema([
@@ -386,6 +386,7 @@ class OrderForm
                             ->minValue(0)
                             ->required()
                             ->live(debounce: self::TOTALS_DEBOUNCE_MS)
+                            // info-tip:keep (a detected value)
                             ->helperText(fn (Get $get): ?string => $get('shipping_zone')
                                 ? 'Auto-detected zone: '.ucfirst($get('shipping_zone')).'. Adjust if needed.'
                                 : 'Could not detect a zone from the customer address — set manually if needed.')
@@ -443,7 +444,7 @@ class OrderForm
                             // the first ledger row (see Order::booted()'s `created` hook).
                             ->readOnly(fn (string $operation): bool => $operation === 'edit')
                             ->dehydrated(fn (string $operation): bool => $operation !== 'edit')
-                            ->helperText(fn (string $operation): string => $operation === 'edit'
+                            ->infoTip(fn (string $operation): string => $operation === 'edit'
                                 ? __('To add an advance or any other payment, use the Payments History table below this form (add, edit or delete a payment there).')
                                 : __('Money received so far. Leave 0 if nothing is paid yet; you can add more payments later from the order.')),
 

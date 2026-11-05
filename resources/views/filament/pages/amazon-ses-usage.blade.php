@@ -130,6 +130,7 @@
     </div>
 
     {{-- By kind of email --}}
+    {{-- info-tip:keep (the month, a live label) --}}
     <x-filament::section :heading="__('By kind of email')" :description="$usage['month']['label']">
         @if ($usage['kinds'] === [])
             {{-- info-tip:keep (empty state) --}}
@@ -170,6 +171,7 @@
     </x-filament::section>
 
     {{-- Month by month --}}
+    {{-- info-tip:keep (the month, a live label) --}}
     <x-filament::section :heading="__('Month by month')" :description="$free['limit'] === null ? __('The free limit is not set yet.') : __('Free limit: :count emails a month', ['count' => number_format($free['limit'])])">
         <div class="zz-use-table zz-use-months" role="table" aria-label="{{ __('Month by month') }}">
             <div class="zz-use-tr zz-use-th" role="row">

@@ -172,7 +172,7 @@ class EmailTemplates extends Page
                                             ->required()
                                             ->rows(8)
                                             ->maxLength(EmailTemplateService::MAX_BODY)
-                                            ->helperText($this->placeholderHelp($templates->orderPlaceholders(), false))
+                                            ->infoTip($this->placeholderHelp($templates->orderPlaceholders(), false))
                                             ->hintActions($this->toolsFor('custom', $templates->orderPlaceholders(), 'subject', 'body', null)),
                                     ])
                                     ->itemLabel(fn (array $state): string => filled($state['name'] ?? null) ? (string) $state['name'] : __('New template'))
@@ -208,7 +208,7 @@ class EmailTemplates extends Page
                         ->rows(8)
                         ->placeholder($definition['default_body'])
                         ->maxLength(EmailTemplateService::MAX_BODY)
-                        ->helperText($this->placeholderHelp($definition['placeholders'], $builtIn))
+                        ->infoTip($this->placeholderHelp($definition['placeholders'], $builtIn))
                         ->hintActions($this->toolsFor($key, $definition['placeholders'], $subject, $body, $definition['suggested'])),
                 ]);
         }

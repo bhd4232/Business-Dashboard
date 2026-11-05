@@ -105,7 +105,7 @@ class VideoProviderSettings extends Page
                             ->label(__('Google Drive folder ID or link'))
                             ->maxLength(500)
                             ->placeholder('https://drive.google.com/drive/folders/…')
-                            ->helperText(fn (): string => $this->driveHelperText()),
+                            ->infoTip(fn (): string => $this->driveHelperText()),
                     ])
                     ->columnSpanFull(),
             ]);
@@ -150,9 +150,9 @@ class VideoProviderSettings extends Page
             TextInput::make('model')
                 ->label('Model')
                 ->maxLength(120)
-                ->helperText(fn (Get $get): string => $get('api_format') === 'stability'
-                    ? "Not used — Stability's image-to-video endpoint has no model choice."
-                    : 'Optional. Forwarded to the endpoint if it accepts one.')
+                ->infoTip(fn (Get $get): string => $get('api_format') === 'stability'
+                    ? __("Not used — Stability's image-to-video endpoint has no model choice.")
+                    : __('Optional. Forwarded to the endpoint if it accepts one.'))
                 ->visible(fn (Get $get): bool => $get('api_format') !== 'stability'),
             TextInput::make('cost_per_video')
                 ->label('Approx. cost per video')
@@ -182,9 +182,9 @@ class VideoProviderSettings extends Page
                 ->revealable()
                 ->maxLength(500)
                 ->placeholder(fn (Get $get): string => $get('has_api_key') ? '••••••••' : 'sk-...')
-                ->helperText(fn (Get $get): string => $get('has_api_key')
-                    ? 'Saved and encrypted — leave blank to keep it.'
-                    : 'Stored encrypted per company.'),
+                ->infoTip(fn (Get $get): string => $get('has_api_key')
+                    ? __('Saved and encrypted — leave blank to keep it.')
+                    : __('Stored encrypted per company.')),
             Toggle::make('is_default')
                 ->label("Use as this company's default provider")
                 ->columnSpanFull(),

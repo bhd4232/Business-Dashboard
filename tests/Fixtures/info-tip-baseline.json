@@ -1,5 +1,0 @@
-{
-    "_note": "Plain instruction texts still printed as text, per file. The guard test (tests/Unit/InfoTipGuardTest.php) fails when a file goes above its number. Lower it with: php scripts/info-tip-audit.php --write-baseline",
-    "total": 0,
-    "files": []
-}

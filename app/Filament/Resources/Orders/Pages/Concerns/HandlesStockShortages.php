@@ -109,6 +109,7 @@ trait HandlesStockShortages
                 ->map(fn (array $shortage) => $this->canAddStock()
                     ? TextInput::make('add.'.$shortage['key'])
                         ->label($shortage['name'])
+                        // info-tip:keep (a live summary of the shortage)
                         ->helperText($this->shortageSummary($shortage))
                         ->integer()
                         ->required()

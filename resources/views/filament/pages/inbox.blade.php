@@ -229,6 +229,7 @@
                     'block' => ! $conversation,
                 ])
             >
+                {{-- info-tip:keep (a live value of the conversation) --}}
                 <x-filament::section
                     x-cloak
                     x-bind:data-collapsed="railCollapsed().toString()"
@@ -520,6 +521,7 @@
                 ])
             >
                 @if ($conversation)
+                    {{-- info-tip:keep (a live value of the conversation) --}}
                     <x-filament::section
                         class="flex h-full min-h-0 flex-col [&>.fi-section-content-ctn]:flex [&>.fi-section-content-ctn]:min-h-0 [&>.fi-section-content-ctn]:flex-1 [&>.fi-section-content-ctn>.fi-section-content]:flex [&>.fi-section-content-ctn>.fi-section-content]:min-h-0 [&>.fi-section-content-ctn>.fi-section-content]:flex-1 [&>.fi-section-content-ctn>.fi-section-content]:flex-col"
                         :icon="$providerIcons[$conversation->provider] ?? 'heroicon-o-user-circle'"
@@ -549,6 +551,7 @@
                         <h2 x-ref="threadHeading" tabindex="-1" class="sr-only">Conversation with {{ $displayName }}</h2>
 
                         <x-filament::section
+                            {{-- info-tip:keep (a live value of the conversation) --}}
                             class="mb-3 xl:hidden"
                             compact
                             collapsible
@@ -1157,6 +1160,7 @@
             <aside class="hidden min-h-0 min-w-0 xl:block" aria-label="Conversation details">
                 @if ($conversation)
                     <div class="h-full space-y-[5px] overflow-y-auto pe-1">
+                        {{-- info-tip:keep (a live value of the conversation) --}}
                         <x-filament::section
                             compact
                             icon="heroicon-o-user-circle"
@@ -1243,6 +1247,7 @@
                         @endif
 
                         @if ($conversation->channel)
+                            {{-- info-tip:keep (a live value of the conversation) --}}
                             <x-filament::section
                                 compact
                                 icon="heroicon-o-signal"

@@ -116,9 +116,9 @@ class Backups extends Page
                                     ->json()
                                     ->autocomplete(false)
                                     ->placeholder('{"type":"service_account", ...}')
-                                    ->helperText(fn (): string => $this->hasStoredServiceAccountJson()
-                                        ? 'A service account JSON is already stored encrypted. Leave this blank to keep it.'
-                                        : 'Paste the complete service account JSON. It will be encrypted before storage.')
+                                    ->infoTip(fn (): string => $this->hasStoredServiceAccountJson()
+                                        ? __('A service account JSON is already stored encrypted. Leave this blank to keep it.')
+                                        : __('Paste the complete service account JSON. It will be encrypted before storage.'))
                                     ->columnSpanFull(),
                             ])
                             ->action(fn (array $data, BackupSettingsService $settings) => $this->saveGoogleDriveSettings($settings, $data)),

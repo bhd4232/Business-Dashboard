@@ -45,6 +45,8 @@ class SalesCouriersInfoTipTest extends TestCase
                 'Pre-selects which courier "Book courier" defaults to. Pre-filled from the default courier on new orders; change it anytime before booking.',
                 'Products − discount + VAT + shipping. This is what the customer owes in all.',
                 'Grand total minus the payment received. The courier collects this.',
+                'Controls invoice, stock, accounts, and sales reporting.',
+                'Money received so far. Leave 0 if nothing is paid yet; you can add more payments later from the order.',
             ]],
         ];
     }

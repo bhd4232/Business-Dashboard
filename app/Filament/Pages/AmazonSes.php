@@ -140,7 +140,7 @@ class AmazonSes extends Page
                     ->revealable()
                     ->maxLength(256)
                     ->autocomplete('new-password')
-                    ->helperText(fn (): string => $this->secretSaved()
+                    ->infoTip(fn (): string => $this->secretSaved()
                         ? __('A secret access key is saved. Leave this empty to keep it.')
                         : __('Shown only once when the key is created in AWS. Stored encrypted.')),
                 TextInput::make('ses_api_region')

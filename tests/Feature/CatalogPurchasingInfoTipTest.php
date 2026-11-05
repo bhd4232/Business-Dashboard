@@ -28,6 +28,7 @@ class CatalogPurchasingInfoTipTest extends TestCase
         return [
             'new product' => ['/admin/inventory/products/create', [
                 'Shown on the invoice weight column and used for courier weight.',
+                'Saving this value creates an opening or adjustment stock movement.',
                 'Optional storefront wholesale rules. Leave empty for normal retail behavior.',
                 'Customers can order beyond current stock. Quantities above stock require an online advance payment and cash on delivery is not offered for them.',
                 'Storefront customers cannot order fewer than this quantity. Leave empty for no minimum.',
@@ -51,6 +52,9 @@ class CatalogPurchasingInfoTipTest extends TestCase
             ]],
             'bulk link stock pools' => ['/admin/inventory/stock-pools/bulk-link', [
                 'Usually the wholesale/main company. Its products own the physical inventory.',
+            ]],
+            'new stock movement' => ['/admin/inventory/stock-movements/create', [
+                'Optional context for this stock movement.',
             ]],
         ];
     }

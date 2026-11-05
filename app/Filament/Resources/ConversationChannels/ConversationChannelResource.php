@@ -69,9 +69,9 @@ class ConversationChannelResource extends Resource
                     ->visible(fn (): bool => app(CompanyContext::class)->isAllCompanies())
                     ->disabled(fn (?ConversationChannel $record): bool => $record !== null)
                     ->dehydrated(fn (?ConversationChannel $record): bool => $record === null)
-                    ->helperText(fn (?ConversationChannel $record): string => $record
-                        ? 'The owning company cannot be changed after creation because conversations and credentials are tenant-bound.'
-                        : 'Select the company that will own this chat channel.'),
+                    ->infoTip(fn (?ConversationChannel $record): string => $record
+                        ? __('The owning company cannot be changed after creation because conversations and credentials are tenant-bound.')
+                        : __('Select the company that will own this chat channel.')),
                 Select::make('provider')
                     ->options(ConversationChannel::PROVIDERS)
                     ->required()

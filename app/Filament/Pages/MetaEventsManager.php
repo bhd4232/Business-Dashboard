@@ -415,8 +415,8 @@ class MetaEventsManager extends Page implements HasTable
                 ->disabled($pixelOptions === [])
                 ->required(fn (Get $get): bool => $get('type') === MetaAudience::SUBTYPE_WEBSITE)
                 ->visible(fn (Get $get): bool => $get('type') === MetaAudience::SUBTYPE_WEBSITE)
-                ->helperText($pixelOptions === []
-                    ? 'No Pixel configured yet — set one up on the Meta CAPI settings page first.'
+                ->infoTip($pixelOptions === []
+                    ? __('No Pixel configured yet — set one up on the Meta CAPI settings page first.')
                     : null),
             TextInput::make('retention_days')
                 ->label('Retention (days)')
@@ -442,8 +442,8 @@ class MetaEventsManager extends Page implements HasTable
                 ->disabled($originOptions === [])
                 ->required(fn (Get $get): bool => $get('type') === MetaAudience::SUBTYPE_LOOKALIKE)
                 ->visible(fn (Get $get): bool => $get('type') === MetaAudience::SUBTYPE_LOOKALIKE)
-                ->helperText($originOptions === []
-                    ? "No Website Visitors audience yet — create one first; Lookalikes can only be built from this app's own Website audiences."
+                ->infoTip($originOptions === []
+                    ? __("No Website Visitors audience yet — create one first; Lookalikes can only be built from this app's own Website audiences.")
                     : null),
             TextInput::make('lookalike_country')
                 ->label('Target Country')

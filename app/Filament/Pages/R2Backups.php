@@ -169,7 +169,7 @@ class R2Backups extends Page
                     ->password()
                     ->revealable()
                     ->autocomplete('new-password')
-                    ->helperText(fn (): string => app(BackupSettingsService::class)->hasR2SecretAccessKey()
+                    ->infoTip(fn (): string => app(BackupSettingsService::class)->hasR2SecretAccessKey()
                         ? __('A secret is already stored (encrypted). Leave this blank to keep it.')
                         : __('It is encrypted before it is stored.')),
                 TextInput::make('usd_bdt_rate')

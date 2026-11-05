@@ -15,7 +15,7 @@ They are mirrored in `CLAUDE.md` → "Instruction text goes in an ⓘ icon" and 
 3. **Convert, don't reword.** When an existing text moves into an ⓘ, copy it exactly. No shortening, no "improving" — wording is the owner's. Long texts stay long; only the placement changes.
 4. **One mechanism.** Use the helpers in section 2. Do not add `hintAction` + help-modal, a hand-made tooltip, or a new `hintIconTooltip('...')`.
 5. **Some text stays visible** (section 3). Mark it on purpose: `// info-tip:keep (reason)` on the line above or at the end of the call.
-6. **The guard enforces it.** `tests/Unit/InfoTipGuardTest.php` fails if a file gets more plain instruction text than `tests/Fixtures/info-tip-baseline.json` allows, or if an `->infoTip()` text is not inside `__()`. After converting a screen run `php scripts/info-tip-audit.php --write-baseline`.
+6. **The guard enforces it.** `tests/Unit/InfoTipGuardTest.php` fails if any file prints a plain instruction text (strict since Phase 5), or if an `->infoTip()` text is not inside `__()`. After converting a screen run `php scripts/info-tip-audit.php --write-baseline`.
 7. Before handoff, for UI work: the audit shows nothing left for the files you touched, `php artisan test --filter=InfoTip`, `--filter=TranslationParityTest`, then the full suite.
 
 ---
@@ -88,7 +88,7 @@ Order is small to large so the pattern is proven on the smallest panel first. Ea
 **Done**
 - 0.1 Rule in `CLAUDE.md` and `AGENTS.md`.
 - 0.2 `App\Support\InfoTip` (registered in `AppServiceProvider`): `->infoTip()` on fields, infolist entries/placeholders and sections; `InfoTip::icon()`, `InfoTip::html()`, `InfoTip::heading()`; Blade component `<x-info-tip>`.
-- 0.3 `App\Support\InfoTipAudit` + `php scripts/info-tip-audit.php` (summary per panel, `--panel=`, `--file=`, `--dynamic`, `--blocks`, `--json`, `--write-baseline`).
+- 0.3 `App\Support\InfoTipAudit` + `php scripts/info-tip-audit.php` (summary per panel, `--panel=`, `--file=`, `--dynamic`, `--blocks`, `--json`).
 - 0.4 `tests/Unit/InfoTipAuditTest.php` (the scanner), `tests/Unit/InfoTipGuardTest.php` (the ratchet and the `__()` check), `tests/Feature/InfoTipTest.php` (the Filament and Blade helpers), baseline `tests/Fixtures/info-tip-baseline.json` (561 texts).
 - 0.5 This plan, `CHANGELOG.md`, `UPDATE_NOTES.md`, `docs/codebase-map/core-platform.md`.
 
@@ -131,10 +131,10 @@ Batches (each its own change; file lists come from the audit):
 **Tests / Done when:** as Phase 1 per batch; the audit shows 0 for the ERP.
 
 ### Phase 5 — Clean-up and lock
-5.1 Review every remaining dynamic and block item once more; convert or mark `info-tip:keep`.
-5.2 Delete the old helpers (`fieldHelp()`, help-modal code) once unused.
-5.3 Baseline reaches 0: remove `info-tip-baseline.json` and make `InfoTipGuardTest` strict (any plain instruction fails).
-5.4 `PROJECT_GUIDE.md`: the ⓘ convention and how to verify it.
+5.1 **Built 2026-11-05 (dynamic part).** The 54 closure items were sorted: 38 instruction closures became `->infoTip(fn …)` (the "Saved and encrypted — leave blank to keep it." family, the order status notes, the stock movement notes, the Steadfast webhook notes…), the live values, counts and statuses carry `info-tip:keep`, and 8 Blade section descriptions with live data carry a keep marker. **Open:** the 40 block items (`Text::make` / `Placeholder::content` paragraphs, 35 in the ERP) are intro paragraphs of tabs and conditional modal blocks; a tab has no ⓘ yet, so each needs a design decision (see the Phase 5 report).
+5.2 Old helpers: the only one left is `CloudStorageSettings::fieldHelpAction()` (8 R2 field help modals with step lists and a link to the Cloudflare guide). Not converted: an ⓘ cannot carry the link, so the owner decides.
+5.3 **Built 2026-11-05.** `tests/Fixtures/info-tip-baseline.json` and `--write-baseline` are gone; `InfoTipGuardTest` is strict (any plain instruction text fails; checked by adding one).
+5.4 **Built 2026-11-05.** `CLAUDE.md`, `PROJECT_GUIDE.md` and the code map no longer mention the baseline.
 5.5 Owner walk-through of each panel in Bangla and English; the "Needs Bangla review" keys from all phases are settled in `lang/bn.json`.
 **Done when:** the guard is strict and green, and the owner signs off.
 
@@ -149,7 +149,7 @@ Batches (each its own change; file lists come from the audit):
 5. **Check the limits** in 2.2: label hidden? own `afterHeader`? a text that was the only content of its section?
 6. **Run:** the audit shows nothing left for the file; `php artisan test --filter=InfoTip`, `--filter=TranslationParityTest`, the tests of the pages touched, then the full suite.
 7. **Look at it:** screenshots at 1366 px and 360 px, hover and tap, Bangla and English (Playwright). No horizontal scroll.
-8. **Lower the baseline** (`php scripts/info-tip-audit.php --write-baseline`), update `CHANGELOG.md`, `UPDATE_NOTES.md`, the map file; commit; push to the feature branch.
+8. Update `CHANGELOG.md`, `UPDATE_NOTES.md`, the map file; commit; push to the feature branch.
 
 ---
 
@@ -175,7 +175,7 @@ Batches (each its own change; file lists come from the audit):
 - [ ] No new helperText/description/hint with plain instruction text (infoTip(__('…')) instead)
 - [ ] Text copied unchanged when moved; keys in lang/en.json AND lang/bn.json
 - [ ] Anything left visible is marked // info-tip:keep (reason)
-- [ ] php scripts/info-tip-audit.php: nothing left in the files touched; baseline lowered
+- [ ] php scripts/info-tip-audit.php: nothing left in the files touched
 - [ ] InfoTipGuardTest, TranslationParityTest green
 - [ ] Looked at in Bangla and English, 1366 px and 360 px, hover and tap
 ```

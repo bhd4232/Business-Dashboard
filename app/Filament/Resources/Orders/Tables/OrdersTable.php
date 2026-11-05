@@ -658,6 +658,7 @@ class OrdersTable
                 ->numeric()
                 ->prefix('৳')
                 ->minValue(0)
+                // info-tip:keep (a computed amount)
                 ->helperText(fn (): string => app(CourierService::class)->codHelperText($record)),
             Textarea::make('note')
                 ->rows(2),

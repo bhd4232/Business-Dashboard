@@ -243,6 +243,7 @@ class Reports extends Page implements HasTable
     {
         return $table
             ->heading($this->activeReportTitle())
+            // info-tip:keep (the description of the selected report)
             ->description($this->activeReportDescription())
             ->records(fn (): array => $this->reportTableRecords())
             ->columns($this->reportTableColumns())

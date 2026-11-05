@@ -37,20 +37,20 @@ class StockMovementForm
                             ->integer()
                             ->required()
                             ->minValue(fn (Get $get): ?int => $get('type') === 'adjustment' ? null : 1)
-                            ->helperText(fn (Get $get): string => match ($get('type')) {
-                                'adjustment' => 'Use a signed non-zero value: positive adds stock, negative removes stock.',
-                                'damage' => 'Use a positive quantity — the pieces damaged/written off.',
-                                default => 'Use a positive quantity. Sales are automatically counted as outgoing stock.',
+                            ->infoTip(fn (Get $get): string => match ($get('type')) {
+                                'adjustment' => __('Use a signed non-zero value: positive adds stock, negative removes stock.'),
+                                'damage' => __('Use a positive quantity — the pieces damaged/written off.'),
+                                default => __('Use a positive quantity. Sales are automatically counted as outgoing stock.'),
                             }),
 
                         TextInput::make('reason')
                             ->label('Reason')
                             ->maxLength(255)
                             ->required(fn (Get $get): bool => in_array($get('type'), ['adjustment', 'damage'], true))
-                            ->helperText(fn (Get $get): string => match ($get('type')) {
-                                'adjustment' => 'Required when stock is manually adjusted.',
-                                'damage' => 'Required — explain how the stock was damaged.',
-                                default => 'Optional context for this stock movement.',
+                            ->infoTip(fn (Get $get): string => match ($get('type')) {
+                                'adjustment' => __('Required when stock is manually adjusted.'),
+                                'damage' => __('Required — explain how the stock was damaged.'),
+                                default => __('Optional context for this stock movement.'),
                             }),
 
                         Select::make('damage_source')
