@@ -5881,5 +5881,8 @@
     "Not assigned": "Not assigned",
     "The order goes to this reseller's dashboard, and the profit (your price minus what the reseller pays the store) is added to their earnings once it is delivered.": "The order goes to this reseller's dashboard, and the profit (your price minus what the reseller pays the store) is added to their earnings once it is delivered.",
     "Changing the reseller moves this order, and its profit, to the new reseller's dashboard. Clear it to take the order back from the reseller.": "Changing the reseller moves this order, and its profit, to the new reseller's dashboard. Clear it to take the order back from the reseller.",
-    "The reseller can no longer be changed: the order was placed from the reseller portal, or it is already delivered, cancelled or returned.": "The reseller can no longer be changed: the order was placed from the reseller portal, or it is already delivered, cancelled or returned."
+    "The reseller can no longer be changed: the order was placed from the reseller portal, or it is already delivered, cancelled or returned.": "The reseller can no longer be changed: the order was placed from the reseller portal, or it is already delivered, cancelled or returned.",
+    "Your balance and this month so far": "Your balance and this month so far",
+    "Where your orders are now": "Where your orders are now",
+    "Your latest five orders": "Your latest five orders"
 }
