@@ -27,8 +27,12 @@ class EmailThreadResolver
                 ->orderByDesc('id')
                 ->value('thread_id');
 
-            if ($threadId !== null) {
-                return EmailThread::query()->where('mailbox_id', $mailbox->getKey())->find($threadId);
+            $thread = $threadId === null ? null : EmailThread::query()->where('mailbox_id', $mailbox->getKey())->find($threadId);
+
+            // Anyone can copy a Message-ID out of a mail we sent. Only a person already in the conversation joins it by the ids;
+            // anyone else starts a conversation of their own (or joins one of their own by the subject below).
+            if ($thread !== null && $this->takesPart($thread, $email->fromAddress)) {
+                return $thread;
             }
         }
 
@@ -47,6 +51,25 @@ class EmailThreadResolver
             ->limit(20)
             ->get()
             ->first(fn (EmailThread $thread): bool => self::normalizeSubject((string) $thread->subject) === $subject);
+    }
+
+    /** Is the address the conversation's contact, or on any of its messages (sender, To or Cc)? */
+    protected function takesPart(EmailThread $thread, string $address): bool
+    {
+        $address = mb_strtolower($address);
+
+        if (mb_strtolower((string) $thread->contact_email) === $address) {
+            return true;
+        }
+
+        $like = '%"'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $address).'"%';
+
+        return EmailMessage::query()
+            ->where('thread_id', $thread->getKey())
+            ->where(fn ($query) => $query->where('from_address', $address)
+                ->orWhereRaw("to_addresses LIKE ? ESCAPE '!'", [$like])
+                ->orWhereRaw("cc_addresses LIKE ? ESCAPE '!'", [$like]))
+            ->exists();
     }
 
     /** The subject without any run of "Re:", "Fwd:" and the like, lower case, single spaces: what two replies share. */

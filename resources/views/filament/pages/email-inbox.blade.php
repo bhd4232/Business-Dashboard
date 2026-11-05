@@ -66,6 +66,11 @@
                 x-on:keydown.escape.window="menu = false">
             {{-- Top bar: mailbox, search, status --}}
             <div class="zz-mail-top">
+                {{-- Phone full-screen mode hides the panel's own bars; this is the way back. --}}
+                <a class="zz-mail-ib zz-mail-exit" href="{{ \Filament\Facades\Filament::getUrl() }}" aria-label="{{ __('Back to ERP') }}" title="{{ __('Back to ERP') }}">
+                    <x-filament::icon icon="heroicon-o-arrow-left-on-rectangle" class="zz-mail-i" aria-hidden="true" />
+                </a>
+
                 <button type="button" class="zz-mail-ib zz-mail-menu-btn" x-on:click="menu = ! menu" aria-label="{{ __('Folders and labels') }}" x-bind:aria-expanded="menu.toString()">
                     <x-filament::icon icon="heroicon-o-bars-3" class="zz-mail-i" aria-hidden="true" />
                 </button>

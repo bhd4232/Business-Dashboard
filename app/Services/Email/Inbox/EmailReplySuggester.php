@@ -51,7 +51,7 @@ class EmailReplySuggester
         return $mailbox !== null
             && (bool) $mailbox->setting('ai_suggest_reply')
             && $mailbox->company !== null
-            && filled($this->settings->all($mailbox->company, AiSettingsService::TOOL_MESSAGING)['api_key']);
+            && $this->hasAiKey($mailbox->company);
     }
 
     /** The newest message the customer wrote in this conversation: what a reply answers. */
@@ -135,7 +135,7 @@ class EmailReplySuggester
     }
 
     /** The last few real messages, oldest first, as the AI reads them. */
-    protected function conversation(EmailThread $thread): string
+    public function conversation(EmailThread $thread): string
     {
         $messages = EmailMessage::query()
             ->where('thread_id', $thread->getKey())
@@ -198,20 +198,39 @@ class EmailReplySuggester
             throw new SuggestionBlocked(EmailAiRun::BLOCKED_PERSON, __('You asked for many suggestions in the last hour. Please wait a little, or write the reply yourself.'));
         }
 
-        $dayKey = 'email-suggest-reply:company:'.$company->getKey().':'.now($company->timezone ?: 'UTC')->toDateString();
-        $limit = max(1, (int) $settings['daily_run_limit']);
-
-        if ((int) Cache::get($dayKey, 0) >= $limit) {
+        if (! $this->takeDailyRun($company, $settings)) {
             throw new SuggestionBlocked(EmailAiRun::BLOCKED_DAY, __('The daily limit of AI answers is used up. Write this reply yourself, or ask the owner to raise the limit in Integrations → AI Integration.'));
         }
 
         RateLimiter::hit($userKey, 3600);
+    }
+
+    /**
+     * Counts one AI run against the company's daily run limit (the one set for Auto Messaging); false when it is used up.
+     * Suggest reply and the automatic replies share this one count.
+     */
+    public function takeDailyRun(Company $company, array $settings): bool
+    {
+        $dayKey = 'email-suggest-reply:company:'.$company->getKey().':'.now($company->timezone ?: 'UTC')->toDateString();
+
+        if ((int) Cache::get($dayKey, 0) >= max(1, (int) $settings['daily_run_limit'])) {
+            return false;
+        }
+
         Cache::add($dayKey, 0, now()->addDay());
         Cache::increment($dayKey);
+
+        return true;
+    }
+
+    /** Is there an AI key for this company's messaging AI? (Suggest reply and the automatic replies both need it.) */
+    public function hasAiKey(Company $company): bool
+    {
+        return filled($this->settings->all($company, AiSettingsService::TOOL_MESSAGING)['api_key']);
     }
 
     /** Plain text only: fences and markdown marks that a model adds out of habit are dropped. */
-    protected function cleanAnswer(string $answer): string
+    public function cleanAnswer(string $answer): string
     {
         $answer = trim((string) preg_replace('/^```[a-z]*\s*|\s*```$/i', '', trim($answer)));
         $answer = (string) preg_replace('/^\s*(subject|বিষয়)\s*:.*\R+/iu', '', $answer);
@@ -221,14 +240,14 @@ class EmailReplySuggester
     }
 
     /** Paragraphs for the editor; every character is escaped. */
-    protected function toHtml(string $text): string
+    public function toHtml(string $text): string
     {
         $paragraphs = preg_split('/\R{2,}/u', $text) ?: [];
 
         return implode('', array_map(fn (string $paragraph): string => '<p>'.EmailText::toHtml(trim($paragraph)).'</p>', array_filter($paragraphs, fn (string $paragraph): bool => trim($paragraph) !== '')));
     }
 
-    protected function oneLine(string $value): string
+    public function oneLine(string $value): string
     {
         return trim((string) preg_replace('/\s+/u', ' ', $value));
     }

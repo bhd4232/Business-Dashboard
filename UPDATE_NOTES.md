@@ -2,6 +2,41 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
+## 2026-11-05 (latest) - Email inbox: phone full-screen mode
+
+Owner request: on a phone the ERP header and bottom bar made the inbox too small. On a phone only, the Email page now hides them (and the page margins) and shows a **Back to ERP** button in the mail's top bar. Desktop unchanged. Needs Bangla review: "ERP-তে ফিরুন".
+
+## 2026-11-05 - Email inbox, Phase 2 step 13: the AI answers mail by itself
+
+Plan: `docs/email-inbox-plan.md` (step 13 and its notes). Owner 2026-11-04: "AI active with the right instructions works on its own" -- started with number one after steps 9-11 and the Emails menu went to `main` (`3edb43a`, suite 3854 passed).
+
+**Nothing is switched on.** Every mailbox is `off`. The owner opens CRM → Emails → Email inbox settings → **AI answers mail by itself**, writes the instructions, and picks **Practice** first: the AI's answers are only written in the AI log, so you can read what it would have said before it sends anything. **Live** sends.
+
+Decisions I took (owner please read and change what you do not like):
+
+- **Which mail it answers:** only mail the owner's instructions cover. It may use only the owner's words, the business description and brand voice (AI Integration), and the conversation. No orders, stock or prices are read.
+- **When a person takes over:** assigning the conversation to someone, or any staff reply, stops the AI for that conversation for good.
+- **What always goes to staff** (bell message in live mode, mail stays unread): a file attached; the words refund, return, complaint, cancel, lawyer, legal, police, fraud, manager and the Bangla words for them; two AI replies already in the conversation; the AI unsure; an answer with a blank, a price, number or link that was not given to it; daily AI limit used up.
+- **Limits:** 2 AI replies per conversation, 4 per sender a day, hourly cap per mailbox (default 10), the daily AI run limit shared with Suggest reply.
+- **Waiting time:** 5 minutes by default (0 to 60).
+- **An AI line at the end** of every reply ("written by an AI assistant, reply if you want a person"): on by default, the owner can turn it off. I recommend keeping it.
+- **Other robots:** the reply carries `Auto-Submitted: auto-replied`; the AI never answers mail with that header, bulk / list mail, noreply senders, out-of-office subjects or its own company's mailboxes.
+- The Suggest reply log is now the **AI log** and shows both kinds.
+
+Not tried: a real AI service (tests use fakes). First live check should be Practice on a real mailbox for a few days.
+
+Needs Bangla review: all new texts (settings section, AI log statuses, reasons such as "AI passed an email to staff", "Sent by AI" = "AI পাঠিয়েছে").
+
+**Audit of all email code (owner request 2026-11-05)** found and fixed: the AI could write to any address a stranger put in Reply-To (now one person only, and another domain goes to staff); it could repeat a link or phone number the stranger wrote into the mail (now only the owner's own); the "written by an AI" line is now added by the system, not left to the AI. Smaller: attachments were deleted if a step after saving failed; one company's failure stopped the scheduled email commands for the rest; thread counters loaded every message's full text. Checked and found sound: the webhook token and throttle, MIME parsing, HTML cleaning plus the sandboxed frame with CSP, attachment download (always a download, company and permission checked), company scoping of every email model, rules, snooze, trash, templates (all values escaped), page permissions. **Then, at the owner's word "solve it":** a mail whose SPF or DMARC check failed (as written into the mail by Cloudflare) is marked with a red warning and the AI never answers it; and a mail quoting a conversation's ids joins it only when its sender is already in it. **Please check once with a real mail** that Cloudflare's result is really in the message the Worker sends (the ERP does not keep the raw mail, so it cannot be looked up afterwards): in the Worker add `console.log(message.headers.get('authentication-results'), message.headers.get('received-spf'))`, send one mail from Gmail, and read the Worker's live logs. If both are empty the warning can never appear and I will take the result from where Cloudflare puts it. Left as is: the search over message text has no index (a full-text index changes how words match, Bangla included; later, when a mailbox is large).
+
+Needs Bangla review also: the two sender-check texts.
+
+**Worker log (owner report 2026-11-05):** a test mail to a Cloudflare address bounced with `555 5.7.1 Temporary problem, please try again later`: that is the Worker's own rejection (no `FALLBACK` set), so the Worker ran but could not give the mail to the ERP. The Worker now logs the real cause and the setup doc has a table of causes; owner must paste the new script into the Worker (the settings page shows it once this branch is on `main`).
+
+Checks: `EmailAutoReplyTest` 42 tests, related email tests, parity, migration-name and module-guard tests pass; full suite passes (3893 passed, 7 skipped).
+
+Commit status: committed to the feature branch `ccr-3799b463-p4pv7n`; not on `main` (needs the owner's approval).
+
 ## 2026-11-04 - Support chat (written 2026-11-02, merged onto v2.124.2) on the website and every dashboard (item 15)
 
 Owner request: the AI automation chat becomes the website's support chat; a customer who wants a person gets our phone / WhatsApp number; the same for resellers, IMS and the trade dashboard; each dashboard keeps its own rules and no dashboard's data reaches another. "IMS" and "trade dashboard" exist only on `origin/main` (`ImsOfficePanelProvider`, `InvestorPanelProvider`, `TradePortalPanelProvider`), so this work is on branch `feature/support-chat` (worktree `zz-support-chat`, from `origin/main`).
@@ -20,7 +55,8 @@ Open points for the owner:
 - The reseller bot's guide is short and only names the pages; it states no commission, deposit or withdrawal rule because none was given. Send the real rules if the bot should explain them.
 - Needs Bangla review: all 37 new keys (the Bangla was written by the assistant).
 - AI cost: the website bot counts against the Auto Messaging daily run limit (separate counter), but its tokens are not added to the AI Inbox daily budget figure.
-- No commit yet. Status: uncommitted on `feature/support-chat`.
+- Status: committed on `feature/support-chat` (9db37fbc), merged to `main` 2026-11-05 on the owner's say-so.
+
 
 ## 2026-11-04 (latest) - Order page on a computer
 

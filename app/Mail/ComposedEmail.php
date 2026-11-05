@@ -32,6 +32,7 @@ class ComposedEmail extends Mailable
         public ?string $inReplyTo = null,
         public array $references = [],
         public array $files = [],
+        public bool $automatic = false,
     ) {}
 
     public function envelope(): Envelope
@@ -49,7 +50,11 @@ class ComposedEmail extends Mailable
         return new Headers(
             messageId: $this->messageId,
             references: $this->references,
-            text: $this->inReplyTo === null ? [] : ['In-Reply-To' => '<'.trim($this->inReplyTo, '<>').'>'],
+            text: [
+                ...($this->inReplyTo === null ? [] : ['In-Reply-To' => '<'.trim($this->inReplyTo, '<>').'>']),
+                // RFC 3834: tells other robots (out-of-office, other AI) not to answer this one.
+                ...($this->automatic ? ['Auto-Submitted' => 'auto-replied'] : []),
+            ],
         );
     }
 

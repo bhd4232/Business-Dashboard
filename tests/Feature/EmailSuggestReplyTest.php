@@ -456,7 +456,7 @@ class EmailSuggestReplyTest extends TestCase
         Auth::login(User::factory()->create(['role' => 'super_admin', 'is_active' => true]));
 
         Livewire::test(EmailInboxSettings::class)
-            ->assertSee('Suggest reply log')
+            ->assertSee('AI log')
             ->assertSee('Power bank price')
             ->assertSee('Draft given')
             ->assertSee('Dear Rahim, the answer is here.')

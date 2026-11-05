@@ -32,5 +32,7 @@ final class ParsedEmail
         public readonly CarbonImmutable $date,
         public readonly array $attachments,
         public readonly int $rawSize,
+        public readonly bool $automated = false,
+        public readonly bool $senderFailed = false,
     ) {}
 }

@@ -45,7 +45,7 @@
         <button type="button" class="zz-mail-msghead" wire:click="toggleMessage({{ $message->id }}, {{ $isLast ? 'true' : 'false' }})" aria-expanded="{{ $open ? 'true' : 'false' }}">
             <span class="zz-mail-av {{ $this->avatarClass($message->from_address) }}" aria-hidden="true">{{ $this->initials($message->from_name, $message->from_address) }}</span>
             <span class="zz-mail-who">
-                <b>{{ $mine ? __('Me') : $name }}</b>
+                <b>{{ $message->generated_by === 'ai' ? __('Sent by AI') : ($mine ? __('Me') : $name) }}</b>
                 @if ($open)
                     <span class="zz-mail-to">{{ __('to :names', ['names' => $addresses($message->to_addresses) ?: __('(no recipient)')]) }}</span>
                 @else
@@ -69,6 +69,9 @@
 
         @if ($open)
             <div class="zz-mail-msgbody">
+                @if ($message->auth_failed && ! $mine)
+                    <p class="zz-mail-alert" role="alert">{{ __('The sender could not be verified: this email may not come from the address it shows. Do not open links or send money or details because of it.') }}</p>
+                @endif
                 @if ($message->status === 'failed' && $message->error)
                     <p class="zz-mail-alert" role="alert">{{ $message->error }}</p>
                 @endif

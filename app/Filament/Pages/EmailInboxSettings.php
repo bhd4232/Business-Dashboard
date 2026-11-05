@@ -13,6 +13,7 @@ use App\Models\StorefrontSetting;
 use App\Services\CompanyContext;
 use App\Services\Email\EmailProvider;
 use App\Services\Email\EmailUsageService;
+use App\Services\Email\Inbox\EmailAutoReplier;
 use App\Services\StorefrontNotificationService;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -208,6 +209,27 @@ class EmailInboxSettings extends Page
                     ])->helperText(__('A deleted conversation is removed for good this long after it went to Trash.')),
                     Toggle::make('ai_suggest_reply')->label(__('Let staff ask AI for a reply draft'))->columnSpanFull()->helperText(__('Adds a "Suggest reply" button to the reply window. Only when someone presses it, the words of that conversation (no files, notes or other customers) go to the AI service set up in Integrations → AI Integration → Auto Messaging. The draft is never sent by itself.')),
                 ]),
+                Section::make(__('AI answers mail by itself'))->description(__('Use the AI service set up in Integrations → AI Integration → Auto Messaging. Start with Practice: the answers are only written in the log below, nothing is sent.'))->columns(2)->schema([
+                    Select::make('ai_auto_reply')->label(__('Automatic replies'))->selectablePlaceholder(false)->columnSpanFull()->options([
+                        EmailAutoReplier::MODE_OFF => __('Off'),
+                        EmailAutoReplier::MODE_PRACTICE => __('Practice (write answers in the log only)'),
+                        EmailAutoReplier::MODE_LIVE => __('Live (the AI sends its answers)'),
+                    ])->helperText(__('Live: nobody reads the answer before it is sent. The AI hands the mail to staff instead of answering when a customer attached a file, mentions a refund, return, complaint, cancellation or legal matter, when it is not sure, when the answer would state a price, number or link that is not in your instructions, and after two AI replies in one conversation. It stays out of a conversation once a person is on it.')),
+                    Textarea::make('ai_auto_instructions')->label(__('Your instructions for the AI'))->rows(8)->maxLength(4000)->columnSpanFull()
+                        ->placeholder(__('Example: Answer questions about opening hours, the delivery area and how to order. Our shop is open 10am-8pm every day except Friday. Delivery inside Dhaka takes 1-2 days. For anything about an existing order, a price or a discount, hand the mail to staff.'))
+                        ->helperText(__('Write what the AI may answer and the facts it may use. It uses only these words, the business description and brand voice from AI Integration, and the conversation. Anything else goes to staff.')),
+                    Select::make('ai_auto_delay_minutes')->label(__('Wait before answering'))->selectablePlaceholder(false)->options([
+                        0 => __('No wait'),
+                        2 => __(':count minutes', ['count' => 2]),
+                        5 => __(':count minutes', ['count' => 5]),
+                        15 => __(':count minutes', ['count' => 15]),
+                        60 => __(':count minutes', ['count' => 60]),
+                    ])->helperText(__('Gives staff time to answer first, and lets a customer finish writing.')),
+                    Select::make('ai_auto_hourly_limit')->label(__('Most automatic replies in one hour'))->selectablePlaceholder(false)->options([
+                        5 => 5, 10 => 10, 20 => 20, 50 => 50,
+                    ])->helperText(__('Also at most :count replies to one sender a day.', ['count' => EmailAutoReplier::MAX_PER_SENDER_PER_DAY])),
+                    Toggle::make('ai_auto_disclose')->label(__('Say that an AI wrote the reply'))->columnSpanFull()->helperText(__('The reply ends with a short line saying so and that the customer can ask for a person.')),
+                ]),
             ]);
     }
 
@@ -229,7 +251,17 @@ class EmailInboxSettings extends Page
             'notify' => (bool) $mailbox->setting('notify'),
             'trash_days' => (int) $mailbox->setting('trash_days'),
             'ai_suggest_reply' => (bool) $mailbox->setting('ai_suggest_reply'),
+            'ai_auto_reply' => $this->autoMode($mailbox->setting('ai_auto_reply')),
+            'ai_auto_instructions' => (string) $mailbox->setting('ai_auto_instructions'),
+            'ai_auto_delay_minutes' => (int) $mailbox->setting('ai_auto_delay_minutes'),
+            'ai_auto_hourly_limit' => (int) $mailbox->setting('ai_auto_hourly_limit'),
+            'ai_auto_disclose' => (bool) $mailbox->setting('ai_auto_disclose'),
         ]);
+    }
+
+    protected function autoMode(mixed $value): string
+    {
+        return in_array($value, [EmailAutoReplier::MODE_PRACTICE, EmailAutoReplier::MODE_LIVE], true) ? $value : EmailAutoReplier::MODE_OFF;
     }
 
     public function save(): void
@@ -259,6 +291,11 @@ class EmailInboxSettings extends Page
                 'notify' => (bool) $state['notify'],
                 'trash_days' => in_array((int) $state['trash_days'], [0, 7, 30, 60, 90], true) ? (int) $state['trash_days'] : 30,
                 'ai_suggest_reply' => (bool) ($state['ai_suggest_reply'] ?? false),
+                'ai_auto_reply' => $this->autoMode($state['ai_auto_reply'] ?? null),
+                'ai_auto_instructions' => trim((string) ($state['ai_auto_instructions'] ?? '')),
+                'ai_auto_delay_minutes' => in_array((int) ($state['ai_auto_delay_minutes'] ?? 5), [0, 2, 5, 15, 60], true) ? (int) $state['ai_auto_delay_minutes'] : 5,
+                'ai_auto_hourly_limit' => in_array((int) ($state['ai_auto_hourly_limit'] ?? 10), [5, 10, 20, 50], true) ? (int) $state['ai_auto_hourly_limit'] : 10,
+                'ai_auto_disclose' => (bool) ($state['ai_auto_disclose'] ?? true),
             ],
         ])->save();
 

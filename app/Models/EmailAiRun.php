@@ -25,8 +25,25 @@ class EmailAiRun extends Model
 
     public const BLOCKED_DAY = 'blocked_day';
 
+    /** What `kind` says: a person pressed Suggest reply, or the AI answered a received message by itself. */
+    public const KIND_SUGGEST = 'suggest';
+
+    public const KIND_AUTO = 'auto';
+
+    /** Automatic runs: the AI sent the reply, wrote it in practice mode only, gave the mail to staff, or left it alone. */
+    public const SENT = 'sent';
+
+    public const PRACTICE = 'practice';
+
+    public const HANDED_OVER = 'handed_over';
+
+    public const SKIPPED = 'skipped';
+
+    /** An automatic run that has started and not finished (or died before it could say how it ended). */
+    public const WORKING = 'working';
+
     protected $fillable = [
-        'company_id', 'mailbox_id', 'thread_id', 'user_id', 'status', 'error', 'subject', 'model', 'prompt_chars',
+        'company_id', 'mailbox_id', 'thread_id', 'message_id', 'user_id', 'kind', 'status', 'error', 'subject', 'contact', 'model', 'prompt_chars',
         'input_tokens', 'output_tokens', 'answer',
     ];
 
@@ -50,6 +67,11 @@ class EmailAiRun extends Model
         return $this->belongsTo(User::class);
     }
 
+    public function isAuto(): bool
+    {
+        return $this->kind === self::KIND_AUTO;
+    }
+
     public static function statusLabel(string $status): string
     {
         return match ($status) {
@@ -58,6 +80,11 @@ class EmailAiRun extends Model
             self::FAILED => __('AI service failed'),
             self::BLOCKED_PERSON => __('Stopped: hourly limit'),
             self::BLOCKED_DAY => __('Stopped: daily limit'),
+            self::SENT => __('Sent by AI'),
+            self::PRACTICE => __('Practice (not sent)'),
+            self::HANDED_OVER => __('Given to staff'),
+            self::SKIPPED => __('Left alone'),
+            self::WORKING => __('Working'),
             default => $status,
         };
     }
