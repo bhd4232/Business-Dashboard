@@ -2,7 +2,13 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-05 (latest) - Create purchase in five steps
+## 2026-11-05 (latest) - ERP order: assign to a reseller
+
+Owner: "when placing an order in the ERP dashboard there must be an option to assign a reseller; it is added to that reseller's account and they see it from their own dashboard". The Create order form has **Assign to reseller** (approved resellers of the company; only when `reseller_module_enabled`). After the items are saved, `ResellerOrderAssignmentService::stampBasePrices()` freezes each line's base price (wholesale rate + the company's reseller cost per unit, or the variation's price + it) and books the commission, so the order shows in the reseller's portal Orders and their Earnings (pending, payable on delivery). Profit = (order unit price - base price) x quantity; lines with no wholesale rate earn nothing. 6 tests (`OrderAssignToResellerTest`).
+- **Business rules I assumed, please confirm:** (1) the profit rule is the portal's, and the unit price typed on the ERP order is what the reseller's customer pays; (2) the reseller cannot be changed after the order is placed (the Edit page shows it, disabled); (3) no SMS goes to the reseller when an order is assigned; (4) everything else on a reseller order follows the portal's rules: invoice in the reseller's store name, a return takes the company's return charge from the reseller's deposit.
+- Commit status: feature branch only, not on main.
+
+## 2026-11-05 - Create purchase in five steps
 
 Owner picked Option B (steps) for the Create purchase page, desktop and phone ("দুইটারই অপশন b হইছে। সেটা বানাও").
 

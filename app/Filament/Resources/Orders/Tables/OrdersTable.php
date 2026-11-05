@@ -76,6 +76,11 @@ class OrdersTable
                     ->copyable()
                     ->toggleable(),
 
+                TextColumn::make('reseller.name')
+                    ->label(__('Reseller'))
+                    ->placeholder('-')
+                    ->toggleable(isToggledHiddenByDefault: true),
+
                 TextColumn::make('reseller_parcel_id')
                     ->label(__('Reseller parcel ID'))
                     ->placeholder('-')

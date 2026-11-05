@@ -1,5 +1,5 @@
 # Reseller Program & Portal
-> Last checked: 2026-11-05, Products rebuilt as design C (plain Livewire view); 2026-11-04, Create order sold-out products and stock warning; 2026-10-23, reseller landing page (portal host front page, website footer, header logo pair and dark-mode toggle, Bangla switch, Anek Bangla, own Tailwind stylesheet) and the website banner button
+> Last checked: 2026-11-05, ERP order assigned to a reseller; 2026-11-05, Products rebuilt as design C (plain Livewire view); 2026-11-04, Create order sold-out products and stock warning; 2026-10-23, reseller landing page (portal host front page, website footer, header logo pair and dark-mode toggle, Bangla switch, Anek Bangla, own Tailwind stylesheet) and the website banner button
 
 ## What it does
 The Reseller Program & Portal module enables wholesale multi-vendor dropshipping, affiliate storefronts, commission earnings, and reseller account management. Approved resellers log into a dedicated Filament 5 portal (`/portal`) to browse wholesale catalogs, place customer dropship orders, track commission earnings, and request payout withdrawals to mobile banking or bank accounts. It allows resellers to launch their own branded affiliate stores on company subdomains (e.g. `shop.company.com`) or verified custom domains with automatic on-demand SSL issuance. The module supports customizable variation selling prices, security deposit ledgers, own-courier merchant account fulfillment, and self-service password recovery workflows.
@@ -36,6 +36,7 @@ The Reseller Program & Portal module enables wholesale multi-vendor dropshipping
 | `app/Services/ResellerPayoutService.php` | Validates withdrawal balances, creates payment vouchers, and completes disbursements. |
 | `app/Services/ResellerPricing.php` | Resolves effective wholesale and retail prices for simple products and variants. |
 | `app/Services/ResellerOrderPlacementService.php` | Validates reseller margins, customer addresses, and creates dropship orders. |
+| `app/Services/ResellerOrderAssignmentService.php` | Staff assigning an ERP order to an approved reseller: the pick list, and after the items are saved it freezes each line's base price and books the reseller's commission (profit = unit price - base price). |
 | `app/Services/ResellerOwnCourierService.php` | Manages orders shipped under the reseller's own courier merchant account. |
 | `app/Services/ResellerPasswordResetService.php` | Generates secure password reset links and SMS OTP tokens for resellers. |
 | `app/Services/ResellerDomainDnsChecker.php` | Queries DNS records to verify CNAME/A records for custom reseller domains. |

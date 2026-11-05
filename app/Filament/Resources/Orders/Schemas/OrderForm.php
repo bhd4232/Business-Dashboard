@@ -17,6 +17,7 @@ use App\Models\ProductVariant;
 use App\Services\CompanyContext;
 use App\Services\ExternalCourierFraudService;
 use App\Services\OrderAutofill\OrderAutofillService;
+use App\Services\ResellerOrderAssignmentService;
 use App\Services\ShippingFeeService;
 use App\Support\FraudCheckReport;
 use Filament\Actions\Action;
@@ -205,6 +206,28 @@ class OrderForm
                             ->label('Sale Date')
                             ->default(now())
                             ->required(),
+
+                        // Owner request 2026-11-05: staff can give the order to a reseller; it then
+                        // appears in that reseller's own portal with the profit booked in their Earnings.
+                        Select::make('reseller_customer_id')
+                            ->label(__('Assign to reseller'))
+                            ->options(fn (?Order $record): array => app(ResellerOrderAssignmentService::class)->resellers()
+                                ->when($record?->reseller_customer_id, fn ($resellers, $resellerId) => $resellers->orWhere('id', $resellerId))
+                                ->orderBy('name')
+                                ->get()
+                                ->mapWithKeys(fn (Customer $reseller): array => [$reseller->getKey() => app(ResellerOrderAssignmentService::class)->label($reseller)])
+                                ->all())
+                            ->searchable()
+                            ->placeholder(__('Not assigned'))
+                            ->native(false)
+                            ->visible(fn (string $operation, ?Order $record): bool => (bool) app(CompanyContext::class)->company()?->reseller_module_enabled
+                                && ($operation === 'create' || (bool) $record?->reseller_customer_id))
+                            // Set once, when the order is placed: the profit is booked then.
+                            ->disabled(fn (string $operation): bool => $operation !== 'create')
+                            ->dehydrated(fn (string $operation): bool => $operation === 'create')
+                            ->helperText(fn (string $operation): string => $operation === 'create'
+                                ? __('The order goes to this reseller\'s dashboard, and the profit (your price minus what the reseller pays the store) is added to their earnings once it is delivered.')
+                                : __('Assigned when the order was placed.')),
 
                         Select::make('status')
                             ->label('Order Status')

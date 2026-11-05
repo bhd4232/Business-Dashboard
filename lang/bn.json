@@ -5876,5 +5876,9 @@
     "Remove from my store": "আমার স্টোর থেকে সরান",
     "Add to my store": "আমার স্টোরে যোগ করুন",
     "Show more": "আরও দেখান",
-    "Variations: :count": "ভ্যারিয়েশন: :count"
+    "Variations: :count": "ভ্যারিয়েশন: :count",
+    "Assign to reseller": "রিসেলারকে এসাইন করুন",
+    "Not assigned": "এসাইন করা হয়নি",
+    "The order goes to this reseller's dashboard, and the profit (your price minus what the reseller pays the store) is added to their earnings once it is delivered.": "অর্ডারটি এই রিসেলারের ড্যাশবোর্ডে যাবে, আর ডেলিভারি হলে লাভ (আপনার দাম থেকে রিসেলার স্টোরকে যা দেয় তা বাদ দিয়ে) তার আয়ে যোগ হবে।",
+    "Assigned when the order was placed.": "অর্ডার দেওয়ার সময় এসাইন করা হয়েছে।"
 }

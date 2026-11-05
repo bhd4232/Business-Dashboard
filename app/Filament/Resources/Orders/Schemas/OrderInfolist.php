@@ -151,6 +151,9 @@ class OrderInfolist
                             ->url(fn (Order $record): ?string => PhoneLinks::whatsappUrl($record->customer?->phone))
                             ->openUrlInNewTab(),
                         TextEntry::make('order_date')->date(),
+                        TextEntry::make('reseller.name')
+                            ->label(__('Reseller'))
+                            ->visible(fn (Order $record): bool => (bool) $record->reseller_customer_id),
                         TextEntry::make('source')
                             ->badge()
                             ->formatStateUsing(fn (?string $state): string => Order::SOURCES[$state ?? Order::SOURCE_ADMIN] ?? str($state)->headline()->toString()),

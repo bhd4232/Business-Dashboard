@@ -5876,5 +5876,9 @@
     "Remove from my store": "Remove from my store",
     "Add to my store": "Add to my store",
     "Show more": "Show more",
-    "Variations: :count": "Variations: :count"
+    "Variations: :count": "Variations: :count",
+    "Assign to reseller": "Assign to reseller",
+    "Not assigned": "Not assigned",
+    "The order goes to this reseller's dashboard, and the profit (your price minus what the reseller pays the store) is added to their earnings once it is delivered.": "The order goes to this reseller's dashboard, and the profit (your price minus what the reseller pays the store) is added to their earnings once it is delivered.",
+    "Assigned when the order was placed.": "Assigned when the order was placed."
 }

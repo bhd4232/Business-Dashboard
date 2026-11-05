@@ -8,6 +8,7 @@ use App\Filament\Resources\Orders\Pages\Concerns\HandlesStockShortages;
 use App\Filament\Resources\Orders\Pages\Concerns\ReportsStockErrors;
 use App\Models\Customer;
 use App\Models\Order;
+use App\Services\ResellerOrderAssignmentService;
 use Filament\Resources\Pages\CreateRecord;
 use Illuminate\Database\Eloquent\Model;
 
@@ -84,6 +85,18 @@ class CreateOrder extends CreateRecord
         $record->save();
 
         return $record;
+    }
+
+    /**
+     * An order assigned to a reseller books the reseller's profit once its
+     * items exist (their base prices are frozen onto the lines).
+     */
+    protected function afterCreate(): void
+    {
+        /** @var Order $order */
+        $order = $this->record;
+
+        app(ResellerOrderAssignmentService::class)->stampBasePrices($order);
     }
 
     /**
