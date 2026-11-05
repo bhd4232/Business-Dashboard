@@ -2,7 +2,22 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-05 (latest) - Purchase page redesign
+## 2026-11-05 (latest) - Create purchase in five steps
+
+Owner picked Option B (steps) for the Create purchase page, desktop and phone ("দুইটারই অপশন b হইছে। সেটা বানাও").
+
+What I did:
+- `CreatePurchase` is a Filament wizard: Supplier, Items, Costs, Trade documents (optional), Review (`PurchaseWizard`, `PurchaseWizardData`). Items are added with a product search box (+ creates a product); item cards show quantity, unit cost, subtotal and a folded "More details".
+- Header: Save as draft (any step). Last step: Create & add another + Create purchase. Proposals from the design that I built: confirm before creating as Received (says the pieces), confirm on Cancel only when something was typed, Cancelled hidden on a new purchase, Create & add another.
+- `PurchaseForm` was split into shared builders; the Edit page is unchanged (tests pass).
+- Looked at in a real browser: 1440px (steps 1-5) and 390px (items, review, sticky bottom row above the app's bottom bar). Not looked at: dark theme, Received confirm pop-up and Create & add another in a browser (covered by tests).
+- Known limit: Save as draft needs a supplier and at least one product (same rules as Create); from an early step the error names the steps to finish. A step cannot be jumped forward to by the step header (Filament rule), only back.
+- Needs Bangla review (new keys): "কার কাছ থেকে কিনছেন", "দেখে নিন ও তৈরি করুন", "খসড়া হিসেবে সেভ করুন", "তৈরি করুন ও গ্রহণ করুন", "তৈরি করে আরেকটি যোগ করুন", "সেভ না করে বের হবেন?", ":count টি প্রোডাক্ট", "ডকুমেন্ট নম্বর" (Document Tracking).
+- Tests: `PurchaseCreateWizardTest` (16).
+
+Commit status: committed on the feature branch only; not on `main`.
+
+## 2026-11-05 - Purchase page redesign
 
 Owner approved the Purchase design on the canvas ("ডিজাইন ঠিক আছে, কোডে বানাও").
 

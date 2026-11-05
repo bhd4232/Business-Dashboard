@@ -3600,3 +3600,51 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
 .zz-pv-ic { width: 2.125rem; height: 2.125rem; border-radius: 0.625rem; display: grid; place-items: center; background: var(--pv-hover); flex: none; }
 .zz-pv-row.zz-pv-tone-ok { color: var(--pv-okink) !important; } .zz-pv-tone-ok .zz-pv-ic { background: var(--pv-okbg); }
 .zz-pv-row.zz-pv-tone-bad { color: var(--pv-badink) !important; } .zz-pv-tone-bad .zz-pv-ic { background: var(--pv-badbg); }
+
+/* Create purchase as five steps (owner request 2026-11-05, design Option B; PurchaseWizard / CreatePurchase). The running
+   count under the item cards (.zz-pw-strip) and the Review step (.zz-pw-review) reuse the Purchase page's colour tokens
+   from .zz-pv. On a phone the wizard's Back / Next / Create row stays at the bottom of the screen. */
+.zz-pw-strip { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; padding: 0.75rem 1rem; border-radius: 0.75rem; background: var(--pv-soft); color: var(--pv-softink); font-size: 0.875rem; }
+.zz-pw-strip-total b { font-weight: 700; margin-inline-start: 0.375rem; }
+.zz-pw-strip-empty { color: var(--pv-muted); }
+
+.zz-pw-review { background: var(--pv-surface); border: 1px solid var(--pv-line); border-radius: 1rem; padding: 1.125rem 1.375rem; box-shadow: 0 1px 2px rgb(9 9 11 / 0.05); }
+.zz-pw-title { margin: 0 0 0.5rem; font-size: 1.125rem; font-weight: 700; color: var(--pv-heading); }
+.zz-pw-rows { list-style: none; margin: 0; padding: 0; }
+.zz-pw-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.75rem 0; border-bottom: 1px solid var(--pv-line); }
+.zz-pw-row-main { display: flex; flex-direction: column; gap: 0.125rem; min-width: 0; }
+.zz-pw-row-label { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--pv-muted); }
+.zz-pw-row-value { font-size: 0.9375rem; font-weight: 500; overflow-wrap: anywhere; }
+.zz-pw-ok { color: var(--pv-okink); }
+.zz-pw-warn { color: var(--pv-warnink); }
+.zz-pw-bad { color: var(--pv-badink); }
+.zz-pw-change { flex: none; border: 0; background: transparent; color: var(--pv-link); font-size: 0.875rem; font-weight: 600; padding: 0.5rem 0.25rem; cursor: pointer; }
+.zz-pw-change:hover { text-decoration: underline; }
+
+.zz-pw-sum { display: grid; gap: 0.375rem; padding-top: 0.875rem; font-size: 0.9375rem; }
+.zz-pw-sum > div { display: flex; justify-content: space-between; gap: 1rem; color: var(--pv-muted); }
+.zz-pw-sum b { color: var(--pv-ink); font-weight: 600; }
+.zz-pw-sum-total { padding-top: 0.5rem; margin-top: 0.25rem; border-top: 1px solid var(--pv-line); color: var(--pv-ink) !important; font-size: 1.125rem; }
+.zz-pw-sum-total b { font-weight: 800; }
+
+.zz-pw-paid { height: 0.5rem; border-radius: 0.5rem; background: var(--pv-hover); overflow: hidden; margin-top: 0.875rem; }
+.zz-pw-paid i { display: block; height: 100%; background: var(--pv-okfill); border-radius: inherit; }
+.zz-pw-paid-text { display: flex; justify-content: space-between; gap: 1rem; margin-top: 0.375rem; font-size: 0.8125rem; color: var(--pv-muted); }
+.zz-pw-paid-text b { color: var(--pv-ink); }
+.zz-pw-landed { margin: 0.5rem 0 0; font-size: 0.8125rem; color: var(--pv-muted); }
+.zz-pw-hint { margin: 0; font-size: 0.875rem; color: var(--pv-muted); }
+.zz-pw-hint b { color: var(--pv-ink); }
+
+@media (max-width: 47.9375rem) {
+    .zz-pw-review { padding: 0.875rem; }
+}
+@media (max-width: 1023px) {
+    .zz-pw-page .fi-sc-wizard-footer {
+        position: sticky; bottom: 0; z-index: 20; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem;
+        margin-inline: -1rem; padding: 0.75rem 1rem;
+        background: var(--color-white, #fff); border-top: 1px solid rgb(9 9 11 / 0.1);
+    }
+    .dark .zz-pw-page .fi-sc-wizard-footer { background: var(--gray-900); border-top-color: rgb(255 255 255 / 0.1); }
+    /* sit above the phone bottom bar (about 5rem + the safe area, see .zz-bottom-nav) */
+    body:has(.zz-bottom-nav) .zz-pw-page .fi-sc-wizard-footer { bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px)); }
+}
