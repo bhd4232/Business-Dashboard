@@ -143,6 +143,8 @@ use App\Models\SupplierAccountAdjustment;
 use App\Models\SupplierOrder;
 use App\Models\SupplierOrderItem;
 use App\Models\SupplierPayment;
+use App\Models\SupportChatMessage;
+use App\Models\SupportChatThread;
 use App\Models\SupportMessage;
 use App\Models\SupportThread;
 use App\Models\TransactionLedger;
@@ -184,7 +186,7 @@ class MultiCompanyIsolationTest extends TestCase
             Lead::class, Quotation::class, QuotationItem::class,
             AiInstructionVersion::class, AttentionItem::class, Conversation::class, ConversationChannel::class, ConversationModeEvent::class,
             ChaseMark::class, ChatOrderLink::class, CompanyFaq::class, KnowledgeDocument::class, QuickReply::class,
-            CompanyApiKey::class, StorefrontCustomerToken::class,
+            CompanyApiKey::class, StorefrontCustomerToken::class, SupportChatThread::class, SupportChatMessage::class,
             InvestmentProject::class, Investor::class, InvestorDraft::class, InvestorPortalAccount::class, InvestorBankAccount::class, AgreementTemplate::class, AgreementAcceptance::class, InvestorRequest::class, PayoutBatch::class, PayoutBatchItem::class, InvestorGroup::class, InvestorGroupMember::class,
             Investment::class, ProjectCostItem::class, ExchangeRate::class,
             InvestorSecurityInstrument::class, InvestmentWitness::class, InvestmentDocument::class,

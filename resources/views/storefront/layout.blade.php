@@ -389,5 +389,9 @@
             });
         })();
     </script>
+    {{-- Support chat (19_SUPPORT_CHAT_PLAN.md): the company's own storefront only, never a reseller's store. --}}
+    @unless (request()->attributes->has('storefront_reseller'))
+        {!! \App\Support\SupportChatWidget::forWebsite($themeColor, $themeForeground) !!}
+    @endunless
 </body>
 </html>

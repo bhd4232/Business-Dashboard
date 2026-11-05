@@ -67,9 +67,11 @@ use App\Http\Controllers\TlsAskController;
 use App\Http\Controllers\WhatsAppWebWebhookController;
 use App\Http\Controllers\WooCommerceWebhookController;
 use App\Http\Controllers\ZiniPayWebhookController;
+use App\Http\Controllers\SupportChatController;
 use App\Http\Middleware\ResolveCompanyFromDomain;
 use App\Http\Middleware\ResolveCompanyFromResellerPortalDomain;
 use App\Http\Middleware\ResolveResellerFromSlug;
+use App\Services\SupportChat\SupportSurface;
 use App\Models\Order;
 use App\Models\User;
 use App\Services\AppUpdateService;
@@ -289,6 +291,9 @@ Route::prefix('/storefront/{company:slug}')->group(function (): void {
 });
 
 Route::middleware(ResolveCompanyFromDomain::class)->group(function (): void {
+    // Website support chat widget (19_SUPPORT_CHAT_PLAN.md); the surface is fixed here, the visitor is a browser token.
+    Route::middleware('throttle:60,1')->group(fn () => SupportChatController::routes(SupportSurface::WEBSITE));
+
     Route::post('/meta-consent', [StorefrontMetaConsentController::class, 'store'])
         ->middleware('throttle:30,1')
         ->name('storefront.meta-consent.store');

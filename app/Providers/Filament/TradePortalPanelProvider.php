@@ -14,8 +14,11 @@ use App\Http\Middleware\ResolveTradePortalCompany;
 use App\Http\Middleware\RestrictPortalHosts;
 use App\Http\Middleware\SetTradePortalLocale;
 use App\Models\LcFile;
+use App\Http\Controllers\SupportChatController;
 use App\Services\CompanyContext;
 use App\Services\CompanySettingsService;
+use App\Services\SupportChat\SupportSurface;
+use App\Support\SupportChatWidget;
 use App\Services\TradeReportService;
 use Filament\FontProviders\LocalFontProvider;
 use Filament\Http\Middleware\Authenticate;
@@ -107,6 +110,9 @@ class TradePortalPanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::PAGE_HEADER_HEADING_BEFORE, fn (): View => view('filament.trade.back-button'))
             // Phones: the bottom tab bar with its menu sheet.
             ->renderHook(PanelsRenderHook::BODY_END, fn (): View => view('filament.trade.mobile-nav'))
+            // Support chat for trade portal staff (19_SUPPORT_CHAT_PLAN.md); its own guide, numbers and chats.
+            ->authenticatedRoutes(fn () => SupportChatController::routes(SupportSurface::TRADE))
+            ->renderHook(PanelsRenderHook::BODY_END, fn (): View|string => SupportChatWidget::forPanel(SupportSurface::TRADE))
             ->renderHook(PanelsRenderHook::SIMPLE_LAYOUT_START, fn (): View => view('filament.trade.auth-side'))
             ->renderHook(PanelsRenderHook::SIMPLE_PAGE_START,fn (): View => view('filament.trade.language-switch', ['simple' => true]))
             ->middleware([

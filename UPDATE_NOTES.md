@@ -41,6 +41,27 @@ Checks: `EmailAutoReplyTest` 42 tests, related email tests, parity, migration-na
 
 Commit status: committed to the feature branch `ccr-3799b463-p4pv7n`; not on `main` (needs the owner's approval).
 
+## 2026-11-04 - Support chat (written 2026-11-02, merged onto v2.124.2) on the website and every dashboard (item 15)
+
+Owner request: the AI automation chat becomes the website's support chat; a customer who wants a person gets our phone / WhatsApp number; the same for resellers, IMS and the trade dashboard; each dashboard keeps its own rules and no dashboard's data reaches another. "IMS" and "trade dashboard" exist only on `origin/main` (`ImsOfficePanelProvider`, `InvestorPanelProvider`, `TradePortalPanelProvider`), so this work is on branch `feature/support-chat` (worktree `zz-support-chat`, from `origin/main`).
+
+Owner answers: use the existing AI agent settings; the hand-over number is a separate setting per dashboard. Defaults taken where the owner did not answer (change on request): the Reseller bot reads a guide written from the portal's page names (`resources/support-chat/reseller-portal.txt`); asking for a person sends a staff alert (names the place only, never the chat), on by default per place.
+
+What was built (plan `19_SUPPORT_CHAT_PLAN.md`, all four phases): see the CHANGELOG entry. New files: `app/Services/SupportChat/*`, `app/Http/Controllers/SupportChatController.php`, `app/Support/SupportChatWidget.php`, `app/Models/SupportChat{Thread,Message}.php`, migration `2026_11_02_100000_create_support_chat_tables.php`, `app/Filament/Pages/SupportChatSettings.php` (+ view), `resources/views/support-chat/widget.blade.php`, `resources/support-chat/reseller-portal.txt`, `tests/Feature/SupportChatTest.php`. Edited: the four panel providers (route + button hook), `routes/web.php`, `routes/api.php`, `storefront/layout.blade.php`, `AiReplyService` (two constants public), `AiLlmClient` (no empty `tools`), `MultiCompanyIsolationTest`, `docs/api/storefront-api.md` §6.1, `lang/en.json` + `lang/bn.json` (37 keys).
+
+Next.js site (repo `zz-nextjs-site`, branch `feature/support-chat` from `main` 38ba336, uncommitted): `src/app/api/support-chat/route.ts` (adds the company key and an httpOnly `zi-support` visitor cookie), `src/components/layout/SupportChat.tsx` (button above the floating help, drawn only when `/site` says `support_chat.enabled`), `erp.ts` (`supportVisitor` option), `types.ts`, `layout.tsx`, 10 `support.*` keys in both languages. `npx tsc --noEmit` is clean. It needs the ERP side deployed first.
+
+Checked: the new tests, and the widget rendered in the built-in browser with a stub API (button, panel, message bubbles, Call / WhatsApp buttons, no console errors). That check found and fixed a Blade compile error in the widget view that the route tests could not see. Not verified: a real AI provider call; the Next.js widget in a browser (no ERP key locally); the dashboards' buttons inside the real panels; phone width; the migration on the live database (deploy runs it).
+
+Open points for the owner:
+
+- Turn each place on in **CRM → Support chat** and type its phone / WhatsApp numbers (blank = Company Settings hotline / WhatsApp). Nothing shows until then.
+- The reseller bot's guide is short and only names the pages; it states no commission, deposit or withdrawal rule because none was given. Send the real rules if the bot should explain them.
+- Needs Bangla review: all 37 new keys (the Bangla was written by the assistant).
+- AI cost: the website bot counts against the Auto Messaging daily run limit (separate counter), but its tokens are not added to the AI Inbox daily budget figure.
+- Status: committed on `feature/support-chat` (9db37fbc), merged to `main` 2026-11-05 on the owner's say-so.
+
+
 ## 2026-11-04 (latest) - Order page on a computer
 
 Owner approved the desktop design ("ডেস্কটপ ডিজাইন ঠিক আছে, কোডে বানাও").
@@ -182,7 +203,6 @@ What I did:
 - **New tool `order_autofill`** in `AiSettingsService` (the same per-tool provider / model / encrypted key as Auto Messaging, Ad Assistant and Landing Page Builder) with a new tab **Order Form AI Fill** under Settings → Integrations → AI Integration, including **Uses per day**. No new page. It does not fall back to the company's old shared AI key.
 - **`OrderAutofillService`**: reads one pasted message into customer, products, advance + payment method and note, and checks all of it against the real records (see CHANGELOG, Technical Notes). Works with any chat model: plain JSON, no tool calling.
 - **Order form**: a **Fill with AI** button (new orders only, shown once the tool is on) opens a box for the message and a switch "Create a new customer if this phone number is not in the system" (on). The form is filled and a notification lists what was done and what needs a person.
-- `AiLlmClient` no longer sends an empty `tools` list.
 - 35 new keys in `lang/en.json` and `lang/bn.json`.
 
 Things the owner should know:
