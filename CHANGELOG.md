@@ -2,12 +2,17 @@
 
 **Release type:** Patch/Fix Update
 
+### Changed
+
+- **Reseller portal, Products: a phone-first list (design "C", quick edit).** Owner request 2026-11-05: the Products page was a wide table that was hard to use on a phone. Each product is now one compact row: photo, name (with SKU and category), "Your price" with the profit under it in green, and the "In my store" switch. A chevron at the right of the row opens a pricing panel under it with the suggested price, your cost and the editable "Your price". Tapping the row still opens the details. "Variation prices" shows as a button on the row when it applies; Details, a new "Set price = suggested + %" (0 / +10 / +20 / +30%, for one product), Copy link, Share on WhatsApp and Download photos are in one three-dot menu. Search, filters, sorting and the bulk actions are unchanged. Search by SKU now works as the search box says. The chevron and the menu button are at least 44px for a thumb. The same compact list shows on a computer.
+
 ### Fixed
 
 - **Reseller portal, Create order: a sold-out product can no longer be picked, and a too-big quantity warns at once.** Owner request 2026-11-04, after a reseller said they could not order (likely a product with no stock). A product (or a variation option) with no stock now shows "Out of stock" in the list and is greyed out; before, it showed "Stock: 0", could be chosen, and only failed on Send with a red message a phone user could miss. When the quantity typed is more than the stock, a red "Only N in stock." appears under the quantity before sending. A pre-order product is still orderable (it is not stock-checked). The server check is unchanged.
 
 ### Technical Notes
 
+- `Reseller\Pages\Products`: the table now uses a column layout (`Split` / `Stack` / collapsed `Panel`); every column keeps its name. New row action `quickPrice` and a shared `applySuggestedPercent()` that the bulk action also uses. Keys `Price updated.`, `This product has no wholesale rate, so its price cannot be set.`, `Actions` (en + bn). Test `test_the_row_quick_price_action_sets_suggested_plus_percent_for_a_product_in_the_store`. Theme CSS (44px touch targets) needs `npm run build` on deploy. No migration.
 - `Reseller\Pages\CreateOrder`: `disableOptionWhen` on the product and option selects, a quantity `hint` with danger colour. New key `Only :count in stock.` (en + bn). Test `test_a_sold_out_product_cannot_be_picked_and_a_big_quantity_shows_a_warning`. No migration, no asset build.
 
 ## [2.124.1] - 2026-11-04

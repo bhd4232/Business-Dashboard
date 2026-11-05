@@ -14,14 +14,22 @@ use App\Support\CompanyMedia;
 use App\Support\MoneyFormatter;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Filament\Support\Enums\Alignment;
+use Filament\Support\Enums\FontWeight;
+use Filament\Support\Enums\TextSize;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\ImageColumn;
+use Filament\Tables\Columns\Layout\Panel;
+use Filament\Tables\Columns\Layout\Split;
+use Filament\Tables\Columns\Layout\Stack;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\TextInputColumn;
 use Filament\Tables\Columns\ToggleColumn;
@@ -130,100 +138,161 @@ class Products extends Page implements HasTable
                 ->with(['category', 'variants'])
                 ->where('is_active', true)
                 ->where('status', Product::STATUS_AVAILABLE))
+            // Phone-first list (owner pick "C", 2026-11-05): one compact row per
+            // product -- photo, name, price, profit, in-my-store switch -- and a
+            // chevron that opens the pricing panel (suggested price, cost and the
+            // editable "Your price") under the row. The columns keep their names,
+            // so sorting, search and the table-column tests are unchanged.
             ->columns([
-                // The main image, else the first gallery photo; opens the details on click.
-                ImageColumn::make('image')
-                    ->label('')
-                    ->state(fn (Product $record): ?string => CompanyMedia::filamentPublicUrl($record->image ?: Arr::first($record->gallery_images ?? []), $record))
-                    ->height(64)
-                    ->square(),
+                Split::make([
+                    // The main image, else the first gallery photo; opens the details on tap.
+                    ImageColumn::make('image')
+                        ->label('')
+                        ->state(fn (Product $record): ?string => CompanyMedia::filamentPublicUrl($record->image ?: Arr::first($record->gallery_images ?? []), $record))
+                        ->height(56)
+                        ->square()
+                        ->grow(false),
 
-                TextColumn::make('name')
-                    ->label(__('Product'))
-                    ->description(fn (Product $record): ?string => $record->sku)
-                    ->searchable()
-                    ->sortable(),
+                    Stack::make([
+                        TextColumn::make('name')
+                            ->label(__('Product'))
+                            ->weight(FontWeight::SemiBold)
+                            ->lineClamp(2)
+                            ->description(fn (Product $record): ?string => $record->sku)
+                            ->searchable(['name', 'sku'])
+                            ->sortable(),
 
-                TextColumn::make('category.name')
-                    ->label(__('Category'))
-                    ->toggleable(),
+                        TextColumn::make('category.name')
+                            ->label(__('Category'))
+                            ->size(TextSize::Small)
+                            ->color('gray'),
+                    ])->space(1),
 
-                ToggleColumn::make('in_store')
-                    ->label(__('In my store'))
-                    ->getStateUsing(fn (Product $record): bool => $this->picks[$record->getKey()]['is_active'] ?? false)
-                    ->updateStateUsing(function (Product $record, mixed $state): bool {
-                        $this->setInStore($record, (bool) $state);
+                    Stack::make([
+                        TextColumn::make('price_summary')
+                            ->label(__('Your price'))
+                            ->state(function (Product $record) use ($currency): string {
+                                $pick = $this->picks[$record->getKey()] ?? null;
 
-                        return (bool) $state;
-                    }),
+                                if (! ($pick['is_active'] ?? false)) {
+                                    return '—';
+                                }
 
-                TextColumn::make('suggested_price')
-                    ->label(__('Suggested price'))
-                    ->state(function (Product $record) use ($currency): string {
-                        if ($record->has_variants) {
-                            $suggested = array_filter(array_column($this->variationRows($record), 'suggested'), fn ($price): bool => $price !== null);
+                                if ($record->has_variants) {
+                                    return __('Per variation');
+                                }
 
-                            return $suggested === [] ? '—' : __('From :amount', ['amount' => MoneyFormatter::currency(min($suggested), $currency)]);
-                        }
+                                $price = $pick['price'] ?? $record->baseSellingPrice();
 
-                        return MoneyFormatter::currency($record->baseSellingPrice(), $currency);
-                    }),
+                                return $price === null ? '—' : MoneyFormatter::currency($price, $currency);
+                            })
+                            ->weight(FontWeight::Bold)
+                            ->alignEnd(),
 
-                TextColumn::make('your_cost')
-                    ->label(__('Your cost'))
-                    ->state(function (Product $record) use ($costPerUnit, $currency): string {
-                        if ($record->has_variants) {
-                            $costs = array_filter(array_column($this->variationRows($record), 'cost'), fn ($cost): bool => $cost !== null);
+                        TextColumn::make('commission_per_unit')
+                            ->label(__('Profit per unit'))
+                            ->state(function (Product $record) use ($costPerUnit, $currency): string {
+                                $pick = $this->picks[$record->getKey()] ?? null;
 
-                            return $costs === [] ? __('No wholesale rate') : __('From :amount', ['amount' => MoneyFormatter::currency(min($costs), $currency)]);
-                        }
+                                if ($record->has_variants) {
+                                    $commissions = array_filter(array_column($this->variationRows($record), 'commission'), fn ($commission): bool => $commission !== null);
 
-                        $base = ResellerPricing::basePrice($record, $costPerUnit);
+                                    if (! ($pick['is_active'] ?? false) || $commissions === []) {
+                                        return '—';
+                                    }
 
-                        return $base === null ? __('No wholesale rate') : MoneyFormatter::currency($base, $currency);
-                    }),
+                                    return min($commissions) === max($commissions)
+                                        ? MoneyFormatter::currency(min($commissions), $currency)
+                                        : MoneyFormatter::number(min($commissions)).' – '.MoneyFormatter::currency(max($commissions), $currency);
+                                }
 
-                // A product with variations is priced per variation (the Variation prices action).
-                TextInputColumn::make('your_price')
-                    ->label(__('Your price'))
-                    ->type('number')
-                    ->placeholder(fn (Product $record): ?string => $record->has_variants ? __('Per variation') : null)
-                    ->rules(['nullable', 'numeric', 'min:0'])
-                    ->getStateUsing(fn (Product $record): ?float => $this->picks[$record->getKey()]['price'] ?? null)
-                    ->updateStateUsing(function (Product $record, mixed $state) use ($costPerUnit): ?float {
-                        return $this->setPrice($record, $state === null || $state === '' ? null : (float) $state, $costPerUnit);
-                    })
-                    ->disabled(fn (Product $record): bool => ! ($this->picks[$record->getKey()]['is_active'] ?? false)
-                        || $record->has_variants
-                        || ResellerPricing::basePrice($record, $costPerUnit) === null),
+                                $base = ResellerPricing::basePrice($record, $costPerUnit);
 
-                TextColumn::make('commission_per_unit')
-                    ->label(__('Profit per unit'))
-                    ->state(function (Product $record) use ($costPerUnit, $currency): string {
-                        $pick = $this->picks[$record->getKey()] ?? null;
+                                if ($base === null || ! ($pick['is_active'] ?? false)) {
+                                    return '—';
+                                }
 
-                        if ($record->has_variants) {
-                            $commissions = array_filter(array_column($this->variationRows($record), 'commission'), fn ($commission): bool => $commission !== null);
+                                $price = $pick['price'] ?? $record->baseSellingPrice();
 
-                            if (! ($pick['is_active'] ?? false) || $commissions === []) {
-                                return '—';
-                            }
+                                return MoneyFormatter::currency(max(0, $price - $base), $currency);
+                            })
+                            ->prefix(fn (?string $state): ?string => $state === null || $state === '—' ? null : '+')
+                            ->size(TextSize::Small)
+                            ->color('success')
+                            ->alignEnd(),
+                    ])->alignment(Alignment::End)->space(1)->grow(false),
 
-                            return min($commissions) === max($commissions)
-                                ? MoneyFormatter::currency(min($commissions), $currency)
-                                : MoneyFormatter::number(min($commissions)).' – '.MoneyFormatter::currency(max($commissions), $currency);
-                        }
+                    ToggleColumn::make('in_store')
+                        ->label(__('In my store'))
+                        ->getStateUsing(fn (Product $record): bool => $this->picks[$record->getKey()]['is_active'] ?? false)
+                        ->updateStateUsing(function (Product $record, mixed $state): bool {
+                            $this->setInStore($record, (bool) $state);
 
-                        $base = ResellerPricing::basePrice($record, $costPerUnit);
+                            return (bool) $state;
+                        })
+                        ->grow(false),
+                ]),
 
-                        if ($base === null || ! ($pick['is_active'] ?? false)) {
-                            return '—';
-                        }
+                // Opens with the chevron at the end of the row.
+                Panel::make([
+                    Split::make([
+                        Stack::make([
+                            TextColumn::make('suggested_price')
+                                ->label(__('Suggested price'))
+                                ->description(__('Suggested price'), position: 'above')
+                                ->weight(FontWeight::SemiBold)
+                                ->state(function (Product $record) use ($currency): string {
+                                    if ($record->has_variants) {
+                                        $suggested = array_filter(array_column($this->variationRows($record), 'suggested'), fn ($price): bool => $price !== null);
 
-                        $price = $pick['price'] ?? $record->baseSellingPrice();
+                                        return $suggested === [] ? '—' : __('From :amount', ['amount' => MoneyFormatter::currency(min($suggested), $currency)]);
+                                    }
 
-                        return MoneyFormatter::currency(max(0, $price - $base), $currency);
-                    }),
+                                    return MoneyFormatter::currency($record->baseSellingPrice(), $currency);
+                                }),
+                        ]),
+
+                        Stack::make([
+                            TextColumn::make('your_cost')
+                                ->label(__('Your cost'))
+                                ->description(__('Your cost'), position: 'above')
+                                ->weight(FontWeight::SemiBold)
+                                ->state(function (Product $record) use ($costPerUnit, $currency): string {
+                                    if ($record->has_variants) {
+                                        $costs = array_filter(array_column($this->variationRows($record), 'cost'), fn ($cost): bool => $cost !== null);
+
+                                        return $costs === [] ? __('No wholesale rate') : __('From :amount', ['amount' => MoneyFormatter::currency(min($costs), $currency)]);
+                                    }
+
+                                    $base = ResellerPricing::basePrice($record, $costPerUnit);
+
+                                    return $base === null ? __('No wholesale rate') : MoneyFormatter::currency($base, $currency);
+                                }),
+                        ]),
+
+                        // A product with variations is priced per variation (the Variation prices action).
+                        Stack::make([
+                            TextColumn::make('your_price_label')
+                                ->label('')
+                                ->state(__('Your price'))
+                                ->size(TextSize::Small)
+                                ->color('gray'),
+
+                            TextInputColumn::make('your_price')
+                                ->label(__('Your price'))
+                                ->type('number')
+                                ->placeholder(fn (Product $record): ?string => $record->has_variants ? __('Per variation') : null)
+                                ->rules(['nullable', 'numeric', 'min:0'])
+                                ->getStateUsing(fn (Product $record): ?float => $this->picks[$record->getKey()]['price'] ?? null)
+                                ->updateStateUsing(function (Product $record, mixed $state) use ($costPerUnit): ?float {
+                                    return $this->setPrice($record, $state === null || $state === '' ? null : (float) $state, $costPerUnit);
+                                })
+                                ->disabled(fn (Product $record): bool => ! ($this->picks[$record->getKey()]['is_active'] ?? false)
+                                    || $record->has_variants
+                                    || ResellerPricing::basePrice($record, $costPerUnit) === null),
+                        ]),
+                    ])->from('sm'),
+                ])->collapsed(),
             ])
             ->filters([
                 SelectFilter::make('category_id')
@@ -297,26 +366,7 @@ class Products extends Page implements HasTable
                             $skipped = 0;
 
                             foreach ($records as $record) {
-                                $base = ResellerPricing::basePrice($record, $costPerUnit);
-                                $inStore = $this->picks[$record->getKey()]['is_active'] ?? false;
-
-                                if ($record->has_variants) {
-                                    // Each priced variation gets the suggested price + the percent.
-                                    $priced = $inStore ? $this->setVariationPricesFromSuggested($record, $percent) : false;
-                                    $priced ? $updated++ : $skipped++;
-
-                                    continue;
-                                }
-
-                                if (! $inStore || $base === null) {
-                                    $skipped++;
-
-                                    continue;
-                                }
-
-                                $price = round($record->baseSellingPrice() * (1 + $percent / 100), 2);
-                                $this->setPrice($record, max($price, $base), $costPerUnit);
-                                $updated++;
+                                $this->applySuggestedPercent($record, $percent, $costPerUnit) ? $updated++ : $skipped++;
                             }
 
                             $this->notifyDone(__('Updated the price for :updated products (:skipped skipped -- not in your store or no wholesale rate).', [
@@ -329,19 +379,11 @@ class Products extends Page implements HasTable
             ])
             ->recordAction('viewDetails')
             ->recordActions([
-                Action::make('viewDetails')
-                    ->label(__('Details'))
-                    ->icon(Heroicon::OutlinedEye)
-                    ->slideOver()
-                    ->modalWidth('3xl')
-                    ->modalHeading(fn (Product $record): string => $record->name)
-                    ->modalContent(fn (Product $record) => view('filament.reseller.pages.partials.product-details', $this->detailsFor($record)))
-                    ->modalSubmitAction(false)
-                    ->modalCancelActionLabel(__('Close')),
-
+                // Shown on the row only when it applies: opens the per-variation prices.
                 Action::make('variationPrices')
                     ->label(__('Variation prices'))
                     ->icon(Heroicon::OutlinedAdjustmentsHorizontal)
+                    ->button()
                     ->visible(fn (Product $record): bool => $record->has_variants && ($this->picks[$record->getKey()]['is_active'] ?? false))
                     ->modalHeading(fn (Product $record): string => __('Variation prices: :name', ['name' => $record->name]))
                     ->modalDescription(__('Set the price your customer pays for each variation, never below what you pay the store. Leave a price empty to use the suggested price.'))
@@ -349,26 +391,58 @@ class Products extends Page implements HasTable
                     ->fillForm(fn (Product $record): array => $this->variationFormState($record))
                     ->action(fn (Product $record, array $data) => $this->saveVariationPrices($record, $data)),
 
-                Action::make('copyLink')
-                    ->label(__('Copy link'))
-                    ->icon(Heroicon::OutlinedLink)
-                    ->alpineClickHandler(fn (Product $record): string => ClipboardCopy::alpineHandler(
-                        $this->storeProductUrl($record),
-                        __('Copied to clipboard'),
-                    )),
+                ActionGroup::make([
+                    Action::make('viewDetails')
+                        ->label(__('Details'))
+                        ->icon(Heroicon::OutlinedEye)
+                        ->slideOver()
+                        ->modalWidth('3xl')
+                        ->modalHeading(fn (Product $record): string => $record->name)
+                        ->modalContent(fn (Product $record) => view('filament.reseller.pages.partials.product-details', $this->detailsFor($record)))
+                        ->modalSubmitAction(false)
+                        ->modalCancelActionLabel(__('Close')),
 
-                Action::make('shareWhatsapp')
-                    ->label(__('Share on WhatsApp'))
-                    ->icon(Heroicon::OutlinedShare)
-                    ->url(fn (Product $record): string => 'https://wa.me/?text='.rawurlencode($record->name.' -- '.$this->storeProductUrl($record)))
-                    ->openUrlInNewTab(),
+                    Action::make('quickPrice')
+                        ->label(__('Set price = suggested + %'))
+                        ->icon(Heroicon::OutlinedCalculator)
+                        ->visible(fn (Product $record): bool => (bool) ($this->picks[$record->getKey()]['is_active'] ?? false))
+                        ->modalHeading(fn (Product $record): string => $record->name)
+                        ->schema([
+                            Select::make('percent')
+                                ->label(__('Percent above suggested price'))
+                                ->options([0 => '0%', 10 => '+10%', 20 => '+20%', 30 => '+30%'])
+                                ->default(10)
+                                ->required(),
+                        ])
+                        ->action(function (Product $record, array $data) use ($costPerUnit): void {
+                            $done = $this->applySuggestedPercent($record, (float) $data['percent'], $costPerUnit);
 
-                Action::make('downloadPhotos')
-                    ->label(__('Download photos'))
-                    ->icon(Heroicon::OutlinedArrowDownTray)
-                    ->visible(fn (Product $record): bool => $record->allImagePaths() !== [])
-                    ->url(fn (Product $record): string => route('reseller.portal.products.photos', $record))
-                    ->openUrlInNewTab(),
+                            $done
+                                ? $this->notifyDone(__('Price updated.'))
+                                : Notification::make()->title(__('This product has no wholesale rate, so its price cannot be set.'))->warning()->send();
+                        }),
+
+                    Action::make('copyLink')
+                        ->label(__('Copy link'))
+                        ->icon(Heroicon::OutlinedLink)
+                        ->alpineClickHandler(fn (Product $record): string => ClipboardCopy::alpineHandler(
+                            $this->storeProductUrl($record),
+                            __('Copied to clipboard'),
+                        )),
+
+                    Action::make('shareWhatsapp')
+                        ->label(__('Share on WhatsApp'))
+                        ->icon(Heroicon::OutlinedShare)
+                        ->url(fn (Product $record): string => 'https://wa.me/?text='.rawurlencode($record->name.' -- '.$this->storeProductUrl($record)))
+                        ->openUrlInNewTab(),
+
+                    Action::make('downloadPhotos')
+                        ->label(__('Download photos'))
+                        ->icon(Heroicon::OutlinedArrowDownTray)
+                        ->visible(fn (Product $record): bool => $record->allImagePaths() !== [])
+                        ->url(fn (Product $record): string => route('reseller.portal.products.photos', $record))
+                        ->openUrlInNewTab(),
+                ])->label(__('Actions'))->icon(Heroicon::OutlinedEllipsisVertical)->iconButton(),
             ])
             ->searchPlaceholder(__('Search name or SKU...'))
             ->defaultSort('name');
@@ -547,6 +621,31 @@ class Products extends Page implements HasTable
 
         $pick->update(['variant_prices' => $prices]);
         $this->reloadPicks();
+
+        return true;
+    }
+
+    /**
+     * Sets the reseller's price for one product to its suggested price + $percent
+     * (never below the base price; each priced variation for a variable product).
+     * False when the product is not in the store or has no wholesale rate.
+     */
+    protected function applySuggestedPercent(Product $record, float $percent, float $costPerUnit): bool
+    {
+        $inStore = $this->picks[$record->getKey()]['is_active'] ?? false;
+
+        if ($record->has_variants) {
+            return $inStore && $this->setVariationPricesFromSuggested($record, $percent);
+        }
+
+        $base = ResellerPricing::basePrice($record, $costPerUnit);
+
+        if (! $inStore || $base === null) {
+            return false;
+        }
+
+        $price = round($record->baseSellingPrice() * (1 + $percent / 100), 2);
+        $this->setPrice($record, max($price, $base), $costPerUnit);
 
         return true;
     }

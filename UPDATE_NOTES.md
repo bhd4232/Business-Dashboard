@@ -2,7 +2,15 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-04 (latest) - Reseller Create order: sold-out products blocked, quantity warning
+## 2026-11-05 (latest) - Reseller Products: phone-first list (design C)
+
+- `Reseller\Pages\Products` uses a column layout: a compact row (photo, name + SKU + category, price + profit, in-my-store switch) and a collapsed panel (suggested price, your cost, editable your price) opened by a chevron. Tap on the row still opens Details. Row actions: Variation prices (button, when it applies) and a three-dot menu (Details, Set price = suggested + %, Copy link, WhatsApp, Download photos). The bulk percent logic moved into `applySuggestedPercent()` shared with the new row action. SKU is now searchable.
+- Picked by the owner from three designs on the Design canvas (A cards, B shop grid, C quick edit list). Same compact list shows on desktop (a column layout replaces the table for every width).
+- Tests: `ResellerPortalProductsTest` (19). New keys: `Price updated.`, `This product has no wholesale rate, so its price cannot be set.`, `Actions` (en + bn). `npm run build` needed (theme CSS).
+- Not checked in a real browser: the page was rendered only as static HTML, so the open/close of the pricing panel and the menus were not seen working. Please look at it on a phone after deploy.
+- Commit status: on the feature branch `claude/reseller-module-status-v9tobe`, not on main.
+
+## 2026-11-04 - Reseller Create order: sold-out products blocked, quantity warning
 
 Owner: a reseller could not order, probably because of stock; "block sold-out products and show a warning". `CreateOrder` greys out products/options with no stock ("Out of stock"), pre-order products stay allowed, and a red "Only N in stock." shows when the quantity is above stock. New bilingual key. 18 tests in `ResellerPortalCreateOrderTest` pass. The real cause of that reseller's problem is not confirmed; I asked for the message/screenshot. Commit status: on the feature branch, not on `main`.
 

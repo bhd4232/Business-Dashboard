@@ -310,6 +310,39 @@ class ResellerPortalProductsTest extends TestCase
     }
 
     /** @return array{0: Company, 1: Customer} */
+    public function test_the_row_quick_price_action_sets_suggested_plus_percent_for_a_product_in_the_store(): void
+    {
+        [$company, $reseller] = $this->setUpCompany('products-quick-price.example.test');
+        $inStore = $this->makeProduct($company, 'Quick Product', tierPrice: 100, sellingPrice: 200);
+        $notInStore = $this->makeProduct($company, 'Quick Not Added', tierPrice: 100, sellingPrice: 200);
+
+        ResellerProduct::query()->create([
+            'customer_id' => $reseller->getKey(),
+            'product_id' => $inStore->getKey(),
+            'is_active' => true,
+        ]);
+
+        $this->asPortal($company, $reseller);
+
+        $page = Livewire::test(Products::class)
+            ->assertTableActionVisible('quickPrice', $inStore)
+            ->assertTableActionHidden('quickPrice', $notInStore)
+            ->callTableAction('quickPrice', $inStore, data: ['percent' => 20])
+            ->assertHasNoTableActionErrors();
+
+        // Suggested (200) + 20% = 240.
+        $this->assertDatabaseHas('reseller_products', [
+            'customer_id' => $reseller->getKey(),
+            'product_id' => $inStore->getKey(),
+            'price' => 240,
+        ]);
+        $this->assertDatabaseMissing('reseller_products', ['product_id' => $notInStore->getKey()]);
+
+        // The row shows the new price and the profit (240 - 100 base).
+        $page->assertTableColumnStateSet('price_summary', MoneyFormatter::currency(240, $company->currency ?: 'BDT'), $inStore)
+            ->assertTableColumnStateSet('commission_per_unit', MoneyFormatter::currency(140, $company->currency ?: 'BDT'), $inStore);
+    }
+
     protected function setUpCompany(string $domain): array
     {
         $company = Company::query()->create([

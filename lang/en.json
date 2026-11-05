@@ -5649,5 +5649,8 @@
     "Uses per day": "Uses per day",
     "After this many \"Fill with AI\" uses in a day the button stops until tomorrow, so a busy day cannot overspend your key or your free plan.": "After this many \"Fill with AI\" uses in a day the button stops until tomorrow, so a busy day cannot overspend your key or your free plan.",
     "Import Orders": "Import Orders",
-    "Page menu": "Page menu"
+    "Page menu": "Page menu",
+    "Price updated.": "Price updated.",
+    "This product has no wholesale rate, so its price cannot be set.": "This product has no wholesale rate, so its price cannot be set.",
+    "Actions": "Actions"
 }

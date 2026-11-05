@@ -5649,5 +5649,8 @@
     "Uses per day": "দিনে কতবার ব্যবহার",
     "After this many \"Fill with AI\" uses in a day the button stops until tomorrow, so a busy day cannot overspend your key or your free plan.": "দিনে এতবার \"Fill with AI\" ব্যবহারের পর বাটনটি পরের দিন পর্যন্ত বন্ধ থাকবে, যাতে ব্যস্ত দিনে আপনার কী বা ফ্রি প্ল্যান অতিরিক্ত খরচ না হয়।",
     "Import Orders": "অর্ডার ইমপোর্ট",
-    "Page menu": "পেজ মেনু"
+    "Page menu": "পেজ মেনু",
+    "Price updated.": "দাম আপডেট হয়েছে।",
+    "This product has no wholesale rate, so its price cannot be set.": "এই পণ্যের পাইকারি রেট নেই, তাই দাম সেট করা যাবে না।",
+    "Actions": "অ্যাকশন"
 }
