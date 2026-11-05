@@ -8,8 +8,7 @@
             <x-filament::section
                 icon="heroicon-o-arrow-up-circle"
                 icon-color="warning"
-                :heading="'Update available: v'.$availableRelease['version']"
-                description="The newer deployment is ready, but this user has not activated it. Only Upgrade App acknowledges the release and reloads the client."
+                :heading="\App\Support\InfoTip::heading('Update available: v'.$availableRelease['version'], __('The newer deployment is ready, but this user has not activated it. Only Upgrade App acknowledges the release and reloads the client.'))"
             >
                 <x-slot name="afterHeader">
                     <x-filament::badge color="warning" icon="heroicon-m-bell-alert">
@@ -66,8 +65,7 @@
 
         <x-filament::section
             icon="heroicon-o-clock"
-            heading="Release History"
-            description="User-facing improvements, fixes, and operational changes by version."
+            :heading="\App\Support\InfoTip::heading('Release History', __('User-facing improvements, fixes, and operational changes by version.'))"
         >
             <div class="divide-y divide-gray-200 dark:divide-white/10">
                 @forelse ($this->changelogEntries() as $entry)
@@ -112,8 +110,7 @@
             <x-filament::section
                 icon="heroicon-o-circle-stack"
                 icon-color="warning"
-                heading="Super Admin Database & Deployment Notes"
-                description="Technical release details intended only for super administrators."
+                :heading="\App\Support\InfoTip::heading('Super Admin Database & Deployment Notes', __('Technical release details intended only for super administrators.'))"
             >
                 <div class="divide-y divide-gray-200 dark:divide-white/10">
                     @forelse ($this->technicalChangelogEntries() as $entry)
@@ -155,8 +152,7 @@
             <x-filament::section
                 icon="heroicon-o-shield-exclamation"
                 icon-color="danger"
-                heading="Production Update Rules"
-                description="Follow these safeguards for every live deployment."
+                :heading="\App\Support\InfoTip::heading('Production Update Rules', __('Follow these safeguards for every live deployment.'))"
             >
                 <ul class="list-disc space-y-2 ps-5 text-sm text-gray-700 dark:text-gray-300">
                     <li>Create a database backup before every live update.</li>

@@ -6,7 +6,7 @@
     @else
         <div class="zz-ses space-y-6" wire:init="refresh">
             {{-- 1. The AWS key --}}
-            <x-filament::section :heading="__('1. Connect your AWS account')" :description="__('Emails still go out through the SMTP account in Integrations → Email Setup. This key lets the dashboard control the Amazon SES account behind it.')">
+            <x-filament::section :heading="\App\Support\InfoTip::heading(__('1. Connect your AWS account'), __('Emails still go out through the SMTP account in Integrations → Email Setup. This key lets the dashboard control the Amazon SES account behind it.'))">
                 <form wire:submit="saveCredentials" class="space-y-4">
                     {{ $this->form }}
 
@@ -66,7 +66,7 @@
 
                 {{-- 3. Domains and addresses --}}
                 @if (isset($overview['identities']) || ! empty($overview['errors']['identities']))
-                    <x-filament::section :heading="__('3. Domains and addresses that may send')" :description="__('This company\'s own domains come first. Domains of other companies on the same AWS account are listed below them.')">
+                    <x-filament::section :heading="\App\Support\InfoTip::heading(__('3. Domains and addresses that may send'), __('This company\'s own domains come first. Domains of other companies on the same AWS account are listed below them.'))">
                         <x-slot name="afterHeader">{{ $this->addIdentityAction }}</x-slot>
 
                         @if (! empty($overview['errors']['identities']))
@@ -121,7 +121,7 @@
 
                 {{-- 4. Tracking --}}
                 @php($tracking = $overview['tracking'] ?? [])
-                <x-filament::section :heading="__('4. Bounces, complaints and deliveries')" :description="__('When on, Amazon reports what became of every email and the Email Log changes from Sent to Delivered, Bounced or Marked as spam.')">
+                <x-filament::section :heading="\App\Support\InfoTip::heading(__('4. Bounces, complaints and deliveries'), __('When on, Amazon reports what became of every email and the Email Log changes from Sent to Delivered, Bounced or Marked as spam.'))">
                     @if ($tracking['enabled'] ?? false)
                         <p class="text-sm">
                             <x-filament::badge :color="($tracking['confirmed'] ?? null) === true ? 'success' : 'warning'">
@@ -140,7 +140,7 @@
 
                 {{-- 5. Suppression list --}}
                 @if (isset($overview['suppressed']) || ! empty($overview['errors']['suppressed']))
-                    <x-filament::section :heading="__('5. Addresses Amazon will not send to')" :description="__('After a bounce or a spam complaint Amazon puts the address here and refuses to send to it, which protects your sending reputation.')">
+                    <x-filament::section :heading="\App\Support\InfoTip::heading(__('5. Addresses Amazon will not send to'), __('After a bounce or a spam complaint Amazon puts the address here and refuses to send to it, which protects your sending reputation.'))">
                         <x-slot name="afterHeader">{{ $this->addSuppressedAction }}</x-slot>
 
                         @if (! empty($overview['errors']['suppressed']))

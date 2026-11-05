@@ -121,7 +121,7 @@ Order is small to large so the pattern is proven on the smallest panel first. Ea
 ### Phase 4 — ERP admin `/admin` (517 texts, 102 files), in batches
 4.0 **Admin language switch — built 2026-11-05** (`SetAdminLocale`, `AdminLocaleController`, user menu item; session choice, English default) (precondition: `docs/i18n-bangla-english-plan.md` Phase 7.1, owner decision — question 3). Same approach as the other panels (a session-based choice from the user menu, English stays the default), so a Bangla ⓘ can be seen in the ERP. Batches can be converted before this, but the owner only sees Bangla after it.
 Batches (each its own change; file lists come from the audit):
-- 4a **Settings and tool pages — built 2026-11-05** — `app/Filament/Pages` (128 texts in 21 files, baseline 497 → 369). Found on the way: the audit does not yet count `description=` on `<x-filament::section>` in Blade (24 uses, 2 of them in the Investor portal): extend the audit, then convert in 4g.
+- 4a **Settings and tool pages — built 2026-11-05** — `app/Filament/Pages` (128 texts in 21 files, baseline 497 → 369). Follow-up the same day: the audit now counts `description=` on `<x-filament::section>` in Blade, and the 39 found were converted (2 of them in the Investor portal).
 - 4b **Storefront cluster** — `StorefrontSettingResource` (117 texts in 2 files; split by tab), slides, pages, payment methods, carousels, offers, categories (~170).
 - 4c **Sales, orders, couriers** — `Orders`, `CourierProviders`, quotations, customers, bookings, blacklists (~45).
 - 4d **Catalog, inventory, purchasing** — `Products`, `Purchases`, `Suppliers`, `StockPools`, stock movements, media (~45).

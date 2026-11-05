@@ -8,8 +8,7 @@
     @else
         <x-filament::section
             icon="heroicon-o-key"
-            heading="Image providers"
-            description="Add one or more providers, each with its own model and API key. Staff pick which one to use in the Image Generation tool. Keys are stored encrypted per company."
+            :heading="\App\Support\InfoTip::heading('Image providers', __('Add one or more providers, each with its own model and API key. Staff pick which one to use in the Image Generation tool. Keys are stored encrypted per company.'))"
         >
             <form wire:submit="save" class="space-y-6">
                 {{ $this->form }}

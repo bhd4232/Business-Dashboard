@@ -41,6 +41,9 @@ class ImsInfoTipTest extends TestCase
         $profile = $this->get($this->imsUrl('investor/profile'))->assertOk()->getContent();
         $this->assertTextIsInInfoTip($profile, 'To change any of these, please contact the company office.');
 
+        $nominees = $this->get($this->imsUrl('investor/nominees'))->assertOk()->getContent();
+        $this->assertTextIsInInfoTip($nominees, 'The people who receive your money if something happens to you. With more than one, their shares must add up to 100%.');
+
         $statement = $this->get($this->imsUrl('investor/statement'))->assertOk()->getContent();
         $this->assertTextIsInInfoTip($statement, 'Profit and loss appear once the company confirms a project\'s settlement. A reinvested amount moves into a new investment, which is listed as its own entry.');
     }

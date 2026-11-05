@@ -173,6 +173,62 @@ final class InfoTipAudit
             ];
         }
 
+        return [...$findings, ...self::scanBladeSectionDescriptions($code, $file, $lines)];
+    }
+
+    /**
+     * `<x-filament::section … description="…">` / `:description="__('…')"` in a
+     * Blade view: the section's grey line under its heading. A literal text
+     * (plain or inside `__()`) is an instruction to convert with
+     * `:heading="\App\Support\InfoTip::heading(__('Title'), __('Text'))"`; an
+     * expression (`$usage['label']`, a ternary) is dynamic and left to a person.
+     * The tag must be on one line (it is, in every view today).
+     *
+     * @param  list<string>  $lines
+     * @return list<array{file: string, line: int, type: string, method: string, component: string, static: bool, kept: bool, in_scope: bool, text: ?string}>
+     */
+    private static function scanBladeSectionDescriptions(string $code, string $file, array $lines): array
+    {
+        // The whole opening tag, which may span lines; a quoted value may hold ">".
+        $tag = '/<x-filament::section\b((?:[^>"\']|"[^"]*"|\'[^\']*\')*)>/s';
+
+        if (preg_match_all($tag, $code, $tags, PREG_SET_ORDER | PREG_OFFSET_CAPTURE) === false) {
+            return [];
+        }
+
+        $findings = [];
+
+        foreach ($tags as $tagMatch) {
+            if (preg_match('/\s(:?)description=(["\'])(.*?)\2(?=[\s>\/]|$)/s', $tagMatch[1][0], $attribute, PREG_OFFSET_CAPTURE) !== 1) {
+                continue;
+            }
+
+            $bound = $attribute[1][0] === ':';
+            $value = $attribute[3][0];
+            $text = null;
+
+            if (! $bound) {
+                $text = $value;
+            } elseif (preg_match('/^__\(\s*([\'"])((?:(?!\1)[^\\\\]|\\\\.)*)\1\s*\)$/s', $value, $literal) === 1) {
+                $text = stripcslashes($literal[2]);
+            }
+
+            $line = substr_count(substr($code, 0, $tagMatch[1][1] + $attribute[0][1]), "\n") + 1;
+            $nearby = ($lines[$line - 1] ?? '').' '.($lines[$line - 2] ?? '').' '.($lines[$line - 3] ?? '');
+
+            $findings[] = [
+                'file' => $file,
+                'line' => $line,
+                'type' => 'instruction',
+                'method' => 'blade-section',
+                'component' => 'Section',
+                'static' => $text !== null,
+                'kept' => str_contains($nearby, self::KEEP_MARKER),
+                'in_scope' => true,
+                'text' => $text,
+            ];
+        }
+
         return $findings;
     }
 

@@ -1,5 +1,5 @@
 <x-filament-panels::page>
-    <x-filament::section heading="Meta App Credentials" description="One-time setup: the Meta Developer App used for Embedded Signup. These are also copied onto every WhatsApp Business App number connected below, so their inbound webhooks verify correctly.">
+    <x-filament::section :heading="\App\Support\InfoTip::heading('Meta App Credentials', __('One-time setup: the Meta Developer App used for Embedded Signup. These are also copied onto every WhatsApp Business App number connected below, so their inbound webhooks verify correctly.'))">
         <div style="display: grid; gap: 1rem; max-width: 640px;">
             <div>
                 <label style="display:block; font-size: .8rem; font-weight: 600; margin-bottom: .3rem;">Meta App ID</label>
@@ -42,7 +42,7 @@
         </div>
     </x-filament::section>
 
-    <x-filament::section heading="Connect a Number" description="Connects your existing WhatsApp Business App number the way WhatsApp Web connects a device — the phone app keeps working, and this Inbox gains the same replies plus up to ~180 days of synced history.">
+    <x-filament::section :heading="\App\Support\InfoTip::heading('Connect a Number', __('Connects your existing WhatsApp Business App number the way WhatsApp Web connects a device — the phone app keeps working, and this Inbox gains the same replies plus up to ~180 days of synced history.'))">
         @if(! ($settings['ready'] ?? false))
             <p style="font-size: .875rem; color: rgb(161 98 7);">Save the Meta App ID, App Secret, and Configuration ID above first.</p>
         @else

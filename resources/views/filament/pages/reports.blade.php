@@ -2,8 +2,7 @@
     <div class="space-y-6">
         <x-filament::section
             icon="heroicon-o-funnel"
-            heading="Report Filters"
-            description="Choose a report and date range, then apply the filters."
+            :heading="\App\Support\InfoTip::heading('Report Filters', __('Choose a report and date range, then apply the filters.'))"
         >
             <x-slot name="afterHeader">
                 <x-filament::badge color="gray" icon="heroicon-m-list-bullet">
@@ -73,8 +72,7 @@
 
         <x-filament::section
             icon="heroicon-o-rectangle-stack"
-            heading="Available Reports"
-            description="Switch report types without losing the selected date range."
+            :heading="\App\Support\InfoTip::heading('Available Reports', __('Switch report types without losing the selected date range.'))"
         >
             <div class="overflow-x-auto">
                 <x-filament::tabs contained label="Report type" class="min-w-max">

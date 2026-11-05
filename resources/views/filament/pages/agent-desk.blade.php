@@ -7,8 +7,7 @@
     <div class="space-y-6">
         <x-filament::section
             icon="heroicon-o-sparkles"
-            :heading="__('Instructions for the sales agent')"
-            :description="__('Write how the AI should talk and when to hand a chat to the team. Try the text in the test chat below, then publish it.')"
+            :heading="\App\Support\InfoTip::heading(__('Instructions for the sales agent'), __('Write how the AI should talk and when to hand a chat to the team. Try the text in the test chat below, then publish it.'))"
         >
             <div class="space-y-5">
                 @foreach ($labels as $key => $block)
@@ -56,8 +55,7 @@
         @if ($canEdit)
             <x-filament::section
                 icon="heroicon-o-chat-bubble-left-right"
-                :heading="__('Test chat')"
-                :description="__('Write as a customer. Prices, stock and FAQ answers are read from your real catalog, but nothing is sent to anyone and no order, link or lead is created. Each test uses the AI provider you set on Integrations.')"
+                :heading="\App\Support\InfoTip::heading(__('Test chat'), __('Write as a customer. Prices, stock and FAQ answers are read from your real catalog, but nothing is sent to anyone and no order, link or lead is created. Each test uses the AI provider you set on Integrations.'))"
             >
                 <div class="space-y-3">
                     @forelse ($transcript as $entry)
@@ -122,7 +120,7 @@
             </x-filament::section>
         @endif
 
-        <x-filament::section icon="heroicon-o-clock" :heading="__('Versions')" :description="__('Every change to these instructions, including changes saved on Integrations. Make an earlier version live again at any time.')">
+        <x-filament::section icon="heroicon-o-clock" :heading="\App\Support\InfoTip::heading(__('Versions'), __('Every change to these instructions, including changes saved on Integrations. Make an earlier version live again at any time.'))">
             @php($versions = $this->versions())
             <div class="divide-y divide-gray-200 dark:divide-white/10">
                 @foreach ($versions as $version)

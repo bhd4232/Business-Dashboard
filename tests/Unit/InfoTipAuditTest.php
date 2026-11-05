@@ -211,4 +211,32 @@ class InfoTipAuditTest extends TestCase
         $this->assertTrue($findings[0]['kept']);
         $this->assertSame([], InfoTipAudit::countsByFile($findings));
     }
+
+    public function test_a_blade_section_description_is_a_plain_instruction(): void
+    {
+        $findings = InfoTipAudit::scanBladeSource(<<<'BLADE'
+            <x-filament::section :heading="__('Take three pictures')" :description="__('Lay the card flat in good light, without glare.')">
+            <x-filament::section heading="Firebase Project" description="Create it free at console.firebase.google.com, then paste its values.">
+            <x-filament::section :heading="__('By kind of email')" :description="$usage['month']['label']">
+            <x-filament::section :heading="__('Month by month')" :description="$free['limit'] === null ? __('Not set.') : __('Free limit')">
+            {{-- info-tip:keep (live value) --}}
+            <x-filament::section :heading="__('Kept')" :description="__('This one stays visible on purpose.')">
+            <x-filament::section :heading="__('No description')">
+            <x-filament::section
+                icon="heroicon-o-key"
+                heading="Image providers"
+                description="Add one or more providers, each with its own model and API key."
+            >
+            BLADE, 'resources/views/filament/pages/x.blade.php');
+
+        $this->assertCount(6, $findings);
+        $this->assertSame('Lay the card flat in good light, without glare.', $findings[0]['text']);
+        $this->assertTrue($findings[0]['static']);
+        $this->assertSame('Create it free at console.firebase.google.com, then paste its values.', $findings[1]['text']);
+        $this->assertFalse($findings[2]['static']);
+        $this->assertFalse($findings[3]['static']);
+        $this->assertTrue($findings[4]['kept']);
+        $this->assertSame('Add one or more providers, each with its own model and API key.', $findings[5]['text']);
+        $this->assertSame(['resources/views/filament/pages/x.blade.php' => 3], InfoTipAudit::countsByFile($findings));
+    }
 }

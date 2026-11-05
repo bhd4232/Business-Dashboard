@@ -1235,8 +1235,7 @@
                             <x-filament::section
                                 compact
                                 icon="heroicon-o-sparkles"
-                                :heading="__('AI or team')"
-                                :description="__('Take the chat when a person should answer. It goes back to the AI when the time is up.')"
+                                :heading="\App\Support\InfoTip::heading(__('AI or team'), __('Take the chat when a person should answer. It goes back to the AI when the time is up.'))"
                             >
                                 @include('filament.pages.partials.inbox-ai-mode', ['conversation' => $conversation, 'keyPrefix' => 'desktop'])
                             </x-filament::section>

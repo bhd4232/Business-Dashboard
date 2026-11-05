@@ -1,4 +1,5 @@
 <x-filament-panels::page>
+    {{-- info-tip:keep (row data: the version number of each agreement) --}}
     @forelse ($this->outstanding() as $template)
         <x-filament::section :heading="$template->title" :description="__('Version :version', ['version' => $template->version])">
             <div class="max-h-96 overflow-y-auto whitespace-pre-line text-sm leading-relaxed">{{ $template->body }}</div>

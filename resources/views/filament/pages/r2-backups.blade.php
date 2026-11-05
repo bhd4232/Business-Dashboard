@@ -56,7 +56,7 @@
         </x-filament::section>
 
         @if ($d['state'] === 'not_set_up')
-            <x-filament::section :heading="__('Set up Cloudflare R2')" :description="__('A private bucket in your Cloudflare account keeps the encrypted copy of every backup, away from this server. It needs no Google Workspace.')">
+            <x-filament::section :heading="\App\Support\InfoTip::heading(__('Set up Cloudflare R2'), __('A private bucket in your Cloudflare account keeps the encrypted copy of every backup, away from this server. It needs no Google Workspace.'))">
                 <ol class="list-decimal space-y-1.5 ps-5 text-sm">
                     <li>{{ __('Create a free Cloudflare account and open R2 (Cloudflare may ask for a payment card even to use the free allowance).') }}</li>
                     <li>{{ __('Create a bucket for backups only. Keep it private: do not turn on public access.') }}</li>
@@ -131,7 +131,7 @@
         @endif
 
         {{-- The bill --}}
-        <x-filament::section :heading="__('What will it cost?')" :description="__('An estimate from Cloudflare\'s published prices. Cloudflare\'s own bill is the final word.')">
+        <x-filament::section :heading="\App\Support\InfoTip::heading(__('What will it cost?'), __('An estimate from Cloudflare\'s published prices. Cloudflare\'s own bill is the final word.'))">
             <div class="overflow-x-auto">
                 <table class="w-full text-sm">
                     <thead>
@@ -242,7 +242,7 @@
         </x-filament::section>
 
         {{-- What is stored --}}
-        <x-filament::section :heading="__('Copies by type')" :description="__('How many copies of each type R2 holds, against how many are kept.')">
+        <x-filament::section :heading="\App\Support\InfoTip::heading(__('Copies by type'), __('How many copies of each type R2 holds, against how many are kept.'))">
             @if ($report['groups'] === [])
                 <p class="text-sm text-gray-500 dark:text-gray-400">{{ $d['state'] === 'not_set_up' ? __('Nothing to show until R2 is set up.') : __('No backup copies are stored in R2 yet.') }}</p>
             @else
@@ -315,7 +315,7 @@
         </x-filament::section>
 
         {{-- Recent uploads --}}
-        <x-filament::section :heading="__('Recent uploads and tests')" :description="__('The latest backups that were sent to R2, restore tests read from it, and attempts that failed.')">
+        <x-filament::section :heading="\App\Support\InfoTip::heading(__('Recent uploads and tests'), __('The latest backups that were sent to R2, restore tests read from it, and attempts that failed.'))">
             @if ($d['recent_runs'] === [])
                 <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Nothing has been sent to R2 yet.') }}</p>
             @else

@@ -8,8 +8,7 @@
     @else
         <x-filament::section
             icon="heroicon-o-key"
-            heading="Video providers"
-            description="Add one or more providers, each with its own API key. Staff pick which one to use in the Video Generation tool. Keys are stored encrypted per company."
+            :heading="\App\Support\InfoTip::heading('Video providers', __('Add one or more providers, each with its own API key. Staff pick which one to use in the Video Generation tool. Keys are stored encrypted per company.'))"
         >
             <form wire:submit="save" class="space-y-6">
                 {{ $this->form }}

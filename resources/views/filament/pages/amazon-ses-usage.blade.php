@@ -333,7 +333,7 @@
     </x-filament::section>
 
     {{-- Cost settings --}}
-    <x-filament::section id="ses-cost-settings" :heading="__('Cost settings')" :description="__('Amazon sets its own prices and they can change, so these two numbers are yours to keep up to date. The cost shown is an estimate, not Amazon\'s bill.')">
+    <x-filament::section id="ses-cost-settings" :heading="\App\Support\InfoTip::heading(__('Cost settings'), __('Amazon sets its own prices and they can change, so these two numbers are yours to keep up to date. The cost shown is an estimate, not Amazon\'s bill.'))">
         <form wire:submit="saveCostSettings" class="space-y-4">
             <div class="zz-use-form">
                 <div>

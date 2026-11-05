@@ -2,7 +2,19 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-05 (latest) - ⓘ icon, Phase 4a: ERP admin settings and tool pages
+## 2026-11-05 (latest) - ⓘ icon, Phase 4a follow-up: Blade section descriptions
+
+Owner said "পরবর্তি কাজ কর" after the Phase 4a report, which named the audit gap as the next step.
+- **Audit:** `InfoTipAudit` now counts `description=` / `:description=` on `<x-filament::section>` in Blade views. It reads the whole opening tag (also over several lines, a quoted value may hold `>`); a literal (plain text or `__('…')`) is a static instruction, an expression is dynamic; the keep marker works on the same line or up to two lines above. `InfoTipAuditTest` covers it.
+- **Converted at once (39):** Investor portal KYC and Nominees (the Phase 3 gap; Nominees has no title, so `<x-info-tip>` sits above the form), and 37 ERP ones: R2 Backups 4, Amazon SES 4, Push Notification 4, Login Security 2, Connect WhatsApp Business App 2, Agent Desk 2, Release Notes 4, Reports 2, Image / Video Provider Settings, Governance and Generation, Customer Risk, App Versions, Coolify, WhatsApp Web login, Inbox 1, Amazon SES usage 1. A section's description became `:heading="\App\Support\InfoTip::heading(title, __(text))"`.
+- **Kept visible:** Amazon SES usage month label and free-limit line (live values), the version number of each agreement (row data; marker added), inbox row data and empty-state messages, the release-notes empty-state line.
+- **Tests:** `AdminSettingsPagesInfoTipTest` now 18 pages, `ImsInfoTipTest` (Nominees). The KYC section only shows when the investor may send documents, so it is covered by the baseline only.
+- **Browser** (Playwright, 1366 px English; 360 px Bangla): Image / Video Provider Settings, Reports, Customer Risk, Agent Desk, Push Notification, R2 Backups: 0 grey lines, no horizontal scroll, tooltip 350 px.
+- Baseline unchanged at 369 (the newly counted texts were converted). 20 new keys in both lang files.
+- **Needs Bangla review:** the 20 new Bangla translations (13 for the ERP Blade pages that had plain English text, 7 for Coolify, Push Notification and Connect WhatsApp).
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr`; full suite 3652 passed, 6 skipped.
+
+## 2026-11-05 - ⓘ icon, Phase 4a: ERP admin settings and tool pages
 
 Owner said "ফেজ ৪a শুরু করো" (Phase 4.0, the language switch, was committed as `273a69c`).
 - **Converted:** 128 static texts in 21 `app/Filament/Pages` files (Integrations 64; Backups 8; Company Settings 8; Cloud Storage 7; R2 Backups 5; Product Setup 4; Amazon SES, Create Meta Ad Campaign, Order WhatsApp Card, Prompt Enhancer, Video Generation, Video Provider Settings 3 each; and 2 or 1 in the rest). Converted by script from the audit list (`->helperText(X)` / Section `->description(X)` → `->infoTip(__(X))`), 3 double-quoted ones by hand.
