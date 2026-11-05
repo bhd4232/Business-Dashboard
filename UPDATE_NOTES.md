@@ -2,7 +2,17 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-05 (latest) - ⓘ icon, Phase 4d: Catalog, inventory, purchasing
+## 2026-11-05 (latest) - ⓘ icon, Phase 4e: Accounts and finance
+
+Owner said "পরবর্তি কাজ কর" after the Phase 4d report, which proposed 4e next.
+- **Converted (11):** `ExpenseScanForm` 5, `ExpenseInfolist` 1, `CustomerPaymentForm` 1, `FundSourceResource` 2, `PayoutProofAction` 1, and the Fund Transfers table of the Vouchers page (`FundTransfersWidget`). A table has no `->infoTip()`, so its heading is `InfoTip::heading(__('Fund Transfers'), __('…'))`; "Fund Transfers" is a new key. The audit found 11, not the ~15 the plan estimated.
+- **Keys:** 7 new keys in both lang files. **Needs Bangla review:** all 7 Bangla translations.
+- **Tests:** `FinanceInfoTipTest` (new expense scan, new customer payment, the Vouchers list). The Smart Scan review screen, the Expense view, Fund Sources and the payout proof dialog are covered by the baseline only. The test found a mistake on the way: a first version called `->infoTip()` on a Table, which does not exist.
+- **Browser** (Playwright; English at 1366 px, Bangla at 360 px): the same three screens: 0 grey lines, no horizontal scroll, the ⓘ box inside the screen.
+- **Baseline** 126 → 115 texts (42 files).
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr`; full suite 3680 passed, 6 skipped.
+
+## 2026-11-05 - ⓘ icon, Phase 4d: Catalog, inventory, purchasing
 
 Owner said "পরবর্তি কাজ কর" after the Phase 4c report, which proposed 4d next.
 - **Converted (39):** `ProductForm` 14, `ListProducts` (import) 1, `PurchaseForm` 11, `ListPurchases` (import) 3, `SupplierForm` 3, `ListSuppliers` (import) 1, `StockPoolResource` 3, `BulkLinkStockPools` 1, `StockMovementForm` 1 (the damage-source field), `MediaResource` 1. No text was reworded.

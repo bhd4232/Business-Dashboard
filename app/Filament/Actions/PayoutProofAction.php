@@ -31,7 +31,7 @@ final class PayoutProofAction
     {
         return FileUpload::make('payment_proof')
             ->label(__('Payment screenshot'))
-            ->helperText(__('A screenshot or slip of the payment (image or PDF). The person paid can see it in their portal.'))
+            ->infoTip(__('A screenshot or slip of the payment (image or PDF). The person paid can see it in their portal.'))
             ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png', 'image/webp'])
             ->maxSize(5120)
             ->disk(fn (): string => app(CompanyStorageService::class)->privateDiskName())

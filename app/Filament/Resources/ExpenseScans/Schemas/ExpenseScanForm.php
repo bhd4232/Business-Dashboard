@@ -40,7 +40,7 @@ class ExpenseScanForm
                         ->viewData(fn (?ExpenseScan $record): array => ['scan' => $record]),
                 ]),
             Section::make('Expense lines')
-                ->description('Check every line against the photo. Fix anything the AI misread, fill in missing dates, then press Publish. Nothing is posted to your accounts until you publish.')
+                ->infoTip(__('Check every line against the photo. Fix anything the AI misread, fill in missing dates, then press Publish. Nothing is posted to your accounts until you publish.'))
                 ->columnSpanFull()
                 ->schema([
                     Placeholder::make('scan_message')
@@ -66,7 +66,7 @@ class ExpenseScanForm
     {
         return $schema->columns(1)->components([
             Section::make(__('Your expenses'))
-                ->description(__('Upload a clear photo of a handwritten note, receipt, or any expense list, and/or paste expenses as text (Bangla or English). The AI reads them into draft lines for you to review. Nothing is posted until you publish.'))
+                ->infoTip(__('Upload a clear photo of a handwritten note, receipt, or any expense list, and/or paste expenses as text (Bangla or English). The AI reads them into draft lines for you to review. Nothing is posted until you publish.'))
                 ->columnSpanFull()
                 ->schema([
                     FileUpload::make('image_paths')
@@ -87,14 +87,14 @@ class ExpenseScanForm
                         ->rows(8)
                         ->maxLength(ExpenseScan::MAX_TEXT_LENGTH)
                         ->placeholder(__("20/09/2026\nRickshaw fare 120\nTea and snacks 80 (bKash)\n21/09 Office rent 15000"))
-                        ->helperText(__('Paste several expenses at once: one per line, in any format. Dates, amounts and payment methods are read the same way as from a photo.'))
+                        ->infoTip(__('Paste several expenses at once: one per line, in any format. Dates, amounts and payment methods are read the same way as from a photo.'))
                         ->required(fn (Get $get): bool => blank($get('image_paths')))
                         ->validationMessages(['required' => __('Upload a photo or paste your expenses as text.')]),
                     Select::make('default_account_id')
                         ->label('Pay from account (when the note does not say)')
                         ->options(fn (): array => static::accountOptions())
                         ->searchable()
-                        ->helperText('Optional. Used for every line unless the note names a payment method (e.g. bKash, Cash). You can change it per line during review.'),
+                        ->infoTip(__('Optional. Used for every line unless the note names a payment method (e.g. bKash, Cash). You can change it per line during review.')),
                 ]),
         ]);
     }
@@ -124,7 +124,7 @@ class ExpenseScanForm
             TextInput::make('new_category_name')
                 ->label('New category')
                 ->maxLength(100)
-                ->helperText('Suggested by the AI — created when you publish. Pick an existing category instead to skip it.')
+                ->infoTip(__('Suggested by the AI — created when you publish. Pick an existing category instead to skip it.'))
                 ->visible(fn (Get $get): bool => blank($get('expense_category_id'))),
             Select::make('account_id')
                 ->label('Pay from account')

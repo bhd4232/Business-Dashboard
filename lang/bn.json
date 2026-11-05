@@ -4926,5 +4926,12 @@
     "The product whose opening/purchase history represents the real physical inventory — usually the main/wholesale company's product. Its own stock movement log carries the true history; every other linked product below is a pass-through.": "যে পণ্যের শুরুর/ক্রয়ের ইতিহাস বাস্তব মজুদ বোঝায় — সাধারণত মূল/পাইকারি কোম্পানির পণ্য। এর নিজস্ব স্টক মুভমেন্ট লগেই আসল ইতিহাস থাকে; নিচের অন্য যুক্ত পণ্যগুলো শুধু পাস-থ্রু।",
     "Other companies' products that sell the exact same physical units. Simple (non-variant) products only.": "অন্য কোম্পানির যেসব পণ্য হুবহু একই ফিজিক্যাল ইউনিট বিক্রি করে। শুধু সিম্পল (ভ্যারিয়েন্টহীন) পণ্য।",
     "Existing suppliers are matched by email first, then phone, then company name.": "বিদ্যমান সরবরাহকারী প্রথমে ইমেইল, তারপর ফোন, তারপর কোম্পানির নাম দিয়ে মেলানো হয়।",
-    "Current balance is updated from received purchases.": "প্রাপ্ত ক্রয় থেকে বর্তমান ব্যালেন্স আপডেট হয়।"
+    "Current balance is updated from received purchases.": "প্রাপ্ত ক্রয় থেকে বর্তমান ব্যালেন্স আপডেট হয়।",
+    "Check every line against the photo. Fix anything the AI misread, fill in missing dates, then press Publish. Nothing is posted to your accounts until you publish.": "প্রতিটি লাইন ছবির সাথে মিলিয়ে দেখুন। AI যা ভুল পড়েছে তা ঠিক করুন, বাদ পড়া তারিখ বসান, তারপর Publish চাপুন। Publish না করা পর্যন্ত আপনার অ্যাকাউন্টে কিছু পোস্ট হয় না।",
+    "Optional. Used for every line unless the note names a payment method (e.g. bKash, Cash). You can change it per line during review.": "ঐচ্ছিক। নোটে কোনো পেমেন্ট পদ্ধতির নাম (যেমন bKash, Cash) না থাকলে প্রতিটি লাইনে এটি ব্যবহার হয়। রিভিউয়ের সময় লাইন ধরে বদলাতে পারবেন।",
+    "Suggested by the AI — created when you publish. Pick an existing category instead to skip it.": "AI-এর প্রস্তাব — Publish করলে তৈরি হবে। এটি বাদ দিতে একটি বিদ্যমান ক্যাটেগরি বেছে নিন।",
+    "Required for cash/bank/mobile banking/wallet/petty cash types — balance is always read from this account.": "ক্যাশ/ব্যাংক/মোবাইল ব্যাংকিং/ওয়ালেট/পেটি ক্যাশ ধরনের জন্য আবশ্যক — ব্যালেন্স সবসময় এই অ্যাকাউন্ট থেকে পড়া হয়।",
+    "Only used for capital-type sources (investment/profit/loan/credit) that do not have a linked account.": "শুধু মূলধন-ধরনের সোর্সের (বিনিয়োগ/মুনাফা/ঋণ/ক্রেডিট) জন্য ব্যবহার হয়, যেগুলোর কোনো লিঙ্কড অ্যাকাউন্ট নেই।",
+    "Move money between company accounts without leaving the Vouchers page.": "ভাউচার পেজ ছেড়ে না গিয়েই কোম্পানির অ্যাকাউন্টগুলোর মধ্যে টাকা সরান।",
+    "Fund Transfers": "ফান্ড ট্রান্সফার"
 }

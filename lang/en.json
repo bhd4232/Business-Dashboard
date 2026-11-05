@@ -4926,5 +4926,12 @@
     "The product whose opening/purchase history represents the real physical inventory — usually the main/wholesale company's product. Its own stock movement log carries the true history; every other linked product below is a pass-through.": "The product whose opening/purchase history represents the real physical inventory — usually the main/wholesale company's product. Its own stock movement log carries the true history; every other linked product below is a pass-through.",
     "Other companies' products that sell the exact same physical units. Simple (non-variant) products only.": "Other companies' products that sell the exact same physical units. Simple (non-variant) products only.",
     "Existing suppliers are matched by email first, then phone, then company name.": "Existing suppliers are matched by email first, then phone, then company name.",
-    "Current balance is updated from received purchases.": "Current balance is updated from received purchases."
+    "Current balance is updated from received purchases.": "Current balance is updated from received purchases.",
+    "Check every line against the photo. Fix anything the AI misread, fill in missing dates, then press Publish. Nothing is posted to your accounts until you publish.": "Check every line against the photo. Fix anything the AI misread, fill in missing dates, then press Publish. Nothing is posted to your accounts until you publish.",
+    "Optional. Used for every line unless the note names a payment method (e.g. bKash, Cash). You can change it per line during review.": "Optional. Used for every line unless the note names a payment method (e.g. bKash, Cash). You can change it per line during review.",
+    "Suggested by the AI — created when you publish. Pick an existing category instead to skip it.": "Suggested by the AI — created when you publish. Pick an existing category instead to skip it.",
+    "Required for cash/bank/mobile banking/wallet/petty cash types — balance is always read from this account.": "Required for cash/bank/mobile banking/wallet/petty cash types — balance is always read from this account.",
+    "Only used for capital-type sources (investment/profit/loan/credit) that do not have a linked account.": "Only used for capital-type sources (investment/profit/loan/credit) that do not have a linked account.",
+    "Move money between company accounts without leaving the Vouchers page.": "Move money between company accounts without leaving the Vouchers page.",
+    "Fund Transfers": "Fund Transfers"
 }
