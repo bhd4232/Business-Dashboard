@@ -1,5 +1,5 @@
 # Catalog & Inventory
-> Last checked: 2026-11-05, branch `claude/order-management-features-nafks7` (Purchase view page, Create purchase wizard, Edit purchase redesign)
+> Last checked: 2026-11-05, branch `claude/order-management-features-nafks7` (Purchase view page, Create purchase wizard, Edit purchase redesign, out-of-stock products hidden from the storefront and resellers)
 
 ## What it does
 The Catalog & Inventory module manages products, variants, categories, digital media assets, and stock lifecycle across warehouses and companies. It implements an immutable stock movement ledger where on-hand quantities are strictly computed from transactional movements (opening, purchase, sale, return, damage, adjustment, and internal transfers). It provides multi-company physical inventory sharing through Stock Pools, allowing different companies to sell from the same physical stock without inventory drift. For purchasing and supply chain operations, it tracks suppliers, import purchase orders with detailed China-to-BD landed costs, shipping containers, and customs tracking. Additionally, it provides batch operations for bulk stock updates, product setup onboarding, and CSV import/export capabilities.
@@ -183,3 +183,5 @@ The Catalog & Inventory module manages products, variants, categories, digital m
 - `docs/import-export.md` — Guide for CSV import and export templates for products and suppliers.
 - `01_INVESTOR_MUDARABAH_MODULE_PLAN.md` — Explains landed cost structures and purchase-linked investor capital.
 - `07_OFFERS_COMBO_LANDING_PAGE_PLAN.md` — Specifications for product bundle pricing and promotional reviews.
+
+- **Out-of-stock rule (2026-11-05):** `Product::scopeAvailableToBuy()` (`stock > 0` or `is_preorder`) hides sold-out products from the Blade storefront, the Next.js feed (`StorefrontCatalogService::visibleProducts()`), reseller stores and the reseller portal. `StorefrontListingCache::forgetCompanyIfAvailabilityChanged()` runs from `StockMovementService::syncProductStock()` and `ProductVariant::syncProductStock()` when stock crosses zero.

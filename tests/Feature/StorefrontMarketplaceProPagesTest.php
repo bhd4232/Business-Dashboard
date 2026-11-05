@@ -79,7 +79,8 @@ class StorefrontMarketplaceProPagesTest extends TestCase
         $this->get('http://mp-filters.example.test/products?min_price=500&max_price=100')
             ->assertOk()
             ->assertSee('Mid Hinge')
-            ->assertSee('Sold Out Hinge');
+            // Sold-out products are hidden everywhere now (owner request 2026-11-05), filter or not.
+            ->assertDontSee('Sold Out Hinge');
     }
 
     public function test_listing_filters_are_not_served_from_the_unfiltered_cache(): void

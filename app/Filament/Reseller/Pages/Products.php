@@ -129,7 +129,8 @@ class Products extends Page implements HasTable
             ->query(fn (): Builder => Product::query()
                 ->with(['category', 'variants'])
                 ->where('is_active', true)
-                ->where('status', Product::STATUS_AVAILABLE))
+                ->where('status', Product::STATUS_AVAILABLE)
+                ->availableToBuy())
             ->columns([
                 // The main image, else the first gallery photo; opens the details on click.
                 ImageColumn::make('image')

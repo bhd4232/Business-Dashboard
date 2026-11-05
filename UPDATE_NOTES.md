@@ -2,7 +2,20 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-05 (latest) - Edit purchase redesign
+## 2026-11-05 (latest) - Hide out-of-stock products
+
+Owner request: "যে প্রোডাক্ট স্টক আউট সেটা রিসেলার এবং স্টোরফ্রন্টে শো করবে না হাইড হয়ে থাকবে।"
+
+What I did:
+- New `Product::availableToBuy()` scope (stock above 0, or a pre-order product). Used on the shop page, home page, product page and related row, carousels, sitemap, Next.js API feed, a reseller's store, the portal Products & pricing list and the Create order product list.
+- Stock writes use a mass update, so the shop page's 10-minute cache would have kept a sold-out product on screen. The cache is now cleared when a product's stock goes from above zero to zero (or back), not on every sale.
+- Decisions I made, tell me if you want them different: a pre-order product stays visible at zero stock (same as the existing "In stock" filter); a sold-out product's own link now shows "not found" (also for Google, until restocked); carts that already hold the product are untouched; the reseller's picks are kept and reappear after restock.
+- Tests: `OutOfStockHiddenTest` (11, checked they fail with the scope switched off). Four older tests expected a sold-out product to be shown with an "Out of stock" label; changed to the new rule.
+- No new text, so no new Bangla keys.
+
+Full suite: 3985 passed, 2 skipped. Commit status: committed on the feature branch `claude/order-management-features-nafks7` only; not on `main`.
+
+## 2026-11-05 - Edit purchase redesign
 
 Owner request: "পারচেজ এডিট পেজটাও রিডিজাইন কর" (no separate design round; I followed the Create wizard's look).
 

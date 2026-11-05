@@ -60,6 +60,7 @@ class StorefrontCatalogService
             ->with('category')
             ->where('is_active', true)
             ->where('status', Product::STATUS_AVAILABLE)
+            ->availableToBuy()
             ->withCount(['reviews as approved_reviews_count' => fn (Builder $query) => $query->approved()])
             ->withAvg(['reviews as approved_reviews_avg' => fn (Builder $query) => $query->approved()], 'rating');
     }
@@ -176,7 +177,8 @@ class StorefrontCatalogService
             ->where('is_active', true)
             ->withCount(['products as visible_products_count' => fn (Builder $query) => $query
                 ->where('is_active', true)
-                ->where('status', Product::STATUS_AVAILABLE)])
+                ->where('status', Product::STATUS_AVAILABLE)
+                ->availableToBuy()])
             ->orderBy('name')
             ->get()
             ->map(fn (Category $category): array => [

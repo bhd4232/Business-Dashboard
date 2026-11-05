@@ -315,7 +315,7 @@ class ResellerPortalCreateOrderTest extends TestCase
         ], $lines);
     }
 
-    public function test_a_sold_out_product_cannot_be_picked_and_a_big_quantity_shows_a_warning(): void
+    public function test_a_sold_out_product_is_hidden_and_cannot_be_ordered_and_a_big_quantity_shows_a_warning(): void
     {
         $out = $this->pickProduct('Gone Watch', tier: 300, stock: 1, price: 450);
         $out->forceFill(['stock' => 0])->save();
@@ -324,9 +324,10 @@ class ResellerPortalCreateOrderTest extends TestCase
         $pre->forceFill(['stock' => 0, 'is_preorder' => true])->save();
         $this->asPortal();
 
-        // Sold out: the option is shown as such and refused, a pre-order is still allowed.
+        // Sold out: the option is hidden (owner request 2026-11-05) and an order that still names it is refused;
+        // a pre-order is still allowed.
         Livewire::test(CreateOrder::class)
-            ->assertSee('Gone Watch (Out of stock)')
+            ->assertDontSee('Gone Watch')
             ->fillForm(['name' => 'B', 'phone' => '01722000009', 'address' => 'House 1, Mirpur, Dhaka',
                 'items' => [['product_id' => $out->getKey(), 'quantity' => 1, 'price' => 500]]])
             ->call('create')
