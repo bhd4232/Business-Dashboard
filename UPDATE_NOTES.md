@@ -2,7 +2,17 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-04 (latest) - ⓘ icon, Phase 3: IMS Office, Investor portal, admin Investments cluster
+## 2026-11-05 (latest) - ⓘ icon, Phase 4.0: ERP admin language switch
+
+Owner said "পরবর্তি কাজ কর" after the Phase 3 report, which named 4.0 as the next step.
+- **Switch:** user menu item "Switch to Bangla" / "Switch to English" (`AdminPanelProvider`), `GET /admin/language/{locale}` (`AdminLocaleController`, returns to the same page), `SetAdminLocale` (session `admin_locale`; English when nothing is chosen) in the panel middleware after `AuthenticateSession` and in `persistentMiddleware` so Livewire requests keep the language. Per-user saved preference (a `users.locale` column) is not built; the choice lasts for the browser session like the other panels.
+- **Not done:** no switch on the sign-in page (only in the user menu); the sign-in page stays English.
+- **Tests:** `AdminLanguageSwitchTest` (English default, the redirect and session, Bangla after the switch, unknown language 404).
+- **Browser** (Playwright, 1366 px): the menu shows "Switch to Bangla"; clicking it reloads the same page with `<html lang="bn">`; the menu then shows "Switch to English"; a Livewire table search keeps the Bangla text.
+- **Needs Bangla review:** "Switch to Bangla" → "বাংলায় দেখুন"; "Switch to English" is left in English on purpose so it can be found when the page is in Bangla.
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr`; full suite 3632 passed, 6 skipped, 1 failed (`CourierStatusFlowAuditTest` webhook-log count, unrelated; passes alone twice, a timing flake).
+
+## 2026-11-04 - ⓘ icon, Phase 3: IMS Office, Investor portal, admin Investments cluster
 
 Owner said "ফেজ ৩ শুরু করো" (the Phase 1 and Phase 2 phone looks are still not approved).
 - **IMS Office:** ImsSettings 3 (the domain note now sits on its section), JoinWithInvite 2. **Investor portal:** ForgotPassword 2, Register 1, Profile 1, Requests 2 (one is a closure), invite page (moved to the section heading ⓘ), statement note (ⓘ in place of the grey line).

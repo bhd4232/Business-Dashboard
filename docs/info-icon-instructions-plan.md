@@ -36,7 +36,7 @@ Numbers from `php scripts/info-tip-audit.php` (PHP only, no database). "Static" 
 - **Blade views** (not yet covered by the audit — Phase 2 adds it): grey instruction lines in `resources/views/filament/pages` (56 files, ~220 lines), `…/reseller` (17 files, ~82), `…/ims` (29, ~40), `…/investor` (16, ~28), `…/fraud-check` (2, ~16).
 - **Length of the static texts:** median 81 characters, 90% under 175, 82 texts over 150, longest 473. They are long enough that a tooltip must wrap well (checked in Phase 1).
 - **Three older patterns exist** and are unified by this plan: (a) `hintIcon()` + `hintIconTooltip('plain English')` — Ads → Meta Ad Accounts and a few more; the look the owner wants, but not translated; (b) `hintAction()` + help modal (`fieldHelp()` in `InvestmentProjectResource` and `CloudStorageSettings`) — click-only; (c) 17 texts with Bangla typed in PHP (10 files, mostly Investments), which breaks the bilingual rule.
-- **ERP admin has no language switch.** Trade, Reseller, IMS Office and Investor each set the locale in their own middleware (session choice). The ERP admin panel does not, so a Bangla ⓘ there cannot be seen until Phase 4.0.
+- **ERP admin has no language switch.** Trade, Reseller, IMS Office and Investor each set the locale in their own middleware (session choice). The ERP admin panel does not, so a Bangla ⓘ there could not be seen until Phase 4.0 (built 2026-11-05: user menu → Switch to Bangla).
 
 ---
 
@@ -119,7 +119,7 @@ Order is small to large so the pattern is proven on the smallest panel first. Ea
 **Done when:** every IMS screen in all three places reads in the ⓘ, and no Bangla is typed in the Investments PHP.
 
 ### Phase 4 — ERP admin `/admin` (517 texts, 102 files), in batches
-4.0 **Admin language switch** (precondition: `docs/i18n-bangla-english-plan.md` Phase 7.1, owner decision — question 3). Same approach as the other panels (a session-based choice from the user menu, English stays the default), so a Bangla ⓘ can be seen in the ERP. Batches can be converted before this, but the owner only sees Bangla after it.
+4.0 **Admin language switch — built 2026-11-05** (`SetAdminLocale`, `AdminLocaleController`, user menu item; session choice, English default) (precondition: `docs/i18n-bangla-english-plan.md` Phase 7.1, owner decision — question 3). Same approach as the other panels (a session-based choice from the user menu, English stays the default), so a Bangla ⓘ can be seen in the ERP. Batches can be converted before this, but the owner only sees Bangla after it.
 Batches (each its own change; file lists come from the audit):
 - 4a **Settings and tool pages** — `app/Filament/Pages` (157 texts in 23 files; split by file, ≤ 40 texts per change).
 - 4b **Storefront cluster** — `StorefrontSettingResource` (117 texts in 2 files; split by tab), slides, pages, payment methods, carousels, offers, categories (~170).

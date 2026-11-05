@@ -4659,5 +4659,7 @@
     "The investor's profit for every Tk 1 lakh invested.": "প্রতি ১ লাখ বিনিয়োগে investor-এর profit।",
     "The three shares must total exactly 100%. Defaults are 40% investor, 10% channel partner, and 50% company.": "তিনটি অংশ মিলিয়ে ঠিক ১০০% হতে হবে। ডিফল্ট: বিনিয়োগকারী ৪০%, চ্যানেল পার্টনার ১০% এবং কোম্পানি ৫০%।",
     "Effective date is automatically set to 60 days after this.": "কার্যকর হওয়ার তারিখ এর ৬০ দিন পরে নিজে থেকেই ঠিক হয়ে যায়।",
-    "Leave blank if this is a general exit notice, not tied to one project.": "এটি কোনো নির্দিষ্ট প্রজেক্টের সঙ্গে যুক্ত না হয়ে সাধারণ প্রস্থান নোটিস হলে খালি রাখুন।"
+    "Leave blank if this is a general exit notice, not tied to one project.": "এটি কোনো নির্দিষ্ট প্রজেক্টের সঙ্গে যুক্ত না হয়ে সাধারণ প্রস্থান নোটিস হলে খালি রাখুন।",
+    "Switch to Bangla": "বাংলায় দেখুন",
+    "Switch to English": "Switch to English"
 }
