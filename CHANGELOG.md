@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+## [2.130.0] - 2026-11-05
+
 **Release type:** Minor Feature Update
 
 ### Added
@@ -9,7 +11,6 @@
 ### Technical Notes
 
 - `ResellerOrderAssignmentService` gains `canChangeReseller()` and `applyEdit()`; `Pages\EditOrder` remembers the reseller in `beforeSave()` and calls `applyEdit()` in `afterSave()` (re-stamp all lines on a change, only the missing ones otherwise, clear the frozen prices and the commission when taken back). `OrderForm`'s `reseller_customer_id` is disabled on edit only when `canChangeReseller()` is false. Tests `OrderAssignToResellerTest` (11). Keys: two new helper texts; "Assigned when the order was placed." removed (en + bn). No migration.
-
 ## [2.129.0] - 2026-11-05
 
 **Release type:** Minor Feature Update
