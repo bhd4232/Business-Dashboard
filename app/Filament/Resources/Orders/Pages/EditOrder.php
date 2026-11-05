@@ -10,6 +10,7 @@ use App\Filament\Resources\Orders\Pages\Concerns\ReportsStockErrors;
 use App\Filament\Resources\Orders\Schemas\OrderInfolist;
 use App\Services\CourierService;
 use App\Services\OrderPaidAmountService;
+use App\Services\ResellerOrderAssignmentService;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\ViewAction;
 use Filament\Notifications\Notification;
@@ -38,6 +39,9 @@ class EditOrder extends EditRecord
         $this->loadedPaidAmount = (float) ($this->data['paid_amount'] ?? 0);
     }
 
+    /** The reseller the order had before this save, to see whether the edit changed it. */
+    protected mixed $resellerBeforeSave = null;
+
     public function save(bool $shouldRedirect = true, bool $shouldSendSavedNotification = true): void
     {
         $this->runReportingStockErrors(fn () => parent::save($shouldRedirect, $shouldSendSavedNotification));
@@ -49,6 +53,7 @@ class EditOrder extends EditRecord
      */
     protected function beforeSave(): void
     {
+        $this->resellerBeforeSave = $this->record->reseller_customer_id;
         $this->haltWhenStockIsShort();
     }
 
@@ -59,6 +64,9 @@ class EditOrder extends EditRecord
     protected function afterSave(): void
     {
         $this->applyAdvanceChange();
+        // Staff can give the order to a reseller, move it to another or take it back (owner request 2026-11-05).
+        app(ResellerOrderAssignmentService::class)->applyEdit($this->record, $this->resellerBeforeSave);
+
         $this->record->refresh();
         $mismatch = app(CourierService::class)->codMismatch($this->record);
 

@@ -2,6 +2,18 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
+## 2026-11-05 - Advance / paid amount editable on the order edit page
+
+Owner request: "কোন অর্ডার তৈরির পর এডিট পেজ থেকে অগ্রিম পেমেন্ট ফিল্ড এডিট করা যেতে হবে।"
+
+What I did:
+- The field was locked on purpose: an order's paid amount is the sum of its Payments History rows, which also post into the money accounts. So typing a number can not just overwrite it. Now the edit page turns the typed amount into ledger changes: higher → a new payment for the difference (Payment Method / account picked right there, required), lower → the difference is taken off the newest payments (a payment reaching 0 is deleted). Accounts, due amount and the customer's balance follow.
+- Left alone → nothing happens (a page opened before a payment was added elsewhere does not undo it; the old regression test still passes).
+- Decision for you: lowering deletes or shrinks existing payment rows, newest first. If you would rather keep every payment row and only add, say so.
+- Tests: 5 new in `OrderManagementFeaturesTest`. Needs Bangla review (new keys): the edit helper text, "পেমেন্ট হিস্ট্রিতে :amount টাকার পেমেন্ট যোগ হয়েছে", "পেমেন্ট হিস্ট্রি :amount টাকা কমানো হয়েছে".
+
+Full suite: 3990 passed, 2 skipped (before merging main). Commit status: on the feature branch; merged to `main` on the owner's request.
+
 ## 2026-11-05 - Hide out-of-stock products
 
 Owner request: "যে প্রোডাক্ট স্টক আউট সেটা রিসেলার এবং স্টোরফ্রন্টে শো করবে না হাইড হয়ে থাকবে।"
@@ -29,6 +41,12 @@ What I did:
 - Tests: `PurchaseEditPageTest` (8); the old edit-page test in `PurchaseCreateWizardTest` was replaced.
 
 Full suite: 3974 passed, 2 skipped. Commit status: committed on the feature branch `claude/order-management-features-nafks7` only; not on `main`.
+
+## 2026-11-05 (latest) - ERP order: assign to a reseller
+
+Owner: "when placing an order in the ERP dashboard there must be an option to assign a reseller; it is added to that reseller's account and they see it from their own dashboard". The Create order form has **Assign to reseller** (approved resellers of the company; only when `reseller_module_enabled`). After the items are saved, `ResellerOrderAssignmentService::stampBasePrices()` freezes each line's base price (wholesale rate + the company's reseller cost per unit, or the variation's price + it) and books the commission, so the order shows in the reseller's portal Orders and their Earnings (pending, payable on delivery). Profit = (order unit price - base price) x quantity; lines with no wholesale rate earn nothing. 11 tests (`OrderAssignToResellerTest`).
+- **Business rules I assumed, please confirm:** (1) the profit rule is the portal's, and the unit price typed on the ERP order is what the reseller's customer pays; (2) the reseller can also be set, changed or cleared on the Edit page (owner request 2026-11-05, "rider" read as reseller) while the order is not delivered/cancelled/returned and was not placed from the reseller portal; an item added later is priced then, existing items keep their base price; (3) no SMS goes to the reseller when an order is assigned; (4) everything else on a reseller order follows the portal's rules: invoice in the reseller's store name, a return takes the company's return charge from the reseller's deposit.
+- Commit status: feature branch only, not on main.
 
 ## 2026-11-05 - Create purchase in five steps
 
@@ -165,6 +183,15 @@ Commit status: committed on the feature branch only; not on `main`.
 ## 2026-11-03 - Groq quick-setup: gpt-oss-120b as the default, only models Groq lists
 
 ## 2026-11-04 (latest) - Reseller Create order: sold-out products blocked, quantity warning
+
+## 2026-11-05 (latest) - Reseller Products: rebuilt to match design C
+
+- Owner feedback on the live phone screenshot: "no similarity with your design". The Filament table layout (first version, already on main) could not give the strip with counts, chips, stepper and live profit, so `Reseller\Pages\Products` is now a plain Livewire page with its own Blade view (see CHANGELOG Technical Notes for the state, methods and actions). Search by name or SKU, three count filters, category filter, Show more (20 at a time), Select mode with the three bulk actions, row open-in-place with stepper / % chips / live profit / WhatsApp, Copy link, Photos, Details, Remove.
+- Same pricing rules as before (floor = wholesale base, variation prices, bulk percent). Details slide-over and variation modal are Filament page actions fed `product` as an argument.
+- Tests: `ResellerPortalProductsTest` rewritten (22 pass). Rendered as static HTML at 390px and 1280px with the real theme CSS and checked against the design; the live behaviour (taps, Livewire round trips, modals) was not run in a browser.
+- Commit status: feature branch `claude/reseller-module-status-v9tobe` only; main moves on the owner's approval.
+
+## 2026-11-04 - Reseller Create order: sold-out products blocked, quantity warning
 
 Owner: a reseller could not order, probably because of stock; "block sold-out products and show a warning". `CreateOrder` greys out products/options with no stock ("Out of stock"), pre-order products stay allowed, and a red "Only N in stock." shows when the quantity is above stock. New bilingual key. 18 tests in `ResellerPortalCreateOrderTest` pass. The real cause of that reseller's problem is not confirmed; I asked for the message/screenshot. Commit status: on the feature branch, not on `main`.
 

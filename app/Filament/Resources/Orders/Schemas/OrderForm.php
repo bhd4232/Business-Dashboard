@@ -17,6 +17,7 @@ use App\Models\ProductVariant;
 use App\Services\CompanyContext;
 use App\Services\ExternalCourierFraudService;
 use App\Services\OrderAutofill\OrderAutofillService;
+use App\Services\ResellerOrderAssignmentService;
 use App\Services\ShippingFeeService;
 use App\Support\FraudCheckReport;
 use Filament\Actions\Action;
@@ -205,6 +206,31 @@ class OrderForm
                             ->label('Sale Date')
                             ->default(now())
                             ->required(),
+
+                        // Owner request 2026-11-05: staff can give the order to a reseller; it then
+                        // appears in that reseller's own portal with the profit booked in their Earnings.
+                        Select::make('reseller_customer_id')
+                            ->label(__('Assign to reseller'))
+                            ->options(fn (?Order $record): array => app(ResellerOrderAssignmentService::class)->resellers()
+                                ->when($record?->reseller_customer_id, fn ($resellers, $resellerId) => $resellers->orWhere('id', $resellerId))
+                                ->orderBy('name')
+                                ->get()
+                                ->mapWithKeys(fn (Customer $reseller): array => [$reseller->getKey() => app(ResellerOrderAssignmentService::class)->label($reseller)])
+                                ->all())
+                            ->searchable()
+                            ->placeholder(__('Not assigned'))
+                            ->native(false)
+                            ->visible(fn (): bool => (bool) app(CompanyContext::class)->company()?->reseller_module_enabled)
+                            // On the edit page staff can still give the order to a reseller, move it or take it back
+                            // while it is not finished; the profit is re-booked for the new owner.
+                            ->disabled(fn (string $operation, ?Order $record): bool => $operation !== 'create'
+                                && $record?->exists
+                                && ! app(ResellerOrderAssignmentService::class)->canChangeReseller($record))
+                            ->helperText(fn (string $operation, ?Order $record): string => match (true) {
+                                $operation === 'create' => __('The order goes to this reseller\'s dashboard, and the profit (your price minus what the reseller pays the store) is added to their earnings once it is delivered.'),
+                                $record && app(ResellerOrderAssignmentService::class)->canChangeReseller($record) => __('Changing the reseller moves this order, and its profit, to the new reseller\'s dashboard. Clear it to take the order back from the reseller.'),
+                                default => __('The reseller can no longer be changed: the order was placed from the reseller portal, or it is already delivered, cancelled or returned.'),
+                            }),
 
                         Select::make('status')
                             ->label('Order Status')
