@@ -1,5 +1,26 @@
 ## [Unreleased]
 
+**Release type:** Minor Feature Update
+
+### Added
+
+- **Support chat on the website and on every dashboard.** Owner request 2026-11-01 (item 15, plan `19_SUPPORT_CHAT_PLAN.md`). A chat button now sits on the Blade storefront, the Next.js site (through the storefront API), the Reseller portal, the Investor portal and IMS Office (IMS), and the Trade portal. When someone says they want to talk to a person (or asks for a phone number, or complains), the bot gives that place's phone and WhatsApp numbers with Call / WhatsApp buttons. Otherwise it answers from saved answers, the place's own guide, and, when the company AI is on and live, the company AI. Each place is switched on separately and is off until the owner turns it on.
+- **CRM → Support chat** (new page): per place, the on/off switch, phone number, WhatsApp number, opening hours, first message, "let the AI answer", "alert staff", and saved answers (keywords + answer); and the list of recent chats, with a filter for chats that asked for a person. A person sees and changes only the places their permissions cover (website and reseller: CRM; investor and IMS office: Investments; trade: Trade).
+- **A Reseller portal guide for the bot** (`resources/support-chat/reseller-portal.txt`). The IMS Office, Investor portal and Trade portal bots read the existing `public/ai-guides/*.txt` guides.
+
+### Security
+
+- One dashboard's information never reaches another: the place (website / reseller / investor / ims_office / trade) is fixed on the server by the route, never taken from the browser; chats, saved answers, guides and numbers are all stored and read per company and per place; a chat can only be read by its owner (the signed-in account of that panel, or the hashed browser token on the website); the AI is shown only the passages of its own place and may not state an amount that is not in them. Dashboard chats are not put into the sales Inbox.
+
+### Technical Notes
+
+- Tables `support_chat_threads` and `support_chat_messages` (company-scoped, both in `MultiCompanyIsolationTest`). Code in `App\Services\SupportChat\` (`SupportSurface`, `SupportChatSettingsService`, `SupportChatKnowledge`, `SupportChatService`, `SupportChatAccess`), `App\Http\Controllers\SupportChatController` (routes added per place by `SupportChatController::routes()`), `App\Support\SupportChatWidget`, `resources/views/support-chat/widget.blade.php`.
+- Settings are kept in the company's `settings` JSON under `support_chat.<place>`. The AI uses the company's existing Auto Messaging key, model, daily run limit and Practice mode (`ai_live`); while not live it answers from saved answers and the guide only.
+- `AiReplyService::HUMAN_KEYWORDS` and `COMPLAINT_KEYWORDS` are now public so the support chat and the Inbox share one list.
+- Next.js: `GET/POST /api/v1/storefront/support-chat[/send|/reset]` with the company API key and an `X-Support-Visitor` token (`docs/api/storefront-api.md` §6.1). `GET /site` now carries `support_chat.enabled`. The Blade storefront draws the button itself; the Next.js site draws it from its own `SupportChat` component (branch `feature/support-chat` of the website repo, not committed), which talks to its own `/api/support-chat` route. The Blade chat POSTs (`support-chat/*`) are exempt from CSRF because the visitor token header is the credential.
+- Not in this version: a live person replying inside the chat (by design the bot gives the number), staff reply to a dashboard chat, voice, and product cards in the website chat.
+- `SupportChatTest` (18). 37 new bilingual keys.
+
 ## [2.124.2] - 2026-11-04
 
 **Release type:** Patch/Fix Update
