@@ -30,7 +30,7 @@ class PreviewController extends Controller
             'previewSlug' => $company->slug,
             'categories' => Category::query()
                 ->where('is_active', true)
-                ->whereHas('products', fn ($query) => $query->where('is_active', true)->where('status', Product::STATUS_AVAILABLE))
+                ->whereHas('products', fn ($query) => $query->where('is_active', true)->where('status', Product::STATUS_AVAILABLE)->availableToBuy())
                 ->orderBy('name')
                 ->take(8)
                 ->get(),
@@ -38,6 +38,7 @@ class PreviewController extends Controller
                 ->with('category')
                 ->where('is_active', true)
                 ->where('status', Product::STATUS_AVAILABLE)
+                ->availableToBuy()
                 ->latest()
                 ->take(23)
                 ->get(),
@@ -71,6 +72,7 @@ class PreviewController extends Controller
                 ->with('category')
                 ->where('is_active', true)
                 ->where('status', Product::STATUS_AVAILABLE)
+                ->availableToBuy()
                 ->when($category, fn ($query) => $query->whereBelongsTo($category))
                 ->when($search !== '', fn ($query) => $query->where(fn ($q) => $q->where('name', 'like', "%{$search}%")->orWhere('sku', 'like', "%{$search}%")))
                 ->tap(fn ($query) => $filters->apply($query))
@@ -94,12 +96,14 @@ class PreviewController extends Controller
             ->where('slug', $slug)
             ->where('is_active', true)
             ->where('status', Product::STATUS_AVAILABLE)
+            ->availableToBuy()
             ->firstOrFail();
 
         $related = Product::query()
             ->with('category')
             ->where('is_active', true)
             ->where('status', Product::STATUS_AVAILABLE)
+            ->availableToBuy()
             ->where('id', '!=', $product->id)
             ->when($product->category_id, fn ($query) => $query->where('category_id', $product->category_id))
             ->latest()

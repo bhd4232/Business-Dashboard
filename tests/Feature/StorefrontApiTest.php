@@ -303,8 +303,9 @@ class StorefrontApiTest extends TestCase
         $cards = collect($this->api('products?slugs=plenty,empty,preorder')->json('data'))->keyBy('slug');
 
         $this->assertSame('in_stock', $cards['plenty']['stock_status']);
-        $this->assertSame('out_of_stock', $cards['empty']['stock_status']);
-        $this->assertFalse($cards['empty']['orderable']);
+        // A sold-out product is hidden from the catalog (owner request 2026-11-05), so it is not in the answer at all.
+        $this->assertArrayNotHasKey('empty', $cards->all());
+        $this->api('products/empty')->assertNotFound();
         $this->assertSame('preorder', $cards['preorder']['stock_status']);
         $this->assertTrue($cards['preorder']['orderable']);
     }

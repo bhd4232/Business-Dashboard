@@ -6,6 +6,47 @@ This file is a working update log for changes that may become commits. Use it to
 
 Owner: "arrange the reseller dashboard the same way as the ERP dashboard" (asked which part; chose the ERP layout and style). The banner and shortcut tiles are replaced by header buttons (Create order, Add products, Withdraw, Share store) and a Filament stats widget `ResellerOverview` (8 cards: balances, waiting for delivery, this month's orders / sales / profit with last-month change and a trend line); the chart, order pipeline, best sellers, recent orders and store link are Filament section cards. Same data and rules. Static screenshot checked at 390px and 1280px (no Chart.js/Alpine in that render, so the chart areas were blank there); the real page was not opened in a browser. Needs `npm run build`. Commit status: see the latest commit on `claude/reseller-module-status-v9tobe`.
 
+## 2026-11-05 - Advance / paid amount editable on the order edit page
+
+Owner request: "কোন অর্ডার তৈরির পর এডিট পেজ থেকে অগ্রিম পেমেন্ট ফিল্ড এডিট করা যেতে হবে।"
+
+What I did:
+- The field was locked on purpose: an order's paid amount is the sum of its Payments History rows, which also post into the money accounts. So typing a number can not just overwrite it. Now the edit page turns the typed amount into ledger changes: higher → a new payment for the difference (Payment Method / account picked right there, required), lower → the difference is taken off the newest payments (a payment reaching 0 is deleted). Accounts, due amount and the customer's balance follow.
+- Left alone → nothing happens (a page opened before a payment was added elsewhere does not undo it; the old regression test still passes).
+- Decision for you: lowering deletes or shrinks existing payment rows, newest first. If you would rather keep every payment row and only add, say so.
+- Tests: 5 new in `OrderManagementFeaturesTest`. Needs Bangla review (new keys): the edit helper text, "পেমেন্ট হিস্ট্রিতে :amount টাকার পেমেন্ট যোগ হয়েছে", "পেমেন্ট হিস্ট্রি :amount টাকা কমানো হয়েছে".
+
+Full suite: 3990 passed, 2 skipped (before merging main). Commit status: on the feature branch; merged to `main` on the owner's request.
+
+## 2026-11-05 - Hide out-of-stock products
+
+Owner request: "যে প্রোডাক্ট স্টক আউট সেটা রিসেলার এবং স্টোরফ্রন্টে শো করবে না হাইড হয়ে থাকবে।"
+
+What I did:
+- New `Product::availableToBuy()` scope (stock above 0, or a pre-order product). Used on the shop page, home page, product page and related row, carousels, sitemap, Next.js API feed, a reseller's store, the portal Products & pricing list and the Create order product list.
+- Stock writes use a mass update, so the shop page's 10-minute cache would have kept a sold-out product on screen. The cache is now cleared when a product's stock goes from above zero to zero (or back), not on every sale.
+- Decisions I made, tell me if you want them different: a pre-order product stays visible at zero stock (same as the existing "In stock" filter); a sold-out product's own link now shows "not found" (also for Google, until restocked); carts that already hold the product are untouched; the reseller's picks are kept and reappear after restock.
+- Tests: `OutOfStockHiddenTest` (11, checked they fail with the scope switched off). Four older tests expected a sold-out product to be shown with an "Out of stock" label; changed to the new rule.
+- No new text, so no new Bangla keys.
+
+Full suite: 3985 passed, 2 skipped. Commit status: committed on the feature branch `claude/order-management-features-nafks7` only; not on `main`.
+
+## 2026-11-05 - Edit purchase redesign
+
+Owner request: "পারচেজ এডিট পেজটাও রিডিজাইন কর" (no separate design round; I followed the Create wizard's look).
+
+What I did:
+- `PurchaseForm::configure()` now draws: a top card (number, status, supplier, date, live Total / Paid / Due), a main column (Supplier and date, Items as cards with the Create page's product search box, China to BD costs, Costs After Arrival, Trade Documents and Document Tracking folded, Note) and a side column (Status buttons, Update product cost price, Discount / VAT / Paid, live summary) that stays in view on a wide screen.
+- Phone: one column, Save / Cancel sticks to the bottom above the app's bottom bar (desktop keeps Save in the page header).
+- The item-card and search builders moved from `PurchaseWizard` into `PurchaseForm` and are shared. `wizardSummary()` became `formSummary()` (trait `SummarisesPurchaseForm`).
+- Same fields and saving rules. Difference to know: the product of an existing line is not a drop-down any more; remove the line and add the other product. Allocated / landed cost per item sit under "More details".
+- Looked at in a real browser: 1440px light and dark (sticky side column), 390px (top card, sticky Save row). Not looked at: a received or cancelled purchase in a browser (tests cover saving), Bangla layout.
+- Needs Bangla review (new keys): "সাপ্লায়ার ও তারিখ", "ল্যান্ডেড ইউনিট খরচ", the Status help text.
+- Tests: `PurchaseEditPageTest` (8); the old edit-page test in `PurchaseCreateWizardTest` was replaced.
+
+Full suite: 3974 passed, 2 skipped. Commit status: committed on the feature branch `claude/order-management-features-nafks7` only; not on `main`.
+
+## 2026-11-05 (latest) - ERP order: assign to a reseller
 ## 2026-11-05 - ERP order: assign to a reseller
 
 Owner: "when placing an order in the ERP dashboard there must be an option to assign a reseller; it is added to that reseller's account and they see it from their own dashboard". The Create order form has **Assign to reseller** (approved resellers of the company; only when `reseller_module_enabled`). After the items are saved, `ResellerOrderAssignmentService::stampBasePrices()` freezes each line's base price (wholesale rate + the company's reseller cost per unit, or the variation's price + it) and books the commission, so the order shows in the reseller's portal Orders and their Earnings (pending, payable on delivery). Profit = (order unit price - base price) x quantity; lines with no wholesale rate earn nothing. 11 tests (`OrderAssignToResellerTest`).

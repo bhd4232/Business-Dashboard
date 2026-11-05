@@ -57,7 +57,7 @@ class HomeController extends Controller
         $listing = StorefrontListingCache::home($company->getKey(), fn (): array => [
             'categories' => Category::query()
                 ->where('is_active', true)
-                ->whereHas('products', fn ($query) => $query->where('is_active', true)->where('status', Product::STATUS_AVAILABLE))
+                ->whereHas('products', fn ($query) => $query->where('is_active', true)->where('status', Product::STATUS_AVAILABLE)->availableToBuy())
                 ->orderBy('name')
                 ->take(8)
                 ->get(),
@@ -65,6 +65,7 @@ class HomeController extends Controller
                 ->with('category')
                 ->where('is_active', true)
                 ->where('status', Product::STATUS_AVAILABLE)
+                ->availableToBuy()
                 ->latest()
                 ->take(23)
                 ->get(),

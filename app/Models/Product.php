@@ -6,6 +6,7 @@ use App\Models\Concerns\BelongsToCompany;
 use App\Services\ResellerPricing;
 use App\Services\WebsiteWebhookDispatcher;
 use App\Support\StorefrontListingCache;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Str;
@@ -122,6 +123,17 @@ class Product extends Model
     public function reviews()
     {
         return $this->hasMany(ProductReview::class);
+    }
+
+    /**
+     * Products a visitor can buy right now: in stock, or open for pre-order. The storefront and the reseller views use
+     * this so a sold-out product stays hidden (owner request 2026-11-05); it comes back on its own once stock is added.
+     */
+    public function scopeAvailableToBuy(Builder $query): Builder
+    {
+        return $query->where(fn (Builder $inner) => $inner
+            ->where('products.stock', '>', 0)
+            ->orWhere('products.is_preorder', true));
     }
 
     public function activeVariants()

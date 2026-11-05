@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Purchases\Schemas;
 
 use App\Filament\Forms\Components\EmailInput;
 use App\Filament\Forms\Components\PhoneInput;
+use App\Filament\Resources\Purchases\Support\PurchaseWizardData;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\Purchase;
@@ -11,303 +12,205 @@ use App\Models\Supplier;
 use App\Support\CompanyScopedUnique;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Repeater\TableColumn;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Forms\Components\ToggleButtons;
 use Filament\Schemas\Components\Actions;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
+use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Str;
 
 class PurchaseForm
 {
+    /**
+     * The edit page (owner request 2026-11-05, redesign): a header card with the live status and totals, a main column
+     * (supplier and date, item cards, costs, trade documents, note) and a side column that stays in view on a wide
+     * screen (status, discount / VAT / paid, live summary). Field names and saving rules are the same as before; only the
+     * layout changed. The create page uses {@see PurchaseWizard} instead.
+     */
     public static function configure(Schema $schema): Schema
     {
         return $schema
             ->columns(1)
             ->components([
-                Section::make('Purchase Details')
+                View::make('filament.purchases.edit-head')
+                    ->columnSpanFull(),
+
+                Grid::make(['default' => 1, 'lg' => 3])
                     ->columnSpanFull()
                     ->schema([
-                        TextInput::make('purchase_number')
-                            ->label('Purchase Number')
-                            ->default(fn (): string => Purchase::nextPurchaseNumber())
-                            ->required()
-                            ->unique(ignoreRecord: true)
-                            ->maxLength(255),
+                        Group::make(self::editMainSections())
+                            ->columnSpan(['default' => 1, 'lg' => 2])
+                            ->extraAttributes(['class' => 'zz-pe-main']),
 
-                        self::supplierField(),
-
-                        DatePicker::make('purchase_date')
-                            ->label('Purchase Date')
-                            ->default(now())
-                            ->required(),
-
-                        Select::make('status')
-                            ->options(Purchase::STATUSES)
-                            ->default('draft')
-                            ->required()
-                            ->live()
-                            ->helperText('Stock is increased only when the status is Received. Cancelled purchases remove related stock movements.'),
-
-                        Toggle::make('update_cost_price')
-                            ->label('Update product cost price')
-                            ->default(false),
-                    ])
-                    ->columns(2)
-                    ->collapsible(),
-
-                Section::make('Document Tracking')
-                    ->columnSpanFull()
-                    ->schema([
-                        ...self::documentNumberFields(),
-                    ])
-                    ->columns(3)
-                    ->collapsible(),
-
-                Section::make(__('Trade Documents'))
-                    ->description(__('Feeds the printable PI / CI / PL documents (Purchase > Generate PI/CI/PL). CI and PL also need Delivery Terms, Port of Loading, and Port of Discharge filled in below before they can be generated.'))
-                    ->columnSpanFull()
-                    ->schema([
-                        ...self::tradeDocumentFields(),
-                    ])
-                    ->columns(2)
-                    ->collapsible(),
-
-                Section::make('Items')
-                    ->columnSpanFull()
-                    ->schema([
-                        Repeater::make('items')
-                            ->relationship()
-                            ->schema([
-                                Select::make('product_id')
-                                    ->columnSpan(self::itemSpan(6))
-                                    ->label('Product')
-                                    ->relationship('product', 'name', fn ($query) => $query->where('is_active', true))
-                                    ->searchable(['name', 'sku', 'barcode', 'brand'])
-                                    ->preload()
-                                    ->getOptionLabelFromRecordUsing(fn (Product $record): string => collect([
-                                        $record->name,
-                                        $record->sku ? "SKU: {$record->sku}" : null,
-                                        $record->brand ? "Brand: {$record->brand}" : null,
-                                    ])->filter()->join(' | '))
-                                    ->createOptionForm(self::productCreateForm())
-                                    ->createOptionUsing(fn (array $data): int => self::createProduct($data))
-                                    ->live()
-                                    ->required()
-                                    ->afterStateUpdated(function (Get $get, Set $set, $state): void {
-                                        $product = Product::find($state);
-
-                                        if (! $product) {
-                                            return;
-                                        }
-
-                                        $unitCost = (float) ($product->cost_price ?? 0);
-
-                                        $set('unit_cost', $unitCost);
-                                        $set('subtotal', (int) ($get('quantity') ?? 0) * $unitCost);
-                                        $set('hs_code', $product->hs_code);
-                                        self::setPurchaseTotalsFromRepeater($get, $set);
-                                    }),
-
-                                TextInput::make('quantity')
-                                    ->columnSpan(self::itemSpan(2))
-                                    ->integer()
-                                    ->minValue(1)
-                                    ->default(1)
-                                    ->required()
-                                    ->live(onBlur: true)
-                                    ->afterStateUpdated(function (Get $get, Set $set): void {
-                                        self::setItemSubtotal($get, $set);
-                                        self::setPurchaseTotalsFromRepeater($get, $set);
-                                    }),
-
-                                TextInput::make('short_quantity')
-                                    ->columnSpan(self::itemSpan(2))
-                                    ->label(__('Short Qty'))
-                                    ->integer()
-                                    ->minValue(0)
-                                    ->default(0)
-                                    ->helperText(__('Billed but not delivered.')),
-
-                                TextInput::make('damaged_quantity')
-                                    ->columnSpan(self::itemSpan(2))
-                                    ->label(__('Damaged Qty'))
-                                    ->integer()
-                                    ->minValue(0)
-                                    ->default(0)
-                                    ->helperText(__('Delivered but not sellable.')),
-
-                                TextInput::make('unit_cost')
-                                    ->columnSpan(self::itemSpan(3))
-                                    ->numeric()
-                                    ->prefix('৳')
-                                    ->minValue(0)
-                                    ->required()
-                                    ->live(onBlur: true)
-                                    ->afterStateUpdated(function (Get $get, Set $set): void {
-                                        self::setItemSubtotal($get, $set);
-                                        self::setPurchaseTotalsFromRepeater($get, $set);
-                                    }),
-
-                                TextInput::make('subtotal')
-                                    ->columnSpan(self::itemSpan(3))
-                                    ->numeric()
-                                    ->prefix('৳')
-                                    ->readOnly(),
-
-                                TextInput::make('allocated_cost')
-                                    ->columnSpan(self::itemSpan(3))
-                                    ->label('Allocated Cost')
-                                    ->numeric()
-                                    ->prefix('৳')
-                                    ->readOnly()
-                                    ->dehydrated(false),
-
-                                TextInput::make('landed_unit_cost')
-                                    ->columnSpan(self::itemSpan(3))
-                                    ->label('Landed Unit Cost')
-                                    ->numeric()
-                                    ->prefix('৳')
-                                    ->readOnly()
-                                    ->dehydrated(false),
-
-                                TextInput::make('hs_code')
-                                    ->columnSpan(self::itemSpan(2))
-                                    ->label(__('HS Code'))
-                                    ->helperText(__('Defaults from the product; override per purchase if needed.'))
-                                    ->maxLength(50),
-
-                                TextInput::make('spec_note')
-                                    ->columnSpan(self::itemSpan(4))
-                                    ->label(__('Spec / Model Note'))
-                                    ->placeholder(__('e.g. 7.5L 220V 1850W'))
-                                    ->maxLength(255),
-
-                                TextInput::make('fob_unit_price_usd')
-                                    ->columnSpan(self::itemSpan(2))
-                                    ->label(__('FOB Price (USD)'))
-                                    ->numeric()
-                                    ->prefix('$')
-                                    ->minValue(0),
-
-                                TextInput::make('net_weight_kg')
-                                    ->columnSpan(self::itemSpan(2))
-                                    ->label(__('Net Weight (kg)'))
-                                    ->numeric()
-                                    ->minValue(0)
-                                    ->step('0.001'),
-
-                                TextInput::make('gross_weight_kg')
-                                    ->columnSpan(self::itemSpan(2))
-                                    ->label(__('Gross Weight (kg)'))
-                                    ->numeric()
-                                    ->minValue(0)
-                                    ->step('0.001'),
-                            ])
-                            ->columns(['default' => 1, 'md' => 12])
-                            ->defaultItems(1)
-                            ->addActionLabel('Add item')
-                            ->reorderable(false)
-                            ->live()
-                            ->afterStateUpdated(fn (Get $get, Set $set) => self::setPurchaseTotals($get, $set))
-                            ->columnSpanFull(),
-                    ])
-                    ->collapsible(),
-
-                Section::make('China to BD Costs')
-                    ->columnSpanFull()
-                    ->schema([
-                        ...self::chinaToBdCostFields(),
-                        Actions::make([
-                            self::addCustomCostFieldAction(),
-                        ])
-                            ->columnSpanFull(),
-                        self::customCostsRepeater(),
-                    ])
-                    ->columns(3)
-                    ->collapsible(),
-
-                Section::make(__('Costs After Arrival'))
-                    ->description(__('Packaging, ad and other costs paid per product after the goods reached the house. They feed the Supplier Report and do not change the purchase total.'))
-                    ->columnSpanFull()
-                    ->schema([
-                        self::productCostsRepeater(),
-                    ])
-                    ->collapsible(),
-
-                Section::make('Totals')
-                    ->columnSpanFull()
-                    ->schema([
-                        TextInput::make('subtotal')
-                            ->numeric()
-                            ->prefix('৳')
-                            ->readOnly(),
-
-                        TextInput::make('discount')
-                            ->numeric()
-                            ->prefix('৳')
-                            ->default(0)
-                            ->minValue(0)
-                            ->required()
-                            ->live(onBlur: true)
-                            ->afterStateUpdated(fn (Get $get, Set $set) => self::setPurchaseTotals($get, $set)),
-
-                        TextInput::make('vat')
-                            ->numeric()
-                            ->prefix('৳')
-                            ->default(0)
-                            ->minValue(0)
-                            ->required()
-                            ->live(onBlur: true)
-                            ->afterStateUpdated(fn (Get $get, Set $set) => self::setPurchaseTotals($get, $set)),
-
-                        TextInput::make('total_amount')
-                            ->numeric()
-                            ->prefix('৳')
-                            ->readOnly(),
-
-                        TextInput::make('landed_cost_total')
-                            ->label('Landed Cost Total')
-                            ->numeric()
-                            ->prefix('৳')
-                            ->dehydrated(false)
-                            ->readOnly()
-                            ->afterStateHydrated(function (TextInput $component, ?Purchase $record): void {
-                                $component->state($record?->landedCostTotal() ?? 0);
-                            }),
-
-                        TextInput::make('paid_amount')
-                            ->numeric()
-                            ->prefix('৳')
-                            ->default(0)
-                            ->minValue(0)
-                            ->required()
-                            ->live(onBlur: true)
-                            ->afterStateUpdated(fn (Get $get, Set $set) => self::setPurchaseTotals($get, $set)),
-
-                        TextInput::make('due_amount')
-                            ->numeric()
-                            ->prefix('৳')
-                            ->readOnly(),
-                    ])
-                    ->columns(3)
-                    ->collapsible(),
-
-                Section::make('Note')
-                    ->columnSpanFull()
-                    ->schema([
-                        Textarea::make('note')
-                            ->rows(3)
-                            ->columnSpanFull(),
-                    ])
-                    ->collapsible(),
+                        Group::make(self::editSideSections())
+                            ->columnSpan(['default' => 1, 'lg' => 1])
+                            ->extraAttributes(['class' => 'zz-pe-side']),
+                    ]),
             ]);
+    }
+
+    /**
+     * @return array<int, \Filament\Schemas\Components\Component>
+     */
+    protected static function editMainSections(): array
+    {
+        return [
+            Section::make(__('Supplier and date'))
+                ->icon('heroicon-o-building-storefront')
+                ->schema([
+                    self::supplierField()->columnSpanFull(),
+
+                    DatePicker::make('purchase_date')
+                        ->label(__('Purchase Date'))
+                        ->default(now())
+                        ->required(),
+
+                    TextInput::make('purchase_number')
+                        ->label(__('Purchase Number'))
+                        ->default(fn (): string => Purchase::nextPurchaseNumber())
+                        ->required()
+                        ->unique(ignoreRecord: true)
+                        ->maxLength(255),
+                ])
+                ->columns(['default' => 1, 'md' => 2]),
+
+            Section::make(__('Items'))
+                ->icon('heroicon-o-cube')
+                ->schema([
+                    self::productSearchField(),
+
+                    self::itemCardsRepeater(withLandedCost: true),
+
+                    View::make('filament.purchases.wizard-items')
+                        ->columnSpanFull(),
+                ])
+                ->columns(1),
+
+            Section::make(__('China to BD Costs'))
+                ->icon('heroicon-o-truck')
+                ->description(__('Leave a cost at 0 if it does not apply to this purchase.'))
+                ->collapsible()
+                ->schema([
+                    ...self::chinaToBdCostFields(),
+                    Actions::make([
+                        self::addCustomCostFieldAction(),
+                    ])->columnSpanFull(),
+                    self::customCostsRepeater(),
+                ])
+                ->columns(['default' => 1, 'sm' => 2, 'lg' => 3]),
+
+            Section::make(__('Costs After Arrival'))
+                ->description(__('Packaging, ad and other costs paid per product after the goods reached the house. They feed the Supplier Report and do not change the purchase total.'))
+                ->collapsible()
+                ->collapsed(fn (?Purchase $record): bool => blank($record?->product_costs))
+                ->schema([
+                    self::productCostsRepeater(),
+                ]),
+
+            Section::make(__('Trade Documents'))
+                ->icon('heroicon-o-document-text')
+                ->description(__('Feeds the printable PI / CI / PL documents (Purchase > Generate PI/CI/PL). CI and PL also need Delivery Terms, Port of Loading, and Port of Discharge filled in below before they can be generated.'))
+                ->collapsible()
+                ->collapsed()
+                ->schema(self::tradeDocumentFields())
+                ->columns(['default' => 1, 'md' => 2]),
+
+            Section::make(__('Document Tracking'))
+                ->collapsible()
+                ->collapsed()
+                ->schema(self::documentNumberFields())
+                ->columns(['default' => 1, 'sm' => 2, 'xl' => 3]),
+
+            Section::make(__('Note'))
+                ->collapsible()
+                ->schema([
+                    Textarea::make('note')
+                        ->hiddenLabel()
+                        ->rows(3)
+                        ->columnSpanFull(),
+                ]),
+        ];
+    }
+
+    /**
+     * @return array<int, \Filament\Schemas\Components\Component>
+     */
+    protected static function editSideSections(): array
+    {
+        return [
+            Section::make(__('Status'))
+                ->schema([
+                    ToggleButtons::make('status')
+                        ->hiddenLabel()
+                        ->options(array_map(fn (string $label): string => __($label), Purchase::STATUSES))
+                        ->colors(['draft' => 'gray', 'received' => 'success', 'cancelled' => 'danger'])
+                        ->default('draft')
+                        ->inline()
+                        ->grouped()
+                        ->required()
+                        ->live()
+                        ->helperText(__('Stock is increased only when the status is Received. Cancelled purchases remove related stock movements.')),
+
+                    Toggle::make('update_cost_price')
+                        ->label(__('Update product cost price'))
+                        ->default(false),
+                ])
+                ->columns(1),
+
+            Section::make(__('Payment'))
+                ->schema([
+                    // Worked out by setPurchaseTotals() and shown in the summary below; kept as hidden state so they are saved.
+                    Hidden::make('subtotal'),
+                    Hidden::make('total_amount'),
+                    Hidden::make('due_amount'),
+
+                    TextInput::make('discount')
+                        ->label(__('Discount'))
+                        ->numeric()
+                        ->prefix('৳')
+                        ->default(0)
+                        ->minValue(0)
+                        ->required()
+                        ->live(onBlur: true)
+                        ->afterStateUpdated(fn (Get $get, Set $set) => self::setPurchaseTotals($get, $set)),
+
+                    TextInput::make('vat')
+                        ->label(__('VAT'))
+                        ->numeric()
+                        ->prefix('৳')
+                        ->default(0)
+                        ->minValue(0)
+                        ->required()
+                        ->live(onBlur: true)
+                        ->afterStateUpdated(fn (Get $get, Set $set) => self::setPurchaseTotals($get, $set)),
+
+                    TextInput::make('paid_amount')
+                        ->label(__('Paid'))
+                        ->columnSpan(['default' => 1, 'sm' => 1, 'lg' => 2])
+                        ->numeric()
+                        ->prefix('৳')
+                        ->default(0)
+                        ->minValue(0)
+                        ->required()
+                        ->live(onBlur: true)
+                        ->afterStateUpdated(fn (Get $get, Set $set) => self::setPurchaseTotals($get, $set)),
+
+                    View::make('filament.purchases.edit-summary')
+                        ->columnSpanFull(),
+                ])
+                ->columns(['default' => 1, 'sm' => 3, 'lg' => 2]),
+        ];
     }
 
     protected static function supplierField(): Select
@@ -679,6 +582,239 @@ class PurchaseForm
     protected static function itemSpan(int $columns): array
     {
         return ['default' => 'full', 'md' => $columns];
+    }
+
+    /**
+     * "Add a product" search box: picking a result adds an item card and clears the box.
+     */
+    protected static function productSearchField(): Select
+    {
+        return Select::make('product_search')
+            ->label(__('Add a product'))
+            ->placeholder(__('Search by name, SKU or brand'))
+            ->prefixIcon('heroicon-o-magnifying-glass')
+            ->searchable()
+            ->getSearchResultsUsing(fn (string $search): array => self::searchProducts($search))
+            ->getOptionLabelUsing(fn ($value): ?string => self::productLabel(Product::query()->find($value)))
+            ->actionSchemaModel(Product::class)
+            ->createOptionForm(self::productCreateForm())
+            ->createOptionUsing(fn (array $data): int => self::createProduct($data))
+            ->dehydrated(false)
+            ->live()
+            ->afterStateUpdated(fn (Get $get, Set $set, $state) => self::addProductRow($get, $set, $state))
+            ->columnSpanFull();
+    }
+
+    /**
+     * The product lines as cards (product, quantity, unit cost, subtotal, and the optional details folded away). The
+     * product of a line is fixed once added; remove the line and add another to change it.
+     */
+    protected static function itemCardsRepeater(bool $withLandedCost = false): Repeater
+    {
+        return Repeater::make('items')
+            ->label(__('Products on this purchase'))
+            ->relationship()
+            ->schema([
+                Hidden::make('product_id')->required(),
+
+                TextInput::make('quantity')
+                    ->label(__('Quantity'))
+                    ->integer()
+                    ->minValue(1)
+                    ->default(1)
+                    ->required()
+                    ->live(onBlur: true)
+                    ->afterStateUpdated(function (Get $get, Set $set): void {
+                        self::setItemSubtotal($get, $set);
+                        self::setPurchaseTotalsFromRepeater($get, $set);
+                    }),
+
+                TextInput::make('unit_cost')
+                    ->label(__('Unit cost'))
+                    ->numeric()
+                    ->prefix('৳')
+                    ->minValue(0)
+                    ->required()
+                    ->live(onBlur: true)
+                    ->afterStateUpdated(function (Get $get, Set $set): void {
+                        self::setItemSubtotal($get, $set);
+                        self::setPurchaseTotalsFromRepeater($get, $set);
+                    }),
+
+                TextInput::make('subtotal')
+                    ->label(__('Subtotal'))
+                    ->numeric()
+                    ->prefix('৳')
+                    ->readOnly(),
+
+                Section::make(__('More details'))
+                    ->description(__('Short and damaged pieces, HS code, FOB price and weights — all optional.'))
+                    ->collapsible()
+                    ->collapsed()
+                    ->compact()
+                    ->columnSpanFull()
+                    ->columns(['default' => 1, 'md' => 3])
+                    ->schema(self::itemDetailFields($withLandedCost)),
+            ])
+            ->columns(['default' => 1, 'md' => 3])
+            ->itemLabel(fn (array $state): string => PurchaseWizardData::itemTitle($state['product_id'] ?? null))
+            ->defaultItems(0)
+            ->minItems(1)
+            ->validationMessages([
+                'min' => __('Add at least one product.'),
+                'required' => __('Add at least one product.'),
+            ])
+            ->addable(false)
+            ->reorderable(false)
+            ->live()
+            ->afterStateUpdated(fn (Get $get, Set $set) => self::setPurchaseTotals($get, $set))
+            ->columnSpanFull();
+    }
+
+    /**
+     * The optional fields of one item card (folded under "More details").
+     *
+     * @return array<int, \Filament\Schemas\Components\Component>
+     */
+    protected static function itemDetailFields(bool $withLandedCost = false): array
+    {
+        return [
+            ...($withLandedCost ? [
+                TextInput::make('allocated_cost')
+                    ->label(__('Allocated Cost'))
+                    ->numeric()
+                    ->prefix('৳')
+                    ->readOnly()
+                    ->dehydrated(false),
+
+                TextInput::make('landed_unit_cost')
+                    ->label(__('Landed Unit Cost'))
+                    ->numeric()
+                    ->prefix('৳')
+                    ->readOnly()
+                    ->dehydrated(false),
+            ] : []),
+
+
+            TextInput::make('short_quantity')
+                ->label(__('Short Qty'))
+                ->integer()
+                ->minValue(0)
+                ->default(0)
+                ->helperText(__('Billed but not delivered.')),
+
+            TextInput::make('damaged_quantity')
+                ->label(__('Damaged Qty'))
+                ->integer()
+                ->minValue(0)
+                ->default(0)
+                ->helperText(__('Delivered but not sellable.')),
+
+            TextInput::make('hs_code')
+                ->label(__('HS Code'))
+                ->helperText(__('Defaults from the product; override per purchase if needed.'))
+                ->maxLength(50),
+
+            TextInput::make('fob_unit_price_usd')
+                ->label(__('FOB Price (USD)'))
+                ->numeric()
+                ->prefix('$')
+                ->minValue(0),
+
+            TextInput::make('spec_note')
+                ->label(__('Spec / Model Note'))
+                ->placeholder(__('e.g. 7.5L 220V 1850W'))
+                ->maxLength(255),
+
+            TextInput::make('net_weight_kg')
+                ->label(__('Net Weight (kg)'))
+                ->numeric()
+                ->minValue(0)
+                ->step('0.001'),
+
+            TextInput::make('gross_weight_kg')
+                ->label(__('Gross Weight (kg)'))
+                ->numeric()
+                ->minValue(0)
+                ->step('0.001'),
+        ];
+    }
+
+    /**
+     * Active products matching the typed words (name, SKU, barcode or brand), newest names first in the list.
+     *
+     * @return array<int|string, string>
+     */
+    protected static function searchProducts(string $search): array
+    {
+        $term = trim($search);
+
+        return Product::query()
+            ->where('is_active', true)
+            ->when($term !== '', fn ($query) => $query->where(function ($query) use ($term): void {
+                $like = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $term) . '%';
+
+                $query->where('name', 'like', $like)
+                    ->orWhere('sku', 'like', $like)
+                    ->orWhere('barcode', 'like', $like)
+                    ->orWhere('brand', 'like', $like);
+            }))
+            ->orderBy('name')
+            ->limit(30)
+            ->get()
+            ->mapWithKeys(fn (Product $product): array => [$product->getKey() => self::productLabel($product)])
+            ->all();
+    }
+
+    protected static function productLabel(?Product $product): ?string
+    {
+        if (! $product) {
+            return null;
+        }
+
+        return collect([
+            $product->name,
+            $product->sku ? "SKU: {$product->sku}" : null,
+            $product->brand ? "Brand: {$product->brand}" : null,
+        ])->filter()->join(' | ');
+    }
+
+    /**
+     * Adds the picked product as a new item card (quantity 1, the product's cost price) and clears the search box.
+     */
+    protected static function addProductRow(Get $get, Set $set, mixed $productId): void
+    {
+        if (blank($productId)) {
+            return;
+        }
+
+        $set('product_search', null);
+
+        $product = Product::query()->find($productId);
+
+        if (! $product) {
+            return;
+        }
+
+        $unitCost = (float) ($product->cost_price ?? 0);
+        $items = $get('items') ?? [];
+
+        $items[(string) Str::uuid()] = [
+            'product_id' => $product->getKey(),
+            'quantity' => 1,
+            'short_quantity' => 0,
+            'damaged_quantity' => 0,
+            'unit_cost' => $unitCost,
+            'subtotal' => $unitCost,
+            'hs_code' => $product->hs_code,
+            'spec_note' => null,
+            'fob_unit_price_usd' => null,
+            'net_weight_kg' => null,
+            'gross_weight_kg' => null,
+        ];
+
+        $set('items', $items);
+        self::setPurchaseTotals($get, $set);
     }
 
     protected static function setItemSubtotal(Get $get, Set $set): void

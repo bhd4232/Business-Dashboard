@@ -91,6 +91,7 @@ class ResellerStoreController extends Controller
         $products = Product::query()
             ->where('is_active', true)
             ->where('status', Product::STATUS_AVAILABLE)
+            ->availableToBuy()
             ->when($search !== '', fn ($query) => $query->where('name', 'like', "%{$search}%"))
             ->orderBy('name')
             ->paginate(24)

@@ -45,6 +45,7 @@ class ResellerOrderPlacementService
             ->wherePivot('is_active', true)
             ->where('products.is_active', true)
             ->where('products.status', Product::STATUS_AVAILABLE)
+            ->availableToBuy()
             ->where(fn ($query) => $query
                 ->where('products.has_variants', false)
                 ->orWhereHas('activeVariants'))

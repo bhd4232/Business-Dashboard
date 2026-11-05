@@ -154,12 +154,13 @@ class Products extends Page
 
     // ---- the list -----------------------------------------------------
 
-    /** What the reseller can pick from: the company's active, available products. */
+    /** What the reseller can pick from: the company's active, available products that are in stock (or open for pre-order). */
     protected function catalogQuery(): Builder
     {
         return Product::query()
             ->where('is_active', true)
-            ->where('status', Product::STATUS_AVAILABLE);
+            ->where('status', Product::STATUS_AVAILABLE)
+            ->availableToBuy();
     }
 
     /** Products with no wholesale rate to sell from (a plain product without tiers, or a variable one with no active variation). */

@@ -1,10 +1,10 @@
 {{--
     Create purchase, last step (owner request 2026-11-05, design Option B): one line per step with a Change link that jumps
     back to it (the wizard's own Alpine `step` / `getSteps()`), so the owner can check everything before pressing Create.
-    Reads the form state through the page (CreatePurchase::wizardSummary()). CSS: theme.css (.zz-pw-*).
+    Reads the form state through the page (CreatePurchase::formSummary()). CSS: theme.css (.zz-pw-*).
 --}}
 @php
-    $d = $getLivewire()->wizardSummary();
+    $d = $getLivewire()->formSummary();
     $rows = [
         [
             'step' => 0,

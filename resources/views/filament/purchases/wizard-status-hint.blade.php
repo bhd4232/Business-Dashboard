@@ -1,6 +1,6 @@
 {{-- Create purchase, Review step: says what the chosen status does to stock (owner request 2026-11-05). --}}
 @php
-    $d = $getLivewire()->wizardSummary();
+    $d = $getLivewire()->formSummary();
 @endphp
 
 <p class="zz-pw-hint">
