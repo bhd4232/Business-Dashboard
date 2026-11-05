@@ -343,6 +343,32 @@ class ResellerPortalProductsTest extends TestCase
             ->assertTableColumnStateSet('commission_per_unit', MoneyFormatter::currency(140, $company->currency ?: 'BDT'), $inStore);
     }
 
+    public function test_the_desktop_row_has_its_own_editable_price_that_saves_like_the_phone_one(): void
+    {
+        [$company, $reseller] = $this->setUpCompany('products-desktop.example.test');
+        $product = $this->makeProduct($company, 'Desktop Product', tierPrice: 100, sellingPrice: 200);
+
+        ResellerProduct::query()->create([
+            'customer_id' => $reseller->getKey(),
+            'product_id' => $product->getKey(),
+            'is_active' => true,
+        ]);
+
+        $this->asPortal($company, $reseller);
+
+        $page = Livewire::test(Products::class)
+            ->assertTableColumnStateSet('suggested_price_lg', MoneyFormatter::currency(200, 'BDT'), $product)
+            ->assertTableColumnStateSet('your_cost_lg', MoneyFormatter::currency(100, 'BDT'), $product)
+            ->call('updateTableColumnState', 'your_price_lg', (string) $product->getKey(), '50');
+
+        // Below the base price (100): refused, as on the phone.
+        $this->assertDatabaseHas('reseller_products', ['product_id' => $product->getKey(), 'price' => null]);
+
+        $page->call('updateTableColumnState', 'your_price_lg', (string) $product->getKey(), '130');
+
+        $this->assertDatabaseHas('reseller_products', ['product_id' => $product->getKey(), 'price' => 130]);
+    }
+
     protected function setUpCompany(string $domain): array
     {
         $company = Company::query()->create([

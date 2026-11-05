@@ -49,7 +49,7 @@ The Reseller Program & Portal module enables wholesale multi-vendor dropshipping
 | --- | --- |
 | `app/Providers/Filament/ResellerPanelProvider.php` | Configures the `/portal` panel, authentication guard, and bottom navigation hooks. |
 | `app/Filament/Reseller/Pages/Dashboard.php` | Reseller home screen showing balance cards, recent orders, and commission sparklines. |
-| `app/Filament/Reseller/Pages/Products.php` | Wholesale catalog browser (phone-first column layout: compact row plus a collapsible pricing panel; row actions incl. quick price %) displaying trade prices, suggested prices, and photo downloads. |
+| `app/Filament/Reseller/Pages/Products.php` | Wholesale catalog browser (phone-first column layout: compact row plus a collapsible pricing panel, inline price columns from `lg`; row actions incl. quick price %) displaying trade prices, suggested prices, and photo downloads. |
 | `app/Filament/Reseller/Pages/CreateOrder.php` | Portal dropship order placement form with live profit calculation; sold-out products are greyed out and a quantity above stock shows a warning. |
 | `app/Filament/Reseller/Pages/EditOrder.php` | Allows resellers to update recipient details before orders enter processing. |
 | `app/Filament/Reseller/Pages/Orders.php` | Reseller's order history table with live courier tracking links. |

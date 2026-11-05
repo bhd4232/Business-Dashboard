@@ -133,6 +133,50 @@ class Products extends Page implements HasTable
         $costPerUnit = $this->costPerUnit();
         $currency = $this->company()->currency ?: 'BDT';
 
+        $suggestedColumn = fn (string $name): TextColumn => TextColumn::make($name)
+            ->label(__('Suggested price'))
+            ->description(__('Suggested price'), position: 'above')
+            ->weight(FontWeight::SemiBold)
+            ->state(function (Product $record) use ($currency): string {
+                if ($record->has_variants) {
+                    $suggested = array_filter(array_column($this->variationRows($record), 'suggested'), fn ($price): bool => $price !== null);
+
+                    return $suggested === [] ? '—' : __('From :amount', ['amount' => MoneyFormatter::currency(min($suggested), $currency)]);
+                }
+
+                return MoneyFormatter::currency($record->baseSellingPrice(), $currency);
+            });
+
+        $costColumn = fn (string $name): TextColumn => TextColumn::make($name)
+            ->label(__('Your cost'))
+            ->description(__('Your cost'), position: 'above')
+            ->weight(FontWeight::SemiBold)
+            ->state(function (Product $record) use ($costPerUnit, $currency): string {
+                if ($record->has_variants) {
+                    $costs = array_filter(array_column($this->variationRows($record), 'cost'), fn ($cost): bool => $cost !== null);
+
+                    return $costs === [] ? __('No wholesale rate') : __('From :amount', ['amount' => MoneyFormatter::currency(min($costs), $currency)]);
+                }
+
+                $base = ResellerPricing::basePrice($record, $costPerUnit);
+
+                return $base === null ? __('No wholesale rate') : MoneyFormatter::currency($base, $currency);
+            });
+
+        // The editable price. It is used twice (the phone panel and the desktop row), under two names.
+        $priceInput = fn (string $name): TextInputColumn => TextInputColumn::make($name)
+            ->label(__('Your price'))
+            ->type('number')
+            ->placeholder(fn (Product $record): ?string => $record->has_variants ? __('Per variation') : null)
+            ->rules(['nullable', 'numeric', 'min:0'])
+            ->getStateUsing(fn (Product $record): ?float => $this->picks[$record->getKey()]['price'] ?? null)
+            ->updateStateUsing(function (Product $record, mixed $state) use ($costPerUnit): ?float {
+                return $this->setPrice($record, $state === null || $state === '' ? null : (float) $state, $costPerUnit);
+            })
+            ->disabled(fn (Product $record): bool => ! ($this->picks[$record->getKey()]['is_active'] ?? false)
+                || $record->has_variants
+                || ResellerPricing::basePrice($record, $costPerUnit) === null);
+
         return $table
             ->query(fn (): Builder => Product::query()
                 ->with(['category', 'variants'])
@@ -168,6 +212,18 @@ class Products extends Page implements HasTable
                             ->color('gray'),
                     ])->space(1),
 
+                    // Desktop (large screens): suggested price, cost and the editable price in the row.
+                    Stack::make([$suggestedColumn('suggested_price_lg')])
+                        ->visibleFrom('lg')->grow(false)->extraAttributes(['style' => 'width:8rem;flex:none']),
+
+                    Stack::make([$costColumn('your_cost_lg')])
+                        ->visibleFrom('lg')->grow(false)->extraAttributes(['style' => 'width:8rem;flex:none']),
+
+                    Stack::make([
+                        TextColumn::make('your_price_label_lg')->label('')->state(__('Your price'))->size(TextSize::Small)->color('gray'),
+                        $priceInput('your_price_lg'),
+                    ])->visibleFrom('lg')->grow(false)->extraAttributes(['style' => 'width:9rem;flex:none']),
+
                     Stack::make([
                         TextColumn::make('price_summary')
                             ->label(__('Your price'))
@@ -187,6 +243,7 @@ class Products extends Page implements HasTable
                                 return $price === null ? '—' : MoneyFormatter::currency($price, $currency);
                             })
                             ->weight(FontWeight::Bold)
+                            ->hiddenFrom('lg')
                             ->alignEnd(),
 
                         TextColumn::make('commission_per_unit')
@@ -220,7 +277,7 @@ class Products extends Page implements HasTable
                             ->size(TextSize::Small)
                             ->color('success')
                             ->alignEnd(),
-                    ])->alignment(Alignment::End)->space(1)->grow(false),
+                    ])->alignment(Alignment::End)->space(1)->grow(false)->extraAttributes(['style' => 'min-width:5.5rem']),
 
                     ToggleColumn::make('in_store')
                         ->label(__('In my store'))
@@ -233,41 +290,17 @@ class Products extends Page implements HasTable
                         ->grow(false),
                 ]),
 
-                // Opens with the chevron at the end of the row.
+                // Phone: opens with the chevron at the end of the row (the panel and
+                // the chevron are hidden from the large breakpoint, where the same
+                // three values sit in the row itself).
                 Panel::make([
                     Split::make([
                         Stack::make([
-                            TextColumn::make('suggested_price')
-                                ->label(__('Suggested price'))
-                                ->description(__('Suggested price'), position: 'above')
-                                ->weight(FontWeight::SemiBold)
-                                ->state(function (Product $record) use ($currency): string {
-                                    if ($record->has_variants) {
-                                        $suggested = array_filter(array_column($this->variationRows($record), 'suggested'), fn ($price): bool => $price !== null);
-
-                                        return $suggested === [] ? '—' : __('From :amount', ['amount' => MoneyFormatter::currency(min($suggested), $currency)]);
-                                    }
-
-                                    return MoneyFormatter::currency($record->baseSellingPrice(), $currency);
-                                }),
+                            $suggestedColumn('suggested_price'),
                         ]),
 
                         Stack::make([
-                            TextColumn::make('your_cost')
-                                ->label(__('Your cost'))
-                                ->description(__('Your cost'), position: 'above')
-                                ->weight(FontWeight::SemiBold)
-                                ->state(function (Product $record) use ($costPerUnit, $currency): string {
-                                    if ($record->has_variants) {
-                                        $costs = array_filter(array_column($this->variationRows($record), 'cost'), fn ($cost): bool => $cost !== null);
-
-                                        return $costs === [] ? __('No wholesale rate') : __('From :amount', ['amount' => MoneyFormatter::currency(min($costs), $currency)]);
-                                    }
-
-                                    $base = ResellerPricing::basePrice($record, $costPerUnit);
-
-                                    return $base === null ? __('No wholesale rate') : MoneyFormatter::currency($base, $currency);
-                                }),
+                            $costColumn('your_cost'),
                         ]),
 
                         // A product with variations is priced per variation (the Variation prices action).
@@ -278,18 +311,7 @@ class Products extends Page implements HasTable
                                 ->size(TextSize::Small)
                                 ->color('gray'),
 
-                            TextInputColumn::make('your_price')
-                                ->label(__('Your price'))
-                                ->type('number')
-                                ->placeholder(fn (Product $record): ?string => $record->has_variants ? __('Per variation') : null)
-                                ->rules(['nullable', 'numeric', 'min:0'])
-                                ->getStateUsing(fn (Product $record): ?float => $this->picks[$record->getKey()]['price'] ?? null)
-                                ->updateStateUsing(function (Product $record, mixed $state) use ($costPerUnit): ?float {
-                                    return $this->setPrice($record, $state === null || $state === '' ? null : (float) $state, $costPerUnit);
-                                })
-                                ->disabled(fn (Product $record): bool => ! ($this->picks[$record->getKey()]['is_active'] ?? false)
-                                    || $record->has_variants
-                                    || ResellerPricing::basePrice($record, $costPerUnit) === null),
+                            $priceInput('your_price'),
                         ]),
                     ])->from('sm'),
                 ])->collapsed(),

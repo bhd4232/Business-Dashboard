@@ -5,8 +5,8 @@ This file is a working update log for changes that may become commits. Use it to
 ## 2026-11-05 (latest) - Reseller Products: phone-first list (design C)
 
 - `Reseller\Pages\Products` uses a column layout: a compact row (photo, name + SKU + category, price + profit, in-my-store switch) and a collapsed panel (suggested price, your cost, editable your price) opened by a chevron. Tap on the row still opens Details. Row actions: Variation prices (button, when it applies) and a three-dot menu (Details, Set price = suggested + %, Copy link, WhatsApp, Download photos). The bulk percent logic moved into `applySuggestedPercent()` shared with the new row action. SKU is now searchable.
-- Picked by the owner from three designs on the Design canvas (A cards, B shop grid, C quick edit list). Same compact list shows on desktop (a column layout replaces the table for every width).
-- Tests: `ResellerPortalProductsTest` (19). New keys: `Price updated.`, `This product has no wholesale rate, so its price cannot be set.`, `Actions` (en + bn). `npm run build` needed (theme CSS).
+- Picked by the owner from three designs on the Design canvas (A cards, B shop grid, C quick edit list). Desktop (owner request 2026-11-05, "build the desktop version too"): from 1024px the row itself carries suggested price, your cost and the editable price (columns `*_lg`, labelled above), the chevron and panel are hidden by CSS. Still a column layout, not a table with a header row (Filament cannot mix the two), so there are no sortable column headings, only the Sort by menu.
+- Tests: `ResellerPortalProductsTest` (20). New keys: `Price updated.`, `This product has no wholesale rate, so its price cannot be set.`, `Actions` (en + bn). `npm run build` needed (theme CSS).
 - Not checked in a real browser: the page was rendered only as static HTML, so the open/close of the pricing panel and the menus were not seen working. Please look at it on a phone after deploy.
 - Commit status: on the feature branch `claude/reseller-module-status-v9tobe`, not on main.
 

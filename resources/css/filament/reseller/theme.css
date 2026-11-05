@@ -139,3 +139,14 @@
         min-height: 2.75rem;
     }
 }
+
+/*
+ * Products page on a computer (1024px and up): the three pricing values are in
+ * the row itself, so the phone's expand chevron and pricing panel are not shown.
+ */
+@media (min-width: 1024px) {
+    .fi-ta-record-collapse-btn,
+    .fi-ta-record-content.fi-collapsible {
+        display: none !important;
+    }
+}
