@@ -1892,7 +1892,7 @@
 - New `App\Support\StorefrontListingFilters`, used by `ProductIndexController` and the preview listing. Filtered listings skip `StorefrontListingCache`. Price bounds are cast to `DECIMAL`, so SQLite compares them as numbers.
 - New `StorefrontUrl::home()` helper and a `@stack('head')` in the storefront layout.
 - The quick-add double-submit script moved to `storefront/partials/quick-add-script.blade.php`. The listing Meta Pixel events moved to `storefront/products/partials/listing-meta-events.blade.php`. Both are shared by every theme.
-- New `App\Support\StorefrontProductPage` holds the purchase facts every theme's `products.show` shows: gallery URLs, variants, stock, MOQ, quantity bounds, tiers and discount.
+- New `App\\Support\\StorefrontProductPage` holds the purchase facts every theme's `products.show` shows: gallery URLs, variants, stock, MOQ, quantity bounds, tiers and discount.
 - The product page script moved to `storefront/products/partials/product-page-script.blade.php`. Its button text comes from `data-count-label`, so it can be translated. The ViewContent pixel event moved to `product-meta-events.blade.php`.
 - New views: `themes/marketplace-pro/products/show.blade.php`, `themes/marketplace-pro/partials/product-card.blade.php` and `themes/marketplace-pro/products/index.blade.php`. 51 new lang keys in `en.json` and `bn.json`.
 - New `App\Support\StorefrontCartLine` holds what one cart row shows and allows: stock, pre-order, quantity bounds, photo URL, line total and the next wholesale step. The shared and Marketplace Pro `cart.show` both read it.
