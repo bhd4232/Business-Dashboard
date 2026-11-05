@@ -49,7 +49,7 @@ class ResellerOrderAssignmentService
      * commission. An order whose reseller turns out not to be an approved one
      * of its company is left unassigned.
      */
-    public function stampBasePrices(Order $order): void
+    public function stampBasePrices(Order $order, bool $onlyMissing = false): void
     {
         if (! $order->reseller_customer_id) {
             return;
@@ -69,7 +69,11 @@ class ResellerOrderAssignmentService
 
         $costPerUnit = (float) ($order->company?->storefrontSetting?->reseller_cost_per_unit ?? 0);
 
-        $order->items()->with(['product', 'productVariant'])->get()->each(function (OrderItem $item) use ($costPerUnit): void {
+        $items = $order->items()->with(['product', 'productVariant'])->get();
+
+        // $onlyMissing: an order that was already the reseller's keeps the base prices it froze; only lines added
+        // since (no base price yet) are priced now.
+        $items->when($onlyMissing, fn ($items) => $items->whereNull('reseller_base_price'))->each(function (OrderItem $item) use ($costPerUnit): void {
             $base = $item->productVariant
                 ? $item->productVariant->resellerCost($costPerUnit)
                 : ($item->product ? ResellerPricing::basePrice($item->product, $costPerUnit) : null);
@@ -78,6 +82,44 @@ class ResellerOrderAssignmentService
         });
 
         app(ResellerCommissionService::class)->sync($order->refresh());
+    }
+
+    /**
+     * Whether staff may still give this order to a reseller, move it to another or take it back. Not once it is
+     * finished (delivered, cancelled, returned -- the profit is payable or void and the return charge may be taken),
+     * and not for an order the reseller placed from their own portal.
+     */
+    public function canChangeReseller(Order $order): bool
+    {
+        return $order->source !== Order::SOURCE_RESELLER_PORTAL
+            && ! $order->reseller_own_courier
+            && app(ResellerCommissionService::class)->statusFor($order) === ResellerCommission::STATUS_PENDING;
+    }
+
+    /**
+     * Run after the edit form saved the order (and its items). Giving the order to a reseller, moving it to
+     * another one or taking it back re-books the profit for the new owner; an order that stays with its reseller
+     * only prices the lines added since.
+     */
+    public function applyEdit(Order $order, mixed $previousResellerId): void
+    {
+        $changed = (int) $previousResellerId !== (int) $order->reseller_customer_id;
+
+        if (! $changed && ! $order->reseller_customer_id) {
+            return;
+        }
+
+        if (! $order->reseller_customer_id) {
+            // Taken back: the commission is dropped by the order save; clear the frozen prices so nothing is left behind.
+            $order->items()->withoutGlobalScopes()->update(['reseller_base_price' => null]);
+            app(ResellerCommissionService::class)->sync($order->refresh());
+
+            return;
+        }
+
+        if ($changed || $this->canChangeReseller($order)) {
+            $this->stampBasePrices($order, onlyMissing: ! $changed);
+        }
     }
 
     /** The profit booked for an order, or null when it earns nothing. */

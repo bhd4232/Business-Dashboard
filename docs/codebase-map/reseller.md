@@ -36,7 +36,7 @@ The Reseller Program & Portal module enables wholesale multi-vendor dropshipping
 | `app/Services/ResellerPayoutService.php` | Validates withdrawal balances, creates payment vouchers, and completes disbursements. |
 | `app/Services/ResellerPricing.php` | Resolves effective wholesale and retail prices for simple products and variants. |
 | `app/Services/ResellerOrderPlacementService.php` | Validates reseller margins, customer addresses, and creates dropship orders. |
-| `app/Services/ResellerOrderAssignmentService.php` | Staff assigning an ERP order to an approved reseller: the pick list, and after the items are saved it freezes each line's base price and books the reseller's commission (profit = unit price - base price). |
+| `app/Services/ResellerOrderAssignmentService.php` | Staff assigning an ERP order to an approved reseller: the pick list, and after the items are saved it freezes each line's base price and books the reseller's commission (profit = unit price - base price); on the Edit page `canChangeReseller()` / `applyEdit()` let staff set, move or clear the reseller while the order is open. |
 | `app/Services/ResellerOwnCourierService.php` | Manages orders shipped under the reseller's own courier merchant account. |
 | `app/Services/ResellerPasswordResetService.php` | Generates secure password reset links and SMS OTP tokens for resellers. |
 | `app/Services/ResellerDomainDnsChecker.php` | Queries DNS records to verify CNAME/A records for custom reseller domains. |

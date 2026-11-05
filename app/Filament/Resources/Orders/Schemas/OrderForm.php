@@ -220,14 +220,17 @@ class OrderForm
                             ->searchable()
                             ->placeholder(__('Not assigned'))
                             ->native(false)
-                            ->visible(fn (string $operation, ?Order $record): bool => (bool) app(CompanyContext::class)->company()?->reseller_module_enabled
-                                && ($operation === 'create' || (bool) $record?->reseller_customer_id))
-                            // Set once, when the order is placed: the profit is booked then.
-                            ->disabled(fn (string $operation): bool => $operation !== 'create')
-                            ->dehydrated(fn (string $operation): bool => $operation === 'create')
-                            ->helperText(fn (string $operation): string => $operation === 'create'
-                                ? __('The order goes to this reseller\'s dashboard, and the profit (your price minus what the reseller pays the store) is added to their earnings once it is delivered.')
-                                : __('Assigned when the order was placed.')),
+                            ->visible(fn (): bool => (bool) app(CompanyContext::class)->company()?->reseller_module_enabled)
+                            // On the edit page staff can still give the order to a reseller, move it or take it back
+                            // while it is not finished; the profit is re-booked for the new owner.
+                            ->disabled(fn (string $operation, ?Order $record): bool => $operation !== 'create'
+                                && $record?->exists
+                                && ! app(ResellerOrderAssignmentService::class)->canChangeReseller($record))
+                            ->helperText(fn (string $operation, ?Order $record): string => match (true) {
+                                $operation === 'create' => __('The order goes to this reseller\'s dashboard, and the profit (your price minus what the reseller pays the store) is added to their earnings once it is delivered.'),
+                                $record && app(ResellerOrderAssignmentService::class)->canChangeReseller($record) => __('Changing the reseller moves this order, and its profit, to the new reseller\'s dashboard. Clear it to take the order back from the reseller.'),
+                                default => __('The reseller can no longer be changed: the order was placed from the reseller portal, or it is already delivered, cancelled or returned.'),
+                            }),
 
                         Select::make('status')
                             ->label('Order Status')

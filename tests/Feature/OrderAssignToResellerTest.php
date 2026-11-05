@@ -174,12 +174,96 @@ class OrderAssignToResellerTest extends TestCase
         Livewire::test(CreateOrder::class)->assertFormFieldIsHidden('reseller_customer_id');
     }
 
-    public function test_the_reseller_cannot_be_changed_from_the_edit_page(): void
+    private function commissionOf(Order $order): ?ResellerCommission
+    {
+        return ResellerCommission::withoutGlobalScopes()->where('order_id', $order->getKey())->first();
+    }
+
+    public function test_an_unassigned_order_can_be_given_to_a_reseller_from_the_edit_page(): void
+    {
+        $order = $this->place();
+
+        Livewire::test(EditOrder::class, ['record' => $order->getRouteKey()])
+            ->assertFormFieldIsVisible('reseller_customer_id')
+            ->assertFormFieldIsEnabled('reseller_customer_id')
+            ->fillForm(['reseller_customer_id' => $this->reseller->id])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $order->refresh();
+        $this->assertSame($this->reseller->id, (int) $order->reseller_customer_id);
+        $this->assertEquals(110.0, (float) $order->items()->where('product_id', $this->rated->id)->value('reseller_base_price'));
+        $commission = $this->commissionOf($order);
+        $this->assertSame($this->reseller->id, (int) $commission->customer_id);
+        $this->assertEquals(280.0, (float) $commission->amount);
+        $this->assertSame(ResellerCommission::STATUS_PENDING, $commission->status);
+    }
+
+    public function test_the_order_can_be_moved_to_another_reseller_from_the_edit_page(): void
+    {
+        $other = $this->makeReseller('Other Shop', '01922222222', 'approved');
+        $order = $this->place(['reseller_customer_id' => $this->reseller->id]);
+
+        Livewire::test(EditOrder::class, ['record' => $order->getRouteKey()])
+            ->fillForm(['reseller_customer_id' => $other->id])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame($other->id, (int) $order->refresh()->reseller_customer_id);
+        $this->assertSame($other->id, (int) $this->commissionOf($order)->customer_id);
+        $this->assertEquals(0.0, app(ResellerCommissionService::class)->balances($this->reseller)['pending']);
+        $this->assertEquals(280.0, app(ResellerCommissionService::class)->balances($other)['pending']);
+    }
+
+    public function test_the_order_can_be_taken_back_from_the_reseller(): void
     {
         $order = $this->place(['reseller_customer_id' => $this->reseller->id]);
 
         Livewire::test(EditOrder::class, ['record' => $order->getRouteKey()])
+            ->fillForm(['reseller_customer_id' => null])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertNull($order->refresh()->reseller_customer_id);
+        $this->assertNull($this->commissionOf($order));
+        $this->assertNull($order->items()->whereNotNull('reseller_base_price')->first());
+    }
+
+    public function test_a_line_added_on_the_edit_page_is_priced_for_the_reseller_and_old_lines_keep_their_price(): void
+    {
+        $order = $this->place(['reseller_customer_id' => $this->reseller->id]);
+        // Wholesale rate changes after the order was placed: the first line must keep 110.
+        $this->rated->forceFill(['tier_prices' => [['min_qty' => 1, 'price' => 150]]])->save();
+        $second = $this->product('Second Rated', 50);
+
+        $component = Livewire::test(EditOrder::class, ['record' => $order->getRouteKey()]);
+        $items = $component->get('data.items');
+        $items[(string) str()->uuid()] = ['product_id' => $second->id, 'quantity' => 1, 'unit_price' => 100];
+        $component->set('data.items', $items)->call('save')->assertHasNoFormErrors();
+
+        $this->assertEquals(110.0, (float) $order->items()->where('product_id', $this->rated->id)->value('reseller_base_price'));
+        $this->assertEquals(60.0, (float) $order->items()->where('product_id', $second->id)->value('reseller_base_price'));
+        // 280 + (100 - 60)
+        $this->assertEquals(320.0, (float) $this->commissionOf($order)->amount);
+    }
+
+    public function test_the_reseller_is_locked_once_the_order_is_delivered(): void
+    {
+        $order = $this->place(['reseller_customer_id' => $this->reseller->id]);
+        $order->forceFill(['delivery_status' => CourierBooking::STATUS_DELIVERED])->save();
+
+        Livewire::test(EditOrder::class, ['record' => $order->getRouteKey()])
             ->assertFormFieldIsVisible('reseller_customer_id')
+            ->assertFormFieldIsDisabled('reseller_customer_id');
+
+    }
+
+    public function test_a_portal_order_is_locked(): void
+    {
+        $order = $this->place(['reseller_customer_id' => $this->reseller->id]);
+        $order->forceFill(['source' => Order::SOURCE_RESELLER_PORTAL])->save();
+
+        Livewire::test(EditOrder::class, ['record' => $order->getRouteKey()])
             ->assertFormFieldIsDisabled('reseller_customer_id');
     }
 }
