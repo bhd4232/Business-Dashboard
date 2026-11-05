@@ -86,6 +86,7 @@ class Withdrawals extends Page implements HasTable
         return Action::make('requestWithdrawal')
             ->label(__('Request withdrawal'))
             ->icon(Heroicon::OutlinedPaperAirplane)
+            ->extraAttributes(['data-header-pinned' => true])
             ->modalHeading(__('Request a withdrawal'))
             ->modalWidth('lg')
             ->disabled($available < $minimum)

@@ -1,4 +1,5 @@
 @import '../../../../vendor/filament/filament/resources/css/theme.css';
+@import '../header-menu.css';
 
 @source '../../../../app/Filament/**/*';
 @source '../../../../resources/views/filament/**/*';
@@ -3323,60 +3324,7 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
     opacity: 0.7;
 }
 
-/*
- * Page header menu (owner request 2026-11-04). Below 1024px a page whose header
- * has two or more buttons (resources/views/vendor/filament-panels/components/
- * header/index.blade.php) shows no buttons there: they are all in one
- * three-line menu at the right end of the title row, no background shape, only a
- * soft shadow. The page title takes the space the button row used.
- */
-.zz-header-menu {
-    display: none;
-}
-
-@media (max-width: 1023px) {
-    .fi-header.zz-header-has-menu {
-        position: relative;
-        flex-direction: row;
-        align-items: flex-start;
-        justify-content: space-between;
-        gap: 0.5rem;
-    }
-
-    .fi-header.zz-header-has-menu > :first-child {
-        min-width: 0;
-        flex: 1 1 auto;
-    }
-
-    .fi-header.zz-header-has-menu > .fi-header-actions-ctn {
-        display: none;
-    }
-
-    .fi-header.zz-header-has-menu > .zz-header-menu {
-        display: block;
-        flex: 0 0 auto;
-        margin-block: -0.25rem;
-    }
-
-    .zz-header-menu .fi-icon-btn,
-    .zz-header-menu .fi-icon-btn:hover,
-    .zz-header-menu .fi-icon-btn:focus-visible {
-        background: transparent;
-        box-shadow: none;
-    }
-
-    .zz-header-menu .fi-icon-btn svg {
-        filter: drop-shadow(0 1px 2px rgb(15 23 42 / 0.35));
-    }
-
-    .dark .zz-header-menu .fi-icon-btn svg {
-        filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.6));
-    }
-
-    .zz-header-menu .fi-dropdown-panel {
-        width: min(16rem, calc(100vw - 2rem));
-    }
-}
+/* Page header menu: see ../header-menu.css (shared with the reseller portal theme). */
 
 /* Purchase page (owner request 2026-11-05, design approved; markup in resources/views/filament/purchases/*.blade.php,
    page ViewPurchase::content()). One set of blocks for every width: a header card, the main column (items, China to BD

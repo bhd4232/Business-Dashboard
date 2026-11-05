@@ -54,7 +54,9 @@ class Dashboard extends Page
 
     /**
      * The shortcuts that sat in a green banner and a row of tiles: now the page's own header buttons, as on the ERP
-     * dashboard. Share store copies / shares the store link; with no link yet it opens My Store instead.
+     * dashboard. Share store copies / shares the store link; with no link yet it opens My Store instead. On a phone
+     * only Create order and Share store stay as buttons (`data-header-pinned`); Add products and Withdraw go into the
+     * page menu, so no shortcut is shown twice (owner request 2026-11-05).
      *
      * @return array<Action>
      */
@@ -70,6 +72,7 @@ class Dashboard extends Page
             Action::make('createOrder')
                 ->label(__('Create order'))
                 ->icon(Heroicon::OutlinedPlusCircle)
+                ->extraAttributes(['data-header-pinned' => true])
                 ->url(CreateOrder::getUrl()),
             Action::make('addProducts')
                 ->label(__('Add products'))
@@ -86,11 +89,12 @@ class Dashboard extends Page
                     ->label(__('Share store'))
                     ->icon(Heroicon::OutlinedShare)
                     ->color('gray')
-                    ->extraAttributes(['x-on:click' => 'if (navigator.share) { navigator.share({ url: '.Js::from($storeUrl)->toHtml().' }).catch(() => {}) } else { '.ClipboardCopy::alpineHandler($storeUrl, __('Copied to clipboard')).' }'])
+                    ->extraAttributes(['data-header-pinned' => true, 'x-on:click' => 'if (navigator.share) { navigator.share({ url: '.Js::from($storeUrl)->toHtml().' }).catch(() => {}) } else { '.ClipboardCopy::alpineHandler($storeUrl, __('Copied to clipboard')).' }'])
                 : Action::make('myStore')
                     ->label(MyStore::getNavigationLabel())
                     ->icon(Heroicon::OutlinedBuildingStorefront)
                     ->color('gray')
+                    ->extraAttributes(['data-header-pinned' => true])
                     ->url(MyStore::getUrl()),
         ];
     }

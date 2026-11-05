@@ -242,6 +242,22 @@ class ResellerPortalDashboardRedesignTest extends TestCase
         $this->assertStringContainsString('Live', $html);
     }
 
+    public function test_on_a_phone_two_shortcuts_stay_as_buttons_and_the_other_two_are_only_in_the_menu(): void
+    {
+        [$company, $reseller] = $this->setUpCompany('menu.example.test');
+
+        $html = $this->dashboard($company, $reseller, html: true);
+
+        $this->assertStringContainsString('zz-header-has-pinned', $html);
+        // Create order and Share store are the pinned header buttons; the menu holds the others and nothing twice.
+        $this->assertSame(2, substr_count($html, 'data-header-pinned="'));
+        $this->assertMatchesRegularExpression('/data-zz-header-menu.*Add products.*Withdraw/s', $html);
+        $menu = substr($html, (int) strpos($html, 'data-zz-header-menu'));
+        $menu = substr($menu, 0, (int) strpos($menu, '</header>'));
+        $this->assertStringNotContainsString('Create order', $menu);
+        $this->assertStringNotContainsString('Share store', $menu);
+    }
+
     public function test_the_overview_is_a_stats_widget_like_the_erp_business_overview(): void
     {
         [$company, $reseller] = $this->setUpCompany('overview.example.test');

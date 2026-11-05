@@ -64,10 +64,16 @@ class PageHeaderMobileMenuTest extends TestCase
 
     public function test_the_menu_is_phone_only_in_the_theme_css(): void
     {
-        $theme = (string) file_get_contents(resource_path('css/filament/admin/theme.css'));
+        $theme = (string) file_get_contents(resource_path('css/filament/header-menu.css'));
+
+        // One shared stylesheet, imported by both the admin and the reseller portal theme.
+        foreach (['admin', 'reseller'] as $panel) {
+            $this->assertStringContainsString("@import '../header-menu.css';", (string) file_get_contents(resource_path("css/filament/{$panel}/theme.css")));
+        }
 
         $this->assertMatchesRegularExpression('/\.zz-header-menu\s*\{\s*display:\s*none;/', $theme);
         $this->assertMatchesRegularExpression('/@media \(max-width: 1023px\)\s*\{\s*\.fi-header\.zz-header-has-menu\s*\{[^}]*flex-direction:\s*row/s', $theme);
-        $this->assertMatchesRegularExpression('/\.fi-header\.zz-header-has-menu > \.fi-header-actions-ctn\s*\{\s*display:\s*none;/', $theme);
+        $this->assertMatchesRegularExpression('/\.fi-header\.zz-header-has-menu:not\(\.zz-header-has-pinned\) > \.fi-header-actions-ctn\s*\{\s*display:\s*none;/', $theme);
+        $this->assertMatchesRegularExpression('/\.fi-header\.zz-header-has-pinned > \.fi-header-actions-ctn \.fi-btn:not\(\[data-header-pinned\]\)\s*\{\s*display:\s*none;/', $theme);
     }
 }

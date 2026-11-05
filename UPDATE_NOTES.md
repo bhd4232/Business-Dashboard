@@ -2,7 +2,18 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-05 (latest) - Reseller dashboard laid out like the ERP dashboard
+## 2026-11-05 (latest) - Phone header: two buttons, the rest in the menu
+
+Owner (screenshot of the reseller dashboard on a phone): the four buttons were shown and the same four were also in the three-line menu; keep two buttons, put the other two in the menu.
+
+What I did: found the cause. The page-header menu styles were only in the admin theme, so the reseller portal showed both the buttons and an unstyled menu icon. Moved those styles to `resources/css/filament/header-menu.css` (imported by both themes) and added "pinned" actions (`data-header-pinned`): they stay buttons on a phone and are not repeated in the menu. Dashboard pins Create order and Share store (My Store when there is no link); Add products and Withdraw are menu-only on a phone. Wide screens are unchanged (four buttons, no menu).
+- Side effect, on purpose: Withdrawals had the same double display. Now Request withdrawal stays a button and Saved payout accounts is in the menu. Say if you want it the other way.
+- Checked in a real browser (static render, 390px and 1280px): two buttons + menu icon on the phone, four buttons on desktop. The dropdown itself was not opened (Alpine not loaded in that render).
+- Tests: `PageHeaderMobileMenuTest` and `ResellerPortalDashboardRedesignTest` (37 passed with ModuleGuard and translation parity). Full suite not run yet. No new strings.
+
+Commit status: pending on the feature branch; not pushed to `main`.
+
+## 2026-11-05 - Reseller dashboard laid out like the ERP dashboard
 
 Owner: "arrange the reseller dashboard the same way as the ERP dashboard" (asked which part; chose the ERP layout and style). The banner and shortcut tiles are replaced by header buttons (Create order, Add products, Withdraw, Share store) and a Filament stats widget `ResellerOverview` (8 cards: balances, waiting for delivery, this month's orders / sales / profit with last-month change and a trend line); the chart, order pipeline, best sellers, recent orders and store link are Filament section cards. Same data and rules. Static screenshot checked at 390px and 1280px (no Chart.js/Alpine in that render, so the chart areas were blank there); the real page was not opened in a browser. Needs `npm run build`. Commit status: see the latest commit on `claude/reseller-module-status-v9tobe`.
 
