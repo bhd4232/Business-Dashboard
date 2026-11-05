@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+## [2.127.0] - 2026-11-05
+
 **Release type:** Minor Feature Update
 
 ### Added
@@ -25,7 +27,6 @@
 - `ViewPurchase::content()` replaces the infolist (`PurchaseInfolist` is no longer drawn there) with five blocks (`resources/views/filament/purchases/head|main|side|note.blade.php`; the side block is rendered as `all` for a wide screen and `top` / `bottom` for a phone). CSS: `.zz-pv-*` at the end of `resources/css/filament/admin/theme.css` (needs `npm run build`), grid placement by `:has()` on the `.fi-grid-col` wrappers like the Order page. `PurchaseViewData::for()` prepares the numbers. `ShipmentsRelationManager::isReadOnly()` now depends on the status only and has a Livewire listener `zz-purchase-add-shipment`. 40 new keys (en + bn). New `PurchaseViewPageTest` (11 tests). No migration. Looked at in a real browser at 1440px (light and dark, ⋯ menu, Mark-as-received pop-up) and 390px (sheet open).
 - `CreatePurchase` now uses Filament's `HasWizard` with the steps of `Purchases\Schemas\PurchaseWizard` (extends `PurchaseForm`, which gained shared builders `supplierField()`, `productCreateForm()`, `createProduct()`, `tradeDocumentFields()`, `documentNumberFields()`, `customCostsRepeater()`, `productCostsRepeater()` — the edit form is unchanged and uses them too). The search box (`product_search`, not saved, `actionSchemaModel(Product::class)` so the create-product pop-up works) appends an item row; totals still come from `PurchaseForm::setPurchaseTotals()`; `subtotal`, `total_amount`, `due_amount` are hidden state on the Review step. `Purchases/Support/PurchaseWizardData` builds the Review / items-strip numbers from the raw form state, the item card titles, the "leave without saving?" test and the step names for Save-as-draft errors. The page registers its form actions in `cacheInteractsWithHeaderActions()` so Create / Create & add another / Cancel can open their pop-ups, and their actions are closures (a string action cannot run after a confirmation). Views `filament/purchases/wizard-{items,review,status-hint}.blade.php`, CSS `.zz-pw-*` in `theme.css` (page class `zz-pw-page`). 39 new keys (en + bn). Test `PurchaseCreateWizardTest` (16).
 - `Reseller\Pages\CreateOrder`: `disableOptionWhen` on the product and option selects, a quantity `hint` with danger colour. New key `Only :count in stock.` (en + bn). Test `test_a_sold_out_product_cannot_be_picked_and_a_big_quantity_shows_a_warning`. No migration, no asset build.
-
 ## [2.126.0] - 2026-11-05
 
 **Release type:** Minor Feature Update
