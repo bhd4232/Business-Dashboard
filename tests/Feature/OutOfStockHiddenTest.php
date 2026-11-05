@@ -202,8 +202,8 @@ class OutOfStockHiddenTest extends TestCase
         $this->actingAs($this->reseller, 'customer');
 
         Livewire::test(Products::class)
-            ->assertCanSeeTableRecords([$ready])
-            ->assertCanNotSeeTableRecords([$soldOut]);
+            ->assertSee('Ready Item')
+            ->assertDontSee('Sold Out Item');
     }
 
     public function test_the_next_js_catalog_hides_a_sold_out_product(): void
