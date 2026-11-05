@@ -1,5 +1,11 @@
 ## [Unreleased]
 
+### Added
+- **Email inbox, phone full-screen mode.** On a phone (760px or narrower) the Email page hides the panel's top bar, the bottom bar and the page margins, so the mailbox fills the screen; a **Back to ERP** button in the mail's own top bar leads out. Desktop and tablet are unchanged.
+
+### Technical Notes
+- CSS only (`resources/css/filament/admin/theme.css`, scoped with `body:has(.zz-mail-page)` inside the 760px rule) plus one link in `email-inbox.blade.php`. New key `Back to ERP` in en/bn. Run `npm run build` to ship it.
+
 ## [2.124.1] - 2026-11-04
 
 **Release type:** Patch/Fix Update

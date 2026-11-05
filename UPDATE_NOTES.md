@@ -2,7 +2,11 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-05 (latest) - Email inbox, Phase 2 step 13: the AI answers mail by itself
+## 2026-11-05 (latest) - Email inbox: phone full-screen mode
+
+Owner request: on a phone the ERP header and bottom bar made the inbox too small. On a phone only, the Email page now hides them (and the page margins) and shows a **Back to ERP** button in the mail's top bar. Desktop unchanged. Needs Bangla review: "ERP-তে ফিরুন".
+
+## 2026-11-05 - Email inbox, Phase 2 step 13: the AI answers mail by itself
 
 Plan: `docs/email-inbox-plan.md` (step 13 and its notes). Owner 2026-11-04: "AI active with the right instructions works on its own" -- started with number one after steps 9-11 and the Emails menu went to `main` (`3edb43a`, suite 3854 passed).
 
