@@ -1,5 +1,5 @@
 # Catalog & Inventory
-> Last checked: 2026-10-25, branch `feature/trade-portal-landed-cost` (Trade Portal landed cost and machine serials)
+> Last checked: 2026-11-05, branch `claude/order-management-features-nafks7` (Purchase view page and Create purchase wizard)
 
 ## What it does
 The Catalog & Inventory module manages products, variants, categories, digital media assets, and stock lifecycle across warehouses and companies. It implements an immutable stock movement ledger where on-hand quantities are strictly computed from transactional movements (opening, purchase, sale, return, damage, adjustment, and internal transfers). It provides multi-company physical inventory sharing through Stock Pools, allowing different companies to sell from the same physical stock without inventory drift. For purchasing and supply chain operations, it tracks suppliers, import purchase orders with detailed China-to-BD landed costs, shipping containers, and customs tracking. Additionally, it provides batch operations for bulk stock updates, product setup onboarding, and CSV import/export capabilities.
@@ -70,6 +70,8 @@ The Catalog & Inventory module manages products, variants, categories, digital m
 | `app/Filament/Resources/StockPools/Pages/BulkLinkStockPools.php` | Tool for rapidly linking corresponding products into stock pools. |
 | `app/Filament/Resources/Media/MediaResource.php` | Central Media Hub resource for asset browsing, tags, and reuse. |
 | `app/Filament/Resources/Purchases/PurchaseResource.php` | Purchase order management, landed cost entry, and receipt workflows. |
+| `app/Filament/Resources/Purchases/Pages/CreatePurchase.php` | Create purchase as five steps (owner request 2026-11-05): `HasWizard` with `Schemas/PurchaseWizard::steps()` (Supplier, Items with a product search box, Costs, Trade documents, Review). Header Save as draft; last step Create & add another / Create purchase (confirm when Received); Cancel confirms only when something was typed. Numbers for the Review step and item cards come from `Purchases/Support/PurchaseWizardData`; views `resources/views/filament/purchases/wizard-*.blade.php`. The Edit page still uses the one-page `PurchaseForm`, whose builders the wizard shares. |
+| `app/Filament/Resources/Purchases/Pages/ViewPurchase.php` | The Purchase view page (owner request 2026-11-05): `content()` draws header card, main column, shipments table, note and side cards from `resources/views/filament/purchases/{head,main,side,note}.blade.php` (`.zz-pv-*` in `theme.css`; one set of blocks, phone vs wide by CSS); header actions Generate PI/CI/PL, Edit, `markReceived` and `cancelPurchase` (draft only, same effect as changing Status in the edit form). Numbers come from `Purchases/Support/PurchaseViewData`. The shipments relation manager is editable on this page for a draft (`isReadOnly()` = status is not draft) and listens for `zz-purchase-add-shipment` from the phone sheet. |
 | `app/Filament/Resources/Suppliers/SupplierResource.php` | Supplier profile management, phone, address, and balance ledgers. |
 | `app/Filament/Resources/SupplierPayments/SupplierPaymentResource.php` | Records payment disbursements made to suppliers. |
 | `app/Filament/Resources/Containers/ContainerResource.php` | Shipping container registry tracking tracking numbers and arrival dates. |
@@ -124,6 +126,7 @@ The Catalog & Inventory module manages products, variants, categories, digital m
 | `tests/Feature/ProductCsvTest.php` | Tests CSV import/export parsing and validation rules. |
 | `tests/Feature/ProductStockCsvTest.php` | Tests CSV-based bulk stock adjustment workflows. |
 | `tests/Feature/ProductVariantTest.php` | Tests variant generation, SKUs, and attribute matrices. |
+| `tests/Feature/PurchaseCreateWizardTest.php` | The five-step Create purchase page: search-to-add, totals, Save as draft, Received confirm, Create & add another, Cancel, Review lines. |
 | `tests/Feature/PurchaseTest.php` | Tests purchase creation, cost field calculations, and receipt status changes. |
 | `tests/Feature/SupplierCsvTest.php` | Tests supplier CSV import and sample template downloads. |
 | `tests/Feature/SupplierReportTest.php` | Tests supplier balance aggregation and PDF statement generation. |

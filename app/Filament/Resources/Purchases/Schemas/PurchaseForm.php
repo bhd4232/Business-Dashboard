@@ -41,54 +41,7 @@ class PurchaseForm
                             ->unique(ignoreRecord: true)
                             ->maxLength(255),
 
-                        Select::make('supplier_id')
-                            ->label('Supplier')
-                            ->relationship('supplier', 'name', fn ($query) => $query->where('is_active', true))
-                            ->searchable(['name', 'phone', 'company_name'])
-                            ->preload()
-                            ->getOptionLabelFromRecordUsing(fn (Supplier $record): string => collect([
-                                $record->name,
-                                $record->phone ? "Phone: {$record->phone}" : null,
-                                $record->company_name ? "Company: {$record->company_name}" : null,
-                            ])->filter()->join(' | '))
-                            ->createOptionForm([
-                                TextInput::make('name')
-                                    ->label('Supplier Name')
-                                    ->required()
-                                    ->maxLength(255),
-
-                                TextInput::make('company_name')
-                                    ->label('Company Name')
-                                    ->maxLength(255),
-
-                                PhoneInput::make(),
-
-                                EmailInput::make(),
-
-                                TextInput::make('opening_balance')
-                                    ->numeric()
-                                    ->prefix('৳')
-                                    ->default(0)
-                                    ->required(),
-
-                                Textarea::make('address')
-                                    ->label('Address')
-                                    ->rows(3)
-                                    ->columnSpanFull(),
-                            ])
-                            ->createOptionUsing(function (array $data): int {
-                                return Supplier::query()->create([
-                                    'name' => $data['name'],
-                                    'company_name' => $data['company_name'] ?? null,
-                                    'phone' => $data['phone'] ?? null,
-                                    'email' => $data['email'] ?? null,
-                                    'address' => $data['address'] ?? null,
-                                    'opening_balance' => $data['opening_balance'] ?? 0,
-                                    'current_balance' => $data['opening_balance'] ?? 0,
-                                    'is_active' => true,
-                                ])->getKey();
-                            })
-                            ->required(),
+                        self::supplierField(),
 
                         DatePicker::make('purchase_date')
                             ->label('Purchase Date')
@@ -112,36 +65,7 @@ class PurchaseForm
                 Section::make('Document Tracking')
                     ->columnSpanFull()
                     ->schema([
-                        TextInput::make('lc_number')
-                            ->label('LC Number')
-                            ->maxLength(255),
-
-                        DatePicker::make('lc_date')
-                            ->label('LC Date'),
-
-                        TextInput::make('pi_number')
-                            ->label('PI Number')
-                            ->helperText(__('Leave empty — filled automatically the first time you click "Generate PI".'))
-                            ->maxLength(255),
-
-                        DatePicker::make('pi_date')
-                            ->label('PI Date'),
-
-                        TextInput::make('ci_number')
-                            ->label('CI Number')
-                            ->helperText(__('Leave empty — filled automatically the first time you click "Generate CI".'))
-                            ->maxLength(255),
-
-                        DatePicker::make('ci_date')
-                            ->label('CI Date'),
-
-                        TextInput::make('pl_number')
-                            ->label(__('PL Number'))
-                            ->helperText(__('Leave empty — filled automatically the first time you click "Generate PL".'))
-                            ->maxLength(255),
-
-                        DatePicker::make('pl_date')
-                            ->label(__('PL Date')),
+                        ...self::documentNumberFields(),
                     ])
                     ->columns(3)
                     ->collapsible(),
@@ -150,55 +74,7 @@ class PurchaseForm
                     ->description(__('Feeds the printable PI / CI / PL documents (Purchase > Generate PI/CI/PL). CI and PL also need Delivery Terms, Port of Loading, and Port of Discharge filled in below before they can be generated.'))
                     ->columnSpanFull()
                     ->schema([
-                        TextInput::make('delivery_terms')
-                            ->label(__('Delivery Terms'))
-                            ->placeholder(__('e.g. FOB Ningbo, CFR Chattogram by Sea'))
-                            ->maxLength(255),
-
-                        TextInput::make('country_of_origin')
-                            ->label(__('Country of Origin'))
-                            ->maxLength(255),
-
-                        TextInput::make('port_of_loading')
-                            ->label(__('Port of Loading'))
-                            ->placeholder(__('e.g. Any Port From China'))
-                            ->maxLength(255),
-
-                        TextInput::make('port_of_discharge')
-                            ->label(__('Port of Discharge'))
-                            ->placeholder(__('e.g. Chattogram, Bangladesh'))
-                            ->maxLength(255),
-
-                        TextInput::make('payment_method_summary')
-                            ->label(__('Payment Method'))
-                            ->placeholder(__('e.g. 100% TT in advance, 100% LC at Sight'))
-                            ->maxLength(255),
-
-                        TextInput::make('freight_usd')
-                            ->label(__('Freight (USD)'))
-                            ->numeric()
-                            ->prefix('$')
-                            ->minValue(0)
-                            ->helperText(__('International freight only, in USD — separate from the "Freight to Ctg" BDT cost below, which may include additional inland charges.')),
-
-                        TextInput::make('exchange_rate')
-                            ->label(__('Exchange Rate (BDT per USD)'))
-                            ->numeric()
-                            ->minValue(0)
-                            ->step('0.0001')
-                            ->helperText(__('Informational only — does not change the BDT costs above.')),
-
-                        Textarea::make('terms_conditions')
-                            ->label(__('Payment Terms / Terms & Conditions'))
-                            ->rows(4)
-                            ->placeholder(__('Leave empty to use the default from Company Settings > Purchase Documents.'))
-                            ->columnSpanFull(),
-
-                        Textarea::make('pl_certification_note')
-                            ->label(__('Packing List Certification Note'))
-                            ->rows(3)
-                            ->placeholder(__('Leave empty to use the default from Company Settings > Purchase Documents.'))
-                            ->columnSpanFull(),
+                        ...self::tradeDocumentFields(),
                     ])
                     ->columns(2)
                     ->collapsible(),
@@ -220,119 +96,8 @@ class PurchaseForm
                                         $record->sku ? "SKU: {$record->sku}" : null,
                                         $record->brand ? "Brand: {$record->brand}" : null,
                                     ])->filter()->join(' | '))
-                                    ->createOptionForm([
-                                        TextInput::make('name')
-                                            ->label('Product Name')
-                                            ->required()
-                                            ->maxLength(255),
-
-                                        Select::make('category_id')
-                                            ->label('Category')
-                                            ->relationship('category', 'name', fn ($query) => $query->where('is_active', true))
-                                            ->searchable()
-                                            ->preload()
-                                            ->createOptionForm([
-                                                TextInput::make('name')
-                                                    ->label('Category Name')
-                                                    ->required()
-                                                    ->maxLength(255),
-
-                                                Textarea::make('description')
-                                                    ->rows(3)
-                                                    ->columnSpanFull(),
-                                            ])
-                                            ->createOptionUsing(function (array $data): int {
-                                                $slug = Str::slug($data['name']);
-                                                $originalSlug = $slug;
-                                                $suffix = 2;
-
-                                                while (Category::query()->where('slug', $slug)->exists()) {
-                                                    $slug = "{$originalSlug}-{$suffix}";
-                                                    $suffix++;
-                                                }
-
-                                                return Category::query()->create([
-                                                    'name' => $data['name'],
-                                                    'slug' => $slug,
-                                                    'description' => $data['description'] ?? null,
-                                                    'is_active' => true,
-                                                ])->getKey();
-                                            })
-                                            ->required(),
-
-                                        TextInput::make('sku')
-                                            ->label('SKU')
-                                            ->required()
-                                            ->unique(Product::class, 'sku', modifyRuleUsing: CompanyScopedUnique::rule())
-                                            ->maxLength(255),
-
-                                        TextInput::make('barcode')
-                                            ->label('Barcode')
-                                            ->unique(Product::class, 'barcode', modifyRuleUsing: CompanyScopedUnique::rule())
-                                            ->maxLength(255),
-
-                                        TextInput::make('brand')
-                                            ->label('Brand')
-                                            ->maxLength(255),
-
-                                        TextInput::make('unit')
-                                            ->label('Unit')
-                                            ->default('pcs')
-                                            ->required()
-                                            ->maxLength(50),
-
-                                        TextInput::make('hs_code')
-                                            ->label(__('HS Code'))
-                                            ->maxLength(50),
-
-                                        TextInput::make('cost_price')
-                                            ->label('Cost Price')
-                                            ->numeric()
-                                            ->prefix('৳')
-                                            ->default(0)
-                                            ->minValue(0)
-                                            ->required(),
-
-                                        TextInput::make('sale_price')
-                                            ->label('Sale Price')
-                                            ->numeric()
-                                            ->prefix('৳')
-                                            ->default(0)
-                                            ->minValue(0)
-                                            ->required(),
-
-                                        TextInput::make('stock')
-                                            ->label('Opening Stock')
-                                            ->integer()
-                                            ->default(0)
-                                            ->minValue(0)
-                                            ->required(),
-                                    ])
-                                    ->createOptionUsing(function (array $data): int {
-                                        $openingStock = (int) ($data['stock'] ?? 0);
-
-                                        $product = Product::query()->create([
-                                            'name' => $data['name'],
-                                            'category_id' => $data['category_id'],
-                                            'sku' => $data['sku'],
-                                            'barcode' => $data['barcode'] ?? null,
-                                            'brand' => $data['brand'] ?? null,
-                                            'unit' => $data['unit'] ?? 'pcs',
-                                            'hs_code' => $data['hs_code'] ?? null,
-                                            'cost_price' => $data['cost_price'] ?? 0,
-                                            'sale_price' => $data['sale_price'] ?? 0,
-                                            'price' => $data['sale_price'] ?? 0,
-                                            'stock' => 0,
-                                            'reorder_level' => 0,
-                                            'vat_rate' => 0,
-                                            'is_active' => true,
-                                            'status' => Product::STATUS_AVAILABLE,
-                                        ]);
-
-                                        $product->setStockFromProductForm($openingStock);
-
-                                        return $product->getKey();
-                                    })
+                                    ->createOptionForm(self::productCreateForm())
+                                    ->createOptionUsing(fn (array $data): int => self::createProduct($data))
                                     ->live()
                                     ->required()
                                     ->afterStateUpdated(function (Get $get, Set $set, $state): void {
@@ -463,36 +228,7 @@ class PurchaseForm
                             self::addCustomCostFieldAction(),
                         ])
                             ->columnSpanFull(),
-                        Repeater::make('custom_costs')
-                            ->label('Custom Fields')
-                            ->hidden(fn (Get $get): bool => blank($get('custom_costs')))
-                            ->table([
-                                TableColumn::make('Field Name'),
-                                TableColumn::make('Amount'),
-                            ])
-                            ->schema([
-                                TextInput::make('label')
-                                    ->label('Field Name')
-                                    ->required()
-                                    ->maxLength(255),
-
-                                TextInput::make('amount')
-                                    ->label('Amount')
-                                    ->numeric()
-                                    ->prefix('৳')
-                                    ->minValue(0)
-                                    ->default(0)
-                                    ->required()
-                                    ->live(onBlur: true)
-                                    ->afterStateUpdated(fn (Get $get, Set $set) => self::setPurchaseTotalsFromRepeater($get, $set)),
-                            ])
-                            ->columns(2)
-                            ->defaultItems(0)
-                            ->addable(false)
-                            ->reorderable(false)
-                            ->live()
-                            ->afterStateUpdated(fn (Get $get, Set $set) => self::setPurchaseTotals($get, $set))
-                            ->columnSpanFull(),
+                        self::customCostsRepeater(),
                     ])
                     ->columns(3)
                     ->collapsible(),
@@ -501,51 +237,7 @@ class PurchaseForm
                     ->description(__('Packaging, ad and other costs paid per product after the goods reached the house. They feed the Supplier Report and do not change the purchase total.'))
                     ->columnSpanFull()
                     ->schema([
-                        Repeater::make('product_costs')
-                            ->label(__('Product cost lines'))
-                            ->table([
-                                TableColumn::make(__('Product')),
-                                TableColumn::make(__('Cost name')),
-                                TableColumn::make(__('Amount')),
-                            ])
-                            ->schema([
-                                Select::make('product_id')
-                                    ->label(__('Product'))
-                                    ->options(function (Get $get): array {
-                                        $productIds = collect($get('../../items') ?? [])
-                                            ->pluck('product_id')
-                                            ->filter()
-                                            ->unique()
-                                            ->all();
-
-                                        return Product::query()
-                                            ->whereIn('id', $productIds)
-                                            ->orderBy('name')
-                                            ->pluck('name', 'id')
-                                            ->all();
-                                    })
-                                    ->searchable()
-                                    ->required(),
-
-                                TextInput::make('label')
-                                    ->label(__('Cost name'))
-                                    ->datalist(array_map(fn (string $label): string => __($label), Purchase::PRODUCT_COST_SUGGESTIONS))
-                                    ->required()
-                                    ->maxLength(255),
-
-                                TextInput::make('amount')
-                                    ->label(__('Amount'))
-                                    ->numeric()
-                                    ->prefix('৳')
-                                    ->minValue(0)
-                                    ->default(0)
-                                    ->required(),
-                            ])
-                            ->columns(3)
-                            ->defaultItems(0)
-                            ->addActionLabel(__('Add cost line'))
-                            ->reorderable(false)
-                            ->columnSpanFull(),
+                        self::productCostsRepeater(),
                     ])
                     ->collapsible(),
 
@@ -616,6 +308,366 @@ class PurchaseForm
                     ])
                     ->collapsible(),
             ]);
+    }
+
+    protected static function supplierField(): Select
+    {
+        return Select::make('supplier_id')
+            ->label('Supplier')
+            ->relationship('supplier', 'name', fn ($query) => $query->where('is_active', true))
+            ->searchable(['name', 'phone', 'company_name'])
+            ->preload()
+            ->getOptionLabelFromRecordUsing(fn (Supplier $record): string => collect([
+                $record->name,
+                $record->phone ? "Phone: {$record->phone}" : null,
+                $record->company_name ? "Company: {$record->company_name}" : null,
+            ])->filter()->join(' | '))
+            ->createOptionForm([
+                TextInput::make('name')
+                    ->label('Supplier Name')
+                    ->required()
+                    ->maxLength(255),
+
+                TextInput::make('company_name')
+                    ->label('Company Name')
+                    ->maxLength(255),
+
+                PhoneInput::make(),
+
+                EmailInput::make(),
+
+                TextInput::make('opening_balance')
+                    ->numeric()
+                    ->prefix('৳')
+                    ->default(0)
+                    ->required(),
+
+                Textarea::make('address')
+                    ->label('Address')
+                    ->rows(3)
+                    ->columnSpanFull(),
+            ])
+            ->createOptionUsing(function (array $data): int {
+                return Supplier::query()->create([
+                    'name' => $data['name'],
+                    'company_name' => $data['company_name'] ?? null,
+                    'phone' => $data['phone'] ?? null,
+                    'email' => $data['email'] ?? null,
+                    'address' => $data['address'] ?? null,
+                    'opening_balance' => $data['opening_balance'] ?? 0,
+                    'current_balance' => $data['opening_balance'] ?? 0,
+                    'is_active' => true,
+                ])->getKey();
+            })
+            ->required();
+    }
+
+    /**
+     * LC / PI / CI / PL numbers and dates.
+     *
+     * @return array<int, \Filament\Schemas\Components\Component>
+     */
+    protected static function documentNumberFields(): array
+    {
+        return [
+            TextInput::make('lc_number')
+                ->label('LC Number')
+                ->maxLength(255),
+
+            DatePicker::make('lc_date')
+                ->label('LC Date'),
+
+            TextInput::make('pi_number')
+                ->label('PI Number')
+                ->helperText(__('Leave empty — filled automatically the first time you click "Generate PI".'))
+                ->maxLength(255),
+
+            DatePicker::make('pi_date')
+                ->label('PI Date'),
+
+            TextInput::make('ci_number')
+                ->label('CI Number')
+                ->helperText(__('Leave empty — filled automatically the first time you click "Generate CI".'))
+                ->maxLength(255),
+
+            DatePicker::make('ci_date')
+                ->label('CI Date'),
+
+            TextInput::make('pl_number')
+                ->label(__('PL Number'))
+                ->helperText(__('Leave empty — filled automatically the first time you click "Generate PL".'))
+                ->maxLength(255),
+
+            DatePicker::make('pl_date')
+                ->label(__('PL Date')),
+        ];
+    }
+
+    /**
+     * Delivery terms, ports, payment method, freight and the printed-document texts.
+     *
+     * @return array<int, \Filament\Schemas\Components\Component>
+     */
+    protected static function tradeDocumentFields(): array
+    {
+        return [
+            TextInput::make('delivery_terms')
+                ->label(__('Delivery Terms'))
+                ->placeholder(__('e.g. FOB Ningbo, CFR Chattogram by Sea'))
+                ->maxLength(255),
+
+            TextInput::make('country_of_origin')
+                ->label(__('Country of Origin'))
+                ->maxLength(255),
+
+            TextInput::make('port_of_loading')
+                ->label(__('Port of Loading'))
+                ->placeholder(__('e.g. Any Port From China'))
+                ->maxLength(255),
+
+            TextInput::make('port_of_discharge')
+                ->label(__('Port of Discharge'))
+                ->placeholder(__('e.g. Chattogram, Bangladesh'))
+                ->maxLength(255),
+
+            TextInput::make('payment_method_summary')
+                ->label(__('Payment Method'))
+                ->placeholder(__('e.g. 100% TT in advance, 100% LC at Sight'))
+                ->maxLength(255),
+
+            TextInput::make('freight_usd')
+                ->label(__('Freight (USD)'))
+                ->numeric()
+                ->prefix('$')
+                ->minValue(0)
+                ->helperText(__('International freight only, in USD — separate from the "Freight to Ctg" BDT cost below, which may include additional inland charges.')),
+
+            TextInput::make('exchange_rate')
+                ->label(__('Exchange Rate (BDT per USD)'))
+                ->numeric()
+                ->minValue(0)
+                ->step('0.0001')
+                ->helperText(__('Informational only — does not change the BDT costs above.')),
+
+            Textarea::make('terms_conditions')
+                ->label(__('Payment Terms / Terms & Conditions'))
+                ->rows(4)
+                ->placeholder(__('Leave empty to use the default from Company Settings > Purchase Documents.'))
+                ->columnSpanFull(),
+
+            Textarea::make('pl_certification_note')
+                ->label(__('Packing List Certification Note'))
+                ->rows(3)
+                ->placeholder(__('Leave empty to use the default from Company Settings > Purchase Documents.'))
+                ->columnSpanFull(),
+        ];
+    }
+
+    /**
+     * Fields of the "create product" pop-up.
+     *
+     * @return array<int, \Filament\Schemas\Components\Component>
+     */
+    protected static function productCreateForm(): array
+    {
+        return [
+            TextInput::make('name')
+                ->label('Product Name')
+                ->required()
+                ->maxLength(255),
+
+            Select::make('category_id')
+                ->label('Category')
+                ->relationship('category', 'name', fn ($query) => $query->where('is_active', true))
+                ->searchable()
+                ->preload()
+                ->createOptionForm([
+                    TextInput::make('name')
+                        ->label('Category Name')
+                        ->required()
+                        ->maxLength(255),
+
+                    Textarea::make('description')
+                        ->rows(3)
+                        ->columnSpanFull(),
+                ])
+                ->createOptionUsing(function (array $data): int {
+                    $slug = Str::slug($data['name']);
+                    $originalSlug = $slug;
+                    $suffix = 2;
+
+                    while (Category::query()->where('slug', $slug)->exists()) {
+                        $slug = "{$originalSlug}-{$suffix}";
+                        $suffix++;
+                    }
+
+                    return Category::query()->create([
+                        'name' => $data['name'],
+                        'slug' => $slug,
+                        'description' => $data['description'] ?? null,
+                        'is_active' => true,
+                    ])->getKey();
+                })
+                ->required(),
+
+            TextInput::make('sku')
+                ->label('SKU')
+                ->required()
+                ->unique(Product::class, 'sku', modifyRuleUsing: CompanyScopedUnique::rule())
+                ->maxLength(255),
+
+            TextInput::make('barcode')
+                ->label('Barcode')
+                ->unique(Product::class, 'barcode', modifyRuleUsing: CompanyScopedUnique::rule())
+                ->maxLength(255),
+
+            TextInput::make('brand')
+                ->label('Brand')
+                ->maxLength(255),
+
+            TextInput::make('unit')
+                ->label('Unit')
+                ->default('pcs')
+                ->required()
+                ->maxLength(50),
+
+            TextInput::make('hs_code')
+                ->label(__('HS Code'))
+                ->maxLength(50),
+
+            TextInput::make('cost_price')
+                ->label('Cost Price')
+                ->numeric()
+                ->prefix('৳')
+                ->default(0)
+                ->minValue(0)
+                ->required(),
+
+            TextInput::make('sale_price')
+                ->label('Sale Price')
+                ->numeric()
+                ->prefix('৳')
+                ->default(0)
+                ->minValue(0)
+                ->required(),
+
+            TextInput::make('stock')
+                ->label('Opening Stock')
+                ->integer()
+                ->default(0)
+                ->minValue(0)
+                ->required(),
+        ];
+    }
+
+    protected static function createProduct(array $data): int
+    {
+            $openingStock = (int) ($data['stock'] ?? 0);
+
+            $product = Product::query()->create([
+                'name' => $data['name'],
+                'category_id' => $data['category_id'],
+                'sku' => $data['sku'],
+                'barcode' => $data['barcode'] ?? null,
+                'brand' => $data['brand'] ?? null,
+                'unit' => $data['unit'] ?? 'pcs',
+                'hs_code' => $data['hs_code'] ?? null,
+                'cost_price' => $data['cost_price'] ?? 0,
+                'sale_price' => $data['sale_price'] ?? 0,
+                'price' => $data['sale_price'] ?? 0,
+                'stock' => 0,
+                'reorder_level' => 0,
+                'vat_rate' => 0,
+                'is_active' => true,
+                'status' => Product::STATUS_AVAILABLE,
+            ]);
+
+            $product->setStockFromProductForm($openingStock);
+
+            return $product->getKey();
+    }
+
+    protected static function customCostsRepeater(): Repeater
+    {
+        return Repeater::make('custom_costs')
+            ->label('Custom Fields')
+            ->hidden(fn (Get $get): bool => blank($get('custom_costs')))
+            ->table([
+                TableColumn::make('Field Name'),
+                TableColumn::make('Amount'),
+            ])
+            ->schema([
+                TextInput::make('label')
+                    ->label('Field Name')
+                    ->required()
+                    ->maxLength(255),
+
+                TextInput::make('amount')
+                    ->label('Amount')
+                    ->numeric()
+                    ->prefix('৳')
+                    ->minValue(0)
+                    ->default(0)
+                    ->required()
+                    ->live(onBlur: true)
+                    ->afterStateUpdated(fn (Get $get, Set $set) => self::setPurchaseTotalsFromRepeater($get, $set)),
+            ])
+            ->columns(2)
+            ->defaultItems(0)
+            ->addable(false)
+            ->reorderable(false)
+            ->live()
+            ->afterStateUpdated(fn (Get $get, Set $set) => self::setPurchaseTotals($get, $set))
+            ->columnSpanFull();
+    }
+
+    protected static function productCostsRepeater(): Repeater
+    {
+        return Repeater::make('product_costs')
+            ->label(__('Product cost lines'))
+            ->table([
+                TableColumn::make(__('Product')),
+                TableColumn::make(__('Cost name')),
+                TableColumn::make(__('Amount')),
+            ])
+            ->schema([
+                Select::make('product_id')
+                    ->label(__('Product'))
+                    ->options(function (Get $get): array {
+                        $productIds = collect($get('../../items') ?? [])
+                            ->pluck('product_id')
+                            ->filter()
+                            ->unique()
+                            ->all();
+
+                        return Product::query()
+                            ->whereIn('id', $productIds)
+                            ->orderBy('name')
+                            ->pluck('name', 'id')
+                            ->all();
+                    })
+                    ->searchable()
+                    ->required(),
+
+                TextInput::make('label')
+                    ->label(__('Cost name'))
+                    ->datalist(array_map(fn (string $label): string => __($label), Purchase::PRODUCT_COST_SUGGESTIONS))
+                    ->required()
+                    ->maxLength(255),
+
+                TextInput::make('amount')
+                    ->label(__('Amount'))
+                    ->numeric()
+                    ->prefix('৳')
+                    ->minValue(0)
+                    ->default(0)
+                    ->required(),
+            ])
+            ->columns(3)
+            ->defaultItems(0)
+            ->addActionLabel(__('Add cost line'))
+            ->reorderable(false)
+            ->columnSpanFull();
     }
 
     /**

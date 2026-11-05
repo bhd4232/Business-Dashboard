@@ -17,6 +17,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Livewire\Attributes\On;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Schema as SchemaFacade;
 
@@ -33,9 +34,22 @@ class ShipmentsRelationManager extends RelationManager
             && ($ownerRecord->status !== 'cancelled' || $ownerRecord->shipments()->exists());
     }
 
+    /** The phone layout's actions sheet (Purchase page) opens the same "Add shipment plan" pop-up as the button in this table. */
+    #[On('zz-purchase-add-shipment')]
+    public function openAddShipmentPlan(): void
+    {
+        if ($this->getOwnerRecord()->status === 'draft' && ! $this->isReadOnly()) {
+            $this->mountAction('create', [], ['table' => true]);
+        }
+    }
+
+    /**
+     * Only a draft purchase can have its shipment plan changed. Filament makes relation managers read-only on View pages by
+     * default; the redesigned Purchase page (owner request 2026-11-05) shows Add / Edit / Delete there too, so only the status counts.
+     */
     public function isReadOnly(): bool
     {
-        return $this->getOwnerRecord()->status !== 'draft' || parent::isReadOnly();
+        return $this->getOwnerRecord()->status !== 'draft';
     }
 
     public function form(Schema $schema): Schema

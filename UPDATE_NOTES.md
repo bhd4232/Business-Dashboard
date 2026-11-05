@@ -2,6 +2,38 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
+## 2026-11-05 (latest) - Create purchase in five steps
+
+Owner picked Option B (steps) for the Create purchase page, desktop and phone ("দুইটারই অপশন b হইছে। সেটা বানাও").
+
+What I did:
+- `CreatePurchase` is a Filament wizard: Supplier, Items, Costs, Trade documents (optional), Review (`PurchaseWizard`, `PurchaseWizardData`). Items are added with a product search box (+ creates a product); item cards show quantity, unit cost, subtotal and a folded "More details".
+- Header: Save as draft (any step). Last step: Create & add another + Create purchase. Proposals from the design that I built: confirm before creating as Received (says the pieces), confirm on Cancel only when something was typed, Cancelled hidden on a new purchase, Create & add another.
+- `PurchaseForm` was split into shared builders; the Edit page is unchanged (tests pass).
+- Looked at in a real browser: 1440px (steps 1-5) and 390px (items, review, sticky bottom row above the app's bottom bar). Not looked at: dark theme, Received confirm pop-up and Create & add another in a browser (covered by tests).
+- Known limit: Save as draft needs a supplier and at least one product (same rules as Create); from an early step the error names the steps to finish. A step cannot be jumped forward to by the step header (Filament rule), only back.
+- Needs Bangla review (new keys): "কার কাছ থেকে কিনছেন", "দেখে নিন ও তৈরি করুন", "খসড়া হিসেবে সেভ করুন", "তৈরি করুন ও গ্রহণ করুন", "তৈরি করে আরেকটি যোগ করুন", "সেভ না করে বের হবেন?", ":count টি প্রোডাক্ট", "ডকুমেন্ট নম্বর" (Document Tracking).
+- Tests: `PurchaseCreateWizardTest` (16).
+
+Commit status: committed on the feature branch only; not on `main`.
+
+## 2026-11-05 - Purchase page redesign
+
+Owner approved the Purchase design on the canvas ("ডিজাইন ঠিক আছে, কোডে বানাও").
+
+What I did:
+- `ViewPurchase::content()` draws the new page (header card + one action row, items, China to BD costs, costs after arrival, shipments table, note last, sticky side column; phone: payment + Documents / Edit / Received buttons under the header, ⋯ sheet). One set of blocks, CSS picks phone or wide (`.zz-pv-*`). Colours: company colour ladder + Filament scales, light and dark.
+- New actions Mark as received and Cancel purchase (draft only, with confirmation); both go through the normal save, so stock and supplier balance follow the existing rules. The pop-up counts only sellable pieces.
+- Shipments table (existing relation manager) is now editable on the View page for a draft.
+- Differences from the canvas: the Items total adds a "China to BD costs" line (the real total includes it; the canvas numbers did not); the shipments card is the existing table, not a custom card; empty Trade-detail rows and an empty Note / Costs after arrival are hidden.
+- Browser check: 1440px light + dark, menu and pop-up, 390px with the sheet. Not checked: a received or cancelled purchase in a browser (covered by tests), RTL/very long supplier names.
+- Needs Bangla review: "ল্যান্ডেড", "বণ্টিত খরচ", "কাগজপত্রের তথ্য", "ট্রেড ডকুমেন্ট", "পাওয়া গেছে হিসেবে চিহ্নিত করুন".
+- Tests: `PurchaseViewPageTest` (11).
+
+Full suite: 3877 passed, 2 skipped. Commit status: committed on the feature branch only; not on `main`.
+
+## 2026-11-04 - Order page on a computer
+## 2026-11-05 (latest) - Email inbox: phone full-screen mode
 ## 2026-11-05 (latest) - Email inbox: import the old Hostinger mailboxes over IMAP
 
 Owner request: three mailboxes, each separately, with Sent. Settings page → **Import mail** (address, password, server `imap.hostinger.com`, port 993). Details and limits are in `docs/email-inbox-setup.md` ("Importing the old mailboxes"). Decisions I took: only Inbox and Sent are read; the old server is never changed; the password is kept encrypted only while it runs; the same mail is never copied twice. **Not tried against the real Hostinger server** (the build environment cannot reach it): the first real import should be one small mailbox. A reply from Sent can show as its own conversation if the mail it answers is not in the same import. Needs the queue worker to be running. New migration `2026_11_07_100000`. Needs Bangla review: the 26 new texts (the Import card and button).

@@ -351,8 +351,19 @@ class SupplierReportTest extends TestCase
 
     public function test_purchase_form_renders_with_loss_and_cost_fields(): void
     {
-        $this->actingAs(User::factory()->create())
-            ->get('/admin/purchasing/purchases/create')
+        $this->actingAs(User::factory()->create());
+
+        // Create is five steps now (PurchaseCreateWizardTest): the cost step is there from the start, an item's
+        // Short / Damaged fields appear once a product is added. The one-page edit form still shows them.
+        $this->get('/admin/purchasing/purchases/create')
+            ->assertOk()
+            ->assertSee('Costs After Arrival');
+
+        $purchase = Purchase::query()->create(['supplier_id' => $this->supplier('Form Supplier')->id, 'status' => 'draft']);
+        $product = \App\Models\Product::query()->create(['name' => 'Form Product', 'sku' => 'FRM-1', 'price' => 10, 'sale_price' => 10, 'stock' => 0]);
+        \App\Models\PurchaseItem::query()->create(['purchase_id' => $purchase->id, 'product_id' => $product->id, 'quantity' => 1, 'unit_cost' => 5]);
+
+        $this->get('/admin/purchasing/purchases/'.$purchase->id.'/edit')
             ->assertOk()
             ->assertSee('Short Qty')
             ->assertSee('Costs After Arrival');
