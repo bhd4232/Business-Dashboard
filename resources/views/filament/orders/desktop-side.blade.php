@@ -99,6 +99,8 @@
                 </ul>
             @endif
         </div>
+    @elseif (! $order->usesCourier())
+        @include('filament.orders.delivery-card', ['p' => 'zz-od'])
     @else
         <div class="zz-od-card">
             <h3 class="zz-od-h"><x-filament::icon icon="heroicon-o-truck" class="zz-od-i zz-od-sm" />{{ __('Courier') }}</h3>

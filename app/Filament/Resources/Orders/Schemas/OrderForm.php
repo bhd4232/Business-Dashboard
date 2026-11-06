@@ -8,6 +8,7 @@ use App\Filament\Forms\Components\EmailInput;
 use App\Filament\Forms\Components\PhoneInput;
 use App\Filament\Pages\FraudChecker;
 use App\Filament\Resources\Orders\Support\OrderFormData;
+use App\Models\CourierBooking;
 use App\Models\CourierProvider;
 use App\Models\Customer;
 use App\Models\Order;
@@ -417,7 +418,51 @@ class OrderForm
                             ? 'Use Change status to follow the controlled workflow.'
                             : 'Controls invoice, stock, accounts, and sales reporting.'),
 
+                    // Owner request 2026-11-06: most orders go by courier, but some customers pay in advance and take an
+                    // instant rider (Pathao Parcel, Lalamove, Uber Parcel) and some collect from the office. Those need no
+                    // courier provider, no booking, no shipping fee and no COD.
+                    Select::make('delivery_method')
+                        ->label(__('How is it delivered?'))
+                        ->options(fn (): array => collect(Order::DELIVERY_METHODS)->map(fn (string $label): string => __($label))->all())
+                        ->default(Order::DELIVERY_COURIER)
+                        ->required()
+                        ->native(false)
+                        ->live()
+                        ->disabled(fn (?Order $record): bool => (bool) $record?->exists && ! $record->canChangeDeliveryMethod())
+                        ->afterStateUpdated(function (?string $state, Get $get, Set $set): void {
+                            if (($state ?? Order::DELIVERY_COURIER) === Order::DELIVERY_COURIER) {
+                                $customerId = $get('customer_id');
+                                self::setShippingFee($get, $set, filled($customerId) ? Customer::query()->find($customerId) : null);
+
+                                return;
+                            }
+
+                            $set('shipping_zone', null);
+                            $set('shipping_fee', 0);
+                            $set('courier_provider_id', null);
+                            $set('delivery_status', CourierBooking::STATUS_NOT_BOOKED);
+                            self::setOrderTotals($get, $set);
+                        })
+                        ->helperText(fn (?Order $record): string => $record?->exists && ! $record->canChangeDeliveryMethod()
+                            ? __('The delivery method cannot change once a courier is booked or the order is handed over.')
+                            : __('Courier books a parcel as before. Instant delivery (Pathao Parcel, Lalamove, Uber Parcel) and Office pickup need no courier and no COD.')),
+
+                    Select::make('instant_service')
+                        ->label(__('Instant service'))
+                        ->options(fn (): array => collect(Order::INSTANT_SERVICES)->map(fn (string $label): string => __($label))->all())
+                        ->native(false)
+                        ->placeholder(__('Choose the service'))
+                        ->visible(fn (Get $get): bool => $get('delivery_method') === Order::DELIVERY_INSTANT)
+                        ->required(fn (Get $get): bool => $get('delivery_method') === Order::DELIVERY_INSTANT),
+
+                    TextInput::make('delivery_reference')
+                        ->label(fn (Get $get): string => $get('delivery_method') === Order::DELIVERY_PICKUP ? __('Who will collect it?') : __('Rider name / phone / tracking'))
+                        ->maxLength(191)
+                        ->visible(fn (Get $get): bool => in_array($get('delivery_method'), [Order::DELIVERY_INSTANT, Order::DELIVERY_PICKUP], true))
+                        ->helperText(__('Optional. You can also fill this when you mark the order handed over.')),
+
                     Select::make('delivery_status')
+                        ->visible(fn (Get $get): bool => ($get('delivery_method') ?? Order::DELIVERY_COURIER) === Order::DELIVERY_COURIER)
                         ->label('Delivery Status')
                         ->options(Order::DELIVERY_STATUSES)
                         ->default('not_booked')
@@ -428,6 +473,7 @@ class OrderForm
                             : 'Controls courier progress shown on storefront tracking.'),
 
                     Select::make('courier_provider_id')
+                        ->visible(fn (Get $get): bool => ($get('delivery_method') ?? Order::DELIVERY_COURIER) === Order::DELIVERY_COURIER)
                         ->label('Courier')
                         // The order's own courier stays listed when it is switched off
                         // (such as the courier an imported Nuport parcel was made with),
@@ -506,9 +552,13 @@ class OrderForm
                         ->minValue(0)
                         ->required()
                         ->live(debounce: self::TOTALS_DEBOUNCE_MS)
-                        ->helperText(fn (Get $get): ?string => $get('shipping_zone')
-                            ? 'Auto-detected zone: '.ucfirst($get('shipping_zone')).'. Adjust if needed.'
-                            : 'Could not detect a zone from the customer address — set manually if needed.')
+                        // An instant rider or a pickup carries no shipping fee (the customer pays the rider directly).
+                        ->readOnly(fn (Get $get): bool => ($get('delivery_method') ?? Order::DELIVERY_COURIER) !== Order::DELIVERY_COURIER)
+                        ->helperText(fn (Get $get): ?string => match (true) {
+                            ($get('delivery_method') ?? Order::DELIVERY_COURIER) !== Order::DELIVERY_COURIER => __('No shipping fee: the customer pays the rider directly, or collects from the office.'),
+                            (bool) $get('shipping_zone') => 'Auto-detected zone: '.ucfirst($get('shipping_zone')).'. Adjust if needed.',
+                            default => 'Could not detect a zone from the customer address — set manually if needed.',
+                        })
                         ->afterStateUpdated(fn (Get $get, Set $set) => self::setOrderTotals($get, $set)),
 
                     // Set when a reseller's own-courier order is placed
@@ -722,6 +772,15 @@ class OrderForm
         $company = app(CompanyContext::class)->company();
 
         if (! $customer || ! $company) {
+            return;
+        }
+
+        // An instant rider or a pickup has no shipping fee, whoever the customer is.
+        if (($get('delivery_method') ?? Order::DELIVERY_COURIER) !== Order::DELIVERY_COURIER) {
+            $set('shipping_zone', null);
+            $set('shipping_fee', 0);
+            self::setOrderTotals($get, $set);
+
             return;
         }
 

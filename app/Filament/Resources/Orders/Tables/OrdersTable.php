@@ -112,7 +112,9 @@ class OrdersTable
                 TextColumn::make('delivery_status')
                     ->label('Delivery')
                     ->badge()
-                    ->formatStateUsing(fn (?string $state): string => Order::DELIVERY_STATUSES[$state ?? CourierBooking::STATUS_NOT_BOOKED] ?? str($state)->headline()->toString())
+                    ->formatStateUsing(fn (?string $state, Order $record): string => $record->usesCourier()
+                        ? (Order::DELIVERY_STATUSES[$state ?? CourierBooking::STATUS_NOT_BOOKED] ?? str($state)->headline()->toString())
+                        : $record->deliveryStatusLabel())
                     ->color(fn (?string $state): string => match ($state) {
                         CourierBooking::STATUS_DELIVERED => 'success',
                         CourierBooking::STATUS_RETURNED, CourierBooking::STATUS_CANCELLED, CourierBooking::STATUS_FAILED => 'danger',
@@ -120,7 +122,12 @@ class OrdersTable
                         CourierBooking::STATUS_PICKED_UP, CourierBooking::STATUS_IN_TRANSIT => 'warning',
                         default => 'gray',
                     })
-                    ->description(fn (Order $record): ?HtmlString => ($text = OrderListData::trackingText($record)) === null ? null : new HtmlString(view('filament.orders.list-copy', ['text' => $text])->render()))
+                    // An instant rider or a pickup has no tracking ID: the line under the badge says how it is delivered.
+                    ->description(fn (Order $record): ?HtmlString => match (true) {
+                        ! $record->usesCourier() => new HtmlString(e($record->deliveryMethodLabel())),
+                        ($text = OrderListData::trackingText($record)) === null => null,
+                        default => new HtmlString(view('filament.orders.list-copy', ['text' => $text])->render()),
+                    })
                     ->sortable(),
 
                 // Still searchable (the search box finds a phone number or a tracking ID) but out of the way: the
@@ -230,6 +237,10 @@ class OrdersTable
                     ->label('Delivery')
                     ->options(Order::DELIVERY_STATUSES),
 
+                SelectFilter::make('delivery_method')
+                    ->label(__('How it is delivered'))
+                    ->options(fn (): array => collect(Order::DELIVERY_METHODS)->map(fn (string $label): string => __($label))->all()),
+
                 SelectFilter::make('source')
                     ->options(Order::SOURCES),
 
@@ -268,6 +279,7 @@ class OrdersTable
             // tap. They set the same filters the Filters menu holds, so both always agree.
             ->headerActions([
                 self::quickFilter('delivery_status', __('Delivery'), Order::DELIVERY_STATUSES),
+                self::quickFilter('delivery_method', __('Method'), collect(Order::DELIVERY_METHODS)->map(fn (string $label): string => __($label))->all()),
                 self::quickFilter('source', __('Source'), Order::SOURCES),
                 self::quickFilter('order_period', __('Date'), self::periodOptions()),
             ])

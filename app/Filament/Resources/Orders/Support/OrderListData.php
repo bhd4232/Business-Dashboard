@@ -79,6 +79,8 @@ class OrderListData
         return Order::query()
             ->whereIn('status', [Order::STATUS_CONFIRMED, Order::STATUS_PROCESSING])
             ->where('delivery_status', CourierBooking::STATUS_NOT_BOOKED)
+            // Only courier orders wait for a booking; an instant rider or a pickup never does.
+            ->where('delivery_method', Order::DELIVERY_COURIER)
             ->where(fn ($query) => $query->whereNull('reseller_own_courier')->orWhere('reseller_own_courier', false))
             ->count();
     }

@@ -82,7 +82,10 @@
 
         <div class="zz-ov-chips">
             <span class="zz-ov-chip zz-ov-chip-{{ $statusTone }}">{{ Order::STATUSES[$order->status] ?? str($order->status)->headline() }}</span>
-            <span class="zz-ov-chip">{{ __('Delivery') }}: {{ Order::DELIVERY_STATUSES[$order->delivery_status ?? CourierBooking::STATUS_NOT_BOOKED] ?? str($order->delivery_status)->headline() }}</span>
+            <span class="zz-ov-chip">{{ __('Delivery') }}: {{ $order->deliveryStatusLabel() }}</span>
+            @if (! $order->usesCourier())
+                <span class="zz-ov-chip zz-ov-chip-pri">{{ $order->deliveryMethodLabel() }}</span>
+            @endif
             <span class="zz-ov-chip zz-ov-chip-pri">{{ Customer::typeLabel($customer?->customer_type) ?? __('Regular') }}</span>
             @if (filled($order->sales_channel))
                 <span class="zz-ov-chip">{{ Order::salesChannelLabel($order->sales_channel) }}</span>
@@ -159,6 +162,8 @@
                     </ul>
                 @endif
             </div>
+        @elseif (! $order->usesCourier())
+            @include('filament.orders.delivery-card', ['p' => 'zz-ov'])
         @else
             <div class="zz-ov-card">
                 <h3 class="zz-ov-h"><x-filament::icon icon="heroicon-o-truck" class="zz-ov-i zz-ov-sm" />{{ __('Courier') }}</h3>
