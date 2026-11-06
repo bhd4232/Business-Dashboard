@@ -5892,5 +5892,15 @@
     "New order": "New order",
     "No customer chosen yet": "No customer chosen yet",
     "Pick a product above to start the order.": "Pick a product above to start the order.",
-    "Shipping Fee": "Shipping Fee"
+    "Shipping Fee": "Shipping Fee",
+    "Customer since :date": "Customer since :date",
+    "Last order :date": "Last order :date",
+    ":percent% of the goods taken is paid": ":percent% of the goods taken is paid",
+    "Not evaluated": "Not evaluated",
+    "Opening Balance": "Opening Balance",
+    "Success Ratio": "Success Ratio",
+    "Return Ratio": "Return Ratio",
+    "Cancel Ratio": "Cancel Ratio",
+    "Last Evaluated": "Last Evaluated",
+    "Customer Success & Risk Score": "Customer Success & Risk Score"
 }

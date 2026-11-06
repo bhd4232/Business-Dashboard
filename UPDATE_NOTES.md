@@ -2,6 +2,17 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
+## 2026-11-06 - Customer page redesigned
+
+Owner request: "কাস্টমার ভিউ পেজটা তো রি ডিসাইন করতে হবে।"
+
+What I did:
+- Top card with initials, name, phone, "customer since", last order, chips (Active, type, source, risk level) and Call / WhatsApp / Email buttons. Then the four money cards, then Contact, Balance and Customer Success & Risk Score cards, then Order History as before. Numbers are unchanged (same `CustomerOrderSummaryService`).
+- The money cards moved from the page header into the page body (so the head card can sit above them); the widget itself is untouched and its test still passes.
+- Looked at in a real browser on a scratch database: computer and phone widths, light and dark. Not browser-checked: the Bangla text, and a customer with no phone / email.
+- New Bangla keys (please read): "Customer since :date", "Last order :date", ":percent% of the goods taken is paid", "Not evaluated", "Opening Balance", "Success Ratio", "Return Ratio", "Cancel Ratio", "Last Evaluated", "Customer Success & Risk Score".
+- Commit status: committed to `claude/order-management-features-nafks7`, not on `main`.
+
 ## 2026-11-05 - Create order and Edit order pages redesigned
 
 Owner request: "অর্ডার তৈরির পেজ এবং অর্ডার এডিট পেজ কে রি ডিজাইন করে আমাকে দেখাও".

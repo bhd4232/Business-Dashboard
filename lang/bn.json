@@ -5892,5 +5892,15 @@
     "New order": "নতুন অর্ডার",
     "No customer chosen yet": "এখনো কাস্টমার বাছাই করা হয়নি",
     "Pick a product above to start the order.": "অর্ডার শুরু করতে উপরে একটি প্রোডাক্ট বেছে নিন।",
-    "Shipping Fee": "শিপিং ফি"
+    "Shipping Fee": "শিপিং ফি",
+    "Customer since :date": "কাস্টমার হয়েছেন :date",
+    "Last order :date": "শেষ অর্ডার :date",
+    ":percent% of the goods taken is paid": "নেওয়া পণ্যের :percent% পরিশোধ হয়েছে",
+    "Not evaluated": "মূল্যায়ন করা হয়নি",
+    "Opening Balance": "শুরুর ব্যালেন্স",
+    "Success Ratio": "সফলতার হার",
+    "Return Ratio": "ফেরতের হার",
+    "Cancel Ratio": "বাতিলের হার",
+    "Last Evaluated": "সর্বশেষ মূল্যায়ন",
+    "Customer Success & Risk Score": "কাস্টমারের সফলতা ও ঝুঁকির স্কোর"
 }
