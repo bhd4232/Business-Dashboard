@@ -5016,5 +5016,10 @@
     ":count users moved to trash": ":count জন ইউজার ট্র্যাশে সরানো হয়েছে",
     ":count roles moved to trash": ":count টি রোল ট্র্যাশে সরানো হয়েছে",
     "Not deleted": "ডিলিট করা হয়নি",
-    "This role is assigned to :count user(s), so it cannot be deleted. Give those users another role first.": "এই রোলটি :count জন ইউজারকে দেওয়া আছে, তাই ডিলিট করা যাবে না। আগে ওই ইউজারদের অন্য রোল দিন।"
+    "This role is assigned to :count user(s), so it cannot be deleted. Give those users another role first.": "এই রোলটি :count জন ইউজারকে দেওয়া আছে, তাই ডিলিট করা যাবে না। আগে ওই ইউজারদের অন্য রোল দিন।",
+    "This record is linked to other modules or transactions (:records), so it cannot be deleted. Deleting it would make the accounts and reports wrong.": "এই রেকর্ডটি অন্য মডিউল বা লেনদেনের সাথে যুক্ত (:records), তাই ডিলিট করা যাবে না। ডিলিট করলে হিসাব ও রিপোর্ট ভুল হয়ে যাবে।",
+    ":count records moved to trash": ":count টি রেকর্ড ট্র্যাশে সরানো হয়েছে",
+    "Opening balance": "প্রারম্ভিক ব্যালেন্স",
+    "The selected payments will be moved to Trash. Each one is taken off its account and the amount comes back on the customer or supplier balance, until you restore it.": "নির্বাচিত পেমেন্টগুলো ট্র্যাশে সরানো হবে। প্রতিটি পেমেন্ট তার অ্যাকাউন্ট থেকে বাদ যাবে এবং টাকার অঙ্কটি কাস্টমার বা সাপ্লায়ারের ব্যালেন্সে ফিরে আসবে, আপনি রিস্টোর না করা পর্যন্ত।",
+    ":count records deleted": ":count টি রেকর্ড ডিলিট করা হয়েছে"
 }

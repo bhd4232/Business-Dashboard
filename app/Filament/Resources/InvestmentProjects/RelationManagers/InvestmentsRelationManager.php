@@ -6,6 +6,7 @@ use App\Filament\Resources\InvestmentRecords\InvestmentRecordResource;
 use App\Models\Investment;
 use App\Models\Investor;
 use App\Services\Investment\InvestmentLedgerService;
+use App\Support\GuardedDelete;
 use App\Support\ImsPanelLinks;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
@@ -125,7 +126,7 @@ class InvestmentsRelationManager extends RelationManager
                 ViewAction::make()->url(fn (Investment $record): string => InvestmentRecordResource::getUrl('view', ['record' => $record])),
                 InvestmentRecordResource::withdrawAction(),
                 EditAction::make()->hidden(fn (Investment $record): bool => $record->isWithdrawn() || filled($record->group_member_id)),
-                DeleteAction::make()->hidden(fn (Investment $record): bool => $record->isWithdrawn() || filled($record->group_member_id)),
+                GuardedDelete::guard(DeleteAction::make()->hidden(fn (Investment $record): bool => $record->isWithdrawn() || filled($record->group_member_id))),
             ]);
     }
 }

@@ -16,11 +16,11 @@ use App\Filament\Resources\InvestmentProjects\RelationManagers\MilestonesRelatio
 use App\Filament\Resources\InvestorGroups\InvestorGroupResource;
 use App\Models\InvestmentProject;
 use App\Models\InvestorGroup;
+use App\Support\GuardedDelete;
 use App\Support\MoneyFormatter;
 use BackedEnum;
 use Closure;
 use Filament\Actions\BulkActionGroup;
-use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DatePicker;
@@ -256,7 +256,7 @@ class InvestmentProjectResource extends Resource
             SelectFilter::make('group_id')
                 ->label(__('Group'))
                 ->options(fn (): array => InvestorGroup::query()->orderBy('id')->pluck('name', 'id')->all()),
-        ])->recordActions([ViewAction::make(), EditAction::make()])->toolbarActions([BulkActionGroup::make([DeleteBulkAction::make()])]);
+        ])->recordActions([ViewAction::make(), EditAction::make()])->toolbarActions([BulkActionGroup::make([GuardedDelete::bulkAction()])]);
     }
 
     private static function fundingProgress(InvestmentProject $record): ?float

@@ -2,7 +2,20 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-06 (latest) - Trash plan T7b-2: users, and roles with users
+## 2026-11-06 (latest) - Trash plan T6: records other modules or the books rely on
+
+Owner rule (message after the T7b-2 report): deleting anything directly linked to another module or to the transaction accounts must show a warning, or the accounts and reports go wrong. Taken as the go-ahead for T6.
+- **Shared guard:** `LinkedRecordsGuard::LINKS` (Account, ExpenseCategory, Investment, InvestmentProject) lists the tables and columns that point at a record; extras for pointers that are not foreign keys (a voucher's `resulting_model`, an investment's `voucher_id`, its project's settlement, an account's opening balance). `GuardedDelete::bulkAction()` / `guard()` wrap the Filament delete actions: a linked record is refused with "Not deleted" and the table names, the rest of a bulk selection goes. A test compares the lists with the real foreign keys (`NOT_LINKS` holds the two IMS paper tables on purpose).
+- **Finance:** `Account`, `ExpenseCategory`, `CustomerPayment`, `SupplierPayment` use `SoftDeletes` (migration `2026_11_06_130000`) with Trash pages. Payments go to Trash with the ledger row removed and the customer / supplier balance re-synced (existing `deleted` hooks); Restore runs `saved` again; the over-payment check no longer counts the payment's own amount when it comes back from Trash. A payment booked by a voucher is refused.
+- **IMS:** guard only, no Trash. Investment project (bulk) and the project's Investments row Delete. Group members, milestones, documents, witnesses, security instruments, drafts, reports, exchange rates are unchanged.
+- **Left as is on purpose:** the check is in the screens, not the model, because `CompanyDeletionService` and `TradeTestDataCleanupService` delete accounts, categories and payments in bulk.
+- **Open questions for the owner** (plan section 9): should a payment be refused altogether instead of Trash-with-reversal? Is an opening balance a link? Do IMS rows need a Trash too?
+- **Keys:** 4 new in both lang files. **Needs Bangla review:** the linked-record warning, ":count records moved to trash", ":count records deleted", "Opening balance" (an existing word, check it fits), the payment bulk-delete text.
+- **Tests:** `FinanceTrashTest` (14).
+- **Also fixed:** `CompanyDeletionService` force-deletes the system accounts (a soft delete left them and blocked the company delete); `TradeTestDataCleanupService` force-deletes payments and categories.
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr`; full suite 3736 passed, 6 skipped.
+
+## 2026-11-06 - Trash plan T7b-2: users, and roles with users
 
 Owner answered the four questions: a user with any record cannot go to Trash (warning); a role with users assigned cannot be deleted; the audit log shows users in Trash.
 - **Users:** `User` uses `SoftDeletes` (migration `2026_11_06_120000`), `TrashedUsers` page, "Move to trash" on the Edit page and in the bulk menu, "Trash (n)" link. `UserTrashService` refuses yourself, the last active Super Admin, and any user named in one of its 50 record tables (list + `NOT_RECORDS`; a test compares both with the real foreign keys). The user form's email rule says "possibly by an item in Trash". `AuditLog::user()` uses `withTrashed()`.

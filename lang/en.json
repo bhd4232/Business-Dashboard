@@ -5016,5 +5016,10 @@
     ":count users moved to trash": ":count users moved to trash",
     ":count roles moved to trash": ":count roles moved to trash",
     "Not deleted": "Not deleted",
-    "This role is assigned to :count user(s), so it cannot be deleted. Give those users another role first.": "This role is assigned to :count user(s), so it cannot be deleted. Give those users another role first."
+    "This role is assigned to :count user(s), so it cannot be deleted. Give those users another role first.": "This role is assigned to :count user(s), so it cannot be deleted. Give those users another role first.",
+    "This record is linked to other modules or transactions (:records), so it cannot be deleted. Deleting it would make the accounts and reports wrong.": "This record is linked to other modules or transactions (:records), so it cannot be deleted. Deleting it would make the accounts and reports wrong.",
+    ":count records moved to trash": ":count records moved to trash",
+    "Opening balance": "Opening balance",
+    "The selected payments will be moved to Trash. Each one is taken off its account and the amount comes back on the customer or supplier balance, until you restore it.": "The selected payments will be moved to Trash. Each one is taken off its account and the amount comes back on the customer or supplier balance, until you restore it.",
+    ":count records deleted": ":count records deleted"
 }

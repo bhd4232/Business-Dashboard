@@ -6,12 +6,13 @@ use App\Models\Concerns\BelongsToCompany;
 use App\Models\Concerns\GeneratesSequentialNumber;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class SupplierPayment extends Model
 {
-    use BelongsToCompany, GeneratesSequentialNumber;
+    use BelongsToCompany, GeneratesSequentialNumber, SoftDeletes;
 
     public const METHODS = CustomerPayment::METHODS;
 
@@ -48,7 +49,9 @@ class SupplierPayment extends Model
             }
 
             $supplier = $payment->supplier;
-            $existingAmount = $payment->exists ? (float) $payment->getOriginal('amount') : 0;
+            // A payment coming back from Trash has no money in the books yet, so nothing of it is "already counted".
+            $comingBackFromTrash = $payment->exists && $payment->getOriginal('deleted_at') !== null;
+            $existingAmount = $payment->exists && ! $comingBackFromTrash ? (float) $payment->getOriginal('amount') : 0;
             $availablePayable = (float) ($supplier?->current_balance ?? 0) + $existingAmount;
 
             if ((float) $payment->amount > $availablePayable) {
