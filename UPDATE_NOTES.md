@@ -2,7 +2,12 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-08 (latest) - Reseller order editing from the portal (flexible)
+## 2026-11-08 (latest) - Reseller sign-in page in dark mode
+
+Owner screenshot: on a phone the sign-in page showed a white title and white field labels on a light page, and two logos. Cause: the auth pages forced a light grey page background in every mode while a dark-mode phone gets Filament's white text; and `display:flex` on the logo box overrode Filament's hide rule for the light/dark logo pair. Fix in `portal-ui.css` only: dark background under `.dark`, one logo per mode, light sub-heading and links in dark mode. Checked in a browser at 390px in light and dark mode (static harness with the built CSS, not the live page). No new keys.
+- Commit status: committed and pushed to the feature branch claude/reseller-module-status-v9tobe; NOT on main yet (needs the owner's approval).
+
+## 2026-11-08 - Reseller order editing from the portal (flexible)
 
 Owner answers: (1) editing stays open until the courier is booked; (2) edits after a verified payment are allowed (higher total = send only the extra, lower total = credit to the deposit); (3) the lowered part goes to the deposit credit (usable on orders, not withdrawable).
 - Any portal order can be changed: customer details, add/remove products, any quantity, the reseller's price, and the courier/parcel ID on an own-courier order. COD and zero-condition orders: open until a courier is booked. Own-courier: open until the store packs the parcel (the store never books those).

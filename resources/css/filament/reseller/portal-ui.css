@@ -1679,6 +1679,11 @@ html:not(.dark) .fi-body {
     background-color: #f4f5f8;
 }
 
+/* A phone set to dark mode gets Filament's white text, so the page behind it must go dark too. */
+.dark .fi-simple-layout {
+    background-color: rgb(var(--gray-950));
+}
+
 .fi-simple-main-ctn {
     justify-content: center;
 }
@@ -1695,7 +1700,6 @@ html:not(.dark) .fi-body {
 }
 
 .fi-simple-header .fi-logo {
-    display: flex;
     width: 4rem;
     height: 4rem;
     align-items: center;
@@ -1711,6 +1715,20 @@ html:not(.dark) .fi-body {
     text-align: center;
 }
 
+.fi-simple-header .fi-logo:not(.fi-logo-dark),
+.dark .fi-simple-header .fi-logo.fi-logo-dark {
+    display: flex;
+}
+
+/* One logo only: the dark-mode image is shown in dark mode, the light one otherwise (Filament's own hide rules). */
+.fi-simple-header .fi-logo.fi-logo-dark {
+    display: none;
+}
+
+.dark .fi-simple-header .fi-logo.fi-logo-light {
+    display: none;
+}
+
 .fi-simple-header .fi-logo img {
     width: 100%;
     height: 100%;
@@ -1724,6 +1742,15 @@ html:not(.dark) .fi-body {
 
 .fi-simple-header-subheading {
     color: rgb(86 96 112);
+}
+
+.dark .fi-simple-header-subheading,
+.dark .rp-auth-foot {
+    color: rgb(156 163 175);
+}
+
+.dark .rp-link {
+    color: var(--primary-400);
 }
 
 .fi-simple-page form.fi-sc-form {
