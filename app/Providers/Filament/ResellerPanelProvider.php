@@ -17,6 +17,7 @@ use App\Filament\Reseller\Pages\PayoutAccounts;
 use App\Filament\Reseller\Pages\Products;
 use App\Filament\Reseller\Pages\Profile;
 use App\Filament\Reseller\Pages\Withdrawals;
+use App\Http\Controllers\Reseller\ResellerPortalGuideController;
 use App\Http\Controllers\SupportChatController;
 use App\Http\Middleware\ResolveCompanyFromResellerPortalDomain;
 use App\Http\Middleware\RestrictPortalHosts;
@@ -29,6 +30,7 @@ use App\Services\DynamicColorService;
 use App\Services\ResellerOwnCourierService;
 use App\Services\SupportChat\SupportSurface;
 use App\Support\ModuleGuard;
+use App\Support\ResellerPortalGuide;
 use App\Support\SupportChatWidget;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
@@ -91,7 +93,10 @@ class ResellerPanelProvider extends PanelProvider
             ])
             ->homeUrl(Dashboard::class)
             // Support chat for signed-in resellers (19_SUPPORT_CHAT_PLAN.md); its own guide, numbers and chats.
-            ->authenticatedRoutes(fn () => SupportChatController::routes(SupportSurface::RESELLER))
+            ->authenticatedRoutes(function (): void {
+                SupportChatController::routes(SupportSurface::RESELLER);
+                ResellerPortalGuideController::routes();
+            })
             ->renderHook(PanelsRenderHook::BODY_END, fn (): View|string => SupportChatWidget::forPanel(SupportSurface::RESELLER))
             // The name at the top of the user menu opens the Profile page (owner request, 2026-10-10).
             ->userMenuItems([
@@ -104,6 +109,19 @@ class ResellerPanelProvider extends PanelProvider
             // Large screens: the store's logo and name on top of the sidebar, the page name in the top bar (owner-approved design, 2026-11-06).
             ->renderHook(PanelsRenderHook::SIDEBAR_NAV_START, fn (): View|string => $this->sidebarBrand())
             ->renderHook(PanelsRenderHook::TOPBAR_LOGO_AFTER, fn (): View|string => $this->topbarTitle())
+            // The video guide (owner request 2026-11-09): the player and the first-login welcome pop-up on every page,
+            // and a Guide button in each page's header that plays that page's steps (Products draws its own header strip, so its button is in that page).
+            ->renderHook(PanelsRenderHook::BODY_END, fn (): View|string => $this->guideOverlay())
+            ->renderHook(PanelsRenderHook::PAGE_HEADER_ACTIONS_AFTER, fn (): View|string => $this->guideButton('dashboard'), scopes: Dashboard::class)
+            ->renderHook(PanelsRenderHook::PAGE_HEADER_ACTIONS_AFTER, fn (): View|string => $this->guideButton('my-store'), scopes: MyStore::class)
+            ->renderHook(PanelsRenderHook::PAGE_HEADER_ACTIONS_AFTER, fn (): View|string => $this->guideButton('create-order'), scopes: CreateOrder::class)
+            ->renderHook(PanelsRenderHook::PAGE_HEADER_ACTIONS_AFTER, fn (): View|string => $this->guideButton('orders'), scopes: Orders::class)
+            ->renderHook(PanelsRenderHook::PAGE_HEADER_ACTIONS_AFTER, fn (): View|string => $this->guideButton('orders'), scopes: EditOrder::class)
+            ->renderHook(PanelsRenderHook::PAGE_HEADER_ACTIONS_AFTER, fn (): View|string => $this->guideButton('fraud'), scopes: FraudChecker::class)
+            ->renderHook(PanelsRenderHook::PAGE_HEADER_ACTIONS_AFTER, fn (): View|string => $this->guideButton('payout'), scopes: PayoutAccounts::class)
+            ->renderHook(PanelsRenderHook::PAGE_HEADER_ACTIONS_AFTER, fn (): View|string => $this->guideButton('profile'), scopes: Profile::class)
+            ->renderHook(PanelsRenderHook::PAGE_HEADER_ACTIONS_AFTER, fn (): View|string => $this->guideButton('earnings'), scopes: Earnings::class)
+            ->renderHook(PanelsRenderHook::PAGE_HEADER_ACTIONS_AFTER, fn (): View|string => $this->guideButton('withdrawals'), scopes: Withdrawals::class)
             // The tab bar at the bottom of a phone screen, for approved resellers only.
             ->renderHook(PanelsRenderHook::LAYOUT_END, fn (): View|string => $this->bottomNav())
             // Bangla / English on the sign-in and application pages (the choice made on the landing page holds here).
@@ -251,5 +269,37 @@ class ResellerPanelProvider extends PanelProvider
             'balance' => app(ResellerOwnCourierService::class)->depositBalance($reseller),
             'currency' => app(CompanyContext::class)->company()?->currency ?: 'BDT',
         ]);
+    }
+
+    /** The Guide button in a page header: approved resellers only (the guide describes the approved portal). */
+    protected function guideButton(string $page): View|string
+    {
+        return ModuleGuard::run('reseller-portal.guide-button', function () use ($page): View|string {
+            $reseller = Filament::auth()->user();
+
+            return $reseller instanceof Customer && $reseller->isApprovedReseller()
+                ? view('filament.reseller.guide.button', ['page' => $page])
+                : '';
+        }, '');
+    }
+
+    /** The video guide player, plus the welcome pop-up until the reseller has answered it once. */
+    protected function guideOverlay(): View|string
+    {
+        return ModuleGuard::run('reseller-portal.guide-overlay', function (): View|string {
+            $reseller = Filament::auth()->user();
+
+            if (! $reseller instanceof Customer || ! $reseller->isApprovedReseller()) {
+                return '';
+            }
+
+            return view('filament.reseller.guide.overlay', [
+                'steps' => ResellerPortalGuide::steps(),
+                'showWelcome' => $reseller->reseller_guide_seen_at === null,
+                'name' => trim((string) strtok(trim((string) $reseller->name), ' ')) ?: __('Reseller'),
+                'seenUrl' => route('filament.reseller.guide-seen'),
+                'currency' => app(CompanyContext::class)->company()?->currency ?: 'BDT',
+            ]);
+        }, '');
     }
 }

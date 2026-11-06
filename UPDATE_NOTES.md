@@ -2,7 +2,17 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-08 (latest) - Reseller sign-in page in dark mode
+## 2026-11-09 (latest) - Video guide in the reseller portal
+
+Owner request: (1) a Guide button in each feature's header that opens the motion for that feature; (2) a full motion video in the welcome pop-up, fast, within one minute, ending with "every feature has a video guide beside it".
+- Built on the approved demo: a drawn phone plays 17 steps with a lit spot, a tap and a subtitle; the overview uses 15 of them (the closing step included): 15 x 3.6 s = 54 s. Page guides = that page's steps (Dashboard 2, My Store 2, Products 2, Create order 4, Orders 1, Fraud Checker 1, Payout 1, Profile 1, Earnings 2, Withdrawals 2) at 5 s each.
+- Welcome pop-up: first sign-in of an approved reseller only; "Watch the video (1 minute)" or "Skip for now"; remembered on the account (`customers.reseller_guide_seen_at`, one new migration). Existing approved resellers were back-filled as already seen, so only new ones get the pop-up (tell me if you want everyone to see it once).
+- Decisions I took: the guide is for approved resellers only (pending applicants have no portal pages to explain); on the Dashboard the Guide button shows only its play icon on a phone (three buttons otherwise wrap); Products has no Filament header, so its Guide button is in the blue strip; sample names and amounts on the drawn screens are examples; no MP4 (the guide is in-app, bilingual and follows the portal's colours).
+- Checked in a real browser on a throw-away SQLite DB: welcome pop-up and player at 390px (light and dark, English and Bangla) and 1280px, closing step, Guide button on all 11 pages, answer remembered after reload. Not checked: real-phone touch.
+- Needs Bangla review: all 49 new keys (steps, pop-up, labels), e.g. "এখন থাক", "এক মিনিটে পুরো পোর্টাল", "দেখে নিয়ে অর্ডার করুন".
+- Commit status: committed and pushed to the feature branch claude/reseller-module-status-v9tobe; NOT on main yet (needs the owner's approval).
+
+## 2026-11-08 - Reseller sign-in page in dark mode
 
 Owner screenshot: on a phone the sign-in page showed a white title and white field labels on a light page, and two logos. Cause: the auth pages forced a light grey page background in every mode while a dark-mode phone gets Filament's white text; and `display:flex` on the logo box overrode Filament's hide rule for the light/dark logo pair. Fix in `portal-ui.css` only: dark background under `.dark`, one logo per mode, light sub-heading and links in dark mode. Checked in a browser at 390px in light and dark mode (static harness with the built CSS, not the live page). No new keys.
 - Second pass (owner: "check the other pages"): every portal page checked in dark mode at 390px and 1280px on a throw-away SQLite DB with the real server. Fixed white card-title rules, search/filter/date buttons, table header row, upload boxes, product picture box, Delete button, badges and notes, and low-contrast helper text. Not changed: the white search box on the blue Products banner (readable), light Profile avatar circle.

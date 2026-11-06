@@ -24,6 +24,11 @@
             <div class="flex items-center justify-between gap-2">
                 <h1 class="text-[22px] font-bold leading-tight">{{ __('Products') }}</h1>
                 <div class="flex items-center gap-2">
+                    {{-- The page has no Filament header, so its Guide button (video guide) sits in the strip. --}}
+                    <button type="button" class="inline-flex h-11 items-center gap-1.5 rounded-xl border border-white/40 px-3 text-sm font-semibold text-white transition hover:bg-white/10" data-rg-open="products" title="{{ __('Watch a short video guide for this page') }}">
+                        <svg viewBox="0 0 20 20" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M6.3 3.8a1 1 0 0 1 1.5-.86l8 5.2a1 1 0 0 1 0 1.72l-8 5.2A1 1 0 0 1 6.3 14.2V3.8Z"/></svg>
+                        <span>{{ __('Guide') }}</span>
+                    </button>
                     <button type="button" wire:click="toggleSelecting" class="h-11 rounded-xl border border-white/40 px-3 text-sm font-semibold text-white transition hover:bg-white/10" data-products-select>
                         {{ $this->selecting ? __('Done') : __('Select') }}
                     </button>

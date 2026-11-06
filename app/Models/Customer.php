@@ -105,6 +105,7 @@ class Customer extends Model implements AuthenticatableContract, FilamentUser, H
         'reseller_custom_domain_verified_at' => 'datetime',
         'reseller_subdomain_changed_at' => 'datetime',
         'reseller_subdomain_live_at' => 'datetime',
+        'reseller_guide_seen_at' => 'datetime',
     ];
 
     protected static function booted(): void
