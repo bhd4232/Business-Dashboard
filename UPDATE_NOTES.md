@@ -51,6 +51,10 @@ What I did:
 - New Bangla keys (please read): "New order", "No customer chosen yet", "Pick a product above to start the order.", "Shipping Fee".
 - Commit status: committed to `claude/order-management-features-nafks7`, not on `main`.
 
+## 2026-11-05 - Reseller dashboard laid out like the ERP dashboard
+
+Owner: "arrange the reseller dashboard the same way as the ERP dashboard" (asked which part; chose the ERP layout and style). The banner and shortcut tiles are replaced by header buttons (Create order, Add products, Withdraw, Share store) and a Filament stats widget `ResellerOverview` (8 cards: balances, waiting for delivery, this month's orders / sales / profit with last-month change and a trend line); the chart, order pipeline, best sellers, recent orders and store link are Filament section cards. Same data and rules. Static screenshot checked at 390px and 1280px (no Chart.js/Alpine in that render, so the chart areas were blank there); the real page was not opened in a browser. Needs `npm run build`. Commit status: see the latest commit on `claude/reseller-module-status-v9tobe`.
+
 ## 2026-11-05 - Advance / paid amount editable on the order edit page
 
 Owner request: "কোন অর্ডার তৈরির পর এডিট পেজ থেকে অগ্রিম পেমেন্ট ফিল্ড এডিট করা যেতে হবে।"
@@ -91,7 +95,7 @@ What I did:
 
 Full suite: 3974 passed, 2 skipped. Commit status: committed on the feature branch `claude/order-management-features-nafks7` only; not on `main`.
 
-## 2026-11-05 (latest) - ERP order: assign to a reseller
+## 2026-11-05 - ERP order: assign to a reseller
 
 Owner: "when placing an order in the ERP dashboard there must be an option to assign a reseller; it is added to that reseller's account and they see it from their own dashboard". The Create order form has **Assign to reseller** (approved resellers of the company; only when `reseller_module_enabled`). After the items are saved, `ResellerOrderAssignmentService::stampBasePrices()` freezes each line's base price (wholesale rate + the company's reseller cost per unit, or the variation's price + it) and books the commission, so the order shows in the reseller's portal Orders and their Earnings (pending, payable on delivery). Profit = (order unit price - base price) x quantity; lines with no wholesale rate earn nothing. 11 tests (`OrderAssignToResellerTest`).
 - **Business rules I assumed, please confirm:** (1) the profit rule is the portal's, and the unit price typed on the ERP order is what the reseller's customer pays; (2) the reseller can also be set, changed or cleared on the Edit page (owner request 2026-11-05, "rider" read as reseller) while the order is not delivered/cancelled/returned and was not placed from the reseller portal; an item added later is priced then, existing items keep their base price; (3) no SMS goes to the reseller when an order is assigned; (4) everything else on a reseller order follows the portal's rules: invoice in the reseller's store name, a return takes the company's return charge from the reseller's deposit.
