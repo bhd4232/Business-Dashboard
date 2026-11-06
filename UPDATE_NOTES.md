@@ -2,6 +2,15 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
+## 2026-11-06 (latest) - Reseller portal front page: dashboard / sign-in / landing
+
+Owner request: a signed-in reseller who opens the portal link should go to the dashboard (not the landing page); after sign-out or an ended session, the sign-in page; a new visitor, the landing page.
+- `HomeController` (portal host branch) asks `ResellerReturningVisitor::redirectFor()`: signed in and allowed in (`canAccessPanel`) -> panel URL; else the cookie `reseller_portal_known` (set by every `customer` guard login of a pending/approved reseller, kept for a year, never removed on sign-out) -> sign-in URL; else the landing page. `/portal/guide` is always the landing page.
+- Decisions I took: a pending applicant counts as signed in (the portal already shows them the status page); a shopper's login on a shop host does not set the cookie; a browser that was signed in before this release and has no cookie yet is marked the first time it opens `/` signed in, so its later sign-out gives the sign-in page.
+- Known limit: the cookie is per browser. A reseller on a new phone, or after clearing browser data, is "new" and sees the landing page once.
+- Tests: `ResellerPortalFrontPageTest` (8) plus the reseller / portal / storefront filter (1037 passed). Not checked: the live site in a real browser. No migration, no new keys.
+- Commit status: committed and pushed to the feature branch claude/reseller-module-status-v9tobe; NOT on main yet (needs the owner's approval).
+
 ## 2026-11-09 (latest) - Video guide in the reseller portal
 
 Owner request: (1) a Guide button in each feature's header that opens the motion for that feature; (2) a full motion video in the welcome pop-up, fast, within one minute, ending with "every feature has a video guide beside it".
