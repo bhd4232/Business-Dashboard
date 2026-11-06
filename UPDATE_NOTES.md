@@ -2,6 +2,19 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
+## 2026-11-06 - Orders list redesigned
+
+Owner request: "ওকে এখন ইমপ্লিমেন্ট কর" (after the order list design was shown in Claude Design).
+
+What I did:
+- Four cards above the table (Not booked yet, In transit, Due to collect, Returned this month) and a subheading with the order count and how many wait for a courier.
+- Two-line cells: invoice + date/source, customer + phone with Call / WhatsApp (+ High risk chip), Items, total + due, status, delivery + courier/tracking. One button per row (Book courier / Track / Open order), the rest in the ⋯ menu. On a phone each row is a card.
+- Differences from the design picture: **Track** opens the courier's own tracking page, so it shows only for couriers that have one (manual bookings show **Open order**); the "Returned this month" card counts orders with status Returned dated this month; "In transit" counts Booked, Picked up, In transit and Partial delivered.
+- Status tabs, filters, bulk actions and Trash are unchanged. Hidden by default now (switch on from the column button): Phone, Tracking ID, Source, Sale date, Paid, Due, Risk, Risk review. They stay searchable.
+- Looked at in a real browser on a scratch database: computer and phone widths, light and dark. Not browser-checked: the Bangla text, a high-risk customer, a very long product name.
+- New Bangla keys (please read): "Not booked yet", "In transit", "Due to collect", "Returned this month", "Orders ready for a courier", "Parcels with a courier now", "Across :count open orders", ":amount in goods", ":orders orders · :waiting are waiting for a courier booking", "+:count more", "Due :amount", "High risk", "High delivery risk", "Open order", "Click to copy".
+- Commit status: see the git log of `claude/order-management-features-nafks7`; not on `main`.
+
 ## 2026-11-06 - Customer page redesigned
 
 Owner request: "কাস্টমার ভিউ পেজটা তো রি ডিসাইন করতে হবে।"

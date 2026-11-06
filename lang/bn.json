@@ -5902,5 +5902,21 @@
     "Return Ratio": "ফেরতের হার",
     "Cancel Ratio": "বাতিলের হার",
     "Last Evaluated": "সর্বশেষ মূল্যায়ন",
-    "Customer Success & Risk Score": "কাস্টমারের সফলতা ও ঝুঁকির স্কোর"
+    "Customer Success & Risk Score": "কাস্টমারের সফলতা ও ঝুঁকির স্কোর",
+    "Not booked yet": "এখনো বুক হয়নি",
+    "In transit": "পথে আছে",
+    "Due to collect": "আদায় বাকি",
+    "Returned this month": "এই মাসে ফেরত",
+    "Orders ready for a courier": "কুরিয়ারের জন্য তৈরি অর্ডার",
+    "Parcels with a courier now": "এখন কুরিয়ারের কাছে থাকা পার্সেল",
+    "Across :count open orders": ":count টি চলমান অর্ডারে",
+    ":amount in goods": "পণ্যের মূল্য :amount",
+    ":orders orders · :waiting are waiting for a courier booking": ":orders টি অর্ডার · :waiting টি কুরিয়ার বুকিংয়ের অপেক্ষায়",
+    ":orders orders": ":orders টি অর্ডার",
+    "+:count more": "+আরও :count টি",
+    "Due :amount": "বাকি :amount",
+    "High delivery risk": "ডেলিভারি ঝুঁকি বেশি",
+    "High risk": "উচ্চ ঝুঁকি",
+    "Open order": "অর্ডার খুলুন",
+    "Click to copy": "কপি করতে ক্লিক করুন"
 }

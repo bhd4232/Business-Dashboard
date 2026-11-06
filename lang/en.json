@@ -5902,5 +5902,21 @@
     "Return Ratio": "Return Ratio",
     "Cancel Ratio": "Cancel Ratio",
     "Last Evaluated": "Last Evaluated",
-    "Customer Success & Risk Score": "Customer Success & Risk Score"
+    "Customer Success & Risk Score": "Customer Success & Risk Score",
+    "Not booked yet": "Not booked yet",
+    "In transit": "In transit",
+    "Due to collect": "Due to collect",
+    "Returned this month": "Returned this month",
+    "Orders ready for a courier": "Orders ready for a courier",
+    "Parcels with a courier now": "Parcels with a courier now",
+    "Across :count open orders": "Across :count open orders",
+    ":amount in goods": ":amount in goods",
+    ":orders orders · :waiting are waiting for a courier booking": ":orders orders · :waiting are waiting for a courier booking",
+    ":orders orders": ":orders orders",
+    "+:count more": "+:count more",
+    "Due :amount": "Due :amount",
+    "High delivery risk": "High delivery risk",
+    "High risk": "High risk",
+    "Open order": "Open order",
+    "Click to copy": "Click to copy"
 }

@@ -3782,3 +3782,76 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
     .zz-cv-acts { width: 100%; }
     .zz-cv-acts .zz-cv-btn { flex: 1; }
 }
+
+/* Orders list (owner request 2026-11-06, design approved; page ListOrders, columns OrdersTable, cards
+   resources/views/filament/orders/list-kpis.blade.php). Four cards above the table, a table whose cells carry two lines
+   (invoice + date, customer + phone, total + what is owed, delivery + tracking), one action button per row with the rest
+   in the ⋯ menu, and, below 768px, every row drawn as a card. Colours come from the tokens of .zz-pv. */
+.zz-ol-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+@media (min-width: 64rem) { .zz-ol-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.875rem; } }
+.fi-grid-col:has(> .fi-sc-component > .zz-ol-cards) { grid-column: 1 / -1 !important; min-width: 0; }
+.zz-ol-card { display: grid; gap: 0.25rem; align-content: start; background: var(--pv-surface); border: 1px solid var(--pv-line); border-radius: 0.875rem; padding: 0.875rem 1.125rem; box-shadow: 0 1px 2px rgb(9 9 11 / 0.04); min-width: 0; }
+.zz-ol-card-label { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--pv-muted); }
+.zz-ol-card-value { font-size: 1.5rem; line-height: 1.2; font-weight: 800; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; color: var(--pv-ink); overflow-wrap: anywhere; }
+.zz-ol-card-note { font-size: 0.78125rem; color: var(--pv-muted); }
+.zz-ol-card-warn .zz-ol-card-value { color: var(--pv-warnink); }
+.zz-ol-card-bad .zz-ol-card-value { color: var(--pv-badink); }
+.zz-ol-card-ok .zz-ol-card-value { color: var(--pv-okink); }
+
+.zz-ol-cust { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 0.375rem; }
+.zz-ol-phone { font-variant-numeric: tabular-nums; }
+.zz-ol-copy { cursor: copy; }
+.zz-ol-copy:hover { text-decoration: underline dotted; }
+.zz-ol-ic { display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 0.4375rem; background: var(--pv-hover); color: var(--pv-ink); }
+.zz-ol-ic:hover { filter: brightness(0.95); }
+.zz-ol-ic-ok { background: var(--pv-okbg); color: var(--pv-okink); }
+.zz-ol-ic-i { width: 0.8125rem; height: 0.8125rem; }
+
+.zz-ol-due { font-weight: 600; }
+.zz-ol-due-bad { color: var(--danger-700); }
+.zz-ol-due-ok { color: var(--success-700); }
+.dark .zz-ol-due-bad { color: var(--danger-400); }
+.dark .zz-ol-due-ok { color: var(--success-400); }
+
+.fi-resource-orders.fi-resource-list-records-page .fi-ta-header-cell { text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.75rem; }
+.fi-resource-orders.fi-resource-list-records-page .fi-ta-cell { vertical-align: top; }
+.fi-resource-orders.fi-resource-list-records-page .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions { justify-content: flex-end; flex-wrap: nowrap; align-items: center; gap: 0.375rem; }
+
+/* each row as a card on a phone */
+@media (max-width: 47.999rem) {
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-table,
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-table > tbody { display: block; width: 100%; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-table > thead { display: none; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-table > tbody { display: grid; gap: 0.75rem; padding: 0.75rem; background: transparent; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-row {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        grid-template-areas: "sel num status" "cust cust cust" "items items items" "amount amount amount" "del del del" "act act act";
+        gap: 0.5rem 0.625rem;
+        align-items: start;
+        padding: 0.875rem;
+        border: 1px solid var(--pv-line, rgb(9 9 11 / 0.1));
+        border-radius: 0.875rem;
+        background: var(--color-white, #fff);
+        box-shadow: 0 1px 2px rgb(9 9 11 / 0.05);
+    }
+    .dark .fi-resource-orders.fi-resource-list-records-page .fi-ta-row { background: var(--gray-900); border-color: rgb(255 255 255 / 0.1); }
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-row > td { display: block; padding: 0 !important; border: 0 !important; min-width: 0; width: auto !important; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-row > td .fi-ta-col,
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-row > td .fi-ta-text,
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-row > td .fi-ta-text-item { padding: 0 !important; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-row > td:not([class*="fi-ta-cell-"]):not(.fi-ta-selection-cell):not(:has(> .fi-ta-actions)) { grid-column: 1 / -1; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-row > .fi-ta-selection-cell { grid-area: sel; padding-top: 0.125rem !important; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-row > .fi-ta-cell-order-number { grid-area: num; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-row > .fi-ta-cell-status { grid-area: status; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-row > [class~="fi-ta-cell-customer.name"] { grid-area: cust; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-row > .fi-ta-cell-items-summary { grid-area: items; color: var(--gray-600); }
+    .dark .fi-resource-orders.fi-resource-list-records-page .fi-ta-row > .fi-ta-cell-items-summary { color: var(--gray-400); }
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-row > .fi-ta-cell-total-amount { grid-area: amount; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-row > .fi-ta-cell-delivery-status { grid-area: del; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) { grid-area: act; border-top: 1px solid var(--pv-line, rgb(9 9 11 / 0.08)) !important; padding-top: 0.625rem !important; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions { justify-content: flex-start; flex-wrap: wrap; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .zz-ol-act { flex: 1 1 8rem; justify-content: center; min-height: 2.5rem; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-row > .fi-ta-cell-total-amount .fi-ta-text { align-items: flex-start; text-align: left; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-row > .fi-ta-cell-total-amount .fi-ta-text-item { font-size: 1.125rem; }
+}
