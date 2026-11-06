@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+## [2.132.0] - 2026-11-06
+
 **Release type:** Minor Feature Update
 
 ### Added
@@ -22,7 +24,6 @@
 - New shared stylesheet `resources/css/filament/reseller/portal-ui.css` (imported by the portal theme): phone bottom sheet for pop-ups (`.fi-modal` below 640px), radio cards (`rp-radio-cards` class on a Radio), the sticky save bar (`.rp-action-bar`, hidden with `lg:hidden` on large screens), meter and chips, and the phone card list (`rp-card-table` on a table: the `card` ViewColumn is `hiddenFrom('md')`, every other column `visibleFrom('md')`, row actions sit under the card). Card views in `resources/views/filament/reseller/columns/` (`order-card`, `commission-card`, `payout-card`, `account-card`), shared partials `partials/stat-grid`, `partials/method-mark` and `auth-stepper`. Needs `npm run build`.
 - `Pages\Orders`: `setStage()`, `stageCounts()`, `stageChips()`, `summaryFigures()`, `courierFor()`; `Pages\Earnings`: `figures()`, `statusChips()`, `activeStatus()`, `setStatus()` (sets the table's `status` filter), pinned Withdraw action; `Pages\Withdrawals` request form: `saved_account_id` is now a Radio (value `'new'` or an account id as a string; the method and number fields are hidden for a saved account and the action reads them from it); `Pages\MyStore`: Visit / Share header actions, `storeQrCode()`; `Pages\PayoutAccounts` and `Pages\Orders` header actions pinned. Create order / Edit order repeaters use `columns(['default' => 2, 'md' => 9])` and prefix / suffix quantity actions. Order detail partial rewritten as cards (all earlier facts kept).
 - Password reset pages get the language switch hook (`AUTH_PASSWORD_RESET_REQUEST_FORM_BEFORE` / `..._RESET_FORM_BEFORE`). New keys (en + bn); new test `ResellerPortalPagesRedesignTest` (14). `ResellerPortalAccountTest` keeps "no Copy link" (the new button says "Copy").
-
 ## [2.131.0] - 2026-11-06
 
 **Release type:** Minor Feature Update
