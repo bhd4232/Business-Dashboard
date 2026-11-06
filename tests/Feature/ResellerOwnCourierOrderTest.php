@@ -650,7 +650,8 @@ class ResellerOwnCourierOrderTest extends TestCase
             ->assertActionVisible('verifyResellerPayment')
             ->assertActionHidden('markParcelPacked');
         $this->assertSame('waiting', $service->paymentState($order->fresh()));
-        $this->assertFalse($service->canEdit($order->fresh()));
+        // A verified payment no longer locks the order: only packing does.
+        $this->assertTrue($service->canEdit($order->fresh()));
 
         Livewire::test(ViewOrder::class, ['record' => $order->getKey()])
             ->callAction('verifyResellerPayment')
@@ -662,6 +663,7 @@ class ResellerOwnCourierOrderTest extends TestCase
         $this->assertSame(835.0, (float) $order->paid_amount);
         $this->assertSame('verified', $service->paymentState($order));
         $this->assertNotNull($order->reseller_parcel_packed_at);
+        $this->assertFalse($service->canEdit($order));
     }
 
     public function test_a_rejected_extra_is_sent_again_for_the_extra_only(): void
@@ -682,22 +684,18 @@ class ResellerOwnCourierOrderTest extends TestCase
         $this->assertSame(0.0, $service->outstandingAmount($order->fresh()));
     }
 
-    public function test_nothing_on_the_order_can_be_removed_lowered_or_priced_below_the_store_price(): void
+    public function test_a_line_can_be_removed_or_lowered_but_not_priced_below_the_store_price_or_left_empty(): void
     {
         $ring = $this->pickProduct('Ring', tier: 300, stock: 20, price: 450);
         $plain = $this->pickProduct('Plain', tier: null, stock: 3, price: 200);
         $order = $this->place([['product_id' => $ring->getKey(), 'quantity' => 2, 'price' => 650]]);
         $item = $order->items()->sole();
 
-        $this->assertArrayHasKey('data.items.0.quantity', $this->errorsFor(fn () => $this->editOrder($order, [
-            ['item_id' => $item->getKey(), 'quantity' => 1, 'price' => 650],
-        ])));
         $this->assertArrayHasKey('data.items.0.price', $this->errorsFor(fn () => $this->editOrder($order, [
             ['item_id' => $item->getKey(), 'quantity' => 2, 'price' => 300],
         ])));
-        $this->assertArrayHasKey('data.items', $this->errorsFor(fn () => $this->editOrder($order, [
-            ['product_id' => $plain->getKey(), 'quantity' => 1, 'price' => 260],
-        ])));
+        // The order keeps at least one product.
+        $this->assertArrayHasKey('data.items', $this->errorsFor(fn () => $this->editOrder($order, [])));
         $errors = $this->errorsFor(fn () => $this->editOrder($order, [
             ['item_id' => $item->getKey(), 'quantity' => 2, 'price' => 650],
             ['product_id' => $ring->getKey(), 'quantity' => 1, 'price' => 650],
@@ -705,28 +703,40 @@ class ResellerOwnCourierOrderTest extends TestCase
         ]));
         $this->assertSame('This product is already on the order.', $errors['data.items.1.product_id'][0]);
         $this->assertSame('Plain does not have enough stock.', $errors['data.items.2.quantity'][0]);
-
         $this->assertSame(2, (int) $item->fresh()->quantity);
         $this->assertSame(650.0, (float) $item->fresh()->reseller_retail_price);
+
+        // Lowering the quantity and swapping the product are allowed.
+        $updated = $this->editOrder($order, [['product_id' => $plain->getKey(), 'quantity' => 2, 'price' => 260]],
+            payment: ['payment_method_id' => $this->bkash->getKey(), 'sender' => '01999999999', 'transaction_id' => 'TRX-SWAP']);
+        $this->assertSame([$plain->getKey()], $updated->items()->pluck('product_id')->all());
+        $this->assertSame(400.0, (float) $updated->total_amount);
     }
 
-    public function test_the_order_cannot_be_changed_once_the_store_verified_the_payment(): void
+    public function test_the_reseller_can_change_the_order_after_the_store_verified_the_payment_until_it_is_packed(): void
     {
         $ring = $this->pickProduct('Ring', tier: 300, stock: 20, price: 450);
         $order = $this->place([['product_id' => $ring->getKey(), 'quantity' => 1, 'price' => 650]]);
         $item = $order->items()->sole();
         $service = app(ResellerOwnCourierService::class);
-        $this->assertTrue($service->canEdit($order->fresh()));
-
         $service->verifyPayment($order->resellerAdvancePayment);
+
+        $this->assertTrue($service->canEdit($order->fresh()));
+        $this->editOrder($order, [['item_id' => $item->getKey(), 'quantity' => 1, 'price' => 700]]);
+        $this->assertSame(700.0, (float) $item->fresh()->reseller_retail_price);
+
+        $this->asPortal();
+        Livewire::test(Orders::class)->assertTableActionVisible('edit', $order);
+
+        $this->asStaff();
+        $service->markPacked($order->fresh());
+        $this->asPortal();
 
         $this->assertFalse($service->canEdit($order->fresh()));
         $this->assertArrayHasKey('data.items', $this->errorsFor(fn () => $this->editOrder($order, [
-            ['item_id' => $item->getKey(), 'quantity' => 1, 'price' => 700],
+            ['item_id' => $item->getKey(), 'quantity' => 1, 'price' => 800],
         ])));
-        $this->assertSame(650.0, (float) $item->fresh()->reseller_retail_price);
-
-        $this->asPortal();
+        $this->assertSame(700.0, (float) $item->fresh()->reseller_retail_price);
         Livewire::test(Orders::class)->assertTableActionHidden('edit', $order);
         Livewire::test(EditOrderPage::class, ['record' => $order->getKey()])->assertRedirect(Orders::getUrl());
     }
@@ -1034,7 +1044,7 @@ class ResellerOwnCourierOrderTest extends TestCase
      */
     protected function editOrder(Order $order, array $lines, array $payment = [], ?array $buyer = null, ?array $courier = null): Order
     {
-        return app(ResellerOrderPlacementService::class)->updateOwnCourierOrder(
+        return app(ResellerOrderPlacementService::class)->updateOrder(
             $this->reseller,
             $order,
             $buyer ?? ['name' => 'Buyer', 'phone' => '01722000009', 'address' => 'Dhaka, Mirpur'],

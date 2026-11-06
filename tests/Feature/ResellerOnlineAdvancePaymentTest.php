@@ -166,9 +166,11 @@ class ResellerOnlineAdvancePaymentTest extends TestCase
         $service = app(ResellerOwnCourierService::class);
         $this->assertSame('verified', $service->paymentState($order));
         $this->assertSame(0.0, $service->outstandingAmount($order));
-        // Verified by the gateway, so staff can pack the parcel, and the reseller can no longer change the order.
+        // Verified by the gateway, so staff can pack the parcel. The reseller can still change the order until it is packed.
         $this->assertTrue($service->canMarkPacked($order));
-        $this->assertFalse($service->canEdit($order));
+        $this->assertTrue($service->canEdit($order));
+        $service->markPacked($order);
+        $this->assertFalse($service->canEdit($order->fresh()));
     }
 
     public function test_the_signed_return_verifies_the_payment_and_the_webhook_afterwards_changes_nothing(): void
@@ -421,7 +423,7 @@ class ResellerOnlineAdvancePaymentTest extends TestCase
         ]);
         $kept = $order->items()->sole();
 
-        $updated = app(ResellerOrderPlacementService::class)->updateOwnCourierOrder(
+        $updated = app(ResellerOrderPlacementService::class)->updateOrder(
             $this->reseller,
             $order,
             ['name' => 'Buyer', 'phone' => '01722000009', 'address' => 'Dhaka, Mirpur'],

@@ -321,7 +321,7 @@ class Orders extends Page implements HasTable
                         ->when($data['until'] ?? null, fn (Builder $q, string $date): Builder => $q->whereDate('order_date', '<=', $date))),
             ])
             ->recordActions([
-                // Own courier: until the store verifies the advance (owner rule, 2026-10-06).
+                // Any delivery method, until the courier is booked (an own-courier order: until the parcel is packed) -- owner rule, 2026-11-08.
                 Action::make('edit')
                     ->label(__('Change'))
                     ->icon(Heroicon::OutlinedPencilSquare)

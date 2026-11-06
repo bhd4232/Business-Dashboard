@@ -2,12 +2,24 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-08 (latest) - Reseller "Zero condition" orders
+## 2026-11-08 (latest) - Reseller order editing from the portal (flexible)
+
+Owner answers: (1) editing stays open until the courier is booked; (2) edits after a verified payment are allowed (higher total = send only the extra, lower total = credit to the deposit); (3) the lowered part goes to the deposit credit (usable on orders, not withdrawable).
+- Any portal order can be changed: customer details, add/remove products, any quantity, the reseller's price, and the courier/parcel ID on an own-courier order. COD and zero-condition orders: open until a courier is booked. Own-courier: open until the store packs the parcel (the store never books those).
+- COD edit works the delivery charge (new address + weight), VAT, commission and the confirmed order's stock out again; the draft/confirmed stock check only asks for the pieces added.
+- Prepaid edit: deposit pays the extra first, then a bKash/online payment for the rest; a lower total credits the verified surplus. Unverified money is credited when it is verified.
+- Decisions I took (tell me if wrong): switching a COD order to zero condition (or back) is NOT in the editor; an existing line keeps its product/option (remove and add to swap); the delivery charge of a COD order is always recalculated, so a charge staff typed by hand is replaced; the order note gets a "Changed by the reseller on ..." line.
+- Needs Bangla review: "কম মোট টাকা", "ডিপোজিটে ফেরত", "কাস্টমার ডেলিভারিতে দেবে" and the new helper texts (8 keys).
+- Browser check done on a throw-away database: desktop edit page for a COD order and a zero-condition order, line removed, "Lower total" notice and "Back to your deposit" row. Not checked: phone width (390px).
+- Tests: new `ResellerOrderEditTest` (10). Full suite green (4055 passed, 2 skipped), `npm run build` ok.
+- Commit status: committed and pushed to the feature branch claude/reseller-module-status-v9tobe; NOT on main yet (needs the owner's approval).
+
+## 2026-11-08 - Reseller "Zero condition" orders
 
 Owner decisions: delivery charge is paid in advance with the product price; any active courier; on return the product money (not the delivery charge) goes to the reseller's deposit credit, usable on other orders, not withdrawable; the deposit balance is a payment source; the reseller writes their customer's price as in own-courier orders.
 - New third delivery method on Create order. Reuses the own-courier advance payment/verification/deposit flow (`isResellerPrepaid()`), the store's courier delivers, COD is 0.
 - Decision I took: the standard return charge is **not** taken on a returned zero-condition order (the kept delivery charge is the charge). Tell me if you want both.
-- Not done: editing a zero-condition order from the portal (Edit order is own-courier only); packing action is own-courier only (staff use the normal order flow and booking).
+- (Editing a zero-condition order from the portal was added afterwards, see the entry above.) Packing action is own-courier only (staff use the normal order flow and booking).
 - Needs Bangla review: "জিরো কন্ডিশন", "অগ্রিম পেমেন্ট" wording and the 8 new keys.
 - Tests: new `ResellerZeroConditionOrderTest`.
 - Commit status: full suite green (4025 passed); committed and pushed to the feature branch claude/reseller-module-status-v9tobe.

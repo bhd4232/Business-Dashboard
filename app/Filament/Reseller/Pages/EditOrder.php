@@ -28,13 +28,15 @@ use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 
 /**
- * Reseller portal: the reseller changes their own-courier order (owner rules,
- * 2026-10-06) -- add products, raise quantities, change their customer's
- * prices, correct the courier, parcel ID and their customer's details --
- * until the store verifies any of the advance. Nothing already on the order
- * can be removed or lowered, and when the total goes up they send only the
- * extra. Staff cannot change these items (OrderForm). The rules live in
- * ResellerOrderPlacementService::updateOwnCourierOrder().
+ * Reseller portal: the reseller changes their order (owner rules,
+ * 2026-11-08) -- their customer's details, any product (add, remove, a new
+ * quantity), their customer's price and, for an own-courier order, the
+ * courier and parcel ID -- on any delivery method, until the courier is
+ * booked (an own-courier order: until the store packs the parcel). On an
+ * order paid in advance a higher total asks only for the extra and a lower
+ * one credits the verified surplus to the reseller's deposit. Staff cannot
+ * change an own-courier order's items (OrderForm). The rules live in
+ * ResellerOrderPlacementService::updateOrder().
  */
 class EditOrder extends Page
 {
@@ -69,13 +71,13 @@ class EditOrder extends Page
     {
         $order = $this->reseller()->resellerOrders()->whereKey((int) $record)->first();
 
-        abort_unless($order instanceof Order && $order->reseller_own_courier, 404);
+        abort_unless($order instanceof Order && $order->source === Order::SOURCE_RESELLER_PORTAL, 404);
 
         $this->orderId = (int) $order->getKey();
 
         if (! app(ResellerOwnCourierService::class)->canEdit($order)) {
             Notification::make()
-                ->title(__('This order can no longer be changed: the store has verified your payment or packed the parcel.'))
+                ->title(__('This order can no longer be changed: the store has already booked the courier or packed the parcel.'))
                 ->warning()
                 ->send();
             $this->redirect(Orders::getUrl());
@@ -119,6 +121,8 @@ class EditOrder extends Page
         ])->union($items->mapWithKeys(fn (OrderItem $item): array => [
             $item->product_id => $item->product?->name ?? __('Product'),
         ]))->all();
+        $prepaid = $order->isResellerPrepaid();
+        $ownCourier = (bool) $order->reseller_own_courier;
         $paymentMethods = app(ResellerOwnCourierService::class)->paymentMethods($reseller->company)->keyBy('id');
         // The send-money numbers plus the store's active online gateway.
         $paymentOptions = app(ResellerOwnCourierService::class)->paymentOptions($reseller->company);
@@ -128,10 +132,10 @@ class EditOrder extends Page
             ? $product->activeVariants->firstWhere('id', (int) $get('variant_id'))
             : null;
         $hasVariants = fn (Get $get): bool => $existing($get) ? $existing($get)->product_variant_id !== null : (bool) $catalog->get((int) $get('product_id'))?->has_variants;
-        // Lowest customer price on a line: the store price it was or will be charged at.
-        $minPrice = function (Get $get) use ($existing, $catalog, $service, $reseller, $lineVariant, $hasVariants): ?float {
+        // Lowest customer price on a line: the store price it was or will be charged at (a store-delivered order: the base price it was sold at).
+        $minPrice = function (Get $get) use ($existing, $catalog, $service, $reseller, $lineVariant, $hasVariants, $prepaid): ?float {
             if ($item = $existing($get)) {
-                return (float) $item->unit_price;
+                return $prepaid ? (float) $item->unit_price : ($item->reseller_base_price !== null ? (float) $item->reseller_base_price : null);
             }
 
             $product = $catalog->get((int) $get('product_id'));
@@ -145,13 +149,27 @@ class EditOrder extends Page
             return round($service->basePrice($reseller, $product, $variant) ?? $service->suggestedPrice($product, $variant) ?? 0.0, 2);
         };
         $owesExtra = fn (): bool => ($this->summary()['to_send'] ?? 0) > 0;
-        // The - and + buttons of a line's quantity; a line already on the order never goes below its old quantity.
+        // A store-delivered order sells a product that has no base price at its normal price, so its price is not typed.
+        $priceLocked = function (Get $get) use ($existing, $catalog, $prepaid, $hasVariants, $service, $reseller): bool {
+            if ($prepaid) {
+                return false;
+            }
+
+            if ($item = $existing($get)) {
+                return $item->reseller_base_price === null;
+            }
+
+            $product = $catalog->get((int) $get('product_id'));
+
+            return $product !== null && ! $hasVariants($get) && $service->basePrice($reseller, $product) === null;
+        };
+        // The - and + buttons of a line's quantity; a line never goes below one piece.
         $stepper = fn (string $name, Heroicon $icon, int $by, \Closure $existing): Action => Action::make($name)
             ->icon($icon)
             ->color('gray')
             ->label($by < 0 ? __('Less') : __('More'))
             ->action(function (Get $get, Set $set) use ($by, $existing): void {
-                $set('quantity', max((int) ($existing($get)?->quantity ?? 1), (int) $get('quantity') + $by));
+                $set('quantity', max(1, (int) $get('quantity') + $by));
             });
 
         return $schema
@@ -178,6 +196,7 @@ class EditOrder extends Page
                     ->columns(2),
 
                 Section::make(__('Courier'))
+                    ->visible($ownCourier)
                     ->schema([
                         TextInput::make('courier_name')
                             ->label(__('Courier name'))
@@ -185,22 +204,21 @@ class EditOrder extends Page
                         TextInput::make('parcel_id')
                             ->label(__('Parcel ID'))
                             ->helperText(__('The parcel or consignment ID from your courier. The store puts it on the package.'))
-                            ->required()
+                            ->required($ownCourier)
                             ->maxLength(100),
                     ])
                     ->columns(2),
 
                 Section::make(__('Products'))
-                    ->description(__('You can add products, raise quantities and change your customer\'s prices. Products already on the order cannot be removed or lowered.'))
+                    ->description($prepaid
+                        ? __('You can add or remove products, change quantities and change your customer\'s prices. The order must keep at least one product.')
+                        : __('You can add or remove products, change quantities and change your prices. The order must keep at least one product.'))
                     ->schema([
                         Repeater::make('items')
                             ->hiddenLabel()
                             ->addActionLabel(__('Add product'))
                             ->minItems(1)
                             ->live()
-                            ->deleteAction(fn (Action $action): Action => $action->hidden(
-                                fn (array $arguments, Repeater $component): bool => filled($component->getRawItemState($arguments['item'])['item_id'] ?? null)
-                            ))
                             ->schema([
                                 Hidden::make('item_id'),
                                 Select::make('product_id')
@@ -217,7 +235,7 @@ class EditOrder extends Page
                                         $set('variant_id', null);
                                         $set('price', $product && ! $product->has_variants ? $service->defaultPrice($reseller, $product) : null);
                                     })
-                                    ->columnSpan(['default' => 2, 'md' => 3]),
+                                    ->columnSpanFull(),
                                 Select::make('variant_id')
                                     ->label(__('Option'))
                                     ->options(function (Get $get) use ($existing, $catalog): array {
@@ -243,30 +261,39 @@ class EditOrder extends Page
                                         $variant = $product?->activeVariants->firstWhere('id', (int) $state);
                                         $set('price', $product && $variant ? $service->defaultPrice($reseller, $product, $variant) : null);
                                     })
-                                    ->columnSpan(['default' => 2, 'md' => 2]),
+                                    ->columnSpanFull(),
                                 TextInput::make('quantity')
                                     ->label(__('Quantity'))
                                     ->numeric()
-                                    ->minValue(fn (Get $get): int => (int) ($existing($get)?->quantity ?? 1))
+                                    ->minValue(1)
                                     ->default(1)
                                     ->required()
                                     ->prefixAction($stepper('quantityLess', Heroicon::Minus, -1, $existing))
                                     ->suffixAction($stepper('quantityMore', Heroicon::Plus, 1, $existing))
                                     ->extraInputAttributes(['class' => 'text-center'])
                                     ->live(onBlur: true)
-                                    ->columnSpan(['default' => 1, 'md' => 2]),
+                                    ->columnSpan(1),
                                 TextInput::make('price')
-                                    ->label(__("Your customer's price"))
+                                    ->label($prepaid ? __("Your customer's price") : __('Your price'))
                                     ->numeric()
+                                    ->disabled($priceLocked)
+                                    ->dehydrated()
                                     ->minValue(fn (Get $get): ?float => $minPrice($get))
-                                    ->helperText(fn (Get $get): ?string => ($min = $minPrice($get)) !== null
+                                    ->helperText(fn (Get $get): ?string => ! $priceLocked($get) && ($min = $minPrice($get)) !== null
                                         ? __('At least :amount.', ['amount' => MoneyFormatter::number($min)])
                                         : null)
                                     ->live(onBlur: true)
-                                    ->columnSpan(['default' => 1, 'md' => 2]),
+                                    ->columnSpan(1),
                             ])
-                            ->columns(['default' => 2, 'md' => 9]),
+                            ->columns(2),
                     ]),
+
+                Section::make(__('Lower total'))
+                    ->description(fn (): string => __('The new total is lower. :amount goes to your deposit. It can pay your other orders but cannot be withdrawn.', [
+                        'amount' => MoneyFormatter::currency((float) ($this->summary()['credit_now'] ?? 0), $this->currency()),
+                    ]))
+                    ->visible(fn (): bool => ($this->summary()['credit_now'] ?? 0) > 0)
+                    ->schema([]),
 
                 Section::make(__('Payment for the extra'))
                     ->description(fn (): string => __('The new total is higher. Send only the extra :amount, then enter the payment details. The store checks it before packing the parcel.', [
@@ -318,14 +345,14 @@ class EditOrder extends Page
             return null;
         }
 
-        $key = md5(json_encode($lines));
+        $key = md5(json_encode([$lines, $this->data['address'] ?? null]));
 
         if (($this->summaryCache['key'] ?? null) === $key) {
             return $this->summaryCache['summary'];
         }
 
         try {
-            $summary = app(ResellerOrderPlacementService::class)->quoteEdit($this->reseller(), $this->order(), $lines);
+            $summary = app(ResellerOrderPlacementService::class)->quoteEdit($this->reseller(), $this->order(), $lines, filled($this->data['address'] ?? null) ? trim((string) $this->data['address']) : null);
         } catch (ValidationException) {
             $summary = null;
         }
@@ -339,7 +366,7 @@ class EditOrder extends Page
     {
         $data = $this->form->getState();
 
-        app(ResellerOrderPlacementService::class)->updateOwnCourierOrder($this->reseller(), $this->order(), [
+        app(ResellerOrderPlacementService::class)->updateOrder($this->reseller(), $this->order(), [
             'name' => trim($data['name']),
             'phone' => trim($data['phone']),
             'address' => trim($data['address']),

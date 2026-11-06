@@ -341,36 +341,42 @@ class ResellerOrderPlacementService
     }
 
     /**
-     * What an own-courier order would cost after the reseller's edit, without
-     * changing anything -- what the edit form shows live. `extra` is what the
-     * reseller still has to send (only the part above what they already
-     * sent, owner rule 2026-10-06).
+     * What a portal order would cost after the reseller's edit, without
+     * changing anything -- what the edit form shows live. For an order paid in
+     * advance `extra` is what the order now needs above the money it holds,
+     * `deposit_used` the part of it the reseller's deposit pays, `to_send` what
+     * is left for them to send, and `credit_now` what a lower total gives back
+     * to their deposit (owner rules, 2026-11-08).
      *
      * @param  array<int, array{item_id?: mixed, product_id?: mixed, quantity?: mixed, price?: mixed}>  $lines
-     *                                                                                                          `deposit_used` is the part of the extra the reseller's deposit pays,
-     *                                                                                                          `to_send` what is left for them to send.
-     * @return array{subtotal: float, packaging_fee: float, vat: float, total: float, customer_total: float, extra: float, deposit_used: float, to_send: float}
+     * @return array{subtotal: float, shipping_fee: float, packaging_fee: float, vat: float, total: float, customer_total: float, commission: float, extra: float, deposit_used: float, to_send: float, credit_now: float}
      */
-    public function quoteEdit(Customer $reseller, Order $order, array $lines): array
+    public function quoteEdit(Customer $reseller, Order $order, array $lines, ?string $address = null): array
     {
-        return array_diff_key($this->planEdit($reseller, $order, $lines), ['kept' => 0, 'new' => 0]);
+        return array_diff_key($this->planEdit($reseller, $order, $lines, $address), ['kept' => 0, 'new' => 0, 'removed' => 0, 'delivery_area' => 0]);
     }
 
     /**
-     * The reseller changes their own-courier order from the portal (owner
-     * rules, 2026-10-06): products can be added, quantities raised and
-     * their customer's prices changed, but nothing on the order can be
-     * removed or lowered; the courier, parcel ID and their customer's
-     * details can be corrected. Only until the store verifies any of the
-     * advance. When the total goes up, $payment (payment_method_id, sender,
-     * transaction_id) is required and records a payment for the extra only.
+     * The reseller changes their portal order (owner rules, 2026-11-08):
+     * their customer's details, any product (add, remove, a new quantity),
+     * their customer's price and, for an own-courier order, the courier and
+     * parcel ID -- on any delivery method, until the courier is booked (an
+     * own-courier order: until the store packs the parcel), even after the
+     * store verified a payment.
+     *
+     * A store-delivered order gets its delivery charge, VAT and commission
+     * worked out again. An order paid in advance (own courier, zero
+     * condition) keeps what the reseller already sent: a higher total asks
+     * only for the extra (the deposit pays first, then $payment --
+     * payment_method_id, sender, transaction_id -- records the rest), a lower
+     * one credits the verified surplus to the reseller's deposit.
      *
      * @param  array{name: string, phone: string, address: string}  $buyer
      * @param  array<int, array{item_id?: mixed, product_id?: mixed, quantity?: mixed, price?: mixed}>  $lines
-     * @param  array{courier_name?: ?string, parcel_id: string}  $courier
-     * @param  array{payment_method_id?: mixed, sender?: mixed, transaction_id?: mixed}  $payment
+     * @param  array{courier_name?: ?string, parcel_id?: string}  $courier
+     * @param  array{payment_method_id?: mixed, sender?: mixed, transaction_id?: mixed, amount?: mixed}  $payment
      */
-    public function updateOwnCourierOrder(Customer $reseller, Order $order, array $buyer, array $lines, array $courier, array $payment = []): Order
+    public function updateOrder(Customer $reseller, Order $order, array $buyer, array $lines, array $courier = [], array $payment = []): Order
     {
         abort_unless($reseller->isApprovedReseller() && (int) $order->reseller_customer_id === (int) $reseller->getKey(), 403);
 
@@ -380,12 +386,12 @@ class ResellerOrderPlacementService
             $order = Order::query()->lockForUpdate()->findOrFail($order->getKey());
 
             if (! $courierService->canEdit($order)) {
-                throw ValidationException::withMessages(['data.items' => __('This order can no longer be changed: the store has verified your payment or packed the parcel.')]);
+                throw ValidationException::withMessages(['data.items' => __('This order can no longer be changed: the store has already booked the courier or packed the parcel.')]);
             }
 
-            $plan = $this->planEdit($reseller, $order, $lines);
+            $plan = $this->planEdit($reseller, $order, $lines, $buyer['address']);
             $errors = [
-                ...$this->parcelErrors($reseller, $courier, (int) $order->getKey()),
+                ...($order->reseller_own_courier ? $this->parcelErrors($reseller, $courier, (int) $order->getKey()) : []),
                 ...($plan['to_send'] > 0 ? $this->paymentErrors($reseller, $payment) : []),
             ];
 
@@ -394,20 +400,38 @@ class ResellerOrderPlacementService
             }
 
             $customer = $this->buyer($buyer);
-            $address = trim($buyer['address']);
+            $phoneChanged = (int) $customer->getKey() !== (int) $order->customer_id;
+            $address = str_replace(["\r", "\n"], ' ', trim($buyer['address']));
+            $note = preg_replace('/^Delivery address: .*$/m', 'Delivery address: '.$address, (string) $order->note, 1);
+            $note = trim(preg_replace('/^Changed by the reseller on .*$/m', '', (string) $note)."\nChanged by the reseller on ".now()->format('Y-m-d H:i'));
+
+            if ($order->reseller_own_courier) {
+                $note = preg_replace('/^Reseller\'s courier: .*$/m', 'Reseller\'s courier: '.(trim((string) ($courier['courier_name'] ?? '')) ?: '-').', parcel ID: '.trim((string) ($courier['parcel_id'] ?? '')), $note, 1);
+            }
+
             $order->forceFill([
                 'customer_id' => $customer->getKey(),
                 'customer_name' => $customer->name,
-                'reseller_courier_name' => filled($courier['courier_name'] ?? null) ? trim($courier['courier_name']) : null,
-                'reseller_parcel_id' => trim($courier['parcel_id']),
                 'packaging_fee' => $plan['packaging_fee'],
                 'vat' => $plan['vat'],
-                'note' => preg_replace('/^Delivery address: .*$/m', 'Delivery address: '.str_replace(["\r", "\n"], ' ', $address), (string) $order->note, 1),
-            ])->save();
+                'shipping_fee' => $plan['shipping_fee'],
+                'note' => $note,
+            ] + ($order->reseller_own_courier ? [
+                'reseller_courier_name' => filled($courier['courier_name'] ?? null) ? trim($courier['courier_name']) : null,
+                'reseller_parcel_id' => trim((string) $courier['parcel_id']),
+            ] : [
+                'shipping_zone' => $plan['delivery_area'],
+            ]))->save();
+
+            // Removals first, so a stock-taking order never needs more stock than it will keep.
+            foreach ($plan['removed'] as $item) {
+                $item->delete();
+            }
 
             foreach ($plan['kept'] as $line) {
                 $line['item']->forceFill([
                     'quantity' => $line['quantity'],
+                    'unit_price' => $line['unit_price'],
                     'reseller_retail_price' => $line['retail_price'],
                 ])->save();
             }
@@ -421,7 +445,7 @@ class ResellerOrderPlacementService
                     'quantity' => $line['quantity'],
                     'unit_price' => $line['unit_price'],
                     'unit_cost' => ($line['variant']?->cost_price ?? $line['product']->cost_price) ?? 0,
-                    'reseller_base_price' => null,
+                    'reseller_base_price' => $line['base_price'],
                     'reseller_retail_price' => $line['retail_price'],
                 ]);
             }
@@ -430,15 +454,22 @@ class ResellerOrderPlacementService
             app(OrderWorkflowService::class)->sync($order);
             $order->refresh();
 
-            $courierService->applyDeposit($order);
+            if ($order->isResellerPrepaid()) {
+                // A lower total gives the verified surplus back; a higher one is paid from the deposit, then by the reseller.
+                $courierService->creditSurplus($order, null, 'Lowered: order '.$order->order_number.' was changed by the reseller');
+                $courierService->applyDeposit($order);
 
-            if ($courierService->outstandingAmount($order) > 0) {
-                $courierService->submitPayment($order, [
-                    'payment_method_id' => $payment['payment_method_id'] ?? null,
-                    'sender' => (string) ($payment['sender'] ?? ''),
-                    'transaction_id' => (string) ($payment['transaction_id'] ?? ''),
-                    'amount' => $payment['amount'] ?? null,
-                ]);
+                if ($courierService->outstandingAmount($order) > 0) {
+                    $courierService->submitPayment($order, [
+                        'payment_method_id' => $payment['payment_method_id'] ?? null,
+                        'sender' => (string) ($payment['sender'] ?? ''),
+                        'transaction_id' => (string) ($payment['transaction_id'] ?? ''),
+                        'amount' => $payment['amount'] ?? null,
+                    ]);
+                }
+            } elseif ($phoneChanged) {
+                // A new phone number gets the same courier fraud look-up as a new order.
+                CheckExternalCourierFraudJob::dispatch($order->getKey())->afterCommit();
             }
 
             return $order->refresh();
@@ -447,25 +478,33 @@ class ResellerOrderPlacementService
 
     /**
      * Checks and prices an edit. Lines with an item_id are already on the
-     * order: their product and store price stay, the quantity can only go
-     * up and their customer's price never below the store price. Lines
-     * without one are new products from the reseller's store at today's
-     * store price. Errors are keyed to the repeater line.
+     * order: their product and the price the store charged stay, the quantity
+     * and their customer's price can change; a store-delivered order's line
+     * keeps its price at or above the base price it was sold at. Lines without
+     * one are new products from the reseller's store at today's price. A line
+     * left out is removed (at least one product must stay). Errors are keyed to
+     * the repeater line.
      *
      * @param  array<int, array{item_id?: mixed, product_id?: mixed, quantity?: mixed, price?: mixed}>  $lines
-     * @return array{kept: list<array{item: OrderItem, quantity: int, retail_price: float}>, new: list<array<string, mixed>>, subtotal: float, packaging_fee: float, vat: float, total: float, customer_total: float, extra: float, deposit_used: float, to_send: float}
+     * @return array<string, mixed>
      */
-    protected function planEdit(Customer $reseller, Order $order, array $lines): array
+    protected function planEdit(Customer $reseller, Order $order, array $lines, ?string $address = null): array
     {
-        $existing = $order->items()->with('product')->get()->keyBy('id');
+        $prepaid = $order->isResellerPrepaid();
+        $existing = $order->items()->with(['product', 'productVariant'])->get()->keyBy('id');
         $catalog = $this->catalog($reseller)->keyBy('id');
-        $seen = $existing->mapWithKeys(fn (OrderItem $item): array => [$item->product_id.':'.(int) $item->product_variant_id => true])->all();
+        $lines = array_values($lines);
+        // Products already on the order are never added a second time.
+        $seen = collect($lines)
+            ->map(fn (array $line): ?OrderItem => filled($line['item_id'] ?? null) ? $existing->get((int) $line['item_id']) : null)
+            ->filter()
+            ->mapWithKeys(fn (OrderItem $item): array => [$item->product_id.':'.(int) $item->product_variant_id => true])
+            ->all();
         $errors = [];
         $kept = [];
         $new = [];
-        $stockRows = [];
 
-        foreach (array_values($lines) as $index => $line) {
+        foreach ($lines as $index => $line) {
             $key = "data.items.{$index}";
             $quantity = (int) ($line['quantity'] ?? 0);
             $item = filled($line['item_id'] ?? null) ? $existing->get((int) $line['item_id']) : null;
@@ -477,15 +516,38 @@ class ResellerOrderPlacementService
             }
 
             if ($item) {
-                $retail = filled($line['price'] ?? null) ? round((float) $line['price'], 2) : $item->buyerUnitPrice();
+                if ($quantity < 1) {
+                    $errors["{$key}.quantity"] = __('Enter a quantity of at least 1.');
 
-                if ($quantity < (int) $item->quantity) {
-                    $errors["{$key}.quantity"] = __('You cannot lower the quantity below :quantity.', ['quantity' => (int) $item->quantity]);
-                } elseif ($retail < (float) $item->unit_price) {
-                    $errors["{$key}.price"] = __('Your price must be at least :amount.', ['amount' => MoneyFormatter::number((float) $item->unit_price)]);
-                } else {
-                    $kept[(int) $item->getKey()] = ['item' => $item, 'quantity' => $quantity, 'retail_price' => $retail, 'index' => $index];
+                    continue;
                 }
+
+                if ($prepaid) {
+                    // The reseller pays the store's price; only their customer's price changes.
+                    $retail = filled($line['price'] ?? null) ? round((float) $line['price'], 2) : $item->buyerUnitPrice();
+
+                    if ($retail < (float) $item->unit_price) {
+                        $errors["{$key}.price"] = __('Your price must be at least :amount.', ['amount' => MoneyFormatter::number((float) $item->unit_price)]);
+
+                        continue;
+                    }
+
+                    $unit = (float) $item->unit_price;
+                } else {
+                    // The reseller's own price: never below the base price it was sold at. A product with no base price keeps its price.
+                    $base = $item->reseller_base_price !== null ? (float) $item->reseller_base_price : null;
+                    $unit = $base !== null && filled($line['price'] ?? null) ? round((float) $line['price'], 2) : (float) $item->unit_price;
+
+                    if ($base !== null && $unit < $base) {
+                        $errors["{$key}.price"] = __('Your price must be at least :amount.', ['amount' => MoneyFormatter::number($base)]);
+
+                        continue;
+                    }
+
+                    $retail = null;
+                }
+
+                $kept[(int) $item->getKey()] = ['item' => $item, 'quantity' => $quantity, 'unit_price' => $unit, 'retail_price' => $retail, 'index' => $index];
 
                 continue;
             }
@@ -522,45 +584,68 @@ class ResellerOrderPlacementService
                 continue;
             }
 
-            if ($variant && $this->basePrice($reseller, $product, $variant) === null) {
+            $base = $this->basePrice($reseller, $product, $variant);
+
+            if ($variant && $base === null) {
                 $errors["{$key}.variant_id"] = __('This variation has no price yet, so it cannot be sold.');
 
                 continue;
             }
 
-            $storePrice = round($this->basePrice($reseller, $product, $variant) ?? $this->suggestedPrice($product, $variant) ?? 0.0, 2);
-            $retail = filled($line['price'] ?? null) ? round((float) $line['price'], 2) : $this->defaultPrice($reseller, $product, $variant);
+            $price = filled($line['price'] ?? null) ? round((float) $line['price'], 2) : $this->defaultPrice($reseller, $product, $variant);
 
-            if ($retail === null) {
+            if ($price === null) {
                 $errors["{$key}.price"] = __('Enter your price.');
 
                 continue;
             }
 
-            if ($retail < $storePrice) {
-                $errors["{$key}.price"] = __('Your price must be at least :amount.', ['amount' => MoneyFormatter::number($storePrice)]);
+            if ($prepaid) {
+                $storePrice = round($base ?? $this->suggestedPrice($product, $variant) ?? 0.0, 2);
+
+                if ($price < $storePrice) {
+                    $errors["{$key}.price"] = __('Your price must be at least :amount.', ['amount' => MoneyFormatter::number($storePrice)]);
+
+                    continue;
+                }
+
+                $new[] = ['product' => $product, 'variant' => $variant, 'quantity' => $quantity, 'unit_price' => $storePrice, 'base_price' => null, 'retail_price' => $price, 'index' => $index];
 
                 continue;
             }
 
-            $new[] = ['product' => $product, 'variant' => $variant, 'quantity' => $quantity, 'unit_price' => $storePrice, 'retail_price' => $retail, 'index' => $index];
+            // Store-delivered: a product with no base price sells at its normal price whatever is typed, as at checkout.
+            if ($base === null) {
+                $price = $this->defaultPrice($reseller, $product, $variant);
+            } elseif ($price < $base) {
+                $errors["{$key}.price"] = __('Your price must be at least :amount.', ['amount' => MoneyFormatter::number($base)]);
+
+                continue;
+            }
+
+            $new[] = ['product' => $product, 'variant' => $variant, 'quantity' => $quantity, 'unit_price' => $price, 'base_price' => $base, 'retail_price' => null, 'index' => $index];
         }
 
-        $mentioned = collect($lines)->pluck('item_id')->filter()->map(fn ($id): int => (int) $id);
+        $removed = $existing->except(collect($lines)->pluck('item_id')->filter()->map(fn ($id): int => (int) $id)->all());
 
-        if ($existing->keys()->diff($mentioned)->isNotEmpty()) {
-            $errors['data.items'] = __('Products already on the order cannot be removed.');
+        if ($kept === [] && $new === [] && $errors === []) {
+            $errors['data.items'] = __('Add at least one product.');
         }
 
-        // Pre-order products are not stock-checked, as at checkout.
+        // Pre-order products are not stock-checked, as at checkout. A confirmed order has its
+        // current quantities booked already (the check subtracts them); a draft has booked
+        // nothing, so only the pieces added to it need to be in stock.
+        $stockRows = [];
+
         foreach ([...array_values($kept), ...$new] as $line) {
             $product = isset($line['item']) ? $line['item']->product : $line['product'];
+            $quantity = isset($line['item']) && ! $order->isAccounted() ? $line['quantity'] - (int) $line['item']->quantity : $line['quantity'];
 
-            if ($product && ! $product->is_preorder) {
+            if ($product && ! $product->is_preorder && $quantity > 0) {
                 $stockRows[$line['index']] = [
                     'product_id' => $product->getKey(),
                     'product_variant_id' => isset($line['item']) ? $line['item']->product_variant_id : $line['variant']?->getKey(),
-                    'quantity' => $line['quantity'],
+                    'quantity' => $quantity,
                 ];
             }
         }
@@ -576,33 +661,59 @@ class ResellerOrderPlacementService
         }
 
         $setting = $reseller->company->storefrontSetting;
-        $priced = collect([...array_values($kept), ...$new])->map(fn (array $line): array => [
-            'product' => $line['item']->product ?? $line['product'] ?? null,
+        $final = collect([...array_values($kept), ...$new])->map(fn (array $line): array => [
+            'product' => isset($line['item']) ? $line['item']->product : $line['product'],
+            'variant' => isset($line['item']) ? $line['item']->productVariant : $line['variant'],
             'quantity' => $line['quantity'],
-            'subtotal' => round((isset($line['item']) ? (float) $line['item']->unit_price : $line['unit_price']) * $line['quantity'], 2),
-            'customer_subtotal' => round($line['retail_price'] * $line['quantity'], 2),
+            'subtotal' => round($line['unit_price'] * $line['quantity'], 2),
+            'customer_subtotal' => round(($line['retail_price'] ?? $line['unit_price']) * $line['quantity'], 2),
+            'commission' => isset($line['item'])
+                ? ($line['item']->reseller_base_price === null ? 0.0 : ($line['unit_price'] - (float) $line['item']->reseller_base_price) * $line['quantity'])
+                : ($line['base_price'] === null ? 0.0 : ($line['unit_price'] - $line['base_price']) * $line['quantity']),
         ]);
-        $addedPieces = collect($kept)->sum(fn (array $line): int => $line['quantity'] - (int) $line['item']->quantity)
-            + collect($new)->sum('quantity');
-        $subtotal = round($priced->sum('subtotal'), 2);
-        $packaging = round((float) $order->packaging_fee + $addedPieces * (float) ($setting->reseller_packaging_cost_per_unit ?? 0), 2);
-        $vat = $setting->vatAmountForItems($priced);
-        $total = round(max($subtotal - (float) $order->discount + $vat + (float) $order->shipping_fee + $packaging, 0), 2);
+        $subtotal = round($final->sum('subtotal'), 2);
+        $pieces = (int) $final->sum('quantity');
+        $vat = $setting->vatAmountForItems($final);
+
+        if ($order->reseller_own_courier) {
+            // No company delivery; the packaging charge per piece keeps the rate the order was charged at.
+            $oldPieces = (int) $existing->sum('quantity');
+            $rate = $oldPieces > 0 && (float) $order->packaging_fee > 0
+                ? (float) $order->packaging_fee / $oldPieces
+                : (float) ($setting->reseller_packaging_cost_per_unit ?? 0);
+            $packaging = round($pieces * $rate, 2);
+            $area = null;
+            $shipping = 0.0;
+        } else {
+            // The store delivers: the delivery charge follows the address and the weight of what is on the order.
+            $packaging = 0.0;
+            $address ??= (string) ($order->customer?->address ?? '');
+            $area = $this->deliveryAreas->resolve($address, $setting);
+            $shipping = (float) $this->delivery->quote($final, $area, $setting)['fee'];
+        }
+
+        $total = round(max($subtotal - (float) $order->discount + $vat + $shipping + $packaging, 0), 2);
         $courier = app(ResellerOwnCourierService::class);
-        $extra = max(0.0, round($total - $courier->sentAmount($order), 2));
-        $depositUsed = min($courier->spendableDeposit($reseller), $extra);
+        $extra = $prepaid ? max(0.0, round($total - $courier->heldAmount($order), 2)) : 0.0;
+        $depositUsed = $prepaid ? min($courier->spendableDeposit($reseller), $extra) : 0.0;
 
         return [
             'kept' => array_values($kept),
             'new' => $new,
+            'removed' => $removed,
+            'delivery_area' => $area,
             'subtotal' => $subtotal,
+            'shipping_fee' => $shipping,
             'packaging_fee' => $packaging,
             'vat' => $vat,
             'total' => $total,
-            'customer_total' => round($priced->sum('customer_subtotal'), 2),
+            'customer_total' => round($final->sum('customer_subtotal'), 2),
+            'commission' => round($final->sum('commission'), 2),
             'extra' => $extra,
             'deposit_used' => $depositUsed,
             'to_send' => round($extra - $depositUsed, 2),
+            // What a lower total gives back: verified money above it (not what is only waiting to be checked).
+            'credit_now' => $prepaid ? max(0.0, round($courier->verifiedAmount($order) - $total, 2)) : 0.0,
         ];
     }
 
