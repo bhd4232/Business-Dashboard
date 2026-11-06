@@ -5908,8 +5908,6 @@
     "Parcels with a courier now": "Parcels with a courier now",
     "Across :count open orders": "Across :count open orders",
     ":amount in goods": ":amount in goods",
-    ":orders orders · :waiting are waiting for a courier booking": ":orders orders · :waiting are waiting for a courier booking",
-    ":orders orders": ":orders orders",
     "+:count more": "+:count more",
     "Due :amount": "Due :amount",
     "High delivery risk": "High delivery risk",

@@ -2,7 +2,16 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-09 (latest) - Video guide in the reseller portal
+## 2026-11-06 (latest) - Orders list: compact header
+
+Owner request (phone screenshot): the page header takes too much room; make the title and the card numbers smaller and remove the extra padding, using standard (UI/UX) spacing.
+- Title 28px to 20px (22px from 1024px up), subtitle 13px, card numbers 20px to 16px (18px from 768px up). Header padding 16px to 8px above/below, 2px between title and subtitle, 8px to the cards (8-point grid); side padding stays 16px so the title lines up with the cards. Orders list only, other pages untouched.
+- The line under the title ("N orders · N are waiting for a courier booking") is removed (owner, marked on a screenshot); its two lang keys are removed too. The cards already show the waiting count.
+- Phone only (under 768px): status pills 40px to 32px tall, slightly smaller text and count badge; laptop pills unchanged.
+- Measured in a real browser on a throw-away SQLite DB, dark mode: header 97px to 61px at 412px; looked at 412px and 1440px.
+- Commit status: committed and pushed to the feature branch claude/order-management-features-nafks7; NOT on main yet (needs the owner's approval).
+
+## 2026-11-09 - Video guide in the reseller portal
 
 Owner request: (1) a Guide button in each feature's header that opens the motion for that feature; (2) a full motion video in the welcome pop-up, fast, within one minute, ending with "every feature has a video guide beside it".
 - Built on the approved demo: a drawn phone plays 17 steps with a lit spot, a tap and a subtitle; the overview uses 15 of them (the closing step included): 15 x 3.6 s = 54 s. Page guides = that page's steps (Dashboard 2, My Store 2, Products 2, Create order 4, Orders 1, Fraud Checker 1, Payout 1, Profile 1, Earnings 2, Withdrawals 2) at 5 s each.

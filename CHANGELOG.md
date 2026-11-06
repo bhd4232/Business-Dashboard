@@ -1,5 +1,15 @@
 ## [Unreleased]
 
+**Release type:** Patch
+
+### Fixed
+
+- **Orders list header takes less room.** Owner request 2026-11-06. The page title is smaller (20px on a phone, 22px on a laptop, was 28px), the card numbers are smaller (16px / 18px, was 20px) and the padding around the header is on the 8-point grid: 8px above and below the title block, 8px to the cards. On a 412px phone the header is 61px tall instead of 97px, so the first order card starts about 40px higher. On a phone the status pills (All, Draft, Confirmed...) are 32px tall instead of 40px. The line under the title ("11 orders · 2 are waiting for a courier booking") is removed; the cards show the same numbers.
+
+### Technical Notes
+
+- CSS only (`resources/css/filament/admin/theme.css`, Orders list rules and `.zz-ol-card-*`); no PHP, no new text.
+
 ## [2.133.0] - 2026-11-06
 
 **Release type:** Minor Feature Update
