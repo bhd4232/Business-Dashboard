@@ -2,9 +2,13 @@
 
 namespace App\Filament\Reseller\Pages;
 
+use App\Filament\Reseller\Concerns\LoadsMoreRecords;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Models\ResellerCommission;
+use App\Services\CourierManager;
+use App\Models\CourierBooking;
+use App\Services\ResellerCommissionService;
 use App\Services\ResellerOwnCourierService;
 use App\Support\MoneyFormatter;
 use BackedEnum;
@@ -17,12 +21,16 @@ use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Icons\Heroicon;
+use Filament\Support\Enums\FontWeight;
+use Filament\Support\Enums\Size;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Filters\Filter;
-use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Carbon\Carbon;
+use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Url;
 
@@ -36,12 +44,13 @@ use Livewire\Attributes\Url;
 class Orders extends Page implements HasTable
 {
     use InteractsWithTable;
+    use LoadsMoreRecords;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedClipboardDocumentList;
 
     protected string $view = 'filament.reseller.pages.orders';
 
-    protected static ?int $navigationSort = 2;
+    protected static ?int $navigationSort = 3;
 
     /** Set by the dashboard's order pipeline (/portal/orders?stage=shipping). */
     #[Url]
@@ -70,7 +79,8 @@ class Orders extends Page implements HasTable
         return [
             Action::make('createOrder')
                 ->label(__('Create order'))
-                ->icon(Heroicon::OutlinedPlusCircle)
+                ->icon(Heroicon::OutlinedPlus)
+                ->extraAttributes(['data-header-pinned' => true])
                 ->url(CreateOrder::getUrl()),
         ];
     }
@@ -98,8 +108,113 @@ class Orders extends Page implements HasTable
 
     public function clearStage(): void
     {
-        $this->stage = null;
+        $this->setStage(null);
+    }
+
+    /** The stage chips above the list: null shows every order. */
+    public function setStage(?string $stage): void
+    {
+        $this->stage = $stage;
         $this->resetPage();
+    }
+
+    /**
+     * Orders per stage for the chips (`all` is every order). Counted from the
+     * status pairs, the same way as the dashboard's pipeline.
+     *
+     * @return array<string, int>
+     */
+    public function stageCounts(): array
+    {
+        $counts = ['all' => 0] + array_fill_keys(array_keys(Order::WORKFLOW_STAGES), 0);
+
+        $this->reseller()->resellerOrders()->toBase()
+            ->selectRaw('status, delivery_status, count(*) as total')
+            ->groupBy('status', 'delivery_status')
+            ->get()
+            ->each(function (object $row) use (&$counts): void {
+                $stage = (new Order)->forceFill(['status' => $row->status, 'delivery_status' => $row->delivery_status])->workflowStage();
+
+                $counts['all'] += (int) $row->total;
+
+                if (array_key_exists($stage, $counts)) {
+                    $counts[$stage] += (int) $row->total;
+                }
+            });
+
+        return $counts;
+    }
+
+    /**
+     * The chips to show: the four open stages, completed and cancelled always,
+     * the other closed stages (delivered, returned, refunded) only while an order is in them.
+     *
+     * @return array<string, array{label: string, count: int}>
+     */
+    public function stageChips(): array
+    {
+        $counts = $this->stageCounts();
+        $chips = ['all' => ['label' => __('All'), 'count' => $counts['all']]];
+
+        foreach (Order::WORKFLOW_STAGES as $stage => $label) {
+            $always = in_array($stage, [Order::STAGE_CONFIRMED, Order::STAGE_PROCESSING, Order::STAGE_SHIPPING, Order::STAGE_COMPLETED, Order::STAGE_CANCELLED], true);
+
+            if ($always || $counts[$stage] > 0 || $this->activeStage() === $stage) {
+                $chips[$stage] = ['label' => __($label), 'count' => $counts[$stage]];
+            }
+        }
+
+        return $chips;
+    }
+
+    /** Four figures for the large-screen strip above the table. @return array{all: int, shipping: int, completed: int, pending_profit: float} */
+    public function summaryFigures(): array
+    {
+        $counts = $this->stageCounts();
+
+        return [
+            'all' => $counts['all'],
+            'shipping' => $counts[Order::STAGE_SHIPPING],
+            'completed' => $counts[Order::STAGE_COMPLETED],
+            'pending_profit' => app(ResellerCommissionService::class)->balances($this->reseller())['pending'],
+        ];
+    }
+
+    /**
+     * Courier name, parcel/tracking ID and (when the store's courier has a tracking link) the link, for the detail sheet.
+     * A store-delivered order reads the store's booking; an own-courier order the reseller's own entries.
+     *
+     * @return array{name: ?string, parcel: ?string, url: ?string}|null
+     */
+    public static function courierFor(Order $order): ?array
+    {
+        if ($order->reseller_own_courier) {
+            return filled($order->reseller_courier_name) || filled($order->reseller_parcel_id)
+                ? ['name' => $order->reseller_courier_name ?: null, 'parcel' => $order->reseller_parcel_id ?: null, 'url' => null]
+                : null;
+        }
+
+        $booking = $order->latestCourierBooking;
+
+        if (! $booking || in_array($booking->status, [CourierBooking::STATUS_CANCELLED, CourierBooking::STATUS_FAILED], true)) {
+            return null;
+        }
+
+        $url = null;
+
+        if ($booking->provider && filled($booking->tracking_id)) {
+            try {
+                $url = app(CourierManager::class)->adapter($booking->provider)->trackingUrl($booking);
+            } catch (\Throwable) {
+                $url = null;
+            }
+        }
+
+        return [
+            'name' => $booking->provider?->name,
+            'parcel' => $booking->tracking_id ?: null,
+            'url' => filled($url) && preg_match('#^https?://#i', (string) $url) ? (string) $url : null,
+        ];
     }
 
     public function table(Table $table): Table
@@ -107,78 +222,94 @@ class Orders extends Page implements HasTable
         $currency = $this->reseller()->company?->currency ?: 'BDT';
 
         return $table
+            ->extraAttributes(['class' => 'rp-card-table'])
+            // The stage chips sit in the table's own header, so on a large screen they share its card.
+            ->header(fn (): View => view('filament.reseller.partials.chips', [
+                'chips' => $this->stageChips(),
+                'active' => $this->activeStage() ?? 'all',
+                'method' => 'setStage',
+                'nullKey' => 'all',
+                'label' => __('Order stage'),
+                'attr' => 'data-order-stage-chips',
+                'itemAttr' => 'data-stage-chip',
+            ]))
             ->query(fn (): Builder => $this->reseller()->resellerOrders()->getQuery()
-                ->with(['customer', 'resellerCommission', 'resellerAdvancePayments'])
+                ->with(['customer', 'resellerCommission', 'resellerAdvancePayments', 'latestCourierBooking'])
+                ->withCount('items')
                 ->when($this->activeStage(), fn (Builder $query, string $stage): Builder => $query->inWorkflowStage($stage)))
             ->columns([
+                // Phone: one card per order (the other columns show from the md breakpoint up).
+                ViewColumn::make('card')
+                    ->label('')
+                    ->view('filament.reseller.columns.order-card')
+                    ->viewData(['currency' => $currency])
+                    ->hiddenFrom('md'),
+
+                // Phone: the parcel ID sits left of the buttons, on the card's last line.
+                ViewColumn::make('card_parcel')
+                    ->label('')
+                    ->view('filament.reseller.columns.order-card-parcel')
+                    ->hiddenFrom('md'),
+
                 TextColumn::make('order_number')
+                    ->visibleFrom('md')
                     ->label(__('Order'))
+                    ->formatStateUsing(fn (string $state): string => '#'.$state)
+                    ->weight(FontWeight::SemiBold)
                     ->searchable()
                     ->sortable(),
 
                 TextColumn::make('order_date')
+                    ->visibleFrom('md')
                     ->label(__('Date'))
-                    ->date()
+                    ->formatStateUsing(fn ($state): ?string => $state ? Carbon::parse($state)->translatedFormat('j M') : null)
                     ->sortable(),
 
                 TextColumn::make('customer.name')
+                    ->visibleFrom('md')
                     ->label(__('Customer')),
 
                 TextColumn::make('customer.phone')
+                    ->visibleFrom('md')
                     ->label(__('Phone')),
 
+                // The buyer's address stays on the table's data (the detail sheet shows it) but not as a column on the boards.
                 TextColumn::make('customer.address')
                     ->label(__('Address'))
-                    ->limit(30)
-                    ->toggleable(),
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('items_count')
+                    ->visibleFrom('md')
                     ->label(__('Items'))
-                    ->counts('items'),
+                    ->counts('items')
+                    ->alignEnd(),
 
                 TextColumn::make('total_amount')
+                    ->visibleFrom('md')
                     ->label(__('Sale amount'))
+                    ->alignEnd()
                     // Own courier: the reseller's own sale (their retail prices), not what they pay the store.
                     ->state(fn (Order $record): string => MoneyFormatter::currency($record->buyerTotal(), $currency)),
 
-                TextColumn::make('workflow_stage')
+                ViewColumn::make('workflow_stage')
+                    ->visibleFrom('md')
                     ->label(__('Status'))
-                    ->badge()
-                    ->state(fn (Order $record): string => $record->workflowStage())
-                    ->formatStateUsing(fn (string $state): string => __(Order::WORKFLOW_STAGES[$state] ?? Order::STATUSES[$state] ?? $state))
-                    ->color(fn (string $state): string => match ($state) {
-                        Order::STAGE_DELIVERED, Order::STAGE_COMPLETED => 'success',
-                        Order::STAGE_SHIPPING, Order::STAGE_PROCESSING => 'warning',
-                        Order::STAGE_CANCELLED, Order::STAGE_RETURNED, Order::STAGE_REFUNDED => 'danger',
-                        default => 'gray',
-                    }),
+                    ->view('filament.reseller.columns.order-status'),
 
                 TextColumn::make('reseller_parcel_id')
+                    ->visibleFrom('md')
                     ->label(__('Parcel ID'))
                     ->placeholder('—')
-                    ->searchable()
-                    ->description(fn (Order $record): ?string => $record->reseller_own_courier
-                        ? ($record->reseller_parcel_packed_at ? __('Packed') : ResellerOwnCourierService::paymentStateLabels()[app(ResellerOwnCourierService::class)->paymentState($record)])
-                        : null),
+                    ->searchable(),
 
-                TextColumn::make('commission')
+                ViewColumn::make('commission')
+                    ->visibleFrom('md')
                     ->label(__('My profit'))
-                    ->state(function (Order $record) use ($currency): string {
-                        $commission = $record->resellerCommission;
-
-                        if (! $commission) {
-                            return $record->reseller_own_courier ? __('None (own courier)') : '—';
-                        }
-
-                        return MoneyFormatter::currency($commission->amount, $currency)
-                            .' ('.(ResellerCommission::STATUSES[$commission->status] ?? $commission->status).')';
-                    }),
+                    ->alignEnd()
+                    ->view('filament.reseller.columns.order-profit')
+                    ->viewData(['currency' => $currency]),
             ])
             ->filters([
-                SelectFilter::make('status')
-                    ->label(__('Status'))
-                    ->options(Order::STATUSES),
-
                 Filter::make('order_date')
                     ->label(__('Date range'))
                     ->schema([
@@ -194,6 +325,9 @@ class Orders extends Page implements HasTable
                 Action::make('edit')
                     ->label(__('Change'))
                     ->icon(Heroicon::OutlinedPencilSquare)
+                    ->button()
+                    ->color('gray')
+                    ->size(Size::Small)
                     ->visible(fn (Order $record): bool => app(ResellerOwnCourierService::class)->canEdit($record))
                     ->url(fn (Order $record): string => EditOrder::getUrl(['record' => $record->getKey()])),
 
@@ -201,8 +335,10 @@ class Orders extends Page implements HasTable
                 Action::make('payOnline')
                     ->label(__('Pay now'))
                     ->icon(Heroicon::OutlinedCreditCard)
+                    ->button()
+                    ->size(Size::Small)
                     ->color('success')
-                    ->visible(fn (Order $record): bool => $record->reseller_own_courier
+                    ->visible(fn (Order $record): bool => $record->isResellerPrepaid()
                         && $record->status !== Order::STATUS_CANCELLED
                         && (app(ResellerOwnCourierService::class)->pendingOnlinePayment($record)?->payload['payment_url'] ?? null) !== null)
                     ->url(fn (Order $record): ?string => app(ResellerOwnCourierService::class)->pendingOnlinePayment($record)?->payload['payment_url'] ?? null),
@@ -210,8 +346,10 @@ class Orders extends Page implements HasTable
                 Action::make('resendPayment')
                     ->label(__('Send payment again'))
                     ->icon(Heroicon::OutlinedBanknotes)
+                    ->button()
+                    ->size(Size::Small)
                     ->color('warning')
-                    ->visible(fn (Order $record): bool => $record->reseller_own_courier
+                    ->visible(fn (Order $record): bool => $record->isResellerPrepaid()
                         && in_array(app(ResellerOwnCourierService::class)->paymentState($record), ['rejected', 'short', 'paying'], true)
                         && $record->status !== Order::STATUS_CANCELLED)
                     ->modalDescription(fn (Order $record): string => __('Send :amount and enter the payment details, or pay online.', [
@@ -254,15 +392,25 @@ class Orders extends Page implements HasTable
                 Action::make('view')
                     ->label(__('View'))
                     ->icon(Heroicon::OutlinedEye)
-                    ->modalHeading(fn (Order $record): string => $record->order_number)
+                    ->button()
+                    ->color('gray')
+                    ->size(Size::Small)
+                    ->modalHeading(fn (Order $record): string => '#'.$record->order_number)
                     ->modalContent(fn (Order $record) => view('filament.reseller.pages.partials.order-detail', [
-                        'order' => $record->load(['items.product', 'statusTransitions' => fn ($q) => $q->orderBy('created_at'), 'resellerCommission', 'resellerAdvancePayments.paymentMethod']),
+                        'order' => $record->load(['items.product', 'customer', 'latestCourierBooking.provider', 'statusTransitions' => fn ($q) => $q->orderBy('created_at'), 'resellerCommission', 'resellerAdvancePayments.paymentMethod']),
                         'currency' => $currency,
                     ]))
                     ->modalWidth('2xl')
                     ->modalSubmitAction(false)
                     ->modalCancelActionLabel(__('Close')),
             ])
+            ->filtersTriggerAction(fn (Action $action): Action => $action
+                ->button()
+                ->color('gray')
+                ->icon(Heroicon::OutlinedAdjustmentsHorizontal)
+                ->label(__('Date range')))
+            ->paginationPageOptions($this->loadMoreSteps())
+            ->defaultPaginationPageOption(10)
             ->searchPlaceholder(__('Search order number...'))
             ->defaultSort('order_date', 'desc');
     }

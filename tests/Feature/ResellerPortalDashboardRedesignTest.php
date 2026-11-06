@@ -242,6 +242,22 @@ class ResellerPortalDashboardRedesignTest extends TestCase
         $this->assertStringContainsString('Live', $html);
     }
 
+    public function test_on_a_phone_two_shortcuts_stay_as_buttons_and_the_other_two_are_only_in_the_menu(): void
+    {
+        [$company, $reseller] = $this->setUpCompany('menu.example.test');
+
+        $html = $this->dashboard($company, $reseller, html: true);
+
+        $this->assertStringContainsString('zz-header-has-pinned', $html);
+        // Create order and Share store are the pinned header buttons; the menu holds the others and nothing twice.
+        $this->assertSame(2, substr_count($html, 'data-header-pinned="'));
+        $this->assertMatchesRegularExpression('/data-zz-header-menu.*Add products.*Withdraw/s', $html);
+        $menu = substr($html, (int) strpos($html, 'data-zz-header-menu'));
+        $menu = substr($menu, 0, (int) strpos($menu, '</header>'));
+        $this->assertStringNotContainsString('Create order', $menu);
+        $this->assertStringNotContainsString('Share store', $menu);
+    }
+
     public function test_the_overview_is_a_stats_widget_like_the_erp_business_overview(): void
     {
         [$company, $reseller] = $this->setUpCompany('overview.example.test');
@@ -347,7 +363,23 @@ class ResellerPortalDashboardRedesignTest extends TestCase
 
         $rose = app(DynamicColorService::class)->generateShades('#E11D48');
         $this->assertStringContainsString('--primary-500: '.$rose['500'], $html);
-        $this->assertStringContainsString("--font-family: 'Hind Siliguri'", $html);
+        $this->assertStringContainsString("--font-family: 'Anek Bangla'", $html);
+    }
+
+    public function test_every_signed_in_page_has_the_bangla_english_switch_that_keeps_the_page_and_filters(): void
+    {
+        [$company, $reseller] = $this->setUpCompany('toggle.example.test');
+        $this->actingAs($reseller, 'customer');
+
+        $html = $this->get('http://reseller.toggle.example.test/portal/orders?stage=shipping')->assertOk()->getContent();
+
+        $this->assertStringContainsString('data-reseller-language-toggle', $html);
+        $this->assertStringContainsString('stage=shipping&amp;lang=bn', $html);
+        $this->assertStringContainsString('stage=shipping&amp;lang=en', $html);
+
+        // The page after the switch is in the chosen language, and the choice sticks for the next page.
+        $this->get('http://reseller.toggle.example.test/portal/orders?lang=bn')->assertOk()->assertSee('অর্ডার');
+        $this->assertSame('bn', app()->getLocale());
     }
 
     public function test_the_portal_keeps_the_default_colour_when_a_company_has_no_storefront_settings(): void

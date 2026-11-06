@@ -23,6 +23,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 
@@ -144,6 +145,14 @@ class EditOrder extends Page
             return round($service->basePrice($reseller, $product, $variant) ?? $service->suggestedPrice($product, $variant) ?? 0.0, 2);
         };
         $owesExtra = fn (): bool => ($this->summary()['to_send'] ?? 0) > 0;
+        // The - and + buttons of a line's quantity; a line already on the order never goes below its old quantity.
+        $stepper = fn (string $name, Heroicon $icon, int $by, \Closure $existing): Action => Action::make($name)
+            ->icon($icon)
+            ->color('gray')
+            ->label($by < 0 ? __('Less') : __('More'))
+            ->action(function (Get $get, Set $set) use ($by, $existing): void {
+                $set('quantity', max((int) ($existing($get)?->quantity ?? 1), (int) $get('quantity') + $by));
+            });
 
         return $schema
             ->statePath('data')
@@ -168,7 +177,7 @@ class EditOrder extends Page
                     ])
                     ->columns(2),
 
-                Section::make(__('Delivery'))
+                Section::make(__('Courier'))
                     ->schema([
                         TextInput::make('courier_name')
                             ->label(__('Courier name'))
@@ -208,7 +217,7 @@ class EditOrder extends Page
                                         $set('variant_id', null);
                                         $set('price', $product && ! $product->has_variants ? $service->defaultPrice($reseller, $product) : null);
                                     })
-                                    ->columnSpan(3),
+                                    ->columnSpan(['default' => 2, 'md' => 3]),
                                 Select::make('variant_id')
                                     ->label(__('Option'))
                                     ->options(function (Get $get) use ($existing, $catalog): array {
@@ -234,15 +243,18 @@ class EditOrder extends Page
                                         $variant = $product?->activeVariants->firstWhere('id', (int) $state);
                                         $set('price', $product && $variant ? $service->defaultPrice($reseller, $product, $variant) : null);
                                     })
-                                    ->columnSpan(3),
+                                    ->columnSpan(['default' => 2, 'md' => 2]),
                                 TextInput::make('quantity')
                                     ->label(__('Quantity'))
                                     ->numeric()
                                     ->minValue(fn (Get $get): int => (int) ($existing($get)?->quantity ?? 1))
                                     ->default(1)
                                     ->required()
+                                    ->prefixAction($stepper('quantityLess', Heroicon::Minus, -1, $existing))
+                                    ->suffixAction($stepper('quantityMore', Heroicon::Plus, 1, $existing))
+                                    ->extraInputAttributes(['class' => 'text-center'])
                                     ->live(onBlur: true)
-                                    ->columnSpan(1),
+                                    ->columnSpan(['default' => 1, 'md' => 2]),
                                 TextInput::make('price')
                                     ->label(__("Your customer's price"))
                                     ->numeric()
@@ -251,9 +263,9 @@ class EditOrder extends Page
                                         ? __('At least :amount.', ['amount' => MoneyFormatter::number($min)])
                                         : null)
                                     ->live(onBlur: true)
-                                    ->columnSpan(2),
+                                    ->columnSpan(['default' => 1, 'md' => 2]),
                             ])
-                            ->columns(6),
+                            ->columns(['default' => 2, 'md' => 9]),
                     ]),
 
                 Section::make(__('Payment for the extra'))

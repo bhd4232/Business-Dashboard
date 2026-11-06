@@ -1,24 +1,36 @@
+@php
+    use App\Support\MoneyFormatter;
+    $currency = $this->currency();
+    $figures = $this->figures();
+    $months = $this->monthlyTotals();
+@endphp
+
 <x-filament-panels::page>
-    @php($months = $this->monthlyTotals())
+    @include('filament.reseller.partials.stat-grid', ['stats' => [
+        ['label' => __('Payable'), 'value' => MoneyFormatter::currency($figures['available'], $currency), 'note' => __('Available to withdraw'), 'color' => 'success'],
+        ['label' => __('Waiting for delivery'), 'value' => MoneyFormatter::currency($figures['pending'], $currency), 'note' => trans_choice(':count order|:count orders', $figures['pending_orders'], ['count' => $figures['pending_orders']])],
+        ['label' => __('Withdrawal in process'), 'value' => MoneyFormatter::currency($figures['in_process'], $currency), 'note' => trans_choice(':count request|:count requests', $figures['in_process_requests'], ['count' => $figures['in_process_requests']])],
+        ['label' => __('Total withdrawn'), 'value' => MoneyFormatter::currency($figures['withdrawn'], $currency), 'note' => __('So far')],
+    ]])
 
     @if ($months !== [])
-        <x-filament::section :heading="__('Monthly totals')" collapsible>
-            <table class="w-full text-left text-sm">
+        <x-filament::section :heading="__('Monthly totals')" :description="__('How much you earned each month')" collapsible class="rp-months">
+            <table class="rp-months-table">
                 <thead>
-                    <tr class="text-gray-500 dark:text-gray-400">
-                        <th class="pb-1">{{ __('Month') }}</th>
-                        <th class="pb-1 text-right">{{ __('Orders') }}</th>
-                        <th class="pb-1 text-right">{{ __('Pending delivery') }}</th>
-                        <th class="pb-1 text-right">{{ __('Payable') }}</th>
+                    <tr>
+                        <th>{{ __('Month') }}</th>
+                        <th>{{ __('Orders') }}</th>
+                        <th>{{ __('Pending') }}</th>
+                        <th>{{ __('Payable') }}</th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach ($months as $month)
-                        <tr class="border-t border-gray-100 dark:border-white/10">
-                            <td class="py-1.5 font-medium">{{ $month['month'] }}</td>
-                            <td class="py-1.5 text-right">{{ $month['orders'] }}</td>
-                            <td class="py-1.5 text-right">{{ $month['pending'] }}</td>
-                            <td class="py-1.5 text-right">{{ $month['payable'] }}</td>
+                        <tr>
+                            <td class="font-semibold">{{ $month['month'] }}</td>
+                            <td class="tabular-nums">{{ $month['orders'] }}</td>
+                            <td class="tabular-nums">{{ $month['pending'] }}</td>
+                            <td class="font-semibold tabular-nums text-success-700 dark:text-success-400">{{ $month['payable'] }}</td>
                         </tr>
                     @endforeach
                 </tbody>
@@ -27,4 +39,6 @@
     @endif
 
     {{ $this->table }}
+
+    @include('filament.reseller.partials.load-more')
 </x-filament-panels::page>

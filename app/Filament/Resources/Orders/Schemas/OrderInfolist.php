@@ -179,17 +179,19 @@ class OrderInfolist
                     ])
                     ->columns(4),
 
-                Section::make(__('Reseller\'s own courier'))
+                Section::make(fn (Order $record): string => $record->reseller_zero_condition ? __('Zero condition (paid in advance)') : __('Reseller\'s own courier'))
                     ->columnSpanFull()
-                    ->visible(fn (Order $record): bool => (bool) $record->reseller_own_courier)
+                    ->visible(fn (Order $record): bool => $record->isResellerPrepaid())
                     ->schema([
                         TextEntry::make('reseller_parcel_id')
                             ->label(__('Parcel ID'))
                             ->size(TextSize::Large)
                             ->weight(FontWeight::Bold)
+                            ->visible(fn (Order $record): bool => (bool) $record->reseller_own_courier)
                             ->copyable(),
                         TextEntry::make('reseller_courier_name')
                             ->label(__('Courier name'))
+                            ->visible(fn (Order $record): bool => (bool) $record->reseller_own_courier)
                             ->placeholder('-'),
                         TextEntry::make('reseller_advance_payment')
                             ->label(__('Advance payment'))
@@ -222,7 +224,13 @@ class OrderInfolist
                             ->state(fn (Order $record): float => app(ResellerOwnCourierService::class)->outstandingAmount($record))
                             ->numeric(decimalPlaces: 2)
                             ->visible(fn (Order $record): bool => app(ResellerOwnCourierService::class)->outstandingAmount($record) > 0),
+                        TextEntry::make('reseller_return_credit')
+                            ->label(__('Credited back to the reseller\'s deposit (delivery charge kept)'))
+                            ->state(fn (Order $record): float => app(ResellerOwnCourierService::class)->returnCreditOf($record))
+                            ->numeric(decimalPlaces: 2)
+                            ->visible(fn (Order $record): bool => app(ResellerOwnCourierService::class)->returnCreditOf($record) > 0),
                         TextEntry::make('reseller_parcel_packed_at')
+                            ->visible(fn (Order $record): bool => (bool) $record->reseller_own_courier)
                             ->label(__('Packed'))
                             ->dateTime()
                             ->placeholder(__('Not yet')),

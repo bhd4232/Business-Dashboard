@@ -93,9 +93,11 @@ class OrderSummaryCardService
             ->values()
             ->all();
 
+        // Zero condition: the buyer already paid the reseller, so nothing is due on delivery.
+        $buyerDue = $order->reseller_zero_condition ? 0.0 : $order->buyerTotal();
         $totals = $buyerView ? [
             ['key' => 'total', 'label' => __('Total'), 'value' => $order->buyerTotal(), 'strong' => true, 'always' => true, 'minus' => false],
-            ['key' => 'due', 'label' => __('Due'), 'value' => $order->buyerTotal(), 'strong' => true, 'always' => true, 'minus' => false],
+            ['key' => 'due', 'label' => __('Due'), 'value' => $buyerDue, 'strong' => true, 'always' => true, 'minus' => false],
         ] : array_values(array_filter([
             ['key' => 'subtotal', 'label' => __('Subtotal'), 'value' => (float) $order->subtotal, 'strong' => false, 'always' => true, 'minus' => false],
             ['key' => 'delivery', 'label' => __('Delivery charge'), 'value' => (float) $order->shipping_fee, 'strong' => false, 'always' => false, 'minus' => false],
@@ -107,7 +109,7 @@ class OrderSummaryCardService
         ], fn (array $row): bool => $row['always'] || $row['value'] > 0));
 
         $total = $buyerView ? $order->buyerTotal() : (float) $order->total_amount;
-        $due = $buyerView ? $order->buyerTotal() : (float) $order->due_amount;
+        $due = $buyerView ? $buyerDue : (float) $order->due_amount;
         $paid = $buyerView ? 0.0 : (float) $order->paid_amount;
         $payment = match (true) {
             $total > 0 && $due <= 0 => ['key' => 'paid', 'label' => __('Paid in full')],

@@ -135,9 +135,11 @@ class ResellerOrderPlacementService
      * @param  array<int, array{product_id?: mixed, quantity?: mixed, price?: mixed}>  $lines
      * @return array{items: array<int, array<string, mixed>>, subtotal: float, shipping_fee: float, packaging_fee: float, vat: float, total: float, commission: float}
      */
-    public function quote(Customer $reseller, array $lines, string $address, bool $ownCourier = false): array
+    public function quote(Customer $reseller, array $lines, string $address, bool $ownCourier = false, bool $zeroCondition = false): array
     {
-        $items = $this->resolveLines($reseller, $lines, $ownCourier);
+        // Zero condition is paid in advance at the store's price like an own-courier order, but the store delivers (delivery charge, no packaging charge).
+        $prepaid = $ownCourier || $zeroCondition;
+        $items = $this->resolveLines($reseller, $lines, $prepaid);
         $setting = $reseller->company->storefrontSetting;
         $subtotal = round($items->sum('subtotal'), 2);
         $area = $ownCourier ? null : $this->deliveryAreas->resolve($address, $setting);
@@ -148,7 +150,7 @@ class ResellerOrderPlacementService
             : 0.0;
         $total = round($subtotal + $fee + $packaging + $vat, 2);
         // Own courier: the reseller's deposit pays first, they send the rest.
-        $depositUsed = $ownCourier ? min(app(ResellerOwnCourierService::class)->spendableDeposit($reseller), $total) : 0.0;
+        $depositUsed = $prepaid ? min(app(ResellerOwnCourierService::class)->spendableDeposit($reseller), $total) : 0.0;
 
         return [
             'items' => $items->all(),
@@ -177,26 +179,35 @@ class ResellerOrderPlacementService
      * @param  array<int, array{product_id?: mixed, quantity?: mixed, price?: mixed}>  $lines
      * @param  array{courier_name?: ?string, parcel_id: string, payment_method_id: mixed, sender: string, transaction_id: string}|null  $ownCourier
      */
-    public function place(Customer $reseller, array $buyer, array $lines, ?array $ownCourier = null): Order
+    public function place(Customer $reseller, array $buyer, array $lines, ?array $ownCourier = null, ?array $zeroCondition = null): Order
     {
         abort_unless($reseller->isApprovedReseller(), 403);
 
-        $quote = $this->quote($reseller, $lines, $buyer['address'], $ownCourier !== null);
+        $quote = $this->quote($reseller, $lines, $buyer['address'], $ownCourier !== null, $zeroCondition !== null);
 
         if ($ownCourier !== null) {
             $this->validateOwnCourier($reseller, $ownCourier, $quote['to_send'] > 0);
         }
 
-        return DB::transaction(function () use ($reseller, $buyer, $quote, $ownCourier): Order {
+        if ($zeroCondition !== null && $quote['to_send'] > 0) {
+            if ($errors = $this->paymentErrors($reseller, $zeroCondition)) {
+                throw ValidationException::withMessages($errors);
+            }
+        }
+
+        return DB::transaction(function () use ($reseller, $buyer, $quote, $ownCourier, $zeroCondition): Order {
             $customer = $this->buyer($buyer);
-            $payment = $ownCourier === null
-                ? 'Payment method: Cash on delivery'
-                : 'Payment method: Full advance by the reseller (reseller\'s own courier)';
+            $payment = match (true) {
+                $zeroCondition !== null => 'Payment method: Zero condition (paid in advance by the reseller, nothing to collect)',
+                $ownCourier !== null => 'Payment method: Full advance by the reseller (reseller\'s own courier)',
+                default => 'Payment method: Cash on delivery',
+            };
 
             $order = Order::query()->create([
                 'customer_id' => $customer->getKey(),
                 'reseller_customer_id' => $reseller->getKey(),
                 'reseller_own_courier' => $ownCourier !== null,
+                'reseller_zero_condition' => $zeroCondition !== null,
                 'reseller_courier_name' => filled($ownCourier['courier_name'] ?? null) ? trim($ownCourier['courier_name']) : null,
                 'reseller_parcel_id' => $ownCourier !== null ? trim($ownCourier['parcel_id']) : null,
                 'customer_name' => $customer->name,
@@ -241,6 +252,18 @@ class ResellerOrderPlacementService
 
                 if ($courier->outstandingAmount($order) > 0) {
                     $courier->submitPayment($order, $ownCourier);
+                }
+
+                return $order->refresh();
+            }
+
+            if ($zeroCondition !== null) {
+                // Prepaid: no cash-on-delivery risk to check. The deposit pays first; the reseller sends the rest.
+                $courier = app(ResellerOwnCourierService::class);
+                $courier->applyDeposit($order);
+
+                if ($courier->outstandingAmount($order) > 0) {
+                    $courier->submitPayment($order, $zeroCondition);
                 }
 
                 return $order->refresh();

@@ -1,9 +1,9 @@
 {{-- Phone-width tab bar of the reseller portal (ResellerPanelProvider::bottomNav()); the sidebar still holds everything else. --}}
 @php
     $current = rtrim(url()->current(), '/');
-    $isActive = fn (string $url, bool $exact): bool => $exact
+    $isActive = fn (string $url, bool $exact, array $also = []): bool => $exact
         ? $current === rtrim($url, '/')
-        : str_starts_with($current, rtrim($url, '/'));
+        : collect([$url, ...$also])->contains(fn (string $candidate): bool => str_starts_with($current, rtrim($candidate, '/')));
     $iconClass = 'h-6 w-6';
 @endphp
 <nav
@@ -13,7 +13,7 @@
 >
     <ul class="mx-auto grid max-w-lg grid-cols-5 items-end px-1 pt-1">
         @foreach ($items as $item)
-            @php $active = $isActive($item['url'], $item['exact']); @endphp
+            @php $active = $isActive($item['url'], $item['exact'], $item['also'] ?? []); @endphp
             <li class="flex justify-center">
                 @if ($item['primary'])
                     <a

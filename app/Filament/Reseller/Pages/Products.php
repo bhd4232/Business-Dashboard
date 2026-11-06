@@ -55,7 +55,7 @@ class Products extends Page
 
     protected string $view = 'filament.reseller.pages.products';
 
-    protected static ?int $navigationSort = 3;
+    protected static ?int $navigationSort = 5;
 
     public static function getNavigationLabel(): string
     {

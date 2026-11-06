@@ -15,6 +15,11 @@ use Filament\Auth\Pages\Login as BaseLogin;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Component;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Html;
+use Filament\Support\Icons\Heroicon;
+use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Support\HtmlString;
 use Filament\Schemas\Schema;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Validation\ValidationException;
@@ -37,15 +42,44 @@ class Login extends BaseLogin
         return $schema->components([
             $this->getEmailFormComponent(),
             $this->getPasswordFormComponent(),
-            $this->getRememberFormComponent(),
+            // "Remember me" on the left, "Forgot your password?" on the right (owner-approved boards, 2026-11-06).
+            Grid::make(['default' => 2])->schema([
+                $this->getRememberFormComponent(),
+                Html::make(fn (): HtmlString => new HtmlString('<div class="text-end"><a href="'.e(filament()->getRequestPasswordResetUrl()).'" class="rp-link" tabindex="-1">'.e(__('Forgot your password?')).'</a></div>')),
+            ])->extraAttributes(['class' => 'rp-remember-row']),
             $this->captchaFormComponent(),
         ]);
+    }
+
+    public function getHeading(): string|Htmlable|null
+    {
+        return filled($this->userUndertakingMultiFactorAuthentication) ? parent::getHeading() : __('Sign in');
+    }
+
+    public function getSubHeading(): string|Htmlable|null
+    {
+        return __('Sign in to your account in the reseller portal');
+    }
+
+    protected function getPasswordFormComponent(): Component
+    {
+        return parent::getPasswordFormComponent()
+            ->hint(null)
+            ->placeholder(__('Password'))
+            ->prefixIcon(Heroicon::OutlinedLockClosed);
+    }
+
+    protected function getRememberFormComponent(): Component
+    {
+        return parent::getRememberFormComponent()->label(__('Remember me'));
     }
 
     protected function getEmailFormComponent(): Component
     {
         return TextInput::make('email')
             ->label(__('Phone or email'))
+            ->placeholder('01XXXXXXXXX')
+            ->prefixIcon(Heroicon::OutlinedPhone)
             ->required()
             ->autocomplete()
             ->autofocus();

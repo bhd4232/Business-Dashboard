@@ -12,6 +12,7 @@ use App\Support\CompanyMedia;
 use App\Support\FraudCheckReport;
 use App\Support\MoneyFormatter;
 use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
@@ -27,6 +28,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Arr;
 use Illuminate\Support\HtmlString;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -48,8 +50,13 @@ class CreateOrder extends Page
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedPlusCircle;
 
-    /** Reached from the button on the Orders page, not from the menu. */
-    protected static bool $shouldRegisterNavigation = false;
+    /** In the menu right after the dashboard (owner-approved design, 2026-11-06), as well as the button on the Orders page. */
+    protected static ?int $navigationSort = 2;
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Create order');
+    }
 
     protected string $view = 'filament.reseller.pages.create-order';
 
@@ -64,6 +71,15 @@ class CreateOrder extends Page
     public function getTitle(): string
     {
         return __('Create order');
+    }
+
+    public function getSubheading(): ?string
+    {
+        return match (true) {
+            $this->isOwnCourier() => __('Own courier · advance payment'),
+            $this->isZeroCondition() => __('Zero condition · advance payment'),
+            default => __("Send your customer's order through the store"),
+        };
     }
 
     public function mount(): void
@@ -83,8 +99,10 @@ class CreateOrder extends Page
         // The send-money numbers plus the store's active online gateway.
         $paymentOptions = app(ResellerOwnCourierService::class)->paymentOptions($reseller->company);
         $ownCourier = fn (Get $get): bool => $get('delivery_method') === 'own';
+        // Own courier or zero condition: paid in advance at the store's price.
+        $prepaid = fn (Get $get): bool => in_array($get('delivery_method'), ['own', 'zero'], true);
         // Own courier and something left to send after the reseller's deposit.
-        $mustPay = fn (Get $get): bool => $ownCourier($get) && ($this->summary()['to_send'] ?? 1) > 0;
+        $mustPay = fn (Get $get): bool => $prepaid($get) && ($this->summary()['to_send'] ?? 1) > 0;
         $online = fn (Get $get): bool => $get('payment_method_id') === ResellerOwnCourierService::ONLINE;
         $mustEnterPayment = fn (Get $get): bool => $mustPay($get) && ! $online($get);
         // The variation a line has chosen; null for a product without variations.
@@ -124,60 +142,69 @@ class CreateOrder extends Page
             $variant = $lineVariant($get);
             $base = $service->basePrice($reseller, $product, $variant);
 
-            return $get('../../delivery_method') === 'own'
+            return in_array($get('../../delivery_method'), ['own', 'zero'], true)
                 ? round($base ?? $service->suggestedPrice($product, $variant) ?? 0.0, 2)
                 : $base;
         };
 
+        // Store price and profit of one line, shown under it on a phone (store delivery only).
+        $lineHint = function (Get $get) use ($products, $service, $reseller, $lineVariant, $hasVariants): HtmlString {
+            $product = $products->get((int) $get('product_id'));
+
+            if (! $product || in_array($get('../../delivery_method'), ['own', 'zero'], true) || ($hasVariants($get) && ! $lineVariant($get))) {
+                return new HtmlString('');
+            }
+
+            $base = $service->basePrice($reseller, $product, $lineVariant($get));
+            $price = (float) $get('price');
+
+            if ($base === null || $price <= 0) {
+                return new HtmlString('');
+            }
+
+            $profit = round(($price - $base) * max(1, (int) $get('quantity')), 2);
+
+            return new HtmlString('<div class="rp-lc rp-lc-hint text-xs text-gray-500 dark:text-gray-400" data-line-hint>'.__('Store price :amount · Profit on this item :profit', [
+                'amount' => e(MoneyFormatter::currency($base, $this->currency())),
+                'profit' => '<b class="text-success-700 dark:text-success-400">'.e(MoneyFormatter::currency($profit, $this->currency())).'</b>',
+            ]).'</div>');
+        };
+        // The - and + buttons of a line's quantity.
+        $stepper = fn (string $name, Heroicon $icon, int $by): Action => Action::make($name)
+            ->icon($icon)
+            ->color('gray')
+            ->label($by < 0 ? __('Less') : __('More'))
+            ->action(function (Get $get, Set $set) use ($by): void {
+                $set('quantity', max(1, (int) $get('quantity') + $by));
+            });
+
         return $schema
             ->statePath('data')
             ->components([
-                Section::make(__('Customer'))
-                    ->schema([
-                        TextInput::make('name')
-                            ->label(__('Customer name'))
-                            ->required()
-                            ->maxLength(255),
-                        TextInput::make('phone')
-                            ->label(__('Phone'))
-                            ->tel()
-                            ->required()
-                            ->maxLength(40)
-                            ->live(onBlur: true)
-                            ->afterStateUpdated(fn (?string $state) => $this->checkCourierFraud($state)),
-                        Html::make(fn (): HtmlString => $this->fraudCheckCard())
-                            ->columnSpanFull(),
-                        Textarea::make('address')
-                            ->label(__('Delivery address'))
-                            ->required()
-                            ->maxLength(1000)
-                            ->rows(2)
-                            ->live(onBlur: true)
-                            ->columnSpanFull(),
-                        Textarea::make('note')
-                            ->label(__('Note (optional)'))
-                            ->maxLength(1000)
-                            ->rows(2)
-                            ->columnSpanFull(),
-                    ])
-                    ->columns(2),
-
-                Section::make(__('Delivery'))
+                Section::make('1 · '.__('Delivery method'))
                     ->schema([
                         Radio::make('delivery_method')
                             ->hiddenLabel()
                             ->options([
-                                'store' => __('The store delivers (cash on delivery)'),
-                                'own' => __('My own courier (I pay the full amount in advance)'),
+                                'store' => __('The store delivers'),
+                                'own' => __('My own courier'),
+                                'zero' => __('Zero condition'),
                             ])
-                            ->disableOptionWhen(fn (string $value): bool => $value === 'own' && $paymentOptions === [])
-                            ->helperText($paymentOptions === [] ? __('Own courier orders are not available yet: the store has no payment method set up.') : null)
+                            ->descriptions([
+                                'store' => __('Cash on delivery. The store collects the money from your customer and makes your profit payable.'),
+                                'own' => __('I pay the full amount in advance and send the parcel with my own courier.'),
+                                'zero' => __('My customer already paid. I pay the store price and the delivery charge in advance and the store delivers with nothing to collect.'),
+                            ])
+                            ->extraAttributes(['class' => 'rp-radio-cards rp-radio-cards-row'])
+                            ->disableOptionWhen(fn (string $value): bool => in_array($value, ['own', 'zero'], true) && $paymentOptions === [])
+                            ->helperText($paymentOptions === [] ? __('Own courier and zero condition orders are not available yet: the store has no payment method set up.') : null)
                             ->default('store')
                             ->required()
                             ->live()
                             ->columnSpanFull(),
                         TextInput::make('courier_name')
                             ->label(__('Courier name'))
+                            ->placeholder(__('For example Pathao, Steadfast'))
                             ->maxLength(100)
                             ->visible($ownCourier),
                         TextInput::make('parcel_id')
@@ -189,8 +216,164 @@ class CreateOrder extends Page
                     ])
                     ->columns(2),
 
-                Section::make(__('Advance payment'))
-                    ->description(__('Send the full amount shown in the order summary, then enter the payment details. The store packs the parcel after checking the payment.'))
+                Section::make('2 · '.__('Customer'))
+                    ->schema([
+                        TextInput::make('name')
+                            ->label(__('Customer name'))
+                            ->placeholder(__('Full name'))
+                            ->required()
+                            ->maxLength(255),
+                        TextInput::make('phone')
+                            ->label(__('Phone'))
+                            ->tel()
+                            ->prefix('+88')
+                            ->placeholder('01XXXXXXXXX')
+                            ->extraFieldWrapperAttributes(['class' => 'rp-phone-field'])
+                            ->helperText(__('An 11 digit mobile number'))
+                            ->required()
+                            ->maxLength(40)
+                            ->live(onBlur: true)
+                            ->afterStateUpdated(fn (?string $state) => $this->checkCourierFraud($state)),
+                        Html::make(fn (): HtmlString => $this->fraudCheckCard())
+                            ->columnSpanFull(),
+                        Textarea::make('address')
+                            ->label(__('Delivery address'))
+                            ->placeholder(__('House, road, area, district'))
+                            ->required()
+                            ->maxLength(1000)
+                            ->rows(3)
+                            ->live(onBlur: true)
+                            ->columnSpan(['default' => 'full', 'md' => 1]),
+                        Textarea::make('note')
+                            ->label(__('Note (optional)'))
+                            ->placeholder(__('Any instruction for the courier'))
+                            ->maxLength(1000)
+                            ->rows(3)
+                            ->columnSpan(['default' => 'full', 'md' => 1]),
+                    ])
+                    ->columns(2),
+
+                Section::make(fn (Get $get): HtmlString => new HtmlString(
+                    '3 · '.e(__('Products')).' <span class="rp-count-chip">'.e(trans_choice(':count item|:count items', $count = count($get('items') ?? []), ['count' => $count])).'</span>'
+                ))
+                    ->extraAttributes(['class' => 'rp-lines-section'])
+                    ->headerActions([
+                        // Large screens: the add button sits in the card's header (the phone has it under the lines).
+                        Action::make('addLine')
+                            ->label(__('Add another product'))
+                            ->icon(Heroicon::OutlinedPlus)
+                            ->color('gray')
+                            ->extraAttributes(['class' => 'hidden lg:inline-flex'])
+                            ->action(function (Get $get, Set $set): void {
+                                $items = $get('items') ?? [];
+                                $items[(string) Str::uuid()] = ['product_id' => null, 'variant_id' => null, 'quantity' => 1, 'price' => null];
+                                $set('items', $items);
+                            }),
+                    ])
+                    ->schema([
+                        // Large screens: column titles over the lines.
+                        Html::make(fn (): HtmlString => new HtmlString(
+                            '<div class="rp-lines-head" aria-hidden="true"><span></span><span>'.e(__('Product')).'</span><span>'.e(__('Option')).'</span><span>'.e(__('Quantity')).'</span><span>'.e(__('Your price')).'</span><span class="text-end">'.e(__('Store price')).'</span><span class="text-end">'.e(__('Profit')).'</span><span></span></div>'
+                        ))->columnSpanFull(),
+                        Repeater::make('items')
+                            ->hiddenLabel()
+                            ->addActionLabel(__('Add another product'))
+                            ->addAction(fn (Action $action): Action => $action->icon(Heroicon::OutlinedPlus)->color('gray')->extraAttributes(['class' => 'rp-add-line']))
+                            ->reorderable(false)
+                            ->deleteAction(fn (Action $action): Action => $action
+                                ->label(__('Remove'))
+                                ->link()
+                                ->icon(Heroicon::OutlinedXMark)
+                                ->color('danger')
+                                ->extraAttributes(['class' => 'rp-remove-line']))
+                            ->minItems(1)
+                            ->live()
+                            ->extraAttributes(['class' => 'rp-lines'])
+                            ->schema([
+                                // The chosen product's photo (or an empty square) before its name.
+                                Html::make(fn (Get $get): HtmlString => new HtmlString($this->lineThumb($products->get((int) $get('product_id')), $lineVariant($get)))),
+                                Select::make('product_id')
+                                    ->hiddenLabel()
+                                    ->placeholder(__('Choose a product'))
+                                    ->options(fn (): array => $products->mapWithKeys(fn (Product $product): array => [
+                                        $product->getKey() => $product->name.' ('.($soldOut($product) ? __('Out of stock') : __('Stock').': '.(int) $product->stock).')',
+                                    ])->all())
+                                    ->disableOptionWhen(fn (string $value): bool => ($product = $products->get((int) $value)) !== null && $soldOut($product))
+                                    ->searchable()
+                                    ->required()
+                                    ->live()
+                                    ->afterStateUpdated(function (Set $set, ?string $state) use ($products, $service, $reseller): void {
+                                        $product = $products->get((int) $state);
+                                        // A product with variations is priced once an option is chosen.
+                                        $set('variant_id', null);
+                                        $set('price', $product && ! $product->has_variants ? $service->defaultPrice($reseller, $product) : null);
+                                    })
+                                    ->extraFieldWrapperAttributes(['class' => 'rp-lc rp-lc-product']),
+                                Select::make('variant_id')
+                                    ->label(__('Option'))
+                                    ->options(fn (Get $get): array => ($product = $products->get((int) $get('product_id'))) && $product->has_variants
+                                        ? $product->activeVariants->mapWithKeys(fn (ProductVariant $variant): array => [
+                                            $variant->getKey() => ($variant->label() ?: ($variant->sku ?: '#'.$variant->getKey())).' ('.((int) $variant->stock <= 0 && ! $product->is_preorder ? __('Out of stock') : __('Stock').': '.(int) $variant->stock).')',
+                                        ])->all()
+                                        : [])
+                                    ->disableOptionWhen(function (string $value, Get $get) use ($products): bool {
+                                        $product = $products->get((int) $get('product_id'));
+                                        $variant = $product?->activeVariants->firstWhere('id', (int) $value);
+
+                                        return $product && $variant && ! $product->is_preorder && (int) $variant->stock <= 0;
+                                    })
+                                    ->visible($hasVariants)
+                                    ->required($hasVariants)
+                                    ->live()
+                                    ->afterStateUpdated(function (Set $set, Get $get, ?string $state) use ($products, $service, $reseller): void {
+                                        $product = $products->get((int) $get('product_id'));
+                                        $variant = $product?->activeVariants->firstWhere('id', (int) $state);
+                                        $set('price', $product && $variant ? $service->defaultPrice($reseller, $product, $variant) : null);
+                                    })
+                                    ->extraFieldWrapperAttributes(['class' => 'rp-lc rp-lc-option']),
+                                TextInput::make('quantity')
+                                    ->label(__('Quantity'))
+                                    ->numeric()
+                                    ->minValue(1)
+                                    ->default(1)
+                                    ->required()
+                                    ->prefixAction($stepper('quantityLess', Heroicon::Minus, -1))
+                                    ->suffixAction($stepper('quantityMore', Heroicon::Plus, 1))
+                                    ->extraInputAttributes(['class' => 'text-center'])
+                                    // Warn before submitting when the quantity is more than the store has.
+                                    ->hint(fn (Get $get): ?string => ($stock = $lineStock($get)) !== null && (int) $get('quantity') > $stock
+                                        ? __('Only :count in stock.', ['count' => $stock])
+                                        : null)
+                                    ->hintColor('danger')
+                                    ->live(onBlur: true)
+                                    ->extraFieldWrapperAttributes(['class' => 'rp-lc rp-lc-qty']),
+                                TextInput::make('price')
+                                    ->label(fn (Get $get): string => in_array($get('../../delivery_method'), ['own', 'zero'], true) ? __("Your customer's price") : __('Your price'))
+                                    ->numeric()
+                                    ->prefix(MoneyFormatter::symbol($this->currency()))
+                                    ->minValue(fn (Get $get): ?float => $minPrice($get))
+                                    // With the store's delivery a product without a wholesale rate
+                                    // sells at the normal price; with their own courier the
+                                    // reseller always sets the price their customer sees.
+                                    ->disabled(fn (Get $get): bool => $minPrice($get) === null)
+                                    ->dehydrated()
+                                    ->helperText(fn (Get $get): ?string => ($min = $minPrice($get)) !== null
+                                        ? __('At least :amount.', ['amount' => MoneyFormatter::number($min)])
+                                        : null)
+                                    ->live(onBlur: true)
+                                    ->extraFieldWrapperAttributes(['class' => 'rp-lc rp-lc-price']),
+                                // Large screens: the store's price and the profit as two cells; phones get the one-line hint below.
+                                Html::make(fn (Get $get): HtmlString => new HtmlString($this->lineStorePrice($get, $products, $service, $reseller, $lineVariant, $hasVariants))),
+                                Html::make(fn (Get $get): HtmlString => new HtmlString($this->lineProfit($get, $products, $service, $reseller, $lineVariant, $hasVariants))),
+                                Html::make($lineHint),
+                            ])
+                            ->columns(1),
+                    ]),
+
+                Section::make('4 · '.__('Advance payment'))
+                    ->description(fn (Get $get): string => $get('delivery_method') === 'zero'
+                        ? __('Send the full amount shown in the order summary, then enter the payment details. The store sends the parcel after checking the payment.')
+                        : __('Send the full amount shown in the order summary, then enter the payment details. The store packs the parcel after checking the payment.'))
                     ->visible($mustPay)
                     ->schema([
                         Select::make('payment_method_id')
@@ -218,110 +401,53 @@ class CreateOrder extends Page
                             ->visible(fn (Get $get): bool => ! $online($get)),
                     ])
                     ->columns(2),
-
-                Section::make(__('Products'))
-                    ->description(fn (Get $get): string => $get('delivery_method') === 'own'
-                        ? __('Only products in your store can be ordered. Set the price your customer pays; you pay the store price plus the packaging charge per piece, and there is no profit to withdraw on these orders. Your customer only ever sees your price.')
-                        : __('Only products in your store can be ordered. Payment is cash on delivery.'))
-                    ->schema([
-                        Repeater::make('items')
-                            ->hiddenLabel()
-                            ->addActionLabel(__('Add product'))
-                            ->minItems(1)
-                            ->live()
-                            ->schema([
-                                Select::make('product_id')
-                                    ->label(__('Product'))
-                                    ->options(fn (): array => $products->mapWithKeys(fn (Product $product): array => [
-                                        $product->getKey() => $product->name.' ('.($soldOut($product) ? __('Out of stock') : __('Stock').': '.(int) $product->stock).')',
-                                    ])->all())
-                                    ->disableOptionWhen(fn (string $value): bool => ($product = $products->get((int) $value)) !== null && $soldOut($product))
-                                    ->searchable()
-                                    ->required()
-                                    ->live()
-                                    ->afterStateUpdated(function (Set $set, ?string $state) use ($products, $service, $reseller): void {
-                                        $product = $products->get((int) $state);
-                                        // A product with variations is priced once an option is chosen.
-                                        $set('variant_id', null);
-                                        $set('price', $product && ! $product->has_variants ? $service->defaultPrice($reseller, $product) : null);
-                                    })
-                                    ->columnSpan(3),
-                                Select::make('variant_id')
-                                    ->label(__('Option'))
-                                    ->options(fn (Get $get): array => ($product = $products->get((int) $get('product_id'))) && $product->has_variants
-                                        ? $product->activeVariants->mapWithKeys(fn (ProductVariant $variant): array => [
-                                            $variant->getKey() => ($variant->label() ?: ($variant->sku ?: '#'.$variant->getKey())).' ('.((int) $variant->stock <= 0 && ! $product->is_preorder ? __('Out of stock') : __('Stock').': '.(int) $variant->stock).')',
-                                        ])->all()
-                                        : [])
-                                    ->disableOptionWhen(function (string $value, Get $get) use ($products): bool {
-                                        $product = $products->get((int) $get('product_id'));
-                                        $variant = $product?->activeVariants->firstWhere('id', (int) $value);
-
-                                        return $product && $variant && ! $product->is_preorder && (int) $variant->stock <= 0;
-                                    })
-                                    ->visible($hasVariants)
-                                    ->required($hasVariants)
-                                    ->live()
-                                    ->afterStateUpdated(function (Set $set, Get $get, ?string $state) use ($products, $service, $reseller): void {
-                                        $product = $products->get((int) $get('product_id'));
-                                        $variant = $product?->activeVariants->firstWhere('id', (int) $state);
-                                        $set('price', $product && $variant ? $service->defaultPrice($reseller, $product, $variant) : null);
-                                    })
-                                    ->columnSpan(3),
-                                TextInput::make('quantity')
-                                    ->label(__('Quantity'))
-                                    ->numeric()
-                                    ->minValue(1)
-                                    ->default(1)
-                                    ->required()
-                                    // Warn before submitting when the quantity is more than the store has.
-                                    ->hint(fn (Get $get): ?string => ($stock = $lineStock($get)) !== null && (int) $get('quantity') > $stock
-                                        ? __('Only :count in stock.', ['count' => $stock])
-                                        : null)
-                                    ->hintColor('danger')
-                                    ->live(onBlur: true)
-                                    ->columnSpan(1),
-                                TextInput::make('price')
-                                    ->label(fn (Get $get): string => $get('../../delivery_method') === 'own' ? __("Your customer's price") : __('Your price'))
-                                    ->numeric()
-                                    ->minValue(fn (Get $get): ?float => $minPrice($get))
-                                    // With the store's delivery a product without a wholesale rate
-                                    // sells at the normal price; with their own courier the
-                                    // reseller always sets the price their customer sees.
-                                    ->disabled(fn (Get $get): bool => $minPrice($get) === null)
-                                    ->dehydrated()
-                                    ->helperText(fn (Get $get): ?string => ($min = $minPrice($get)) !== null
-                                        ? __('At least :amount.', ['amount' => MoneyFormatter::number($min)])
-                                        : null)
-                                    ->live(onBlur: true)
-                                    ->columnSpan(2),
-                                // A photo of the chosen product, so the right one is picked.
-                                Html::make(fn (Get $get): HtmlString => $this->productPreview($products->get((int) $get('product_id')), $lineVariant($get)))
-                                    ->columnSpanFull(),
-                            ])
-                            ->columns(6),
-                    ]),
             ]);
     }
 
-    protected function productPreview(?Product $product, ?ProductVariant $variant = null): HtmlString
+    /** The chosen product's photo as a 44px square (an empty square before one is chosen). */
+    protected function lineThumb(?Product $product, ?ProductVariant $variant = null): string
     {
-        if (! $product) {
-            return new HtmlString('');
+        $url = null;
+
+        if ($product) {
+            // The chosen option's own photo, else the product's.
+            $path = Arr::first($variant?->images ?? []) ?: $product->image ?: Arr::first($product->gallery_images ?? []);
+            $url = CompanyMedia::filamentPublicUrl($path, $product);
         }
 
-        // The chosen option's own photo, else the product's.
-        $path = Arr::first($variant?->images ?? []) ?: $product->image ?: Arr::first($product->gallery_images ?? []);
-        $url = CompanyMedia::filamentPublicUrl($path, $product);
-        $details = collect([$variant?->label(), $variant?->sku ?: $product->sku, $product->brand])->filter()->implode(' · ');
+        return '<span class="rp-lc rp-lc-thumb rp-thumb">'.($url ? '<img src="'.e($url).'" alt="'.e((string) $product?->name).'">' : '').'</span>';
+    }
 
-        return new HtmlString(
-            '<div class="flex items-center gap-3 text-sm">'
-            .($url ? '<img src="'.e($url).'" alt="" class="h-14 w-14 rounded-md object-cover ring-1 ring-gray-950/10 dark:ring-white/10">' : '')
-            .'<div><div class="font-medium">'.e($product->name).'</div>'
-            .($details !== '' ? '<div class="text-gray-500 dark:text-gray-400">'.e($details).'</div>' : '')
-            .'</div></div>'
-        );
+    /** The store's price of a line, for the large-screen table (blank until the line can be priced). */
+    protected function lineStorePrice(Get $get, $products, $service, $reseller, \Closure $lineVariant, \Closure $hasVariants): string
+    {
+        $base = $this->lineBasePrice($get, $products, $service, $reseller, $lineVariant, $hasVariants);
+
+        return $base === null ? '<div class="rp-lc rp-lc-store"></div>' : '<div class="rp-lc rp-lc-store tabular-nums">'.e(MoneyFormatter::currency($base * max(1, (int) $get('quantity')), $this->currency())).'</div>';
+    }
+
+    /** What the reseller makes on a line (store delivery), for the large-screen table. */
+    protected function lineProfit(Get $get, $products, $service, $reseller, \Closure $lineVariant, \Closure $hasVariants): string
+    {
+        $base = $this->lineBasePrice($get, $products, $service, $reseller, $lineVariant, $hasVariants);
+        $price = (float) $get('price');
+
+        if ($base === null || $price <= 0) {
+            return '<div class="rp-lc rp-lc-profit"></div>';
+        }
+
+        return '<div class="rp-lc rp-lc-profit"><b class="tabular-nums text-success-700 dark:text-success-400">'.e(MoneyFormatter::currency(round(($price - $base) * max(1, (int) $get('quantity')), 2), $this->currency())).'</b></div>';
+    }
+
+    protected function lineBasePrice(Get $get, $products, $service, $reseller, \Closure $lineVariant, \Closure $hasVariants): ?float
+    {
+        $product = $products->get((int) $get('product_id'));
+
+        if (! $product || in_array($get('../../delivery_method'), ['own', 'zero'], true) || ($hasVariants($get) && ! $lineVariant($get))) {
+            return null;
+        }
+
+        return $service->basePrice($reseller, $product, $lineVariant($get));
     }
 
     /**
@@ -341,7 +467,7 @@ class CreateOrder extends Page
         }
 
         try {
-            return app(ResellerOrderPlacementService::class)->quote($this->reseller(), $lines, (string) ($this->data['address'] ?? ''), $this->isOwnCourier());
+            return app(ResellerOrderPlacementService::class)->quote($this->reseller(), $lines, (string) ($this->data['address'] ?? ''), $this->isOwnCourier(), $this->isZeroCondition());
         } catch (ValidationException) {
             return null;
         }
@@ -406,6 +532,12 @@ class CreateOrder extends Page
         return ($this->data['delivery_method'] ?? 'store') === 'own';
     }
 
+    /** The customer already paid: the reseller pays in advance and the store delivers with nothing to collect. */
+    public function isZeroCondition(): bool
+    {
+        return ($this->data['delivery_method'] ?? 'store') === 'zero';
+    }
+
     public function create(): void
     {
         $data = $this->form->getState();
@@ -422,17 +554,25 @@ class CreateOrder extends Page
             'sender' => (string) ($data['sender'] ?? ''),
             'transaction_id' => (string) ($data['transaction_id'] ?? ''),
             'amount' => $data['amount'] ?? null,
+        ] : null, $this->isZeroCondition() ? [
+            'payment_method_id' => $data['payment_method_id'] ?? null,
+            'sender' => (string) ($data['sender'] ?? ''),
+            'transaction_id' => (string) ($data['transaction_id'] ?? ''),
+            'amount' => $data['amount'] ?? null,
         ] : null);
 
         // Paying online: on to the gateway's page; the order waits for its confirmation.
-        $onlinePayment = $this->isOwnCourier() ? app(ResellerOwnCourierService::class)->pendingOnlinePayment($order) : null;
+        $onlinePayment = ($this->isOwnCourier() || $this->isZeroCondition()) ? app(ResellerOwnCourierService::class)->pendingOnlinePayment($order) : null;
 
         Notification::make()
             ->title($onlinePayment
                 ? __('Order :number was created. Finish the payment to send it to the store.', ['number' => $order->order_number])
                 : ($this->isOwnCourier()
                     ? __('Order :number was created. The store will check your payment and pack the parcel.', ['number' => $order->order_number])
-                    : __('Order :number was created. The store will review it.', ['number' => $order->order_number])))
+                    : ($this->isZeroCondition()
+                        ? __('Order :number was created. The store will check your payment and send the parcel.', ['number' => $order->order_number])
+                        : __('Order :number was created. The store will review it.', ['number' => $order->order_number])))
+            )
             ->success()
             ->send();
 

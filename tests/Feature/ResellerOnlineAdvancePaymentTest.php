@@ -364,10 +364,10 @@ class ResellerOnlineAdvancePaymentTest extends TestCase
         $this->bkash->update(['is_active' => false]);
         $this->asPortal();
 
-        Livewire::test(CreateOrder::class)->assertDontSee('Own courier orders are not available yet');
+        Livewire::test(CreateOrder::class)->assertDontSee('Own courier and zero condition orders are not available yet');
 
         $this->setting()->update(['online_payment_enabled' => false]);
-        Livewire::test(CreateOrder::class)->assertSee('Own courier orders are not available yet');
+        Livewire::test(CreateOrder::class)->assertSee('Own courier and zero condition orders are not available yet');
     }
 
     public function test_the_orders_list_lets_the_reseller_go_back_to_an_unfinished_payment(): void

@@ -18,7 +18,9 @@ use Filament\Pages\Page;
 use Filament\Schemas\Components\Component;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
+use Filament\Support\Enums\Size;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
@@ -39,18 +41,23 @@ class PayoutAccounts extends Page implements HasTable
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCreditCard;
 
-    protected static ?int $navigationSort = 6;
+    protected static ?int $navigationSort = 8;
 
     protected string $view = 'filament.reseller.pages.payout-accounts';
 
     public function getTitle(): string
     {
-        return __('Saved payout accounts');
+        return __('Payout accounts');
+    }
+
+    public function getSubheading(): ?string
+    {
+        return __('Where your earnings are sent');
     }
 
     public static function getNavigationLabel(): string
     {
-        return __('Saved payout accounts');
+        return __('Payout accounts');
     }
 
     /**
@@ -126,8 +133,9 @@ class PayoutAccounts extends Page implements HasTable
     {
         return [
             Action::make('add')
-                ->label(__('Add account'))
+                ->label(__('Add'))
                 ->icon(Heroicon::OutlinedPlus)
+                ->extraAttributes(['data-header-pinned' => true])
                 ->modalHeading(__('Add a payout account'))
                 ->modalWidth('lg')
                 ->schema($this->accountFields())
@@ -148,37 +156,41 @@ class PayoutAccounts extends Page implements HasTable
     public function table(Table $table): Table
     {
         return $table
+            ->extraAttributes(['class' => 'rp-card-table rp-actions-row'])
             ->query(fn (): Builder => ResellerPayoutAccount::query()
                 ->where('customer_id', $this->reseller()->getKey()))
             ->columns([
+                // Phone: one card per account (the other columns show from the md breakpoint up).
+                ViewColumn::make('card')
+                    ->label('')
+                    ->view('filament.reseller.columns.account-card')
+                    ->hiddenFrom('md'),
+
                 TextColumn::make('method')
+                    ->visibleFrom('md')
                     ->label(__('Payment method'))
                     ->formatStateUsing(fn (string $state): string => __(ResellerPayoutRequest::METHODS[$state] ?? $state)),
 
                 TextColumn::make('account_details')
+                    ->visibleFrom('md')
                     ->label(__('Account number / details'))
                     ->wrap(),
 
                 TextColumn::make('label')
+                    ->visibleFrom('md')
                     ->label(__('Label'))
                     ->placeholder('—'),
 
                 IconColumn::make('is_default')
+                    ->visibleFrom('md')
                     ->label(__('Default'))
                     ->boolean(),
             ])
             ->recordActions([
-                Action::make('makeDefault')
-                    ->label(__('Make default'))
-                    ->icon(Heroicon::OutlinedStar)
-                    ->visible(fn (ResellerPayoutAccount $record): bool => ! $record->is_default)
-                    ->action(function (ResellerPayoutAccount $record): void {
-                        static::makeDefault($record);
-
-                        Notification::make()->title(__('Default account updated.'))->success()->send();
-                    }),
-
                 EditAction::make()
+                    ->button()
+                    ->color('gray')
+                    ->size(Size::Small)
                     ->modalWidth('lg')
                     ->schema($this->accountFields())
                     ->using(function (ResellerPayoutAccount $record, array $data): ResellerPayoutAccount {
@@ -197,7 +209,26 @@ class PayoutAccounts extends Page implements HasTable
                         return $record;
                     }),
 
-                DeleteAction::make(),
+                Action::make('makeDefault')
+                    ->label(__('Make default'))
+                    ->icon(Heroicon::OutlinedStar)
+                    ->button()
+                    ->color('gray')
+                    ->size(Size::Small)
+                    ->visible(fn (ResellerPayoutAccount $record): bool => ! $record->is_default)
+                    ->action(function (ResellerPayoutAccount $record): void {
+                        static::makeDefault($record);
+
+                        Notification::make()->title(__('Default account updated.'))->success()->send();
+                    }),
+
+                DeleteAction::make()
+                    ->label(__('Delete'))
+                    ->button()
+                    ->color('danger')
+                    ->outlined()
+                    ->extraAttributes(['class' => 'rp-delete-btn'])
+                    ->size(Size::Small),
             ])
             ->defaultSort('id');
     }

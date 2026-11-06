@@ -1,184 +1,234 @@
 @php
+    use App\Filament\Reseller\Pages\Orders;
     use App\Models\Order;
     use App\Models\ResellerCommission;
+    use App\Services\ResellerOwnCourierService;
+    use App\Support\CompanyMedia;
     use App\Support\MoneyFormatter;
+
+    $stage = $order->workflowStage();
+    $stageColor = match ($stage) {
+        Order::STAGE_DELIVERED, Order::STAGE_COMPLETED => 'success',
+        Order::STAGE_SHIPPING, Order::STAGE_PROCESSING => 'warning',
+        Order::STAGE_CANCELLED, Order::STAGE_RETURNED, Order::STAGE_REFUNDED => 'danger',
+        default => 'gray',
+    };
+    $closed = in_array($stage, [Order::STAGE_CANCELLED, Order::STAGE_RETURNED, Order::STAGE_REFUNDED], true);
+    $finished = $closed || in_array($stage, [Order::STAGE_DELIVERED, Order::STAGE_COMPLETED], true);
+    $commission = $order->resellerCommission;
+    $courierInfo = Orders::courierFor($order);
+    $customer = $order->customer;
+    $own = (bool) $order->reseller_own_courier;
+    $card = 'rounded-2xl bg-white ring-1 ring-gray-950/5 dark:bg-white/5 dark:ring-white/10';
+    $head = 'border-b border-gray-100 px-4 py-3 text-sm font-semibold dark:border-white/10';
+
+    // The timeline: the order being placed, then every status change; an open order ends with the delivery still to come.
+    $steps = collect([[
+        'label' => __('Order placed'),
+        'when' => $order->created_at,
+        'note' => null,
+    ]])->concat($order->statusTransitions->map(fn ($transition): array => [
+        'label' => __(Order::STATUSES[$transition->to_status] ?? $transition->to_status)
+            .($transition->to_delivery_status ? ' ('.__(Order::DELIVERY_STATUSES[$transition->to_delivery_status] ?? $transition->to_delivery_status).')' : ''),
+        'when' => $transition->created_at,
+        'note' => null,
+    ]));
+    $lastIndex = $steps->count() - 1;
 @endphp
 
-<div class="space-y-6">
-    <div class="grid grid-cols-2 gap-4 text-sm sm:grid-cols-3">
-        <div>
-            <div class="text-gray-500 dark:text-gray-400">{{ __('Date') }}</div>
-            <div class="font-medium">{{ $order->order_date?->format('d M Y') }}</div>
-        </div>
-        <div>
-            <div class="text-gray-500 dark:text-gray-400">{{ __('Status') }}</div>
-            <div class="font-medium">{{ Order::WORKFLOW_STAGES[$order->workflowStage()] ?? Order::STATUSES[$order->status] ?? $order->status }}</div>
-        </div>
-        <div>
-            <div class="text-gray-500 dark:text-gray-400">{{ __('Sale amount') }}</div>
-            <div class="font-medium">{{ MoneyFormatter::currency($order->buyerTotal(), $currency) }}</div>
-        </div>
+<div class="space-y-4" data-order-detail>
+    <div class="flex flex-wrap items-center gap-2">
+        <x-filament::badge :color="$stageColor">{{ __(Order::WORKFLOW_STAGES[$stage] ?? Order::STATUSES[$stage] ?? $stage) }}</x-filament::badge>
+        <span class="text-sm text-gray-500 dark:text-gray-400">
+            {{ $order->order_date?->translatedFormat('j F, Y') }} · {{ $own ? __('Own courier') : __('Store delivery (cash on delivery)') }}
+        </span>
     </div>
 
-    <div>
-        <h3 class="mb-2 text-sm font-semibold">{{ __('Customer') }}</h3>
-        <div class="grid grid-cols-2 gap-4 text-sm sm:grid-cols-3">
-            <div>
-                <div class="text-gray-500 dark:text-gray-400">{{ __('Name') }}</div>
-                <div class="font-medium">{{ $order->customer?->name ?? $order->customer_name }}</div>
+    {{-- Timeline --}}
+    <section class="{{ $card }}">
+        <div class="{{ $head }}">{{ __('Timeline') }}</div>
+        <ol class="px-4 py-4">
+            @foreach ($steps as $index => $step)
+                @php $isLast = $index === $lastIndex && ! $finished; @endphp
+                <li class="flex gap-3">
+                    <div class="flex flex-col items-center">
+                        <span class="mt-1.5 h-3 w-3 rounded-full bg-success-500 ring-4 ring-success-100 dark:ring-success-500/20"></span>
+                        @if ($index < $lastIndex || ! $finished)
+                            <span class="my-1 w-0.5 flex-1 bg-gray-200 dark:bg-white/10"></span>
+                        @endif
+                    </div>
+                    <div class="pb-3.5">
+                        <div class="font-semibold">{{ $step['label'] }}</div>
+                        <div class="text-xs text-gray-500 dark:text-gray-400">
+                            {{ $step['when']?->translatedFormat('j F, h:i A') }}@if ($isLast) · {{ __('Now here') }}@endif
+                        </div>
+                    </div>
+                </li>
+            @endforeach
+            @unless ($finished)
+                <li class="flex gap-3">
+                    <div class="flex flex-col items-center"><span class="mt-1.5 h-3 w-3 rounded-full bg-gray-300 dark:bg-white/20"></span></div>
+                    <div>
+                        <div class="font-semibold text-gray-500 dark:text-gray-400">{{ __('Delivery') }}</div>
+                        <div class="text-xs text-gray-500 dark:text-gray-400">{{ __('Not yet') }}</div>
+                    </div>
+                </li>
+            @endunless
+        </ol>
+    </section>
+
+    {{-- Courier --}}
+    @if ($courierInfo)
+        <section class="{{ $card }} flex flex-col gap-3 p-4">
+            <div class="flex items-center gap-3">
+                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-500 text-sm font-bold text-white">{{ \Illuminate\Support\Str::of($courierInfo['name'] ?: '—')->substr(0, 2)->upper() }}</span>
+                <div class="min-w-0">
+                    <div class="font-semibold">{{ __('Courier') }}: {{ $courierInfo['name'] ?: '—' }}</div>
+                    @if ($courierInfo['parcel'])
+                        <div class="text-sm text-gray-500 dark:text-gray-400">{{ __('Parcel ID') }} <b class="text-gray-950 dark:text-white">{{ $courierInfo['parcel'] }}</b></div>
+                    @endif
+                </div>
             </div>
-            <div>
-                <div class="text-gray-500 dark:text-gray-400">{{ __('Phone') }}</div>
-                <div class="font-medium">{{ $order->customer?->phone ?? '—' }}</div>
+            @if ($courierInfo['url'])
+                <a href="{{ $courierInfo['url'] }}" target="_blank" rel="noopener" class="fi-btn fi-color-gray fi-size-md inline-flex w-full items-center justify-center rounded-lg px-3 py-2 text-sm font-semibold text-gray-950 ring-1 ring-gray-950/10 dark:text-white dark:ring-white/20">{{ __('Track parcel') }}</a>
+            @endif
+        </section>
+    @endif
+
+    {{-- Customer --}}
+    <section class="{{ $card }}">
+        <div class="{{ $head }}">{{ __('Customer') }}</div>
+        <div class="space-y-3 p-4 text-sm">
+            <div class="flex items-center gap-3">
+                <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gray-100 text-gray-500 dark:bg-white/10 dark:text-gray-400">
+                    <x-filament::icon icon="heroicon-o-user" class="h-5 w-5" />
+                </span>
+                <div class="min-w-0 flex-1">
+                    <div class="font-semibold">{{ $customer?->name ?? $order->customer_name }}</div>
+                    <div class="text-gray-500 dark:text-gray-400">{{ $customer?->phone ?? '—' }}</div>
+                </div>
+                @if ($customer?->phone)
+                    <a href="tel:{{ $customer->phone }}" class="flex h-11 w-11 items-center justify-center rounded-xl ring-1 ring-gray-950/10 dark:ring-white/20" aria-label="{{ __('Call') }}">
+                        <x-filament::icon icon="heroicon-o-phone" class="h-5 w-5" />
+                    </a>
+                @endif
             </div>
+            <hr class="border-gray-100 dark:border-white/10">
             <div>
-                <div class="text-gray-500 dark:text-gray-400">{{ __('Address') }}</div>
-                <div class="font-medium">{{ $order->customer?->address ?? '—' }}</div>
+                <div class="text-xs text-gray-500 dark:text-gray-400">{{ __('Address') }}</div>
+                <div>{{ $customer?->address ?? '—' }}</div>
             </div>
         </div>
-    </div>
+    </section>
 
-    <div>
-        <h3 class="mb-2 text-sm font-semibold">{{ __('Items') }}</h3>
-        <table class="w-full text-left text-sm">
-            <thead>
-                <tr class="text-gray-500 dark:text-gray-400">
-                    <th class="pb-1">{{ __('Product') }}</th>
-                    <th class="pb-1 text-right">{{ __('Quantity') }}</th>
-                    <th class="pb-1 text-right">{{ __('Your price') }}</th>
-                    <th class="pb-1 text-right">{{ __('Subtotal') }}</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach ($order->items as $item)
-                    <tr class="border-t border-gray-100 dark:border-white/10">
-                        <td class="py-1">
-                            {{ $item->product?->name ?? '—' }}
-                            @if ($item->variant_label)
-                                <span class="text-gray-500 dark:text-gray-400">({{ $item->variant_label }})</span>
-                            @endif
-                        </td>
-                        <td class="py-1 text-right">{{ $item->quantity }}</td>
-                        <td class="py-1 text-right">{{ MoneyFormatter::currency($item->buyerUnitPrice(), $currency) }}</td>
-                        <td class="py-1 text-right">{{ MoneyFormatter::currency($item->buyerSubtotal(), $currency) }}</td>
-                    </tr>
-                @endforeach
-            </tbody>
-        </table>
-    </div>
+    {{-- Items --}}
+    <section class="{{ $card }}">
+        <div class="{{ $head }} flex items-center justify-between">
+            <span>{{ __('Items') }}</span>
+            <span class="text-xs font-normal text-gray-500 dark:text-gray-400">{{ trans_choice(':count item|:count items', $order->items->count(), ['count' => $order->items->count()]) }}</span>
+        </div>
+        <div class="divide-y divide-gray-100 px-4 dark:divide-white/10">
+            @foreach ($order->items as $item)
+                @php $photo = $item->product ? CompanyMedia::filamentPublicUrl($item->product->image, $item->product) : null; @endphp
+                <div class="flex items-center gap-3 py-3">
+                    <span class="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gray-100 dark:bg-white/10">
+                        @if ($photo)
+                            <img src="{{ $photo }}" alt="" class="h-full w-full object-cover">
+                        @else
+                            <x-filament::icon icon="heroicon-o-photo" class="h-5 w-5 text-gray-400" />
+                        @endif
+                    </span>
+                    <div class="min-w-0 flex-1">
+                        <div class="truncate font-semibold">{{ $item->product?->name ?? '—' }}</div>
+                        <div class="text-xs text-gray-500 dark:text-gray-400">
+                            @if ($item->variant_label){{ $item->variant_label }} · @endif{{ $item->quantity }} × {{ MoneyFormatter::currency($item->buyerUnitPrice(), $currency) }}
+                        </div>
+                    </div>
+                    <div class="font-semibold tabular-nums">{{ MoneyFormatter::currency($item->buyerSubtotal(), $currency) }}</div>
+                </div>
+            @endforeach
+        </div>
+    </section>
 
-    @if ($order->reseller_own_courier)
+    {{-- The money --}}
+    <section class="{{ $card }}">
+        <div class="{{ $head }}">{{ __('Accounts') }}</div>
+        <div class="space-y-2.5 p-4 text-sm">
+            @if ($own)
+                @php
+                    $courier = app(ResellerOwnCourierService::class);
+                    $outstanding = $courier->outstandingAmount($order);
+                @endphp
+                <div class="flex justify-between gap-3"><span class="text-gray-500 dark:text-gray-400">{{ __('Sale amount') }}</span><span class="tabular-nums">{{ MoneyFormatter::currency($order->buyerTotal(), $currency) }}</span></div>
+                <div class="flex justify-between gap-3"><span class="text-gray-500 dark:text-gray-400">{{ __('You pay the store') }}</span><span class="tabular-nums">{{ MoneyFormatter::currency($order->total_amount, $currency) }}</span></div>
+                @if ((float) $order->packaging_fee > 0)
+                    <div class="flex justify-between gap-3"><span class="text-gray-500 dark:text-gray-400">{{ __('Packaging charge') }}</span><span class="tabular-nums">{{ MoneyFormatter::currency($order->packaging_fee, $currency) }}</span></div>
+                @endif
+                @if (($credited = $courier->creditedFrom($order)) > 0)
+                    <div class="flex justify-between gap-3"><span class="text-gray-500 dark:text-gray-400">{{ __('Added to your deposit') }}</span><span class="tabular-nums">{{ MoneyFormatter::currency($credited, $currency) }}</span></div>
+                @endif
+                @if ($outstanding > 0 && $order->status !== Order::STATUS_CANCELLED)
+                    <div class="flex justify-between gap-3"><span class="text-gray-500 dark:text-gray-400">{{ __('Still to send') }}</span><span class="tabular-nums">{{ MoneyFormatter::currency($outstanding, $currency) }}</span></div>
+                @endif
+                <div class="flex justify-between gap-3"><span class="text-gray-500 dark:text-gray-400">{{ __('Advance payment') }}</span><span>{{ \App\Services\ResellerOwnCourierService::paymentStateLabels()[$courier->paymentState($order)] }}</span></div>
+                <div class="flex justify-between gap-3"><span class="text-gray-500 dark:text-gray-400">{{ __('Packed') }}</span><span>{{ $order->reseller_parcel_packed_at?->translatedFormat('j F, h:i A') ?? __('Not yet') }}</span></div>
+            @else
+                <div class="flex justify-between gap-3"><span class="text-gray-500 dark:text-gray-400">{{ __('Sale amount') }}</span><span class="tabular-nums">{{ MoneyFormatter::currency($order->buyerTotal(), $currency) }}</span></div>
+                @if ($commission)
+                    <div class="flex justify-between gap-3"><span class="text-gray-500 dark:text-gray-400">{{ __('Your cost') }}</span><span class="tabular-nums">{{ MoneyFormatter::currency($commission->base_amount, $currency) }}</span></div>
+                @endif
+            @endif
+
+            <hr class="border-gray-100 dark:border-white/10">
+            <div class="flex items-center justify-between gap-3">
+                <span class="font-semibold">{{ __('My profit') }}</span>
+                @if ($own && ! $commission)
+                    <span class="text-gray-500 dark:text-gray-400">{{ __('None (own courier)') }}</span>
+                @elseif ($commission)
+                    <span class="flex items-center gap-1.5 font-semibold tabular-nums text-success-700 dark:text-success-400">
+                        {{ MoneyFormatter::currency($commission->amount, $currency) }}
+                        <x-filament::badge :color="$commission->status === ResellerCommission::STATUS_PAYABLE ? 'success' : ($commission->status === ResellerCommission::STATUS_CANCELLED ? 'danger' : 'warning')" size="sm">
+                            {{ ResellerCommission::portalLabel($commission->status) }}
+                        </x-filament::badge>
+                    </span>
+                @else
+                    <span class="text-gray-500 dark:text-gray-400">{{ __('No wholesale rate') }}</span>
+                @endif
+            </div>
+            @if ($commission && $commission->status === ResellerCommission::STATUS_PENDING)
+                <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('Your profit becomes payable once the order is delivered.') }}</p>
+            @endif
+        </div>
+    </section>
+
+    @if ($own && $order->resellerAdvancePayments->isNotEmpty())
         @php
-            $courier = app(\App\Services\ResellerOwnCourierService::class);
-            $outstanding = $courier->outstandingAmount($order);
             $paymentStatuses = [
                 \App\Models\StorefrontPayment::STATUS_PENDING => __('Waiting for verification'),
                 \App\Models\StorefrontPayment::STATUS_COMPLETED => __('Verified'),
                 \App\Models\StorefrontPayment::STATUS_FAILED => __('Rejected'),
             ];
         @endphp
-        <div>
-            <h3 class="mb-2 text-sm font-semibold">{{ __('Own courier') }}</h3>
-            <div class="grid grid-cols-2 gap-4 text-sm sm:grid-cols-3">
-                <div>
-                    <div class="text-gray-500 dark:text-gray-400">{{ __('Courier name') }}</div>
-                    <div class="font-medium">{{ $order->reseller_courier_name ?: '—' }}</div>
-                </div>
-                <div>
-                    <div class="text-gray-500 dark:text-gray-400">{{ __('Parcel ID') }}</div>
-                    <div class="font-medium">{{ $order->reseller_parcel_id }}</div>
-                </div>
-                <div>
-                    <div class="text-gray-500 dark:text-gray-400">{{ __('Packed') }}</div>
-                    <div class="font-medium">{{ $order->reseller_parcel_packed_at?->format('d M Y, h:i A') ?? __('Not yet') }}</div>
-                </div>
-                <div>
-                    <div class="text-gray-500 dark:text-gray-400">{{ __('Advance payment') }}</div>
-                    <div class="font-medium">{{ \App\Services\ResellerOwnCourierService::paymentStateLabels()[$courier->paymentState($order)] }}</div>
-                </div>
-                <div>
-                    <div class="text-gray-500 dark:text-gray-400">{{ __('You pay the store') }}</div>
-                    <div class="font-medium">{{ MoneyFormatter::currency($order->total_amount, $currency) }}</div>
-                </div>
-                @if ((float) $order->packaging_fee > 0)
-                    <div>
-                        <div class="text-gray-500 dark:text-gray-400">{{ __('Packaging charge') }}</div>
-                        <div class="font-medium">{{ MoneyFormatter::currency($order->packaging_fee, $currency) }}</div>
+        <section class="{{ $card }}">
+            <div class="{{ $head }}">{{ __('Advance payment') }}</div>
+            <div class="divide-y divide-gray-100 px-4 text-sm dark:divide-white/10">
+                @foreach ($order->resellerAdvancePayments as $payment)
+                    <div class="flex items-center justify-between gap-3 py-3">
+                        <div class="min-w-0">
+                            <div class="truncate font-medium">{{ $payment->gateway === \App\Services\ResellerOwnCourierService::GATEWAY_DEPOSIT ? __('From your deposit') : (isset(\App\Services\ResellerOwnCourierService::ONLINE_GATEWAYS[$payment->gateway]) ? __('Online (:gateway)', ['gateway' => \App\Services\ResellerOwnCourierService::ONLINE_GATEWAYS[$payment->gateway]]) : $payment->transaction_id) }}</div>
+                            <div class="text-xs text-gray-500 dark:text-gray-400">{{ $paymentStatuses[$payment->status] ?? $payment->status }}</div>
+                        </div>
+                        <div class="font-semibold tabular-nums">{{ MoneyFormatter::currency($payment->amount, $currency) }}</div>
                     </div>
-                @endif
-                @if (($credited = $courier->creditedFrom($order)) > 0)
-                    <div>
-                        <div class="text-gray-500 dark:text-gray-400">{{ __('Added to your deposit') }}</div>
-                        <div class="font-medium">{{ MoneyFormatter::currency($credited, $currency) }}</div>
-                    </div>
-                @endif
-                @if ($outstanding > 0 && $order->status !== Order::STATUS_CANCELLED)
-                    <div>
-                        <div class="text-gray-500 dark:text-gray-400">{{ __('Still to send') }}</div>
-                        <div class="font-medium">{{ MoneyFormatter::currency($outstanding, $currency) }}</div>
-                    </div>
-                @endif
-            </div>
-
-            @if ($order->resellerAdvancePayments->isNotEmpty())
-                <table class="mt-3 w-full text-left text-sm">
-                    <thead>
-                        <tr class="text-gray-500 dark:text-gray-400">
-                            <th class="pb-1">{{ __('Transaction ID') }}</th>
-                            <th class="pb-1">{{ __('Status') }}</th>
-                            <th class="pb-1 text-right">{{ __('Amount') }}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach ($order->resellerAdvancePayments as $payment)
-                            <tr class="border-t border-gray-100 dark:border-white/10">
-                                <td class="py-1">{{ $payment->gateway === \App\Services\ResellerOwnCourierService::GATEWAY_DEPOSIT ? __('From your deposit') : (isset(\App\Services\ResellerOwnCourierService::ONLINE_GATEWAYS[$payment->gateway]) ? __('Online (:gateway)', ['gateway' => \App\Services\ResellerOwnCourierService::ONLINE_GATEWAYS[$payment->gateway]]) : $payment->transaction_id) }}</td>
-                                <td class="py-1">{{ $paymentStatuses[$payment->status] ?? $payment->status }}</td>
-                                <td class="py-1 text-right">{{ MoneyFormatter::currency($payment->amount, $currency) }}</td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            @endif
-        </div>
-    @endif
-
-    @if (($returnCharge = app(\App\Services\ResellerOwnCourierService::class)->returnChargeOf($order)) > 0)
-        <div>
-            <h3 class="mb-2 text-sm font-semibold">{{ __('Return charge') }}</h3>
-            <p class="text-sm">{{ __(':amount was taken from your deposit because this order was returned.', ['amount' => MoneyFormatter::currency($returnCharge, $currency)]) }}</p>
-        </div>
-    @endif
-
-    <div>
-        <h3 class="mb-2 text-sm font-semibold">{{ __('My profit') }}</h3>
-        @if ($order->reseller_own_courier && ! $order->resellerCommission)
-            <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('None (own courier)') }}</p>
-        @elseif ($order->resellerCommission)
-            <p class="text-sm">
-                {{ MoneyFormatter::currency($order->resellerCommission->amount, $currency) }}
-                &mdash; {{ ResellerCommission::STATUSES[$order->resellerCommission->status] ?? $order->resellerCommission->status }}
-            </p>
-        @else
-            <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('No wholesale rate') }}</p>
-        @endif
-    </div>
-
-    @if ($order->statusTransitions->isNotEmpty())
-        <div>
-            <h3 class="mb-2 text-sm font-semibold">{{ __('Timeline') }}</h3>
-            <ul class="space-y-1 text-sm">
-                @foreach ($order->statusTransitions as $transition)
-                    <li>
-                        <span class="text-gray-500 dark:text-gray-400">{{ $transition->created_at?->format('d M Y, h:i A') }}</span>
-                        &mdash;
-                        {{ Order::STATUSES[$transition->to_status] ?? $transition->to_status }}
-                        @if ($transition->to_delivery_status)
-                            ({{ Order::DELIVERY_STATUSES[$transition->to_delivery_status] ?? $transition->to_delivery_status }})
-                        @endif
-                    </li>
                 @endforeach
-            </ul>
-        </div>
+            </div>
+        </section>
+    @endif
+
+    @if (($returnCharge = app(ResellerOwnCourierService::class)->returnChargeOf($order)) > 0)
+        <section class="{{ $card }} p-4">
+            <div class="mb-1 text-sm font-semibold">{{ __('Return charge') }}</div>
+            <p class="text-sm">{{ __(':amount was taken from your deposit because this order was returned.', ['amount' => MoneyFormatter::currency($returnCharge, $currency)]) }}</p>
+        </section>
     @endif
 </div>
