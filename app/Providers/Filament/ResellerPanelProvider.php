@@ -101,11 +101,18 @@ class ResellerPanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::USER_MENU_BEFORE, fn (): View|string => $this->languageToggle())
             // The reseller's deposit, beside the user menu on every page (owner rule, 2026-10-06).
             ->renderHook(PanelsRenderHook::USER_MENU_BEFORE, fn (): View|string => $this->depositBadge())
+            // Large screens: the store's logo and name on top of the sidebar, the page name in the top bar (owner-approved design, 2026-11-06).
+            ->renderHook(PanelsRenderHook::SIDEBAR_NAV_START, fn (): View|string => $this->sidebarBrand())
+            ->renderHook(PanelsRenderHook::TOPBAR_LOGO_AFTER, fn (): View|string => $this->topbarTitle())
             // The tab bar at the bottom of a phone screen, for approved resellers only.
             ->renderHook(PanelsRenderHook::LAYOUT_END, fn (): View|string => $this->bottomNav())
             // Bangla / English on the sign-in and application pages (the choice made on the landing page holds here).
             ->renderHook(PanelsRenderHook::AUTH_LOGIN_FORM_BEFORE, fn (): View => view('filament.reseller.language-switch'))
             ->renderHook(PanelsRenderHook::AUTH_REGISTER_FORM_BEFORE, fn (): View => view('filament.reseller.language-switch'))
+            ->renderHook(PanelsRenderHook::AUTH_PASSWORD_RESET_REQUEST_FORM_BEFORE, fn (): View => view('filament.reseller.language-switch'))
+            ->renderHook(PanelsRenderHook::AUTH_PASSWORD_RESET_RESET_FORM_BEFORE, fn (): View => view('filament.reseller.language-switch'))
+            // Under the sign-in card: "Want to be a reseller? Become a reseller".
+            ->renderHook(PanelsRenderHook::AUTH_LOGIN_FORM_AFTER, fn (): View|string => view('filament.reseller.login-register-link'))
             // "Read the rules first" above the application form, while the guide is on.
             ->renderHook(PanelsRenderHook::AUTH_REGISTER_FORM_BEFORE, fn (): View|string => $this->guideLink())
             // Anek Bangla, self-hosted: @font-face lives in the portal theme, so no font URL here.
@@ -191,8 +198,37 @@ class ResellerPanelProvider extends PanelProvider
                 ['key' => 'products', 'label' => Products::getNavigationLabel(), 'icon' => 'heroicon-o-shopping-bag', 'url' => Products::getUrl(), 'exact' => false, 'primary' => false],
                 ['key' => 'create-order', 'label' => __('Create order'), 'icon' => 'heroicon-o-plus', 'url' => CreateOrder::getUrl(), 'exact' => false, 'primary' => true],
                 ['key' => 'orders', 'label' => Orders::getNavigationLabel(), 'icon' => 'heroicon-o-clipboard-document-list', 'url' => Orders::getUrl(), 'exact' => false, 'primary' => false],
-                ['key' => 'earnings', 'label' => Earnings::getNavigationLabel(), 'icon' => 'heroicon-o-banknotes', 'url' => Earnings::getUrl(), 'exact' => false, 'primary' => false],
+                ['key' => 'earnings', 'label' => Earnings::getNavigationLabel(), 'icon' => 'heroicon-o-banknotes', 'url' => Earnings::getUrl(), 'exact' => false, 'primary' => false, 'also' => [Withdrawals::getUrl(), PayoutAccounts::getUrl()]],
             ]]);
+        }, '');
+    }
+
+    /** Logo (or the store's initials) and name, shown above the menu on a large screen. */
+    protected function sidebarBrand(): View|string
+    {
+        return ModuleGuard::run('reseller-portal.sidebar-brand', function (): View {
+            $name = (string) app(CompanySettingsService::class)->name($this->portalCompany());
+            $initials = mb_strtoupper(mb_substr(trim($name) !== '' ? trim($name) : 'R', 0, 2));
+
+            return view('filament.reseller.shell-brand', [
+                'name' => $name,
+                'logo' => app(CompanySettingsService::class)->logoUrl($this->portalCompany()),
+                'initials' => $initials,
+            ]);
+        }, '');
+    }
+
+    /** The name of the page being shown, for the top bar. */
+    protected function topbarTitle(): View|string
+    {
+        return ModuleGuard::run('reseller-portal.topbar-title', function (): View|string {
+            $page = request()->route()?->getActionName();
+
+            if (! is_string($page) || ! is_subclass_of($page, \Filament\Pages\Page::class)) {
+                return '';
+            }
+
+            return view('filament.reseller.shell-title', ['title' => (string) $page::getNavigationLabel()]);
         }, '');
     }
 

@@ -1,54 +1,109 @@
 @php
     use App\Support\MoneyFormatter;
     $currency = $this->currency();
-    $summary = $this->summary();
+    // Before any product is chosen the summary shows zeros, as on the approved boards.
+    $summary = $this->summary() ?? ['subtotal' => 0, 'shipping_fee' => 0, 'packaging_fee' => 0, 'vat' => 0, 'total' => 0, 'commission' => 0, 'to_send' => 0, 'deposit_used' => 0, 'customer_total' => 0];
     $ownCourier = $this->isOwnCourier();
 @endphp
 
 <x-filament-panels::page>
-    <form wire:submit="create" class="space-y-6">
-        {{ $this->form }}
+    <form wire:submit="create" class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div class="space-y-6">
+            {{ $this->form }}
+        </div>
 
-        @if ($summary)
-            <x-filament::section :heading="__('Order summary')">
-                <dl class="grid max-w-md grid-cols-2 gap-y-1 text-sm">
-                    <dt class="text-gray-500 dark:text-gray-400">{{ $ownCourier ? __('Store price') : __('Subtotal') }}</dt>
-                    <dd class="text-right">{{ MoneyFormatter::currency($summary['subtotal'], $currency) }}</dd>
-                    @unless ($ownCourier)
-                        <dt class="text-gray-500 dark:text-gray-400">{{ __('Delivery charge') }}</dt>
-                        <dd class="text-right">{{ MoneyFormatter::currency($summary['shipping_fee'], $currency) }}</dd>
-                    @endunless
-                    @if ($ownCourier && $summary['packaging_fee'] > 0)
-                        <dt class="text-gray-500 dark:text-gray-400">{{ __('Packaging charge') }}</dt>
-                        <dd class="text-right">{{ MoneyFormatter::currency($summary['packaging_fee'], $currency) }}</dd>
-                    @endif
-                    @if ($summary['vat'] > 0)
-                        <dt class="text-gray-500 dark:text-gray-400">{{ __('VAT') }}</dt>
-                        <dd class="text-right">{{ MoneyFormatter::currency($summary['vat'], $currency) }}</dd>
-                    @endif
-                    @if ($ownCourier)
-                        <dt class="font-semibold">{{ __('You pay in advance') }}</dt>
-                        <dd class="text-right font-semibold">{{ MoneyFormatter::currency($summary['total'], $currency) }}</dd>
-                        @if ($summary['deposit_used'] > 0)
-                            <dt class="text-gray-500 dark:text-gray-400">{{ __('From your deposit') }}</dt>
-                            <dd class="text-right">{{ MoneyFormatter::currency(-$summary['deposit_used'], $currency) }}</dd>
-                            <dt class="font-semibold">{{ __('Send now') }}</dt>
-                            <dd class="text-right font-semibold">{{ MoneyFormatter::currency($summary['to_send'], $currency) }}</dd>
+        <div class="space-y-6 lg:sticky lg:top-20">
+            @if ($summary)
+                <x-filament::section :heading="__('Order summary')" data-order-summary>
+                    <dl class="space-y-2.5 text-sm">
+                        <div class="flex justify-between gap-3">
+                            <dt class="text-gray-500 dark:text-gray-400">{{ $ownCourier ? __('Store price') : __('Subtotal') }}</dt>
+                            <dd class="tabular-nums">{{ MoneyFormatter::currency($summary['subtotal'], $currency) }}</dd>
+                        </div>
+                        @unless ($ownCourier)
+                            <div class="flex justify-between gap-3">
+                                <dt class="text-gray-500 dark:text-gray-400">{{ __('Delivery charge') }}</dt>
+                                <dd class="tabular-nums">{{ MoneyFormatter::currency($summary['shipping_fee'], $currency) }}</dd>
+                            </div>
+                        @endunless
+                        @if ($ownCourier && $summary['packaging_fee'] > 0)
+                            <div class="flex justify-between gap-3">
+                                <dt class="text-gray-500 dark:text-gray-400">{{ __('Packaging charge') }}</dt>
+                                <dd class="tabular-nums">{{ MoneyFormatter::currency($summary['packaging_fee'], $currency) }}</dd>
+                            </div>
                         @endif
-                        <dt class="text-gray-500 dark:text-gray-400">{{ __('Your customer\'s price (on their invoice)') }}</dt>
-                        <dd class="text-right">{{ MoneyFormatter::currency($summary['customer_total'], $currency) }}</dd>
-                    @else
-                        <dt class="font-semibold">{{ __('Customer pays (cash on delivery)') }}</dt>
-                        <dd class="text-right font-semibold">{{ MoneyFormatter::currency($summary['total'], $currency) }}</dd>
-                        <dt class="text-gray-500 dark:text-gray-400">{{ __('My profit') }}</dt>
-                        <dd class="text-right">{{ MoneyFormatter::currency($summary['commission'], $currency) }}</dd>
-                    @endif
-                </dl>
-            </x-filament::section>
-        @endif
+                        @if ($summary['vat'] > 0)
+                            <div class="flex justify-between gap-3">
+                                <dt class="text-gray-500 dark:text-gray-400">{{ __('VAT') }}</dt>
+                                <dd class="tabular-nums">{{ MoneyFormatter::currency($summary['vat'], $currency) }}</dd>
+                            </div>
+                        @endif
+                        @if ($ownCourier)
+                            <div class="flex justify-between gap-3 border-t border-dashed border-gray-300 pt-2.5 text-base font-bold dark:border-white/20">
+                                <dt>{{ __('You pay in advance') }}</dt>
+                                <dd class="tabular-nums">{{ MoneyFormatter::currency($summary['total'], $currency) }}</dd>
+                            </div>
+                            @if ($summary['deposit_used'] > 0)
+                                <div class="flex justify-between gap-3">
+                                    <dt class="text-gray-500 dark:text-gray-400">{{ __('From your deposit') }}</dt>
+                                    <dd class="tabular-nums">{{ MoneyFormatter::currency(-$summary['deposit_used'], $currency) }}</dd>
+                                </div>
+                                <div class="flex justify-between gap-3 font-semibold">
+                                    <dt>{{ __('Send now') }}</dt>
+                                    <dd class="tabular-nums">{{ MoneyFormatter::currency($summary['to_send'], $currency) }}</dd>
+                                </div>
+                            @endif
+                            <hr class="border-gray-100 dark:border-white/10">
+                            <div class="flex justify-between gap-3">
+                                <dt class="text-gray-500 dark:text-gray-400">{{ __('Your customer\'s price (on their invoice)') }}</dt>
+                                <dd class="tabular-nums">{{ MoneyFormatter::currency($summary['customer_total'], $currency) }}</dd>
+                            </div>
+                        @else
+                            <div class="flex justify-between gap-3 border-t border-dashed border-gray-300 pt-2.5 text-base font-bold dark:border-white/20">
+                                <dt>{{ __('Customer pays (cash on delivery)') }}</dt>
+                                <dd class="tabular-nums">{{ MoneyFormatter::currency($summary['total'], $currency) }}</dd>
+                            </div>
+                            <div class="flex justify-between gap-3 font-semibold">
+                                <dt>{{ __('My profit') }}</dt>
+                                <dd class="tabular-nums text-success-700 dark:text-success-400">{{ MoneyFormatter::currency($summary['commission'], $currency) }}</dd>
+                            </div>
+                        @endif
+                    </dl>
 
-        <div>
-            <x-filament::button type="submit">
+                    {{-- Large screens: the button sits in the summary card --}}
+                    <x-filament::button type="submit" size="lg" class="mt-4 hidden w-full lg:flex">
+                        {{ __('Create order') }}
+                    </x-filament::button>
+                </x-filament::section>
+            @endif
+        </div>
+
+        {{-- Phone and tablet: a bar above the tab bar with the two figures and the button --}}
+        <div class="rp-action-bar lg:hidden" data-order-bar>
+            @if ($summary)
+                <div class="rp-bar-figures">
+                    @if ($ownCourier)
+                        <div>
+                            <div class="rp-bar-label">{{ __('Send now') }}</div>
+                            <div class="rp-bar-value">{{ MoneyFormatter::currency($summary['to_send'], $currency) }}</div>
+                        </div>
+                        <div class="text-right">
+                            <div class="rp-bar-label">{{ __('From your deposit') }}</div>
+                            <div class="rp-bar-value">{{ MoneyFormatter::currency($summary['deposit_used'], $currency) }}</div>
+                        </div>
+                    @else
+                        <div>
+                            <div class="rp-bar-label">{{ __('Customer pays') }}</div>
+                            <div class="rp-bar-value">{{ MoneyFormatter::currency($summary['total'], $currency) }}</div>
+                        </div>
+                        <div class="text-right">
+                            <div class="rp-bar-label">{{ __('My profit') }}</div>
+                            <div class="rp-bar-value text-success-700 dark:text-success-400">{{ MoneyFormatter::currency($summary['commission'], $currency) }}</div>
+                        </div>
+                    @endif
+                </div>
+            @endif
+            <x-filament::button type="submit" size="lg">
                 {{ __('Create order') }}
             </x-filament::button>
         </div>

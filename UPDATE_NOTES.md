@@ -2,7 +2,44 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-06 (latest) - Anek Bangla font and a language switch on every portal page
+## 2026-11-06 (latest) - Follow-up: the real portal now matches the boards (desktop frame and the pages)
+
+Owner: "The desktop design did not come fully, the UI you built does not match the screenshot you gave, and other designs differ a little. It must be the same design."
+
+What I found: my first check was a static render without JavaScript, so the sidebar never showed and many differences were invisible. This time I ran the app (own throw-away SQLite file, never the demo database), signed in as a reseller, set Bangla and compared 390px and 1280px shots with the boards one by one. Changes: see the CHANGELOG bullet "Reseller portal frame and pages now match the confirmed boards".
+- Still different from a board, on purpose, please confirm:
+  - **Apply** keeps its single real form (name, phone, business, password); the board's 3-step phone + SMS code flow would need a new phone-verification backend.
+  - **Create order, own courier:** the board folds "customer and products" into a collapsed card with an Open button; the page keeps all sections open. Product lines are cards (like the board) but not collapsible; at 1280px the products card is only ~600px wide, so the lines use the board's phone layout; the 8-column table appears when the card is 832px or wider.
+  - **Numbers stay in Western digits** (৳250, 12) even in Bangla; the boards use Bangla digits. Say if you want digits converted (it needs a formatter change in many places).
+  - **My Store:** the board's "Store name" field is not on the page (the shop name is edited in Profile); upload areas keep the file picker's English "Drag & Drop" text.
+  - **Fraud checker:** the helper text says "the store's couriers" (a reseller has no couriers of their own); the board said "your connected couriers".
+  - Reset code is one large box; Fraud checker's store-history card stays hidden from resellers.
+- Changed wording (owner's board text): bn "Your price" = আপনার বিক্রয় দাম, "The store delivers" = স্টোর ডেলিভারি করবে, "Share" = শেয়ার, sender label; a profit's status now reads "Pending" / অপেক্ষমাণ in the portal (the admin screens still say "Pending delivery").
+- Withdrawals: account numbers are masked on the history cards and in the request sheet (019XX-XXX678), as on the board.
+- Tests: reseller, create/edit order, withdrawal, fraud, password reset, landing, return-charge, translation parity, module guard: 666 passed. Five old expectations were updated to the new design (Create order in the menu, "Payout accounts" title, masked number, photo-only line preview, Orders keeps the address as a hidden column). Full suite: see the commit status below.
+- Needs `npm run build` on deploy.
+
+Commit status: pending on the feature branch; not pushed to `main`.
+
+## 2026-11-06 - All reseller portal pages redesigned in the ERP style
+
+Owner: "OK, design everything, the designs are all fine now, implement them in code" (17 boards had been shown and confirmed first).
+
+What I did: every signed-in portal page except the Dashboard and Products (already done) now follows the confirmed boards: Orders (stage chips, phone cards, large-screen figures), the order sheet, Create order and Edit order (numbered sections, radio cards, quantity buttons, sticky bar, summary beside the form), Earnings (cards, chips), Withdrawals and the request sheet (saved accounts as cards), Saved payout accounts, My Store, Profile, Fraud checker, and the sign-in / apply / reset pages (language pill, reset step indicator). A shared stylesheet `portal-ui.css` carries the phone bottom sheet, radio cards, the sticky save bar and the phone card lists; details in CHANGELOG.
+- (First pass, superseded by the follow-up below.) Checked in a static render: Orders, Earnings, Withdrawals, Payout accounts, Create order, My Store, Profile and the bottom-sheet CSS. The order sheet's content was checked as a fragment and the sheet CSS on a stand-in; the real pop-ups were not opened (Alpine not loaded in that render).
+- Where the code differs from a board, on purpose, please confirm:
+  - **Apply** keeps its real two-step flow (details, then a code only when the number already belongs to a store customer). The board showed three steps (phone, code, details) and left out the name and password-confirmation fields, which the application still needs, so no stepper there.
+  - **Reset code** is one large centred box, not six separate boxes.
+  - **Fraud checker**: the board's "Your store history" card is NOT shown to resellers. The existing rule says a reseller never sees the store's own customer records; the shared page already hides it. Say if you meant the reseller's own orders for that number.
+  - **My Store** now has a short "Copy" button and a Share button (the board had them). An older test said "no Copy link button"; the new label is "Copy", and the test is kept with a comment.
+  - **Earnings, Withdraw button and the new Orders / Earnings figures** are the proposals flagged in the designs; they are in.
+  - Dates and amounts: no invented percentages (the board's "up 20% on last month" is not shown).
+- Tests: new `ResellerPortalPagesRedesignTest` (14) plus the existing reseller, create order, edit order, withdrawal, password reset, fraud checker and landing page tests. Needs Bangla review (new keys): the delivery card texts, "The money is sent to the account you choose.", "Write a new number; you can save it for next time.", "Which account should get the money", "Your profit becomes payable once the order is delivered.", "Look at the customer's delivery history before you take the order".
+- Needs `npm run build` on deploy (new stylesheet).
+
+Commit status: pending on the feature branch; not pushed to `main`.
+
+## 2026-11-06 - Anek Bangla font and a language switch on every portal page
 
 Owner: "install the Anek Bangla font; every page needs a language switch button."
 

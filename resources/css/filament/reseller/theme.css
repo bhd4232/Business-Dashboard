@@ -1,5 +1,6 @@
 @import '../../../../vendor/filament/filament/resources/css/theme.css';
 @import '../header-menu.css';
+@import './portal-ui.css';
 
 /*
  * The reseller portal's own Filament theme (13_RESELLER_PORTAL_PLAN.md).
