@@ -7,6 +7,7 @@ use App\Filament\Resources\Orders\Actions\ChangeOrderWorkflowAction;
 use App\Filament\Resources\Orders\OrderResource;
 use App\Filament\Resources\Orders\Pages\Concerns\HandlesStockShortages;
 use App\Filament\Resources\Orders\Pages\Concerns\ReportsStockErrors;
+use App\Filament\Resources\Orders\Pages\Concerns\SummarisesOrderForm;
 use App\Filament\Resources\Orders\Schemas\OrderInfolist;
 use App\Services\CourierService;
 use App\Services\OrderPaidAmountService;
@@ -22,6 +23,7 @@ class EditOrder extends EditRecord
     use HandlesStockShortages;
     use HasStickyHeaderFormActions;
     use ReportsStockErrors;
+    use SummarisesOrderForm;
 
     protected static string $resource = OrderResource::class;
 
@@ -119,6 +121,15 @@ class EditOrder extends EditRecord
     protected function submitAfterAddingStock(): void
     {
         $this->save();
+    }
+
+    /** The phone footer row (a wide screen keeps Save in the page header): Save and Cancel. */
+    protected function getFormActions(): array
+    {
+        return [
+            $this->getSaveFormAction()->label(__('Save changes')),
+            $this->getCancelFormAction(),
+        ];
     }
 
     protected function getHeaderActions(): array

@@ -69,6 +69,54 @@ What I did: found the cause. The page-header menu styles were only in the admin 
 - Tests: `PageHeaderMobileMenuTest` and `ResellerPortalDashboardRedesignTest` (37 passed with ModuleGuard and translation parity). Full suite not run yet. No new strings.
 
 Commit status: pending on the feature branch; not pushed to `main`.
+## 2026-11-06 - Orders list matched to the design
+
+Owner feedback (Bangla): the page does not match the design I made, it must match exactly; and the four cards are too big, they should fit in about a quarter of the screen.
+
+What I did:
+- Compared the design file with the live page, side by side, and fixed every visible difference: tabs inside the list card (dark when chosen), search + Delivery / Source / Date / More filters + column picker in one row, round chips (status with a dot), Invoice / Amount / Action headings, amber tint for ticked rows, a bordered action button and a square ⋯ button, the design's grey and green Call / WhatsApp icons, page buttons (Import, New order with a plus).
+- The four cards are now one thin row (about 60px high on a computer, a small 2 × 2 on a phone).
+- Delivery / Source / Date are new quick buttons. They set the same filters as the More filters menu. Date is a **new filter** (Today, Last 7 days, This month, Last month, on the sale date).
+- Phone, as in the phone design: search and a filters button, then the status pills, then the cards; each card has Total / Paid / Due side by side and Call + WhatsApp buttons. On a phone the Source, Date and column buttons are not shown (the filters menu still has them); Trash is an icon.
+- Differences I kept on purpose: the Import button still says "Import Orders" (a test and the phone menu rely on it); the row button says "Open order", not "Open" (the key "Open" means "on" in Bangla); the pager is Filament's own (page numbers and rows-per-page), only restyled, not "1 / 25".
+- Looked at in a real browser on a scratch database: computer (light and dark), phone, ticked rows, the Delivery menu, and the Delivery and Date buttons filtering. Not browser-checked: the Bangla text, a high-risk customer, a very long product name.
+- New Bangla key (please read): "More filters" = "আরও ফিল্টার".
+- Commit status: see the git log of `claude/order-management-features-nafks7`; not on `main`.
+
+## 2026-11-06 - Orders list redesigned
+
+Owner request: "ওকে এখন ইমপ্লিমেন্ট কর" (after the order list design was shown in Claude Design).
+
+What I did:
+- Four cards above the table (Not booked yet, In transit, Due to collect, Returned this month) and a subheading with the order count and how many wait for a courier.
+- Two-line cells: invoice + date/source, customer + phone with Call / WhatsApp (+ High risk chip), Items, total + due, status, delivery + courier/tracking. One button per row (Book courier / Track / Open order), the rest in the ⋯ menu. On a phone each row is a card.
+- Differences from the design picture: **Track** opens the courier's own tracking page, so it shows only for couriers that have one (manual bookings show **Open order**); the "Returned this month" card counts orders with status Returned dated this month; "In transit" counts Booked, Picked up, In transit and Partial delivered.
+- Status tabs, filters, bulk actions and Trash are unchanged. Hidden by default now (switch on from the column button): Phone, Tracking ID, Source, Sale date, Paid, Due, Risk, Risk review. They stay searchable.
+- Looked at in a real browser on a scratch database: computer and phone widths, light and dark. Not browser-checked: the Bangla text, a high-risk customer, a very long product name.
+- New Bangla keys (please read): "Not booked yet", "In transit", "Due to collect", "Returned this month", "Orders ready for a courier", "Parcels with a courier now", "Across :count open orders", ":amount in goods", ":orders orders · :waiting are waiting for a courier booking", "+:count more", "Due :amount", "High risk", "High delivery risk", "Open order", "Click to copy".
+- Commit status: see the git log of `claude/order-management-features-nafks7`; not on `main`.
+
+## 2026-11-06 - Customer page redesigned
+
+Owner request: "কাস্টমার ভিউ পেজটা তো রি ডিসাইন করতে হবে।"
+
+What I did:
+- Top card with initials, name, phone, "customer since", last order, chips (Active, type, source, risk level) and Call / WhatsApp / Email buttons. Then the four money cards, then Contact, Balance and Customer Success & Risk Score cards, then Order History as before. Numbers are unchanged (same `CustomerOrderSummaryService`).
+- The money cards moved from the page header into the page body (so the head card can sit above them); the widget itself is untouched and its test still passes.
+- Looked at in a real browser on a scratch database: computer and phone widths, light and dark. Not browser-checked: the Bangla text, and a customer with no phone / email.
+- New Bangla keys (please read): "Customer since :date", "Last order :date", ":percent% of the goods taken is paid", "Not evaluated", "Opening Balance", "Success Ratio", "Return Ratio", "Cancel Ratio", "Last Evaluated", "Customer Success & Risk Score".
+- Commit status: committed to `claude/order-management-features-nafks7`, not on `main`.
+
+## 2026-11-05 - Create order and Edit order pages redesigned
+
+Owner request: "অর্ডার তৈরির পেজ এবং অর্ডার এডিট পেজ কে রি ডিজাইন করে আমাকে দেখাও".
+
+What I did:
+- Same layout as the redesigned Edit purchase page: top card (invoice number, status, customer, date, live Total / Paid / Due), main column (Customer, Items as cards, Invoice Details, Note), side column that stays in view (Totals, Payment with a live summary and paid share). On a phone the items stack and the Save / Cancel row sticks above the bottom bar.
+- Nothing about saving changed (field names, totals, stock, advance-edit rules). `OrderFormTest` now finds its sections inside the columns; new `OrderFormRedesignTest`.
+- Looked at in a real browser on a scratch database: computer and phone widths, light and dark, create and edit. Not browser-checked: an order with variations, a reseller own-courier order, and the Bangla text.
+- New Bangla keys (please read): "New order", "No customer chosen yet", "Pick a product above to start the order.", "Shipping Fee".
+- Commit status: committed to `claude/order-management-features-nafks7`, not on `main`.
 
 ## 2026-11-05 - Reseller dashboard laid out like the ERP dashboard
 
