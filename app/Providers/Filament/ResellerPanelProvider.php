@@ -28,8 +28,8 @@ use App\Services\CompanySettingsService;
 use App\Services\DynamicColorService;
 use App\Services\ResellerOwnCourierService;
 use App\Services\SupportChat\SupportSurface;
-use App\Support\SupportChatWidget;
 use App\Support\ModuleGuard;
+use App\Support\SupportChatWidget;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\FontProviders\LocalFontProvider;
@@ -97,6 +97,8 @@ class ResellerPanelProvider extends PanelProvider
             ->userMenuItems([
                 'profile' => fn (Action $action): Action => $action->url(fn (): string => Profile::getUrl()),
             ])
+            // Bangla / English switch beside the user menu on every signed-in page (owner request, 2026-11-06).
+            ->renderHook(PanelsRenderHook::USER_MENU_BEFORE, fn (): View|string => $this->languageToggle())
             // The reseller's deposit, beside the user menu on every page (owner rule, 2026-10-06).
             ->renderHook(PanelsRenderHook::USER_MENU_BEFORE, fn (): View|string => $this->depositBadge())
             // The tab bar at the bottom of a phone screen, for approved resellers only.
@@ -106,8 +108,8 @@ class ResellerPanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::AUTH_REGISTER_FORM_BEFORE, fn (): View => view('filament.reseller.language-switch'))
             // "Read the rules first" above the application form, while the guide is on.
             ->renderHook(PanelsRenderHook::AUTH_REGISTER_FORM_BEFORE, fn (): View|string => $this->guideLink())
-            // Hind Siliguri, self-hosted: @font-face lives in the portal theme, so no font URL here.
-            ->font('Hind Siliguri', provider: LocalFontProvider::class)
+            // Anek Bangla, self-hosted: @font-face lives in the portal theme, so no font URL here.
+            ->font('Anek Bangla', provider: LocalFontProvider::class)
             // The store's own colour (Storefront Settings > theme colour) instead of Filament's default amber.
             ->renderHook(PanelsRenderHook::HEAD_END, fn (): HtmlString => $this->brandColorStyle())
             ->viteTheme('resources/css/filament/reseller/theme.css')
@@ -192,6 +194,12 @@ class ResellerPanelProvider extends PanelProvider
                 ['key' => 'earnings', 'label' => Earnings::getNavigationLabel(), 'icon' => 'heroicon-o-banknotes', 'url' => Earnings::getUrl(), 'exact' => false, 'primary' => false],
             ]]);
         }, '');
+    }
+
+    /** BN | EN in the top bar for everyone signed in, a pending applicant included. */
+    protected function languageToggle(): View|string
+    {
+        return ModuleGuard::run('reseller-portal.language-toggle', fn (): View => view('filament.reseller.language-toggle'), '');
     }
 
     /** Only approved resellers have a deposit (overpaid own-courier advances, ResellerOwnCourierService). */

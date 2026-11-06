@@ -2,7 +2,17 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-05 (latest) - Phone header: two buttons, the rest in the menu
+## 2026-11-06 (latest) - Anek Bangla font and a language switch on every portal page
+
+Owner: "install the Anek Bangla font; every page needs a language switch button."
+
+What I did: Anek Bangla was already in the repo (the landing page uses it), so "install" meant switching the reseller portal to it: theme `@font-face` + `->font('Anek Bangla')`. Added a BN | EN switch to the top bar of every signed-in portal page (`language-toggle.blade.php`), keeping the current page and query string; the sign-in / apply / reset pages already had one. Checked in a real browser: font loaded, switch drawn beside the deposit.
+- Tests: `ResellerPortalDashboardRedesignTest` (font check updated, new switch test), with ModuleGuard / translation parity / landing page tests: 57 passed. Full suite not run. No new strings.
+- Not changed: the admin panel and the storefront fonts. Say if you want Anek Bangla there too. The unused Hind Siliguri @font-face rules are gone from the portal; its files stay (other panels use them).
+
+Commit status: pending on the feature branch; not pushed to `main`.
+
+## 2026-11-05 - Phone header: two buttons, the rest in the menu
 
 Owner (screenshot of the reseller dashboard on a phone): the four buttons were shown and the same four were also in the three-line menu; keep two buttons, put the other two in the menu.
 

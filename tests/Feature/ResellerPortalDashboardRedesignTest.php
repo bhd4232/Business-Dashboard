@@ -363,7 +363,23 @@ class ResellerPortalDashboardRedesignTest extends TestCase
 
         $rose = app(DynamicColorService::class)->generateShades('#E11D48');
         $this->assertStringContainsString('--primary-500: '.$rose['500'], $html);
-        $this->assertStringContainsString("--font-family: 'Hind Siliguri'", $html);
+        $this->assertStringContainsString("--font-family: 'Anek Bangla'", $html);
+    }
+
+    public function test_every_signed_in_page_has_the_bangla_english_switch_that_keeps_the_page_and_filters(): void
+    {
+        [$company, $reseller] = $this->setUpCompany('toggle.example.test');
+        $this->actingAs($reseller, 'customer');
+
+        $html = $this->get('http://reseller.toggle.example.test/portal/orders?stage=shipping')->assertOk()->getContent();
+
+        $this->assertStringContainsString('data-reseller-language-toggle', $html);
+        $this->assertStringContainsString('stage=shipping&amp;lang=bn', $html);
+        $this->assertStringContainsString('stage=shipping&amp;lang=en', $html);
+
+        // The page after the switch is in the chosen language, and the choice sticks for the next page.
+        $this->get('http://reseller.toggle.example.test/portal/orders?lang=bn')->assertOk()->assertSee('অর্ডার');
+        $this->assertSame('bn', app()->getLocale());
     }
 
     public function test_the_portal_keeps_the_default_colour_when_a_company_has_no_storefront_settings(): void
