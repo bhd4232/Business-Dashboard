@@ -5953,5 +5953,6 @@
     "The reseller's advance payment must be verified before this order is booked.": "The reseller's advance payment must be verified before this order is booked.",
     "Credit for a returned zero-condition order": "Credit for a returned zero-condition order",
     "Zero condition (paid in advance)": "Zero condition (paid in advance)",
-    "Credited back to the reseller's deposit (delivery charge kept)": "Credited back to the reseller's deposit (delivery charge kept)"
+    "Credited back to the reseller's deposit (delivery charge kept)": "Credited back to the reseller's deposit (delivery charge kept)",
+    "Send the full amount shown in the order summary, then enter the payment details. The store sends the parcel after checking the payment.": "Send the full amount shown in the order summary, then enter the payment details. The store sends the parcel after checking the payment."
 }

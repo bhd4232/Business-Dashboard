@@ -371,7 +371,9 @@ class CreateOrder extends Page
                     ]),
 
                 Section::make('4 · '.__('Advance payment'))
-                    ->description(__('Send the full amount shown in the order summary, then enter the payment details. The store packs the parcel after checking the payment.'))
+                    ->description(fn (Get $get): string => $get('delivery_method') === 'zero'
+                        ? __('Send the full amount shown in the order summary, then enter the payment details. The store sends the parcel after checking the payment.')
+                        : __('Send the full amount shown in the order summary, then enter the payment details. The store packs the parcel after checking the payment.'))
                     ->visible($mustPay)
                     ->schema([
                         Select::make('payment_method_id')
