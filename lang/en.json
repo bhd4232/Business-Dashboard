@@ -5009,5 +5009,12 @@
     "Use a positive quantity. Sales are automatically counted as outgoing stock.": "Use a positive quantity. Sales are automatically counted as outgoing stock.",
     "Required when stock is manually adjusted.": "Required when stock is manually adjusted.",
     "Required — explain how the stock was damaged.": "Required — explain how the stock was damaged.",
-    "Optional context for this stock movement.": "Optional context for this stock movement."
+    "Optional context for this stock movement.": "Optional context for this stock movement.",
+    "You cannot move your own account to trash.": "You cannot move your own account to trash.",
+    "This is the last active Super Admin, so the account cannot be moved to trash.": "This is the last active Super Admin, so the account cannot be moved to trash.",
+    "This user has records (:records), so the account cannot be moved to trash. Turn Active off on the user's edit page instead.": "This user has records (:records), so the account cannot be moved to trash. Turn Active off on the user's edit page instead.",
+    ":count users moved to trash": ":count users moved to trash",
+    ":count roles moved to trash": ":count roles moved to trash",
+    "Not deleted": "Not deleted",
+    "This role is assigned to :count user(s), so it cannot be deleted. Give those users another role first.": "This role is assigned to :count user(s), so it cannot be deleted. Give those users another role first."
 }

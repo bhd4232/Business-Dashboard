@@ -34,6 +34,8 @@ class UserForm
                             ->email()
                             ->required()
                             ->unique(ignoreRecord: true)
+                            // A user in Trash still holds their email, so Restore never collides.
+                            ->validationMessages(['unique' => __('This is already used, possibly by an item in Trash. Use another one, or restore or permanently delete the one in Trash.')])
                             ->maxLength(255),
 
                         Select::make('role')

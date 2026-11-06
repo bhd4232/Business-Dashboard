@@ -4,19 +4,21 @@ namespace Tests\Feature;
 
 use App\Filament\Resources\UserRoles\Pages\CreateUserRole;
 use App\Filament\Resources\UserRoles\Pages\EditUserRole;
+use App\Filament\Resources\UserRoles\Pages\ListUserRoles;
 use App\Filament\Resources\UserRoles\Pages\TrashedUserRoles;
 use App\Filament\Resources\UserRoles\UserRoleResource;
 use App\Models\User;
 use App\Models\UserRole;
 use App\Services\CompanyContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
  * Owner request 2026-11-01, phase T7b of docs/delete-and-trash-plan.md: a custom
- * user role goes to Trash when deleted. Its users have no permissions from it
- * while it is in Trash (the safe side) and get them back on Restore.
+ * user role goes to Trash when deleted; one that a user holds cannot be deleted
+ * (owner decision 2026-11-06).
  */
 class UserRoleTrashTest extends TestCase
 {
@@ -44,11 +46,9 @@ class UserRoleTrashTest extends TestCase
         ]);
     }
 
-    public function test_a_role_goes_to_trash_after_its_name_is_typed_and_its_users_lose_its_permissions_until_restore(): void
+    public function test_a_role_goes_to_trash_after_its_name_is_typed_and_comes_back_on_restore(): void
     {
         $role = $this->role();
-        $packer = User::factory()->create(['role' => 'packer', 'is_active' => true]);
-        $this->assertTrue($packer->hasPermission('dashboard.view'));
 
         Livewire::actingAs($this->admin)
             ->test(EditUserRole::class, ['record' => $role->getRouteKey()])
@@ -64,7 +64,6 @@ class UserRoleTrashTest extends TestCase
 
         $this->assertSoftDeleted($role);
         $this->assertArrayNotHasKey('packer', User::roleOptions());
-        $this->assertFalse($packer->fresh()->hasPermission('dashboard.view'));
 
         Livewire::actingAs($this->admin)
             ->test(TrashedUserRoles::class)
@@ -74,7 +73,47 @@ class UserRoleTrashTest extends TestCase
 
         $this->assertNotSoftDeleted($role);
         $this->assertArrayHasKey('packer', User::roleOptions());
+    }
+
+    public function test_a_role_that_a_user_holds_cannot_be_deleted_and_a_warning_says_so(): void
+    {
+        $role = $this->role();
+        $packer = User::factory()->create(['role' => 'packer', 'is_active' => true]);
+
+        Livewire::actingAs($this->admin)
+            ->test(EditUserRole::class, ['record' => $role->getRouteKey()])
+            ->callAction('delete', data: ['confirmation' => 'Packer'])
+            ->assertNotified(__('Not deleted'));
+
+        $this->assertNotSoftDeleted($role);
         $this->assertTrue($packer->fresh()->hasPermission('dashboard.view'));
+
+        // The same from the list (bulk).
+        Livewire::actingAs($this->admin)
+            ->test(ListUserRoles::class)
+            ->callTableBulkAction('delete', [$role], data: ['confirmation' => 'DELETE'])
+            ->assertNotified(__('Not deleted'));
+
+        $this->assertNotSoftDeleted($role);
+
+        // Behind the screens the model refuses too.
+        try {
+            $role->delete();
+            $this->fail('A role held by a user must not be deleted.');
+        } catch (ValidationException) {
+            $this->assertNotSoftDeleted($role);
+        }
+
+        // A user in Trash still holds the role, so it stays protected.
+        $packer->delete();
+        $this->assertSame(1, $role->usersCount());
+        $this->assertNotNull($role->deleteRefusal());
+
+        // Once nobody holds it, it can go.
+        $packer->forceDelete();
+        $this->assertNull($role->deleteRefusal());
+        $role->delete();
+        $this->assertSoftDeleted($role);
     }
 
     public function test_a_role_in_trash_keeps_its_slug_and_is_deleted_permanently_only_by_name(): void

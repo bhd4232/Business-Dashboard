@@ -2,7 +2,18 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-06 (latest) - Trash plan T7b-1: user roles
+## 2026-11-06 (latest) - Trash plan T7b-2: users, and roles with users
+
+Owner answered the four questions: a user with any record cannot go to Trash (warning); a role with users assigned cannot be deleted; the audit log shows users in Trash.
+- **Users:** `User` uses `SoftDeletes` (migration `2026_11_06_120000`), `TrashedUsers` page, "Move to trash" on the Edit page and in the bulk menu, "Trash (n)" link. `UserTrashService` refuses yourself, the last active Super Admin, and any user named in one of its 50 record tables (list + `NOT_RECORDS`; a test compares both with the real foreign keys). The user form's email rule says "possibly by an item in Trash". `AuditLog::user()` uses `withTrashed()`.
+- **Sign-in:** the soft-delete scope hides the user from the guard, so a user in Trash cannot sign in (tested with `attempt` and `loginUsingId`). The admin login page's own lookup (`AdminLogin`, for throttling) still finds the email and then fails like a wrong password.
+- **Roles:** `UserRole::deleteRefusal()` (users in Trash count) is used by the Edit page, the bulk delete and a `deleting` hook. The old T7b-1 behaviour "users of a trashed role lose its permissions" can no longer happen through the screens.
+- **Not done on purpose:** no `withTrashed()` on the 60 user relations (a user with records never reaches Trash, so no name goes missing and the pickers stay clean).
+- **Keys:** 7 new keys in both lang files. **Needs Bangla review:** these 7 translations.
+- **Tests:** `UserTrashTest` (7), `UserRoleTrashTest` (4).
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr`; full suite 3722 passed, 6 skipped. Browser (English 1366 px, Bangla 360 px): Users and Roles lists and their Trash pages load, no horizontal scroll, the ⓘ box inside the screen.
+
+## 2026-11-06 - Trash plan T7b-1: user roles
 
 Owner said "পরবর্তি কাজ কর" after T7a. Roles are built; users are not, because a user in Trash touches sign-in and security, so the map and four questions (U-A to U-D) are in the plan, section 8.
 - **Role:** `UserRole` uses `SoftDeletes`, Trash page `TrashedUserRoles`, `TrashFollowsDelete`, `canDelete()` / `canDeleteAny()` = Super Admin (`canChangePermissions`). A role in Trash gives its users no permissions and is not offered in the user form; Restore brings it back. The slug is held (role form rule and the inline "Create role" check count Trash).

@@ -5009,5 +5009,12 @@
     "Use a positive quantity. Sales are automatically counted as outgoing stock.": "ধনাত্মক পরিমাণ দিন। বিক্রি নিজে থেকেই বহির্গামী স্টক হিসেবে গোনা হয়।",
     "Required when stock is manually adjusted.": "স্টক হাতে সমন্বয় করলে আবশ্যক।",
     "Required — explain how the stock was damaged.": "আবশ্যক — স্টক কীভাবে নষ্ট হয়েছে তা লিখুন।",
-    "Optional context for this stock movement.": "এই স্টক মুভমেন্টের ঐচ্ছিক প্রসঙ্গ।"
+    "Optional context for this stock movement.": "এই স্টক মুভমেন্টের ঐচ্ছিক প্রসঙ্গ।",
+    "You cannot move your own account to trash.": "আপনি নিজের অ্যাকাউন্ট ট্র্যাশে সরাতে পারবেন না।",
+    "This is the last active Super Admin, so the account cannot be moved to trash.": "এটি শেষ সক্রিয় সুপার অ্যাডমিন, তাই অ্যাকাউন্টটি ট্র্যাশে সরানো যাবে না।",
+    "This user has records (:records), so the account cannot be moved to trash. Turn Active off on the user's edit page instead.": "এই ইউজারের রেকর্ড আছে (:records), তাই অ্যাকাউন্টটি ট্র্যাশে সরানো যাবে না। এর বদলে ইউজারের এডিট পেজে Active বন্ধ করুন।",
+    ":count users moved to trash": ":count জন ইউজার ট্র্যাশে সরানো হয়েছে",
+    ":count roles moved to trash": ":count টি রোল ট্র্যাশে সরানো হয়েছে",
+    "Not deleted": "ডিলিট করা হয়নি",
+    "This role is assigned to :count user(s), so it cannot be deleted. Give those users another role first.": "এই রোলটি :count জন ইউজারকে দেওয়া আছে, তাই ডিলিট করা যাবে না। আগে ওই ইউজারদের অন্য রোল দিন।"
 }
