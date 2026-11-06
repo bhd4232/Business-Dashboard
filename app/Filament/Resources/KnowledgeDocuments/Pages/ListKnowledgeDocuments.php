@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\KnowledgeDocuments\Pages;
 
 use App\Filament\Resources\KnowledgeDocuments\KnowledgeDocumentResource;
+use App\Filament\Resources\Pages\TrashedRecords;
 use App\Services\CompanyContext;
 use App\Services\Crm\KnowledgeBaseService;
 use Filament\Actions\Action;
@@ -20,6 +21,7 @@ class ListKnowledgeDocuments extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
+            TrashedRecords::linkAction(KnowledgeDocumentResource::class),
             Action::make('testQuestion')
                 ->label(__('Test a question'))
                 ->icon(Heroicon::OutlinedMagnifyingGlass)

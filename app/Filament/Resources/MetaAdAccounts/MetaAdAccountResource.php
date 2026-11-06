@@ -3,9 +3,11 @@
 namespace App\Filament\Resources\MetaAdAccounts;
 
 use App\Filament\Clusters\Ads;
+use App\Filament\Concerns\TrashFollowsDelete;
 use App\Filament\Resources\MetaAdAccounts\Pages\CreateMetaAdAccount;
 use App\Filament\Resources\MetaAdAccounts\Pages\EditMetaAdAccount;
 use App\Filament\Resources\MetaAdAccounts\Pages\ListMetaAdAccounts;
+use App\Filament\Resources\MetaAdAccounts\Pages\TrashedMetaAdAccounts;
 use App\Models\Company;
 use App\Models\MetaAdAccount;
 use App\Services\CompanyContext;
@@ -42,6 +44,8 @@ use Throwable;
  */
 class MetaAdAccountResource extends Resource
 {
+    use TrashFollowsDelete;
+
     protected static ?string $model = MetaAdAccount::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedKey;
@@ -275,10 +279,16 @@ class MetaAdAccountResource extends Resource
         return SchemaFacade::hasTable('meta_ad_accounts') && (Auth::user()?->hasPermission('marketing.delete') ?? false);
     }
 
+    public static function canDeleteAny(): bool
+    {
+        return SchemaFacade::hasTable('meta_ad_accounts') && (Auth::user()?->hasPermission('marketing.delete') ?? false);
+    }
+
     public static function getPages(): array
     {
         return [
             'index' => ListMetaAdAccounts::route('/'),
+            'trash' => TrashedMetaAdAccounts::route('/trash'),
             'create' => CreateMetaAdAccount::route('/create'),
             'edit' => EditMetaAdAccount::route('/{record}/edit'),
         ];

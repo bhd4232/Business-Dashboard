@@ -1,5 +1,5 @@
 # Investments & IMS v2
-> Last checked: 2026-11-01, branch `claude/upbeat-franklin-hy6fhr` (Office Feed got a Trash page); before it 2026-10-25, claude/focused-davinci-ltfifx (group backfill renames the project to its group code; `investments:undo-backfill-groups` takes a backfilled group out again); before it 2026-10-24, feature/ims-fund-source-accounts (fund-source pickers list Finance money accounts via `FundSourceSelect`)
+> Last checked: 2026-11-06, branch `claude/upbeat-franklin-hy6fhr` (T7a: draft agreement templates are soft-deleted); before it: 2026-11-01, branch `claude/upbeat-franklin-hy6fhr` (Office Feed got a Trash page); before it 2026-10-25, claude/focused-davinci-ltfifx (group backfill renames the project to its group code; `investments:undo-backfill-groups` takes a backfilled group out again); before it 2026-10-24, feature/ims-fund-source-accounts (fund-source pickers list Finance money accounts via `FundSourceSelect`)
 
 ## What it does
 The Investments & IMS v2 module manages Islamic Mudarabah investment partnerships, syndicated investor pools, commercial project funding, and comprehensive investor relations. Built natively into the application following the retirement of the legacy external IMS, it provides two dedicated Filament 5 panels: the IMS Office back-office panel (`/office`) for investment managers, and the Investor Portal (`/investor`) for self-service investor access. It automates investor onboarding with NID OCR verification, digital agreement acceptance, syndicated investor group lifecycles, and automated daily profit proposals. Additionally, it features an investor transparency feed, scheduled monthly statement generation, capital return queues, bank statement reconciliation, and channel partner commission settlements.
@@ -30,7 +30,7 @@ The Investments & IMS v2 module manages Islamic Mudarabah investment partnership
 | `app/Models/PayoutBatchItem.php` | Individual payout line item inside an approved payout batch. |
 | `app/Models/ChannelPartner.php` | Marketing affiliate or partner referring investors in exchange for commission. |
 | `app/Models/ChannelPartnerPayout.php` | Commission payment record disbursed to a channel partner. |
-| `app/Models/AgreementTemplate.php` | Legal agreement contract template with dynamic placeholder tokens. |
+| `app/Models/AgreementTemplate.php` | Legal agreement contract template with dynamic placeholder tokens. A draft is soft-deleted (T7a, Trash page `TrashedAgreementTemplates`; its version number stays reserved); a published version can never be deleted. |
 | `app/Models/AgreementAcceptance.php` | Audit record of an investor signing a digital agreement with timestamp and IP. |
 | `app/Models/InvestorRequest.php` | Inquiries submitted by investors (capital withdrawal notices, reinvestment requests). |
 | `app/Models/InvestorDraft.php` | Staged investor registration awaiting administrative review and KYC approval. |

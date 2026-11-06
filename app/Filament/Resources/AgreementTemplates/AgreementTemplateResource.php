@@ -3,9 +3,11 @@
 namespace App\Filament\Resources\AgreementTemplates;
 
 use App\Filament\Clusters\Investments;
+use App\Filament\Concerns\TrashFollowsDelete;
 use App\Filament\Resources\AgreementTemplates\Pages\CreateAgreementTemplate;
 use App\Filament\Resources\AgreementTemplates\Pages\EditAgreementTemplate;
 use App\Filament\Resources\AgreementTemplates\Pages\ListAgreementTemplates;
+use App\Filament\Resources\AgreementTemplates\Pages\TrashedAgreementTemplates;
 use App\Models\AgreementTemplate;
 use App\Services\AgreementService;
 use BackedEnum;
@@ -31,6 +33,8 @@ use Illuminate\Validation\ValidationException;
  */
 class AgreementTemplateResource extends Resource
 {
+    use TrashFollowsDelete;
+
     protected static ?string $model = AgreementTemplate::class;
 
     protected static ?string $cluster = Investments::class;
@@ -77,6 +81,11 @@ class AgreementTemplateResource extends Resource
     public static function canDelete(Model $record): bool
     {
         return static::canManage() && ! $record->isPublished();
+    }
+
+    public static function canDeleteAny(): bool
+    {
+        return static::canManage();
     }
 
     public static function form(Schema $schema): Schema
@@ -149,6 +158,7 @@ class AgreementTemplateResource extends Resource
     {
         return [
             'index' => ListAgreementTemplates::route('/'),
+            'trash' => TrashedAgreementTemplates::route('/trash'),
             'create' => CreateAgreementTemplate::route('/create'),
             'edit' => EditAgreementTemplate::route('/{record}/edit'),
         ];

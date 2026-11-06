@@ -3,9 +3,11 @@
 namespace App\Filament\Resources\KnowledgeDocuments;
 
 use App\Filament\Clusters\Crm;
+use App\Filament\Concerns\TrashFollowsDelete;
 use App\Filament\Resources\KnowledgeDocuments\Pages\CreateKnowledgeDocument;
 use App\Filament\Resources\KnowledgeDocuments\Pages\EditKnowledgeDocument;
 use App\Filament\Resources\KnowledgeDocuments\Pages\ListKnowledgeDocuments;
+use App\Filament\Resources\KnowledgeDocuments\Pages\TrashedKnowledgeDocuments;
 use App\Models\KnowledgeDocument;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -34,6 +36,8 @@ use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
  */
 class KnowledgeDocumentResource extends Resource
 {
+    use TrashFollowsDelete;
+
     protected static ?string $model = KnowledgeDocument::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBookOpen;
@@ -135,6 +139,7 @@ class KnowledgeDocumentResource extends Resource
     {
         return [
             'index' => ListKnowledgeDocuments::route('/'),
+            'trash' => TrashedKnowledgeDocuments::route('/trash'),
             'create' => CreateKnowledgeDocument::route('/create'),
             'edit' => EditKnowledgeDocument::route('/{record}/edit'),
         ];

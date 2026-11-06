@@ -2,7 +2,18 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-05 (latest) - ⓘ icon, Phase 5: clean-up
+## 2026-11-06 (latest) - Trash plan T7a: system content
+
+Owner said "ওকে পরবর্তী কাজ কর" after the ⓘ Phase 5 report. T6 (finance / IMS money records) still needs the owner's decisions, so the system group was started with the four content models that move no money.
+- **Models:** `DocumentationArticle`, `KnowledgeDocument`, `MetaAdAccount`, `AgreementTemplate` use `SoftDeletes` (migration `2026_11_06_100000`). Trash page and "Trash (n)" button on each list; `TrashFollowsDelete`, `canDeleteAny()` added where `canDelete()` is stricter.
+- **Leaks closed:** `meta-ads:sync` skips an account in Trash; the account relations of campaigns, audiences and AI proposals use `withTrashed()` so history keeps the name; `KnowledgeDocument` clears the passage cache on `restored` too; a restored default Meta account never makes a second default; the article slug form says "possibly by an item in Trash".
+- **Left as it was:** a published agreement can never be deleted; `Company` stays a guarded permanent delete; the Meta ad account is deleted from the list (bulk, word `DELETE`), it has no Delete button on its Edit page.
+- **Not decided by me:** the knowledge base and articles have no module in `User::MODEL_MODULES`, so Trash follows exactly who could delete before (CRM manage / Settings). If the owner wants a delete permission of their own, it is a small follow-up like `crm.delete`.
+- **Keys:** none new. **Tests:** `SystemContentTrashTest` (14).
+- **Next:** T7b (roles, users). T6 waits for the owner.
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr`; full suite 3711 passed, 6 skipped. Browser (English 1366 px, Bangla 360 px): Trash pages of articles and Meta accounts load, no horizontal scroll, the ⓘ box inside the screen.
+
+## 2026-11-05 - ⓘ icon, Phase 5: clean-up
 
 Owner said "কর" after the Phase 4g report, which proposed Phase 5.
 - **5.1 dynamic items (54):** 38 instruction closures converted to `->infoTip(fn …)` (plain strings wrapped in `__()`; the two texts built with a constant got a `:url` / `:max` placeholder: "Leave blank for live. Sandbox: :url", "Up to :max photos…"). Kept visible with a marker: live counts, computed amounts, the selected report's description, the state of a purchase, alert-service messages, and 8 Blade section descriptions with live data.

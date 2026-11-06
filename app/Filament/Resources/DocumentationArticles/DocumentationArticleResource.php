@@ -3,9 +3,11 @@
 namespace App\Filament\Resources\DocumentationArticles;
 
 use App\Filament\Clusters\Settings;
+use App\Filament\Concerns\TrashFollowsDelete;
 use App\Filament\Resources\DocumentationArticles\Pages\CreateDocumentationArticle;
 use App\Filament\Resources\DocumentationArticles\Pages\EditDocumentationArticle;
 use App\Filament\Resources\DocumentationArticles\Pages\ListDocumentationArticles;
+use App\Filament\Resources\DocumentationArticles\Pages\TrashedDocumentationArticles;
 use App\Models\DocumentationArticle;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -36,6 +38,8 @@ use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 class DocumentationArticleResource extends Resource
 {
+    use TrashFollowsDelete;
+
     protected static ?string $model = DocumentationArticle::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBookOpen;
@@ -91,7 +95,9 @@ class DocumentationArticleResource extends Resource
                         ->required()
                         ->maxLength(120)
                         ->alphaDash()
-                        ->unique(table: 'documentation_articles', column: 'slug', ignoreRecord: true, modifyRuleUsing: fn ($rule, $get) => $rule->where('documentation_category_id', $get('documentation_category_id'))),
+                        ->unique(table: 'documentation_articles', column: 'slug', ignoreRecord: true, modifyRuleUsing: fn ($rule, $get) => $rule->where('documentation_category_id', $get('documentation_category_id')))
+                        // An article in Trash still holds its slug, so Restore never collides.
+                        ->validationMessages(['unique' => __('This is already used, possibly by an item in Trash. Use another one, or restore or permanently delete the one in Trash.')]),
                     TextInput::make('sort_order')
                         ->label(__('Sort order'))
                         ->numeric()
@@ -226,10 +232,16 @@ class DocumentationArticleResource extends Resource
         return SchemaFacade::hasTable('documentation_articles') && (Auth::user()?->canManageSettings() ?? false);
     }
 
+    public static function canDeleteAny(): bool
+    {
+        return SchemaFacade::hasTable('documentation_articles') && (Auth::user()?->canManageSettings() ?? false);
+    }
+
     public static function getPages(): array
     {
         return [
             'index' => ListDocumentationArticles::route('/'),
+            'trash' => TrashedDocumentationArticles::route('/trash'),
             'create' => CreateDocumentationArticle::route('/create'),
             'edit' => EditDocumentationArticle::route('/{record}/edit'),
         ];

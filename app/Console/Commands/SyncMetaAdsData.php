@@ -24,6 +24,7 @@ class SyncMetaAdsData extends Command
     public function handle(MetaAdsSyncService $syncService, CompanyContext $context): int
     {
         $accounts = MetaAdAccount::withoutGlobalScopes()
+            ->withoutTrashed()
             ->with('company')
             ->where('is_active', true)
             ->get()
