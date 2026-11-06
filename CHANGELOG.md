@@ -5,6 +5,7 @@
 ### Fixed
 
 - **Reseller sign-in page: unreadable text and two logos on a phone in dark mode.** The sign-in, application and password pages kept a light grey page behind them in every mode, but a phone set to dark mode gets Filament's white text, so the title and field labels were white on light grey. The page now goes dark in dark mode. The logo box also forced both the light-mode and the dark-mode logo to show at once; only the one for the current mode shows now. CSS only (`resources/css/filament/reseller/portal-ui.css`), no new keys.
+- **Reseller portal inside pages in dark mode.** Checked every portal page at phone and laptop width with the browser set to dark: the white rule under each card title, the white search box, filter and date-range buttons, the white table header row, the white file-upload boxes, the white product picture box, the white Delete button, the pale status badges and the pale info/warning notes now have dark counterparts, and grey helper texts are lighter so they can be read. The sign-in, application, password pages, dashboard, create/change order, order sheet, products, earnings, withdrawals, payout accounts, My Store, profile and fraud checker were all looked at. CSS only (`resources/css/filament/reseller/portal-ui.css`), no new keys.
 
 ### Added
 

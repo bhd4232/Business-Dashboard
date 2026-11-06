@@ -5,6 +5,7 @@ This file is a working update log for changes that may become commits. Use it to
 ## 2026-11-08 (latest) - Reseller sign-in page in dark mode
 
 Owner screenshot: on a phone the sign-in page showed a white title and white field labels on a light page, and two logos. Cause: the auth pages forced a light grey page background in every mode while a dark-mode phone gets Filament's white text; and `display:flex` on the logo box overrode Filament's hide rule for the light/dark logo pair. Fix in `portal-ui.css` only: dark background under `.dark`, one logo per mode, light sub-heading and links in dark mode. Checked in a browser at 390px in light and dark mode (static harness with the built CSS, not the live page). No new keys.
+- Second pass (owner: "check the other pages"): every portal page checked in dark mode at 390px and 1280px on a throw-away SQLite DB with the real server. Fixed white card-title rules, search/filter/date buttons, table header row, upload boxes, product picture box, Delete button, badges and notes, and low-contrast helper text. Not changed: the white search box on the blue Products banner (readable), light Profile avatar circle.
 - Commit status: committed and pushed to the feature branch claude/reseller-module-status-v9tobe; NOT on main yet (needs the owner's approval).
 
 ## 2026-11-08 - Reseller order editing from the portal (flexible)

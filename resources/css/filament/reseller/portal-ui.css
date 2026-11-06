@@ -1858,3 +1858,104 @@ html:not(.dark) .fi-body {
         font-weight: 700;
     }
 }
+
+/*
+ * Dark mode pass (owner request 2026-11-08, after the sign-in page showed white text on a light page):
+ * everything above that sets a light fill or a pale hairline gets its dark counterpart here, so a phone
+ * set to dark mode never shows a bright box, a white rule or text that cannot be read.
+ */
+.dark .fi-section-header + .fi-section-content-ctn,
+.dark .rp-months-table td,
+.dark .rp-list-head {
+    border-color: rgb(255 255 255 / 0.1);
+}
+
+.dark .rp-list-table .fi-ta-table > tbody > tr,
+.dark .rp-card-table .fi-ta-cell,
+.dark .rp-card-table .fi-pagination,
+.dark .rp-card-table .fi-ta-header-toolbar,
+.dark .rp-lines .fi-fo-repeater-item {
+    border-color: rgb(255 255 255 / 0.1);
+}
+
+.dark .fi-section-header-description,
+.dark .fi-header-subheading,
+.dark .fi-input-wrp-label,
+.dark .rp-list-count,
+.dark .rp-months-table th,
+.dark .rp-acct-num,
+.dark .rp-radio-cards .fi-fo-radio-label-description,
+.dark .rp-bar-label,
+.dark .rp-lines-head,
+.dark .rp-card-table .fi-pagination-overview {
+    color: rgb(156 163 175);
+}
+
+.dark .rp-card-table .fi-ta-search-field .fi-input-wrp,
+.dark .rp-card-table .fi-ta-filters-dropdown .fi-btn,
+.dark .rp-lines .fi-fo-repeater-item-content .fi-input-wrp,
+.dark .rp-add-line.fi-btn {
+    background-color: rgb(255 255 255 / 0.05);
+}
+
+.dark .rp-card-table .fi-ta-filters-dropdown .fi-btn .fi-btn-label,
+.dark .rp-card-table .fi-ta-filters-dropdown .fi-btn .fi-icon {
+    color: rgb(229 231 235);
+}
+
+.dark .rp-lines-head {
+    background-color: rgb(255 255 255 / 0.04);
+}
+
+.dark .filepond--root .filepond--drop-label {
+    border-color: rgb(255 255 255 / 0.2);
+    background-color: rgb(255 255 255 / 0.04);
+    color: rgb(209 213 219);
+}
+
+.dark .rp-delete-btn.fi-btn {
+    background-color: rgb(127 29 29 / 0.25);
+    color: #fca5a5;
+    box-shadow: 0 0 0 1px rgb(248 113 113 / 0.5);
+}
+
+.dark .rp-count-chip,
+.dark .fi-badge.fi-color-gray,
+.dark .fi-badge:not([class*='fi-color-']) {
+    background-color: rgb(255 255 255 / 0.1);
+    color: rgb(229 231 235);
+}
+
+.dark .fi-badge.fi-color-success,
+.dark .rp-note-ok {
+    background-color: rgb(22 163 74 / 0.2);
+    color: #86efac;
+}
+
+.dark .fi-badge.fi-color-warning,
+.dark .rp-note-wn {
+    background-color: rgb(245 158 11 / 0.2);
+    color: #fcd34d;
+}
+
+.dark .fi-badge.fi-color-danger,
+.dark .rp-note-er {
+    background-color: rgb(239 68 68 / 0.2);
+    color: #fca5a5;
+}
+
+.dark .fi-badge.fi-color-info,
+.dark .rp-note-in {
+    background-color: rgb(59 130 246 / 0.2);
+    color: #93c5fd;
+}
+
+.dark .rp-thumb {
+    background-color: rgb(255 255 255 / 0.08);
+    color: rgb(156 163 175);
+}
+
+.dark .rp-card-table .fi-ta-header-cell {
+    background-color: rgb(255 255 255 / 0.04);
+    border-bottom-color: rgb(255 255 255 / 0.1);
+}
