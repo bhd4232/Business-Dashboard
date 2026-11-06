@@ -235,6 +235,7 @@ class Order extends Model
         'customer_id',
         'reseller_customer_id',
         'reseller_own_courier',
+        'reseller_zero_condition',
         'reseller_courier_name',
         'reseller_parcel_id',
         'reseller_parcel_packed_at',
@@ -261,6 +262,7 @@ class Order extends Model
     protected $casts = [
         'order_date' => 'date',
         'reseller_own_courier' => 'boolean',
+        'reseller_zero_condition' => 'boolean',
         'reseller_parcel_packed_at' => 'datetime',
         'subtotal' => 'decimal:2',
         'discount' => 'decimal:2',
@@ -394,8 +396,12 @@ class Order extends Model
             $order->syncTotalsStockAndCustomerBalance();
             app(ResellerCommissionService::class)->sync($order);
             // A cancelled own-courier order gives back what it took from the reseller's deposit.
-            if ($order->reseller_own_courier && $order->wasChanged('status') && $order->status === self::STATUS_CANCELLED) {
+            if ($order->isResellerPrepaid() && $order->wasChanged('status') && $order->status === self::STATUS_CANCELLED) {
                 app(ResellerOwnCourierService::class)->refundDeposit($order);
+            }
+            // A returned zero-condition order gives the products' money back as credit (not the delivery charge).
+            if ($order->reseller_zero_condition && $order->wasChanged('status') && $order->status === self::STATUS_RETURNED) {
+                app(ResellerOwnCourierService::class)->creditReturn($order);
             }
             // A returned reseller order takes the return charge from the reseller's deposit (once).
             if ($order->reseller_customer_id && $order->wasChanged('status') && $order->status === self::STATUS_RETURNED) {
@@ -557,7 +563,13 @@ class Order extends Model
      */
     public function showsResellerPricesToBuyer(): bool
     {
-        return (bool) $this->reseller_own_courier;
+        return $this->isResellerPrepaid();
+    }
+
+    /** A reseller order paid for in advance: sent with their own courier, or zero condition (the store delivers, nothing to collect). */
+    public function isResellerPrepaid(): bool
+    {
+        return (bool) ($this->reseller_own_courier || $this->reseller_zero_condition);
     }
 
     /**
@@ -832,6 +844,11 @@ class Order extends Model
 
         if (in_array($this->status, [self::STATUS_CANCELLED, self::STATUS_RETURNED, self::STATUS_REFUNDED], true)) {
             return __('The order is :status.', ['status' => __(self::STATUSES[$this->status] ?? $this->status)]);
+        }
+
+        // Zero condition: nothing is collected on delivery, so the advance must be verified first.
+        if ($this->reseller_zero_condition && app(ResellerOwnCourierService::class)->paymentState($this->loadMissing('resellerAdvancePayments')) !== 'verified') {
+            return __('The reseller\'s advance payment must be verified before this order is booked.');
         }
 
         if (in_array($this->delivery_status, [

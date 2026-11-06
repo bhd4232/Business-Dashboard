@@ -5944,5 +5944,14 @@
     "Customer phone number": "Customer phone number",
     "Remember me": "Remember me",
     "Sign in to your account in the reseller portal": "Sign in to your account in the reseller portal",
-    "Want to be a reseller?": "Want to be a reseller?"
+    "Want to be a reseller?": "Want to be a reseller?",
+    "Zero condition": "Zero condition",
+    "Zero condition · advance payment": "Zero condition · advance payment",
+    "My customer already paid. I pay the store price and the delivery charge in advance and the store delivers with nothing to collect.": "My customer already paid. I pay the store price and the delivery charge in advance and the store delivers with nothing to collect.",
+    "Own courier and zero condition orders are not available yet: the store has no payment method set up.": "Own courier and zero condition orders are not available yet: the store has no payment method set up.",
+    "Order :number was created. The store will check your payment and send the parcel.": "Order :number was created. The store will check your payment and send the parcel.",
+    "The reseller's advance payment must be verified before this order is booked.": "The reseller's advance payment must be verified before this order is booked.",
+    "Credit for a returned zero-condition order": "Credit for a returned zero-condition order",
+    "Zero condition (paid in advance)": "Zero condition (paid in advance)",
+    "Credited back to the reseller's deposit (delivery charge kept)": "Credited back to the reseller's deposit (delivery charge kept)"
 }

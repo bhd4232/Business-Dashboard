@@ -338,7 +338,7 @@ class Orders extends Page implements HasTable
                     ->button()
                     ->size(Size::Small)
                     ->color('success')
-                    ->visible(fn (Order $record): bool => $record->reseller_own_courier
+                    ->visible(fn (Order $record): bool => $record->isResellerPrepaid()
                         && $record->status !== Order::STATUS_CANCELLED
                         && (app(ResellerOwnCourierService::class)->pendingOnlinePayment($record)?->payload['payment_url'] ?? null) !== null)
                     ->url(fn (Order $record): ?string => app(ResellerOwnCourierService::class)->pendingOnlinePayment($record)?->payload['payment_url'] ?? null),
@@ -349,7 +349,7 @@ class Orders extends Page implements HasTable
                     ->button()
                     ->size(Size::Small)
                     ->color('warning')
-                    ->visible(fn (Order $record): bool => $record->reseller_own_courier
+                    ->visible(fn (Order $record): bool => $record->isResellerPrepaid()
                         && in_array(app(ResellerOwnCourierService::class)->paymentState($record), ['rejected', 'short', 'paying'], true)
                         && $record->status !== Order::STATUS_CANCELLED)
                     ->modalDescription(fn (Order $record): string => __('Send :amount and enter the payment details, or pay online.', [

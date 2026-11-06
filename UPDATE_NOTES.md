@@ -2,7 +2,17 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-06 (latest) - Follow-up: the real portal now matches the boards (desktop frame and the pages)
+## 2026-11-08 (latest) - Reseller "Zero condition" orders
+
+Owner decisions: delivery charge is paid in advance with the product price; any active courier; on return the product money (not the delivery charge) goes to the reseller's deposit credit, usable on other orders, not withdrawable; the deposit balance is a payment source; the reseller writes their customer's price as in own-courier orders.
+- New third delivery method on Create order. Reuses the own-courier advance payment/verification/deposit flow (`isResellerPrepaid()`), the store's courier delivers, COD is 0.
+- Decision I took: the standard return charge is **not** taken on a returned zero-condition order (the kept delivery charge is the charge). Tell me if you want both.
+- Not done: editing a zero-condition order from the portal (Edit order is own-courier only); packing action is own-courier only (staff use the normal order flow and booking).
+- Needs Bangla review: "জিরো কন্ডিশন", "অগ্রিম পেমেন্ট" wording and the 8 new keys.
+- Tests: new `ResellerZeroConditionOrderTest`.
+- Commit status: full suite green (4025 passed); committed and pushed to the feature branch claude/reseller-module-status-v9tobe.
+
+## 2026-11-06 - Follow-up: the real portal now matches the boards (desktop frame and the pages)
 
 Owner: "The desktop design did not come fully, the UI you built does not match the screenshot you gave, and other designs differ a little. It must be the same design."
 

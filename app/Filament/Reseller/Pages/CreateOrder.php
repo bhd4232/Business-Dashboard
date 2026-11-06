@@ -75,9 +75,11 @@ class CreateOrder extends Page
 
     public function getSubheading(): ?string
     {
-        return $this->isOwnCourier()
-            ? __('Own courier · advance payment')
-            : __("Send your customer's order through the store");
+        return match (true) {
+            $this->isOwnCourier() => __('Own courier · advance payment'),
+            $this->isZeroCondition() => __('Zero condition · advance payment'),
+            default => __("Send your customer's order through the store"),
+        };
     }
 
     public function mount(): void
@@ -97,8 +99,10 @@ class CreateOrder extends Page
         // The send-money numbers plus the store's active online gateway.
         $paymentOptions = app(ResellerOwnCourierService::class)->paymentOptions($reseller->company);
         $ownCourier = fn (Get $get): bool => $get('delivery_method') === 'own';
+        // Own courier or zero condition: paid in advance at the store's price.
+        $prepaid = fn (Get $get): bool => in_array($get('delivery_method'), ['own', 'zero'], true);
         // Own courier and something left to send after the reseller's deposit.
-        $mustPay = fn (Get $get): bool => $ownCourier($get) && ($this->summary()['to_send'] ?? 1) > 0;
+        $mustPay = fn (Get $get): bool => $prepaid($get) && ($this->summary()['to_send'] ?? 1) > 0;
         $online = fn (Get $get): bool => $get('payment_method_id') === ResellerOwnCourierService::ONLINE;
         $mustEnterPayment = fn (Get $get): bool => $mustPay($get) && ! $online($get);
         // The variation a line has chosen; null for a product without variations.
@@ -138,7 +142,7 @@ class CreateOrder extends Page
             $variant = $lineVariant($get);
             $base = $service->basePrice($reseller, $product, $variant);
 
-            return $get('../../delivery_method') === 'own'
+            return in_array($get('../../delivery_method'), ['own', 'zero'], true)
                 ? round($base ?? $service->suggestedPrice($product, $variant) ?? 0.0, 2)
                 : $base;
         };
@@ -147,7 +151,7 @@ class CreateOrder extends Page
         $lineHint = function (Get $get) use ($products, $service, $reseller, $lineVariant, $hasVariants): HtmlString {
             $product = $products->get((int) $get('product_id'));
 
-            if (! $product || $get('../../delivery_method') === 'own' || ($hasVariants($get) && ! $lineVariant($get))) {
+            if (! $product || in_array($get('../../delivery_method'), ['own', 'zero'], true) || ($hasVariants($get) && ! $lineVariant($get))) {
                 return new HtmlString('');
             }
 
@@ -184,14 +188,16 @@ class CreateOrder extends Page
                             ->options([
                                 'store' => __('The store delivers'),
                                 'own' => __('My own courier'),
+                                'zero' => __('Zero condition'),
                             ])
                             ->descriptions([
                                 'store' => __('Cash on delivery. The store collects the money from your customer and makes your profit payable.'),
                                 'own' => __('I pay the full amount in advance and send the parcel with my own courier.'),
+                                'zero' => __('My customer already paid. I pay the store price and the delivery charge in advance and the store delivers with nothing to collect.'),
                             ])
                             ->extraAttributes(['class' => 'rp-radio-cards rp-radio-cards-row'])
-                            ->disableOptionWhen(fn (string $value): bool => $value === 'own' && $paymentOptions === [])
-                            ->helperText($paymentOptions === [] ? __('Own courier orders are not available yet: the store has no payment method set up.') : null)
+                            ->disableOptionWhen(fn (string $value): bool => in_array($value, ['own', 'zero'], true) && $paymentOptions === [])
+                            ->helperText($paymentOptions === [] ? __('Own courier and zero condition orders are not available yet: the store has no payment method set up.') : null)
                             ->default('store')
                             ->required()
                             ->live()
@@ -342,7 +348,7 @@ class CreateOrder extends Page
                                     ->live(onBlur: true)
                                     ->extraFieldWrapperAttributes(['class' => 'rp-lc rp-lc-qty']),
                                 TextInput::make('price')
-                                    ->label(fn (Get $get): string => $get('../../delivery_method') === 'own' ? __("Your customer's price") : __('Your price'))
+                                    ->label(fn (Get $get): string => in_array($get('../../delivery_method'), ['own', 'zero'], true) ? __("Your customer's price") : __('Your price'))
                                     ->numeric()
                                     ->prefix(MoneyFormatter::symbol($this->currency()))
                                     ->minValue(fn (Get $get): ?float => $minPrice($get))
@@ -435,7 +441,7 @@ class CreateOrder extends Page
     {
         $product = $products->get((int) $get('product_id'));
 
-        if (! $product || $get('../../delivery_method') === 'own' || ($hasVariants($get) && ! $lineVariant($get))) {
+        if (! $product || in_array($get('../../delivery_method'), ['own', 'zero'], true) || ($hasVariants($get) && ! $lineVariant($get))) {
             return null;
         }
 
@@ -459,7 +465,7 @@ class CreateOrder extends Page
         }
 
         try {
-            return app(ResellerOrderPlacementService::class)->quote($this->reseller(), $lines, (string) ($this->data['address'] ?? ''), $this->isOwnCourier());
+            return app(ResellerOrderPlacementService::class)->quote($this->reseller(), $lines, (string) ($this->data['address'] ?? ''), $this->isOwnCourier(), $this->isZeroCondition());
         } catch (ValidationException) {
             return null;
         }
@@ -524,6 +530,12 @@ class CreateOrder extends Page
         return ($this->data['delivery_method'] ?? 'store') === 'own';
     }
 
+    /** The customer already paid: the reseller pays in advance and the store delivers with nothing to collect. */
+    public function isZeroCondition(): bool
+    {
+        return ($this->data['delivery_method'] ?? 'store') === 'zero';
+    }
+
     public function create(): void
     {
         $data = $this->form->getState();
@@ -540,17 +552,25 @@ class CreateOrder extends Page
             'sender' => (string) ($data['sender'] ?? ''),
             'transaction_id' => (string) ($data['transaction_id'] ?? ''),
             'amount' => $data['amount'] ?? null,
+        ] : null, $this->isZeroCondition() ? [
+            'payment_method_id' => $data['payment_method_id'] ?? null,
+            'sender' => (string) ($data['sender'] ?? ''),
+            'transaction_id' => (string) ($data['transaction_id'] ?? ''),
+            'amount' => $data['amount'] ?? null,
         ] : null);
 
         // Paying online: on to the gateway's page; the order waits for its confirmation.
-        $onlinePayment = $this->isOwnCourier() ? app(ResellerOwnCourierService::class)->pendingOnlinePayment($order) : null;
+        $onlinePayment = ($this->isOwnCourier() || $this->isZeroCondition()) ? app(ResellerOwnCourierService::class)->pendingOnlinePayment($order) : null;
 
         Notification::make()
             ->title($onlinePayment
                 ? __('Order :number was created. Finish the payment to send it to the store.', ['number' => $order->order_number])
                 : ($this->isOwnCourier()
                     ? __('Order :number was created. The store will check your payment and pack the parcel.', ['number' => $order->order_number])
-                    : __('Order :number was created. The store will review it.', ['number' => $order->order_number])))
+                    : ($this->isZeroCondition()
+                        ? __('Order :number was created. The store will check your payment and send the parcel.', ['number' => $order->order_number])
+                        : __('Order :number was created. The store will review it.', ['number' => $order->order_number])))
+            )
             ->success()
             ->send();
 

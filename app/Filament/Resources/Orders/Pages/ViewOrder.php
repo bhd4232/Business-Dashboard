@@ -495,7 +495,7 @@ class ViewOrder extends ViewRecord
     {
         // The oldest payment still waiting: the first advance, then the
         // extra the reseller sent after raising the total (one at a time).
-        $pendingPayment = fn (): ?StorefrontPayment => $this->record->reseller_own_courier
+        $pendingPayment = fn (): ?StorefrontPayment => $this->record->isResellerPrepaid()
             ? $this->record->resellerAdvancePayments()
                 ->where('status', StorefrontPayment::STATUS_PENDING)
                 // An online payment is confirmed by the gateway, never by hand.

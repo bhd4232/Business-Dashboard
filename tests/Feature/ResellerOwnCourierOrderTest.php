@@ -497,7 +497,7 @@ class ResellerOwnCourierOrderTest extends TestCase
         $this->asPortal();
 
         Livewire::test(CreateOrder::class)
-            ->assertSee('Own courier orders are not available yet');
+            ->assertSee('Own courier and zero condition orders are not available yet');
     }
 
     public function test_the_reseller_sees_the_payment_state_and_can_resend_a_rejected_payment(): void

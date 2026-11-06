@@ -3,7 +3,9 @@
     $currency = $this->currency();
     // Before any product is chosen the summary shows zeros, as on the approved boards.
     $summary = $this->summary() ?? ['subtotal' => 0, 'shipping_fee' => 0, 'packaging_fee' => 0, 'vat' => 0, 'total' => 0, 'commission' => 0, 'to_send' => 0, 'deposit_used' => 0, 'customer_total' => 0];
-    $ownCourier = $this->isOwnCourier();
+    $zero = $this->isZeroCondition();
+    // Paid in advance at the store's price: own courier or zero condition.
+    $ownCourier = $this->isOwnCourier() || $zero;
 @endphp
 
 <x-filament-panels::page>
@@ -20,12 +22,12 @@
                             <dt class="text-gray-500 dark:text-gray-400">{{ $ownCourier ? __('Store price') : __('Subtotal') }}</dt>
                             <dd class="tabular-nums">{{ MoneyFormatter::currency($summary['subtotal'], $currency) }}</dd>
                         </div>
-                        @unless ($ownCourier)
+                        @if (! $ownCourier || $zero)
                             <div class="flex justify-between gap-3">
                                 <dt class="text-gray-500 dark:text-gray-400">{{ __('Delivery charge') }}</dt>
                                 <dd class="tabular-nums">{{ MoneyFormatter::currency($summary['shipping_fee'], $currency) }}</dd>
                             </div>
-                        @endunless
+                        @endif
                         @if ($ownCourier && $summary['packaging_fee'] > 0)
                             <div class="flex justify-between gap-3">
                                 <dt class="text-gray-500 dark:text-gray-400">{{ __('Packaging charge') }}</dt>

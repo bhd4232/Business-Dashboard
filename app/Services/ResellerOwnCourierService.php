@@ -160,7 +160,7 @@ class ResellerOwnCourierService
      */
     public function submitPayment(Order $order, array $payment, string $errorPrefix = 'data.'): StorefrontPayment
     {
-        abort_unless($order->reseller_own_courier, 404);
+        abort_unless($order->isResellerPrepaid(), 404);
 
         if (($payment['payment_method_id'] ?? null) === self::ONLINE) {
             return $this->startOnlinePayment($order, $errorPrefix);
@@ -396,7 +396,7 @@ class ResellerOwnCourierService
      */
     public function applyDeposit(Order $order): float
     {
-        if (! $order->reseller_own_courier || ! $order->reseller_customer_id) {
+        if (! $order->isResellerPrepaid() || ! $order->reseller_customer_id) {
             return 0.0;
         }
 
@@ -455,7 +455,7 @@ class ResellerOwnCourierService
      */
     public function refundDeposit(Order $order): float
     {
-        if (! $order->reseller_own_courier || ! $order->reseller_customer_id || $order->status !== Order::STATUS_CANCELLED) {
+        if (! $order->isResellerPrepaid() || ! $order->reseller_customer_id || $order->status !== Order::STATUS_CANCELLED) {
             return 0.0;
         }
 
@@ -500,7 +500,8 @@ class ResellerOwnCourierService
      */
     public function chargeReturn(Order $order): float
     {
-        if (! $order->reseller_customer_id || $order->status !== Order::STATUS_RETURNED) {
+        // A zero-condition order keeps its delivery charge instead (creditReturn()).
+        if (! $order->reseller_customer_id || $order->reseller_zero_condition || $order->status !== Order::STATUS_RETURNED) {
             return 0.0;
         }
 
@@ -539,6 +540,64 @@ class ResellerOwnCourierService
 
             return $charge;
         });
+    }
+
+    /**
+     * A returned zero-condition order (owner rule, 2026-11-08): what the
+     * reseller paid for the products comes back as credit in their deposit
+     * -- the delivery charge is kept. The credit pays their next orders and
+     * cannot be withdrawn. Safe to call again -- it credits only once.
+     * Returns the amount credited now.
+     */
+    public function creditReturn(Order $order): float
+    {
+        if (! $order->reseller_zero_condition || ! $order->reseller_customer_id || $order->status !== Order::STATUS_RETURNED) {
+            return 0.0;
+        }
+
+        return DB::transaction(function () use ($order): float {
+            if (! Customer::withoutGlobalScopes()->lockForUpdate()->find($order->reseller_customer_id)) {
+                return 0.0;
+            }
+
+            $entries = ResellerDepositEntry::withoutGlobalScopes()
+                ->where('company_id', $order->company_id)
+                ->where('order_id', $order->getKey());
+
+            if ((clone $entries)->where('type', ResellerDepositEntry::TYPE_RETURN_CREDIT)->exists()) {
+                return 0.0;
+            }
+
+            // Only money that really arrived for the order counts (payments from a
+            // deposit are included: they came out of the deposit).
+            $paid = round((float) $order->resellerAdvancePayments()->where('status', StorefrontPayment::STATUS_COMPLETED)->sum('amount'), 2);
+            $credit = round(min($paid, (float) $order->total_amount) - (float) $order->shipping_fee, 2);
+
+            if ($credit <= 0) {
+                return 0.0;
+            }
+
+            ResellerDepositEntry::query()->create([
+                'company_id' => $order->company_id,
+                'customer_id' => $order->reseller_customer_id,
+                'order_id' => $order->getKey(),
+                'type' => ResellerDepositEntry::TYPE_RETURN_CREDIT,
+                'amount' => $credit,
+                'note' => 'Returned: order '.$order->order_number.' (delivery charge kept)',
+            ]);
+
+            return $credit;
+        });
+    }
+
+    /** What a returned zero-condition $order gave back to the reseller's deposit. */
+    public function returnCreditOf(Order $order): float
+    {
+        return round((float) ResellerDepositEntry::withoutGlobalScopes()
+            ->where('company_id', $order->company_id)
+            ->where('order_id', $order->getKey())
+            ->where('type', ResellerDepositEntry::TYPE_RETURN_CREDIT)
+            ->sum('amount'), 2);
     }
 
     /** What a returned $order took from the reseller's deposit as the return charge. */
