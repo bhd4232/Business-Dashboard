@@ -12,10 +12,10 @@
     $livewire = $getLivewire();
     /** @var Order $order */
     $order = $livewire->getRecord();
-    $order->loadMissing(['customer']);
+    $order->loadMissing(['customer', 'reseller']);
 
     $actions = $livewire->mobileActions();
-    $barNames = ['bookCourier', 'print', 'orderSummaryCard', 'edit'];
+    $barNames = ['bookCourier', 'markHandedOver', 'completePayment', 'print', 'orderSummaryCard', 'edit'];
     $bar = array_filter(array_map(fn (string $name): ?array => $actions[$name] ?? null, $barNames));
     $primary = $actions['changeWorkflowStatus'] ?? null;
     $menu = array_diff_key($actions, array_flip([...$barNames, 'changeWorkflowStatus']));
@@ -42,12 +42,18 @@
             <div class="zz-od-sub">{{ $order->order_date?->format('M j, Y') }}</div>
             <div class="zz-od-chips">
                 <span class="zz-od-chip zz-od-chip-{{ $statusTone }}">{{ Order::STATUSES[$order->status] ?? str($order->status)->headline() }}</span>
-                <span class="zz-od-chip">{{ __('Delivery') }}: {{ Order::DELIVERY_STATUSES[$order->delivery_status ?? CourierBooking::STATUS_NOT_BOOKED] ?? str($order->delivery_status)->headline() }}</span>
+                <span class="zz-od-chip">{{ __('Delivery') }}: {{ $order->deliveryStatusLabel() }}</span>
+                @if (! $order->usesCourier())
+                    <span class="zz-od-chip zz-od-chip-pri">{{ $order->deliveryMethodLabel() }}</span>
+                @endif
                 <span class="zz-od-chip zz-od-chip-pri">{{ Customer::typeLabel($order->customer?->customer_type) ?? __('Regular') }}</span>
                 @if (filled($order->sales_channel))
                     <span class="zz-od-chip">{{ Order::salesChannelLabel($order->sales_channel) }}</span>
                 @endif
                 <span class="zz-od-chip">{{ Order::SOURCES[$order->source ?? Order::SOURCE_ADMIN] ?? str($order->source)->headline() }}</span>
+                @if ($order->reseller)
+                    <span class="zz-od-chip zz-od-chip-pri">{{ __('Reseller') }}: {{ $order->reseller->business_name ?: $order->reseller->name }}</span>
+                @endif
             </div>
         </div>
 

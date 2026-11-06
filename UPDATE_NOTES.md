@@ -30,6 +30,28 @@ Owner answers: (1) editing stays open until the courier is booked; (2) edits aft
 - Tests: new `ResellerOrderEditTest` (10). Full suite green (4055 passed, 2 skipped), `npm run build` ok.
 - Commit status: committed and pushed to the feature branch claude/reseller-module-status-v9tobe; NOT on main yet (needs the owner's approval).
 
+## 2026-11-06 - Delivery method: instant rider and office pickup
+
+Owner (Bangla): record orders that go by an instant rider (Pathao Parcel, Lalamove, Uber Parcel) or are collected at the office, so they need no courier. Answers: an instant delivery is never COD (the customer pays the rider by bKash / bank, then the rider hands over); the rider's bill is paid by the customer, so no delivery charge accounting is needed, but there must be an option for when we pay it; when we pay in advance it is adjusted from the order value; payment complete makes the order Completed, and the order page needs a Payment complete button plus a way to add how much was paid; old orders are all courier; the date typed on an order is the order date, but the backend must log when the order was really created.
+- New field **How is it delivered?** (Courier / Instant delivery / Office pickup); instant has a service (Pathao Parcel, Lalamove, Uber Parcel, Other) and a rider / tracking note; pickup has "who collects". Instant and pickup orders: no courier provider, no courier booking, no shipping fee, no COD, not counted in "Not booked yet".
+- Order page: **Delivery** card with **Mark handed over**, **Payment complete** (full due amount, or less for a part payment) and **Delivery fee we paid** (instant only). Completed = handed over + paid in full, in either order.
+- List: method line under the delivery badge, a **Method** button and a filter.
+- `entered_at`: backend-only log of when the order was really entered (not shown anywhere, not editable). `delivery_method` itself (not any date) decides how an order is treated, so a new-style order with an old Sale Date is never mistaken for a courier order.
+- **My reading, to confirm:** "adjusted from the order value" = the fee the shop paid is saved as an order cost (Instant Delivery Cost) and shown as "Order value after the fee"; what the customer owes does not change. If the owner meant the customer should pay less, or reimburse the fee, this is a small change.
+- Not decided with the owner, left as they were: courier fraud / risk check on instant and pickup orders; a fixed list of services (not admin-managed); reports by delivery method.
+- Checked in a real browser (scratch database): the order page on a phone and a wide screen, the Orders list with the Method button, the new-order form. Not browser-checked: the edit page, Bangla text.
+- Needs Bangla review (new keys): "হস্তান্তর সম্পন্ন", "ধরন" (Method), "ইনস্ট্যান্ট ডেলিভারি খরচ", "নেওয়ার সময়", "যিনি নিয়েছেন", "চার্জ বাদে অর্ডারের মূল্য", "হস্তান্তরের অপেক্ষায়", and the longer help texts (rider fee pop-up, delivery method helper). Service names follow the owner's spelling (পাঠাও পার্সেল, লালামুভ, উবার পার্সেল).
+- Commit status: see the git log of `claude/order-management-features-nafks7`; not on `main`.
+
+## 2026-11-06 - Order page: item photos and the reseller's company
+
+Owner (Bangla, with two phone screenshots of a reseller-portal order): show the item images on the order page, and show which reseller placed the order, as a label right after "Reseller portal" with the reseller's company name.
+- Each item line has a photo on the phone and the wide layout (`OrderItem::imageUrl()`: chosen variation first, else the product image; placeholder when none).
+- A chip "Reseller: <business name>" follows the source chip on both layouts whenever the order has a reseller (`reseller_customer_id`), also for orders assigned from the admin. A reseller with no business name shows their own name.
+- Checked in a real browser (scratch database, a made-up product image): phone and wide, no console errors. Not browser-checked: a very long company name, a variation photo.
+- No new Bangla keys.
+- Commit status: committed to `claude/order-management-features-nafks7`, not on `main`.
+
 ## 2026-11-08 - Reseller "Zero condition" orders
 
 Owner decisions: delivery charge is paid in advance with the product price; any active courier; on return the product money (not the delivery charge) goes to the reseller's deposit credit, usable on other orders, not withdrawable; the deposit balance is a payment source; the reseller writes their customer's price as in own-courier orders.

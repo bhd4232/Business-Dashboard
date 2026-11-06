@@ -193,9 +193,18 @@ class CourierService
         };
     }
 
+    /** An instant-delivery or pickup order is never booked with a courier (owner request 2026-11-06). */
+    protected function assertUsesCourier(Order $order): void
+    {
+        if (! $order->usesCourier()) {
+            throw ValidationException::withMessages(['order' => $order->courierBookingBlocker()]);
+        }
+    }
+
     public function createManualBooking(Order $order, array $data = []): CourierBooking
     {
         $order->loadMissing('customer', 'company');
+        $this->assertUsesCourier($order);
         app(CustomerRiskService::class)->assertNotBlacklisted($order);
 
         if (! $order->company_id) {
@@ -248,6 +257,7 @@ class CourierService
     public function createSteadfastBooking(Order $order, CourierProvider $provider, array $data = []): CourierBooking
     {
         $order->loadMissing(['customer', 'items.product', 'company']);
+        $this->assertUsesCourier($order);
         app(CustomerRiskService::class)->assertNotBlacklisted($order);
 
         if ($provider->driver !== CourierProvider::DRIVER_STEADFAST) {
@@ -332,6 +342,7 @@ class CourierService
     public function createPathaoBooking(Order $order, CourierProvider $provider, array $data = []): CourierBooking
     {
         $order->loadMissing(['customer', 'items.product', 'company']);
+        $this->assertUsesCourier($order);
         app(CustomerRiskService::class)->assertNotBlacklisted($order);
         $this->assertProviderUsable($order, $provider, CourierProvider::DRIVER_PATHAO, 'Pathao');
 
@@ -420,6 +431,7 @@ class CourierService
     public function createRedxBooking(Order $order, CourierProvider $provider, array $data = []): CourierBooking
     {
         $order->loadMissing(['customer', 'items.product', 'company']);
+        $this->assertUsesCourier($order);
         app(CustomerRiskService::class)->assertNotBlacklisted($order);
         $this->assertProviderUsable($order, $provider, CourierProvider::DRIVER_REDX, 'RedX');
 
@@ -502,6 +514,7 @@ class CourierService
     public function createECourierBooking(Order $order, CourierProvider $provider, array $data = []): CourierBooking
     {
         $order->loadMissing(['customer', 'items.product', 'company']);
+        $this->assertUsesCourier($order);
         app(CustomerRiskService::class)->assertNotBlacklisted($order);
         $this->assertProviderUsable($order, $provider, CourierProvider::DRIVER_ECOURIER, 'E-Courier');
 

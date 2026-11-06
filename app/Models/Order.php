@@ -6,6 +6,7 @@ use App\Jobs\PushWooCommerceOrderStatusJob;
 use App\Models\Concerns\BelongsToCompany;
 use App\Models\Concerns\GeneratesSequentialNumber;
 use App\Services\CustomerRiskService;
+use App\Services\OrderDeliveryService;
 use App\Services\OrderStatusEmailService;
 use App\Services\OrderStatusSmsService;
 use App\Services\OrderWhatsAppCardService;
@@ -160,6 +161,30 @@ class Order extends Model
         CourierBooking::STATUS_FAILED => 'Failed',
     ];
 
+    /**
+     * How the order reaches the customer (owner request 2026-11-06). Courier is the original flow (booking, COD,
+     * tracking); an instant rider and an office pickup need no courier provider, no courier booking and no COD.
+     */
+    public const DELIVERY_COURIER = 'courier';
+
+    public const DELIVERY_INSTANT = 'instant';
+
+    public const DELIVERY_PICKUP = 'pickup';
+
+    public const DELIVERY_METHODS = [
+        self::DELIVERY_COURIER => 'Courier',
+        self::DELIVERY_INSTANT => 'Instant delivery',
+        self::DELIVERY_PICKUP => 'Office pickup',
+    ];
+
+    /** The instant services the owner named; "Other" is for any rider service not on the list. */
+    public const INSTANT_SERVICES = [
+        'pathao_parcel' => 'Pathao Parcel',
+        'lalamove' => 'Lalamove',
+        'uber_parcel' => 'Uber Parcel',
+        'other' => 'Other',
+    ];
+
     public const SOURCE_ADMIN = 'admin';
 
     public const SOURCE_STOREFRONT = 'storefront';
@@ -252,6 +277,10 @@ class Order extends Model
         'due_amount',
         'status',
         'delivery_status',
+        'delivery_method',
+        'instant_service',
+        'delivery_reference',
+        'handed_over_at',
         'courier_provider_id',
         'source',
         'sales_channel',
@@ -264,6 +293,8 @@ class Order extends Model
         'reseller_own_courier' => 'boolean',
         'reseller_zero_condition' => 'boolean',
         'reseller_parcel_packed_at' => 'datetime',
+        'handed_over_at' => 'datetime',
+        'entered_at' => 'datetime',
         'subtotal' => 'decimal:2',
         'discount' => 'decimal:2',
         'vat' => 'decimal:2',
@@ -281,6 +312,9 @@ class Order extends Model
             $order->order_date ??= now()->toDateString();
             $order->status ??= self::STATUS_DRAFT;
             $order->delivery_status ??= CourierBooking::STATUS_NOT_BOOKED;
+            $order->delivery_method ??= self::DELIVERY_COURIER;
+            // Backend-only log of when the record was really made (never the Sale Date, which can be any day).
+            $order->entered_at = now();
             $order->source ??= self::SOURCE_ADMIN;
             $order->customer_name = $order->customer?->name ?? $order->customer_name;
 
@@ -293,7 +327,7 @@ class Order extends Model
             // changed on the order's Delivery Status section before booking.
             // A reseller's own-courier order is never booked with the
             // company's courier, so it gets no default provider.
-            if ($order->courier_provider_id === null && ! $order->reseller_own_courier) {
+            if ($order->courier_provider_id === null && ! $order->reseller_own_courier && $order->usesCourier()) {
                 $order->courier_provider_id = CourierProvider::defaultForCompany($order->company_id)?->getKey();
             }
 
@@ -304,7 +338,7 @@ class Order extends Model
             // staff then typed the fee in manually — without the extra
             // shipping_fee check here, that manual entry was silently
             // discarded and replaced with the same failed 0 fee.
-            if ($order->shipping_zone === null && (float) ($order->shipping_fee ?? 0) <= 0 && $order->company) {
+            if ($order->usesCourier() && $order->shipping_zone === null && (float) ($order->shipping_fee ?? 0) <= 0 && $order->company) {
                 $fee = app(ShippingFeeService::class)->feeFor($order->customer?->address, $order->company);
                 $order->shipping_zone = $fee['zone'];
                 $order->shipping_fee = $fee['fee'];
@@ -313,6 +347,7 @@ class Order extends Model
 
         static::saving(function (Order $order): void {
             $order->customer_name = $order->customer?->name ?? $order->customer_name;
+            $order->applyDeliveryMethodRules();
         });
 
         static::created(function (Order $order): void {
@@ -705,6 +740,16 @@ class Order extends Model
             // The customer's due is the sum of their orders' dues: it moves with every payment, not only on the next order save.
             $this->syncCustomerBalance();
         }
+
+        // An instant or pickup order is Completed once it is handed over and paid in full (owner decision 2026-11-06).
+        // A payment must never fail because the status could not move, so a problem is reported and the order stays.
+        if (! $this->usesCourier()) {
+            try {
+                app(OrderDeliveryService::class)->completeWhenSettled($this);
+            } catch (Throwable $exception) {
+                report($exception);
+            }
+        }
     }
 
     /**
@@ -730,6 +775,135 @@ class Order extends Model
             ->sum(fn (OrderItem $item): float => (int) $item->quantity * (float) $item->unit_cost);
 
         return (float) $this->total_amount - $cogs - $this->totalCost();
+    }
+
+    /** A courier parcel (the original flow); only these orders are booked, tracked and collected on delivery by a courier. */
+    public function usesCourier(): bool
+    {
+        return ($this->delivery_method ?? self::DELIVERY_COURIER) === self::DELIVERY_COURIER;
+    }
+
+    public function isInstantDelivery(): bool
+    {
+        return $this->delivery_method === self::DELIVERY_INSTANT;
+    }
+
+    public function isPickup(): bool
+    {
+        return $this->delivery_method === self::DELIVERY_PICKUP;
+    }
+
+    /** "Courier", "Instant delivery · Pathao Parcel" or "Office pickup". */
+    public function deliveryMethodLabel(): string
+    {
+        $method = $this->delivery_method ?? self::DELIVERY_COURIER;
+        $label = __(self::DELIVERY_METHODS[$method] ?? str($method)->headline()->toString());
+
+        if ($method === self::DELIVERY_INSTANT && filled($this->instant_service)) {
+            return $label.' · '.$this->instantServiceLabel();
+        }
+
+        return $label;
+    }
+
+    public function instantServiceLabel(): string
+    {
+        return __(self::INSTANT_SERVICES[$this->instant_service] ?? (string) $this->instant_service);
+    }
+
+    /**
+     * The delivery state in words. A courier order uses the courier states; an instant or pickup order only has two
+     * live states (waiting, then handed over) and keeps the courier words for cancelled and returned.
+     */
+    public function deliveryStatusLabel(): string
+    {
+        $status = $this->delivery_status ?: CourierBooking::STATUS_NOT_BOOKED;
+
+        if (! $this->usesCourier()) {
+            if ($status === CourierBooking::STATUS_NOT_BOOKED) {
+                return __('Waiting to hand over');
+            }
+
+            if ($status === CourierBooking::STATUS_DELIVERED) {
+                return $this->isPickup() ? __('Handed over') : __('Delivered');
+            }
+        }
+
+        return __(self::DELIVERY_STATUSES[$status] ?? str($status)->headline()->toString());
+    }
+
+    /**
+     * The delivery method can be switched while nothing has gone out: the order is still open, no courier booking
+     * is live and it is not handed over yet.
+     */
+    public function canChangeDeliveryMethod(): bool
+    {
+        if ($this->reseller_own_courier || ! in_array($this->status, [self::STATUS_DRAFT, self::STATUS_CONFIRMED, self::STATUS_PROCESSING], true)) {
+            return false;
+        }
+
+        if (($this->delivery_status ?: CourierBooking::STATUS_NOT_BOOKED) !== CourierBooking::STATUS_NOT_BOOKED) {
+            return false;
+        }
+
+        return ! $this->hasLiveCourierBooking();
+    }
+
+    /** A courier booking that is not cancelled or failed. */
+    public function hasLiveCourierBooking(): bool
+    {
+        if (! $this->exists) {
+            return false;
+        }
+
+        return $this->courierBookings()
+            ->whereNotIn('status', [CourierBooking::STATUS_CANCELLED, CourierBooking::STATUS_FAILED])
+            ->exists();
+    }
+
+    /**
+     * An instant or pickup order has no courier: no provider, no shipping fee (the customer pays the rider directly,
+     * and nobody ships a pickup) and no instant service unless it is an instant order.
+     */
+    public function applyDeliveryMethodRules(): void
+    {
+        $method = $this->delivery_method ?? self::DELIVERY_COURIER;
+
+        if (! array_key_exists($method, self::DELIVERY_METHODS)) {
+            throw ValidationException::withMessages([
+                'delivery_method' => __('Choose how this order is delivered.'),
+            ]);
+        }
+
+        if ($method !== self::DELIVERY_INSTANT) {
+            $this->instant_service = null;
+        }
+
+        if ($method === self::DELIVERY_COURIER) {
+            return;
+        }
+
+        if ($this->exists && $this->isDirty('delivery_method') && $this->hasLiveCourierBooking()) {
+            throw ValidationException::withMessages([
+                'delivery_method' => __('This order already has a courier booking. Cancel the booking before changing how it is delivered.'),
+            ]);
+        }
+
+        $this->courier_provider_id = null;
+        $this->shipping_zone = null;
+        $this->shipping_fee = 0;
+    }
+
+    /** What the shop paid a rider service for this order (the "Instant Delivery Cost" lines of its costs). */
+    public function shopPaidDeliveryFee(): float
+    {
+        return round((float) $this->costs()->where('cost_head', OrderCost::HEAD_INSTANT_DELIVERY)->sum('amount'), 2);
+    }
+
+    /** The order value after the delivery fee the shop paid (owner decision 2026-11-06: it is adjusted from the order value). */
+    public function netAfterShopPaidFee(): float
+    {
+        return round((float) $this->total_amount - $this->shopPaidDeliveryFee(), 2);
     }
 
     public function isAccounted(): bool
@@ -823,6 +997,11 @@ class Order extends Model
      */
     public function courierCodAmount(): float
     {
+        // An instant rider or an office pickup never collects on delivery: the customer pays the rider or the counter.
+        if (! $this->usesCourier()) {
+            return 0.0;
+        }
+
         return round(max($this->courierInvoiceTotal() - (float) $this->paid_amount, 0), 2);
     }
 
@@ -838,6 +1017,10 @@ class Order extends Model
      */
     public function courierBookingBlocker(): ?string
     {
+        if (! $this->usesCourier()) {
+            return __('This order is delivered by :method, so no courier is needed.', ['method' => mb_strtolower($this->deliveryMethodLabel())]);
+        }
+
         if ($this->reseller_own_courier) {
             return __('The reseller ships this order with their own courier.');
         }
