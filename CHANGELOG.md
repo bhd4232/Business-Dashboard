@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+## [2.134.0] - 2026-11-06
+
 **Release type:** Minor Feature Update
 
 ### Added
@@ -9,7 +11,6 @@
 ### Technical Notes
 
 - Portal front page: new `App\Support\ResellerReturningVisitor` (`redirectFor()` used by `Storefront\HomeController` on a portal host, `remember()` queues the cookie); `AppServiceProvider::boot()` listens to `Illuminate\Auth\Events\Login` for guard `customer` and reseller statuses pending / approved. No migration, no new keys. Test: `ResellerPortalFrontPageTest` (8).
-
 ## [2.133.0] - 2026-11-06
 
 **Release type:** Minor Feature Update
