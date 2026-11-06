@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+## [2.131.0] - 2026-11-06
+
 **Release type:** Minor Feature Update
 
 ### Added
@@ -25,7 +27,6 @@
 - `OrderFormTest` reads the Payment / Totals sections through `getFlatComponents()` because they are now nested; new `OrderFormRedesignTest`.
 
 - New widget `App\Filament\Reseller\Widgets\ResellerOverview` (a `StatsOverviewWidget`, `GuardsWidgetRendering`, not lazy) embedded in `Reseller\Pages\Dashboard`'s view; the page passes it `balances`, `kpis`, `waiting`, `currency` (the page still works the figures out from the reseller's own records). `Dashboard::getHeaderActions()` holds the four shortcuts. The view uses `x-filament::section` cards; the hand-made sparkline partial `partials/sparkline.blade.php` and its test are removed (the stat cards draw their own chart). New keys (en + bn): Your balance and this month so far, Where your orders are now, Your latest five orders. Needs `npm run build` on deploy. No migration. Test `test_the_overview_is_a_stats_widget_like_the_erp_business_overview`.
-
 ## [2.130.0] - 2026-11-05
 
 **Release type:** Minor Feature Update
