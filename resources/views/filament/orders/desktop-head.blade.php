@@ -12,7 +12,7 @@
     $livewire = $getLivewire();
     /** @var Order $order */
     $order = $livewire->getRecord();
-    $order->loadMissing(['customer']);
+    $order->loadMissing(['customer', 'reseller']);
 
     $actions = $livewire->mobileActions();
     $barNames = ['bookCourier', 'print', 'orderSummaryCard', 'edit'];
@@ -48,6 +48,9 @@
                     <span class="zz-od-chip">{{ Order::salesChannelLabel($order->sales_channel) }}</span>
                 @endif
                 <span class="zz-od-chip">{{ Order::SOURCES[$order->source ?? Order::SOURCE_ADMIN] ?? str($order->source)->headline() }}</span>
+                @if ($order->reseller)
+                    <span class="zz-od-chip zz-od-chip-pri">{{ __('Reseller') }}: {{ $order->reseller->business_name ?: $order->reseller->name }}</span>
+                @endif
             </div>
         </div>
 

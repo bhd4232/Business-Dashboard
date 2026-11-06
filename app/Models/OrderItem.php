@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\BelongsToCompany;
 use App\Services\ResellerCommissionService;
+use App\Support\CompanyMedia;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -97,6 +98,19 @@ class OrderItem extends Model
     public function productVariant(): BelongsTo
     {
         return $this->belongsTo(ProductVariant::class);
+    }
+
+    /**
+     * Photo to show next to this line on the order page: the chosen variation's first image, else the product's main
+     * image (owner request 2026-11-06). Null when neither has one, so the page draws a plain placeholder.
+     */
+    public function imageUrl(): ?string
+    {
+        $path = collect($this->productVariant?->images ?? [])
+            ->first(fn ($image): bool => is_string($image) && $image !== '')
+            ?: $this->product?->image;
+
+        return filled($path) ? CompanyMedia::filamentPublicUrl($path, $this->product) : null;
     }
 
     /**

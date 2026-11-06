@@ -2,6 +2,15 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
+## 2026-11-06 - Order page: item photos and the reseller's company
+
+Owner (Bangla, with two phone screenshots of a reseller-portal order): show the item images on the order page, and show which reseller placed the order, as a label right after "Reseller portal" with the reseller's company name.
+- Each item line has a photo on the phone and the wide layout (`OrderItem::imageUrl()`: chosen variation first, else the product image; placeholder when none).
+- A chip "Reseller: <business name>" follows the source chip on both layouts whenever the order has a reseller (`reseller_customer_id`), also for orders assigned from the admin. A reseller with no business name shows their own name.
+- Checked in a real browser (scratch database, a made-up product image): phone and wide, no console errors. Not browser-checked: a very long company name, a variation photo.
+- No new Bangla keys.
+- Commit status: committed to `claude/order-management-features-nafks7`, not on `main`.
+
 ## 2026-11-06 - Orders list matched to the design
 
 Owner feedback (Bangla): the page does not match the design I made, it must match exactly; and the four cards are too big, they should fit in about a quarter of the screen.

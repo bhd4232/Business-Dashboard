@@ -17,7 +17,7 @@
     $livewire = $getLivewire();
     /** @var Order $order */
     $order = $livewire->getRecord();
-    $order->loadMissing(['customer', 'items.product', 'latestCourierBooking.provider', 'latestFraudCheck']);
+    $order->loadMissing(['customer', 'reseller', 'items.product', 'items.productVariant', 'latestCourierBooking.provider', 'latestFraudCheck']);
 
     $money = fn ($amount): string => MoneyFormatter::currency($amount, 'BDT');
     $actions = $livewire->mobileActions();
@@ -88,6 +88,9 @@
                 <span class="zz-ov-chip">{{ Order::salesChannelLabel($order->sales_channel) }}</span>
             @endif
             <span class="zz-ov-chip">{{ Order::SOURCES[$order->source ?? Order::SOURCE_ADMIN] ?? str($order->source)->headline() }}</span>
+            @if ($order->reseller)
+                <span class="zz-ov-chip zz-ov-chip-pri">{{ __('Reseller') }}: {{ $order->reseller->business_name ?: $order->reseller->name }}</span>
+            @endif
         </div>
 
         {{-- customer --}}
@@ -185,6 +188,11 @@
             <h3 class="zz-ov-h"><x-filament::icon icon="heroicon-o-shopping-bag" class="zz-ov-i zz-ov-sm" />{{ __('Items') }} · {{ $items->count() }}</h3>
             @foreach ($items as $item)
                 <div class="zz-ov-item">
+                    @if ($imageUrl = $item->imageUrl())
+                        <img src="{{ $imageUrl }}" alt="{{ $item->product?->name }}" class="zz-ov-thumb" loading="lazy">
+                    @else
+                        <span class="zz-ov-thumb zz-ov-thumb-none" aria-hidden="true"><x-filament::icon icon="heroicon-o-photo" class="zz-ov-i zz-ov-sm" /></span>
+                    @endif
                     <b>{{ $item->product?->name ?? __('Item') }}@if ($item->is_upsell) <span class="zz-ov-chip zz-ov-chip-ok zz-ov-tiny">{{ __('Upsell') }}</span>@endif</b>
                     <span class="zz-ov-amt">{{ $money($item->subtotal) }}</span>
                     <span class="zz-ov-sub"><span class="zz-ov-qty">{{ $item->quantity }}</span> × {{ $money($item->unit_price) }}@if (filled($item->variant_label)) · {{ $item->variant_label }}@endif @if ((int) $item->returned_quantity > 0) · {{ __('Returned') }} {{ $item->returned_quantity }}@endif</span>
