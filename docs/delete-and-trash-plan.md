@@ -70,7 +70,8 @@ Each phase ends with the full test suite on PHP 8.4, a look at the Trash page an
 | T5b | Products (stock, variants, order lines, storefront, API) | **built** (section 7: owner answers A-C of 2026-11-03) |
 | T6 | Finance (payments, accounts) and IMS — only after the owner decides | open |
 | T7a | **Documentation articles, knowledge-base documents, Meta ad accounts and draft agreement templates.** Each gets `SoftDeletes` and a Trash page. Same permission as Delete today (articles: Settings; knowledge base: `crm.manage`; Meta accounts: `marketing.delete`; agreements: `investments.portal_manage`). **An article in Trash** leaves the Documentation menu and the public `/guides` page and keeps its slug. **A knowledge document in Trash** is not found by the AI (the passage cache is cleared on delete and restore). **A Meta ad account in Trash** is not synced (`meta-ads:sync`), is not offered in any picker, and its campaigns, audiences and proposals keep showing its name; if another account became the default meanwhile, a restored default comes back as an ordinary account. **An agreement draft in Trash** keeps its version number reserved. A published agreement can never be deleted or trashed (as before). | **built** |
-| T7b | Roles and users (a user in Trash cannot sign in; what happens to a role with users) | planned |
+| T7b-1 | **User roles.** `UserRole` gets `SoftDeletes` and a Trash page (Super Admin only, like editing roles). A role in Trash keeps its slug. **Its users have no permissions from it while it is in Trash** (the same thing a hard delete did, but now Restore brings the permissions back); the role is not offered when creating or editing a user. | **built** |
+| T7b-2 | **Users.** Map in section 8; waits for the owner's answers. | open |
 
 **Steps to convert one model** (the same every time):
 
@@ -123,3 +124,22 @@ PHP 8.4 was installed in the working container by hand during T3 (the environmen
 **Questions for the owner (asked 2026-11-03):** A) may a product with order or purchase history go to Trash (it could not be deleted before)? B) should the Next.js site be told at once when a product goes to Trash? C) the SKU/barcode of a product in Trash stays reserved (import and API say "in Trash"); or should Trash free them?
 
 **Owner answers of 2026-11-03 and what was built (T5b).** A) A product with history may go to Trash, **together with its orders and purchases** (an order goes whole, with its payments and advances; its stock effect is reversed as for any trashed order); a product in **more than 2 orders**, or in an order with **money received or shipped / delivered / completed**, does **not** go: a warning says why. **Reason is required** (Test product / Duplicate or entered by mistake / No longer sold / Other, plus a note); **the reason "Test product" lifts those two limits** (a returned or refunded order and a stock-pool source still block, and so does a missing reason). The number of orders counts distinct live orders, not pieces; purchases have no limit. Restore brings back exactly what went with it (`products.trash_cascade`), all or nothing. B) The Next.js site is told (`product.updated` with `removed: true`; Restore sends the normal `product.updated`). C) SKU, barcode and slug stay reserved; the product form, CSV import, WooCommerce import and the order API say "in Trash".
+
+## 8. T7b-2 map: User to Trash (2026-11-06, before any code)
+
+**Today:** users are deleted only from the Users list (bulk "Delete selected", checked per record by the Gate: `users.delete`, `canSeeUser`, `canModifyUser`). The 66 foreign keys that point at `users` (created_by, approved_by, assigned_to, …) are `nullOnDelete`, so a deleted user's name disappears from every record they touched. There is no row Delete on the Edit page.
+
+**What changes with SoftDeletes (design):**
+1. **Sign-in:** the soft-delete scope hides the user from the session guard, the password-reset broker and every `User::query()`, so a user in Trash cannot sign in and an open session ends. Nothing else is needed for the admin, IMS office and Trade panels. The Investor and Reseller portals use their own accounts and are not touched.
+2. **Email stays reserved** (the unique index is unchanged); the user form says "possibly by an item in Trash".
+3. **History keeps the name:** the foreign keys are no longer nulled, so the `created_by` / `approved_by` / … relations that only *show* a name get `->withTrashed()`. Relations that feed a picker ("Assigned to", "Salesperson") must not (Filament would offer people in Trash), so each of the 60 `belongsTo(User::class)` is sorted by use before it is changed, and a test scans for the pickers.
+4. **Guards:** nobody can move themselves, or the last active Super Admin, to Trash; the existing `canModifyUser` / company rules stay.
+5. **Raw lookups:** 21 `User::query()` / `where` calls and one `withoutGlobalScopes()` outside the model are read one by one (notification recipients, assignment lists, the `visibleTo` scope, the company switcher).
+6. Restore brings the user back exactly as they were, with the same role, companies and password.
+
+**Questions for the owner:**
+- U-A) Should a user go to Trash instead of being deleted for good (the design above), with these two guards (not yourself, not the last Super Admin)?
+- U-B) A user with records (orders, vouchers, audit log entries) may go to Trash. Before, the name was lost; now it stays on their records. Is that right?
+- U-C) A role in Trash: its users lose the role's permissions until it is restored (built, as a hard delete did). Or should Trash be refused while any user holds the role?
+- U-D) Should a user in Trash be listed anywhere else (for example on the audit log), or only on the Users Trash page?
+

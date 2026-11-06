@@ -2,7 +2,15 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-06 (latest) - Trash plan T7a: system content
+## 2026-11-06 (latest) - Trash plan T7b-1: user roles
+
+Owner said "পরবর্তি কাজ কর" after T7a. Roles are built; users are not, because a user in Trash touches sign-in and security, so the map and four questions (U-A to U-D) are in the plan, section 8.
+- **Role:** `UserRole` uses `SoftDeletes`, Trash page `TrashedUserRoles`, `TrashFollowsDelete`, `canDelete()` / `canDeleteAny()` = Super Admin (`canChangePermissions`). A role in Trash gives its users no permissions and is not offered in the user form; Restore brings it back. The slug is held (role form rule and the inline "Create role" check count Trash).
+- **My default, shown as question U-C:** deleting a role that users hold is still allowed (as before), now with Restore. A block would be a small change.
+- **Keys:** none new. **Tests:** `UserRoleTrashTest` (3).
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr`; full suite 3714 passed, 6 skipped.
+
+## 2026-11-06 - Trash plan T7a: system content
 
 Owner said "ওকে পরবর্তী কাজ কর" after the ⓘ Phase 5 report. T6 (finance / IMS money records) still needs the owner's decisions, so the system group was started with the four content models that move no money.
 - **Models:** `DocumentationArticle`, `KnowledgeDocument`, `MetaAdAccount`, `AgreementTemplate` use `SoftDeletes` (migration `2026_11_06_100000`). Trash page and "Trash (n)" button on each list; `TrashFollowsDelete`, `canDeleteAny()` added where `canDelete()` is stricter.

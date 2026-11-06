@@ -2,8 +2,9 @@
 
 namespace App\Filament\Resources\UserRoles\Pages;
 
-use App\Filament\Resources\Users\UserResource;
+use App\Filament\Resources\Pages\TrashedRecords;
 use App\Filament\Resources\UserRoles\UserRoleResource;
+use App\Filament\Resources\Users\UserResource;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
@@ -21,6 +22,7 @@ class ListUserRoles extends ListRecords
                 ->icon(Heroicon::OutlinedUserGroup)
                 ->color('gray')
                 ->url(fn (): string => UserResource::getUrl('index')),
+            TrashedRecords::linkAction(UserRoleResource::class),
             CreateAction::make(),
         ];
     }

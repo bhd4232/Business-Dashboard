@@ -72,7 +72,7 @@ class UserForm
 
                                 while (
                                     array_key_exists($slug, User::ROLES) ||
-                                    UserRole::query()->where('slug', $slug)->exists()
+                                    UserRole::withTrashed()->where('slug', $slug)->exists()
                                 ) {
                                     $slug = "{$originalSlug}_{$suffix}";
                                     $suffix++;

@@ -33,7 +33,9 @@ class UserRoleForm
                             ->required()
                             ->maxLength(255)
                             ->alphaDash()
-                            ->unique(UserRole::class, 'slug', ignoreRecord: true),
+                            // A role in Trash still holds its slug, so Restore never collides.
+                            ->unique(UserRole::class, 'slug', ignoreRecord: true)
+                            ->validationMessages(['unique' => __('This is already used, possibly by an item in Trash. Use another one, or restore or permanently delete the one in Trash.')]),
 
                         Toggle::make('is_active')
                             ->label('Active')
