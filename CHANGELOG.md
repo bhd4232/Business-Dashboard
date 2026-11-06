@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+## [2.133.0] - 2026-11-06
+
 **Release type:** Minor Feature Update
 
 ### Added
@@ -19,7 +21,6 @@
 - Order editing: `ResellerOrderPlacementService::updateOwnCourierOrder()` is now `updateOrder()` (any portal order); `planEdit()` / `quoteEdit()` take the address and return `shipping_fee`, `commission`, `credit_now`, and the lines to keep, add and remove. `ResellerOwnCourierService::canEdit()` is open to every `source = reseller_portal` order that is not closed and, for a store-delivered one, not booked (`isBookedWithCourier()`: a delivery status other than not booked / cancelled / failed, or a live booking); an own-courier order stays open until `reseller_parcel_packed_at`. A verified payment no longer locks an order.
 - New `ResellerOwnCourierService::creditSurplus()` (the old `creditOverpayment()` now calls it), `heldAmount()`, `verifiedAmount()`: what an order holds is the payments waiting or verified **minus what was credited back to the deposit**, so `outstandingAmount()`, `paymentState()` and `creditReturn()` stay right after a lowered total, and `refundDeposit()` takes credits out of the money the reseller sent first, so a cancel never returns the same deposit money twice. No migration.
 - Lang: 8 new keys; the old "cannot be removed or lowered" texts were replaced (`This order can no longer be changed: the store has already booked the courier or packed the parcel.`). Tests: new `ResellerOrderEditTest` (10); `ResellerOwnCourierOrderTest` / `ResellerOnlineAdvancePaymentTest` updated for "a verified payment no longer locks the order, packing does".
-
 ## [2.132.0] - 2026-11-06
 
 **Release type:** Minor Feature Update
