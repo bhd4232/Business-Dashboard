@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Filament\Resources\Orders\Pages\ListOrders;
 use App\Filament\Resources\Orders\Support\OrderListData;
+use App\Filament\Resources\Orders\Tables\OrdersTable;
 use App\Models\Company;
 use App\Models\CourierBooking;
 use App\Models\CourierProvider;
@@ -12,6 +13,7 @@ use App\Models\Order;
 use App\Models\User;
 use App\Services\CompanyContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Filament\Actions\Testing\TestAction;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -169,5 +171,51 @@ class OrderListRedesignTest extends TestCase
         foreach (['Not booked yet', 'Due to collect', 'High risk', ':orders orders · :waiting are waiting for a courier booking'] as $key) {
             $this->assertArrayHasKey($key, $keys);
         }
+    }
+
+    public function test_the_delivery_source_and_date_buttons_set_the_filters(): void
+    {
+        $booked = $this->order(Order::STATUS_PROCESSING, CourierBooking::STATUS_BOOKED);
+        $unbooked = $this->order(Order::STATUS_PROCESSING);
+        $old = $this->order(Order::STATUS_PROCESSING, CourierBooking::STATUS_NOT_BOOKED, ['order_date' => now()->subMonths(3)->toDateString()]);
+
+        Livewire::test(ListOrders::class)
+            ->callAction(TestAction::make('quick_delivery_status_'.CourierBooking::STATUS_BOOKED)->table())
+            ->assertCanSeeTableRecords([$booked])
+            ->assertCanNotSeeTableRecords([$unbooked, $old])
+            ->callAction(TestAction::make('quick_delivery_status_all')->table())
+            ->assertCanSeeTableRecords([$booked, $unbooked, $old])
+            ->callAction(TestAction::make('quick_order_period_this_month')->table())
+            ->assertCanSeeTableRecords([$booked, $unbooked])
+            ->assertCanNotSeeTableRecords([$old]);
+    }
+
+    public function test_the_date_choices_cover_today_and_the_two_months(): void
+    {
+        $today = $this->order(Order::STATUS_PROCESSING, CourierBooking::STATUS_NOT_BOOKED, ['order_date' => now()->toDateString()]);
+        $lastMonth = $this->order(Order::STATUS_PROCESSING, CourierBooking::STATUS_NOT_BOOKED, ['order_date' => now()->subMonthNoOverflow()->startOfMonth()->toDateString()]);
+        $ids = fn (?string $period) => OrdersTable::applyPeriod(Order::query(), $period)->pluck('id')->all();
+
+        $this->assertSame([$today->id], $ids('today'));
+        $this->assertSame([$lastMonth->id], $ids('last_month'));
+        $this->assertEqualsCanonicalizing([$today->id, $lastMonth->id], $ids(null), 'no period leaves the list alone');
+        $this->assertEqualsCanonicalizing(['today', 'last_7_days', 'this_month', 'last_month'], array_keys(OrdersTable::periodOptions()));
+    }
+
+    public function test_the_phone_gets_the_money_block_and_contact_buttons(): void
+    {
+        $order = $this->order(Order::STATUS_PROCESSING);
+        $order->forceFill(['total_amount' => 1000, 'paid_amount' => 400, 'due_amount' => 600])->saveQuietly();
+
+        Livewire::test(ListOrders::class)
+            ->assertSeeHtml('zz-ol-money')
+            ->assertTableActionVisible('callCustomer', $order)
+            ->assertTableActionVisible('whatsappCustomer', $order);
+
+        $order->customer->update(['phone' => null]);
+
+        Livewire::test(ListOrders::class)
+            ->assertTableActionHidden('callCustomer', $order->refresh())
+            ->assertTableActionHidden('whatsappCustomer', $order);
     }
 }

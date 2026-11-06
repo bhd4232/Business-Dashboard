@@ -5,12 +5,12 @@
     @endif
     @if ($telUrl)
         <a href="{{ $telUrl }}" onclick="event.stopPropagation()" class="zz-ol-ic" title="{{ __('Call') }}" aria-label="{{ __('Call') }}">
-            <x-filament::icon icon="heroicon-m-phone" class="zz-ol-ic-i" />
+            <svg class="zz-ol-ic-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/></svg>
         </a>
     @endif
     @if ($whatsappUrl)
         <a href="{{ $whatsappUrl }}" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="zz-ol-ic zz-ol-ic-ok" title="{{ __('WhatsApp') }}" aria-label="{{ __('WhatsApp') }}">
-            <x-filament::icon icon="heroicon-m-chat-bubble-left-right" class="zz-ol-ic-i" />
+            <svg class="zz-ol-ic-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 1-13.4 7.8L3 21l1.3-4.4A9 9 0 1 1 21 12Z"/></svg>
         </a>
     @endif
     @if ($highRisk)

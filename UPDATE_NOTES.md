@@ -2,6 +2,20 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
+## 2026-11-06 - Orders list matched to the design
+
+Owner feedback (Bangla): the page does not match the design I made, it must match exactly; and the four cards are too big, they should fit in about a quarter of the screen.
+
+What I did:
+- Compared the design file with the live page, side by side, and fixed every visible difference: tabs inside the list card (dark when chosen), search + Delivery / Source / Date / More filters + column picker in one row, round chips (status with a dot), Invoice / Amount / Action headings, amber tint for ticked rows, a bordered action button and a square ⋯ button, the design's grey and green Call / WhatsApp icons, page buttons (Import, New order with a plus).
+- The four cards are now one thin row (about 60px high on a computer, a small 2 × 2 on a phone).
+- Delivery / Source / Date are new quick buttons. They set the same filters as the More filters menu. Date is a **new filter** (Today, Last 7 days, This month, Last month, on the sale date).
+- Phone, as in the phone design: search and a filters button, then the status pills, then the cards; each card has Total / Paid / Due side by side and Call + WhatsApp buttons. On a phone the Source, Date and column buttons are not shown (the filters menu still has them); Trash is an icon.
+- Differences I kept on purpose: the Import button still says "Import Orders" (a test and the phone menu rely on it); the row button says "Open order", not "Open" (the key "Open" means "on" in Bangla); the pager is Filament's own (page numbers and rows-per-page), only restyled, not "1 / 25".
+- Looked at in a real browser on a scratch database: computer (light and dark), phone, ticked rows, the Delivery menu, and the Delivery and Date buttons filtering. Not browser-checked: the Bangla text, a high-risk customer, a very long product name.
+- New Bangla key (please read): "More filters" = "আরও ফিল্টার".
+- Commit status: see the git log of `claude/order-management-features-nafks7`; not on `main`.
+
 ## 2026-11-06 - Orders list redesigned
 
 Owner request: "ওকে এখন ইমপ্লিমেন্ট কর" (after the order list design was shown in Claude Design).

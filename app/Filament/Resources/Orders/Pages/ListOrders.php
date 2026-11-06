@@ -63,6 +63,7 @@ class ListOrders extends ListRecords
             // resources/css/filament/admin/theme.css); Filament otherwise
             // stacks the header below its own sm breakpoint.
             CreateAction::make()
+                ->icon('heroicon-m-plus')
                 ->extraAttributes(['class' => 'zz-orders-mobile-header-action']),
         ];
     }
