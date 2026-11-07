@@ -2,7 +2,12 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-07 (latest) - ⓘ Phase 5.2: the 40 text blocks
+## 2026-11-07 (latest) - Agent rules: `CLAUDE.md` is the single source
+
+Owner request: all rules live in `CLAUDE.md`; `AGENTS.md` only tells an agent it must read `CLAUDE.md`. Moved into `CLAUDE.md` the rules that existed only in `AGENTS.md`: Filament default UI only (new "Admin UI" section), update `PROJECT_GUIDE.md` when a module changes, ask about additional changes before pushing to `main`, the `Unreleased` CHANGELOG sections and the no-recursive-entry exemption for docs-only edits, and the "keep an update ready" note format. `AGENTS.md` is now a five-line mandatory pointer. Documentation only: no code, tests or lang keys touched, so no CHANGELOG entry (agent instruction files are exempt) and the full suite was not re-run.
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr`.
+
+## 2026-11-07 - ⓘ Phase 5.2: the 40 text blocks
 
 Owner answer: take the 40 text blocks one by one into the ⓘ ("কর" after the question). `InfoTip::note()` is new (a lone full-width ⓘ). **31 moved** (Email Templates 4, SMS Templates 4, Integrations 14, Courier provider 1, Storefront Settings 3, Next.js design 3, Investor Requests 2), copied word for word. **9 stay visible** with `info-tip:keep`: invalid-invite and sign-up-without-invite messages, no-company message in the media picker, "No payout is ready for a batch", "Upsell" badges ×2, the offer type with nothing to configure, the Messages pointer of Investor Portal Settings. Say if any of the 9 should go into an ⓘ too.
 - **Keys:** 13 new in both lang files (the Integrations / Storefront texts had no key). **Needs Bangla review:** all 13: the Meta tab notes, the payment-gateway warning, the Website API note, the WooCommerce webhook note and "Save credentials here…", the AI tools note, the Checkout & Delivery and Hero Slides pointers.
