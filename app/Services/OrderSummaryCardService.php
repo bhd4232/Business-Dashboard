@@ -172,7 +172,7 @@ class OrderSummaryCardService
 
     /**
      * The card for the PDF (owner request 2026-11-01). Same data, with two differences: the courier's tracking code
-     * is not shown, and in the place where it sat there is a button ("Track your parcel") that opens the courier's
+     * is not shown, and in the place where it sat there is a button ("Track your Parcel") that opens the courier's
      * own tracking page. The page address is the Tracking URL Template of the courier provider (Courier Providers →
      * the provider → Tracking URL Template); with no template, or no booking, the row is simply left out.
      *
@@ -192,7 +192,7 @@ class OrderSummaryCardService
             }
 
             if (filled($url)) {
-                $rows[] = ['key' => 'track_button', 'label' => __('Track your parcel'), 'value' => (string) $url];
+                $rows[] = ['key' => 'track_button', 'label' => __('Track your Parcel'), 'value' => (string) $url];
             }
         }
 

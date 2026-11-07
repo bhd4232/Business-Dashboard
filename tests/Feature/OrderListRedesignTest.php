@@ -121,7 +121,7 @@ class OrderListRedesignTest extends TestCase
 
         $line = OrderListData::courierLine($order->load('latestCourierBooking.provider'));
 
-        $this->assertSame(['name' => 'Pathao', 'parcel' => '188960559'], $line, 'the courier\'s own parcel ID, not the long tracking code');
+        $this->assertSame(['name' => 'Pathao', 'parcel' => '188960559', 'logo' => null], $line, 'the courier\'s own parcel ID, not the long tracking code');
 
         $booking->forceFill(['provider_reference' => null])->save();
         $this->assertSame('SFR261106ST5B85335', OrderListData::courierLine($order->load('latestCourierBooking.provider'))['parcel'], 'no courier reference: the tracking ID stands in');
@@ -129,7 +129,7 @@ class OrderListRedesignTest extends TestCase
         $this->assertNull(OrderListData::courierLine($this->order(Order::STATUS_PROCESSING)->load('latestCourierBooking.provider')), 'no courier, no line');
 
         $own = $this->order(Order::STATUS_PROCESSING, CourierBooking::STATUS_NOT_BOOKED, ['reseller_own_courier' => true, 'reseller_courier_name' => 'SA Paribahan', 'reseller_parcel_id' => 'SA-77']);
-        $this->assertSame(['name' => 'SA Paribahan', 'parcel' => 'SA-77'], OrderListData::courierLine($own));
+        $this->assertSame(['name' => 'SA Paribahan', 'parcel' => 'SA-77', 'logo' => null], OrderListData::courierLine($own));
     }
 
     public function test_the_parcel_id_copies_on_click_and_the_tracking_link_has_its_own_copy_button(): void

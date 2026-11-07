@@ -140,7 +140,7 @@ class OrderListData
      * (Steadfast's 9-digit consignment ID), falling back to the tracking ID when the courier gave none; for a
      * reseller's own courier it is what the reseller typed. Null when the order has no courier at all.
      *
-     * @return array{name: ?string, parcel: ?string}|null
+     * @return array{name: ?string, parcel: ?string, logo: ?string}|null
      */
     public static function courierLine(Order $order): ?array
     {
@@ -148,6 +148,7 @@ class OrderListData
             return [
                 'name' => filled($order->reseller_courier_name) ? (string) $order->reseller_courier_name : null,
                 'parcel' => filled($order->reseller_parcel_id) ? (string) $order->reseller_parcel_id : null,
+                'logo' => null,
             ];
         }
 
@@ -161,7 +162,7 @@ class OrderListData
         $parcel = filled($booking->provider_reference) ? (string) $booking->provider_reference : $booking->tracking_id;
 
         return filled($name) || filled($parcel)
-            ? ['name' => filled($name) ? (string) $name : null, 'parcel' => filled($parcel) ? (string) $parcel : null]
+            ? ['name' => filled($name) ? (string) $name : null, 'parcel' => filled($parcel) ? (string) $parcel : null, 'logo' => $booking->provider?->logoUrl()]
             : null;
     }
 

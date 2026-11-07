@@ -1,6 +1,8 @@
 {{-- Orders list: the courier's name and the parcel ID the courier gives the merchant (the one the invoice prints). Clicking the ID copies it; the small link button copies the courier's tracking link. Spans only: it sits inside a table cell's text. --}}
 <span class="zz-ol-courier">
-    @if (filled($name))
+    @if (filled($logo ?? null))
+        <img src="{{ $logo }}" alt="{{ $name }}" title="{{ $name }}" class="zz-ol-courier-logo" loading="lazy">
+    @elseif (filled($name))
         <span class="zz-ol-courier-name">{{ $name }}</span>
     @endif
     @if (filled($parcel))

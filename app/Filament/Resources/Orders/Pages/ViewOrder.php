@@ -221,6 +221,7 @@ class ViewOrder extends ViewRecord
                 ->modalWidth('lg')
                 ->modalContent(fn () => view('filament.orders.summary-card', [
                     'card' => app(OrderSummaryCardService::class)->build($this->record),
+                    'pdfUrl' => route('orders.summary-card.pdf', ['order' => $this->record]),
                 ]))
                 ->modalSubmitAction(false)
                 ->modalCancelActionLabel(__('Close')),

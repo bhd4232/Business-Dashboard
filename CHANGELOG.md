@@ -4,10 +4,15 @@
 
 ### Added
 
+- **Courier logo instead of the courier's name.** Owner request 2026-11-07. The courier provider form (Courier Providers, edit) has a new **Courier logo** upload. The logo is shown instead of the name on the Orders list (phone and computer); without a logo the name stays. The **order summary card** (the picture and the PDF) always says the courier's name, never the logo, because a customer cannot tell what a logo means.
+- **Phone Orders card: the courier fits beside the status pills.** The courier's logo (or name), parcel ID and link button are separate items in the status row: they use the free space beside the two pills and wrap one by one, never as a pair.
+- **PDF: the button is called "Track your Parcel"** and opens the courier's tracking page; with the built-in Steadfast, RedX and Pathao links it now appears without a template. The order summary card window also has a **Download PDF** button.
+
 - **The courier's tracking link on every order, with a copy button.** Owner request 2026-11-07. The order page's Courier card now has a **Tracking link** row (copy button and an Open link) and the Tracking ID and Parcel ID copy themselves when clicked, on the phone and wide layouts and the older infolist. The link no longer needs the "Tracking URL Template" to be filled in for the main couriers: Steadfast (`steadfast.com.bd/t/<tracking code>`), RedX (`redx.com.bd/track-global-parcel/?trackingId=`) and Pathao (`merchant.pathao.com/tracking?consignment_id=&phone=`, needs the receiver's phone) build it themselves. A template saved on the courier provider still wins, and now also understands `{reference}` and `{phone}` beside `{tracking_id}`. E-Courier has no known public page, so it still needs a template. The Orders list's link-copy button, the Track row action and the PDF summary card's Track button use the same link, so they now appear for these couriers too.
 
 ### Technical Notes
 
+- Courier logo: `CourierProvider::logoPath()` / `logoUrl()` (stored in `settings.logo`, no migration), used by `OrderListData::courierLine()` only. Tests: `OrderSummaryCardPdfTest`, `CourierTrackingLinkTest`. Three new lang keys; the old key "Track your parcel" is renamed "Track your Parcel".
 - `AbstractCourierAdapter::trackingUrl()` uses the template, else `defaultTrackingUrl()` (overridden by the Steadfast, RedX and Pathao adapters). View partial `filament/orders/copy-value.blade.php`. Test: `CourierTrackingLinkTest`. One new lang key ("Tracking link"); no migrations.
 
 ## [2.134.1] - 2026-11-07

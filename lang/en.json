@@ -4797,7 +4797,7 @@
     "Order History": "Order History",
     "Deleted product": "Deleted product",
     "This customer has no orders yet": "This customer has no orders yet",
-    "Track your parcel": "Track your parcel",
+    "Track your Parcel": "Track your Parcel",
     "Order summary card (PDF)": "Order summary card (PDF)",
     "This server cannot draw the order summary card yet: :problem": "This server cannot draw the order summary card yet: :problem",
     "The courier has the old amount": "The courier has the old amount",
@@ -6122,5 +6122,7 @@
     "Your customer already paid you. You pay the store price and the delivery charge, and the store delivers with nothing to collect.": "Your customer already paid you. You pay the store price and the delivery charge, and the store delivers with nothing to collect.",
     "Black": "Black",
     "White": "White",
-    "Tracking link": "Tracking link"
+    "Tracking link": "Tracking link",
+    "Courier logo": "Courier logo",
+    "Shown instead of the courier's name on the Orders list. The order summary card and its PDF always say the courier's name, because a customer cannot tell what a logo means. A small square or wide logo on a transparent or white background works best.": "Shown instead of the courier's name on the Orders list. The order summary card and its PDF always say the courier's name, because a customer cannot tell what a logo means. A small square or wide logo on a transparent or white background works best."
 }

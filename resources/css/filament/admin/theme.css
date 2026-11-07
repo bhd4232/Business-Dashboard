@@ -3893,6 +3893,15 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
 .fi-resource-orders.fi-resource-list-records-page .zz-ol-courier { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; min-width: 0; font-size: 0.75rem; color: var(--ol-ink2); }
 @media (min-width: 768px) { .fi-resource-orders.fi-resource-list-records-page .zz-ol-courier { flex-wrap: nowrap; white-space: nowrap; } }
 .fi-resource-orders.fi-resource-list-records-page .zz-ol-courier-name { font-weight: 600; }
+.fi-resource-orders.fi-resource-list-records-page .zz-ol-courier-logo { display: block; height: 1.25rem; width: auto; max-width: 4.5rem; object-fit: contain; flex: none; }
+.fi-resource-orders.fi-resource-list-records-page .zz-ol-courier-logo + .zz-ol-parcel::before { content: none; }
+/* On a phone the courier's logo, parcel ID and link button are separate items of the status row: they sit in the free space beside the two pills and wrap one by one, never as a pair. */
+@media (max-width: 767.98px) {
+    .fi-resource-orders.fi-resource-list-records-page .zz-ol-courier { display: contents; }
+    .fi-resource-orders.fi-resource-list-records-page .zz-ol-courier-name + .zz-ol-parcel::before { content: none; }
+    .fi-resource-orders.fi-resource-list-records-page .zz-ol-courier-name { font-size: 0.75rem; color: var(--ol-ink2); }
+    .fi-resource-orders.fi-resource-list-records-page .zz-ol-parcel { font-size: 0.75rem; }
+}
 .fi-resource-orders.fi-resource-list-records-page .zz-ol-courier-name + .zz-ol-parcel::before { content: "·"; margin-right: 0.25rem; color: var(--ol-ink3, var(--ol-ink2)); }
 .fi-resource-orders.fi-resource-list-records-page .zz-ol-parcel { display: inline-flex; align-items: center; gap: 0.25rem; font-variant-numeric: tabular-nums; color: var(--ol-ink); font-weight: 600; }
 .fi-resource-orders.fi-resource-list-records-page .zz-ol-copy-i { width: 0.875rem; height: 0.875rem; flex: none; opacity: 0.7; }

@@ -94,4 +94,13 @@ class CourierTrackingLinkTest extends TestCase
             ->assertSee('steadfast.com.bd/t/SFR1', false)
             ->assertSee('Click to copy the parcel ID');
     }
+
+    public function test_the_provider_form_has_a_logo_upload(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'super_admin', 'is_active' => true]));
+        $booking = $this->booking(CourierProvider::DRIVER_STEADFAST, 'SFR1');
+
+        \Livewire\Livewire::test(\App\Filament\Resources\CourierProviders\Pages\EditCourierProvider::class, ['record' => $booking->courier_provider_id])
+            ->assertFormFieldExists('settings.logo');
+    }
 }

@@ -2,7 +2,11 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-07 (latest) - Courier tracking link with copy, without a template
+## 2026-11-07 (latest) - Courier logo, phone status row, PDF button label
+
+Owner request (screenshot): put the courier data in the free space beside the status pills and wrap it item by item; show the courier's logo instead of its name on the Orders list (upload on the provider form; the owner then said the summary card and its PDF keep the NAME, no logo: customers cannot read a logo); the PDF button is called "Track your Parcel" and opens the courier's tracking page. Done: `settings.logo` on the provider (no migration), logo in the list line only, `display: contents` on the phone so logo / ID / link button wrap separately, label renamed, Download PDF button in the card window. Looked at in a browser (412px, 340px) and the PDF was rendered with poppler: button, logo and one link annotation present. About "the PDF is not generated properly": here it renders; before, the button was missing because the courier provider had no Tracking URL Template (now built in for Steadfast, RedX, Pathao). If it still fails on the server, the page prints "This server cannot draw the order summary card yet: ..." (needs Imagick with Pango). Commit status: committed to the feature branch, not on `main`.
+
+## 2026-11-07 - Courier tracking link with copy, without a template
 
 Owner request: add the courier's tracking link and click-to-copy. Cause of "no link": it came only from the provider's Tracking URL Template, which was empty. Steadfast, RedX and Pathao now build the public link themselves (template still wins; `{reference}` and `{phone}` added); the order page's Courier card (phone, wide, infolist) shows a Tracking link row and copyable Tracking ID / Parcel ID. On the computer's Orders list the courier name, parcel ID, copy icon and link button now stay on one line (wrapping only on a phone). Tests: `CourierTrackingLinkTest` (5). Links are the couriers' public pages as I know them (Steadfast `/t/<code>`, RedX `track-global-parcel`, Pathao `tracking?consignment_id&phone`): the owner should click one of each once; a template on the provider overrides any of them. Commit status: committed to the feature branch, not on `main`.
 
