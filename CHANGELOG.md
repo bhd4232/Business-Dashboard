@@ -1,6 +1,8 @@
 ## [Unreleased]
 
-**Release type:** Patch
+## [2.134.1] - 2026-11-07
+
+**Release type:** Patch/Fix Update
 
 ### Fixed
 
@@ -9,7 +11,6 @@
 ### Technical Notes
 
 - CSS only (`resources/css/filament/admin/theme.css`, Orders list rules and `.zz-ol-card-*`); no PHP, no new text.
-
 ## [2.134.0] - 2026-11-06
 
 **Release type:** Minor Feature Update
