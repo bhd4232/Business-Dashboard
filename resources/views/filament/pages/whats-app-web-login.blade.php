@@ -10,7 +10,7 @@
             </ul>
         </x-filament::section>
 
-        <x-filament::section :heading="__('Bridge connection')" :description="__('The WhatsApp Web bridge is a small separate service (whatsapp-bridge folder) that keeps the linked device online.')">
+        <x-filament::section :heading="\App\Support\InfoTip::heading(__('Bridge connection'), __('The WhatsApp Web bridge is a small separate service (whatsapp-bridge folder) that keeps the linked device online.'))">
             <div style="display: grid; gap: 1rem; max-width: 640px;">
                 <div>
                     <label style="display:block; font-size: .8rem; font-weight: 600; margin-bottom: .3rem;">{{ __('Bridge URL') }}</label>

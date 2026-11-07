@@ -1,6 +1,7 @@
 <x-filament-panels::page>
     @if (! $this->hasSelectedCompany())
         <x-filament::section>
+            {{-- info-tip:keep (prompt: the only content of this section) --}}
             <p class="text-sm text-gray-500 dark:text-gray-400">
                 Select a single company from the switcher above to use Video Generation.
             </p>
@@ -8,8 +9,7 @@
     @else
         <x-filament::section
             icon="heroicon-o-film"
-            heading="New video"
-            description="Pick a starting image and describe the motion you want. Generation runs in the background and can take a few minutes; results appear below."
+            :heading="\App\Support\InfoTip::heading('New video', __('Pick a starting image and describe the motion you want. Generation runs in the background and can take a few minutes; results appear below.'))"
         >
             <form wire:submit="generate" id="video-generation-form" class="space-y-6">
                 {{ $this->form }}
@@ -149,6 +149,7 @@
                 </x-filament::section>
             @empty
                 <x-filament::section>
+                    {{-- info-tip:keep (empty state) --}}
                     <p class="text-sm text-gray-500 dark:text-gray-400">
                         No generations yet. Pick a starting image, describe the motion, and press Generate.
                     </p>

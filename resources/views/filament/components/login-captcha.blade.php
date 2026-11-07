@@ -34,6 +34,7 @@
         x-on:login-captcha-reset.window="if (window.turnstile && widget !== null) window.turnstile.reset(widget)"
         class="flex flex-col items-center gap-2"
     >
+        {{-- info-tip:keep (sign-in prompt) --}}
         <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Please complete the security check below to sign in.') }}</p>
         <div x-ref="box"></div>
     </div>

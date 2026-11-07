@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\BelongsToCompany;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use LogicException;
 
 /**
@@ -12,7 +13,7 @@ use LogicException;
  */
 class InvestmentWitness extends Model
 {
-    use BelongsToCompany;
+    use BelongsToCompany, SoftDeletes;
 
     protected $fillable = ['company_id', 'investment_id', 'name', 'phone', 'address', 'signed_date'];
 

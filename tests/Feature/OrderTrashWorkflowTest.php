@@ -35,6 +35,7 @@ class OrderTrashWorkflowTest extends TestCase
             ->assertTableBulkActionHasLabel('delete', 'Move to trash')
             ->assertTableBulkActionHasIcon('delete', 'heroicon-o-trash')
             ->mountTableBulkAction('delete', [$order])
+            ->setTableBulkActionData(['confirmation' => 'DELETE'])
             ->callMountedTableBulkAction()
             ->assertHasNoTableBulkActionErrors();
 
@@ -86,6 +87,7 @@ class OrderTrashWorkflowTest extends TestCase
             ->assertMountedActionModalSee('Company A Customer')
             ->assertMountedActionModalDontSee('TRASH-B-0001')
             ->assertMountedActionModalDontSee('Company B Customer')
+            ->setTableActionData(['confirmation' => 'DELETE'])
             ->callMountedTableAction()
             ->assertHasNoTableActionErrors();
 

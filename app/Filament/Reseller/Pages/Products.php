@@ -608,6 +608,7 @@ class Products extends Page
                 ->minValue($row['cost'])
                 ->disabled($row['cost'] === null)
                 ->placeholder($row['suggested'] === null ? null : MoneyFormatter::number($row['suggested']))
+                // info-tip:keep (live values: what the reseller pays and the suggested price)
                 ->helperText(match (true) {
                     $row['cost'] === null => __('This variation has no price yet, so it cannot be sold.'),
                     $row['suggested'] === null => __('You pay :cost. There is no suggested price, so set yours to sell it.', ['cost' => MoneyFormatter::currency($row['cost'], $currency)]),

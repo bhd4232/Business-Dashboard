@@ -61,7 +61,7 @@ class SupplierForm
                             ->default(0)
                             ->disabled()
                             ->dehydrated(false)
-                            ->helperText('Current balance is updated from received purchases.'),
+                            ->infoTip(__('Current balance is updated from received purchases.')),
                     ])
                     ->columns(2),
 
@@ -81,7 +81,7 @@ class SupplierForm
                     ->columns(2),
 
                 Section::make(__('Trade & Banking Details'))
-                    ->description(__('Printed as the Seller/Beneficiary block on this supplier\'s Purchase PI/CI/Packing List documents.'))
+                    ->infoTip(__('Printed as the Seller/Beneficiary block on this supplier\'s Purchase PI/CI/Packing List documents.'))
                     ->columnSpanFull()
                     ->schema([
                         TextInput::make('bank_name')
@@ -112,7 +112,7 @@ class SupplierForm
 
                         FileUpload::make('signature_path')
                             ->label(__('Authorized Signature / Stamp'))
-                            ->helperText(__('Save the supplier first, then upload. Printed on the PI/CI/Packing List signature block.'))
+                            ->infoTip(__('Save the supplier first, then upload. Printed on the PI/CI/Packing List signature block.'))
                             ->image()
                             ->tap(static::browserCompactImagePrecompression())
                             ->disk(fn (): string => CompanyMedia::publicDiskName())

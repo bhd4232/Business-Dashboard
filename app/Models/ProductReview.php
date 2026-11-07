@@ -6,10 +6,12 @@ use App\Models\Concerns\BelongsToCompany;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class ProductReview extends Model
 {
     use BelongsToCompany;
+    use SoftDeletes;
 
     public const STATUS_PENDING = 'pending';
 
@@ -48,7 +50,7 @@ class ProductReview extends Model
 
     public function product(): BelongsTo
     {
-        return $this->belongsTo(Product::class);
+        return $this->belongsTo(Product::class)->withTrashed();
     }
 
     public function order(): BelongsTo
@@ -58,7 +60,7 @@ class ProductReview extends Model
 
     public function customer(): BelongsTo
     {
-        return $this->belongsTo(Customer::class);
+        return $this->belongsTo(Customer::class)->withTrashed();
     }
 
     public function scopeApproved(Builder $query): Builder

@@ -21,6 +21,7 @@
 
     <x-filament::section :heading="__('Pictures')">
         @if ($pictures->isEmpty())
+            {{-- info-tip:keep (empty-state message) --}}
             <p class="text-sm text-gray-600">{{ __('No pictures yet. Use "Send KYC for the investor" to add them.') }}</p>
         @else
             <div class="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(min(16rem,100%),1fr))]">

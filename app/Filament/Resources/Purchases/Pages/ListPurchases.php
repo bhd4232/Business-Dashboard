@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Purchases\Pages;
 
+use App\Filament\Resources\Pages\TrashedRecords;
 use App\Filament\Resources\Purchases\PurchaseResource;
 use App\Models\Purchase;
 use App\Models\Supplier;
@@ -34,6 +35,7 @@ class ListPurchases extends ListRecords
                 ->openUrlInNewTab()
                 ->visible(fn (): bool => (bool) auth()->user()?->canPerformModelAbility('create', Purchase::class)),
 
+            TrashedRecords::linkAction(PurchaseResource::class),
             CreateAction::make(),
         ];
     }
@@ -66,7 +68,7 @@ class ListPurchases extends ListRecords
                     ->directory('imports/purchases')
                     ->acceptedFileTypes(['text/csv', 'text/plain', 'application/csv', 'application/vnd.ms-excel'])
                     ->required()
-                    ->helperText(__('A product is found by SKU, then by its exact name. A blank date takes the date of the row above. A blank unit_cost uses the product cost price. A row that cannot be used is left out and listed.')),
+                    ->infoTip(__('A product is found by SKU, then by its exact name. A blank date takes the date of the row above. A blank unit_cost uses the product cost price. A row that cannot be used is left out and listed.')),
                 Select::make('supplier_id')
                     ->label(__('Supplier'))
                     ->options(fn (): array => Supplier::query()->where('is_active', true)->orderBy('name')->pluck('name', 'id')->all())
@@ -79,10 +81,10 @@ class ListPurchases extends ListRecords
                         'received' => __(Purchase::STATUSES['received']),
                     ])
                     ->required()
-                    ->helperText(__('Draft changes no stock and no supplier balance. Received adds the quantity to stock now, so do not use it for goods that are already in stock.')),
+                    ->infoTip(__('Draft changes no stock and no supplier balance. Received adds the quantity to stock now, so do not use it for goods that are already in stock.')),
                 Toggle::make('preview_only')
                     ->label(__('Preview only (save nothing)'))
-                    ->helperText(__('Shows what would be created without saving it.')),
+                    ->infoTip(__('Shows what would be created without saving it.')),
             ])
             ->action(function (array $data, PurchaseCsvImportService $service) use ($canImport): void {
                 abort_unless($canImport(), 403);

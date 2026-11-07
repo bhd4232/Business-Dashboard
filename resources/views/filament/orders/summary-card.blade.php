@@ -411,6 +411,12 @@
             class="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium hover:bg-gray-50 dark:border-white/15 dark:hover:bg-white/5">
             {{ __('Download image') }}
         </button>
+        @isset($pdfUrl)
+            <a href="{{ $pdfUrl }}" target="_blank" rel="noopener"
+                class="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium hover:bg-gray-50 dark:border-white/15 dark:hover:bg-white/5">
+                {{ __('Download PDF') }}
+            </a>
+        @endisset
         <button type="button" x-on:click="copyText()"
             class="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium hover:bg-gray-50 dark:border-white/15 dark:hover:bg-white/5">
             {{ __('Copy text') }}

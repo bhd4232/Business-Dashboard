@@ -221,6 +221,7 @@ class ViewOrder extends ViewRecord
                 ->modalWidth('lg')
                 ->modalContent(fn () => view('filament.orders.summary-card', [
                     'card' => app(OrderSummaryCardService::class)->build($this->record),
+                    'pdfUrl' => route('orders.summary-card.pdf', ['order' => $this->record]),
                 ]))
                 ->modalSubmitAction(false)
                 ->modalCancelActionLabel(__('Close')),
@@ -312,6 +313,7 @@ class ViewOrder extends ViewRecord
                 foreach ($this->record->items as $item) {
                     $fields[] = TextInput::make('sent.'.$item->getKey())
                         ->label(trim(($item->product?->name ?? __('Item')).($item->variant_label ? ' ('.$item->variant_label.')' : '')))
+                        // info-tip:keep (live value: what was ordered)
                         ->helperText(__('Ordered :quantity at :price each', [
                             'quantity' => $item->quantity,
                             'price' => MoneyFormatter::currency((float) $item->unit_price, $this->record->company?->currency ?: 'BDT'),
@@ -410,7 +412,7 @@ class ViewOrder extends ViewRecord
                 }),
             TextInput::make('tracking_id')
                 ->label('Tracking ID')
-                ->helperText('Leave blank to auto-generate a manual tracking ID.')
+                ->infoTip(__('Leave blank to auto-generate a manual tracking ID.'))
                 ->maxLength(255),
             // Prefilled by the action's ->fillForm() from
             // CourierService::bookingFormDefaults() — the single source of
@@ -427,6 +429,7 @@ class ViewOrder extends ViewRecord
                 ->numeric()
                 ->prefix('৳')
                 ->minValue(0)
+                // info-tip:keep (a computed amount)
                 ->helperText(fn (): string => app(CourierService::class)->codHelperText($this->record)),
             Textarea::make('note')
                 ->rows(2),
@@ -530,7 +533,7 @@ class ViewOrder extends ViewRecord
                         ->numeric()
                         ->minValue(0.01)
                         ->required()
-                        ->helperText(__('Change it if a different amount arrived. Anything above the order total goes to the reseller\'s deposit for their next orders.')),
+                        ->infoTip(__('Change it if a different amount arrived. Anything above the order total goes to the reseller\'s deposit for their next orders.')),
                     Select::make('account_id')
                         ->label(__('Received into'))
                         ->options(fn (): array => OrderPayment::accountOptions())

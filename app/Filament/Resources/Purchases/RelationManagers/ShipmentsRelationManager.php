@@ -60,6 +60,7 @@ class ShipmentsRelationManager extends RelationManager
                 'cancelled' => 'Cancelled Purchase — Logistics History',
                 default => 'Draft Purchase — Shipping Plan',
             })
+                // info-tip:keep (the state of this purchase)
                 ->description(fn (): string => match ($this->getOwnerRecord()->status) {
                     'received' => 'This purchase has been received. Shipment records are retained as read-only history.',
                     'cancelled' => 'This purchase was cancelled. Existing shipment records are retained for audit.',
@@ -107,6 +108,7 @@ class ShipmentsRelationManager extends RelationManager
     public function table(Table $table): Table
     {
         return $table
+            // info-tip:keep (the state of this purchase)
             ->description(fn (): string => match ($this->getOwnerRecord()->status) {
                 'received' => 'Received purchases show completed logistics history.',
                 'cancelled' => 'Cancelled purchases show audit history only.',

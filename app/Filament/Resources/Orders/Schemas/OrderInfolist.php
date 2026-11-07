@@ -12,6 +12,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\StorefrontPayment;
 use App\Services\CourierService;
+use App\Services\CourierManager;
 use App\Services\OrderActivityFeedService;
 use App\Services\ResellerOwnCourierService;
 use App\Support\MoneyFormatter;
@@ -256,10 +257,23 @@ class OrderInfolist
                             ->placeholder('Not booked'),
                         TextEntry::make('latestCourierBooking.tracking_id')
                             ->label('Tracking ID')
+                            ->copyable()
                             ->placeholder('Not booked'),
                         TextEntry::make('latestCourierBooking.provider_reference')
                             ->label('Parcel ID')
+                            ->copyable()
                             ->placeholder('Not booked'),
+                        TextEntry::make('courier_tracking_link')
+                            ->label(__('Tracking link'))
+                            ->state(fn (Order $record): ?string => $record->latestCourierBooking?->provider
+                                ? rescue(fn () => app(CourierManager::class)->adapter($record->latestCourierBooking->provider)->trackingUrl($record->latestCourierBooking), null, false)
+                                : null)
+                            ->formatStateUsing(fn (?string $state): string => filled($state) ? __('Copy tracking link') : '')
+                            ->copyable()
+                            ->copyableState(fn (?string $state): ?string => $state)
+                            ->copyMessage(__('Tracking link copied'))
+                            ->visible(fn (Order $record): bool => $record->latestCourierBooking?->provider !== null
+                                && filled(rescue(fn () => app(CourierManager::class)->adapter($record->latestCourierBooking->provider)->trackingUrl($record->latestCourierBooking), null, false))),
                         TextEntry::make('latestCourierBooking.status')
                             ->label('Courier Status')
                             ->badge()
@@ -323,7 +337,7 @@ class OrderInfolist
                 // (owner request 2026-10-23); the Payments History table
                 // below is where a payment is added.
                 Section::make(__('Payment'))
-                    ->description(__('Add or change payments in the Payments History table below. The courier is asked to collect only the due amount.'))
+                    ->infoTip(__('Add or change payments in the Payments History table below. The courier is asked to collect only the due amount.'))
                     ->icon('heroicon-o-banknotes')
                     ->columnSpanFull()
                     ->schema([
@@ -346,6 +360,7 @@ class OrderInfolist
                                 TextEntry::make('product.name')
                                     ->label('Product')
                                     // Admin-only tag: nothing the customer sees shows it.
+                                    // info-tip:keep (a badge label for an upsell line, not an instruction)
                                     ->belowContent(Text::make(__('Upsell'))
                                         ->badge()
                                         ->color('success')
@@ -398,13 +413,7 @@ class OrderInfolist
                                     return '<p class="text-sm text-gray-500">No activity recorded yet.</p>';
                                 }
 
-                                $rows = $entries->map(fn (array $entry): string => sprintf(
-                                    '<li><span class="text-gray-500">%s</span> — %s</li>',
-                                    e($entry['at']?->format('d M Y, h:i A') ?? ''),
-                                    e($entry['text'])
-                                ))->implode('');
-
-                                return "<ul class=\"space-y-1 text-sm\">{$rows}</ul>";
+                                return view('filament.orders.activity-timeline', ['feed' => $entries])->render();
                             }),
                     ]),
             ]);

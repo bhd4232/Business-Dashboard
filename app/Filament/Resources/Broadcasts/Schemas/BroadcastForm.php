@@ -47,7 +47,7 @@ class BroadcastForm
                             ->multiple()
                             ->native(false)
                             ->visible(fn (Get $get): bool => in_array($get('audience_type'), ['leads', 'both'], true))
-                            ->helperText('Leave empty to include every status.')
+                            ->infoTip(__('Leave empty to include every status.'))
                             ->disabled($locked),
                         Select::make('lead_source_filter')
                             ->label('Lead source')
@@ -55,14 +55,14 @@ class BroadcastForm
                             ->multiple()
                             ->native(false)
                             ->visible(fn (Get $get): bool => in_array($get('audience_type'), ['leads', 'both'], true))
-                            ->helperText('Leave empty to include every source.')
+                            ->infoTip(__('Leave empty to include every source.'))
                             ->disabled($locked),
                     ])
                     ->columns(2),
 
                 Section::make('Message')
                     ->columnSpanFull()
-                    ->description('WhatsApp goes out as a Meta-approved template only, since this is a cold, business-initiated send. SMS uses the gateway configured under Storefront Settings → Customer Notifications.')
+                    ->infoTip(__('WhatsApp goes out as a Meta-approved template only, since this is a cold, business-initiated send. SMS uses the gateway configured under Storefront Settings → Customer Notifications.'))
                     ->schema([
                         Select::make('channel')
                             ->options(Broadcast::CHANNELS)
@@ -75,7 +75,7 @@ class BroadcastForm
                             ->options(function (): array {
                                 $companyId = app(CompanyContext::class)->company()?->getKey();
 
-                                return $companyId ? ConversationChannel::withoutGlobalScopes()
+                                return $companyId ? ConversationChannel::withoutGlobalScopes()->withoutTrashed()
                                     ->where('company_id', $companyId)
                                     ->where('provider', 'whatsapp')
                                     ->where('is_active', true)
@@ -108,7 +108,7 @@ class BroadcastForm
                             ->live()
                             ->searchable()
                             ->native(false)
-                            ->helperText('Only APPROVED templates from the selected channel\'s WABA are listed. Save the channel and run Test & Subscribe first if this is empty.')
+                            ->infoTip(__('Only APPROVED templates from the selected channel\'s WABA are listed. Save the channel and run Test & Subscribe first if this is empty.'))
                             ->visible(fn (Get $get): bool => in_array($get('channel'), ['whatsapp', 'both'], true))
                             ->required(fn (Get $get): bool => in_array($get('channel'), ['whatsapp', 'both'], true))
                             ->disabled($locked),
@@ -123,7 +123,7 @@ class BroadcastForm
                             ->options(function (): array {
                                 $companyId = app(CompanyContext::class)->company()?->getKey();
 
-                                return $companyId ? ConversationChannel::withoutGlobalScopes()
+                                return $companyId ? ConversationChannel::withoutGlobalScopes()->withoutTrashed()
                                     ->where('company_id', $companyId)
                                     ->where('provider', 'messenger')
                                     ->where('is_active', true)
@@ -134,14 +134,14 @@ class BroadcastForm
                             ->native(false)
                             ->visible(fn (Get $get): bool => $get('channel') === 'messenger')
                             ->required(fn (Get $get): bool => $get('channel') === 'messenger')
-                            ->helperText(__('The audience is this Page\'s chats that wrote to it in the last :hours hours. Messenger allows nothing else.', ['hours' => Broadcast::MESSENGER_WINDOW_HOURS]))
+                            ->infoTip(__('The audience is this Page\'s chats that wrote to it in the last :hours hours. Messenger allows nothing else.', ['hours' => Broadcast::MESSENGER_WINDOW_HOURS]))
                             ->disabled($locked),
                         Textarea::make('messenger_text')
                             ->label(__('Messenger message'))
                             ->rows(4)
                             ->maxLength(1000)
                             ->placeholder('Hi {{name}}, ...')
-                            ->helperText(__('Use {{name}} for the customer\'s name. Before sending, use "Send test" on the list to send this exact text to your own chat. Changing the text asks for a new test.'))
+                            ->infoTip(__('Use {{name}} for the customer\'s name. Before sending, use "Send test" on the list to send this exact text to your own chat. Changing the text asks for a new test.'))
                             ->visible(fn (Get $get): bool => $get('channel') === 'messenger')
                             ->required(fn (Get $get): bool => $get('channel') === 'messenger')
                             ->columnSpanFull()
@@ -151,7 +151,7 @@ class BroadcastForm
                             ->rows(3)
                             ->maxLength(500)
                             ->placeholder('Hi {{name}}, ...')
-                            ->helperText('Use {{name}} as a placeholder. Sent as-is (SMS has no approval requirement).')
+                            ->infoTip(__('Use {{name}} as a placeholder. Sent as-is (SMS has no approval requirement).'))
                             ->visible(fn (Get $get): bool => in_array($get('channel'), ['sms', 'both'], true))
                             ->required(fn (Get $get): bool => in_array($get('channel'), ['sms', 'both'], true))
                             ->columnSpanFull()
@@ -168,7 +168,7 @@ class BroadcastForm
             return collect();
         }
 
-        $channel = ConversationChannel::withoutGlobalScopes()->find($channelId);
+        $channel = ConversationChannel::withoutGlobalScopes()->withoutTrashed()->find($channelId);
 
         if (! $channel) {
             return collect();

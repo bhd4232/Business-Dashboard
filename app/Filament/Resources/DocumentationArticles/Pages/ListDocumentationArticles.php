@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\DocumentationArticles\Pages;
 
 use App\Filament\Resources\DocumentationArticles\DocumentationArticleResource;
+use App\Filament\Resources\Pages\TrashedRecords;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
 
@@ -13,6 +14,7 @@ class ListDocumentationArticles extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
+            TrashedRecords::linkAction(DocumentationArticleResource::class),
             CreateAction::make(),
         ];
     }

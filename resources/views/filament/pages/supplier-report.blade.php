@@ -58,6 +58,7 @@
         </x-filament::section>
 
         @if (! $report)
+            {{-- info-tip:keep (prompt: nothing to show yet) --}}
             <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Select a supplier to see the report.') }}</p>
         @else
             <x-filament::section :heading="__('Supplier info')">
@@ -72,6 +73,7 @@
             </x-filament::section>
 
             @if ($summary['purchase_count'] === 0)
+                {{-- info-tip:keep (empty state) --}}
                 <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('No received purchases from this supplier match these filters.') }}</p>
             @else
                 <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -110,9 +112,7 @@
                             <tr class="border-t border-gray-200 font-semibold dark:border-white/10"><td class="py-1">{{ __('Net profit') }}</td><td class="py-1 text-right">{{ $this->money($summary['net_profit']) }}</td></tr>
                         </tbody>
                     </table>
-                    <p class="mt-3 text-xs text-gray-500 dark:text-gray-400">
-                        {{ __('Sales are matched to purchases oldest first. Costs after arrival are counted in proportion to the units sold. Purchase discount and VAT are not part of the landed cost.') }}
-                    </p>
+                    <p class="mt-3 text-xs"><x-info-tip :text="__('Sales are matched to purchases oldest first. Costs after arrival are counted in proportion to the units sold. Purchase discount and VAT are not part of the landed cost.')" /></p>
                 </x-filament::section>
 
                 <x-filament::section :heading="__('Purchase dates')">
@@ -368,9 +368,7 @@
                                     </tbody>
                                 </table>
                                 @if ($check['difference'] !== 0)
-                                    <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
-                                        {{ __('A difference is stock the report cannot place on a supplier, for example returned orders not checked yet, imported order history or pooled stock.') }}
-                                    </p>
+                                    <div class="mt-2"><x-info-tip :text="__('A difference is stock the report cannot place on a supplier, for example returned orders not checked yet, imported order history or pooled stock.')" /></div>
                                 @endif
                             </div>
                         </div>

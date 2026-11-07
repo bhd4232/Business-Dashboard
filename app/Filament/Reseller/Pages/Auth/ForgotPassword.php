@@ -66,7 +66,7 @@ class ForgotPassword extends RequestPasswordReset
             ))->visible($codeStep),
             TextInput::make('phone')
                 ->label(__('Phone'))
-                ->helperText(__('We will send a reset code by SMS to this number.'))
+                ->infoTip(__('We will send a reset code by SMS to this number.'))
                 ->tel()
                 ->required()
                 ->maxLength(40)
@@ -74,6 +74,7 @@ class ForgotPassword extends RequestPasswordReset
                 ->visible($phoneStep),
             TextInput::make('code')
                 ->label(__('Reset code'))
+                // info-tip:keep (live status: confirms which phone the code went to)
                 ->helperText(fn (): string => __('The 6-digit code sent by SMS to :phone. It expires in :minutes minutes.', ['phone' => (string) $this->phone, 'minutes' => CustomerAccountService::RESET_CODE_MINUTES]))
                 ->required()
                 ->maxLength(10)

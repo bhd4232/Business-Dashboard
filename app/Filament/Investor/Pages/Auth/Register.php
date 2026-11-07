@@ -63,6 +63,7 @@ class Register extends BaseRegister
     {
         if (! $this->partner()) {
             return $schema->components([
+                // info-tip:keep (status: the page cannot be used without an invite link)
                 Text::make(__('Sign-up works only through an invite link from a channel partner of the company. Please ask your channel partner or the company office for one.')),
             ]);
         }
@@ -101,7 +102,7 @@ class Register extends BaseRegister
             ]),
             Checkbox::make('accept_agreement')
                 ->label(fn (): string => __('I have read and agree to the :title.', ['title' => (string) $agreement?->title]))
-                ->helperText(__('You can read it again any time under Agreements after signing in.'))
+                ->infoTip(__('You can read it again any time under Agreements after signing in.'))
                 ->accepted()
                 ->visible($agreement !== null),
             Text::make(fn (): string => (string) $agreement?->body)->visible($agreement !== null)->extraAttributes(['class' => 'max-h-64 overflow-y-auto whitespace-pre-line text-sm']),

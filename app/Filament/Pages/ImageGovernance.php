@@ -91,7 +91,7 @@ class ImageGovernance extends Page
             ->statePath('data')
             ->components([
                 Section::make('Monthly image cap per role')
-                    ->description('The most images a user in each role may generate per calendar month for this company. 0 means unlimited. Super admins are always unlimited. Failed generations do not count.')
+                    ->infoTip(__('The most images a user in each role may generate per calendar month for this company. 0 means unlimited. Super admins are always unlimited. Failed generations do not count.'))
                     ->columns(2)
                     ->schema(collect($roles)->map(fn (string $label, string $role): TextInput => TextInput::make($this->capField($role))
                         ->label($label)
@@ -100,7 +100,7 @@ class ImageGovernance extends Page
                         ->step(1)
                         ->default(0))->values()->all()),
                 Section::make('Approval before attaching')
-                    ->description('Generations made by these roles land as “pending review”. The image is still generated, but it cannot be set as a product or offer image until someone with the “approve others’ images” permission approves it on the Image Library.')
+                    ->infoTip(__('Generations made by these roles land as “pending review”. The image is still generated, but it cannot be set as a product or offer image until someone with the “approve others’ images” permission approves it on the Image Library.'))
                     ->schema([
                         CheckboxList::make('review_roles')
                             ->hiddenLabel()

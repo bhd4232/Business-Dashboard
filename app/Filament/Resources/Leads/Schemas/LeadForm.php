@@ -81,7 +81,7 @@ class LeadForm
                     ]),
                 Section::make('Sales qualification')->schema([
                     Select::make('temperature')->options(['cold' => 'Cold', 'warm' => 'Warm', 'hot' => 'Hot'])->required()->default('cold'),
-                    Toggle::make('temperature_locked')->label('Keep staff-selected temperature')->helperText('Prevents later AI qualification from changing this rating.'),
+                    Toggle::make('temperature_locked')->label('Keep staff-selected temperature')->infoTip(__('Prevents later AI qualification from changing this rating.')),
                     TextInput::make('qualification_score')->numeric()->disabled()->dehydrated(false),
                     Textarea::make('qualification_summary')->label('Confirmed preferences and summary')->disabled()->dehydrated(false)->rows(5),
                 ]),

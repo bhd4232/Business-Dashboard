@@ -113,7 +113,7 @@ class EmailDelivery extends Page
                         $this->settingId = (int) $state;
                         $this->fillForm();
                     })
-                    ->helperText(__('The email account belongs to one site. Pick the site.')),
+                    ->infoTip(__('The email account belongs to one site. Pick the site.')),
             ]);
     }
 

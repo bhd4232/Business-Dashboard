@@ -42,7 +42,7 @@ class CustomerPaymentForm
                         ->required()
                         ->live()
                         ->afterStateUpdated(fn ($state, Set $set) => $set('method', self::methodForAccount($state)))
-                        ->helperText(__('The account the payment was received into. Its balance updates automatically.')),
+                        ->infoTip(__('The account the payment was received into. Its balance updates automatically.')),
                     DatePicker::make('payment_date')->default(now())->required(),
                     TextInput::make('amount')->numeric()->prefix('৳')->minValue(0.01)->required(),
                     Hidden::make('method')->default('cash'),

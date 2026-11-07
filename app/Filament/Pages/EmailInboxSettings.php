@@ -116,9 +116,9 @@ class EmailInboxSettings extends Page
                         ->default(fn (): ?string => $this->mailbox()?->address),
                     TextInput::make('password')->label(__('Password'))->password()->revealable()->required()->maxLength(190),
                     TextInput::make('host')->label(__('Mail server (IMAP)'))->required()->maxLength(190)->default('imap.hostinger.com')
-                        ->helperText(__('Hostinger: imap.hostinger.com. Another provider: the IMAP server name it gives.')),
+                        ->infoTip(__('Hostinger: imap.hostinger.com. Another provider: the IMAP server name it gives.')),
                     TextInput::make('port')->label(__('Port'))->numeric()->required()->minValue(1)->maxValue(65535)->default(993)
-                        ->helperText(__('993 (secure connection).')),
+                        ->infoTip(__('993 (secure connection).')),
                 ])
                 ->action(function (array $data): void {
                     $mailbox = $this->mailbox();
@@ -220,23 +220,23 @@ class EmailInboxSettings extends Page
                     TextInput::make('address')->label(__('Email address'))->email()->required()->maxLength(190)
                         ->rule(fn (): \Closure => $this->addressIsFree(editing: true))
                         ->validationMessages(['unique' => __('This company already has a mailbox with that address.')]),
-                    Toggle::make('is_active')->label(__('Mailbox is on'))->helperText(__('Off: mail sent to it is refused, and nothing can be sent from it.')),
+                    Toggle::make('is_active')->label(__('Mailbox is on'))->infoTip(__('Off: mail sent to it is refused, and nothing can be sent from it.')),
                 ]),
-                Section::make(__('Receiving'))->description(__('How mail sent to this address reaches the ERP.'))->schema([
+                Section::make(__('Receiving'))->infoTip(__('How mail sent to this address reaches the ERP.'))->schema([
                     Select::make('receive_mode')->label(__('How mail arrives'))->selectablePlaceholder(false)->options([
                         EmailMailbox::RECEIVE_WEBHOOK => __('Instant forwarding (Cloudflare Email Routing)'),
                         EmailMailbox::RECEIVE_NONE => __('Send only (this address sends mail but has no inbox)'),
-                    ])->helperText(__('Cloudflare Email Routing pushes each mail to the ERP the moment it arrives. No mailbox password is stored here.')),
+                    ])->infoTip(__('Cloudflare Email Routing pushes each mail to the ERP the moment it arrives. No mailbox password is stored here.')),
                 ]),
-                Section::make(__('Sending'))->description(__('Mail leaves through the email account set up in Integrations → Email Setup.'))->schema([
+                Section::make(__('Sending'))->infoTip(__('Mail leaves through the email account set up in Integrations → Email Setup.'))->schema([
                     Select::make('storefront_setting_id')->label(__('Sends through the email account of'))
                         ->options(fn (): array => $this->siteOptions())->placeholder(__('The company\'s main site')),
                 ]),
-                Section::make(__('Signature'))->description(__('Added to new messages and replies.'))->schema([
+                Section::make(__('Signature'))->infoTip(__('Added to new messages and replies.'))->schema([
                     Textarea::make('signature')->label(__('Signature'))->rows(4)->maxLength(2000)->placeholder("Sadia, ZamZam Gadget\n01XXXXXXXXX · zamzamgadgetbd.com"),
                     Toggle::make('signature_on_replies')->label(__('Add it to replies too')),
                 ]),
-                Section::make(__('Inbox behaviour'))->description(__('Applies to everyone who uses this mailbox.'))->columns(2)->schema([
+                Section::make(__('Inbox behaviour'))->infoTip(__('Applies to everyone who uses this mailbox.'))->columns(2)->schema([
                     Select::make('undo_send_seconds')->label(__('Undo send'))->selectablePlaceholder(false)->options([
                         0 => __('Off (send at once)'),
                         5 => __(':count seconds', ['count' => 5]),
@@ -244,39 +244,39 @@ class EmailInboxSettings extends Page
                         20 => __(':count seconds', ['count' => 20]),
                         30 => __(':count seconds', ['count' => 30]),
                         60 => __(':count seconds', ['count' => 60]),
-                    ])->helperText(__('Time to take a message back after pressing Send.')),
-                    Toggle::make('match_customers')->label(__('Match mail to customers'))->helperText(__('By the sender\'s email address.')),
-                    Toggle::make('load_remote_images')->label(__('Load pictures from the internet'))->helperText(__('Off keeps tracking pictures out. A picture can still be shown per message.')),
-                    Toggle::make('notify')->label(__('Alert staff on new mail'))->helperText(__('Uses the ERP bell and push notifications. A conversation given to someone alerts only them.')),
+                    ])->infoTip(__('Time to take a message back after pressing Send.')),
+                    Toggle::make('match_customers')->label(__('Match mail to customers'))->infoTip(__('By the sender\'s email address.')),
+                    Toggle::make('load_remote_images')->label(__('Load pictures from the internet'))->infoTip(__('Off keeps tracking pictures out. A picture can still be shown per message.')),
+                    Toggle::make('notify')->label(__('Alert staff on new mail'))->infoTip(__('Uses the ERP bell and push notifications. A conversation given to someone alerts only them.')),
                     Select::make('trash_days')->label(__('Empty Trash by itself'))->selectablePlaceholder(false)->options([
                         0 => __('Never (only when someone empties it)'),
                         7 => __('After :count days', ['count' => 7]),
                         30 => __('After :count days', ['count' => 30]),
                         60 => __('After :count days', ['count' => 60]),
                         90 => __('After :count days', ['count' => 90]),
-                    ])->helperText(__('A deleted conversation is removed for good this long after it went to Trash.')),
-                    Toggle::make('ai_suggest_reply')->label(__('Let staff ask AI for a reply draft'))->columnSpanFull()->helperText(__('Adds a "Suggest reply" button to the reply window. Only when someone presses it, the words of that conversation (no files, notes or other customers) go to the AI service set up in Integrations → AI Integration → Auto Messaging. The draft is never sent by itself.')),
+                    ])->infoTip(__('A deleted conversation is removed for good this long after it went to Trash.')),
+                    Toggle::make('ai_suggest_reply')->label(__('Let staff ask AI for a reply draft'))->columnSpanFull()->infoTip(__('Adds a "Suggest reply" button to the reply window. Only when someone presses it, the words of that conversation (no files, notes or other customers) go to the AI service set up in Integrations → AI Integration → Auto Messaging. The draft is never sent by itself.')),
                 ]),
-                Section::make(__('AI answers mail by itself'))->description(__('Use the AI service set up in Integrations → AI Integration → Auto Messaging. Start with Practice: the answers are only written in the log below, nothing is sent.'))->columns(2)->schema([
+                Section::make(__('AI answers mail by itself'))->infoTip(__('Use the AI service set up in Integrations → AI Integration → Auto Messaging. Start with Practice: the answers are only written in the log below, nothing is sent.'))->columns(2)->schema([
                     Select::make('ai_auto_reply')->label(__('Automatic replies'))->selectablePlaceholder(false)->columnSpanFull()->options([
                         EmailAutoReplier::MODE_OFF => __('Off'),
                         EmailAutoReplier::MODE_PRACTICE => __('Practice (write answers in the log only)'),
                         EmailAutoReplier::MODE_LIVE => __('Live (the AI sends its answers)'),
-                    ])->helperText(__('Live: nobody reads the answer before it is sent. The AI hands the mail to staff instead of answering when a customer attached a file, mentions a refund, return, complaint, cancellation or legal matter, when it is not sure, when the answer would state a price, number or link that is not in your instructions, and after two AI replies in one conversation. It stays out of a conversation once a person is on it.')),
+                    ])->infoTip(__('Live: nobody reads the answer before it is sent. The AI hands the mail to staff instead of answering when a customer attached a file, mentions a refund, return, complaint, cancellation or legal matter, when it is not sure, when the answer would state a price, number or link that is not in your instructions, and after two AI replies in one conversation. It stays out of a conversation once a person is on it.')),
                     Textarea::make('ai_auto_instructions')->label(__('Your instructions for the AI'))->rows(8)->maxLength(4000)->columnSpanFull()
                         ->placeholder(__('Example: Answer questions about opening hours, the delivery area and how to order. Our shop is open 10am-8pm every day except Friday. Delivery inside Dhaka takes 1-2 days. For anything about an existing order, a price or a discount, hand the mail to staff.'))
-                        ->helperText(__('Write what the AI may answer and the facts it may use. It uses only these words, the business description and brand voice from AI Integration, and the conversation. Anything else goes to staff.')),
+                        ->infoTip(__('Write what the AI may answer and the facts it may use. It uses only these words, the business description and brand voice from AI Integration, and the conversation. Anything else goes to staff.')),
                     Select::make('ai_auto_delay_minutes')->label(__('Wait before answering'))->selectablePlaceholder(false)->options([
                         0 => __('No wait'),
                         2 => __(':count minutes', ['count' => 2]),
                         5 => __(':count minutes', ['count' => 5]),
                         15 => __(':count minutes', ['count' => 15]),
                         60 => __(':count minutes', ['count' => 60]),
-                    ])->helperText(__('Gives staff time to answer first, and lets a customer finish writing.')),
+                    ])->infoTip(__('Gives staff time to answer first, and lets a customer finish writing.')),
                     Select::make('ai_auto_hourly_limit')->label(__('Most automatic replies in one hour'))->selectablePlaceholder(false)->options([
                         5 => 5, 10 => 10, 20 => 20, 50 => 50,
-                    ])->helperText(__('Also at most :count replies to one sender a day.', ['count' => EmailAutoReplier::MAX_PER_SENDER_PER_DAY])),
-                    Toggle::make('ai_auto_disclose')->label(__('Say that an AI wrote the reply'))->columnSpanFull()->helperText(__('The reply ends with a short line saying so and that the customer can ask for a person.')),
+                    ])->infoTip(__('Also at most :count replies to one sender a day.', ['count' => EmailAutoReplier::MAX_PER_SENDER_PER_DAY])),
+                    Toggle::make('ai_auto_disclose')->label(__('Say that an AI wrote the reply'))->columnSpanFull()->infoTip(__('The reply ends with a short line saying so and that the customer can ask for a person.')),
                 ]),
             ]);
     }

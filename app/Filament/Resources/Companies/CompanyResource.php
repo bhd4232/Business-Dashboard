@@ -90,7 +90,7 @@ class CompanyResource extends Resource
                 ->columnSpanFull()
                 ->schema([
                     FileUpload::make('logo')
-                        ->helperText('Save the company first, then upload its logo. Images are automatically compressed to WebP.')
+                        ->infoTip(__('Save the company first, then upload its logo. Images are automatically compressed to WebP.'))
                         ->image()
                         ->tap(static::browserCompactImagePrecompression())
                         ->disk(fn (): string => CompanyMedia::publicDiskName())
@@ -127,10 +127,10 @@ class CompanyResource extends Resource
                         ->url()
                         ->maxLength(500)
                         ->columnSpanFull()
-                        ->helperText('Go to your location on Google Maps, tap "Share" → "Copy link", and paste it here. Leave empty to fall back to an auto-generated (less precise) search link built from the address above.'),
+                        ->infoTip(__('Go to your location on Google Maps, tap "Share" → "Copy link", and paste it here. Leave empty to fall back to an auto-generated (less precise) search link built from the address above.')),
                     ColorPicker::make('dashboard_color')
                         ->label('Dashboard Color')
-                        ->helperText('This company\'s admin panel color (sidebar, buttons, links). Separate from any storefront branding color.')
+                        ->infoTip(__('This company\'s admin panel color (sidebar, buttons, links). Separate from any storefront branding color.'))
                         ->default('#F59E0B')
                         ->live(onBlur: true)
                         ->required(),
@@ -138,7 +138,7 @@ class CompanyResource extends Resource
                 ->columns(2),
 
             Section::make(__('Import/Export Registration'))
-                ->description(__('Printed as the Buyer/Applicant block on this company\'s Purchase PI/CI/Packing List documents.'))
+                ->infoTip(__('Printed as the Buyer/Applicant block on this company\'s Purchase PI/CI/Packing List documents.'))
                 ->columnSpanFull()
                 ->schema([
                     TextInput::make('bin_number')
@@ -159,7 +159,7 @@ class CompanyResource extends Resource
                         ->maxLength(255),
                     FileUpload::make('signature_path')
                         ->label(__('Authorized Signature / Stamp'))
-                        ->helperText(__('Save the company first, then upload. Printed on the PI/Packing List signature block.'))
+                        ->infoTip(__('Save the company first, then upload. Printed on the PI/Packing List signature block.'))
                         ->image()
                         ->tap(static::browserCompactImagePrecompression())
                         ->disk(fn (): string => CompanyMedia::publicDiskName())
@@ -187,25 +187,25 @@ class CompanyResource extends Resource
                 ->collapsible(),
 
             Section::make(__('Trade Portal'))
-                ->description(__('A simple phone-first portal at /trade for shop work (sales, stock, LC files). People with the "Trade Portal" permissions open it with their usual sign-in.'))
+                ->infoTip(__('A simple phone-first portal at /trade for shop work (sales, stock, LC files). People with the "Trade Portal" permissions open it with their usual sign-in.'))
                 ->columnSpanFull()
                 ->schema([
                     Toggle::make('trade_portal_enabled')
                         ->label(__('Trade Portal is on for this company'))
-                        ->helperText(__('Only a Super Admin can switch it on or off.'))
+                        ->infoTip(__('Only a Super Admin can switch it on or off.'))
                         ->disabled(fn (): bool => ! (Auth::user()?->isSuperAdmin() ?? false))
                         ->columnSpanFull(),
                     Textarea::make('registered_address')
                         ->label(__('Registered trade address'))
-                        ->helperText(__('As written on the trade licence and the import papers.'))
+                        ->infoTip(__('As written on the trade licence and the import papers.'))
                         ->rows(3),
                     Textarea::make('factory_address')
                         ->label(__('Factory / letterhead address'))
-                        ->helperText(__('Printed on the letterhead and the Delivery Challan.'))
+                        ->infoTip(__('Printed on the letterhead and the Delivery Challan.'))
                         ->rows(3),
                     TextInput::make('challan_bin_number')
                         ->label(__('BIN for the Delivery Challan'))
-                        ->helperText(__('Leave empty when it is the same as the BIN Number above.'))
+                        ->infoTip(__('Leave empty when it is the same as the BIN Number above.'))
                         ->maxLength(255),
                     BusinessProfile::letterheadUpload(),
                     BusinessProfile::bankAccountsRepeater()
@@ -225,7 +225,7 @@ class CompanyResource extends Resource
                         ->required()
                         ->maxLength(12)
                         ->suffix('৳')
-                        ->helperText('Currency code, for example BDT (৳).'),
+                        ->infoTip(__('Currency code, for example BDT (Tk).')),
                     Select::make('timezone')
                         ->options([
                             'Asia/Dhaka' => 'Asia/Dhaka',

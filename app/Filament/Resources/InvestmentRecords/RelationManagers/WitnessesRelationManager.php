@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\InvestmentRecords\RelationManagers;
 
+use App\Filament\Concerns\HasTrashView;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -12,9 +13,12 @@ use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class WitnessesRelationManager extends RelationManager
 {
+    use HasTrashView;
+
     protected static string $relationship = 'witnesses';
 
     protected static ?string $title = 'Deed Witnesses';
@@ -37,11 +41,14 @@ class WitnessesRelationManager extends RelationManager
 
     public function table(Table $table): Table
     {
-        return $table->columns([
+        return $table->modifyQueryUsing(fn (Builder $query): Builder => $this->trashQuery($query))->columns([
             TextColumn::make('name'),
             TextColumn::make('phone')->placeholder('-'),
             TextColumn::make('signed_date')->date()->placeholder('-'),
-        ])->headerActions([CreateAction::make()->mutateDataUsing(fn (array $data): array => [...$data, 'company_id' => $this->getOwnerRecord()->company_id])])
-            ->recordActions([EditAction::make(), DeleteAction::make()]);
+        ])->headerActions([
+            $this->trashToggleAction(),
+            CreateAction::make()->hidden(fn (): bool => $this->showTrash)->mutateDataUsing(fn (array $data): array => [...$data, 'company_id' => $this->getOwnerRecord()->company_id]),
+        ])
+            ->recordActions([EditAction::make()->hidden(fn (): bool => $this->showTrash), DeleteAction::make(), ...$this->trashRecordActions()]);
     }
 }

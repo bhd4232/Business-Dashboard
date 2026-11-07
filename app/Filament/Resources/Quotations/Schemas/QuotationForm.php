@@ -36,7 +36,7 @@ class QuotationForm
                             ->relationship('customer', 'name')
                             ->searchable(['name', 'phone'])
                             ->preload()
-                            ->helperText('Leave blank for a new lead — the lead is converted to a customer on order.'),
+                            ->infoTip(__('Leave blank for a new lead — the lead is converted to a customer on order.')),
 
                         Select::make('status')
                             ->options(Quotation::STATUSES)

@@ -127,6 +127,7 @@ class DueResource extends Resource
                             ->label(__('Where the money went'))
                             ->options(fn (): array => OrderPayment::accountOptions())
                             ->required()
+                            // info-tip:keep (empty-state callout: tells what to do when the account list is empty)
                             ->helperText(fn (): ?string => OrderPayment::accountOptions() === [] ? __('No cash or bank account yet: add one in Menu → Cash and bank accounts.') : null),
                         TextInput::make('note')->label(__('Note'))->placeholder(__('e.g. cheque no. and bank'))->maxLength(255),
                     ])

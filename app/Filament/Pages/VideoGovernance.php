@@ -94,7 +94,7 @@ class VideoGovernance extends Page
             ->statePath('data')
             ->components([
                 Section::make(__('Monthly video cap per role'))
-                    ->description(__('The most videos a user in each role may generate per calendar month for this company. 0 means unlimited. Super admins are always unlimited. Failed generations do not count.'))
+                    ->infoTip(__('The most videos a user in each role may generate per calendar month for this company. 0 means unlimited. Super admins are always unlimited. Failed generations do not count.'))
                     ->columns(2)
                     ->schema(collect($roles)->map(fn (string $label, string $role): TextInput => TextInput::make($this->capField($role))
                         ->label($label)
@@ -103,7 +103,7 @@ class VideoGovernance extends Page
                         ->step(1)
                         ->default(0))->values()->all()),
                 Section::make(__('Approval before attaching'))
-                    ->description(__('Videos made by these roles land as “pending review”. The video is still generated, but it cannot be put on a product or offer until someone with the “approve others’ videos” permission approves it in the Video Library.'))
+                    ->infoTip(__('Videos made by these roles land as “pending review”. The video is still generated, but it cannot be put on a product or offer until someone with the “approve others’ videos” permission approves it in the Video Library.'))
                     ->schema([
                         CheckboxList::make('review_roles')
                             ->hiddenLabel()

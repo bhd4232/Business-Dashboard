@@ -28,12 +28,12 @@ class WithdrawalNoticesRelationManager extends RelationManager
     {
         return $schema->components([
             DatePicker::make('notice_given_at')->default(now())->required()
-                ->helperText('Effective date is automatically set to 60 days after this.'),
+                ->infoTip(__('Effective date is automatically set to 60 days after this.')),
             Select::make('project_id')
                 ->label('Project (optional)')
                 ->relationship('project', 'name')
                 ->searchable()
-                ->helperText('Leave blank if this is a general exit notice, not tied to one project.'),
+                ->infoTip(__('Leave blank if this is a general exit notice, not tied to one project.')),
             Textarea::make('reason')->rows(2)->columnSpanFull(),
         ]);
     }

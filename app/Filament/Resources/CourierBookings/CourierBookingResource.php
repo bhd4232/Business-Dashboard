@@ -228,7 +228,7 @@ class CourierBookingResource extends Resource
             ->schema([
                 Textarea::make('reason')
                     ->rows(3)
-                    ->helperText('Optional — why this parcel is being returned.'),
+                    ->infoTip(__('Optional — why this parcel is being returned.')),
             ])
             ->visible(fn (CourierBooking $record): bool => $record->provider?->driver === CourierProvider::DRIVER_STEADFAST
                 && ! in_array($record->status, [CourierBooking::STATUS_RETURNED, CourierBooking::STATUS_CANCELLED], true))

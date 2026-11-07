@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\CourierProviders;
 
 use App\Filament\Clusters\Courier;
+use App\Filament\Concerns\OptimizesUploadedImages;
 use App\Filament\Resources\CourierProviders\Pages\CreateCourierProvider;
 use App\Filament\Resources\CourierProviders\Pages\EditCourierProvider;
 use App\Filament\Resources\CourierProviders\Pages\ListCourierProviders;
@@ -13,13 +14,16 @@ use App\Services\ECourierClient;
 use App\Services\PathaoCourierClient;
 use App\Services\RedxCourierClient;
 use App\Services\SteadfastCourierClient;
+use App\Support\CompanyMedia;
 use App\Support\CompanyScopedUnique;
+use App\Support\InfoTip;
 use App\Support\MoneyFormatter;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -43,6 +47,8 @@ use Illuminate\Validation\ValidationException;
 
 class CourierProviderResource extends Resource
 {
+    use OptimizesUploadedImages;
+
     protected static ?string $model = CourierProvider::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedTruck;
@@ -72,7 +78,7 @@ class CourierProviderResource extends Resource
                         ->preload()
                         ->required(fn (): bool => app(CompanyContext::class)->isAllCompanies())
                         ->visible(fn (): bool => app(CompanyContext::class)->isAllCompanies())
-                        ->helperText('Select the company that will own this courier provider.'),
+                        ->infoTip(__('Select the company that will own this courier provider.')),
                     Select::make('driver')
                         ->label('Select Delivery Partner')
                         ->options(CourierProvider::DRIVERS)
@@ -97,6 +103,21 @@ class CourierProviderResource extends Resource
                                 $set('slug', Str::slug($state));
                             }
                         }),
+                    FileUpload::make('settings.logo')
+                        ->label(__('Courier logo'))
+                        ->infoTip(__('Shown instead of the courier\'s name on the Orders list and on the order summary card and its PDF. A small square or wide logo on a transparent or white background works best.'))
+                        ->image()
+                        ->tap(static::browserCompactImagePrecompression())
+                        ->disk(fn (): string => CompanyMedia::publicDiskName())
+                        ->directory(fn (?CourierProvider $record): string => CompanyMedia::publicDirectory('couriers', $record))
+                        ->fetchFileInformation(false)
+                        ->getUploadedFileUsing(CompanyMedia::publicFileMetadataCallback())
+                        ->getOpenableFileUrlUsing(CompanyMedia::publicFileUrlCallback())
+                        ->getDownloadableFileUrlUsing(CompanyMedia::publicFileUrlCallback())
+                        ->saveUploadedFileUsing(static::optimizeCompactImageUpload())
+                        ->imageEditor()
+                        ->downloadable()
+                        ->openable(),
                     TextInput::make('settings.contact_person')
                         ->label('Contact Person')
                         ->maxLength(255),
@@ -118,7 +139,7 @@ class CourierProviderResource extends Resource
                         ->default(true),
                     Toggle::make('is_default')
                         ->label('Set as default courier')
-                        ->helperText('New orders (including from the storefront) are pre-assigned to this courier. Only one provider per company can be default — turning this on turns it off for any other provider.')
+                        ->infoTip(__('New orders (including from the storefront) are pre-assigned to this courier. Only one provider per company can be default — turning this on turns it off for any other provider.'))
                         ->default(false),
                 ])
                 ->columns(2)
@@ -193,11 +214,11 @@ class CourierProviderResource extends Resource
                             CourierProvider::DRIVER_ECOURIER => ECourierClient::DEFAULT_BASE_URL,
                             default => SteadfastCourierClient::DEFAULT_BASE_URL,
                         })
-                        ->helperText(fn (Get $get): string => match ($get('driver')) {
-                            CourierProvider::DRIVER_PATHAO => 'Leave blank for live. Sandbox: '.PathaoCourierClient::SANDBOX_BASE_URL,
-                            CourierProvider::DRIVER_REDX => 'Leave blank for live. Sandbox: '.RedxCourierClient::SANDBOX_BASE_URL,
-                            CourierProvider::DRIVER_ECOURIER => 'Leave blank for live. Staging: '.ECourierClient::STAGING_BASE_URL,
-                            default => 'Leave blank for the live default: '.SteadfastCourierClient::DEFAULT_BASE_URL,
+                        ->infoTip(fn (Get $get): string => match ($get('driver')) {
+                            CourierProvider::DRIVER_PATHAO => __('Leave blank for live. Sandbox: :url', ['url' => PathaoCourierClient::SANDBOX_BASE_URL]),
+                            CourierProvider::DRIVER_REDX => __('Leave blank for live. Sandbox: :url', ['url' => RedxCourierClient::SANDBOX_BASE_URL]),
+                            CourierProvider::DRIVER_ECOURIER => __('Leave blank for live. Staging: :url', ['url' => ECourierClient::STAGING_BASE_URL]),
+                            default => __('Leave blank for the live default: :url', ['url' => SteadfastCourierClient::DEFAULT_BASE_URL]),
                         }),
                     TextInput::make('credentials.api_key')
                         ->label('API Key')
@@ -213,11 +234,7 @@ class CourierProviderResource extends Resource
                         ->required(fn (Get $get): bool => $get('driver') === CourierProvider::DRIVER_STEADFAST)
                         ->visible(fn (Get $get): bool => $get('driver') === CourierProvider::DRIVER_STEADFAST)
                         ->maxLength(255),
-                    Placeholder::make('steadfast_api_keys_note')
-                        ->hiddenLabel()
-                        ->content(__('From Steadfast\'s merchant panel → API → Your API keys. Issue a separate key for this ERP so retiring another plugin never takes it down. A key only sees the profile (business) it was issued for. These same keys power the Courier Fraud Check — no merchant login needed.'))
-                        ->visible(fn (Get $get): bool => $get('driver') === CourierProvider::DRIVER_STEADFAST)
-                        ->columnSpanFull(),
+                    InfoTip::note(__('From Steadfast\'s merchant panel → API → Your API keys. Issue a separate key for this ERP so retiring another plugin never takes it down. A key only sees the profile (business) it was issued for. These same keys power the Courier Fraud Check — no merchant login needed.'))->visible(fn (Get $get): bool => $get('driver') === CourierProvider::DRIVER_STEADFAST),
                     TextInput::make('credentials.client_id')
                         ->label('Client ID')
                         ->required(fn (Get $get): bool => $get('driver') === CourierProvider::DRIVER_PATHAO)
@@ -245,7 +262,7 @@ class CourierProviderResource extends Resource
                     TextInput::make('settings.default_store_id')
                         ->label('Default Store ID')
                         ->numeric()
-                        ->helperText('Pathao merchant panel > Stores. Used when the booking form does not override it.')
+                        ->infoTip(__('Pathao merchant panel > Stores. Used when the booking form does not override it.'))
                         ->visible(fn (Get $get): bool => $get('driver') === CourierProvider::DRIVER_PATHAO),
                     TextInput::make('credentials.access_token')
                         ->label('API Access Token')
@@ -268,14 +285,14 @@ class CourierProviderResource extends Resource
                         ->maxLength(255),
                     TextInput::make('settings.default_package_code')
                         ->label('Default Package Code')
-                        ->helperText('From E-Courier packages list. Used when the booking form does not override it.')
+                        ->infoTip(__('From E-Courier packages list. Used when the booking form does not override it.'))
                         ->visible(fn (Get $get): bool => $get('driver') === CourierProvider::DRIVER_ECOURIER),
                     Placeholder::make('webhook_callback_url')
                         ->label(fn (Get $get): string => $get('driver') === CourierProvider::DRIVER_STEADFAST ? __('Webhook Callback URL') : __('Webhook URL'))
                         ->content(fn (?CourierProvider $record): string => $record?->exists
                             ? route('couriers.webhook', $record)
                             : __('Save this provider first — the webhook URL appears here after saving.'))
-                        ->helperText(fn (Get $get): ?string => $get('driver') === CourierProvider::DRIVER_STEADFAST
+                        ->infoTip(fn (Get $get): ?string => $get('driver') === CourierProvider::DRIVER_STEADFAST
                             ? __('Paste this into Steadfast\'s merchant panel → Webhook → Callback URL.')
                             : null)
                         ->columnSpanFull(),
@@ -292,28 +309,28 @@ class CourierProviderResource extends Resource
                                 ->tooltip(__('Generate'))
                                 ->action(fn (Set $set) => $set('credentials.webhook_secret', Str::random(40))),
                         )
-                        ->helperText(fn (Get $get): string => $get('driver') === CourierProvider::DRIVER_STEADFAST
+                        ->infoTip(fn (Get $get): string => $get('driver') === CourierProvider::DRIVER_STEADFAST
                             ? __('Generate a token here, then paste the exact same value into Steadfast\'s merchant panel → Webhook → Auth token. Steadfast sends it as Authorization: Bearer <token> and signs every request with it (X-Signature, HMAC-SHA256); both are checked.')
-                            : 'Used to verify the signature this courier sends with each webhook request.'),
+                            : __('Used to verify the signature this courier sends with each webhook request.')),
                     TextInput::make('settings.signature_header')
                         ->label('Webhook Signature Header')
                         ->placeholder(fn (Get $get): string => $get('driver') === CourierProvider::DRIVER_STEADFAST ? 'Authorization (default — leave blank)' : 'X-Courier-Signature (default — leave blank)')
                         ->maxLength(100)
-                        ->helperText(fn (Get $get): string => $get('driver') === CourierProvider::DRIVER_STEADFAST
-                            ? 'Steadfast sends its token in the standard Authorization header — leave this blank unless Steadfast tells you otherwise.'
-                            : 'Leave blank to use this courier\'s standard header; only override if the courier documents a different one.'),
+                        ->infoTip(fn (Get $get): string => $get('driver') === CourierProvider::DRIVER_STEADFAST
+                            ? __('Steadfast sends its token in the standard Authorization header — leave this blank unless Steadfast tells you otherwise.')
+                            : __('Leave blank to use this courier\'s standard header; only override if the courier documents a different one.')),
                     Toggle::make('settings.webhook_signature_required')
                         ->label('Require Webhook Signature')
                         ->default(true)
-                        ->helperText('Turn off only if the courier confirms it does not sign/authenticate webhook requests — otherwise incoming webhooks are rejected.'),
+                        ->infoTip(__('Turn off only if the courier confirms it does not sign/authenticate webhook requests — otherwise incoming webhooks are rejected.')),
                     TextInput::make('settings.tracking_url')
                         ->label('Tracking URL Template')
                         ->placeholder('https://example.com/track/{tracking_id}')
-                        ->helperText('Use {tracking_id} as the placeholder.'),
+                        ->infoTip(__('Use {tracking_id} as the placeholder.')),
                     TextInput::make('settings.label_url')
                         ->label('Label URL Template')
                         ->placeholder('https://example.com/label/{reference}')
-                        ->helperText('Use {tracking_id} or {reference}.'),
+                        ->infoTip(__('Use {tracking_id} or {reference}.')),
                 ])
                 ->columns(2)
                 ->visible(fn (Get $get): bool => in_array($get('driver'), CourierProvider::API_DRIVERS, true))
@@ -321,7 +338,7 @@ class CourierProviderResource extends Resource
 
             Section::make('External Fraud Check (Merchant Panel Login)')
                 ->columnSpanFull()
-                ->description('Optional. Lets staff look up a phone number\'s delivery success/cancel history on this courier\'s own merchant panel before booking. These are the courier\'s website login credentials, separate from the API keys above.')
+                ->infoTip(__('Optional. Lets staff look up a phone number\'s delivery success/cancel history on this courier\'s own merchant panel before booking. These are the courier\'s website login credentials, separate from the API keys above.'))
                 ->schema([
                     TextInput::make('credentials.fraud_check.username')
                         ->label(fn (Get $get): string => $get('driver') === CourierProvider::DRIVER_REDX ? 'Merchant Phone Number' : 'Merchant Email / Username')
@@ -349,25 +366,25 @@ class CourierProviderResource extends Resource
                         ->numeric()
                         ->minValue(1)
                         ->placeholder((string) CourierProvider::MONITORING_DEFAULTS['stale_after_days'])
-                        ->helperText('Alert admins when a booking has no final status after this many days.'),
+                        ->infoTip(__('Alert admins when a booking has no final status after this many days.')),
                     TextInput::make('settings.sync_failure_alert_threshold')
                         ->label('Sync Failure Alert Threshold')
                         ->numeric()
                         ->minValue(1)
                         ->placeholder((string) CourierProvider::MONITORING_DEFAULTS['sync_failure_alert_threshold'])
-                        ->helperText('Alert admins after this many consecutive sync failures.'),
+                        ->infoTip(__('Alert admins after this many consecutive sync failures.')),
                     TextInput::make('settings.sync_batch_limit')
                         ->label('Sync Batch Limit')
                         ->numeric()
                         ->minValue(1)
                         ->placeholder((string) CourierProvider::MONITORING_DEFAULTS['sync_batch_limit'])
-                        ->helperText('Maximum bookings synced per scheduled run.'),
+                        ->infoTip(__('Maximum bookings synced per scheduled run.')),
                     TextInput::make('settings.sync_cooldown_minutes')
                         ->label('Sync Cooldown (minutes)')
                         ->numeric()
                         ->minValue(1)
                         ->placeholder((string) CourierProvider::MONITORING_DEFAULTS['sync_cooldown_minutes'])
-                        ->helperText('Skip bookings synced more recently than this.'),
+                        ->infoTip(__('Skip bookings synced more recently than this.')),
                 ])
                 ->columns(2)
                 ->visible(fn (Get $get): bool => in_array($get('driver'), CourierProvider::API_DRIVERS, true))

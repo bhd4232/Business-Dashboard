@@ -338,6 +338,7 @@ class Inbox extends Page
         }
 
         return Product::withoutGlobalScopes()
+            ->withoutTrashed()
             ->where('company_id', $conversation->company_id)
             ->where('is_active', true)
             ->when(trim($this->productSearch) !== '', fn (Builder $query): Builder => $query
@@ -355,6 +356,7 @@ class Inbox extends Page
 
         return ($this->orderFormProductId && $conversation)
             ? Product::withoutGlobalScopes()
+                ->withoutTrashed()
                 ->where('company_id', $conversation->company_id)
                 ->whereKey($this->orderFormProductId)
                 ->first()
@@ -369,7 +371,7 @@ class Inbox extends Page
             return collect();
         }
 
-        return QuickReply::withoutGlobalScopes()
+        return QuickReply::withoutGlobalScopes()->withoutTrashed()
             ->where('company_id', $conversation->company_id)
             ->where('is_active', true)
             ->orderBy('shortcut')
@@ -390,7 +392,7 @@ class Inbox extends Page
             return;
         }
 
-        $quickReply = QuickReply::withoutGlobalScopes()
+        $quickReply = QuickReply::withoutGlobalScopes()->withoutTrashed()
             ->where('company_id', $conversation->company_id)
             ->where('is_active', true)
             ->find($quickReplyId);

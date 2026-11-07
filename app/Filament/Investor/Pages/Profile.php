@@ -70,7 +70,7 @@ class Profile extends Page
 
         return $schema->record($investor ?? $partner)->components([
             Section::make(__('Your details'))
-                ->description(__('To change any of these, please contact the company office.'))
+                ->infoTip(__('To change any of these, please contact the company office.'))
                 ->schema([
                     TextEntry::make('name')->label(__('Name'))->state($account->name),
                     TextEntry::make('phone')->label(__('Phone (sign-in)'))->state($account->phone),

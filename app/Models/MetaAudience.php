@@ -59,7 +59,7 @@ class MetaAudience extends Model
 
     public function account(): BelongsTo
     {
-        return $this->belongsTo(MetaAdAccount::class, 'meta_ad_account_id');
+        return $this->belongsTo(MetaAdAccount::class, 'meta_ad_account_id')->withTrashed();
     }
 
     /**

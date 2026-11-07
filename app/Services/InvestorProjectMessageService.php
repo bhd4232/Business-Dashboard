@@ -46,7 +46,7 @@ class InvestorProjectMessageService
             return [0, 0];
         }
 
-        $investors = Investment::withoutGlobalScopes()
+        $investors = Investment::withoutGlobalScopes()->withoutTrashed()
             ->where('company_id', $companyId)
             ->where('project_id', $project->getKey())
             ->where('status', Investment::STATUS_ACTIVE)

@@ -30,4 +30,12 @@ class PathaoCourierAdapter extends AbstractCourierAdapter
 
         return $status ? app(CourierService::class)->normalizePathaoStatus((string) $status) : null;
     }
+
+    /** Pathao's public page asks for the consignment ID and the receiver's phone. */
+    protected function defaultTrackingUrl(CourierBooking $booking): ?string
+    {
+        return filled($booking->recipient_phone)
+            ? 'https://merchant.pathao.com/tracking?consignment_id='.rawurlencode((string) $booking->tracking_id).'&phone='.rawurlencode((string) $booking->recipient_phone)
+            : null;
+    }
 }

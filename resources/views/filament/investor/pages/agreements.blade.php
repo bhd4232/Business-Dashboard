@@ -1,4 +1,5 @@
 <x-filament-panels::page>
+    {{-- info-tip:keep (row data: the version number of each agreement) --}}
     @forelse ($this->outstanding() as $template)
         <x-filament::section :heading="$template->title" :description="__('Version :version', ['version' => $template->version])">
             <div class="max-h-96 overflow-y-auto whitespace-pre-line text-sm leading-relaxed">{{ $template->body }}</div>
@@ -12,6 +13,7 @@
         </x-filament::section>
     @empty
         <x-filament::section>
+            {{-- info-tip:keep (empty-state message) --}}
             <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Nothing waiting for you to accept.') }}</p>
         </x-filament::section>
     @endforelse

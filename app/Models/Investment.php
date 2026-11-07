@@ -6,12 +6,13 @@ use App\Ims\Kyc\KycService;
 use App\Models\Concerns\BelongsToCompany;
 use App\Support\MaturityDate;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 
 class Investment extends Model
 {
-    use BelongsToCompany;
+    use BelongsToCompany, SoftDeletes;
 
     public const PAYMENT_METHODS = ['cash' => 'Cash', 'bkash' => 'bKash', 'bank' => 'Bank', 'other' => 'Other'];
 
@@ -76,6 +77,13 @@ class Investment extends Model
                 if (! $revertedByVoidedVoucher && $investment->isDirty(['status', 'amount', 'project_id', 'investor_id', 'withdrawal_voucher_id'])) {
                     throw ValidationException::withMessages(['amount' => __('A withdrawn investment is kept as a record and cannot be changed.')]);
                 }
+            }
+        });
+
+        // Money cannot come back into a project whose settlement was already worked out.
+        static::restoring(function (self $investment): void {
+            if (ProjectSettlement::query()->where('project_id', $investment->project_id)->exists()) {
+                throw ValidationException::withMessages(['status' => __('An investment cannot be restored once its project has a settlement.')]);
             }
         });
 

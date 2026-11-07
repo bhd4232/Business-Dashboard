@@ -80,6 +80,7 @@ class ListCapitalReturns extends ListRecords
                 ->schema([
                     Select::make('target')->label(__('Whose money'))->options(fn (): array => static::targets())->searchable()->required()->live(),
                     TextInput::make('amount')->label(__('Amount'))->numeric()->minValue(0.01)->required()
+                        // info-tip:keep (live values: what is invested, lost and left to pay back)
                         ->helperText(function (Get $get): ?string {
                             $target = static::resolveTarget($get('target'));
 

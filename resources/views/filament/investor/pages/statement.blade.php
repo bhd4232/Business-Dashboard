@@ -33,7 +33,7 @@
     <x-filament::section>
         @include('filament.investor.pages.partials.statement-rows', ['entries' => $this->entries(), 'currency' => $this->currency(), 'named' => $this->showsCompanies()])
         <p class="mt-4 text-xs text-gray-500 dark:text-gray-400">
-            {{ __('Profit and loss appear once the company confirms a project\'s settlement. A reinvested amount moves into a new investment, which is listed as its own entry.') }}
+            <x-info-tip :text="__('Profit and loss appear once the company confirms a project\'s settlement. A reinvested amount moves into a new investment, which is listed as its own entry.')" />
         </p>
     </x-filament::section>
 

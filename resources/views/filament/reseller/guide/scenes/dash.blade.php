@@ -167,6 +167,7 @@
 </svg>
                                                                         <span class="min-w-0">
                                         <span class="block text-sm font-semibold">{{ __('Name your store') }}</span>
+                                        {{-- info-tip:keep (checklist row caption in a guide mock-up of the dashboard) --}}
                                         <span class="block text-xs text-gray-500 dark:text-gray-400">{{ __('Your customers see this name, not ours.') }}</span>
                                     </span>
                                 </a>
@@ -215,6 +216,7 @@
 </svg>
                                                                         <span class="min-w-0">
                                         <span class="block text-sm font-semibold">{{ __('Add products to your store') }}</span>
+                                        {{-- info-tip:keep (checklist row caption in a guide mock-up of the dashboard) --}}
                                         <span class="block text-xs text-gray-500 dark:text-gray-400">{{ __('Pick what you sell and set your prices.') }}</span>
                                     </span>
                                 </a>
@@ -226,6 +228,7 @@
 </svg>
                                                                         <span class="min-w-0">
                                         <span class="block text-sm font-semibold text-gray-400 line-through dark:text-gray-500">{{ __('Add a payout account') }}</span>
+                                        {{-- info-tip:keep (checklist row caption in a guide mock-up of the dashboard) --}}
                                         <span class="block text-xs text-gray-500 dark:text-gray-400">{{ __('This is where your profit is sent when you withdraw.') }}</span>
                                     </span>
                                 </a>
@@ -237,6 +240,7 @@
 </svg>
                                                                         <span class="min-w-0">
                                         <span class="block text-sm font-semibold text-gray-400 line-through dark:text-gray-500">{{ __('Get your first order') }}</span>
+                                        {{-- info-tip:keep (checklist row caption in a guide mock-up of the dashboard) --}}
                                         <span class="block text-xs text-gray-500 dark:text-gray-400">{{ __('Share your store link, or create an order yourself.') }}</span>
                                     </span>
                                 </a>

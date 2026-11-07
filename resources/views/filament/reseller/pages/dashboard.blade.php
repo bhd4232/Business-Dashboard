@@ -18,6 +18,7 @@
             <div class="flex flex-col items-center gap-3 py-8 text-center">
                 <x-filament::icon icon="heroicon-o-clock" class="h-10 w-10 text-warning-500" />
                 <h2 class="text-lg font-semibold">{{ __('Your application is being reviewed') }}</h2>
+                {{-- info-tip:keep (status message of the pending-application screen) --}}
                 <p class="max-w-md text-sm text-gray-500 dark:text-gray-400">
                     {{ __('We will let you know once it is approved. This usually does not take long.') }}
                 </p>
@@ -133,7 +134,7 @@
             ])
 
             {{-- The latest five orders --}}
-            <x-filament::section :heading="__('Recent orders')" :description="__('Your latest five orders')">
+            <x-filament::section :heading="\App\Support\InfoTip::heading(__('Recent orders'), __('Your latest five orders'))">
                 @if ($recentOrders->isNotEmpty())
                     <x-slot name="afterHeader">
                         <a href="{{ Orders::getUrl() }}" class="text-xs font-semibold text-primary-600 hover:underline dark:text-primary-400">{{ __('View all') }}</a>
@@ -202,7 +203,7 @@
                 </div>
 
                 {{-- Where the orders are --}}
-                <x-filament::section :heading="__('Order pipeline')" :description="__('Where your orders are now')">
+                <x-filament::section :heading="\App\Support\InfoTip::heading(__('Order pipeline'), __('Where your orders are now'))">
                     <x-slot name="afterHeader">
                         <a href="{{ Orders::getUrl() }}" class="text-xs font-semibold text-primary-600 hover:underline dark:text-primary-400">{{ __('View all orders') }}</a>
                     </x-slot>
@@ -238,6 +239,7 @@
 
             {{-- What sold the most in the last 30 days --}}
             @if ($bestSellers !== [])
+                {{-- info-tip:keep (caption of the best-sellers list: states what the numbers are) --}}
                 <x-filament::section :heading="__('Best-selling products')" :description="__('Pieces sold in the last 30 days.')" data-reseller-best-sellers>
                     <ol class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                         @foreach ($bestSellers as $index => $seller)

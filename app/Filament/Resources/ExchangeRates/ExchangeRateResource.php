@@ -3,9 +3,11 @@
 namespace App\Filament\Resources\ExchangeRates;
 
 use App\Filament\Clusters\Investments;
+use App\Filament\Concerns\TrashFollowsDelete;
 use App\Filament\Resources\ExchangeRates\Pages\CreateExchangeRate;
 use App\Filament\Resources\ExchangeRates\Pages\EditExchangeRate;
 use App\Filament\Resources\ExchangeRates\Pages\ListExchangeRates;
+use App\Filament\Resources\ExchangeRates\Pages\TrashedExchangeRates;
 use App\Models\ExchangeRate;
 use App\Services\CompanyContext;
 use BackedEnum;
@@ -31,6 +33,8 @@ use Illuminate\Validation\Rules\Unique;
  */
 class ExchangeRateResource extends Resource
 {
+    use TrashFollowsDelete;
+
     protected static ?string $model = ExchangeRate::class;
 
     protected static ?string $cluster = Investments::class;
@@ -81,7 +85,7 @@ class ExchangeRateResource extends Resource
                         ->where('company_id', app(CompanyContext::class)->id())
                         ->where('currency', $get('currency')),
                 )
-                ->validationMessages(['unique' => __('A rate for this currency and day is already on file. Edit it instead.')]),
+                ->validationMessages(['unique' => __('A rate for this currency and day is already on file, possibly in Trash. Edit it, or restore or permanently delete the one in Trash.')]),
             TextInput::make('rate')
                 ->label(__('Rate (BDT for 1 unit)'))
                 ->numeric()->minValue(0.000001)->required(),
@@ -127,13 +131,14 @@ class ExchangeRateResource extends Resource
 
     public static function canDeleteAny(): bool
     {
-        return false;
+        return static::canManage();
     }
 
     public static function getPages(): array
     {
         return [
             'index' => ListExchangeRates::route('/'),
+            'trash' => TrashedExchangeRates::route('/trash'),
             'create' => CreateExchangeRate::route('/create'),
             'edit' => EditExchangeRate::route('/{record}/edit'),
         ];

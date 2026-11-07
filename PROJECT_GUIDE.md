@@ -1602,6 +1602,28 @@ At minimum, persist:
 5. Ensure reports and CSV exports expose the field where relevant.
 6. Add tests in `PurchaseTest` and `ReportsTest`.
 
+### Add instruction text to a screen (ⓘ icon, owner request 2026-11-01)
+
+Help / instruction text under a page title, subtitle, section heading or field label goes inside an ⓘ icon in every panel (ERP `/admin`, IMS `/office`, Investor `/investor`, Reseller `/portal`, Trade `/trade`), the way Ads → Meta Ad Accounts shows it. Hover (tap on a phone) opens the text.
+
+1. Field / infolist entry / `Section`: `->infoTip(__('English text'))`. Page heading: `getHeading()` returns `InfoTip::heading(__('Title'), __('English text'))`. Custom Blade view: `<x-info-tip :text="__('English text')" />`. A state-dependent text is a closure; empty = no icon. Helper: `app/Support/InfoTip.php`, Blade component `resources/views/components/info-tip.blade.php`.
+2. Add the key to `lang/en.json` and `lang/bn.json`.
+3. Text that must stay visible (live status, warnings the owner wants shown) is marked `// info-tip:keep (reason)`.
+4. Verify: `php scripts/info-tip-audit.php --file=<your file>` lists nothing; `php artisan test --filter=InfoTip` and `--filter=TranslationParityTest`; look at the screen in Bangla and English at 1366 px and 360 px (hover and tap).  The guard is strict: `InfoTipGuardTest` fails on any plain instruction text, so there is no allowance list to update.
+5. The rule, the phased conversion of the existing screens and the guard: `CLAUDE.md`, `docs/info-icon-instructions-plan.md`, `tests/Unit/InfoTipGuardTest.php`.
+
+### Make a record deletable (type the name, then Trash, owner request 2026-11-01)
+
+Pressing Delete asks for the record's name (a bulk delete: the word DELETE) and the record goes to Trash, from where it is restored or deleted permanently.
+
+1. Use Filament's `DeleteAction` / `DeleteBulkAction`: the name prompt is added to all of them in `App\Support\TypeToConfirmDelete` (registered in `AppServiceProvider`). A hand-made delete action calls `TypeToConfirmDelete::apply($action, permanent: true|false)`.
+2. If users may bring the record back: the model uses `SoftDeletes` (migration with `softDeletes()`; check unique indexes and every place that counts, lists or exports the model, and use `withTrashed()` where history points at it; a lookup by phone / e-mail that creates a record when none is found uses `matchOrRestore()` from `RestoresFromTrashWhenTheyReturn` for a person-like model), then add the Trash page described in `app/Filament/Resources/Pages/TrashedRecords.php`, register `'trash'` before `'view'` in `getPages()`, and put `use TrashFollowsDelete;` (`app/Filament/Concerns/TrashFollowsDelete.php`) on the resource so Restore and Delete permanently follow `canDelete()` / `canDeleteAny()`. A row in Trash still holds its unique slug / name, so code that checks or generates one uses `withTrashed()`, and any list, picker, webhook, job or public page that strips global scopes (`withoutGlobalScopes()`) adds `->withoutTrashed()` (a chat channel in Trash must receive and send nothing: see `tests/Feature/CrmTrashTest.php`). For a table inside a record (relation manager) use the trait `app/Filament/Concerns/HasTrashView.php` instead (see `PaymentsRelationManager`).
+3. If deleting or restoring moves money or stock, write the reverse effect in the model's `deleted` / `restored` handling (see `Expense`, `Order`, `VoucherTrashService`) and test it; do not use the generic Trash page without it.
+3a. Who may delete: Filament asks the Gate, and `Gate::before` answers from `User::MODEL_MODULES` (`<module>.delete`). A model that is in neither place lets anyone who can open its screen delete it; give it a module or a rule of its own (`crm.delete` for leads, quotations and lead activities) and add the permission to `User::CUSTOM_PERMISSION_OPTIONS`.
+4. The name comes from the resource's record title: set `$recordTitleAttribute`, or define `getRecordTitle()` and `hasRecordTitle()` when the record has no name-like column.
+5. Add the bilingual keys, then run `php artisan test --filter=DeleteTypeNameAndTrash`. A test that runs a delete action passes `data: ['confirmation' => $name]`.
+6. Rule, phases and the models still to convert: `CLAUDE.md`, `docs/delete-and-trash-plan.md`.
+
 ## 10. Testing Checklist
 
 Before handoff:

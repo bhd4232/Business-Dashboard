@@ -91,7 +91,7 @@ class UnansweredQuestions extends Page implements HasTable
                         TextInput::make('question')->label(__('Question'))->required()->maxLength(255),
                         Textarea::make('answer')->label(__('Answer'))->required()->rows(4)->maxLength(2000),
                         TextInput::make('keywords')->label(__('Keywords (comma separated)'))->maxLength(255)
-                            ->helperText(__('If a customer message contains one of these words, this answer is sent instantly.')),
+                            ->infoTip(__('If a customer message contains one of these words, this answer is sent instantly.')),
                     ])
                     ->action(function (array $data): void {
                         abort_unless($this->canManage(), 403);

@@ -35,7 +35,7 @@ class SupplierInfolist
                     ->columns(2),
 
                 Section::make(__('Supplier account'))
-                    ->description(__('What we still owe this supplier, from his goods received, the goods he took and the advance he collected. The invoice balance above is separate.'))
+                    ->infoTip(__('What we still owe this supplier, from his goods received, the goods he took and the advance he collected. The invoice balance above is separate.'))
                     ->columnSpanFull()
                     ->visible(fn (Supplier $record): bool => $record->hasConsignmentAccount())
                     ->schema([

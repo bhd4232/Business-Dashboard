@@ -18,6 +18,7 @@
 
         @if ($mine === [])
             <div class="ims-card">
+                {{-- info-tip:keep (empty-state message) --}}
                 <p class="text-sm text-gray-600">{{ __('You have no project yet. See the groups raising money below.') }}</p>
             </div>
         @else
@@ -56,6 +57,7 @@
         <h2 class="text-lg font-bold">{{ __('Raising money now') }}</h2>
 
         @if ($raising['groups'] === [] && $raising['projects'] === [])
+            {{-- info-tip:keep (empty-state message) --}}
             <div class="ims-card"><p class="text-sm text-gray-600">{{ __('Nothing is raising money right now.') }}</p></div>
         @else
             <div class="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(min(18rem,100%),1fr))]">

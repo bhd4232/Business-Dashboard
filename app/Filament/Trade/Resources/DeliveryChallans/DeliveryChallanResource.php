@@ -86,13 +86,13 @@ class DeliveryChallanResource extends Resource
                     TextInput::make('challan_number')
                         ->label(__('Challan SL no.'))
                         ->default(fn (): string => app(DeliveryChallanService::class)->nextNumber())
-                        ->helperText(__('The next number of your pad. Change it if your pad is at another number.'))
+                        ->infoTip(__('The next number of your pad. Change it if your pad is at another number.'))
                         ->required()
                         ->maxLength(30),
                     DatePicker::make('challan_date')->label(__('Date'))->default(now())->maxDate(now())->required(),
                     Select::make('customer_id')
                         ->label(__('Buyer from your list'))
-                        ->helperText(__('Leave empty for a new buyer and write the name below.'))
+                        ->infoTip(__('Leave empty for a new buyer and write the name below.'))
                         ->options(fn (): array => Customer::query()->orderBy('name')->pluck('name', 'id')->all())
                         ->searchable()
                         ->live()
@@ -113,7 +113,7 @@ class DeliveryChallanResource extends Resource
                 ->columns(['default' => 1, 'md' => 2]),
 
             Section::make(__('Goods'))
-                ->description(__('One line for each thing written on the challan. Choose the item from stock so the stock goes down. Put a price only on the lines that are sold for money; things given with a machine need no price.'))
+                ->infoTip(__('One line for each thing written on the challan. Choose the item from stock so the stock goes down. Put a price only on the lines that are sold for money; things given with a machine need no price.'))
                 ->schema([
                     Repeater::make('items')
                         ->hiddenLabel()
@@ -163,7 +163,7 @@ class DeliveryChallanResource extends Resource
                     Select::make('payment_account_id')
                         ->label(__('Where the money went'))
                         ->options(fn (): array => OrderPayment::accountOptions())
-                        ->helperText(__('Cash box or bank account, so the money shows in the cash book. Needed when anything was paid.'))
+                        ->infoTip(__('Cash box or bank account, so the money shows in the cash book. Needed when anything was paid.'))
                         ->required(fn (Get $get): bool => (float) $get('advance_amount') + (float) $get('cash_amount') > 0)
                         ->columnSpanFull(),
                     Text::make(fn (Get $get): string => __('Due: :due', ['due' => ImsNumbers::money(max(static::totalOf($get('items') ?? []) - (float) $get('advance_amount') - (float) $get('cash_amount'), 0))]))

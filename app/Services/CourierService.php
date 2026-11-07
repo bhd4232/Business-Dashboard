@@ -288,6 +288,7 @@ class CourierService
             'courier_provider_id' => $provider->getKey(),
             'order_id' => $order->getKey(),
             'tracking_id' => $consignment['tracking_code'],
+            'tracking_link' => $this->trackingLinkFrom($response),
             'provider_reference' => (string) ($consignment['consignment_id'] ?? ''),
             'recipient_name' => $consignment['recipient_name'] ?? $payload['recipient_name'],
             'recipient_phone' => $consignment['recipient_phone'] ?? $payload['recipient_phone'],
@@ -325,6 +326,8 @@ class CourierService
             ]);
         }
 
+        $this->rememberTrackingLink($booking, $response);
+
         $status = $this->normalizeSteadfastStatus((string) $response['delivery_status']);
 
         // "unknown" means Steadfast itself can't say — keep what we have.
@@ -336,7 +339,38 @@ class CourierService
             $booking,
             $status,
             'Synced from Steadfast: '.$response['delivery_status'],
+            providerStatus: (string) $response['delivery_status'],
         );
+    }
+
+    /**
+     * The public tracking page a courier's API handed back, if its answer has one: any web address under a key that names
+     * a tracking link/url, or any Steadfast /tl/ address. Null when the answer holds none (never a guessed address).
+     */
+    public function trackingLinkFrom(array $response): ?string
+    {
+        $found = null;
+
+        array_walk_recursive($response, function ($value, $key) use (&$found): void {
+            if ($found !== null || ! is_string($value) || ! preg_match('#^https?://\S{8,490}$#i', $value)) {
+                return;
+            }
+
+            if (preg_match('/track.*(link|url)|(link|url).*track/i', (string) $key) || preg_match('#^https?://[^/]*(steadfast\.com\.bd|packzy\.com)/tl/#i', $value)) {
+                $found = $value;
+            }
+        });
+
+        return $found;
+    }
+
+    protected function rememberTrackingLink(CourierBooking $booking, array $response): void
+    {
+        $link = $this->trackingLinkFrom($response);
+
+        if ($link !== null && $link !== $booking->tracking_link) {
+            $booking->forceFill(['tracking_link' => $link])->save();
+        }
     }
 
     public function createPathaoBooking(Order $order, CourierProvider $provider, array $data = []): CourierBooking
@@ -409,6 +443,7 @@ class CourierService
             $booking,
             $this->normalizePathaoStatus((string) $orderStatus),
             'Synced from Pathao: '.$orderStatus,
+            providerStatus: (string) $orderStatus,
         );
     }
 
@@ -491,6 +526,7 @@ class CourierService
             $booking,
             $this->normalizeRedxStatus((string) $status),
             'Synced from RedX: '.$status,
+            providerStatus: (string) $status,
         );
     }
 
@@ -581,6 +617,7 @@ class CourierService
             $booking,
             $this->normalizeECourierStatus((string) $status),
             'Synced from E-Courier: '.$status,
+            providerStatus: (string) $status,
         );
     }
 
@@ -777,7 +814,15 @@ class CourierService
         return $return;
     }
 
-    public function updateStatus(CourierBooking $booking, string $status, ?string $note = null, bool $syncOrder = true): CourierBooking
+    /**
+     * @param  string|null  $providerStatus  What the courier itself called the status (the raw word from its status
+     *                                       check or webhook). Pass it for every update that comes from the courier:
+     *                                       the same courier status seen again is not a new event, so it writes no
+     *                                       activity line (owner request 2026-11-07: the 30-minute check must not
+     *                                       repeat "In Transit" and bury the lines that matter). Staff actions
+     *                                       leave it null and are always recorded.
+     */
+    public function updateStatus(CourierBooking $booking, string $status, ?string $note = null, bool $syncOrder = true, ?string $providerStatus = null): CourierBooking
     {
         if (! array_key_exists($status, CourierBooking::STATUSES)) {
             throw ValidationException::withMessages([
@@ -786,9 +831,23 @@ class CourierService
         }
 
         $fromStatus = $booking->status;
+        $providerStatus = filled($providerStatus) ? mb_substr(trim($providerStatus), 0, 120) : null;
+
+        if ($providerStatus !== null && $fromStatus === $status) {
+            $known = $booking->provider_status;
+
+            if ($known === null || strcasecmp($known, $providerStatus) === 0) {
+                // Nothing new from the courier: remember when we asked (and what it said, for a booking that predates this
+                // column) and leave the activity alone.
+                $booking->forceFill(array_filter(['provider_status' => $known === null ? $providerStatus : null, 'last_synced_at' => now()], fn ($value): bool => $value !== null))->saveQuietly();
+
+                return $booking;
+            }
+        }
 
         $booking->forceFill([
             'status' => $status,
+            'provider_status' => $providerStatus ?? $booking->provider_status,
             'delivered_at' => $status === CourierBooking::STATUS_DELIVERED ? now() : $booking->delivered_at,
             'returned_at' => $status === CourierBooking::STATUS_RETURNED ? now() : $booking->returned_at,
             'note' => $note ?? $booking->note,

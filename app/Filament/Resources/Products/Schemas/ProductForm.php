@@ -51,7 +51,7 @@ class ProductForm
                                 $originalSlug = $slug;
                                 $suffix = 2;
 
-                                while (Category::query()->where('slug', $slug)->exists()) {
+                                while (Category::withTrashed()->where('slug', $slug)->exists()) {
                                     $slug = "{$originalSlug}-{$suffix}";
                                     $suffix++;
                                 }
@@ -70,11 +70,13 @@ class ProductForm
                         TextInput::make('sku')
                             ->label('SKU')
                             ->required()
-                            ->unique(ignoreRecord: true, modifyRuleUsing: CompanyScopedUnique::rule()),
+                            ->unique(ignoreRecord: true, modifyRuleUsing: CompanyScopedUnique::rule())
+                            ->validationMessages(['unique' => __('This is already used, possibly by an item in Trash. Use another one, or restore or permanently delete the one in Trash.')]),
 
                         TextInput::make('barcode')
                             ->label('Barcode')
                             ->unique(ignoreRecord: true, modifyRuleUsing: CompanyScopedUnique::rule())
+                            ->validationMessages(['unique' => __('This is already used, possibly by an item in Trash. Use another one, or restore or permanently delete the one in Trash.')])
                             ->maxLength(255),
 
                         TextInput::make('brand')
@@ -83,7 +85,7 @@ class ProductForm
 
                         TextInput::make('hs_code')
                             ->label(__('HS Code'))
-                            ->helperText(__('Customs classification code. Defaults the HS Code column on the Purchase items table and prints on the PI/CI/Packing List.'))
+                            ->infoTip(__('Customs classification code. Defaults the HS Code column on the Purchase items table and prints on the PI/CI/Packing List.'))
                             ->maxLength(50),
 
                         TextInput::make('unit')
@@ -97,14 +99,14 @@ class ProductForm
                             ->relationship('supplier', 'name', fn ($query) => $query->where('is_active', true))
                             ->searchable(['name', 'phone', 'company_name'])
                             ->preload()
-                            ->helperText(__('The supplier this product is bought from. Its goods count in that supplier\'s account.')),
+                            ->infoTip(__('The supplier this product is bought from. Its goods count in that supplier\'s account.')),
 
                         TextInput::make('pcs_per_carton')
                             ->label(__('Pcs per carton'))
                             ->numeric()
                             ->integer()
                             ->minValue(1)
-                            ->helperText(__('Fills the carton size when goods are received.')),
+                            ->infoTip(__('Fills the carton size when goods are received.')),
 
                         TextInput::make('weight_kg')
                             ->label('Weight (kg)')
@@ -112,7 +114,7 @@ class ProductForm
                             ->minValue(0)
                             ->step('0.001')
                             ->suffix('kg')
-                            ->helperText('Shown on the invoice weight column and used for courier weight.'),
+                            ->infoTip(__('Shown on the invoice weight column and used for courier weight.')),
 
                         Toggle::make('is_active')
                             ->label('Active')
@@ -152,9 +154,9 @@ class ProductForm
                             ->required(fn ($get): bool => ! $get('has_variants'))
                             ->disabled(fn ($get): bool => (bool) $get('has_variants'))
                             ->dehydrated(fn ($get): bool => ! $get('has_variants'))
-                            ->helperText(fn (?Product $record): string => $record?->stock_pool_id
-                                ? 'This product\'s stock is shared with a linked product in another company (Inventory > Shared Stock Pools) — selling either one updates this same live number.'
-                                : 'Saving this value creates an opening or adjustment stock movement. When variations are enabled, stock is tracked per variation and this field becomes the automatic sum of variation stock.'),
+                            ->infoTip(fn (?Product $record): string => $record?->stock_pool_id
+                                ? __('This product\'s stock is shared with a linked product in another company (Inventory > Shared Stock Pools) — selling either one updates this same live number.')
+                                : __('Saving this value creates an opening or adjustment stock movement. When variations are enabled, stock is tracked per variation and this field becomes the automatic sum of variation stock.')),
 
                         TextInput::make('reorder_level')
                             ->label('Reorder Level')
@@ -178,25 +180,25 @@ class ProductForm
 
                 Section::make('Wholesale (B2B)')
                     ->columnSpanFull()
-                    ->description('Optional storefront wholesale rules. Leave empty for normal retail behavior.')
+                    ->infoTip(__('Optional storefront wholesale rules. Leave empty for normal retail behavior.'))
                     ->schema([
                         Toggle::make('is_preorder')
                             ->label('Allow pre-order')
                             ->default(false)
                             ->live()
-                            ->helperText('Customers can order beyond current stock. Quantities above stock require an online advance payment and cash on delivery is not offered for them.'),
+                            ->infoTip(__('Customers can order beyond current stock. Quantities above stock require an online advance payment and cash on delivery is not offered for them.')),
                         TextInput::make('preorder_advance_percent')
                             ->label('Pre-order advance (%)')
                             ->integer()
                             ->minValue(1)
                             ->maxValue(100)
                             ->visible(fn ($get): bool => (bool) $get('is_preorder'))
-                            ->helperText('Percentage of the pre-order line payable online at checkout. Empty means full payment (100%).'),
+                            ->infoTip(__('Percentage of the pre-order line payable online at checkout. Empty means full payment (100%).')),
                         TextInput::make('moq')
                             ->label('Minimum order quantity (MOQ)')
                             ->integer()
                             ->minValue(1)
-                            ->helperText('Storefront customers cannot order fewer than this quantity. Leave empty for no minimum.'),
+                            ->infoTip(__('Storefront customers cannot order fewer than this quantity. Leave empty for no minimum.')),
                         Repeater::make('tier_prices')
                             ->label('Tiered prices')
                             ->schema([
@@ -215,7 +217,7 @@ class ProductForm
                             ->columns(2)
                             ->addActionLabel('Add price tier')
                             ->defaultItems(0)
-                            ->helperText('Per-unit price when the ordered quantity reaches each tier. Overrides the sale price at those quantities on the storefront. Does not apply to variation prices.')
+                            ->infoTip(__('Per-unit price when the ordered quantity reaches each tier. Overrides the sale price at those quantities on the storefront. Does not apply to variation prices.'))
                             ->columnSpanFull(),
                     ])
                     ->columns(2)
@@ -227,7 +229,7 @@ class ProductForm
                     ->schema([
                         FileUpload::make('image')
                             ->label('Featured Image')
-                            ->helperText('Main image shown in product lists and as the default on the product page. Recommended: square, at least 800x800px. Automatically compressed to WebP on upload.')
+                            ->infoTip(__('Main image shown in product lists and as the default on the product page. Recommended: square, at least 800x800px. Automatically compressed to WebP on upload.'))
                             ->image()
                             ->maxSize(2048)
                             ->tap(static::browserImagePrecompression())
@@ -245,7 +247,7 @@ class ProductForm
                             ->openable(),
                         FileUpload::make('gallery_images')
                             ->label('Gallery Images')
-                            ->helperText('Additional product photos shown as a gallery on the product page. Drag to reorder. Automatically compressed to WebP on upload.')
+                            ->infoTip(__('Additional product photos shown as a gallery on the product page. Drag to reorder. Automatically compressed to WebP on upload.'))
                             ->image()
                             ->multiple()
                             ->reorderable()
@@ -273,7 +275,7 @@ class ProductForm
 
                 Section::make('Variations')
                     ->columnSpanFull()
-                    ->description('Enable for products that come in multiple options (size, color, model). Each variation has its own SKU, price, stock, and images — like WooCommerce variable products.')
+                    ->infoTip(__('Enable for products that come in multiple options (size, color, model). Each variation has its own SKU, price, stock, and images — like WooCommerce variable products.'))
                     ->schema([
                         Toggle::make('has_variants')
                             ->label('This product has variations')
@@ -297,14 +299,14 @@ class ProductForm
                                     ->numeric()
                                     ->prefix('৳')
                                     ->minValue(0)
-                                    ->helperText('Leave empty to use the product sale price.'),
+                                    ->infoTip(__('Leave empty to use the product sale price.')),
                                 TextInput::make('reseller_suggested_price')
                                     ->label(__('Suggested selling price for resellers'))
                                     ->numeric()
                                     ->prefix('৳')
                                     ->minValue(0)
                                     ->visible(fn (): bool => ResellerResource::resellerModuleEnabledForCurrentContext())
-                                    ->helperText(__('The market price resellers see for this variation. Their customers pay it unless the reseller sets their own price, which can be anything at or above what the reseller pays (the Sale Price above plus the reseller cost per unit). Leave empty and the reseller must set a price before it can be sold.')),
+                                    ->infoTip(__('The market price resellers see for this variation. Their customers pay it unless the reseller sets their own price, which can be anything at or above what the reseller pays (the Sale Price above plus the reseller cost per unit). Leave empty and the reseller must set a price before it can be sold.')),
                                 TextInput::make('cost_price')
                                     ->label('Cost Price')
                                     ->numeric()
@@ -322,13 +324,13 @@ class ProductForm
                                     ->minValue(0)
                                     ->step('0.001')
                                     ->suffix('kg')
-                                    ->helperText(__('Leave empty to use the product weight.')),
+                                    ->infoTip(__('Leave empty to use the product weight.')),
                                 Toggle::make('is_active')
                                     ->label('Active')
                                     ->default(true),
                                 FileUpload::make('images')
                                     ->label('Variation Images')
-                                    ->helperText('Shown when this variation is selected on the storefront.')
+                                    ->infoTip(__('Shown when this variation is selected on the storefront.'))
                                     ->image()
                                     ->multiple()
                                     ->reorderable()

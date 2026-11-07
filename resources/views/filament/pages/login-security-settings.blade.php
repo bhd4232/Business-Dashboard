@@ -1,5 +1,5 @@
 <x-filament-panels::page>
-    <x-filament::section :heading="__('Security check (CAPTCHA)')" :description="__('Normal sign-ins never see it. It is shown only to a device the account has not signed in from before, while that account or the whole site is being attacked with password guesses. Without it, such a device simply has to wait.')">
+    <x-filament::section :heading="\App\Support\InfoTip::heading(__('Security check (CAPTCHA)'), __('Normal sign-ins never see it. It is shown only to a device the account has not signed in from before, while that account or the whole site is being attacked with password guesses. Without it, such a device simply has to wait.'))">
         <div style="display: grid; gap: 1rem; max-width: 640px;">
             <label style="display: flex; align-items: center; gap: .6rem; font-size: .875rem; font-weight: 600;">
                 <input type="checkbox" wire:model="settings.enabled" style="width: 1.1rem; height: 1.1rem;">
@@ -9,7 +9,7 @@
         </div>
     </x-filament::section>
 
-    <x-filament::section :heading="__('Cloudflare Turnstile keys')" :description="__('Free at dash.cloudflare.com → Turnstile → Add widget. Add every domain people sign in on (the admin app, the shops, the reseller and investor portals), choose the Managed widget mode, then paste the two keys it gives you.')">
+    <x-filament::section :heading="\App\Support\InfoTip::heading(__('Cloudflare Turnstile keys'), __('Free at dash.cloudflare.com → Turnstile → Add widget. Add every domain people sign in on (the admin app, the shops, the reseller and investor portals), choose the Managed widget mode, then paste the two keys it gives you.'))">
         <div style="display: grid; gap: 1rem; max-width: 640px;">
             <div>
                 <label style="display:flex; align-items:center; gap:.35rem; font-size: .8rem; font-weight: 600; margin-bottom: .3rem;">
