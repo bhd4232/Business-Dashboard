@@ -238,6 +238,12 @@ class Product extends Model
      */
     public function effectiveMoq(): int
     {
+        // A reseller's store sells to the reseller's own retail customers, so the wholesale minimum does not apply
+        // there (owner decision 2026-11-07). The portal and the main store are not in a reseller context and keep it.
+        if (app(ResellerPricing::class)->reseller() !== null) {
+            return 1;
+        }
+
         return max(1, (int) ($this->moq ?? 1));
     }
 

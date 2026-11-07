@@ -12,6 +12,14 @@ Owner request (phone screenshot): the page header takes too much room; make the 
 - Measured in a real browser on a throw-away SQLite DB, dark mode: header 97px to 61px at 412px; looked at 412px and 1440px.
 - Commit status: committed and pushed to the feature branch claude/order-management-features-nafks7; NOT on main yet (needs the owner's approval).
 
+## 2026-11-07 (latest, last) - No MOQ in a reseller's store
+
+Owner request: the Blade reseller store has a 12-piece MOQ, but resellers give its link to retail customers, so there it must be normal (no MOQ).
+- `Product::effectiveMoq()` is 1 while a reseller is active in the storefront (`ResellerPricing::reseller()`), so cards, product page, cart and checkout all allow 1 piece there. Main store, portal and API keep the MOQ.
+- Tests: `ResellerStorefrontTest` (1 new). Not checked: the live site.
+- Open question put to the owner: which store settings resellers should control (suggestions given in chat; nothing built yet).
+- Commit status: committed and pushed to the feature branch claude/reseller-module-status-v9tobe; NOT on main yet (needs the owner's approval).
+
 ## 2026-11-07 (latest, even later) - The guide shows the portal's real screens
 
 Owner request (with a screenshot of the guide): the video must have the same UI and CSS as the dashboard; only motion shows where to tap, or resellers will not understand.

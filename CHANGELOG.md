@@ -1,5 +1,15 @@
 ## [Unreleased]
 
+**Release type:** Patch/Fix Update
+
+### Fixed
+
+- **No minimum order (MOQ) in a reseller's store.** Owner decision 2026-11-07. A reseller's shoppers are retail customers, so the wholesale minimum (for example 12 pieces) no longer applies on `/store/{reseller}` pages: the product card, product page and cart add and keep one piece, and the "Minimum order" notes are gone there. The main store, the portal and the API keep the product's MOQ.
+
+### Technical Notes
+
+- `Product::effectiveMoq()` returns 1 while `ResellerPricing` has an active reseller (the same context that already hides wholesale tiers). Test: `ResellerStorefrontTest`. No migration, no new text.
+
 ## [2.134.1] - 2026-11-07
 
 **Release type:** Patch/Fix Update
