@@ -1,6 +1,8 @@
 ## [Unreleased]
 
-**Release type:** Minor Update
+## [2.135.0] - 2026-11-07
+
+**Release type:** Minor Feature Update
 
 ### Added
 
@@ -21,7 +23,6 @@
 - - `Product::effectiveMoq()` returns 1 while `ResellerPricing` has an active reseller (the same context that already hides wholesale tiers). Test: `ResellerStorefrontTest`. No migration, no new text.
 - `ResellerStaffEntryService` / `ResellerStaffPreview` / `ResellerPortalOpenController` / `ResellerStaffEntryController` (routes `reseller.portal-open`, `reseller.portal.staff-entry`); `.invoice-half` in `orders/partials/invoice-styles`. Tests: `ResellerStaffEntryTest` (6), `InvoiceDesignTest` (1 new).
 - Migration `2026_11_10_100000_add_store_look_fields_to_customers_table` (8 nullable columns on `customers`). `App\Support\ResellerStoreSetup` holds the none / partial / done rules and the snooze. Storefront: `storefront/partials/reseller-footer.blade.php`, `reseller-banner.blade.php`, colour override in `storefront/layout.blade.php`. Tests: `ResellerStoreLookTest` (7). 29 new lang keys (see UPDATE_NOTES for Bangla review). Run `npm run build` on deploy.
-
 ## [2.134.3] - 2026-11-07
 
 **Release type:** Patch/Fix Update
@@ -43,6 +44,7 @@
 
 ### Added
 
+- **A friendly "server is updating" page instead of a bare 500 while a new version starts.** Owner request 2026-11-07. During a deploy the app can answer 500 for a few seconds (the new code is live before the migrations have run). nginx (`nginx.template.conf`) now shows `public/updating.html` to browsers for 500, 502, 503 and 504: a 3D turning cube with orbiting rings, "We are updating the server" in English or Bangla (chosen from the browser's language, with a language button), a progress bar, a countdown, and a 5-minute countdown while it watches. Every 5 seconds it quietly asks for the page the visitor was on; the moment the real page answers (not this one), the visitor is taken back to exactly that address, so they continue where they were with nothing to click. After 5 minutes it stops and says it is taking longer than usual, with a Try again button, so a real fault never loops forever. Anything that is not a browser (the storefront API, webhooks, the mobile app's JSON calls) gets a plain 503 and never HTML. The page is set in Anek Bangla, self-hosted in `public/fonts/anek-bangla/` so it loads even while PHP is down; it follows the light or dark setting and stills the motion for "reduce motion". Real errors are still logged and reported as before.
 - **Courier logo instead of the courier's name.** Owner request 2026-11-07. The courier provider form (Courier Providers, edit) has a new **Courier logo** upload. The logo is shown instead of the name on the Orders list (phone and computer); without a logo the name stays. The **order summary card** (the picture and the PDF) always says the courier's name, never the logo, because a customer cannot tell what a logo means.
 - **Phone Orders card: the courier fits beside the status pills.** The courier's logo (or name), parcel ID and link button are separate items in the status row: they use the free space beside the two pills and wrap one by one, never as a pair.
 - **PDF: the button is called "Track your Parcel"** and opens the courier's tracking page; with the built-in Steadfast, RedX and Pathao links it now appears without a template. The order summary card window also has a **Download PDF** button.

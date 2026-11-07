@@ -13,6 +13,9 @@ Owner request (screenshot of Variation selling prices): single products had no w
 - Tests: `ResellerProductPriceToolTest` (7), `ResellerVariationPriceToolTest`, parity / ⓘ / isolation tests, product and reseller filters (403 passed).
 
 Commit status: **committed on claude/reseller-module-status-v9tobe; not on main**.
+## 2026-11-07 (latest) - "Server is updating" page for the deploy gap
+
+Cause of the deploy-time 500: Coolify (Nixpacks) switches traffic to the new container as soon as its Healthcheck (`/health.html`, port 3000, where the app listens) passes, but `deploy:migrate` runs afterwards as the Post-deployment Command. Fix in this commit is cosmetic: `public/updating.html` + `nginx.template.conf` (`error_page ... @updating`, `fastcgi_intercept_errors on`, browsers only, others get 503). The proper cure (migrate before the container takes traffic, e.g. the Dockerfile build pack with `deploy:migrate` in `docker/entrypoint.sh`) is offered, not done. The page watches for 5 minutes (countdown shown) and polls the visitor's own address every 5 seconds with a plain GET; when the answer no longer carries the `data-updating-page` marker it does `location.replace` to that same address (checked locally with a fake server that flips from 503 to 200). Bangla text lives inside the static page (a static file cannot read `lang/*.json`), listed here as a deliberate exception to the lang-file rule. Not verified against a real nginx (none here): the directives follow the nginx docs and the existing template render test passes. Commit status: committed to the feature branch, not on `main`.
 
 ## 2026-11-07 - OpenRouter image-to-image 400 fix
 
