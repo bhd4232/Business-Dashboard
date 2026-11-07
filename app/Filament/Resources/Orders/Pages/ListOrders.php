@@ -3,7 +3,6 @@
 namespace App\Filament\Resources\Orders\Pages;
 
 use App\Filament\Resources\Orders\OrderResource;
-use App\Filament\Resources\Orders\Support\OrderListData;
 use App\Models\AppSetting;
 use App\Models\Order;
 use App\Services\CompanyContext;
@@ -29,17 +28,6 @@ use Illuminate\Validation\ValidationException;
 class ListOrders extends ListRecords
 {
     protected static string $resource = OrderResource::class;
-
-    /** "148 orders · 9 are waiting for a courier booking": the line under the page title (design, owner request 2026-11-06). */
-    public function getSubheading(): ?string
-    {
-        $total = Order::query()->count();
-        $waiting = OrderListData::notBookedCount();
-
-        return $waiting > 0
-            ? __(':orders orders · :waiting are waiting for a courier booking', ['orders' => $total, 'waiting' => $waiting])
-            : __(':orders orders', ['orders' => $total]);
-    }
 
     /** The four cards come first, then the status tabs and the table. */
     public function content(Schema $schema): Schema

@@ -1,5 +1,18 @@
 ## [Unreleased]
 
+## [2.134.1] - 2026-11-07
+
+**Release type:** Patch/Fix Update
+
+### Fixed
+
+- **Orders list header takes less room.** Owner request 2026-11-06. The page title is smaller (20px on a phone, 22px on a laptop, was 28px), the card numbers are smaller (16px / 18px, was 20px) and the padding around the header is on the 8-point grid: 8px above and below the title block, 8px to the cards. On a 412px phone the header is 61px tall instead of 97px, so the first order card starts about 40px higher. On a phone the status pills (All, Draft, Confirmed...) are 28px tall instead of 40px, with smaller text and gaps. On a phone the order cards are tighter: smaller gaps between the lines, the delivery state ("Waiting to hand over") and its method ("Office pickup") sit at the right of the customer name, the Total / Paid / Due box is shorter, and the four buttons (call, WhatsApp, Open order, more) are one size: 40px tall, the three icon buttons 40px square, so a card is about 100px shorter. The line under the title ("11 orders · 2 are waiting for a courier booking") is removed; the cards show the same numbers.
+
+### Technical Notes
+
+- CSS only (`resources/css/filament/admin/theme.css`, Orders list rules and `.zz-ol-card-*`); no PHP, no new text.
+## [2.134.0] - 2026-11-06
+
 **Release type:** Minor Feature Update
 
 ### Added
@@ -15,7 +28,6 @@
 - Create-order guide: 10 new steps (`order-own` ... `order-sent`), 19 new keys in `lang/en.json` and `lang/bn.json`. No migration.
 - Guide timing and Products steps: `ResellerPortalGuide::PAGE_STEP_MS` and `OVERVIEW_STEP_MS` are both 3000; the player (`guide/overlay.blade.php`) uses shorter in-step delays (spotlight 200 ms, tap pulse 550 ms, customer typing 450 ms apart) and `portal-ui.css` shorter transitions (typing 0.7 s, spotlight 0.3 s, tap 0.45 s, fade 0.25 s). Eight new steps (`products-find` ... `products-share`), scenes `products-bulk` and `products-open` and the acts `type-search`, `set-price`, `pick-percent` are in `guide/scenes.blade.php` / the player; 13 new keys in `lang/en.json` and `lang/bn.json`. No migration.
 - Portal front page: new `App\Support\ResellerReturningVisitor` (`redirectFor()` used by `Storefront\HomeController` on a portal host, `remember()` queues the cookie); `AppServiceProvider::boot()` listens to `Illuminate\Auth\Events\Login` for guard `customer` and reseller statuses pending / approved. No migration, no new keys. Test: `ResellerPortalFrontPageTest` (8).
-
 ## [2.133.0] - 2026-11-06
 
 **Release type:** Minor Feature Update

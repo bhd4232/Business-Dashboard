@@ -87,7 +87,7 @@ class OrderListRedesignTest extends TestCase
         $this->assertSame(2, OrderListData::notBookedCount());
     }
 
-    public function test_cards_and_subheading_are_drawn_on_the_page(): void
+    public function test_cards_are_drawn_on_the_page(): void
     {
         $this->order(Order::STATUS_PROCESSING);
 
@@ -95,7 +95,8 @@ class OrderListRedesignTest extends TestCase
             ->assertSee('Not booked yet')
             ->assertSee('Due to collect')
             ->assertSee('Returned this month')
-            ->assertSee('1 orders · 1 are waiting for a courier booking');
+            // owner 2026-11-06: no "N orders · N are waiting" line under the title
+            ->assertDontSee('are waiting for a courier booking');
     }
 
     public function test_a_row_shows_date_phone_items_due_and_tracking(): void
@@ -168,7 +169,7 @@ class OrderListRedesignTest extends TestCase
         $this->assertStringContainsString('grid-template-areas: "sel num status"', $theme);
 
         $keys = json_decode(file_get_contents(base_path('lang/bn.json')), true);
-        foreach (['Not booked yet', 'Due to collect', 'High risk', ':orders orders · :waiting are waiting for a courier booking'] as $key) {
+        foreach (['Not booked yet', 'Due to collect', 'High risk'] as $key) {
             $this->assertArrayHasKey($key, $keys);
         }
     }
