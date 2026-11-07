@@ -6588,5 +6588,7 @@
     "Tracking link": "Tracking link",
     "Courier logo": "Courier logo",
     "Shown instead of the courier's name on the Orders list. The order summary card and its PDF always say the courier's name, because a customer cannot tell what a logo means. A small square or wide logo on a transparent or white background works best.": "Shown instead of the courier's name on the Orders list. The order summary card and its PDF always say the courier's name, because a customer cannot tell what a logo means. A small square or wide logo on a transparent or white background works best.",
-    "Small square icon shown in the browser tab of the ERP. Recommended: 64x64px or larger square PNG.": "Small square icon shown in the browser tab of the ERP. Recommended: 64x64px or larger square PNG."
+    "Small square icon shown in the browser tab of the ERP. Recommended: 64x64px or larger square PNG.": "Small square icon shown in the browser tab of the ERP. Recommended: 64x64px or larger square PNG.",
+    "English": "English",
+    "Bangla": "Bangla"
 }

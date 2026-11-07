@@ -1,5 +1,11 @@
 ## [Unreleased]
 
+### Fixed
+- The ERP admin's user menu now lists both **English** and **বাংলা** all the time (the one in use shows a tick), so there is always a way back to English. Before, it showed only one "Switch to …" link chosen from the current language, and after switching to Bangla some screens had no way back.
+
+### Technical Notes
+- `AdminPanelProvider` user menu: `languageEnglish` and `languageBangla` actions replace the single `language` action; new keys `English` and `Bangla` in both lang files; `AdminLanguageSwitchTest` checks both links are present in each language.
+
 ## [2.134.2] - 2026-11-07
 
 **Release type:** Patch/Fix Update

@@ -6588,5 +6588,7 @@
     "Tracking link": "ট্র্যাকিং লিংক",
     "Courier logo": "কুরিয়ারের লোগো",
     "Shown instead of the courier's name on the Orders list. The order summary card and its PDF always say the courier's name, because a customer cannot tell what a logo means. A small square or wide logo on a transparent or white background works best.": "অর্ডার লিস্টে কুরিয়ারের নামের জায়গায় এটি দেখানো হয়। অর্ডার সামারি কার্ড ও তার PDF-এ সবসময় কুরিয়ারের নাম থাকে, কারণ কাস্টমার লোগো দেখে কিছু বুঝবে না। স্বচ্ছ বা সাদা ব্যাকগ্রাউন্ডের ছোট চৌকো বা চওড়া লোগো সবচেয়ে ভালো।",
-    "Small square icon shown in the browser tab of the ERP. Recommended: 64x64px or larger square PNG.": "ERP-এর ব্রাউজার ট্যাবে দেখানো ছোট চৌকো আইকন। সুপারিশ: ৬৪x৬৪ পিক্সেল বা তার চেয়ে বড় চৌকো PNG।"
+    "Small square icon shown in the browser tab of the ERP. Recommended: 64x64px or larger square PNG.": "ERP-এর ব্রাউজার ট্যাবে দেখানো ছোট চৌকো আইকন। সুপারিশ: ৬৪x৬৪ পিক্সেল বা তার চেয়ে বড় চৌকো PNG।",
+    "English": "English",
+    "Bangla": "বাংলা"
 }

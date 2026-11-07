@@ -85,11 +85,19 @@ class AdminPanelProvider extends PanelProvider
                 Route::get('language/{locale}', AdminLocaleController::class)->whereIn('locale', SetAdminLocale::LOCALES)->name('language');
             })
             ->userMenuItems([
-                // English / বাংলা (ⓘ plan Phase 4.0): English is the default.
-                Action::make('language')
-                    ->label(fn (): string => app()->getLocale() === 'bn' ? __('Switch to English') : __('Switch to Bangla'))
+                // English / বাংলা (ⓘ plan Phase 4.0): English is the default. Both languages are always listed, so
+                // the way back never depends on reading the current language correctly; the one in use shows a tick.
+                Action::make('languageEnglish')
+                    ->label(fn (): string => __('English'))
                     ->icon(Heroicon::OutlinedLanguage)
-                    ->url(fn (): string => route('filament.admin.language', ['locale' => app()->getLocale() === 'bn' ? 'en' : 'bn']))
+                    ->badge(fn (): ?string => app()->getLocale() === 'bn' ? null : '✓')
+                    ->url(fn (): string => route('filament.admin.language', ['locale' => 'en']))
+                    ->sort(PHP_INT_MAX - 3),
+                Action::make('languageBangla')
+                    ->label(fn (): string => __('Bangla'))
+                    ->icon(Heroicon::OutlinedLanguage)
+                    ->badge(fn (): ?string => app()->getLocale() === 'bn' ? '✓' : null)
+                    ->url(fn (): string => route('filament.admin.language', ['locale' => 'bn']))
                     ->sort(PHP_INT_MAX - 2),
                 'profile' => fn (Action $action): Action => $action
                     ->label('Profile Settings')
