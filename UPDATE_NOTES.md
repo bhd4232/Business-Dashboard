@@ -2,11 +2,22 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-07 (latest, later) - Create order guide in detail
+## 2026-11-07 (latest, even later) - The guide shows the portal's real screens
+
+Owner request (with a screenshot of the guide): the video must have the same UI and CSS as the dashboard; only motion shows where to tap, or resellers will not understand.
+- The drawn look-alike screens are gone. The player shows copies of the real portal pages (same classes, so the portal's own CSS draws them) in a phone-width iframe that loads the same stylesheets; dark mode and Bangla follow. The spot, tap and typing are drawn over it; the page scrolls to the lit part.
+- How the screens were made: I logged in to a throw-away portal (copy of the test database, example reseller "Karim Uddin" / "My Shop", example products Phone cover / Smart watch (two options) / Wireless earbuds), captured each page's markup in the states the steps need (switch on, row open, select mode, product list open, option list, own courier with the advance payment section, the sheets for Add payout account and Request withdrawal), removed Livewire/Alpine attributes and turned the visible texts into `__()` keys. The courier-history card is the portal's own `fraud-check.compact` partial with an example answer. The capture scripts are my dev tools (not in the repo): when a portal page changes its look, its scene file needs the same change.
+- The screens are fetched when the player first opens (`GET portal/guide-scenes`), not printed into every page; only approved resellers get them.
+- Tests: `ResellerPortalGuideTest` 12 (the steps' targets and groups exist on a real screen, the screens use the portal's classes and never the reseller's own data, the endpoint needs an approved reseller, the pages no longer embed the scenes). Checked in a real browser: every step of Products (9), Create order (14), Dashboard, My Store, Orders, Fraud Checker, Profile, Earnings (2), Payout accounts, phone width, light mode. Not checked: dark mode and Bangla in the player, the live site.
+- Needs Bangla review: none new (all texts reuse the portal's own keys).
+- Decisions I took: the Option field is a phone's own picker, so the guide shows its options as an open list; the "Photos" button is shown on (the example product has photos); the customer's name, phone and address are typed in as examples.
+- Commit status: committed and pushed to the feature branch claude/reseller-module-status-v9tobe; NOT on main yet (needs the owner's approval).
+
+## 2026-11-07 (later) - Create order guide in detail
 
 Owner request: a detailed video guide for how to place an order, every part 3 seconds.
 - Create order guide: 4 steps -> 14, in form order (method, own courier, zero condition, customer, courier-history check, address and note, choose product, choose option, quantity and price, more products, advance payment, extra amount, summary and Create order, order in the list) = 42 s. The overview keeps its 4 order steps (unchanged, still 45 s).
-- New drawn screens `create2b` (phone check card, address, note), `create3b` (product and option lists with stock), `create5` (advance payment and amount sent). Text follows the real form's own rules (stock shown and sold-out disabled, price not below the store price, extra amount to the deposit, prepaid orders wait for payment check).
+- Screens (now the portal's real pages, see the entry above) for the phone check card, address, note, product and option lists with stock, advance payment and amount sent. Text follows the real form's own rules (stock shown and sold-out disabled, price not below the store price, extra amount to the deposit, prepaid orders wait for payment check).
 - Tests: `ResellerPortalGuideTest` 10 (1 new: the 14 steps in order, overview unchanged, scenes present). The screens were checked in a real browser (Playwright), not on the live site.
 - Needs Bangla review: the 19 new keys (e.g. "আগে টাকা পাঠান", "বেশি পাঠালে", "কাস্টমারকে যাচাই করুন").
 - Decisions I took: the sample numbers (92.0% delivered, 25 parcels, stock 12 / 40, amount sent) are examples only; the "own courier" and "zero condition" steps are page-guide only, so the overview stays short.
@@ -15,7 +26,7 @@ Owner request: a detailed video guide for how to place an order, every part 3 se
 ## 2026-11-07 - Products video guide in full, every guide at 3 seconds a step
 
 Owner request: the Products page guide must explain how to arrange products in the store, how to set the price, how to download the images and how to share the product link; and the motion (about 5 s a part) must be 3 s, so the guide videos get shorter.
-- Products guide: 2 steps -> 9 (find, switch on, profit, arrange many at once, open a product, set your price, percent chips, download photos, share link). New drawn screens `products-bulk` and `products-open`; new acts `type-search`, `set-price`, `pick-percent`. The overview keeps only the switch step, so it is unchanged in content.
+- Products guide: 2 steps -> 9 (find, switch on, profit, arrange many at once, open a product, set your price, percent chips, download photos, share link). Screens for select mode and the open product (now the portal's real pages, see the entry above). The overview keeps only the switch step, so it is unchanged in content.
 - Speed: `PAGE_STEP_MS` 5000 -> 3000 and `OVERVIEW_STEP_MS` 3600 -> 3000 (the overview, 15 steps, is now 45 s instead of 54 s; the welcome pop-up still says "1 minute", which is true as "within a minute"). The animations inside a step were shortened too, otherwise the typing and the tap would not finish in 3 s.
 - Tests: `ResellerPortalGuideTest` 9 (2 new: 3-second timing in the page config, the Products steps and scenes) with the translation parity and landing tests. Checked the new scenes in a real browser (Playwright, 420 px, all 9 steps), not on the live site.
 - Needs Bangla review: the 13 new keys (the step titles and texts, e.g. "একসাথে অনেক প্রোডাক্ট সাজান", "এক ট্যাপে শতাংশ যোগ করুন").

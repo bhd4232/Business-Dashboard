@@ -49,47 +49,47 @@ class ResellerPortalGuide
      * Every step, texts already translated. `overview` = part of the one-minute
      * video; `pages` = the page guides it belongs to.
      *
-     * @return list<array{id: string, scene: string, target: string, act: ?string, pages: list<string>, overview: bool, title: string, text: string}>
+     * @return list<array{id: string, scene: string, target: string, act: ?string, pre: ?string, pages: list<string>, overview: bool, title: string, text: string}>
      */
     public static function steps(): array
     {
-        $step = fn (string $id, string $scene, string $target, ?string $act, array $pages, bool $overview, string $title, string $text): array => compact('id', 'scene', 'target', 'act', 'pages', 'overview', 'title', 'text');
+        $step = fn (string $id, string $scene, string $target, ?string $act, array $pages, bool $overview, string $title, string $text, ?string $pre = null): array => compact('id', 'scene', 'target', 'act', 'pre', 'pages', 'overview', 'title', 'text');
 
         return [
             $step('first-steps', 'dash', '#rg-first', null, ['dashboard'], true, __('Start here'), __('The Get started list has four steps. Do them from top to bottom.')),
-            $step('quick-buttons', 'dash', '#rg-quick', null, ['dashboard'], false, __('Quick buttons'), __('Create an order or share your store link from here.')),
-            $step('store-name', 'store', '#rg-name', 'type-name', ['my-store'], true, __('Name your store'), __('Your customers see this name. Type it and save.')),
+            $step('quick-buttons', 'dash', '#rg-qa,#rg-qb', null, ['dashboard'], false, __('Quick buttons'), __('Create an order or share your store link from here.')),
+            $step('store-name', 'store', '#rg-name', 'fill', ['my-store'], true, __('Name your store'), __('Your customers see this name. Type it and save.')),
             $step('store-link', 'store', '#rg-link', null, ['my-store'], true, __('Share your store link'), __('Copy this link and post it on Facebook or WhatsApp. Customers can order by themselves.')),
-            $step('products-find', 'products', '#rg-search', 'type-search', ['products'], false, __('Find a product'), __('Type a name or SKU. The Filters button picks a category.')),
-            $step('products-on', 'products', '#rg-sw0', 'switch-on', ['products'], true, __('Switch on what you sell'), __('Turn the switch on and the product is in your store.')),
-            $step('products-profit', 'products', '#rg-p0', 'show-profit', ['products'], false, __('See your profit'), __('Suggested price minus your cost is your profit. You decide the price your customer pays.')),
+            $step('products-find', 'products', '#rg-search', 'fill', ['products'], false, __('Find a product'), __('Type a name or SKU. The Filters button picks a category.')),
+            $step('products-on', 'products', '#rg-sw0', 'show:a', ['products'], true, __('Switch on what you sell'), __('Turn the switch on and the product is in your store.')),
+            $step('products-profit', 'products', '#rg-profitbox', null, ['products'], false, __('See your profit'), __('Suggested price minus your cost is your profit. You decide the price your customer pays.'), 'show:a'),
             $step('products-many', 'products-bulk', '#rg-bulkbar', null, ['products'], false, __('Arrange many at once'), __('Press Select and tick products. Then add them to your store or set one price rule for all.')),
-            $step('products-open', 'products-open', '#rg-prow', null, ['products'], false, __('Open a product'), __('Tap a product to open its price box and its share buttons.')),
-            $step('products-price', 'products-open', '#rg-price', 'set-price', ['products'], false, __('Set your price'), __('Press + and − or type the price your customer pays. It cannot go below the store price.')),
-            $step('products-percent', 'products-open', '#rg-chips', 'pick-percent', ['products'], false, __('Add a percent in one tap'), __('+10%, +20% or +30% adds that much to the suggested price. = Suggested brings it back.')),
-            $step('products-photos', 'products-open', '#rg-photos', null, ['products'], false, __('Download the photos'), __('Photos saves every picture of the product in one zip file. Post them on Facebook or WhatsApp.')),
-            $step('products-share', 'products-open', '#rg-share', null, ['products'], false, __('Share the product link'), __('WhatsApp sends the link in a message. Copy link lets you paste it anywhere. Customers order from your store.')),
-            $step('order-method', 'create1', '#rg-method', null, ['create-order'], true, __('Choose how it is delivered'), __('The store delivers with cash on delivery, or you pay first and use your own courier or zero condition.')),
-            $step('order-own', 'create1', '#rg-r-own', null, ['create-order'], false, __('My own courier'), __('You pay the store price first and send the parcel yourself. Enter the courier name and the parcel ID.')),
-            $step('order-zero', 'create1', '#rg-r-zero', null, ['create-order'], false, __('Zero condition'), __('Your customer already paid you. You pay the store price and the delivery charge, and the store delivers with nothing to collect.')),
-            $step('order-customer', 'create2', '#rg-customer', 'type-customer', ['create-order'], true, __('Customer details'), __('Name, phone and address. The phone number also checks the courier history.')),
-            $step('order-phone', 'create2b', '#rg-fraudcard', 'show-fraud', ['create-order'], false, __('Check the customer'), __('Right after the phone number, the customer\'s courier history appears. Think twice about a risky one.')),
-            $step('order-address', 'create2b', '#rg-addr', null, ['create-order'], false, __('Address and note'), __('Write house, road, area and district so the courier finds it. Add a note for the courier if needed.')),
-            $step('order-pick', 'create3b', '#rg-prod', null, ['create-order'], false, __('Choose a product'), __('Search or pick from the list. The stock is shown, and a sold-out product cannot be chosen.')),
-            $step('order-option', 'create3b', '#rg-opt', null, ['create-order'], false, __('Choose an option'), __('A product with options, like size or colour, needs one picked. Each option shows its own stock.')),
-            $step('order-lines', 'create3', '#rg-line', 'set-qty', ['create-order'], true, __('Quantity and your price'), __('Enter the price your customer pays. It cannot go below the store price.')),
-            $step('order-more', 'create3', '#rg-addline', null, ['create-order'], false, __('More than one product'), __('Press Add another product for the next one. Remove drops a line you do not want.')),
-            $step('order-advance', 'create5', '#rg-advance', null, ['create-order'], false, __('Send the money first'), __('For your own courier and zero condition, pay the amount shown, then choose where you paid and enter your number and the transaction ID.')),
-            $step('order-amount', 'create5', '#rg-amount', null, ['create-order'], false, __('If you sent extra'), __('Leave Amount sent empty if you sent exactly the amount. Anything more goes to your deposit and pays your next orders.')),
-            $step('order-summary', 'create4', '#rg-place', null, ['create-order'], true, __('Check and place the order'), __('What the customer pays and your profit are shown here. Then press Create order.')),
+            $step('products-open', 'products', '#rg-prow', 'show:a', ['products'], false, __('Open a product'), __('Tap a product to open its price box and its share buttons.'), 'show:c'),
+            $step('products-price', 'products', '#rg-price', 'swap:1', ['products'], false, __('Set your price'), __('Press + and − or type the price your customer pays. It cannot go below the store price.'), 'show:a'),
+            $step('products-percent', 'products', '#rg-chips', 'swap:2', ['products'], false, __('Add a percent in one tap'), __('+10%, +20% or +30% adds that much to the suggested price. = Suggested brings it back.'), 'show:a+swap:1'),
+            $step('products-photos', 'products', '#rg-photos', null, ['products'], false, __('Download the photos'), __('Photos saves every picture of the product in one zip file. Post them on Facebook or WhatsApp.'), 'show:a'),
+            $step('products-share', 'products', '#rg-wa,#rg-copy', null, ['products'], false, __('Share the product link'), __('WhatsApp sends the link in a message. Copy link lets you paste it anywhere. Customers order from your store.'), 'show:a'),
+            $step('order-method', 'create', '#rg-method', null, ['create-order'], true, __('Choose how it is delivered'), __('The store delivers with cash on delivery, or you pay first and use your own courier or zero condition.')),
+            $step('order-own', 'create-own', '#rg-courier,#rg-parcel', 'fill', ['create-order'], false, __('My own courier'), __('You pay the store price first and send the parcel yourself. Enter the courier name and the parcel ID.')),
+            $step('order-zero', 'create', '#rg-r-zero', null, ['create-order'], false, __('Zero condition'), __('Your customer already paid you. You pay the store price and the delivery charge, and the store delivers with nothing to collect.')),
+            $step('order-customer', 'create', '#rg-customer', 'fill', ['create-order'], true, __('Customer details'), __('Name, phone and address. The phone number also checks the courier history.')),
+            $step('order-phone', 'create', '#rg-fraudcard', 'show:f', ['create-order'], false, __('Check the customer'), __('Right after the phone number, the customer\'s courier history appears. Think twice about a risky one.'), 'value'),
+            $step('order-address', 'create', '#rg-addr,#rg-note', null, ['create-order'], false, __('Address and note'), __('Write house, road, area and district so the courier finds it. Add a note for the courier if needed.'), 'value+show:f'),
+            $step('order-pick', 'create', '#rg-prod-p', null, ['create-order'], false, __('Choose a product'), __('Search or pick from the list. The stock is shown, and a sold-out product cannot be chosen.'), 'value+show:p'),
+            $step('order-option', 'create', '#rg-opt-o', null, ['create-order'], false, __('Choose an option'), __('A product with options, like size or colour, needs one picked. Each option shows its own stock.'), 'value+show:o'),
+            $step('order-lines', 'create', '#rg-qty-c,#rg-price-c', 'swap:1', ['create-order'], true, __('Quantity and your price'), __('Enter the price your customer pays. It cannot go below the store price.'), 'value+show:c'),
+            $step('order-more', 'create', '#rg-addline-c', null, ['create-order'], false, __('More than one product'), __('Press Add another product for the next one. Remove drops a line you do not want.'), 'value+show:c'),
+            $step('order-advance', 'create-own', '#rg-advance', 'fill', ['create-order'], false, __('Send the money first'), __('For your own courier and zero condition, pay the amount shown, then choose where you paid and enter your number and the transaction ID.')),
+            $step('order-amount', 'create-own', '#rg-amount', null, ['create-order'], false, __('If you sent extra'), __('Leave Amount sent empty if you sent exactly the amount. Anything more goes to your deposit and pays your next orders.')),
+            $step('order-summary', 'create', '#rg-bar-c', null, ['create-order'], true, __('Check and place the order'), __('What the customer pays and your profit are shown here. Then press Create order.'), 'value+show:c'),
             $step('order-sent', 'orders', '#rg-neworder', null, ['create-order'], false, __('Your order is in'), __('The new order appears in Orders. The store reviews it, and checks your payment first if you paid in advance.')),
             $step('orders-edit', 'orders', '#rg-change', null, ['orders'], true, __('Follow your orders'), __('Press Change to edit an order until the store books the courier.')),
-            $step('fraud-check', 'fraud', '#rg-fraud', 'type-fraud', ['fraud'], true, __('Check a customer first'), __('Enter a phone number to see that customer\'s earlier delivery history.')),
-            $step('payout-add', 'payout', '#rg-add', 'type-payout', ['payout'], true, __('Add a payout account'), __('Save your bKash or Nagad number once. Your earnings are sent here.')),
+            $step('fraud-check', 'fraud', '#rg-fraud', 'fill', ['fraud'], true, __('Check a customer first'), __('Enter a phone number to see that customer\'s earlier delivery history.')),
+            $step('payout-add', 'payout', '#rg-add', 'show:m+fill', ['payout'], true, __('Add a payout account'), __('Save your bKash or Nagad number once. Your earnings are sent here.')),
             $step('profile-edit', 'profile', '#rg-profile', null, ['profile'], true, __('Your profile'), __('Change your name, email and password here.')),
             $step('earnings-see', 'earn', '#rg-payable', null, ['earnings', 'withdrawals'], true, __('See your earnings'), __('The profit of a delivered order becomes withdrawable. The rest waits for delivery.')),
-            $step('withdraw-send', 'wd', '#rg-send', 'type-withdraw', ['earnings', 'withdrawals'], true, __('Request a withdrawal'), __('Pick the account, enter the amount and send the request. The store checks it and pays.')),
-            $step('outro', 'outro', '#rg-guide-btn', null, [], true, __('Every page has its own video'), __('Press the Guide button at the top of a page to watch that task again.')),
+            $step('withdraw-send', 'wd', '#rg-send', 'show:m+fill', ['earnings', 'withdrawals'], true, __('Request a withdrawal'), __('Pick the account, enter the amount and send the request. The store checks it and pays.')),
+            $step('outro', 'orders', '#rg-guide-btn', null, [], true, __('Every page has its own video'), __('Press the Guide button at the top of a page to watch that task again.')),
         ];
     }
 

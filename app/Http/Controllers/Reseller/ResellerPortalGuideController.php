@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Reseller;
 
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
+use App\Services\CompanyContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Route;
 
 /**
@@ -19,6 +21,23 @@ class ResellerPortalGuideController extends Controller
     public static function routes(): void
     {
         Route::post('guide-seen', [self::class, 'seen'])->name('guide-seen');
+        Route::get('guide-scenes', [self::class, 'scenes'])->name('guide-scenes');
+    }
+
+    /**
+     * The screens the video plays on: copies of the real portal pages (same markup, same stylesheets, shown in a
+     * phone-width frame) with example data. Fetched by the player the first time it opens, so the pages themselves
+     * stay light. Approved resellers only, like the guide itself.
+     */
+    public function scenes(Request $request): Response
+    {
+        $reseller = $request->user('customer');
+
+        abort_unless($reseller instanceof Customer && $reseller->isApprovedReseller(), 403);
+
+        return response(view('filament.reseller.guide.scenes', [
+            'currency' => app(CompanyContext::class)->company()?->currency ?: 'BDT',
+        ])->render());
     }
 
     public function seen(Request $request): JsonResponse

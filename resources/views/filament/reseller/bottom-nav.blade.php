@@ -1,4 +1,4 @@
-{{-- Phone-width tab bar of the reseller portal (ResellerPanelProvider::bottomNav()); the sidebar still holds everything else. --}}
+{{-- Phone-width tab bar of the reseller portal (ResellerPanelProvider::bottomNav()); the sidebar still holds everything else. The video guide's screens pass $activeKey to light a tab without a URL. --}}
 @php
     $current = rtrim(url()->current(), '/');
     $isActive = fn (string $url, bool $exact, array $also = []): bool => $exact
@@ -13,7 +13,7 @@
 >
     <ul class="mx-auto grid max-w-lg grid-cols-5 items-end px-1 pt-1">
         @foreach ($items as $item)
-            @php $active = $isActive($item['url'], $item['exact'], $item['also'] ?? []); @endphp
+            @php $active = isset($activeKey) ? $item['key'] === $activeKey : $isActive($item['url'], $item['exact'], $item['also'] ?? []); @endphp
             <li class="flex justify-center">
                 @if ($item['primary'])
                     <a
