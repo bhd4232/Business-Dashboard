@@ -211,14 +211,24 @@ class ResellerPanelProvider extends PanelProvider
                 return '';
             }
 
-            return view('filament.reseller.bottom-nav', ['items' => [
-                ['key' => 'dashboard', 'label' => Dashboard::getNavigationLabel(), 'icon' => 'heroicon-o-home', 'url' => Dashboard::getUrl(), 'exact' => true, 'primary' => false],
-                ['key' => 'products', 'label' => Products::getNavigationLabel(), 'icon' => 'heroicon-o-shopping-bag', 'url' => Products::getUrl(), 'exact' => false, 'primary' => false],
-                ['key' => 'create-order', 'label' => __('Create order'), 'icon' => 'heroicon-o-plus', 'url' => CreateOrder::getUrl(), 'exact' => false, 'primary' => true],
-                ['key' => 'orders', 'label' => Orders::getNavigationLabel(), 'icon' => 'heroicon-o-clipboard-document-list', 'url' => Orders::getUrl(), 'exact' => false, 'primary' => false],
-                ['key' => 'earnings', 'label' => Earnings::getNavigationLabel(), 'icon' => 'heroicon-o-banknotes', 'url' => Earnings::getUrl(), 'exact' => false, 'primary' => false, 'also' => [Withdrawals::getUrl(), PayoutAccounts::getUrl()]],
-            ]]);
+            return view('filament.reseller.bottom-nav', ['items' => self::bottomNavItems()]);
         }, '');
+    }
+
+    /**
+     * The five tabs of the phone tab bar. Public so the video guide's screens draw the same bar.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function bottomNavItems(): array
+    {
+        return [
+            ['key' => 'dashboard', 'label' => Dashboard::getNavigationLabel(), 'icon' => 'heroicon-o-home', 'url' => Dashboard::getUrl(), 'exact' => true, 'primary' => false],
+            ['key' => 'products', 'label' => Products::getNavigationLabel(), 'icon' => 'heroicon-o-shopping-bag', 'url' => Products::getUrl(), 'exact' => false, 'primary' => false],
+            ['key' => 'create-order', 'label' => __('Create order'), 'icon' => 'heroicon-o-plus', 'url' => CreateOrder::getUrl(), 'exact' => false, 'primary' => true],
+            ['key' => 'orders', 'label' => Orders::getNavigationLabel(), 'icon' => 'heroicon-o-clipboard-document-list', 'url' => Orders::getUrl(), 'exact' => false, 'primary' => false],
+            ['key' => 'earnings', 'label' => Earnings::getNavigationLabel(), 'icon' => 'heroicon-o-banknotes', 'url' => Earnings::getUrl(), 'exact' => false, 'primary' => false, 'also' => [Withdrawals::getUrl(), PayoutAccounts::getUrl()]],
+        ];
     }
 
     /** Logo (or the store's initials) and name, shown above the menu on a large screen. */
@@ -298,7 +308,7 @@ class ResellerPanelProvider extends PanelProvider
                 'showWelcome' => $reseller->reseller_guide_seen_at === null,
                 'name' => trim((string) strtok(trim((string) $reseller->name), ' ')) ?: __('Reseller'),
                 'seenUrl' => route('filament.reseller.guide-seen'),
-                'currency' => app(CompanyContext::class)->company()?->currency ?: 'BDT',
+                'scenesUrl' => route('filament.reseller.guide-scenes'),
             ]);
         }, '');
     }
