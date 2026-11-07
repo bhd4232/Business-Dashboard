@@ -229,12 +229,12 @@ class DocumentationArticleResource extends Resource
 
     public static function canDelete($record): bool
     {
-        return SchemaFacade::hasTable('documentation_articles') && (Auth::user()?->canManageSettings() ?? false);
+        return SchemaFacade::hasTable('documentation_articles') && (Auth::user()?->canDeleteContentRecords() ?? false);
     }
 
     public static function canDeleteAny(): bool
     {
-        return SchemaFacade::hasTable('documentation_articles') && (Auth::user()?->canManageSettings() ?? false);
+        return SchemaFacade::hasTable('documentation_articles') && (Auth::user()?->canDeleteContentRecords() ?? false);
     }
 
     public static function getPages(): array

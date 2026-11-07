@@ -25,6 +25,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
@@ -66,6 +67,17 @@ class KnowledgeDocumentResource extends Resource
     public static function canAccess(): bool
     {
         return Auth::user()?->hasPermission('crm.manage') ?? false;
+    }
+
+    /** Delete, Restore and Delete permanently need their own permission (owner decision 2026-11-07). */
+    public static function canDelete(Model $record): bool
+    {
+        return Auth::user()?->canDeleteContentRecords() ?? false;
+    }
+
+    public static function canDeleteAny(): bool
+    {
+        return Auth::user()?->canDeleteContentRecords() ?? false;
     }
 
     public static function form(Schema $schema): Schema

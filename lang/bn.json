@@ -2424,7 +2424,6 @@
     "exchange rate": "এক্সচেঞ্জ রেট",
     "Rate date": "রেটের তারিখ",
     "Entered by": "যিনি এন্ট্রি করেছেন",
-    "A rate for this currency and day is already on file. Edit it instead.": "এই মুদ্রার এই দিনের রেট আগেই আছে। সেটা এডিট করুন।",
     "6-digit code": "৬ অঙ্কের কোড",
     ":count comments": ":countটি মন্তব্য",
     ":count new proposals": ":countটি নতুন প্রস্তাব",
@@ -5030,5 +5029,6 @@
     "Security instrument": "জামানতের কাগজ",
     "Member": "সদস্য",
     "A member cannot be restored once the group has run.": "গ্রুপ চালু হয়ে যাওয়ার পর সদস্যকে আর ফিরিয়ে আনা যায় না।",
-    "An investment cannot be restored once its project has a settlement.": "প্রকল্পের settlement হয়ে যাওয়ার পর বিনিয়োগ আর ফিরিয়ে আনা যায় না।"
+    "An investment cannot be restored once its project has a settlement.": "প্রকল্পের settlement হয়ে যাওয়ার পর বিনিয়োগ আর ফিরিয়ে আনা যায় না।",
+    "A rate for this currency and day is already on file, possibly in Trash. Edit it, or restore or permanently delete the one in Trash.": "এই মুদ্রা ও দিনের একটি রেট আগে থেকেই আছে, হয়তো Trash-এ। সেটি এডিট করুন, অথবা Trash-এর রেটটি Restore করুন বা স্থায়ীভাবে ডিলিট করুন।"
 }

@@ -2,7 +2,16 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-07 (latest) - Trash plan T6c/T6d: the owner's answers on payments, opening balance and IMS
+## 2026-11-07 (latest) - Trash plan T8: exchange rates to Trash, `content.delete` for the knowledge base and articles
+
+Owner answers (AskUserQuestion, Bangla): the "under that test" reading is right (customer / supplier and their orders, purchases, challans; not expenses); exchange rates go to Trash; the knowledge base and articles get a separate delete permission; the 40 text blocks go into the ⓘ one by one (next task, not in this commit).
+- **Exchange rates:** `SoftDeletes` + `TrashedExchangeRates` (migration `2026_11_07_110000_add_soft_deletes_to_exchange_rates_table`). `rateOn()` ignores rows in Trash; the form's unique message now says "possibly in Trash".
+- **`content.delete`:** `User::canDeleteContentRecords()`, a `Gate::before` rule for `KnowledgeDocument` and `DocumentationArticle` (delete, restore, forceDelete and the *Any forms), `canDelete()` / `canDeleteAny()` on both resources use it. Opening and editing keep the old rules. Super Admin only among built-in roles. Existing Settings managers and managers lose the Delete button until a Super Admin ticks it for them: say so to the users concerned.
+- **Keys:** 1 new, 1 removed. **Needs Bangla review:** "A rate for this currency and day is already on file, possibly in Trash. …". The permission label is an English constant like the others.
+- **Tests:** `ExchangeRateTrashTest` (4), `SystemContentTrashTest` (permission case); the related suites (exchange rate, knowledge base, documentation, CRM Trash) pass.
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr`; full suite 3749 passed, 6 skipped, 0 failed.
+
+## 2026-11-07 - Trash plan T6c/T6d: the owner's answers on payments, opening balance and IMS
 
 Owner answers (AskUserQuestion, Bangla): (1) a payment is not deleted — a payment made for a product, an expense or a supplier payment stays; for testing there is a "test" option, and a test payment is deleted only after what was made under it (product, supplier, expense) is deleted first; (2) an account with an opening balance can be deleted; (3) IMS: "Trash for everything"; (4) the 8 R2 help modals stay as modals.
 - **Payments:** `LinkedRecordsGuard::refusal($record, $testDelete)` — without the test switch a payment is refused ("A payment is a transaction…"); with it, refused until the party (customer / supplier) is in Trash and has no live orders, purchases or delivery challans. A voucher-booked payment is refused either way. The switch is `GuardedDelete::bulkAction(testOption: true)` on both payment lists. **My reading of "under that test"** (please confirm): the payment's own customer or supplier and their orders / purchases / challans; expenses carry no customer or supplier, so they are not part of it.

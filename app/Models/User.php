@@ -321,6 +321,7 @@ class User extends Authenticatable implements FilamentUser
         'crm.view' => 'CRM Inbox: View',
         'crm.manage' => 'CRM Inbox: Reply and Manage',
         'crm.delete' => 'CRM: Delete Leads, Quotations and Follow-up Activities (move to Trash, Restore and Delete Permanently)',
+        'content.delete' => 'Knowledge Base and Documentation Articles: Delete (move to Trash, Restore and Delete Permanently)',
         'backups.manage' => 'Backups: Manage',
         'settings.manage' => 'Settings: Manage',
         'users.manage' => 'Users: Manage',
@@ -679,6 +680,17 @@ class User extends Authenticatable implements FilamentUser
     public function canDeleteCrmRecords(): bool
     {
         return $this->isSuperAdmin() || $this->hasPermission('crm.delete');
+    }
+
+    /**
+     * Delete, restore and permanently delete a knowledge-base document or a
+     * documentation article (owner decision 2026-11-07). Opening and editing them keeps
+     * its old rule (CRM manage / Settings); like `crm.delete`, this one is not part of any
+     * built-in role except Super Admin and is given on purpose.
+     */
+    public function canDeleteContentRecords(): bool
+    {
+        return $this->isSuperAdmin() || $this->hasPermission('content.delete');
     }
 
     public function canViewAllVouchers(): bool

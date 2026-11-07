@@ -2424,7 +2424,6 @@
     "exchange rate": "exchange rate",
     "Rate date": "Rate date",
     "Entered by": "Entered by",
-    "A rate for this currency and day is already on file. Edit it instead.": "A rate for this currency and day is already on file. Edit it instead.",
     "6-digit code": "6-digit code",
     ":count comments": ":count comments",
     ":count new proposals": ":count new proposals",
@@ -5030,5 +5029,6 @@
     "Security instrument": "Security instrument",
     "Member": "Member",
     "A member cannot be restored once the group has run.": "A member cannot be restored once the group has run.",
-    "An investment cannot be restored once its project has a settlement.": "An investment cannot be restored once its project has a settlement."
+    "An investment cannot be restored once its project has a settlement.": "An investment cannot be restored once its project has a settlement.",
+    "A rate for this currency and day is already on file, possibly in Trash. Edit it, or restore or permanently delete the one in Trash.": "A rate for this currency and day is already on file, possibly in Trash. Edit it, or restore or permanently delete the one in Trash."
 }

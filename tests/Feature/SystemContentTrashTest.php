@@ -21,6 +21,7 @@ use App\Models\DocumentationCategory;
 use App\Models\KnowledgeDocument;
 use App\Models\MetaAdAccount;
 use App\Models\User;
+use App\Models\UserRole;
 use App\Services\CompanyContext;
 use App\Services\Crm\KnowledgeBaseService;
 use App\Support\TypeToConfirmDelete;
@@ -308,6 +309,50 @@ class SystemContentTrashTest extends TestCase
 
         $this->expectException(ValidationException::class);
         $published->fresh()->delete();
+    }
+
+    public function test_knowledge_documents_and_articles_need_the_content_delete_permission(): void
+    {
+        $this->assertArrayHasKey('content.delete', User::CUSTOM_PERMISSION_OPTIONS);
+
+        foreach (User::ROLE_PERMISSIONS as $role => $permissions) {
+            $this->assertSame($role === 'super_admin', in_array('content.delete', $permissions, true) || in_array('*', $permissions, true), $role);
+        }
+
+        $document = KnowledgeDocument::query()->create(['title' => 'Returns', 'content' => 'Seven days.']);
+        $category = DocumentationCategory::query()->create(['name' => 'Perm', 'slug' => 'perm', 'sort_order' => 1]);
+        $article = DocumentationArticle::query()->create(['documentation_category_id' => $category->getKey(), 'title' => 'Perm article', 'slug' => 'perm-article', 'content' => 'x']);
+
+        // A manager runs the CRM (so the knowledge base) but was never given content.delete.
+        $manager = User::factory()->create(['role' => 'manager', 'is_active' => true]);
+        $this->actingAs($manager);
+        $this->assertTrue(KnowledgeDocumentResource::canAccess());
+        $this->assertFalse($manager->can('delete', $document));
+        $this->assertFalse(KnowledgeDocumentResource::canDeleteAny());
+        $this->assertFalse(TrashedKnowledgeDocuments::canAccess());
+
+        // Someone who manages Settings (and so the articles) is not given it either.
+        UserRole::query()->create(['name' => 'Settings only', 'slug' => 'settings_only', 'permissions' => ['settings.manage'], 'is_active' => true]);
+        $settings = User::factory()->create(['role' => 'settings_only', 'is_active' => true]);
+        $this->actingAs($settings);
+        $this->assertTrue(DocumentationArticleResource::canViewAny());
+        $this->assertFalse($settings->can('delete', $article));
+        $this->assertFalse(DocumentationArticleResource::canDeleteAny());
+        $this->assertFalse(TrashedDocumentationArticles::canAccess());
+
+        // Ticked on a role, the permission opens delete, restore, delete permanently and the Trash.
+        UserRole::query()->create(['name' => 'Content cleaner', 'slug' => 'content_cleaner', 'permissions' => ['crm.manage', 'settings.manage', 'content.delete'], 'is_active' => true]);
+        $cleaner = User::factory()->create(['role' => 'content_cleaner', 'is_active' => true]);
+        $this->actingAs($cleaner);
+
+        foreach (['delete', 'restore', 'forceDelete'] as $ability) {
+            $this->assertTrue($cleaner->can($ability, $document), "{$ability} document");
+            $this->assertTrue($cleaner->can($ability, $article), "{$ability} article");
+        }
+
+        $this->assertTrue($cleaner->canDeleteContentRecords());
+        $this->assertTrue(TrashedKnowledgeDocuments::canAccess());
+        $this->assertTrue(TrashedDocumentationArticles::canAccess());
     }
 
     private function metaAccount(string $name, bool $default): MetaAdAccount

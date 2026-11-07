@@ -19,6 +19,7 @@ use App\Models\Company;
 use App\Models\Customer;
 use App\Models\CustomerBlacklist;
 use App\Models\CustomerPayment;
+use App\Models\DocumentationArticle;
 use App\Models\Expense;
 use App\Models\ExpenseCategory;
 use App\Models\Investment;
@@ -33,6 +34,7 @@ use App\Models\InvestorGroup;
 use App\Models\InvestorGroupMember;
 use App\Models\InvestorRequest;
 use App\Models\InvestorSecurityInstrument;
+use App\Models\KnowledgeDocument;
 use App\Models\Lead;
 use App\Models\LeadActivity;
 use App\Models\Order;
@@ -289,6 +291,13 @@ class AppServiceProvider extends ServiceProvider
             if (in_array($modelClass, [Lead::class, LeadActivity::class, Quotation::class], true)
                 && in_array($ability, ['delete', 'deleteAny', 'restore', 'restoreAny', 'forceDelete', 'forceDeleteAny'], true)) {
                 return $user->canDeleteCrmRecords();
+            }
+
+            // Knowledge-base documents and documentation articles likewise have no module: deleting
+            // them, and using their Trash, needs `content.delete` (owner decision 2026-11-07).
+            if (in_array($modelClass, [KnowledgeDocument::class, DocumentationArticle::class], true)
+                && in_array($ability, ['delete', 'deleteAny', 'restore', 'restoreAny', 'forceDelete', 'forceDeleteAny'], true)) {
+                return $user->canDeleteContentRecords();
             }
 
             // Milestones and project reports are not in MODEL_MODULES (reports belong to the IMS Office
