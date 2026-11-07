@@ -3998,11 +3998,11 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
     .fi-resource-orders.fi-resource-list-records-page .fi-ta-selection-indicator,
     .fi-resource-orders.fi-resource-list-records-page .fi-ta-header-ctn > div:not(.fi-ta-header):not(.fi-ta-header-toolbar) { order: 5; flex: 0 0 100%; }
     .fi-resource-orders.fi-resource-list-records-page .fi-page-content > .fi-grid > .fi-grid-col:has(> .fi-sc-component > .fi-sc-tabs) {
-        order: 4; flex: 0 0 100%; background: transparent; border: 0; border-radius: 0; padding: 0.25rem 0; margin: 0; min-width: 0;
+        order: 4; flex: 0 0 100%; background: transparent; border: 0; border-radius: 0; padding: 0; margin: 0; min-width: 0;
     }
-    .fi-resource-orders.fi-resource-list-records-page .fi-tabs { gap: 0.5rem; }
-    .fi-resource-orders.fi-resource-list-records-page .fi-tabs-item { height: 2rem; padding: 0 0.75rem; border-radius: 999px; border: 1px solid var(--ol-line); background: var(--ol-surface); color: var(--ol-ink2); gap: 0.375rem; font-size: 0.8125rem; }
-    .fi-resource-orders.fi-resource-list-records-page .fi-tabs-item .fi-badge { padding: 0 0.375rem; font-size: 0.6875rem; line-height: 1rem; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-tabs { gap: 0.375rem; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-tabs-item { height: 1.75rem; padding: 0 0.625rem; border-radius: 999px; border: 1px solid var(--ol-line); background: var(--ol-surface); color: var(--ol-ink2); gap: 0.25rem; font-size: 0.75rem; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-tabs-item .fi-badge { padding: 0 0.3125rem; font-size: 0.625rem; line-height: 0.875rem; }
     .fi-resource-orders.fi-resource-list-records-page .fi-tabs-item.fi-active { background: var(--ol-tab-on); border-color: var(--ol-tab-on); color: var(--ol-tab-onink); }
     .fi-resource-orders.fi-resource-list-records-page .fi-ta-content-ctn { order: 6; flex: 0 0 100%; min-width: 0; background: transparent; border: 0; box-shadow: none; }
     .fi-resource-orders.fi-resource-list-records-page .fi-ta-table > tbody { padding: 0.25rem 0 0.75rem; }
