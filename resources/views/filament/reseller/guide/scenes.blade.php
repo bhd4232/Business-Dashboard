@@ -7,7 +7,7 @@
     $m = fn (float|int $amount): string => \App\Support\MoneyFormatter::currency($amount, $currency);
     $tabs = ['dash' => __('Dashboard'), 'prod' => __('Products'), 'ord' => __('Orders'), 'earn' => __('Earnings')];
     $scenes = [
-        'dash' => 'dash', 'store' => '', 'products' => 'prod', 'products-bulk' => 'prod', 'products-open' => 'prod', 'create1' => '', 'create2' => '', 'create3' => '', 'create4' => '',
+        'dash' => 'dash', 'store' => '', 'products' => 'prod', 'products-bulk' => 'prod', 'products-open' => 'prod', 'create1' => '', 'create2' => '', 'create2b' => '', 'create3' => '', 'create3b' => '', 'create4' => '', 'create5' => '',
         'orders' => 'ord', 'fraud' => '', 'payout' => 'earn', 'profile' => '', 'earn' => 'earn', 'wd' => 'earn', 'outro' => 'dash',
     ];
 @endphp
@@ -68,8 +68,8 @@
                 @case('create1')
                     <div class="rg-h">{{ __('Create order') }}</div>
                     <div class="rg-card" id="rg-method"><h4>{{ __('Delivery method') }}</h4>
-                        @foreach ([[__('The store delivers'), __('Cash on delivery. The store collects the money from your customer and makes your profit payable.'), true], [__('My own courier'), __('I pay the full amount in advance and send the parcel with my own courier.'), false], [__('Zero condition'), __('My customer already paid. I pay the store price and the delivery charge in advance and the store delivers with nothing to collect.'), false]] as [$t, $d, $sel])
-                            <div @class(['rg-radio', 'sel' => $sel])><i></i><div><b>{{ $t }}</b><small>{{ $d }}</small></div></div>
+                        @foreach ([['store', __('The store delivers'), __('Cash on delivery. The store collects the money from your customer and makes your profit payable.'), true], ['own', __('My own courier'), __('I pay the full amount in advance and send the parcel with my own courier.'), false], ['zero', __('Zero condition'), __('My customer already paid. I pay the store price and the delivery charge in advance and the store delivers with nothing to collect.'), false]] as [$key, $t, $d, $sel])
+                            <div id="rg-r-{{ $key }}" @class(['rg-radio', 'sel' => $sel])><i></i><div><b>{{ $t }}</b><small>{{ $d }}</small></div></div>
                         @endforeach
                     </div>
                     @break
@@ -80,12 +80,45 @@
                         <span class="rg-lbl">{{ __('Phone') }}</span><div class="rg-in"><span class="rg-typed" data-rg-type="c2">01712345678</span></div>
                         <span class="rg-lbl">{{ __('Delivery address') }}</span><div class="rg-in" style="min-height:3rem"><span class="rg-typed wrap" data-rg-type="c3">{{ __('Mirpur 10, Dhaka') }}</span></div></div>
                     @break
+                @case('create2b')
+                    <div class="rg-h">{{ __('Create order') }}</div>
+                    <div class="rg-card"><h4>{{ __('Customer') }}</h4>
+                        <span class="rg-lbl">{{ __('Customer name') }}</span><div class="rg-in">{{ __('Karim Uddin') }}</div>
+                        <span class="rg-lbl">{{ __('Phone') }}</span><div class="rg-in">01712345678</div>
+                        <div class="rg-fraud" id="rg-fraudcard" data-rg-fraud><b class="rg-green">✓ {{ __('Safe') }} — {{ __(':ratio% delivered', ['ratio' => '92.0']) }}</b><div class="rg-sm">{{ __('Total Parcels') }}: 25 · <span class="rg-green">{{ __('Delivered') }}: 23</span> · {{ __('Cancelled') }}: 2</div></div>
+                        <div id="rg-addr"><span class="rg-lbl">{{ __('Delivery address') }}</span><div class="rg-in">{{ __('Mirpur 10, Dhaka') }}</div>
+                            <span class="rg-lbl">{{ __('Note (optional)') }}</span><div class="rg-in rg-mut">{{ __('Any instruction for the courier') }}</div></div></div>
+                    @break
+                @case('create3b')
+                    <div class="rg-h">{{ __('Create order') }}</div>
+                    <div class="rg-card"><h4>{{ __('Products') }}</h4>
+                        <div class="rg-in" id="rg-prod">{{ __('Choose a product') }} ▾</div>
+                        <div class="rg-menu">
+                            @foreach ([[__('Wireless earbuds'), 12], [__('Phone cover'), 40], [__('Smart watch'), 0]] as [$name, $stock])
+                                <div @class(['off' => $stock === 0])>{{ $name }} ({{ $stock === 0 ? __('Out of stock') : __('Stock').': '.$stock }})</div>
+                            @endforeach
+                        </div>
+                        <div id="rg-opt"><span class="rg-lbl">{{ __('Option') }}</span>
+                            <div class="rg-menu" style="margin-top:3px">
+                                @foreach ([[__('Black'), 8], [__('White'), 0]] as [$name, $stock])
+                                    <div @class(['off' => $stock === 0])>{{ $name }} ({{ $stock === 0 ? __('Out of stock') : __('Stock').': '.$stock }})</div>
+                                @endforeach
+                            </div></div></div>
+                    @break
+                @case('create5')
+                    <div class="rg-h">{{ __('Create order') }}</div>
+                    <div class="rg-card" id="rg-advance"><h4>4 · {{ __('Advance payment') }}</h4>
+                        <span class="rg-lbl">{{ __('Paid to') }}</span><div class="rg-in">bKash · 01712-345678</div>
+                        <span class="rg-lbl">{{ __('Paid from (number or account)') }}</span><div class="rg-in">01812345678</div>
+                        <span class="rg-lbl">{{ __('Transaction ID') }}</span><div class="rg-in">8N7A6D5E4C</div></div>
+                    <div class="rg-card" id="rg-amount"><span class="rg-lbl" style="margin-top:0">{{ __('Amount sent') }}</span><div class="rg-in rg-mut">{{ $m(1010) }}</div></div>
+                    @break
                 @case('create3')
                     <div class="rg-h">{{ __('Create order') }}</div>
                     <div class="rg-card"><h4>{{ __('Products') }}</h4>
                         <div id="rg-line"><div class="rg-row"><span class="rg-thumb"></span><div class="rg-in" style="flex:1;margin:0">{{ __('Wireless earbuds') }}</div></div>
                             <div class="rg-row" style="margin-top:.4rem"><div style="flex:1"><span class="rg-lbl" style="margin:0">{{ __('Quantity') }}</span><div class="rg-in">− &nbsp;<span data-rg-qty>1</span>&nbsp; +</div></div><div style="flex:1"><span class="rg-lbl" style="margin:0">{{ __('Your price') }}</span><div class="rg-in">{{ $m(450) }}</div></div></div></div>
-                        <div class="rg-btn out wide" style="margin-top:.5rem">+ {{ __('Add another product') }}</div></div>
+                        <div class="rg-btn out wide" id="rg-addline" style="margin-top:.5rem">+ {{ __('Add another product') }}</div></div>
                     @break
                 @case('create4')
                     <div class="rg-h">{{ __('Create order') }}</div>
@@ -99,7 +132,7 @@
                 @case('orders')
                     <div class="rg-h">{{ __('Orders') }}</div>
                     <div class="rg-row" style="margin-bottom:.5rem"><span class="rg-chip ok">{{ __('All') }} 3</span><span class="rg-chip">{{ __('Confirmed') }} 1</span><span class="rg-chip">{{ __('Shipping') }} 1</span></div>
-                    <div class="rg-card"><div class="rg-row rg-sb"><b>#RS-1043</b><span class="rg-chip">{{ __('Draft') }}</span></div><div class="rg-mut">{{ __('Karim Uddin') }} · 1 {{ __('item') }}</div>
+                    <div class="rg-card" id="rg-neworder"><div class="rg-row rg-sb"><b>#RS-1043</b><span class="rg-chip">{{ __('Draft') }}</span></div><div class="rg-mut">{{ __('Karim Uddin') }} · 1 {{ __('item') }}</div>
                         <div class="rg-row rg-sb" style="margin-top:.4rem"><span>{{ __('Sale amount') }} {{ $m(900) }}</span><span class="rg-row"><span class="rg-btn out" id="rg-change">{{ __('Change') }}</span><span class="rg-btn out">{{ __('View') }}</span></span></div></div>
                     <div class="rg-card"><div class="rg-row rg-sb"><b>#RS-1041</b><span class="rg-chip">{{ __('Confirmed') }}</span></div><div class="rg-mut">1 {{ __('item') }}</div></div>
                     @break

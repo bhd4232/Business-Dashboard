@@ -93,6 +93,7 @@
         'type-name': function () { typeIn(['name'], 0); },
         'type-customer': function () { typeIn(['c1', 'c2', 'c3'], 450); },
         'type-search': function () { typeIn(['s1'], 0); },
+        'show-fraud': function () { var f = q('[data-rg-fraud]', screenEl); if (f) { f.style.visibility = 'visible'; } },
         'type-fraud': function () { typeIn(['f1'], 0); },
         'type-payout': function () { typeIn(['p1'], 0); },
         'type-withdraw': function () { typeIn(['w1'], 0); },

@@ -148,6 +148,28 @@ class ResellerPortalGuideTest extends TestCase
         }
     }
 
+    public function test_the_create_order_guide_walks_through_the_whole_order(): void
+    {
+        [$reseller, $host] = $this->portal('guide-orders.example.test');
+        $html = $this->actingAs($reseller, 'customer')->get("http://{$host}/portal/create-order")->getContent();
+
+        $steps = array_filter(ResellerPortalGuide::steps(), fn (array $step): bool => in_array('create-order', $step['pages'], true));
+        $ids = array_column($steps, 'id');
+
+        $this->assertSame([
+            'order-method', 'order-own', 'order-zero', 'order-customer', 'order-phone', 'order-address', 'order-pick',
+            'order-option', 'order-lines', 'order-more', 'order-advance', 'order-amount', 'order-summary', 'order-sent',
+        ], array_values($ids), 'The order guide follows the form from top to bottom.');
+
+        // The one-minute overview keeps its four order steps; the rest belong to the page guide only.
+        $overview = array_column(array_filter($steps, fn (array $step): bool => $step['overview']), 'id');
+        $this->assertSame(['order-method', 'order-customer', 'order-lines', 'order-summary'], array_values($overview));
+
+        foreach (['data-rg-scene="create2b"', 'data-rg-scene="create3b"', 'data-rg-scene="create5"', 'id="rg-r-own"', 'id="rg-r-zero"', 'id="rg-fraudcard"'] as $needle) {
+            $this->assertStringContainsString($needle, $html);
+        }
+    }
+
     /** @return array{0: Customer, 1: string} */
     protected function portal(string $domain): array
     {

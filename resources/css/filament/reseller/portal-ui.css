@@ -2810,6 +2810,38 @@ html.rg-lock {
     color: var(--rg-acc-fg);
 }
 
+/* Create-order guide screens: the customer's courier history card and the product / option lists. */
+.rg-fraud {
+    margin: 8px 0 2px;
+    padding: 8px 10px;
+    border: 1px solid var(--rg-ok);
+    border-radius: 10px;
+    background: var(--rg-soft);
+    visibility: hidden;
+}
+
+.rg-menu {
+    margin-top: 4px;
+    border: 1px solid var(--rg-line);
+    border-radius: 9px;
+    background: var(--rg-card);
+    overflow: hidden;
+}
+
+.rg-menu > div {
+    padding: 6px 10px;
+    font-size: 12px;
+}
+
+.rg-menu > div + div {
+    border-top: 1px solid var(--rg-line);
+}
+
+.rg-menu > div.off {
+    color: var(--rg-mut);
+    text-decoration: line-through;
+}
+
 @media (prefers-reduced-motion: reduce) {
     .rg-spot, .rg-tap, .rg-sw, .rg-sw::after, .rg-typed.go { transition: none; }
     .rg-fade, .rg-tap.pulse::after { animation: none; }

@@ -2,7 +2,17 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-07 (latest) - Products video guide in full, every guide at 3 seconds a step
+## 2026-11-07 (latest, later) - Create order guide in detail
+
+Owner request: a detailed video guide for how to place an order, every part 3 seconds.
+- Create order guide: 4 steps -> 14, in form order (method, own courier, zero condition, customer, courier-history check, address and note, choose product, choose option, quantity and price, more products, advance payment, extra amount, summary and Create order, order in the list) = 42 s. The overview keeps its 4 order steps (unchanged, still 45 s).
+- New drawn screens `create2b` (phone check card, address, note), `create3b` (product and option lists with stock), `create5` (advance payment and amount sent). Text follows the real form's own rules (stock shown and sold-out disabled, price not below the store price, extra amount to the deposit, prepaid orders wait for payment check).
+- Tests: `ResellerPortalGuideTest` 10 (1 new: the 14 steps in order, overview unchanged, scenes present). The screens were checked in a real browser (Playwright), not on the live site.
+- Needs Bangla review: the 19 new keys (e.g. "আগে টাকা পাঠান", "বেশি পাঠালে", "কাস্টমারকে যাচাই করুন").
+- Decisions I took: the sample numbers (92.0% delivered, 25 parcels, stock 12 / 40, amount sent) are examples only; the "own courier" and "zero condition" steps are page-guide only, so the overview stays short.
+- Commit status: committed and pushed to the feature branch claude/reseller-module-status-v9tobe; NOT on main yet (needs the owner's approval).
+
+## 2026-11-07 - Products video guide in full, every guide at 3 seconds a step
 
 Owner request: the Products page guide must explain how to arrange products in the store, how to set the price, how to download the images and how to share the product link; and the motion (about 5 s a part) must be 3 s, so the guide videos get shorter.
 - Products guide: 2 steps -> 9 (find, switch on, profit, arrange many at once, open a product, set your price, percent chips, download photos, share link). New drawn screens `products-bulk` and `products-open`; new acts `type-search`, `set-price`, `pick-percent`. The overview keeps only the switch step, so it is unchanged in content.
