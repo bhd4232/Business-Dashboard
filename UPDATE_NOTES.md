@@ -2,6 +2,12 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
+## 2026-11-07 - OpenRouter image-to-image 400 fix
+
+Found while testing Image Generation on app.zamzamint.com in the browser: text-to-image completed, but any run with "Start from an image" failed with `OpenRouter rejected the request (HTTP 400): input_references.0.type expected "image_url"`. `OpenRouterImageProvider` now sends `input_references: [{type: image_url, image_url: {url: data:...}}]`. Test updated; `ImageGenerationProviderAdaptersTest` 20 passed. Verify on live after deploy by running an image-to-image with a product photo.
+
+Commit status: **committed on fix/openrouter-input-reference and pushed to main (owner approved 2026-11-07)**.
+
 ## 2026-11-07 (latest) - Steadfast tracking link from the API, not guessed
 
 Owner report: `steadfast.com.bd/t/<tracking code>` is "not available"; the real page is `/tl/<token>` and must come from the API. Removed the Steadfast default; new `courier_bookings.tracking_link` (migration `2026_11_11_100000`), filled by `CourierService::trackingLinkFrom()` from the create-order answer and each status check; `AbstractCourierAdapter::trackingUrl()` order: provider template, stored link, adapter default. **Confirmed from Steadfast's API guide:** the create-order answer carries `consignment.tracking_link` (`https://steadfast.com.bd/tl/<token>`); the status and trackings endpoints carry no link. So only parcels booked from this update on get a link; older Steadfast bookings show none (the token cannot be rebuilt) unless a Tracking URL Template is set. Commit status: committed to the feature branch, not on `main`.

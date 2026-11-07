@@ -20,6 +20,17 @@
 - `ResellerStaffEntryService` / `ResellerStaffPreview` / `ResellerPortalOpenController` / `ResellerStaffEntryController` (routes `reseller.portal-open`, `reseller.portal.staff-entry`); `.invoice-half` in `orders/partials/invoice-styles`. Tests: `ResellerStaffEntryTest` (6), `InvoiceDesignTest` (1 new).
 - Migration `2026_11_10_100000_add_store_look_fields_to_customers_table` (8 nullable columns on `customers`). `App\Support\ResellerStoreSetup` holds the none / partial / done rules and the snooze. Storefront: `storefront/partials/reseller-footer.blade.php`, `reseller-banner.blade.php`, colour override in `storefront/layout.blade.php`. Tests: `ResellerStoreLookTest` (7). 29 new lang keys (see UPDATE_NOTES for Bangla review). Run `npm run build` on deploy.
 
+## [2.134.3] - 2026-11-07
+
+**Release type:** Patch/Fix Update
+
+### Fixed
+
+- **Image Generation failed whenever a starting image was used.** Image-to-image through an OpenRouter provider ("Start from an image", used to keep a real product in a poster) was rejected with HTTP 400 (`input_references[0].type` expected `image_url`). The reference is now sent in OpenRouter's required shape `{type: "image_url", image_url: {url}}`. Text-to-image was never affected.
+
+### Technical Notes
+
+- `OpenRouterImageProvider` payload change only; no migration, no new settings. `ImageGenerationProviderAdaptersTest` updated to assert the new shape.
 ## [2.134.2] - 2026-11-07
 
 **Release type:** Patch/Fix Update
