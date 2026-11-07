@@ -3891,6 +3891,7 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
 .zz-ol-copy:hover { text-decoration: underline dotted; }
 /* the courier line (name, parcel ID with its copy icon, tracking-link copy button): phone card and computer table */
 .fi-resource-orders.fi-resource-list-records-page .zz-ol-courier { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; min-width: 0; font-size: 0.75rem; color: var(--ol-ink2); }
+@media (min-width: 768px) { .fi-resource-orders.fi-resource-list-records-page .zz-ol-courier { flex-wrap: nowrap; white-space: nowrap; } }
 .fi-resource-orders.fi-resource-list-records-page .zz-ol-courier-name { font-weight: 600; }
 .fi-resource-orders.fi-resource-list-records-page .zz-ol-courier-name + .zz-ol-parcel::before { content: "·"; margin-right: 0.25rem; color: var(--ol-ink3, var(--ol-ink2)); }
 .fi-resource-orders.fi-resource-list-records-page .zz-ol-parcel { display: inline-flex; align-items: center; gap: 0.25rem; font-variant-numeric: tabular-nums; color: var(--ol-ink); font-weight: 600; }
