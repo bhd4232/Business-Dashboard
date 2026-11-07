@@ -171,9 +171,15 @@
                     <div><span>{{ __('Courier Status') }}</span><b>{{ $booking ? (CourierBooking::STATUSES[$booking->status] ?? $booking->status) : __('Not booked') }}</b></div>
                     @if ($booking)
                         <div><span>{{ __('Provider') }}</span><b>{{ $booking->provider?->name ?: '—' }}</b></div>
-                        <div><span>{{ __('Tracking ID') }}</span><b>{{ $booking->tracking_id ?: '—' }}</b></div>
+                        <div><span>{{ __('Tracking ID') }}</span><b>@if (filled($booking->tracking_id))@include('filament.orders.copy-value', ['text' => $booking->tracking_id, 'tip' => __('Click to copy')])@else—@endif</b></div>
                         @if (filled($booking->provider_reference))
-                            <div><span>{{ __('Parcel ID') }}</span><b>{{ $booking->provider_reference }}</b></div>
+                            <div><span>{{ __('Parcel ID') }}</span><b>@include('filament.orders.copy-value', ['text' => (string) $booking->provider_reference, 'tip' => __('Click to copy the parcel ID')])</b></div>
+                        @endif
+                        @php
+                            $trackUrl = rescue(fn () => app(\App\Services\CourierManager::class)->adapter($booking->provider)->trackingUrl($booking), null, false);
+                        @endphp
+                        @if (filled($trackUrl))
+                            <div><span>{{ __('Tracking link') }}</span><b>@include('filament.orders.copy-value', ['text' => $trackUrl, 'tip' => __('Copy tracking link'), 'icon' => 'link', 'label' => __('Copy tracking link')]) <a href="{{ $trackUrl }}" target="_blank" rel="noopener" class="zz-ol-linkopen">{{ __('Open') }}</a></b></div>
                         @endif
                     @endif
                     <div><span>{{ __('COD') }}</span><b>{{ $money($booking?->cod_amount ?? $order->courierCodAmount()) }}</b></div>

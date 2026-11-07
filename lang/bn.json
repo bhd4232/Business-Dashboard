@@ -6121,5 +6121,6 @@
     "You pay the store price first and send the parcel yourself. Enter the courier name and the parcel ID.": "স্টোরের দাম আপনি আগে দেন এবং নিজে পার্সেল পাঠান। কুরিয়ারের নাম আর পার্সেল আইডি লিখুন।",
     "Your customer already paid you. You pay the store price and the delivery charge, and the store delivers with nothing to collect.": "কাস্টমার আপনাকে আগেই টাকা দিয়েছে। আপনি স্টোরের দাম ও ডেলিভারি চার্জ দেন, আর স্টোর কিছু আদায় না করেই ডেলিভারি করে।",
     "Black": "কালো",
-    "White": "সাদা"
+    "White": "সাদা",
+    "Tracking link": "ট্র্যাকিং লিংক"
 }

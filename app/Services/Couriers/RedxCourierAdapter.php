@@ -30,4 +30,9 @@ class RedxCourierAdapter extends AbstractCourierAdapter
 
         return $status ? app(CourierService::class)->normalizeRedxStatus((string) $status) : null;
     }
+
+    protected function defaultTrackingUrl(CourierBooking $booking): ?string
+    {
+        return 'https://redx.com.bd/track-global-parcel/?trackingId='.rawurlencode((string) $booking->tracking_id);
+    }
 }

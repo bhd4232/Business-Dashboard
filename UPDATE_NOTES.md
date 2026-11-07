@@ -2,7 +2,11 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-07 (latest) - Orders list phone card: status row, parcel ID, items with photos
+## 2026-11-07 (latest) - Courier tracking link with copy, without a template
+
+Owner request: add the courier's tracking link and click-to-copy. Cause of "no link": it came only from the provider's Tracking URL Template, which was empty. Steadfast, RedX and Pathao now build the public link themselves (template still wins; `{reference}` and `{phone}` added); the order page's Courier card (phone, wide, infolist) shows a Tracking link row and copyable Tracking ID / Parcel ID. Tests: `CourierTrackingLinkTest` (5). Links are the couriers' public pages as I know them (Steadfast `/t/<code>`, RedX `track-global-parcel`, Pathao `tracking?consignment_id&phone`): the owner should click one of each once; a template on the provider overrides any of them. Commit status: committed to the feature branch, not on `main`.
+
+## 2026-11-07 - Orders list phone card: status row, parcel ID, items with photos
 
 Owner request (screenshots marked): the order status, the courier status and the courier name + parcel ID (the ID the invoice prints, 9 digits for Steadfast; clicking copies it, copy icon at the right, plus a tracking-link copy button) go in one row under the invoice number and date; the customer name, each item with its photo and piece count fill the area below.
 - Decisions I took (owner said "the rest is fine" to these): parcel ID = `provider_reference` (falls back to the tracking ID when the courier gave none; a reseller's own courier shows its typed name and ID); at most three items with photos, then "+N more"; the link button copies the courier's tracking URL (provider "Tracking URL Template"), shown only when the provider has one.

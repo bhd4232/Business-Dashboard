@@ -4099,3 +4099,8 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
     .fi-resource-orders.fi-resource-list-records-page .fi-ta-row > .fi-ta-cell-total-amount { display: none; }
     .fi-resource-orders.fi-resource-list-records-page .fi-ta-row > [class~="fi-ta-cell-customer.name"] .fi-ta-text-description:not(:has(.zz-pe-chip)) { display: none; }
 }
+
+/* Order view pages: a value that copies itself when clicked (copy-value.blade.php), and the link that opens the courier's page. */
+.zz-od-kv .zz-ol-parcel, .zz-ov-kv .zz-ol-parcel { display: inline-flex; align-items: center; gap: 0.3rem; max-width: 100%; }
+.zz-od-kv .zz-ol-copy-i, .zz-ov-kv .zz-ol-copy-i { width: 0.875rem; height: 0.875rem; flex: none; opacity: 0.7; }
+.zz-od-kv .zz-ol-linkopen, .zz-ov-kv .zz-ol-linkopen { margin-left: 0.5rem; font-weight: 600; color: var(--color-primary-600, #2563eb); text-decoration: underline; text-underline-offset: 2px; }

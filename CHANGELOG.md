@@ -1,5 +1,15 @@
 ## [Unreleased]
 
+**Release type:** Patch/Fix Update
+
+### Added
+
+- **The courier's tracking link on every order, with a copy button.** Owner request 2026-11-07. The order page's Courier card now has a **Tracking link** row (copy button and an Open link) and the Tracking ID and Parcel ID copy themselves when clicked, on the phone and wide layouts and the older infolist. The link no longer needs the "Tracking URL Template" to be filled in for the main couriers: Steadfast (`steadfast.com.bd/t/<tracking code>`), RedX (`redx.com.bd/track-global-parcel/?trackingId=`) and Pathao (`merchant.pathao.com/tracking?consignment_id=&phone=`, needs the receiver's phone) build it themselves. A template saved on the courier provider still wins, and now also understands `{reference}` and `{phone}` beside `{tracking_id}`. E-Courier has no known public page, so it still needs a template. The Orders list's link-copy button, the Track row action and the PDF summary card's Track button use the same link, so they now appear for these couriers too.
+
+### Technical Notes
+
+- `AbstractCourierAdapter::trackingUrl()` uses the template, else `defaultTrackingUrl()` (overridden by the Steadfast, RedX and Pathao adapters). View partial `filament/orders/copy-value.blade.php`. Test: `CourierTrackingLinkTest`. One new lang key ("Tracking link"); no migrations.
+
 ## [2.134.1] - 2026-11-07
 
 **Release type:** Patch/Fix Update

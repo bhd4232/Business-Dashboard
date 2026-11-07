@@ -12,6 +12,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\StorefrontPayment;
 use App\Services\CourierService;
+use App\Services\CourierManager;
 use App\Services\OrderActivityFeedService;
 use App\Services\ResellerOwnCourierService;
 use App\Support\MoneyFormatter;
@@ -256,10 +257,23 @@ class OrderInfolist
                             ->placeholder('Not booked'),
                         TextEntry::make('latestCourierBooking.tracking_id')
                             ->label('Tracking ID')
+                            ->copyable()
                             ->placeholder('Not booked'),
                         TextEntry::make('latestCourierBooking.provider_reference')
                             ->label('Parcel ID')
+                            ->copyable()
                             ->placeholder('Not booked'),
+                        TextEntry::make('courier_tracking_link')
+                            ->label(__('Tracking link'))
+                            ->state(fn (Order $record): ?string => $record->latestCourierBooking?->provider
+                                ? rescue(fn () => app(CourierManager::class)->adapter($record->latestCourierBooking->provider)->trackingUrl($record->latestCourierBooking), null, false)
+                                : null)
+                            ->formatStateUsing(fn (?string $state): string => filled($state) ? __('Copy tracking link') : '')
+                            ->copyable()
+                            ->copyableState(fn (?string $state): ?string => $state)
+                            ->copyMessage(__('Tracking link copied'))
+                            ->visible(fn (Order $record): bool => $record->latestCourierBooking?->provider !== null
+                                && filled(rescue(fn () => app(CourierManager::class)->adapter($record->latestCourierBooking->provider)->trackingUrl($record->latestCourierBooking), null, false))),
                         TextEntry::make('latestCourierBooking.status')
                             ->label('Courier Status')
                             ->badge()

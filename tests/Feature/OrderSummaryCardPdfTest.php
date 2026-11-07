@@ -41,7 +41,8 @@ class OrderSummaryCardPdfTest extends TestCase
         }
 
         $provider = CourierProvider::query()->firstOrCreate(['name' => 'Card Courier'], [
-            'driver' => 'steadfast', 'is_active' => true,
+            // A courier with no public tracking page of its own (E-Courier) and no saved template has no link; Steadfast, RedX and Pathao build theirs.
+            'driver' => $trackingTemplate ? 'steadfast' : 'ecourier', 'is_active' => true,
             'settings' => array_filter(['tracking_url' => $trackingTemplate]),
         ]);
         CourierBooking::query()->create([
