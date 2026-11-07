@@ -2,7 +2,7 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-06 (latest) - Orders list: compact header
+## 2026-11-07 (latest) - Orders list: compact header
 
 Owner request (phone screenshot): the page header takes too much room; make the title and the card numbers smaller and remove the extra padding, using standard (UI/UX) spacing.
 - Title 28px to 20px (22px from 1024px up), subtitle 13px, card numbers 20px to 16px (18px from 768px up). Header padding 16px to 8px above/below, 2px between title and subtitle, 8px to the cards (8-point grid); side padding stays 16px so the title lines up with the cards. Orders list only, other pages untouched.
@@ -11,6 +11,16 @@ Owner request (phone screenshot): the page header takes too much room; make the 
 - Order cards on a phone (owner, marked on a screenshot, 2026-11-07): gap between lines 8px to 4px, card padding 14px to 12px, delivery state + method moved to the right of the customer name (spans the name and item rows; a long method such as "Instant delivery · Pathao Parcel" makes the item line wrap sooner), Total/Paid/Due box about 20px shorter; the four card buttons are one size (40px tall; call, WhatsApp and the menu 40px square; before: 44px icons 48px wide next to a 40px Open order). Phone only; checked at 412px.
 - Measured in a real browser on a throw-away SQLite DB, dark mode: header 97px to 61px at 412px; looked at 412px and 1440px.
 - Commit status: committed and pushed to the feature branch claude/order-management-features-nafks7; NOT on main yet (needs the owner's approval).
+
+## 2026-11-06 - Reseller portal front page: dashboard / sign-in / landing
+
+Owner request: a signed-in reseller who opens the portal link should go to the dashboard (not the landing page); after sign-out or an ended session, the sign-in page; a new visitor, the landing page.
+- `HomeController` (portal host branch) asks `ResellerReturningVisitor::redirectFor()`: signed in and allowed in (`canAccessPanel`) -> panel URL; else the cookie `reseller_portal_known` (set by every `customer` guard login of a pending/approved reseller, kept for a year, never removed on sign-out) -> sign-in URL; else the landing page. `/portal/guide` is always the landing page.
+- Decisions I took: a pending applicant counts as signed in (the portal already shows them the status page); a shopper's login on a shop host does not set the cookie; a browser that was signed in before this release and has no cookie yet is marked the first time it opens `/` signed in, so its later sign-out gives the sign-in page.
+- Known limit: the cookie is per browser. A reseller on a new phone, or after clearing browser data, is "new" and sees the landing page once.
+- Tests: `ResellerPortalFrontPageTest` (8) plus the reseller / portal / storefront filter (1037 passed). Not checked: the live site in a real browser. No migration, no new keys.
+- Commit status: committed and pushed to the feature branch claude/reseller-module-status-v9tobe; NOT on main yet (needs the owner's approval).
+
 
 ## 2026-11-09 - Video guide in the reseller portal
 

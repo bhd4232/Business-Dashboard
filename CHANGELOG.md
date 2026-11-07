@@ -10,6 +10,17 @@
 
 - CSS only (`resources/css/filament/admin/theme.css`, Orders list rules and `.zz-ol-card-*`); no PHP, no new text.
 
+## [2.134.0] - 2026-11-06
+
+**Release type:** Minor Feature Update
+
+### Added
+
+- **The reseller portal's front page now knows who is visiting.** Owner request 2026-11-06. Opening the portal link (`reseller.<domain>/`): a reseller who is **signed in** goes straight to the **dashboard** for as long as the sign-in lasts (a pending applicant goes to the portal's status page, as after signing in); a reseller who has **signed in before** but has signed out, or whose session ended, goes to the **sign-in page**; only a **new visitor** (never signed in on that browser) sees the **landing page**. Every portal sign-in (the sign-in form, the application, the password reset) leaves a plain one-year browser cookie `reseller_portal_known` with no account data; signing out keeps it. The landing page stays open to everyone at `/portal/guide`, and the landing page's own Sign in / Apply buttons are unchanged. An account that can no longer use the portal (switched off or rejected) is sent to the sign-in page, never into a dashboard loop. A problem in this check falls back to the landing page (`ModuleGuard`).
+
+### Technical Notes
+
+- Portal front page: new `App\Support\ResellerReturningVisitor` (`redirectFor()` used by `Storefront\HomeController` on a portal host, `remember()` queues the cookie); `AppServiceProvider::boot()` listens to `Illuminate\Auth\Events\Login` for guard `customer` and reseller statuses pending / approved. No migration, no new keys. Test: `ResellerPortalFrontPageTest` (8).
 ## [2.133.0] - 2026-11-06
 
 **Release type:** Minor Feature Update

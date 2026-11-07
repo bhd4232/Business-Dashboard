@@ -65,6 +65,7 @@ use App\Support\FileUploadClearAction;
 use App\Support\GuardedViewManager;
 use App\Support\ModuleHealth;
 use App\Support\MoneyFormatter;
+use App\Support\ResellerReturningVisitor;
 use Filament\Auth\Http\Controllers\LogoutController;
 use Filament\Auth\Http\Responses\Contracts\LoginResponse as LoginResponseContract;
 use Filament\Facades\Filament;
@@ -75,6 +76,7 @@ use Filament\Support\View\ViewManager;
 use Filament\Tables\Columns\Summarizers\Summarizer;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Auth\Events\Login as AuthLogin;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Events\MigrationsEnded;
@@ -118,6 +120,14 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->bindPanelSignInResponses();
+
+        // Every reseller portal sign-in (form, application, password reset) marks the browser, so the
+        // portal's front page can send a returning reseller to the sign-in page (ResellerReturningVisitor).
+        Event::listen(AuthLogin::class, function (AuthLogin $event): void {
+            if ($event->guard === 'customer' && $event->user instanceof Customer && in_array($event->user->reseller_status, ['pending', 'approved'], true)) {
+                ResellerReturningVisitor::remember();
+            }
+        });
 
         // A migration run may have created a missing table: re-check (ModuleHealth).
         Event::listen(MigrationsEnded::class, function (): void {
