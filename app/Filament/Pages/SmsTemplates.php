@@ -8,6 +8,7 @@ use App\Services\AuditLogService;
 use App\Services\CompanyContext;
 use App\Services\SmsTemplateService;
 use App\Support\BulkSmsBdPolicy;
+use App\Support\InfoTip;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Textarea;
@@ -125,25 +126,25 @@ class SmsTemplates extends Page
                         Tab::make(__('Order status'))
                             ->icon(Heroicon::OutlinedTruck)
                             ->schema([
-                                Text::make(__('Sent to the customer by SMS when their order reaches that stage. A stage you leave empty sends nothing, so write only the ones you want. Not sent for imported past orders or reseller store orders.')),
+                                InfoTip::note(__('Sent to the customer by SMS when their order reaches that stage. A stage you leave empty sends nothing, so write only the ones you want. Not sent for imported past orders or reseller store orders.')),
                                 ...$this->fieldsFor($templates, SmsTemplateService::GROUP_ORDER),
                             ]),
                         Tab::make(__('OTP & password reset'))
                             ->icon(Heroicon::OutlinedKey)
                             ->schema([
-                                Text::make(__('The one-time codes. BulkSMSBD accepts only its OTP format, so you can change only the brand name: Your {brand or company name} OTP is :code. Leave a message empty to send the built-in wording shown in grey.')),
+                                InfoTip::note(__('The one-time codes. BulkSMSBD accepts only its OTP format, so you can change only the brand name: Your {brand or company name} OTP is :code. Leave a message empty to send the built-in wording shown in grey.')),
                                 ...$this->fieldsFor($templates, SmsTemplateService::GROUP_CODE),
                             ]),
                         Tab::make(__('Investor projects'))
                             ->icon(Heroicon::OutlinedBriefcase)
                             ->schema([
-                                Text::make(__('Sent by SMS to every investor of a project when it changes status. A status you leave empty sends nothing. A group\'s next project is announced when the previous one is completed.')),
+                                InfoTip::note(__('Sent by SMS to every investor of a project when it changes status. A status you leave empty sends nothing. A group\'s next project is announced when the previous one is completed.')),
                                 ...$this->fieldsFor($templates, SmsTemplateService::GROUP_PROJECT),
                             ]),
                         Tab::make(__('IMS news'))
                             ->icon(Heroicon::OutlinedBellAlert)
                             ->schema([
-                                Text::make(__('IMS v2 news to investors by SMS. The portal always shows the news; an SMS goes out only for the messages you write here and switch on in the IMS office (IMS settings).')),
+                                InfoTip::note(__('IMS v2 news to investors by SMS. The portal always shows the news; an SMS goes out only for the messages you write here and switch on in the IMS office (IMS settings).')),
                                 ...$this->fieldsFor($templates, SmsTemplateService::GROUP_IMS),
                             ]),
                     ]),

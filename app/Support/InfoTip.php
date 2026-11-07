@@ -36,6 +36,8 @@ use Illuminate\Support\HtmlString;
  *     collapses a collapsible section. If the section sets its own
  *     `->afterHeader([...])`, put `InfoTip::icon($text)` inside that array
  *     instead (afterHeader() replaces what infoTip() added).
+ *   - A tab, a block or a group of fields that had an intro paragraph: `InfoTip::note($text)` as the
+ *     first component of its schema (a lone ⓘ on its own row).
  *   - Page heading: `getHeading()` returns `InfoTip::heading($title, $text)`.
  *   - Custom Blade view: `<x-info-tip :text="__('English text')" />`.
  *
@@ -90,6 +92,17 @@ final class InfoTip
         return Icon::make(Heroicon::OutlinedInformationCircle)
             ->tooltip($text)
             ->visible(fn (Icon $component): bool => filled($component->getTooltip()));
+    }
+
+    /**
+     * The ⓘ for a tab, a modal block or a group of fields: the instruction that used to be
+     * printed as a paragraph under the tab strip or at the end of a block. It sits on its own
+     * row (full width) at the place of the old paragraph, with the same hover / tap text.
+     * Chain `->visible(...)` when the paragraph was conditional.
+     */
+    public static function note(string|Closure|null $text): Icon
+    {
+        return self::icon($text)->columnSpanFull();
     }
 
     /**

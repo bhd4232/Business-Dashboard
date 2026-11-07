@@ -8,6 +8,7 @@ use App\Models\Company;
 use App\Models\StorefrontPage;
 use App\Models\StorefrontSetting;
 use App\Services\CompanyContext;
+use App\Support\InfoTip;
 use App\Support\StorefrontFooterStarter;
 use App\Support\StorefrontHomeStarter;
 use App\Support\StorefrontSiteDesign;
@@ -132,8 +133,7 @@ final class NextjsDesignSections
                 Toggle::make('site_design.header.sticky')
                     ->label(__('Keep the header visible while scrolling'))
                     ->default(true),
-                Text::make(__('The menu links beside the category button are the Header menu under Navigation & SEO.'))
-                    ->columnSpanFull(),
+                InfoTip::note(__('The menu links beside the category button are the Header menu under Navigation & SEO.')),
             ])
             ->columns(2)
             ->collapsible()
@@ -423,8 +423,7 @@ final class NextjsDesignSections
                 ->numeric()->minValue(2)->maxValue(20)->default(5),
             Toggle::make('show_dots')->label(__('Show the dots'))->default(true),
             Toggle::make('show_arrows')->label(__('Show the arrows'))->default(false),
-            Text::make(__('The banners are Site → Hero Slides. Use "Show on" there to choose which site a slide appears on.'))
-                ->columnSpanFull(),
+            InfoTip::note(__('The banners are Site → Hero Slides. Use "Show on" there to choose which site a slide appears on.')),
         ])->columns(2);
     }
 
@@ -678,8 +677,7 @@ final class NextjsDesignSections
     {
         return self::block('business_callout', null)->schema([
             self::enabledToggle(),
-            Text::make(__('Shows the business-account heading and text. Edit them under Marketplace Pro Content; the section stays hidden while business accounts are switched off.'))
-                ->columnSpanFull(),
+            InfoTip::note(__('Shows the business-account heading and text. Edit them under Marketplace Pro Content; the section stays hidden while business accounts are switched off.')),
         ]);
     }
 

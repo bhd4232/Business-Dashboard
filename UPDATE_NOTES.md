@@ -2,7 +2,14 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-07 (latest) - Trash plan T8: exchange rates to Trash, `content.delete` for the knowledge base and articles
+## 2026-11-07 (latest) - ⓘ Phase 5.2: the 40 text blocks
+
+Owner answer: take the 40 text blocks one by one into the ⓘ ("কর" after the question). `InfoTip::note()` is new (a lone full-width ⓘ). **31 moved** (Email Templates 4, SMS Templates 4, Integrations 14, Courier provider 1, Storefront Settings 3, Next.js design 3, Investor Requests 2), copied word for word. **9 stay visible** with `info-tip:keep`: invalid-invite and sign-up-without-invite messages, no-company message in the media picker, "No payout is ready for a batch", "Upsell" badges ×2, the offer type with nothing to configure, the Messages pointer of Investor Portal Settings. Say if any of the 9 should go into an ⓘ too.
+- **Keys:** 13 new in both lang files (the Integrations / Storefront texts had no key). **Needs Bangla review:** all 13: the Meta tab notes, the payment-gateway warning, the Website API note, the WooCommerce webhook note and "Save credentials here…", the AI tools note, the Checkout & Delivery and Hero Slides pointers.
+- **Checked:** `TextBlocksInfoTipTest`, `InfoTip`, `TranslationParity` and the touched pages' tests; looked at Email Templates and Integrations in English and Bangla at 1366 px and 360 px (hover shows the text).
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr`; full suite 3753 passed, 6 skipped, 0 failed.
+
+## 2026-11-07 - Trash plan T8: exchange rates to Trash, `content.delete` for the knowledge base and articles
 
 Owner answers (AskUserQuestion, Bangla): the "under that test" reading is right (customer / supplier and their orders, purchases, challans; not expenses); exchange rates go to Trash; the knowledge base and articles get a separate delete permission; the 40 text blocks go into the ⓘ one by one (next task, not in this commit).
 - **Exchange rates:** `SoftDeletes` + `TrashedExchangeRates` (migration `2026_11_07_110000_add_soft_deletes_to_exchange_rates_table`). `rateOn()` ignores rows in Trash; the form's unique message now says "possibly in Trash".

@@ -252,6 +252,7 @@ class OfferForm
                                 ->default('এখনই অর্ডার করুন')
                                 ->visible(fn (Get $get): bool => $get('type') === 'hero'),
 
+                            // info-tip:keep (the whole content of this offer type: tells the staff there is nothing to configure)
                             Placeholder::make('product_gallery_note')
                                 ->label('')
                                 ->content('Automatically shows this offer\'s component product photos — nothing to configure here.')

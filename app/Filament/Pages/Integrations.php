@@ -20,6 +20,7 @@ use App\Services\WooCommerceImportService;
 use App\Services\WooCommerceOrderSyncService;
 use App\Services\ZiniPayClient;
 use App\Support\BulkSmsBdPolicy;
+use App\Support\InfoTip;
 use App\Support\SmsGatewayUrl;
 use BackedEnum;
 use Closure;
@@ -1230,10 +1231,7 @@ class Integrations extends Page
                             ->icon(Heroicon::OutlinedSparkles)
                             ->visible(fn (): bool => $this->canManageAi())
                             ->schema([
-                                Placeholder::make('ai_integration_note')
-                                    ->hiddenLabel()
-                                    ->content('Each AI-powered tool below can be pointed at its own provider/model — pick a fast cheap model for chat replies, a stronger one for ad strategy, a creative-writing one for landing pages, or the same provider everywhere.')
-                                    ->columnSpanFull(),
+                                InfoTip::note(__('Each AI-powered tool below can be pointed at its own provider/model — pick a fast cheap model for chat replies, a stronger one for ad strategy, a creative-writing one for landing pages, or the same provider everywhere.')),
                                 Tabs::make('ai_tools')
                                     ->columnSpanFull()
                                     ->tabs([
@@ -1273,10 +1271,7 @@ class Integrations extends Page
                                     ->password()
                                     ->revealable()
                                     ->maxLength(255),
-                                Placeholder::make('woocommerce_note')
-                                    ->hiddenLabel()
-                                    ->content('Save credentials here, then use "Sync WooCommerce" below to pull products.')
-                                    ->columnSpanFull(),
+                                InfoTip::note(__('Save credentials here, then use "Sync WooCommerce" below to pull products.')),
                                 TextInput::make('woocommerce_credentials.webhook_secret')
                                     ->label('Order webhook secret')
                                     ->password()
@@ -1293,10 +1288,7 @@ class Integrations extends Page
                                     ->label('Webhook delivery URL')
                                     ->content(fn (): string => $this->companyId ? route('woocommerce.webhook', $this->companyId) : 'Save the company first.')
                                     ->columnSpanFull(),
-                                Placeholder::make('woocommerce_webhook_note')
-                                    ->hiddenLabel()
-                                    ->content('Order sync (WooCommerce → ERP) uses a webhook, not the import button below: in WordPress go to WooCommerce → Settings → Advanced → Webhooks → Add webhook. Set Topic to "Order updated" (it covers created/updated/deleted), Delivery URL to the URL above, and Secret to the same secret set above — the two must match exactly.')
-                                    ->columnSpanFull(),
+                                InfoTip::note(__('Order sync (WooCommerce → ERP) uses a webhook, not the import button below: in WordPress go to WooCommerce → Settings → Advanced → Webhooks → Add webhook. Set Topic to "Order updated" (it covers created/updated/deleted), Delivery URL to the URL above, and Secret to the same secret set above — the two must match exactly.')),
                                 SchemaActions::make([
                                     $this->testWoocommerceWebhookAction(),
                                     $this->syncWooOrderAction(),
@@ -1309,10 +1301,7 @@ class Integrations extends Page
                         Tab::make('Website API')
                             ->icon(Heroicon::OutlinedGlobeAlt)
                             ->schema([
-                                Placeholder::make('website_api_note')
-                                    ->hiddenLabel()
-                                    ->content('Lets an external company website sync products/stock, submit orders and inquiries, and read order status. See docs/api/website-integration.md for the full contract.')
-                                    ->columnSpanFull(),
+                                InfoTip::note(__('Lets an external company website sync products/stock, submit orders and inquiries, and read order status. See docs/api/website-integration.md for the full contract.')),
                                 SchemaLivewire::make(WebsiteApiKeysTable::class)
                                     ->key('websiteApiKeysTable')
                                     ->columnSpanFull(),
@@ -1389,20 +1378,14 @@ class Integrations extends Page
                                     ->placeholder(PayStationClient::DEFAULT_BASE_URL)
                                     ->infoTip(__('Leave empty for the default. Change only if PayStation gives you a different API host.'))
                                     ->visible(fn (Get $get): bool => $get('online_payment_gateway') === 'paystation'),
-                                Placeholder::make('payment_note')
-                                    ->hiddenLabel()
-                                    ->content('Each company must use its own gateway merchant account — never reuse another company\'s or website\'s credentials (violates most BD payment gateway terms and can trigger account suspension). Manual bKash/Nagad numbers for Offer-page checkouts are on Storefront Settings → Checkout & Delivery.')
-                                    ->columnSpanFull(),
+                                InfoTip::note(__('Each company must use its own gateway merchant account — never reuse another company\'s or website\'s credentials (violates most BD payment gateway terms and can trigger account suspension). Manual bKash/Nagad numbers for Offer-page checkouts are on Storefront Settings → Checkout & Delivery.')),
                             ])
                             ->columns(2),
 
                         Tab::make(__('SMS Gateway'))
                             ->icon(Heroicon::OutlinedDevicePhoneMobile)
                             ->schema([
-                                Placeholder::make('sms_gateway_note')
-                                    ->hiddenLabel()
-                                    ->content(__('One SMS gateway per site. It sends login OTP codes, password recovery codes, abandoned-cart reminders, and (from the company\'s main site) CRM and lead follow-up SMS.'))
-                                    ->columnSpanFull(),
+                                InfoTip::note(__('One SMS gateway per site. It sends login OTP codes, password recovery codes, abandoned-cart reminders, and (from the company\'s main site) CRM and lead follow-up SMS.')),
                                 TextInput::make('notification_credentials.sms_api_url')
                                     ->label(__('SMS gateway URL template'))
                                     ->dehydrateStateUsing(fn (?string $state): ?string => $state === null ? null : trim($state))
@@ -1481,10 +1464,7 @@ class Integrations extends Page
                                     ->minValue(0)
                                     ->prefix('৳')
                                     ->infoTip(__('The SMS Dashboard shows a red warning when the BulkSMSBD balance is below this amount. Leave empty for no warning.')),
-                                Placeholder::make('sms_gateway_wording_note')
-                                    ->hiddenLabel()
-                                    ->content(__('This URL only delivers messages. The wording of each SMS is written on Settings → SMS Templates, and your branding comes from the sender ID and the wording you write there.'))
-                                    ->columnSpanFull(),
+                                InfoTip::note(__('This URL only delivers messages. The wording of each SMS is written on Settings → SMS Templates, and your branding comes from the sender ID and the wording you write there.')),
                                 SchemaActions::make([$this->testSmsAction()])
                                     ->columnSpanFull(),
                             ])
@@ -1493,10 +1473,7 @@ class Integrations extends Page
                         Tab::make(__('Email Setup'))
                             ->icon(Heroicon::OutlinedEnvelope)
                             ->schema([
-                                Placeholder::make('email_setup_note')
-                                    ->hiddenLabel()
-                                    ->content(__('One SMTP email account per site. It sends customer login codes and reseller password-reset links, and (from the company\'s main site) investor and IMS emails. Leave the SMTP host empty to use the server\'s default mailer.'))
-                                    ->columnSpanFull(),
+                                InfoTip::note(__('One SMTP email account per site. It sends customer login codes and reseller password-reset links, and (from the company\'s main site) investor and IMS emails. Leave the SMTP host empty to use the server\'s default mailer.')),
                                 TextInput::make('ses_region')
                                     ->label(__('Amazon SES region (quick setup)'))
                                     ->placeholder('ap-southeast-1')
@@ -1576,10 +1553,7 @@ class Integrations extends Page
                                         Tab::make('Connection & Pixels')
                                             ->icon(Heroicon::OutlinedLink)
                                             ->schema([
-                                                Placeholder::make('meta_connection_note')
-                                                    ->hiddenLabel()
-                                                    ->content('Connect the primary Pixel/Dataset, optional additional destinations, domain verification, and CAPI credentials.')
-                                                    ->columnSpanFull(),
+                                                InfoTip::note(__('Connect the primary Pixel/Dataset, optional additional destinations, domain verification, and CAPI credentials.')),
                                                 TextInput::make('meta_pixel_id')
                                                     ->label('Primary Pixel / Dataset ID')
                                                     ->maxLength(32)
@@ -1639,10 +1613,7 @@ class Integrations extends Page
                                         Tab::make('Consent & Advanced Matching')
                                             ->icon(Heroicon::OutlinedShieldCheck)
                                             ->schema([
-                                                Placeholder::make('meta_consent_note')
-                                                    ->hiddenLabel()
-                                                    ->content('Control the storefront consent gate and privacy-minimized authenticated-customer matching.')
-                                                    ->columnSpanFull(),
+                                                InfoTip::note(__('Control the storefront consent gate and privacy-minimized authenticated-customer matching.')),
                                                 Toggle::make('meta_consent_required')
                                                     ->label('Require customer consent')
                                                     ->live()
@@ -1664,10 +1635,7 @@ class Integrations extends Page
                                         Tab::make('Browser Events')
                                             ->icon(Heroicon::OutlinedCursorArrowRays)
                                             ->schema([
-                                                Placeholder::make('meta_browser_events_note')
-                                                    ->hiddenLabel()
-                                                    ->content('Choose standard storefront funnel events and optional selector-based behavioural events.')
-                                                    ->columnSpanFull(),
+                                                InfoTip::note(__('Choose standard storefront funnel events and optional selector-based behavioural events.')),
                                                 Toggle::make('meta_browser_tracking_enabled')
                                                     ->label('Browser Pixel events')
                                                     ->live()
@@ -1721,10 +1689,7 @@ class Integrations extends Page
                                         Tab::make('Purchase Delivery')
                                             ->icon(Heroicon::OutlinedShoppingCart)
                                             ->schema([
-                                                Placeholder::make('meta_purchase_note')
-                                                    ->hiddenLabel()
-                                                    ->content('Choose when the deduplicated Purchase event is eligible for server delivery.')
-                                                    ->columnSpanFull(),
+                                                InfoTip::note(__('Choose when the deduplicated Purchase event is eligible for server delivery.')),
                                                 Select::make('meta_purchase_timing')
                                                     ->label('Purchase event timing')
                                                     ->options(StorefrontMetaTrackingService::PURCHASE_TIMINGS)
@@ -1745,10 +1710,7 @@ class Integrations extends Page
                                         Tab::make('Order Status Events')
                                             ->icon(Heroicon::OutlinedArrowsRightLeft)
                                             ->schema([
-                                                Placeholder::make('meta_status_events_note')
-                                                    ->hiddenLabel()
-                                                    ->content('Send selected committed order lifecycle changes as privacy-minimized custom server events.')
-                                                    ->columnSpanFull(),
+                                                InfoTip::note(__('Send selected committed order lifecycle changes as privacy-minimized custom server events.')),
                                                 Toggle::make('meta_status_events_enabled')
                                                     ->label('Order status events')
                                                     ->live()
@@ -1775,10 +1737,7 @@ class Integrations extends Page
                                             // same as a plain hidden field).
                                             ->visible(fn (): bool => Auth::user()?->hasPermission('sales.view') ?? false)
                                             ->schema([
-                                                Placeholder::make('meta_event_log_note')
-                                                    ->hiddenLabel()
-                                                    ->content('Inspect privacy-minimized per-Pixel delivery attempts and queue a retry for failed or pending events.')
-                                                    ->columnSpanFull(),
+                                                InfoTip::note(__('Inspect privacy-minimized per-Pixel delivery attempts and queue a retry for failed or pending events.')),
                                                 SchemaLivewire::make(MetaEventLogTable::class)
                                                     ->key('metaEventLogTable'),
                                             ]),

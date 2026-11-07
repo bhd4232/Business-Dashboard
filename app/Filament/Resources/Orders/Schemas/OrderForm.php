@@ -252,6 +252,7 @@ class OrderForm
                                     ->live()
                                     ->required()
                                     // Admin-only tag: nothing the customer sees shows it.
+                                    // info-tip:keep (a badge label for an upsell line, not an instruction)
                                     ->belowContent(Text::make(__('Upsell'))
                                         ->badge()
                                         ->color('success')

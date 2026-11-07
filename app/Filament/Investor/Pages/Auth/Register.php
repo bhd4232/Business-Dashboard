@@ -63,6 +63,7 @@ class Register extends BaseRegister
     {
         if (! $this->partner()) {
             return $schema->components([
+                // info-tip:keep (status: the page cannot be used without an invite link)
                 Text::make(__('Sign-up works only through an invite link from a channel partner of the company. Please ask your channel partner or the company office for one.')),
             ]);
         }

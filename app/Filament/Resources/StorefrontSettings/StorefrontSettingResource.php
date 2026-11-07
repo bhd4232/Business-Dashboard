@@ -18,6 +18,7 @@ use App\Models\StorefrontSetting;
 use App\Models\StorefrontSlide;
 use App\Services\CompanyContext;
 use App\Support\CompanyMedia;
+use App\Support\InfoTip;
 use App\Support\StorefrontSiteDesign;
 use App\Support\StorefrontThemeRegistry;
 use BackedEnum;
@@ -37,7 +38,6 @@ use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
-use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
@@ -755,8 +755,7 @@ class StorefrontSettingResource extends Resource
                         ->hintAction(static::selectFromMediaHubAction())
                         ->downloadable()
                         ->openable(),
-                    Text::make('Homepage banners are managed in Storefront → Hero Slides (images, product links, scheduling, and mobile variants all live there).')
-                        ->columnSpanFull(),
+                    InfoTip::note(__('Homepage banners are managed in Storefront → Hero Slides (images, product links, scheduling, and mobile variants all live there).')),
                 ])
                 ->columns(2)
                 ->collapsible(),
@@ -765,8 +764,7 @@ class StorefrontSettingResource extends Resource
                 ->columnSpanFull()
                 ->infoTip(__('Controls shown on the one-page storefront checkout.'))
                 ->schema([
-                    Text::make('The main checkout page\'s payment methods (Cash on Delivery, bKash, Nagad, and any other manual or online channel) are managed in Storefront → Payment Methods — add, reorder, enable/disable, or edit instructions for each one there. The fields below are still used only by the single-product Offer checkout pages.')
-                        ->columnSpanFull(),
+                    InfoTip::note(__('The main checkout page\'s payment methods (Cash on Delivery, bKash, Nagad, and any other manual or online channel) are managed in Storefront → Payment Methods — add, reorder, enable/disable, or edit instructions for each one there. The fields below are still used only by the single-product Offer checkout pages.')),
                     Toggle::make('cod_enabled')
                         ->label('Offer pages: enable Cash on Delivery')
                         ->default(true),
@@ -1350,8 +1348,7 @@ class StorefrontSettingResource extends Resource
                     Toggle::make('nextjs_site_domain_verified')
                         ->label(__('Domain verified'))
                         ->infoTip(__('Changing the domain resets this status. Save the new domain, point DNS to the Coolify app, then turn this on in a second save.')),
-                    Text::make(__('Create the API key and the cache-refresh webhook under Settings → Integrations → Website API. Keep the key in the Next.js server environment only, never in browser code.'))
-                        ->columnSpanFull(),
+                    InfoTip::note(__('Create the API key and the cache-refresh webhook under Settings → Integrations → Website API. Keep the key in the Next.js server environment only, never in browser code.')),
                 ])
                 ->columns(2)
                 ->collapsible(),

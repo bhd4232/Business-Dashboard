@@ -14,6 +14,7 @@ use App\Services\PathaoCourierClient;
 use App\Services\RedxCourierClient;
 use App\Services\SteadfastCourierClient;
 use App\Support\CompanyScopedUnique;
+use App\Support\InfoTip;
 use App\Support\MoneyFormatter;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -213,11 +214,7 @@ class CourierProviderResource extends Resource
                         ->required(fn (Get $get): bool => $get('driver') === CourierProvider::DRIVER_STEADFAST)
                         ->visible(fn (Get $get): bool => $get('driver') === CourierProvider::DRIVER_STEADFAST)
                         ->maxLength(255),
-                    Placeholder::make('steadfast_api_keys_note')
-                        ->hiddenLabel()
-                        ->content(__('From Steadfast\'s merchant panel → API → Your API keys. Issue a separate key for this ERP so retiring another plugin never takes it down. A key only sees the profile (business) it was issued for. These same keys power the Courier Fraud Check — no merchant login needed.'))
-                        ->visible(fn (Get $get): bool => $get('driver') === CourierProvider::DRIVER_STEADFAST)
-                        ->columnSpanFull(),
+                    InfoTip::note(__('From Steadfast\'s merchant panel → API → Your API keys. Issue a separate key for this ERP so retiring another plugin never takes it down. A key only sees the profile (business) it was issued for. These same keys power the Courier Fraud Check — no merchant login needed.'))->visible(fn (Get $get): bool => $get('driver') === CourierProvider::DRIVER_STEADFAST),
                     TextInput::make('credentials.client_id')
                         ->label('Client ID')
                         ->required(fn (Get $get): bool => $get('driver') === CourierProvider::DRIVER_PATHAO)
