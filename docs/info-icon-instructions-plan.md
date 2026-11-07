@@ -132,7 +132,7 @@ Batches (each its own change; file lists come from the audit):
 
 ### Phase 5 — Clean-up and lock
 5.1 **Built 2026-11-05 (dynamic part).** The 54 closure items were sorted: 38 instruction closures became `->infoTip(fn …)` (the "Saved and encrypted — leave blank to keep it." family, the order status notes, the stock movement notes, the Steadfast webhook notes…), the live values, counts and statuses carry `info-tip:keep`, and 8 Blade section descriptions with live data carry a keep marker. **Open:** the 40 block items (`Text::make` / `Placeholder::content` paragraphs, 35 in the ERP) are intro paragraphs of tabs and conditional modal blocks; a tab has no ⓘ yet, so each needs a design decision (see the Phase 5 report).
-5.2 Old helpers: the only one left is `CloudStorageSettings::fieldHelpAction()` (8 R2 field help modals with step lists and a link to the Cloudflare guide). Not converted: an ⓘ cannot carry the link, so the owner decides.
+5.2 Old helpers: the only one left is `CloudStorageSettings::fieldHelpAction()` (8 R2 field help modals with step lists and a link to the Cloudflare guide). Not converted: an ⓘ cannot carry the link. **Owner decided 2026-11-07: the modals stay** ("মডালই থাকুক").
 5.3 **Built 2026-11-05.** `tests/Fixtures/info-tip-baseline.json` and `--write-baseline` are gone; `InfoTipGuardTest` is strict (any plain instruction text fails; checked by adding one).
 5.4 **Built 2026-11-05.** `CLAUDE.md`, `PROJECT_GUIDE.md` and the code map no longer mention the baseline.
 5.5 Owner walk-through of each panel in Bangla and English; the "Needs Bangla review" keys from all phases are settled in `lang/bn.json`.

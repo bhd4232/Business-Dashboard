@@ -4,6 +4,7 @@ namespace App\Filament\Resources\InvestorDrafts\Pages;
 
 use App\Filament\Resources\InvestorDrafts\InvestorDraftResource;
 use App\Filament\Resources\Investors\InvestorResource;
+use App\Filament\Resources\Pages\TrashedRecords;
 use App\Services\Investment\InvestorImportService;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Field;
@@ -30,6 +31,7 @@ class ListInvestorDrafts extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
+            TrashedRecords::linkAction(InvestorDraftResource::class),
             Action::make('importFile')
                 ->label(__('Import Excel / CSV'))
                 ->icon(Heroicon::OutlinedArrowUpTray)

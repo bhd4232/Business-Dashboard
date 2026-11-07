@@ -4,8 +4,10 @@ namespace App\Filament\Resources\InvestorDrafts;
 
 use App\Filament\Clusters\Investments;
 use App\Filament\Concerns\HasGuardedNavigationBadge;
+use App\Filament\Concerns\TrashFollowsDelete;
 use App\Filament\Resources\InvestorDrafts\Pages\EditInvestorDraft;
 use App\Filament\Resources\InvestorDrafts\Pages\ListInvestorDrafts;
+use App\Filament\Resources\InvestorDrafts\Pages\TrashedInvestorDrafts;
 use App\Models\ChannelPartner;
 use App\Models\Investment;
 use App\Models\InvestmentDocument;
@@ -52,6 +54,7 @@ use Illuminate\Validation\ValidationException;
 class InvestorDraftResource extends Resource
 {
     use HasGuardedNavigationBadge;
+    use TrashFollowsDelete;
 
     protected static ?string $model = InvestorDraft::class;
 
@@ -372,7 +375,8 @@ class InvestorDraftResource extends Resource
                 abort_unless(auth()->user()?->hasPermission('investments.manage'), 403);
 
                 app(InvestorOnboardingService::class)->reject($record, (string) $data['reason']);
-                $record->delete();
+                // A turned-down application is closed, not kept in Trash (its files are already gone).
+                $record->forceDelete();
 
                 Notification::make()->title(__('Application rejected'))->success()->send();
             });
@@ -426,6 +430,6 @@ class InvestorDraftResource extends Resource
 
     public static function getPages(): array
     {
-        return ['index' => ListInvestorDrafts::route('/'), 'edit' => EditInvestorDraft::route('/{record}/edit')];
+        return ['index' => ListInvestorDrafts::route('/'), 'trash' => TrashedInvestorDrafts::route('/trash'), 'edit' => EditInvestorDraft::route('/{record}/edit')];
     }
 }

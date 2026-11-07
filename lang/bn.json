@@ -5019,7 +5019,16 @@
     "This role is assigned to :count user(s), so it cannot be deleted. Give those users another role first.": "এই রোলটি :count জন ইউজারকে দেওয়া আছে, তাই ডিলিট করা যাবে না। আগে ওই ইউজারদের অন্য রোল দিন।",
     "This record is linked to other modules or transactions (:records), so it cannot be deleted. Deleting it would make the accounts and reports wrong.": "এই রেকর্ডটি অন্য মডিউল বা লেনদেনের সাথে যুক্ত (:records), তাই ডিলিট করা যাবে না। ডিলিট করলে হিসাব ও রিপোর্ট ভুল হয়ে যাবে।",
     ":count records moved to trash": ":count টি রেকর্ড ট্র্যাশে সরানো হয়েছে",
-    "Opening balance": "প্রারম্ভিক ব্যালেন্স",
-    "The selected payments will be moved to Trash. Each one is taken off its account and the amount comes back on the customer or supplier balance, until you restore it.": "নির্বাচিত পেমেন্টগুলো ট্র্যাশে সরানো হবে। প্রতিটি পেমেন্ট তার অ্যাকাউন্ট থেকে বাদ যাবে এবং টাকার অঙ্কটি কাস্টমার বা সাপ্লায়ারের ব্যালেন্সে ফিরে আসবে, আপনি রিস্টোর না করা পর্যন্ত।",
-    ":count records deleted": ":count টি রেকর্ড ডিলিট করা হয়েছে"
+    ":count records deleted": ":count টি রেকর্ড ডিলিট করা হয়েছে",
+    "A payment is a transaction, so it cannot be deleted. Only a payment made for testing can be: switch on \"These are test payments\".": "পেমেন্ট একটি লেনদেন, তাই ডিলিট করা যায় না। শুধু টেস্টের জন্য করা পেমেন্ট ডিলিট করা যায়: \"These are test payments\" চালু করুন।",
+    "A test payment can be deleted only after what was made under it is deleted. Still there: :records.": "টেস্ট পেমেন্ট ডিলিট করার আগে তার অধীনে তৈরি সবকিছু ডিলিট করতে হবে। এখনও আছে: :records।",
+    "These are test payments": "এগুলো টেস্ট পেমেন্ট",
+    "A payment is a transaction and is not deleted. Switch this on only for payments made while testing the system. They can then be deleted after the customer or supplier, and their orders or purchases, are deleted first.": "পেমেন্ট একটি লেনদেন, তাই ডিলিট হয় না। সিস্টেম টেস্ট করার সময় করা পেমেন্টের জন্যই শুধু এটি চালু করুন। তখন কাস্টমার বা সাপ্লায়ার এবং তাদের অর্ডার বা ক্রয় আগে ডিলিট করার পরে পেমেন্ট ডিলিট করা যাবে।",
+    "A payment is a transaction, so only payments made for testing can be deleted. A test payment goes to Trash: it is taken off its account and the amount comes back on the customer or supplier balance, until you restore it.": "পেমেন্ট একটি লেনদেন, তাই শুধু টেস্টের জন্য করা পেমেন্ট ডিলিট করা যায়। টেস্ট পেমেন্ট Trash-এ যায়: অ্যাকাউন্ট থেকে টাকা বাদ যায় এবং কাস্টমার বা সাপ্লায়ারের হিসাবে ফিরে আসে, Restore করা পর্যন্ত।",
+    "Delivery Challans": "ডেলিভারি চালান",
+    "Cheque": "চেক",
+    "Security instrument": "জামানতের কাগজ",
+    "Member": "সদস্য",
+    "A member cannot be restored once the group has run.": "গ্রুপ চালু হয়ে যাওয়ার পর সদস্যকে আর ফিরিয়ে আনা যায় না।",
+    "An investment cannot be restored once its project has a settlement.": "প্রকল্পের settlement হয়ে যাওয়ার পর বিনিয়োগ আর ফিরিয়ে আনা যায় না।"
 }

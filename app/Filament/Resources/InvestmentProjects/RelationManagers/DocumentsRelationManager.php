@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\InvestmentProjects\RelationManagers;
 
+use App\Filament\Concerns\HasTrashView;
 use App\Models\ChannelPartner;
 use App\Models\Company;
 use App\Models\InvestmentDocument;
@@ -30,6 +31,8 @@ use Illuminate\Database\Eloquent\Model;
  */
 class DocumentsRelationManager extends RelationManager
 {
+    use HasTrashView;
+
     protected static string $relationship = 'documents';
 
     /**
@@ -87,9 +90,12 @@ class DocumentsRelationManager extends RelationManager
 
     public function table(Table $table): Table
     {
-        return $table->modifyQueryUsing(fn (Builder $query): Builder => auth()->user()?->hasPermission('investments.manage')
+        return $table->modifyQueryUsing(fn (Builder $query): Builder => $this->trashQuery(auth()->user()?->hasPermission('investments.manage')
             ? $query
-            : $query->whereNotIn('category', InvestmentDocument::SENSITIVE_CATEGORIES))->columns([
+            : $query->whereNotIn('category', InvestmentDocument::SENSITIVE_CATEGORIES)))
+            // A document often has no label: the Delete confirmation asks for "Category #12".
+            ->recordTitle(fn (InvestmentDocument $record): string => (filled($record->label) ? $record->label : InvestmentDocument::categoryLabel((string) $record->category)).' #'.$record->getKey())
+            ->columns([
                 TextColumn::make('category')
                     ->label(__('Category'))
                     ->badge()
@@ -98,7 +104,8 @@ class DocumentsRelationManager extends RelationManager
                 TextColumn::make('uploadedBy.name')->label(__('Uploaded by'))->placeholder('-'),
                 TextColumn::make('created_at')->label(__('Uploaded at'))->dateTime()->sortable(),
             ])->headerActions([
-                CreateAction::make()->mutateDataUsing(fn (array $data): array => [
+                $this->trashToggleAction(),
+                CreateAction::make()->hidden(fn (): bool => $this->showTrash)->mutateDataUsing(fn (array $data): array => [
                     ...$data,
                     'company_id' => $this->getOwnerRecord()->company_id,
                     'uploaded_by' => auth()->id(),
@@ -109,8 +116,9 @@ class DocumentsRelationManager extends RelationManager
                     ->icon('heroicon-o-arrow-down-tray')
                     ->url(fn (InvestmentDocument $record): string => ImsPanelLinks::route('investment-documents.download', $record))
                     ->openUrlInNewTab(),
-                EditAction::make(),
+                EditAction::make()->hidden(fn (): bool => $this->showTrash),
                 DeleteAction::make(),
+                ...$this->trashRecordActions(),
             ]);
     }
 }

@@ -43,6 +43,8 @@ use App\Models\PayoutBatch;
 use App\Models\PayoutBatchItem;
 use App\Models\Product;
 use App\Models\ProjectCostItem;
+use App\Models\ProjectMilestone;
+use App\Models\ProjectReport;
 use App\Models\ProjectSettlement;
 use App\Models\Purchase;
 use App\Models\PurchaseItem;
@@ -287,6 +289,14 @@ class AppServiceProvider extends ServiceProvider
             if (in_array($modelClass, [Lead::class, LeadActivity::class, Quotation::class], true)
                 && in_array($ability, ['delete', 'deleteAny', 'restore', 'restoreAny', 'forceDelete', 'forceDeleteAny'], true)) {
                 return $user->canDeleteCrmRecords();
+            }
+
+            // Milestones and project reports are not in MODEL_MODULES (reports belong to the IMS Office
+            // staff, not to the investments module): only deleting them, and their Trash, is decided here.
+            if (in_array($modelClass, [ProjectMilestone::class, ProjectReport::class], true)
+                && in_array($ability, ['delete', 'deleteAny', 'restore', 'restoreAny', 'forceDelete', 'forceDeleteAny'], true)) {
+                return $user->isSuperAdmin()
+                    || $user->hasPermission($modelClass === ProjectReport::class ? 'ims.updates.manage' : 'investments.manage');
             }
 
             if (! is_string($modelClass) || ! array_key_exists($modelClass, User::MODEL_MODULES)) {

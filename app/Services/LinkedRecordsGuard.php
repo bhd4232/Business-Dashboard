@@ -3,10 +3,13 @@
 namespace App\Services;
 
 use App\Models\Account;
+use App\Models\Customer;
 use App\Models\CustomerPayment;
 use App\Models\ExpenseCategory;
 use App\Models\Investment;
 use App\Models\InvestmentProject;
+use App\Models\Order;
+use App\Models\Purchase;
 use App\Models\SupplierPayment;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
@@ -114,10 +117,6 @@ class LinkedRecordsGuard
             }
         }
 
-        if ($record instanceof Account && abs((float) $record->opening_balance) > 0) {
-            $found[__('Opening balance')] = 1;
-        }
-
         if ($record instanceof Investment) {
             if (filled($record->voucher_id)) {
                 $found[Str::headline('vouchers')] = 1;
@@ -141,9 +140,17 @@ class LinkedRecordsGuard
         return $found;
     }
 
-    /** Why this record cannot be deleted, or null when nothing relies on it. */
-    public function refusal(Model $record): ?string
+    /**
+     * Why this record cannot be deleted, or null when nothing relies on it.
+     *
+     * @param  bool  $testDelete  the user says it is a record made for testing (only payments take this; see `paymentRefusal()`)
+     */
+    public function refusal(Model $record, bool $testDelete = false): ?string
     {
+        if ($record instanceof CustomerPayment || $record instanceof SupplierPayment) {
+            return $this->paymentRefusal($record, $testDelete);
+        }
+
         $links = $this->links($record);
 
         if ($links === []) {
@@ -156,6 +163,65 @@ class LinkedRecordsGuard
             ->implode(', ');
 
         return __('This record is linked to other modules or transactions (:records), so it cannot be deleted. Deleting it would make the accounts and reports wrong.', ['records' => $names]);
+    }
+
+    /**
+     * A payment is itself a transaction: it is never deleted, except one made for
+     * testing (owner decision 2026-11-07), and a test payment goes only after what
+     * was created under it (its customer or supplier, their orders, purchases and
+     * challans) is deleted first. A payment that a voucher booked never goes.
+     */
+    private function paymentRefusal(CustomerPayment|SupplierPayment $payment, bool $testDelete): ?string
+    {
+        $links = $this->links($payment);
+
+        if ($links !== []) {
+            $names = collect($links)->map(fn (int $count, string $label): string => $label.' ('.$count.')')->implode(', ');
+
+            return __('This record is linked to other modules or transactions (:records), so it cannot be deleted. Deleting it would make the accounts and reports wrong.', ['records' => $names]);
+        }
+
+        if (! $testDelete) {
+            return __('A payment is a transaction, so it cannot be deleted. Only a payment made for testing can be: switch on "These are test payments".');
+        }
+
+        $left = [];
+
+        if ($payment instanceof SupplierPayment) {
+            if ($payment->supplier !== null && ! $payment->supplier->trashed()) {
+                $left[] = __('Supplier').' ('.$payment->supplier->name.')';
+            }
+
+            $purchases = Purchase::query()->withoutGlobalScopes()->withoutTrashed()->where('supplier_id', $payment->supplier_id)->count();
+
+            if ($purchases > 0) {
+                $left[] = __('Purchases').' ('.$purchases.')';
+            }
+        } else {
+            $customer = Customer::withTrashed()->find($payment->customer_id);
+
+            if ($customer !== null && ! $customer->trashed()) {
+                $left[] = __('Customer').' ('.$customer->name.')';
+            }
+
+            $orders = Order::query()->withoutGlobalScopes()->withoutTrashed()->where('customer_id', $payment->customer_id)->count();
+
+            if ($orders > 0) {
+                $left[] = __('Orders').' ('.$orders.')';
+            }
+
+            $challans = $this->count('delivery_challans', 'customer_id', $payment->customer_id);
+
+            if ($challans > 0) {
+                $left[] = __('Delivery Challans').' ('.$challans.')';
+            }
+        }
+
+        if ($left === []) {
+            return null;
+        }
+
+        return __('A test payment can be deleted only after what was made under it is deleted. Still there: :records.', ['records' => implode(', ', $left)]);
     }
 
     /** @param  array<string, string>  $where */

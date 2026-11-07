@@ -32,7 +32,7 @@ class SupplierPaymentsTable
                 SelectFilter::make('method')->options(SupplierPayment::METHODS),
             ])
             ->recordActions([ViewAction::make(), EditAction::make()])
-            ->toolbarActions([BulkActionGroup::make([GuardedDelete::bulkAction(__('The selected payments will be moved to Trash. Each one is taken off its account and the amount comes back on the customer or supplier balance, until you restore it.'))])])
+            ->toolbarActions([BulkActionGroup::make([GuardedDelete::bulkAction(__('A payment is a transaction, so only payments made for testing can be deleted. A test payment goes to Trash: it is taken off its account and the amount comes back on the customer or supplier balance, until you restore it.'), testOption: true)])])
             ->defaultSort('payment_date', 'desc');
     }
 }

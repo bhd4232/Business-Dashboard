@@ -3,10 +3,12 @@
 namespace App\Filament\Resources\InvestmentProjects;
 
 use App\Filament\Clusters\Investments;
+use App\Filament\Concerns\TrashFollowsDelete;
 use App\Filament\Forms\Components\FundSourceSelect;
 use App\Filament\Resources\InvestmentProjects\Pages\CreateInvestmentProject;
 use App\Filament\Resources\InvestmentProjects\Pages\EditInvestmentProject;
 use App\Filament\Resources\InvestmentProjects\Pages\ListInvestmentProjects;
+use App\Filament\Resources\InvestmentProjects\Pages\TrashedInvestmentProjects;
 use App\Filament\Resources\InvestmentProjects\Pages\ViewInvestmentProject;
 use App\Filament\Resources\InvestmentProjects\RelationManagers\CostItemsRelationManager;
 use App\Filament\Resources\InvestmentProjects\RelationManagers\DocumentsRelationManager;
@@ -41,6 +43,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class InvestmentProjectResource extends Resource
 {
+    use TrashFollowsDelete;
+
     protected static ?string $model = InvestmentProject::class;
 
     protected static ?string $cluster = Investments::class;
@@ -314,6 +318,7 @@ class InvestmentProjectResource extends Resource
         return [
             'index' => ListInvestmentProjects::route('/'),
             'create' => CreateInvestmentProject::route('/create'),
+            'trash' => TrashedInvestmentProjects::route('/trash'),
             'view' => ViewInvestmentProject::route('/{record}'),
             'edit' => EditInvestmentProject::route('/{record}/edit'),
         ];

@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Services\LinkedRecordsGuard;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
@@ -22,11 +23,24 @@ use Illuminate\Database\Eloquent\Model;
  */
 class GuardedDelete
 {
+    public const TEST_FIELD = 'test_payment';
+
     /** A bulk "Delete selected" that skips and explains the linked records. */
-    public static function bulkAction(?string $modalDescription = null): DeleteBulkAction
+    public static function bulkAction(?string $modalDescription = null, bool $testOption = false): DeleteBulkAction
     {
-        $action = DeleteBulkAction::make()
-            ->using(fn (Collection $records) => self::deleteUnlinked($records));
+        $action = DeleteBulkAction::make();
+
+        // Payments: only ones made for testing may go (owner decision 2026-11-07), so the modal asks.
+        $action = $testOption
+            ? $action
+                ->schema(fn (): array => [
+                    ...TypeToConfirmDelete::countFields(),
+                    Toggle::make(self::TEST_FIELD)
+                        ->label('These are test payments')
+                        ->infoTip(__('A payment is a transaction and is not deleted. Switch this on only for payments made while testing the system. They can then be deleted after the customer or supplier, and their orders or purchases, are deleted first.')),
+                ])
+                ->using(fn (Collection $records, array $data) => self::deleteUnlinked($records, (bool) ($data[self::TEST_FIELD] ?? false)))
+            : $action->using(fn (Collection $records) => self::deleteUnlinked($records));
 
         return $modalDescription === null ? $action : $action->modalDescription($modalDescription);
     }
@@ -43,14 +57,14 @@ class GuardedDelete
     }
 
     /** @param  Collection<int, Model>  $records */
-    public static function deleteUnlinked(Collection $records): void
+    public static function deleteUnlinked(Collection $records, bool $testDelete = false): void
     {
         $guard = app(LinkedRecordsGuard::class);
         $moved = 0;
         $refused = [];
 
         foreach ($records as $record) {
-            if (($why = $guard->refusal($record)) !== null) {
+            if (($why = $guard->refusal($record, $testDelete)) !== null) {
                 $refused[] = TypeToConfirmDelete::recordName($record).': '.$why;
 
                 continue;

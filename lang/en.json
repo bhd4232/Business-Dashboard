@@ -5019,7 +5019,16 @@
     "This role is assigned to :count user(s), so it cannot be deleted. Give those users another role first.": "This role is assigned to :count user(s), so it cannot be deleted. Give those users another role first.",
     "This record is linked to other modules or transactions (:records), so it cannot be deleted. Deleting it would make the accounts and reports wrong.": "This record is linked to other modules or transactions (:records), so it cannot be deleted. Deleting it would make the accounts and reports wrong.",
     ":count records moved to trash": ":count records moved to trash",
-    "Opening balance": "Opening balance",
-    "The selected payments will be moved to Trash. Each one is taken off its account and the amount comes back on the customer or supplier balance, until you restore it.": "The selected payments will be moved to Trash. Each one is taken off its account and the amount comes back on the customer or supplier balance, until you restore it.",
-    ":count records deleted": ":count records deleted"
+    ":count records deleted": ":count records deleted",
+    "A payment is a transaction, so it cannot be deleted. Only a payment made for testing can be: switch on \"These are test payments\".": "A payment is a transaction, so it cannot be deleted. Only a payment made for testing can be: switch on \"These are test payments\".",
+    "A test payment can be deleted only after what was made under it is deleted. Still there: :records.": "A test payment can be deleted only after what was made under it is deleted. Still there: :records.",
+    "These are test payments": "These are test payments",
+    "A payment is a transaction and is not deleted. Switch this on only for payments made while testing the system. They can then be deleted after the customer or supplier, and their orders or purchases, are deleted first.": "A payment is a transaction and is not deleted. Switch this on only for payments made while testing the system. They can then be deleted after the customer or supplier, and their orders or purchases, are deleted first.",
+    "A payment is a transaction, so only payments made for testing can be deleted. A test payment goes to Trash: it is taken off its account and the amount comes back on the customer or supplier balance, until you restore it.": "A payment is a transaction, so only payments made for testing can be deleted. A test payment goes to Trash: it is taken off its account and the amount comes back on the customer or supplier balance, until you restore it.",
+    "Delivery Challans": "Delivery Challans",
+    "Cheque": "Cheque",
+    "Security instrument": "Security instrument",
+    "Member": "Member",
+    "A member cannot be restored once the group has run.": "A member cannot be restored once the group has run.",
+    "An investment cannot be restored once its project has a settlement.": "An investment cannot be restored once its project has a settlement."
 }

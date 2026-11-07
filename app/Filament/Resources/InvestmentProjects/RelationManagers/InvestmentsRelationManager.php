@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\InvestmentProjects\RelationManagers;
 
+use App\Filament\Concerns\HasTrashView;
 use App\Filament\Resources\InvestmentRecords\InvestmentRecordResource;
 use App\Models\Investment;
 use App\Models\Investor;
@@ -25,6 +26,8 @@ use Filament\Tables\Table;
 
 class InvestmentsRelationManager extends RelationManager
 {
+    use HasTrashView;
+
     protected static string $relationship = 'investments';
 
     public function isReadOnly(): bool
@@ -86,47 +89,51 @@ class InvestmentsRelationManager extends RelationManager
 
     public function table(Table $table): Table
     {
-        return $table->modifyQueryUsing(fn ($query) => $query->withCount('securityInstruments')->with('securityInstruments'))->columns([
-            TextColumn::make('investor.name')->searchable(),
-            TextColumn::make('investor.channelPartner.name')->label('Channel Partner')->placeholder('Direct'),
-            TextColumn::make('amount')->moneyWithoutTrailingZeroes('BDT')->summarize(Sum::make()->moneyWithoutTrailingZeroes('BDT')),
-            TextColumn::make('payment_method')->badge(),
-            TextColumn::make('invested_at')->date(),
-            TextColumn::make('status')
-                ->label(__('Status'))
-                ->badge()
-                ->formatStateUsing(fn (?string $state): string => InvestmentRecordResource::statusLabel($state))
-                ->color(fn (?string $state): string => InvestmentRecordResource::statusColor($state)),
-            // Inline cheque number straight off the investment row (v3 P3) --
-            // previously only visible by opening the separate
-            // SecurityInstrumentsRelationManager on the investment's own view.
-            TextColumn::make('cheque_number')
-                ->label('Cheque No.')
-                ->state(fn (Investment $record): ?string => $record->securityInstruments->first()?->cheque_number)
-                ->placeholder('-'),
-            TextColumn::make('security_instruments_count')->label('Security')->badge(),
-            TextColumn::make('override_reason')->label('Late-Window Override')->limit(30)->placeholder('-')->toggleable(isToggledHiddenByDefault: true),
-            TextColumn::make('voucher.status')
-                ->label('Voucher')
-                ->badge()
-                ->placeholder('-')
-                ->url(fn (Investment $record): ?string => $record->voucher_id ? ImsPanelLinks::voucher($record->voucher_id) : null),
-        ])->headerActions([
-            CreateAction::make()
-                ->hidden(fn (): bool => $this->isGroupProject())
-                ->mutateDataUsing(function (array $data): array {
-                    $pending = (bool) ($data['pending'] ?? false);
-                    unset($data['pending']);
+        return $table->modifyQueryUsing(fn ($query) => $this->trashQuery($query)->withCount('securityInstruments')->with('securityInstruments'))
+            // An investment has no name: the Delete confirmation asks for the investor and the amount.
+            ->recordTitle(fn (Investment $record): string => ($record->investor?->name ?? __('Investment')).' · '.number_format((float) $record->amount, 0))->columns([
+                TextColumn::make('investor.name')->searchable(),
+                TextColumn::make('investor.channelPartner.name')->label('Channel Partner')->placeholder('Direct'),
+                TextColumn::make('amount')->moneyWithoutTrailingZeroes('BDT')->summarize(Sum::make()->moneyWithoutTrailingZeroes('BDT')),
+                TextColumn::make('payment_method')->badge(),
+                TextColumn::make('invested_at')->date(),
+                TextColumn::make('status')
+                    ->label(__('Status'))
+                    ->badge()
+                    ->formatStateUsing(fn (?string $state): string => InvestmentRecordResource::statusLabel($state))
+                    ->color(fn (?string $state): string => InvestmentRecordResource::statusColor($state)),
+                // Inline cheque number straight off the investment row (v3 P3) --
+                // previously only visible by opening the separate
+                // SecurityInstrumentsRelationManager on the investment's own view.
+                TextColumn::make('cheque_number')
+                    ->label('Cheque No.')
+                    ->state(fn (Investment $record): ?string => $record->securityInstruments->first()?->cheque_number)
+                    ->placeholder('-'),
+                TextColumn::make('security_instruments_count')->label('Security')->badge(),
+                TextColumn::make('override_reason')->label('Late-Window Override')->limit(30)->placeholder('-')->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('voucher.status')
+                    ->label('Voucher')
+                    ->badge()
+                    ->placeholder('-')
+                    ->url(fn (Investment $record): ?string => $record->voucher_id ? ImsPanelLinks::voucher($record->voucher_id) : null),
+            ])->headerActions([
+                $this->trashToggleAction(),
+                CreateAction::make()
+                    ->hidden(fn (): bool => $this->showTrash || $this->isGroupProject())
+                    ->mutateDataUsing(function (array $data): array {
+                        $pending = (bool) ($data['pending'] ?? false);
+                        unset($data['pending']);
 
-                    return [...$data, 'company_id' => $this->getOwnerRecord()->company_id, 'received_by' => auth()->id(), 'status' => $pending ? Investment::STATUS_PENDING : Investment::STATUS_ACTIVE];
-                })
-                ->after(fn (Investment $record) => app(InvestmentLedgerService::class)->recordInvestmentReceived($record)),
-        ])
+                        return [...$data, 'company_id' => $this->getOwnerRecord()->company_id, 'received_by' => auth()->id(), 'status' => $pending ? Investment::STATUS_PENDING : Investment::STATUS_ACTIVE];
+                    })
+                    ->after(fn (Investment $record) => app(InvestmentLedgerService::class)->recordInvestmentReceived($record)),
+            ])
             ->recordActions([
                 ViewAction::make()->url(fn (Investment $record): string => InvestmentRecordResource::getUrl('view', ['record' => $record])),
-                InvestmentRecordResource::withdrawAction(),
-                EditAction::make()->hidden(fn (Investment $record): bool => $record->isWithdrawn() || filled($record->group_member_id)),
-                GuardedDelete::guard(DeleteAction::make()->hidden(fn (Investment $record): bool => $record->isWithdrawn() || filled($record->group_member_id))),
+                InvestmentRecordResource::withdrawAction()->hidden(fn (): bool => $this->showTrash),
+                EditAction::make()->hidden(fn (Investment $record): bool => $this->showTrash || $record->isWithdrawn() || filled($record->group_member_id)),
+                GuardedDelete::guard(DeleteAction::make()->hidden(fn (Investment $record): bool => $this->showTrash || $record->isWithdrawn() || filled($record->group_member_id))),
+                ...$this->trashRecordActions(),
             ]);
     }
 }

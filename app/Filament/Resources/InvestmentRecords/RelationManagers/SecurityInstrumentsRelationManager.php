@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\InvestmentRecords\RelationManagers;
 
+use App\Filament\Concerns\HasTrashView;
 use App\Models\InvestorSecurityInstrument;
 use App\Services\CompanyStorageService;
 use App\Support\CompanyMedia;
@@ -22,9 +23,12 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class SecurityInstrumentsRelationManager extends RelationManager
 {
+    use HasTrashView;
+
     protected static string $relationship = 'securityInstruments';
 
     /**
@@ -87,14 +91,20 @@ class SecurityInstrumentsRelationManager extends RelationManager
 
     public function table(Table $table): Table
     {
-        return $table->columns([
-            TextColumn::make('cheque_number')->placeholder('-'),
-            TextColumn::make('cheque_bank_name')->label('Bank')->placeholder('-'),
-            TextColumn::make('cheque_amount')->moneyWithoutTrailingZeroes('BDT')->placeholder('-'),
-            TextColumn::make('cheque_status')->badge(),
-            TextColumn::make('guarantor_name')->placeholder('-'),
-            TextColumn::make('contract_document_path')->label('Contract')->formatStateUsing(fn (?string $state): string => $state ? 'Uploaded' : 'Not uploaded')->badge(),
-        ])->headerActions([CreateAction::make()->mutateDataUsing(fn (array $data): array => [...$data, 'company_id' => $this->getOwnerRecord()->company_id])])
+        return $table->modifyQueryUsing(fn (Builder $query): Builder => $this->trashQuery($query))
+            // A security instrument has no name: the Delete confirmation asks for its cheque number.
+            ->recordTitle(fn (InvestorSecurityInstrument $record): string => (filled($record->cheque_number) ? __('Cheque').' '.$record->cheque_number : __('Security instrument')).' #'.$record->getKey())
+            ->columns([
+                TextColumn::make('cheque_number')->placeholder('-'),
+                TextColumn::make('cheque_bank_name')->label('Bank')->placeholder('-'),
+                TextColumn::make('cheque_amount')->moneyWithoutTrailingZeroes('BDT')->placeholder('-'),
+                TextColumn::make('cheque_status')->badge(),
+                TextColumn::make('guarantor_name')->placeholder('-'),
+                TextColumn::make('contract_document_path')->label('Contract')->formatStateUsing(fn (?string $state): string => $state ? 'Uploaded' : 'Not uploaded')->badge(),
+            ])->headerActions([
+                $this->trashToggleAction(),
+                CreateAction::make()->hidden(fn (): bool => $this->showTrash)->mutateDataUsing(fn (array $data): array => [...$data, 'company_id' => $this->getOwnerRecord()->company_id]),
+            ])
             ->recordActions([
                 Action::make('downloadContract')
                     ->label('Download Contract')
@@ -102,8 +112,9 @@ class SecurityInstrumentsRelationManager extends RelationManager
                     ->url(fn (InvestorSecurityInstrument $record): string => ImsPanelLinks::route('investor-security-instruments.contract', $record))
                     ->openUrlInNewTab()
                     ->visible(fn (InvestorSecurityInstrument $record): bool => filled($record->contract_document_path)),
-                EditAction::make(),
+                EditAction::make()->hidden(fn (): bool => $this->showTrash),
                 DeleteAction::make(),
+                ...$this->trashRecordActions(),
             ]);
     }
 }

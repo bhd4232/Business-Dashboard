@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\InvestmentProjects\RelationManagers;
 
+use App\Filament\Concerns\HasTrashView;
 use App\Models\ExchangeRate;
 use App\Models\ProjectCostItem;
 use App\Services\CompanyStorageService;
@@ -27,6 +28,8 @@ use Filament\Tables\Table;
 
 class CostItemsRelationManager extends RelationManager
 {
+    use HasTrashView;
+
     protected static string $relationship = 'costItems';
 
     public function isReadOnly(): bool
@@ -119,7 +122,7 @@ class CostItemsRelationManager extends RelationManager
 
     public function table(Table $table): Table
     {
-        return $table->modifyQueryUsing(fn ($query) => $query->withCount('documents'))->columns([
+        return $table->modifyQueryUsing(fn ($query) => $this->trashQuery($query)->withCount('documents'))->columns([
             TextColumn::make('category')
                 ->badge()
                 ->formatStateUsing(fn (string $state): string => ProjectCostItem::CATEGORIES[$state])
@@ -147,10 +150,14 @@ class CostItemsRelationManager extends RelationManager
                 ->getTitleFromRecordUsing(fn (ProjectCostItem $record): string => ProjectCostItem::CATEGORIES[$record->category])
                 ->collapsible(),
         ])->defaultGroup('category')
-            ->headerActions([CreateAction::make()->mutateDataUsing(fn (array $data): array => [...$data, 'company_id' => $this->getOwnerRecord()->company_id])])
+            ->headerActions([
+                $this->trashToggleAction(),
+                CreateAction::make()->hidden(fn (): bool => $this->showTrash)->mutateDataUsing(fn (array $data): array => [...$data, 'company_id' => $this->getOwnerRecord()->company_id]),
+            ])
             ->recordActions([
                 Action::make('attachReceipt')
                     ->label('Attach Receipt')
+                    ->hidden(fn (): bool => $this->showTrash)
                     ->icon('heroicon-o-paper-clip')
                     ->modalHeading(fn (ProjectCostItem $record): string => "Receipt — {$record->label}")
                     ->schema([
@@ -182,8 +189,9 @@ class CostItemsRelationManager extends RelationManager
                         ? ImsPanelLinks::route('investment-documents.download', $doc)
                         : null)
                     ->openUrlInNewTab(),
-                EditAction::make(),
+                EditAction::make()->hidden(fn (): bool => $this->showTrash),
                 DeleteAction::make(),
+                ...$this->trashRecordActions(),
             ]);
     }
 }

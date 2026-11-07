@@ -7,6 +7,7 @@ use App\Support\MaturityDate;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -20,7 +21,7 @@ use Illuminate\Validation\ValidationException;
  */
 class InvestorGroupMember extends Model
 {
-    use BelongsToCompany;
+    use BelongsToCompany, SoftDeletes;
 
     public const STATUS_ACTIVE = 'active';
 
@@ -69,6 +70,13 @@ class InvestorGroupMember extends Model
 
             if ($member->exists && $member->isDirty(['amount', 'investor_id', 'group_id']) && ! $group->isOpen()) {
                 throw ValidationException::withMessages(['amount' => __('The amount and investor of a member cannot change once the group is running.')]);
+            }
+        });
+
+        // A member in Trash comes back only while the group is still open, like a new member (see `saving`).
+        static::restoring(function (self $member): void {
+            if (! $member->group?->isOpen()) {
+                throw ValidationException::withMessages(['status' => __('A member cannot be restored once the group has run.')]);
             }
         });
 

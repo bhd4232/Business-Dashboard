@@ -74,19 +74,19 @@ class FinanceTrashTest extends TestCase
         $why = app(LinkedRecordsGuard::class)->refusal($account);
         $this->assertStringContainsString('Expenses (1)', $why);
         $this->assertStringContainsString('Transaction Ledgers (1)', $why);
-        $this->assertStringContainsString(__('Opening balance'), $why);
     }
 
-    public function test_an_account_with_only_an_opening_balance_is_not_deleted_either(): void
+    public function test_an_account_with_only_an_opening_balance_can_be_deleted(): void
     {
+        // Owner answer 2026-11-07: an opening balance is not a transaction.
         $account = Account::query()->create(['name' => 'Bank', 'opening_balance' => 1000]);
 
         Livewire::actingAs($this->admin)
             ->test(ListAccounts::class)
             ->callTableBulkAction('delete', [$account], data: ['confirmation' => 'DELETE'])
-            ->assertNotified(__('Not deleted'));
+            ->assertHasNoTableBulkActionErrors();
 
-        $this->assertNotSoftDeleted($account);
+        $this->assertSoftDeleted($account);
     }
 
     public function test_an_account_nothing_relies_on_goes_to_trash_and_comes_back(): void
@@ -112,7 +112,10 @@ class FinanceTrashTest extends TestCase
     public function test_a_mixed_selection_moves_the_free_ones_and_refuses_the_linked_ones(): void
     {
         $free = Account::query()->create(['name' => 'Free', 'opening_balance' => 0]);
-        $held = Account::query()->create(['name' => 'Held', 'opening_balance' => 500]);
+        $held = Account::query()->create(['name' => 'Held', 'opening_balance' => 0]);
+        $category = ExpenseCategory::query()->create(['name' => 'Rent', 'slug' => 'rent']);
+        Account::query()->whereKey($held->id)->update(['opening_balance' => 500]);
+        Expense::query()->create(['expense_category_id' => $category->id, 'account_id' => $held->id, 'amount' => 50, 'expense_date' => now()]);
 
         Livewire::actingAs($this->admin)
             ->test(ListAccounts::class)
@@ -170,14 +173,29 @@ class FinanceTrashTest extends TestCase
         $this->assertSame('180.00', $account->refresh()->current_balance);
         $this->assertSame('120.00', $customer->refresh()->current_balance);
 
+        // Without the test option a payment stays: it is a transaction.
         Livewire::actingAs($this->admin)
             ->test(ListCustomerPayments::class)
             ->callTableBulkAction('delete', [$payment], data: ['confirmation' => 'DELETE'])
+            ->assertNotified(__('Not deleted'));
+        $this->assertNotSoftDeleted($payment);
+
+        // A test payment waits for its customer to be deleted first.
+        Livewire::actingAs($this->admin)
+            ->test(ListCustomerPayments::class)
+            ->callTableBulkAction('delete', [$payment], data: ['confirmation' => 'DELETE', 'test_payment' => true])
+            ->assertNotified(__('Not deleted'));
+        $this->assertNotSoftDeleted($payment);
+
+        $customer->delete();
+
+        Livewire::actingAs($this->admin)
+            ->test(ListCustomerPayments::class)
+            ->callTableBulkAction('delete', [$payment], data: ['confirmation' => 'DELETE', 'test_payment' => true])
             ->assertHasNoTableBulkActionErrors();
 
         $this->assertSoftDeleted($payment);
         $this->assertSame('100.00', $account->refresh()->current_balance);
-        $this->assertSame('200.00', $customer->refresh()->current_balance);
 
         Livewire::actingAs($this->admin)
             ->test(TrashedCustomerPayments::class)
@@ -187,7 +205,6 @@ class FinanceTrashTest extends TestCase
 
         $this->assertNotSoftDeleted($payment);
         $this->assertSame('180.00', $account->refresh()->current_balance);
-        $this->assertSame('120.00', $customer->refresh()->current_balance);
     }
 
     public function test_a_supplier_payment_in_trash_is_taken_off_the_account_and_comes_back_on_restore(): void
@@ -202,11 +219,25 @@ class FinanceTrashTest extends TestCase
         Livewire::actingAs($this->admin)
             ->test(ListSupplierPayments::class)
             ->callTableBulkAction('delete', [$payment], data: ['confirmation' => 'DELETE'])
+            ->assertNotified(__('Not deleted'));
+        $this->assertNotSoftDeleted($payment);
+
+        // A test payment waits for the supplier's purchases and the supplier to be deleted first.
+        Livewire::actingAs($this->admin)
+            ->test(ListSupplierPayments::class)
+            ->callTableBulkAction('delete', [$payment], data: ['confirmation' => 'DELETE', 'test_payment' => true])
+            ->assertNotified(__('Not deleted'));
+        $this->assertNotSoftDeleted($payment);
+
+        $supplier->delete();
+
+        Livewire::actingAs($this->admin)
+            ->test(ListSupplierPayments::class)
+            ->callTableBulkAction('delete', [$payment], data: ['confirmation' => 'DELETE', 'test_payment' => true])
             ->assertHasNoTableBulkActionErrors();
 
         $this->assertSoftDeleted($payment);
         $this->assertSame('500.00', $account->refresh()->current_balance);
-        $this->assertSame('300.00', $supplier->refresh()->current_balance);
 
         Livewire::actingAs($this->admin)
             ->test(TrashedSupplierPayments::class)
@@ -215,7 +246,6 @@ class FinanceTrashTest extends TestCase
 
         $this->assertNotSoftDeleted($payment);
         $this->assertSame('380.00', $account->refresh()->current_balance);
-        $this->assertSame('180.00', $supplier->refresh()->current_balance);
     }
 
     public function test_a_payment_cannot_be_restored_when_the_account_no_longer_has_the_money(): void
@@ -257,7 +287,7 @@ class FinanceTrashTest extends TestCase
 
         Livewire::actingAs($this->admin)
             ->test(ListSupplierPayments::class)
-            ->callTableBulkAction('delete', [$payment], data: ['confirmation' => 'DELETE'])
+            ->callTableBulkAction('delete', [$payment], data: ['confirmation' => 'DELETE', 'test_payment' => true])
             ->assertNotified(__('Not deleted'));
 
         $this->assertNotSoftDeleted($payment);
@@ -297,7 +327,7 @@ class FinanceTrashTest extends TestCase
             ->assertNotified(__('Not deleted'));
 
         $this->assertModelExists($used);
-        $this->assertModelMissing($empty);
+        $this->assertSoftDeleted($empty);
         $this->assertStringContainsString('Project Cost Items (1)', (string) app(LinkedRecordsGuard::class)->refusal($used));
     }
 

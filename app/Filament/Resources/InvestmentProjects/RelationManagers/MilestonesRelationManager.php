@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\InvestmentProjects\RelationManagers;
 
+use App\Filament\Concerns\HasTrashView;
 use App\Models\ProjectMilestone;
 use App\Support\ImsNumbers;
 use Filament\Actions\Action;
@@ -15,6 +16,7 @@ use Filament\Schemas\Schema;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -23,6 +25,8 @@ use Illuminate\Database\Eloquent\Model;
  */
 class MilestonesRelationManager extends RelationManager
 {
+    use HasTrashView;
+
     protected static string $relationship = 'milestones';
 
     public static function getTitle(Model $ownerRecord, string $pageClass): string
@@ -48,7 +52,8 @@ class MilestonesRelationManager extends RelationManager
     public function table(Table $table): Table
     {
         return $table
-            ->reorderable('sort')
+            ->modifyQueryUsing(fn (Builder $query): Builder => $this->trashQuery($query))
+            ->reorderable('sort', fn (): bool => ! $this->showTrash)
             ->columns([
                 TextColumn::make('title')->label(__('Step'))->wrap(),
                 TextColumn::make('due_on')->label(__('Planned for'))->formatStateUsing(fn ($state): string => ImsNumbers::date($state))->placeholder('—'),
@@ -56,12 +61,14 @@ class MilestonesRelationManager extends RelationManager
                 TextColumn::make('done_on')->label(__('Done on'))->formatStateUsing(fn ($state): string => ImsNumbers::date($state))->placeholder('—'),
             ])
             ->headerActions([
+                $this->trashToggleAction(),
                 CreateAction::make()->label(__('Add a step'))
+                    ->hidden(fn (): bool => $this->showTrash)
                     ->mutateDataUsing(fn (array $data): array => [...$data, 'company_id' => $this->getOwnerRecord()->company_id]),
                 Action::make('standardSteps')
                     ->label(__('Add the usual steps'))
                     ->color('gray')
-                    ->visible(fn (): bool => $this->getOwnerRecord()->milestones()->doesntExist())
+                    ->visible(fn (): bool => ! $this->showTrash && $this->getOwnerRecord()->milestones()->doesntExist())
                     ->action(function (): void {
                         foreach (['Ordered', 'Shipped', 'Arrived', 'Selling', 'Finished'] as $sort => $title) {
                             $this->getOwnerRecord()->milestones()->create(['company_id' => $this->getOwnerRecord()->company_id, 'title' => __($title), 'sort' => $sort]);
@@ -72,10 +79,11 @@ class MilestonesRelationManager extends RelationManager
                 Action::make('done')
                     ->label(__('Mark done'))
                     ->icon('heroicon-o-check')
-                    ->visible(fn (ProjectMilestone $record): bool => ! $record->isDone())
+                    ->visible(fn (ProjectMilestone $record): bool => ! $this->showTrash && ! $record->isDone())
                     ->action(fn (ProjectMilestone $record) => $record->update(['done_on' => now()->toDateString()])),
-                EditAction::make(),
+                EditAction::make()->hidden(fn (): bool => $this->showTrash),
                 DeleteAction::make(),
+                ...$this->trashRecordActions(),
             ])
             ->emptyStateHeading(__('No steps yet'))
             ->emptyStateDescription(__('Press "Add the usual steps" for ordered → shipped → arrived → selling → finished.'));

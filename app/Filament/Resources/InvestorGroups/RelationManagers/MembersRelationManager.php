@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\InvestorGroups\RelationManagers;
 
+use App\Filament\Concerns\HasTrashView;
 use App\Filament\Forms\Components\FundSourceSelect;
 use App\Filament\Resources\InvestorGroups\InvestorGroupResource;
 use App\Models\Investment;
@@ -34,6 +35,8 @@ use Illuminate\Validation\ValidationException;
  */
 class MembersRelationManager extends RelationManager
 {
+    use HasTrashView;
+
     protected static string $relationship = 'members';
 
     public function isReadOnly(): bool
@@ -87,7 +90,9 @@ class MembersRelationManager extends RelationManager
     public function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn ($query) => $query->with(['investor', 'voucher'])->withCount('investments'))
+            ->modifyQueryUsing(fn ($query) => $this->trashQuery($query)->with(['investor', 'voucher'])->withCount('investments'))
+            // A member has no name of its own: the Delete confirmation asks for the investor's name.
+            ->recordTitle(fn (InvestorGroupMember $record): string => $record->investor?->name ?? __('Member').' #'.$record->getKey())
             ->defaultSort('id')
             ->columns([
                 TextColumn::make('investor.name')->label(__('Investor'))->searchable(),
@@ -110,9 +115,10 @@ class MembersRelationManager extends RelationManager
                     ->url(fn (InvestorGroupMember $record): ?string => $record->voucher_id ? ImsPanelLinks::voucher($record->voucher_id) : null),
             ])
             ->headerActions([
+                $this->trashToggleAction(),
                 CreateAction::make()
                     ->label(__('Add member'))
-                    ->visible(fn (): bool => $this->mayAdd())
+                    ->visible(fn (): bool => ! $this->showTrash && $this->mayAdd())
                     ->using(function (array $data): InvestorGroupMember {
                         abort_unless($this->mayAdd(), 403);
 
@@ -126,10 +132,11 @@ class MembersRelationManager extends RelationManager
             ])
             ->recordActions([
                 EditAction::make()
-                    ->visible(fn (InvestorGroupMember $record): bool => $this->mayAdd() && ! $record->isWithdrawn()),
+                    ->visible(fn (InvestorGroupMember $record): bool => ! $this->showTrash && $this->mayAdd() && ! $record->isWithdrawn()),
                 $this->withdrawAction(),
                 DeleteAction::make()
                     ->visible(fn (InvestorGroupMember $record): bool => $this->mayAdd() && ! $record->isWithdrawn() && blank($record->voucher_id)),
+                ...$this->trashRecordActions(),
             ]);
     }
 
@@ -139,7 +146,7 @@ class MembersRelationManager extends RelationManager
             ->label(__('Withdraw deposit'))
             ->icon('heroicon-o-arrow-uturn-left')
             ->color('warning')
-            ->visible(fn (InvestorGroupMember $record): bool => $this->mayAdd() && ! $record->isWithdrawn())
+            ->visible(fn (InvestorGroupMember $record): bool => ! $this->showTrash && $this->mayAdd() && ! $record->isWithdrawn())
             ->modalDescription(__('Use this when the investor takes the deposit back before the group starts. A pending debit voucher (Investor Payout) is created in Finance for the full amount, and only then is the member marked withdrawn. The record is kept.'))
             ->schema([
                 DatePicker::make('withdrawn_at')->label(__('Withdrawn on'))->default(now())->maxDate(now())->required(),
