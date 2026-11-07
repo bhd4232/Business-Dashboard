@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+## [2.134.2] - 2026-11-07
+
 **Release type:** Patch/Fix Update
 
 ### Added
@@ -14,7 +16,6 @@
 
 - Courier logo: `CourierProvider::logoPath()` / `logoUrl()` (stored in `settings.logo`, no migration), used by `OrderListData::courierLine()` only. Tests: `OrderSummaryCardPdfTest`, `CourierTrackingLinkTest`. Three new lang keys; the old key "Track your parcel" is renamed "Track your Parcel".
 - `AbstractCourierAdapter::trackingUrl()` uses the template, else `defaultTrackingUrl()` (overridden by the Steadfast, RedX and Pathao adapters). View partial `filament/orders/copy-value.blade.php`. Test: `CourierTrackingLinkTest`. One new lang key ("Tracking link"); no migrations.
-
 ## [2.134.1] - 2026-11-07
 
 **Release type:** Patch/Fix Update
