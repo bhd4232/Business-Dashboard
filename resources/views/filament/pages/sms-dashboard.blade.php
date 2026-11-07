@@ -24,9 +24,8 @@
     @endif
 
     <div class="flex flex-wrap items-center justify-between gap-3">
-        <p class="text-sm text-gray-500 dark:text-gray-400">
-            {{ __('Counts come from this system\'s SMS log. "Sent" means the gateway accepted the message; BulkSMSBD does not report whether the phone received it.') }}
-        </p>
+        @php($smsLogNote = __('Counts come from this system\'s SMS log. "Sent" means the gateway accepted the message; BulkSMSBD does not report whether the phone received it.'))
+        <x-info-tip :text="$smsLogNote" />
         <div style="min-width: 12rem">
             <x-filament::input.wrapper>
                 <x-filament::input.select wire:model.live="period" aria-label="{{ __('Period') }}">
@@ -44,6 +43,7 @@
             <x-slot name="heading">{{ __('Balance on BulkSMSBD') }}</x-slot>
 
             @if ($allCompanies)
+                {{-- info-tip:keep (status) --}}
                 <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Pick one company in the top bar to see its balance.') }}</p>
             @elseif ($setting === null)
                 <p class="text-sm text-gray-500 dark:text-gray-400">
@@ -51,6 +51,7 @@
                     <a href="{{ $integrationsUrl }}" class="text-primary-600 underline dark:text-primary-400">{{ __('Set it up in Integrations → SMS Gateway.') }}</a>
                 </p>
             @elseif (! $balanceSupported)
+                {{-- info-tip:keep (status) --}}
                 <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('The balance can be read only for a BulkSMSBD gateway.') }}</p>
             @else
                 <div wire:init="loadBalance" class="space-y-3">
@@ -79,7 +80,7 @@
                             </x-filament::button>
                         @endif
                     </div>
-                    <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('BulkSMSBD lets a program read the balance but not recharge it, so a recharge is made on their site.') }}</p>
+                    <p class="text-xs"><x-info-tip :text="__('BulkSMSBD lets a program read the balance but not recharge it, so a recharge is made on their site.')" /></p>
                 </div>
             @endif
         </x-filament::section>

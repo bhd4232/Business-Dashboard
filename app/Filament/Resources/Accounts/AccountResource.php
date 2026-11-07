@@ -3,9 +3,11 @@
 namespace App\Filament\Resources\Accounts;
 
 use App\Filament\Clusters\Finance;
+use App\Filament\Concerns\TrashFollowsDelete;
 use App\Filament\Resources\Accounts\Pages\CreateAccount;
 use App\Filament\Resources\Accounts\Pages\EditAccount;
 use App\Filament\Resources\Accounts\Pages\ListAccounts;
+use App\Filament\Resources\Accounts\Pages\TrashedAccounts;
 use App\Filament\Resources\Accounts\Pages\ViewAccount;
 use App\Filament\Resources\Accounts\RelationManagers\LedgersRelationManager;
 use App\Filament\Resources\Accounts\Schemas\AccountForm;
@@ -24,6 +26,9 @@ use Illuminate\Support\Facades\Auth;
 
 class AccountResource extends Resource
 {
+    // Whoever may delete a record may bring it back or delete it for good from the Trash page.
+    use TrashFollowsDelete;
+
     protected static ?string $model = Account::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedWallet;
@@ -100,6 +105,7 @@ class AccountResource extends Resource
         return [
             'index' => ListAccounts::route('/'),
             'create' => CreateAccount::route('/create'),
+            'trash' => TrashedAccounts::route('/trash'),
             'view' => ViewAccount::route('/{record}'),
             'edit' => EditAccount::route('/{record}/edit'),
         ];

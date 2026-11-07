@@ -75,16 +75,16 @@ class ImsSettings extends Page
                             'portal' => (string) $this->company()->imsUrl(),
                             'office' => (string) $this->company()->imsUrl('office'),
                         ])),
-                        Text::make(__('A Super Admin changes the domain in the ERP: Investments → Investor Portal Settings.')),
-                    ]),
+                    ])
+                    ->infoTip(__('A Super Admin changes the domain in the ERP: Investments → Investor Portal Settings.')),
                 Section::make(__('Which news goes how'))
-                    ->description(__('Every piece of news is always shown in the investor portal. Choose which also go by SMS and by e-mail. E-mail reaches only investors who have an e-mail address.'))
+                    ->infoTip(__('Every piece of news is always shown in the investor portal. Choose which also go by SMS and by e-mail. E-mail reaches only investors who have an e-mail address.'))
                     ->schema($channelRows),
                 Section::make(__('Joining'))
                     ->schema([
                         Toggle::make('invite_registration_enabled')
                             ->label(__('Investors may join with an office invite and a one-time code'))
-                            ->helperText(__('Off: invites cannot be used. Investors added by the office are not affected.')),
+                            ->infoTip(__('Off: invites cannot be used. Investors added by the office are not affected.')),
                     ]),
                 Section::make(__('Reminders and daily work'))
                     ->schema([

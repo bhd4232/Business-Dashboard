@@ -32,7 +32,7 @@ class ViewInvestorGroup extends ViewRecord
                 ->modalDescription(__('The group goes from Open to Running: no new members can join, Project 1 is created with the members and amounts as they are now, and a new project follows every :months months from the start date.', ['months' => $this->record->cycle_months]))
                 ->schema([
                     DatePicker::make('running_since')->label(__('Running since'))->default(now())->maxDate(now())->required()
-                        ->helperText(__('The day Project 1 starts. Every later project date is counted from this day.')),
+                        ->infoTip(__('The day Project 1 starts. Every later project date is counted from this day.')),
                 ])
                 ->action(function (array $data, Action $action): void {
                     abort_unless(InvestorGroupResource::canManage(), 403);

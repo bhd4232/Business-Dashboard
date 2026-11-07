@@ -3,6 +3,7 @@
 
     @if ($cards === [])
         <x-filament::section>
+            {{-- info-tip:keep (empty state) --}}
             <p class="text-sm text-gray-500 dark:text-gray-400">
                 No AI tools are available for your role yet. Ask an administrator to grant an "AI Tools" permission.
             </p>

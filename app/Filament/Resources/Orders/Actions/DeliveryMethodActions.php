@@ -104,7 +104,7 @@ class DeliveryMethodActions
                     ->native(false)
                     ->visible(fn (): bool => OrderPayment::accountOptions() !== [])
                     ->required(fn (): bool => OrderPayment::accountOptions() !== [])
-                    ->helperText(__('The account the payment was received into. Its balance updates automatically.')),
+                    ->infoTip(__('The account the payment was received into. Its balance updates automatically.')),
                 DatePicker::make('paid_at')
                     ->label(__('Paid on'))
                     ->native(false)

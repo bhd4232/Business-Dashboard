@@ -40,7 +40,7 @@ class SupplierPaymentForm
                         ->required(),
                     Toggle::make('for_supplier_account')
                         ->label(__('Cash into the supplier account'))
-                        ->helperText(__('Counts in the supplier account (goods received, goods taken, advance), not against a purchase invoice. It can be paid ahead of the goods.'))
+                        ->infoTip(__('Counts in the supplier account (goods received, goods taken, advance), not against a purchase invoice. It can be paid ahead of the goods.'))
                         ->default(false),
                     Select::make('account_id')
                         ->label('Pay From Account')

@@ -3,6 +3,7 @@
 namespace App\Filament\Ims\Office\Resources\ProjectReports\Pages;
 
 use App\Filament\Ims\Office\Resources\ProjectReports\ProjectReportResource;
+use App\Filament\Resources\Pages\TrashedRecords;
 use App\Models\InvestmentProject;
 use App\Models\ProjectReport;
 use Filament\Actions\Action;
@@ -20,6 +21,7 @@ class ListProjectReports extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
+            TrashedRecords::linkAction(ProjectReportResource::class),
             Action::make('new')
                 ->label(__('New report'))
                 ->icon('heroicon-o-document-plus')

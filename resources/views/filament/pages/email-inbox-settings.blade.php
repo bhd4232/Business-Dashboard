@@ -13,6 +13,7 @@
             <div class="flex flex-col items-center gap-2 py-6 text-center">
                 <x-filament::icon icon="heroicon-o-envelope" class="h-10 w-10 text-gray-400" aria-hidden="true" />
                 <h2 class="text-base font-semibold">{{ __('No mailbox yet') }}</h2>
+                {{-- info-tip:keep (empty state) --}}
                 <p class="max-w-md text-sm text-gray-500 dark:text-gray-400">{{ __('A mailbox is an email address this company reads in CRM → Email. Add one with the button above, then connect it to Cloudflare Email Routing.') }}</p>
             </div>
         </x-filament::section>
@@ -36,7 +37,7 @@
             @endif
 
             {{-- Connection --}}
-            <x-filament::section :heading="__('Connection')" :description="__('How mail sent to :address reaches the ERP, and whether it is working.', ['address' => $mailbox->address])">
+            <x-filament::section :heading="\App\Support\InfoTip::heading(__('Connection'), __('How mail sent to :address reaches the ERP, and whether it is working.', ['address' => $mailbox->address]))">
                 <div class="space-y-4 text-sm">
                     <div class="flex flex-wrap items-center gap-2">
                         @if (! $mailbox->is_active)
@@ -61,9 +62,11 @@
                                         <span x-show="! copied">{{ __('Copy') }}</span><span x-show="copied" x-cloak>{{ __('Copied') }}</span>
                                     </x-filament::button>
                                 </div>
+                                {{-- info-tip:keep (one-time secret warning) --}}
                                 <p class="text-xs text-gray-600 dark:text-gray-300">{{ __('Copy it now: it is shown only this once. Keep it secret, because anyone who has it can put mail into this mailbox.') }}</p>
                             </div>
                         @else
+                            {{-- info-tip:keep (status message) --}}
                             <p class="text-gray-500 dark:text-gray-400">{{ __('The forwarding address was shown once, when it was made, and is not kept. Make a new one if you need to put it in Cloudflare again.') }}</p>
                         @endif
 
@@ -100,7 +103,7 @@
             </x-filament::section>
 
             {{-- Sending --}}
-            <x-filament::section :heading="__('Sending')" :description="__('Mail leaves through the account set up in Email Setup.')">
+            <x-filament::section :heading="\App\Support\InfoTip::heading(__('Sending'), __('Mail leaves through the account set up in Email Setup.'))">
                 @if ($sending['site'] === null)
                     <p class="text-sm">{{ __('This company has no site yet, so there is no email account to send through.') }}</p>
                 @else
@@ -132,7 +135,7 @@
             </div>
 
             {{-- Labels --}}
-            <x-filament::section :heading="__('Labels')" :description="__('Shown beside each conversation. They belong to the company and are shared by its mailboxes.')">
+            <x-filament::section :heading="\App\Support\InfoTip::heading(__('Labels'), __('Shown beside each conversation. They belong to the company and are shared by its mailboxes.'))">
                 <ul class="divide-y divide-gray-200 text-sm dark:divide-white/10">
                     @forelse ($this->labels as $label)
                         <li class="flex items-center justify-between gap-3 py-2" wire:key="label-row-{{ $label->id }}">
@@ -177,7 +180,7 @@
             </x-filament::section>
 
             {{-- Rules --}}
-            <x-filament::section :heading="__('Rules')" :description="__('Act on mail of this mailbox as it arrives: put a label on it, give it to someone, or archive it. Rules run in this order; every rule that fits does its part.')">
+            <x-filament::section :heading="\App\Support\InfoTip::heading(__('Rules'), __('Act on mail of this mailbox as it arrives: put a label on it, give it to someone, or archive it. Rules run in this order; every rule that fits does its part.'))">
                 <ul class="divide-y divide-gray-200 text-sm dark:divide-white/10">
                     @forelse ($this->mailboxRules as $rule)
                         <li class="flex flex-wrap items-center justify-between gap-3 py-2" wire:key="rule-row-{{ $rule->id }}">
@@ -267,7 +270,7 @@
 
             {{-- Import from another mailbox (IMAP) --}}
             @if ($this->imports->isNotEmpty())
-                <x-filament::section :heading="__('Import')" :description="__('Mail copied from another mailbox. Use the Import mail button at the top to start one.')" wire:poll.5s>
+                <x-filament::section :heading="\App\Support\InfoTip::heading(__('Import'), __('Mail copied from another mailbox. Use the Import mail button at the top to start one.'))" wire:poll.5s>
                     <ul class="divide-y divide-gray-200 text-sm dark:divide-white/10">
                         @foreach ($this->imports as $import)
                             <li class="py-2" wire:key="email-import-{{ $import->id }}">
@@ -305,7 +308,7 @@
             @endif
 
             {{-- AI log: Suggest reply and the automatic replies --}}
-            <x-filament::section :heading="__('AI log')" :description="__('Every time someone asked the AI for a reply draft, and every time the AI looked at a received mail by itself, with what happened. The newest 30 are shown.')" collapsible :collapsed="$this->aiRuns->isEmpty()">
+            <x-filament::section :heading="\App\Support\InfoTip::heading(__('AI log'), __('Every time someone asked the AI for a reply draft, and every time the AI looked at a received mail by itself, with what happened. The newest 30 are shown.'))" collapsible :collapsed="$this->aiRuns->isEmpty()">
                 <ul class="divide-y divide-gray-200 text-sm dark:divide-white/10">
                     @forelse ($this->aiRuns as $run)
                         <li class="py-2" wire:key="ai-run-{{ $run->id }}">
@@ -335,6 +338,7 @@
                             @endif
                         </li>
                     @empty
+                        {{-- info-tip:keep (empty state) --}}
                         <li class="py-2 text-gray-500 dark:text-gray-400">{{ __('The AI has not been used in this mailbox yet.') }}</li>
                     @endforelse
                 </ul>

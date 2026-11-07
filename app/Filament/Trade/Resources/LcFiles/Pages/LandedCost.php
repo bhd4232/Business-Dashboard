@@ -111,7 +111,7 @@ class LandedCost extends Page
                 ->schema([
                     TextInput::make('exchange_rate')
                         ->label(__('Taka per US Dollar'))
-                        ->helperText(__('The rate the bank settled the LC at. The goods cost becomes the LC value × this rate.'))
+                        ->infoTip(__('The rate the bank settled the LC at. The goods cost becomes the LC value × this rate.'))
                         ->numeric()
                         ->minValue(0.0001),
                 ])

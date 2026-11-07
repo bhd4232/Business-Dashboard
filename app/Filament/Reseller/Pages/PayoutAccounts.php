@@ -6,6 +6,7 @@ use App\Filament\Reseller\Concerns\ForApprovedResellers;
 use App\Models\Customer;
 use App\Models\ResellerPayoutAccount;
 use App\Models\ResellerPayoutRequest;
+use App\Support\InfoTip;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
@@ -24,6 +25,7 @@ use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -53,6 +55,14 @@ class PayoutAccounts extends Page implements HasTable
     public function getSubheading(): ?string
     {
         return __('Where your earnings are sent');
+    }
+
+    public function getHeading(): string|Htmlable
+    {
+        return InfoTip::heading(
+            __('Saved payout accounts'),
+            __('Save the numbers you get paid on once, then pick one when you request a withdrawal. A saved account can be changed or removed at any time — requests you already sent are not affected.'),
+        );
     }
 
     public static function getNavigationLabel(): string

@@ -6,6 +6,7 @@ use App\Models\Concerns\BelongsToCompany;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -17,6 +18,7 @@ use Illuminate\Validation\ValidationException;
 class AgreementTemplate extends Model
 {
     use BelongsToCompany;
+    use SoftDeletes;
 
     public const KIND_INVESTOR = 'investor_deed';
 

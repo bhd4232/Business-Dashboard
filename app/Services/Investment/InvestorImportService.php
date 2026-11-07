@@ -233,7 +233,8 @@ class InvestorImportService
             // A portal sign-up: its sign-in and KYC files move to the new investor.
             app(InvestorOnboardingService::class)->draftConfirmed($draft, $investor);
 
-            $draft->delete();
+            // The draft is used up: it becomes the investor, so it is not kept in Trash.
+            $draft->forceDelete();
 
             return [$investor, $investment];
         });

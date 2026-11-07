@@ -65,7 +65,7 @@ class CloudStorageSettings extends Page
             ->statePath('data')
             ->components([
                 Section::make('Global R2 connection')
-                    ->description('Credentials are infrastructure-wide. Company isolation is enforced by immutable object prefixes, not by duplicating credentials per company.')
+                    ->infoTip(__('Credentials are infrastructure-wide. Company isolation is enforced by immutable object prefixes, not by duplicating credentials per company.'))
                     ->headerActions([
                         $this->r2SetupGuideAction(),
                     ])
@@ -83,7 +83,7 @@ class CloudStorageSettings extends Page
                                 ],
                                 docsUrl: self::R2_AUTH_DOCS_URL,
                             ))
-                            ->helperText('Existing local files remain readable during migration. Enabling this does not delete or move them.')
+                            ->infoTip(__('Existing local files remain readable during migration. Enabling this does not delete or move them.'))
                             ->columnSpanFull(),
                         TextInput::make('access_key_id')
                             ->label('Access Key ID')
@@ -118,9 +118,9 @@ class CloudStorageSettings extends Page
                             ->password()
                             ->revealable()
                             ->required(fn (Get $get): bool => (bool) $get('enabled') && ! app(StorageSettingsService::class)->hasSecretAccessKey())
-                            ->helperText(fn (): string => $this->hasStoredSecretAccessKey()
-                                ? 'A secret is stored encrypted. Leave blank to keep it.'
-                                : 'No secret key is stored yet.')
+                            ->infoTip(fn (): string => $this->hasStoredSecretAccessKey()
+                                ? __('A secret is stored encrypted. Leave blank to keep it.')
+                                : __('No secret key is stored yet.'))
                             ->autocomplete('new-password'),
                         TextInput::make('endpoint')
                             ->label('S3 endpoint')
@@ -140,14 +140,14 @@ class CloudStorageSettings extends Page
                             ->disabled(fn (): bool => $this->isPublicTopologyLocked() || $this->isPrivateTopologyLocked())
                             ->required(fn (Get $get): bool => (bool) $get('enabled'))
                             ->placeholder('https://<account_id>.r2.cloudflarestorage.com')
-                            ->helperText('Locked after the first active R2 rollout. Account changes require a staged copy-and-verify migration.')
+                            ->infoTip(__('Locked after the first active R2 rollout. Account changes require a staged copy-and-verify migration.'))
                             ->autocomplete(false)
                             ->columnSpanFull(),
                     ])
                     ->columns(2),
 
                 Section::make('Public storefront media')
-                    ->description('Product photos, category images, company/storefront logos, slides, and page covers. Use a production custom domain, not an r2.dev development URL.')
+                    ->infoTip(__('Product photos, category images, company/storefront logos, slides, and page covers. Use a production custom domain, not an r2.dev development URL.'))
                     ->schema([
                         TextInput::make('public_bucket')
                             ->label('Public bucket name')
@@ -194,7 +194,7 @@ class CloudStorageSettings extends Page
                     ->columns(2),
 
                 Section::make('Private business files')
-                    ->description('Chat media and voucher attachments stay private and are served only after an authenticated company-access check.')
+                    ->infoTip(__('Chat media and voucher attachments stay private and are served only after an authenticated company-access check.'))
                     ->schema([
                         TextInput::make('private_bucket')
                             ->label('Private bucket name')
@@ -214,7 +214,7 @@ class CloudStorageSettings extends Page
                             ->different('public_bucket')
                             ->placeholder('e.g. zamzam-private-files')
                             ->autocomplete(false)
-                            ->helperText('Optional during rollout. It must be a dedicated bucket with every public-access option disabled. When blank, private files stay local.'),
+                            ->infoTip(__('Optional during rollout. It must be a dedicated bucket with every public-access option disabled. When blank, private files stay local.')),
                         Toggle::make('private_access_confirmed')
                             ->label('I confirmed all public access is disabled for this private bucket')
                             ->hintAction($this->fieldHelpAction(
@@ -231,7 +231,7 @@ class CloudStorageSettings extends Page
                             ))
                             ->accepted(fn (Get $get): bool => filled($get('private_bucket')))
                             ->required(fn (Get $get): bool => filled($get('private_bucket')))
-                            ->helperText('R2 S3 credentials cannot verify r2.dev or custom-domain exposure. Confirm this in the Cloudflare dashboard before using the bucket.')
+                            ->infoTip(__('R2 S3 credentials cannot verify r2.dev or custom-domain exposure. Confirm this in the Cloudflare dashboard before using the bucket.'))
                             ->columnSpanFull(),
                         Placeholder::make('private_status')
                             ->label('Status')

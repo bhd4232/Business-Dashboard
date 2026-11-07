@@ -66,6 +66,11 @@
         margin-top: auto;
     }
 
+    /* A reseller order's invoice is half an A4 sheet (owner request 2026-11-07). */
+    .invoice.invoice-half {
+        min-height: calc(var(--page-height) / 2);
+    }
+
     .inv-header {
         display: grid;
         grid-template-columns: 170px 1fr 170px;
@@ -470,6 +475,10 @@
             box-shadow: none;
             margin: 0;
             min-height: var(--page-height);
+        }
+
+        .invoice.invoice-half {
+            min-height: calc(var(--page-height) / 2);
         }
 
         .print-actions {

@@ -234,7 +234,7 @@ class OrderForm
 
             Section::make('Items')
                 ->icon('heroicon-o-cube')
-                ->description(fn (?Order $record): ?string => $record?->reseller_own_courier
+                ->infoTip(fn (?Order $record): ?string => $record?->reseller_own_courier
                     ? __('The reseller sends this order with their own courier and has paid for these items in advance, so only the reseller can add or change items, from the reseller portal.')
                     : null)
                 ->schema([
@@ -262,6 +262,7 @@ class OrderForm
                                 ->required()
                                 ->columnSpanFull()
                                 // Admin-only tag: nothing the customer sees shows it.
+                                // info-tip:keep (a badge label for an upsell line, not an instruction)
                                 ->belowContent(Text::make(__('Upsell'))
                                     ->badge()
                                     ->color('success')
@@ -401,7 +402,7 @@ class OrderForm
                         ->disabled(fn (string $operation, ?Order $record): bool => $operation !== 'create'
                             && $record?->exists
                             && ! app(ResellerOrderAssignmentService::class)->canChangeReseller($record))
-                        ->helperText(fn (string $operation, ?Order $record): string => match (true) {
+                        ->infoTip(fn (string $operation, ?Order $record): string => match (true) {
                             $operation === 'create' => __('The order goes to this reseller\'s dashboard, and the profit (your price minus what the reseller pays the store) is added to their earnings once it is delivered.'),
                             $record && app(ResellerOrderAssignmentService::class)->canChangeReseller($record) => __('Changing the reseller moves this order, and its profit, to the new reseller\'s dashboard. Clear it to take the order back from the reseller.'),
                             default => __('The reseller can no longer be changed: the order was placed from the reseller portal, or it is already delivered, cancelled or returned.'),
@@ -414,9 +415,9 @@ class OrderForm
                         ->required()
                         ->live()
                         ->disabled(fn (?Order $record): bool => (bool) $record?->exists)
-                        ->helperText(fn (?Order $record): string => $record?->exists
-                            ? 'Use Change status to follow the controlled workflow.'
-                            : 'Controls invoice, stock, accounts, and sales reporting.'),
+                        ->infoTip(fn (?Order $record): string => $record?->exists
+                            ? __('Use Change status to follow the controlled workflow.')
+                            : __('Controls invoice, stock, accounts, and sales reporting.')),
 
                     // Owner request 2026-11-06: most orders go by courier, but some customers pay in advance and take an
                     // instant rider (Pathao Parcel, Lalamove, Uber Parcel) and some collect from the office. Those need no
@@ -443,7 +444,7 @@ class OrderForm
                             $set('delivery_status', CourierBooking::STATUS_NOT_BOOKED);
                             self::setOrderTotals($get, $set);
                         })
-                        ->helperText(fn (?Order $record): string => $record?->exists && ! $record->canChangeDeliveryMethod()
+                        ->infoTip(fn (?Order $record): string => $record?->exists && ! $record->canChangeDeliveryMethod()
                             ? __('The delivery method cannot change once a courier is booked or the order is handed over.')
                             : __('Courier books a parcel as before. Instant delivery (Pathao Parcel, Lalamove, Uber Parcel) and Office pickup need no courier and no COD.')),
 
@@ -459,7 +460,7 @@ class OrderForm
                         ->label(fn (Get $get): string => $get('delivery_method') === Order::DELIVERY_PICKUP ? __('Who will collect it?') : __('Rider name / phone / tracking'))
                         ->maxLength(191)
                         ->visible(fn (Get $get): bool => in_array($get('delivery_method'), [Order::DELIVERY_INSTANT, Order::DELIVERY_PICKUP], true))
-                        ->helperText(__('Optional. You can also fill this when you mark the order handed over.')),
+                        ->infoTip(__('Optional. You can also fill this when you mark the order handed over.')),
 
                     Select::make('delivery_status')
                         ->visible(fn (Get $get): bool => ($get('delivery_method') ?? Order::DELIVERY_COURIER) === Order::DELIVERY_COURIER)
@@ -468,9 +469,9 @@ class OrderForm
                         ->default('not_booked')
                         ->required()
                         ->disabled(fn (?Order $record): bool => (bool) $record?->exists)
-                        ->helperText(fn (?Order $record): string => $record?->exists
-                            ? 'Use Change status or courier actions to update delivery progress.'
-                            : 'Controls courier progress shown on storefront tracking.'),
+                        ->infoTip(fn (?Order $record): string => $record?->exists
+                            ? __('Use Change status or courier actions to update delivery progress.')
+                            : __('Controls courier progress shown on storefront tracking.')),
 
                     Select::make('courier_provider_id')
                         ->visible(fn (Get $get): bool => ($get('delivery_method') ?? Order::DELIVERY_COURIER) === Order::DELIVERY_COURIER)
@@ -490,7 +491,7 @@ class OrderForm
                             ->all())
                         ->placeholder('None')
                         ->native(false)
-                        ->helperText('Pre-selects which courier "Book courier" defaults to. Pre-filled from the default courier on new orders; change it anytime before booking.'),
+                        ->infoTip(__('Pre-selects which courier "Book courier" defaults to. Pre-filled from the default courier on new orders; change it anytime before booking.')),
                 ])
                 ->columns(['default' => 1, 'md' => 2])
                 ->collapsible()
@@ -554,6 +555,7 @@ class OrderForm
                         ->live(debounce: self::TOTALS_DEBOUNCE_MS)
                         // An instant rider or a pickup carries no shipping fee (the customer pays the rider directly).
                         ->readOnly(fn (Get $get): bool => ($get('delivery_method') ?? Order::DELIVERY_COURIER) !== Order::DELIVERY_COURIER)
+                        // info-tip:keep (a detected value)
                         ->helperText(fn (Get $get): ?string => match (true) {
                             ($get('delivery_method') ?? Order::DELIVERY_COURIER) !== Order::DELIVERY_COURIER => __('No shipping fee: the customer pays the rider directly, or collects from the office.'),
                             (bool) $get('shipping_zone') => 'Auto-detected zone: '.ucfirst($get('shipping_zone')).'. Adjust if needed.',
@@ -578,7 +580,7 @@ class OrderForm
             // payment goes (owner request 2026-10-23): it used to sit
             // among the totals as a plain "Paid Amount".
             Section::make(__('Payment'))
-                ->description(__('Enter the advance or payment the customer has already paid. The courier is asked to collect only the due amount.'))
+                ->infoTip(__('Enter the advance or payment the customer has already paid. The courier is asked to collect only the due amount.'))
                 ->icon('heroicon-o-banknotes')
                 ->schema([
                     TextInput::make('paid_amount')
@@ -601,7 +603,7 @@ class OrderForm
                         // normal saved field at creation time, which auto-seeds the first
                         // ledger row (see Order::booted()'s `created` hook).
                         ->dehydrated(fn (string $operation): bool => $operation !== 'edit')
-                        ->helperText(fn (string $operation): string => $operation === 'edit'
+                        ->infoTip(fn (string $operation): string => $operation === 'edit'
                             ? __('You can change the advance here: a higher amount adds a payment, a lower amount takes the difference off the latest payments. Every payment is listed in Payments History below.')
                             : __('Money received so far. Leave 0 if nothing is paid yet; you can add more payments later from the order.')),
 
@@ -620,7 +622,7 @@ class OrderForm
                             || (float) ($get('paid_amount') ?? 0) > self::ledgerTotal($record))
                         ->required(fn (string $operation, Get $get, ?Order $record): bool => OrderPayment::accountOptions() !== []
                             && (float) ($get('paid_amount') ?? 0) > ($operation === 'create' ? 0 : self::ledgerTotal($record)))
-                        ->helperText(__('The account the paid amount was received into. Its balance updates automatically.')),
+                        ->infoTip(__('The account the paid amount was received into. Its balance updates automatically.')),
 
                     // Shown in the summary below. Always derived (from total_amount and the real, ledger-
                     // synced paid_amount) by OrderWorkflowService::sync() right after every save, on both

@@ -98,7 +98,7 @@ class LcFileResource extends Resource
                 ->schema([
                     Select::make('purchase_id')
                         ->label(__('Purchase (from Goods in)'))
-                        ->helperText(__('Enter the PI as a purchase in Goods in first: supplier, items and quantity.'))
+                        ->infoTip(__('Enter the PI as a purchase in Goods in first: supplier, items and quantity.'))
                         ->options(fn (): array => Purchase::query()->with('supplier')->whereDoesntHave('lcFile')->where('status', '!=', 'cancelled')->latest('id')->get()
                             ->mapWithKeys(fn (Purchase $purchase): array => [$purchase->getKey() => trim(($purchase->supplier?->name ?? '—').' · '.ImsNumbers::date($purchase->purchase_date).' · '.$purchase->purchase_number)])
                             ->all())
@@ -118,16 +118,16 @@ class LcFileResource extends Resource
                         ->columnSpanFull(),
                     TextInput::make('pi_number')->label(__('PI no.'))->maxLength(255),
                     DatePicker::make('pi_date')->label(__('PI date')),
-                    TextInput::make('lc_value_usd')->label(__('LC value (USD)'))->numeric()->minValue(0)->helperText(__('FOB + freight, as on the PI (CFR).')),
+                    TextInput::make('lc_value_usd')->label(__('LC value (USD)'))->numeric()->minValue(0)->infoTip(__('FOB + freight, as on the PI (CFR).')),
                     TextInput::make('delivery_terms')->label(__('Delivery terms'))->placeholder('CFR CHATTOGRAM BY SEA')->maxLength(255),
-                    Textarea::make('goods_description')->label(__('Description of goods'))->helperText(__('As the papers write it, with brand and model.'))->rows(3)->columnSpanFull(),
-                    Toggle::make('goods_used')->label(__('The goods are used machines'))->helperText(__('Adds "THE GOODS ARE USED MACHINE" to the Beneficiary\'s Certificate.')),
+                    Textarea::make('goods_description')->label(__('Description of goods'))->infoTip(__('As the papers write it, with brand and model.'))->rows(3)->columnSpanFull(),
+                    Toggle::make('goods_used')->label(__('The goods are used machines'))->infoTip(__('Adds "THE GOODS ARE USED MACHINE" to the Beneficiary\'s Certificate.')),
                     TextInput::make('country_of_origin')->label(__('Country of origin'))->placeholder('CHINA')->maxLength(255),
                 ])
                 ->columns(['default' => 1, 'md' => 2]),
 
             Section::make(__('Supplier'))
-                ->description(__('Printed at the top of the papers the supplier issues (certificate, packing list, shipment advice).'))
+                ->infoTip(__('Printed at the top of the papers the supplier issues (certificate, packing list, shipment advice).'))
                 ->schema([
                     TextInput::make('supplier_company_name')->label(__('Supplier company name'))->maxLength(255),
                     TextInput::make('supplier_country')->label(__('Country'))->maxLength(255),
@@ -185,7 +185,7 @@ class LcFileResource extends Resource
                 ->collapsed(),
 
             Section::make(__('Shipment'))
-                ->description(__('Weights are for this shipment only.'))
+                ->infoTip(__('Weights are for this shipment only.'))
                 ->schema([
                     TextInput::make('port_of_loading')->label(__('Port of loading'))->placeholder('FROM ANY SEAPORT OF CHINA')->maxLength(255),
                     TextInput::make('port_of_shipment')->label(__('Port of shipment (actual)'))->placeholder('NINGBO, CHINA')->maxLength(255),

@@ -55,7 +55,7 @@ class InvestmentReportController extends Controller
 
     public function projectRegister(Request $request, int $project, CompanyContext $context, CompanySettingsService $settings): View
     {
-        $record = InvestmentProject::withoutGlobalScopes()
+        $record = InvestmentProject::withoutGlobalScopes()->withoutTrashed()
             ->with(['investments.investor', 'investments.securityInstruments'])
             ->findOrFail($project);
 

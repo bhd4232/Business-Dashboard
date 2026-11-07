@@ -6,6 +6,7 @@ use App\Filament\Clusters\Resellers;
 use App\Filament\Resources\Resellers\ResellerResource;
 use App\Models\ResellerCommission;
 use App\Services\ResellerSalesReportService;
+use App\Support\InfoTip;
 use App\Support\MoneyFormatter;
 use BackedEnum;
 use Carbon\CarbonInterface;
@@ -18,6 +19,7 @@ use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 
@@ -44,6 +46,14 @@ class ResellerSalesReport extends Page implements HasTable
     public static function getNavigationLabel(): string
     {
         return __('Reseller sales report');
+    }
+
+    public function getHeading(): string|Htmlable
+    {
+        return InfoTip::heading(
+            __('Reseller sales report'),
+            __('Only confirmed, processing and completed orders count as sales. Orders are placed in the period by their order date; "Paid out" is what was paid to resellers in the period.'),
+        );
     }
 
     public function getTitle(): string

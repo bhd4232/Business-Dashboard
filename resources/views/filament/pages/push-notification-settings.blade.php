@@ -1,5 +1,5 @@
 <x-filament-panels::page>
-    <x-filament::section heading="Firebase Project" description="One Firebase project powers both the Android app and desktop browser push notifications. Create it free at console.firebase.google.com, then paste its values below.">
+    <x-filament::section :heading="\App\Support\InfoTip::heading('Firebase Project', __('One Firebase project powers both the Android app and desktop browser push notifications. Create it free at console.firebase.google.com, then paste its values below.'))">
         <div style="display: grid; gap: 1rem; max-width: 640px;">
             <label style="display: flex; align-items: center; gap: .6rem; font-size: .875rem; font-weight: 600;">
                 <input type="checkbox" wire:model="settings.enabled" style="width: 1.1rem; height: 1.1rem;">
@@ -26,7 +26,7 @@
         ];
     @endphp
 
-    <x-filament::section heading="Web SDK Configuration" description="Firebase Console → Project settings → General → Your apps → Web app.">
+    <x-filament::section :heading="\App\Support\InfoTip::heading('Web SDK Configuration', __('Firebase Console → Project settings → General → Your apps → Web app.'))">
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; max-width: 900px;">
             <div>
                 <label style="display:flex; align-items:center; gap:.35rem; font-size: .8rem; font-weight: 600; margin-bottom: .3rem;">
@@ -85,7 +85,7 @@
         </div>
     </x-filament::section>
 
-    <x-filament::section heading="Web Push Certificate" description="Firebase Console → Project settings → Cloud Messaging → Web configuration → Generate key pair.">
+    <x-filament::section :heading="\App\Support\InfoTip::heading('Web Push Certificate', __('Firebase Console → Project settings → Cloud Messaging → Web configuration → Generate key pair.'))">
         <div style="max-width: 640px;">
             <label style="display:flex; align-items:center; gap:.35rem; font-size: .8rem; font-weight: 600; margin-bottom: .3rem;">
                 VAPID Key {{ ($settings['has_vapid_key'] ?? false) ? '(already saved — leave blank to keep it)' : '' }}
@@ -97,7 +97,7 @@
         </div>
     </x-filament::section>
 
-    <x-filament::section heading="Server Credentials" description="Firebase Console → Project settings → Service accounts → Generate new private key. Paste the full downloaded JSON file content below.">
+    <x-filament::section :heading="\App\Support\InfoTip::heading('Server Credentials', __('Firebase Console → Project settings → Service accounts → Generate new private key. Paste the full downloaded JSON file content below.'))">
         <div style="max-width: 900px;">
             <label style="display:flex; align-items:center; gap:.35rem; font-size: .8rem; font-weight: 600; margin-bottom: .3rem;">
                 Service Account JSON {{ ($settings['has_service_account'] ?? false) ? '(already saved — leave blank to keep it)' : '' }}

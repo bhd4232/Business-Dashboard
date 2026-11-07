@@ -31,6 +31,7 @@
                             <p class="text-sm font-medium text-gray-500 dark:text-gray-400">{{ $row['provider']->name }}</p>
 
                             @if (! $row['supported'])
+                                {{-- info-tip:keep (status of this courier) --}}
                                 <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
                                     This courier doesn't expose a balance check.
                                 </p>
@@ -111,9 +112,8 @@
         </div>
 
         <div>
-            <h2 class="text-base font-semibold mb-3">Booking Status Summary</h2>
-            <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">Click a card to see those bookings.</p>
-
+            <h2 class="text-base font-semibold mb-3">Booking Status Summary <x-info-tip :text="__('Click a card to see those bookings.')" /></h2>
+            
             @php
                 $statusCounts = $this->statusCounts();
             @endphp

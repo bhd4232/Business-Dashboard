@@ -69,11 +69,11 @@ class SupplierOrderForm
                                 ->all())
                             ->default(SupplierOrder::STATUS_OPEN)
                             ->required()
-                            ->helperText(__('Open and Delivered take the pieces out of our stock and charge the supplier. Returned and Cancelled give the stock back.')),
+                            ->infoTip(__('Open and Delivered take the pieces out of our stock and charge the supplier. Returned and Cancelled give the stock back.')),
 
                         Toggle::make('books_stock')
                             ->label(__('Takes the pieces out of our stock'))
-                            ->helperText(__('Turn this off for old orders that the current stock already counts. The order then only counts in the supplier account.'))
+                            ->infoTip(__('Turn this off for old orders that the current stock already counts. The order then only counts in the supplier account.'))
                             ->default(true),
 
                         Textarea::make('note')
@@ -84,7 +84,7 @@ class SupplierOrderForm
                     ->columns(2),
 
                 Section::make(__('Goods'))
-                    ->description(__('The supplier\'s buy price is taken from his latest receipt and fixed when the line is saved. It is what comes off his account.'))
+                    ->infoTip(__('The supplier\'s buy price is taken from his latest receipt and fixed when the line is saved. It is what comes off his account.'))
                     ->columnSpanFull()
                     ->schema([
                         Repeater::make('items')
@@ -148,13 +148,13 @@ class SupplierOrderForm
                                     ->numeric()
                                     ->prefix('৳')
                                     ->minValue(0)
-                                    ->helperText(__('Leave 0 to use the latest buy price.')),
+                                    ->infoTip(__('Leave 0 to use the latest buy price.')),
                             ])
                             ->columns(4),
                     ]),
 
                 Section::make(__('Advance'))
-                    ->description(__('Money the customer paid up front. If the customer paid in full, enter the full amount.'))
+                    ->infoTip(__('Money the customer paid up front. If the customer paid in full, enter the full amount.'))
                     ->columnSpanFull()
                     ->schema([
                         TextInput::make('advance_amount')
@@ -171,7 +171,7 @@ class SupplierOrderForm
                                 ->map(fn (string $label): string => __($label))
                                 ->all())
                             ->default(SupplierOrder::COLLECTED_BY_SUPPLIER)
-                            ->helperText(__('Advance held by the supplier is taken off what we owe him. If ZamZam received it, record it in Customer Payments.'))
+                            ->infoTip(__('Advance held by the supplier is taken off what we owe him. If ZamZam received it, record it in Customer Payments.'))
                             ->required(),
                     ])
                     ->columns(2),

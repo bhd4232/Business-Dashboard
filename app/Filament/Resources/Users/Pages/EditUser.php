@@ -4,8 +4,12 @@ namespace App\Filament\Resources\Users\Pages;
 
 use App\Filament\Concerns\HasStickyHeaderFormActions;
 use App\Filament\Resources\Users\UserResource;
+use App\Models\User;
 use App\Services\CompanyContext;
+use App\Services\UserTrashService;
+use Filament\Actions\DeleteAction;
 use Filament\Actions\ViewAction;
+use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 use Illuminate\Database\Eloquent\Model;
 
@@ -24,6 +28,18 @@ class EditUser extends EditRecord
         return [
             ViewAction::make(),
             $this->getStickySaveFormAction(),
+            DeleteAction::make()
+                ->label('Move to trash')
+                ->using(function (User $record, DeleteAction $action): bool {
+                    $why = app(UserTrashService::class)->tryMoveToTrash($record);
+
+                    if ($why !== null) {
+                        Notification::make()->title(__('Not moved to trash'))->body($why)->danger()->persistent()->send();
+                        $action->halt();
+                    }
+
+                    return true;
+                }),
         ];
     }
 

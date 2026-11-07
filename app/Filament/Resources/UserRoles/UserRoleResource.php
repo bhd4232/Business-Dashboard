@@ -3,9 +3,11 @@
 namespace App\Filament\Resources\UserRoles;
 
 use App\Filament\Clusters\Settings;
+use App\Filament\Concerns\TrashFollowsDelete;
 use App\Filament\Resources\UserRoles\Pages\CreateUserRole;
 use App\Filament\Resources\UserRoles\Pages\EditUserRole;
 use App\Filament\Resources\UserRoles\Pages\ListUserRoles;
+use App\Filament\Resources\UserRoles\Pages\TrashedUserRoles;
 use App\Filament\Resources\UserRoles\Schemas\UserRoleForm;
 use App\Filament\Resources\UserRoles\Tables\UserRolesTable;
 use App\Models\User;
@@ -15,10 +17,13 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 
 class UserRoleResource extends Resource
 {
+    use TrashFollowsDelete;
+
     protected static ?string $model = UserRole::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedShieldCheck;
@@ -45,6 +50,16 @@ class UserRoleResource extends Resource
         return Auth::user() instanceof User && Auth::user()->canChangePermissions();
     }
 
+    public static function canDelete(Model $record): bool
+    {
+        return static::canAccess();
+    }
+
+    public static function canDeleteAny(): bool
+    {
+        return static::canAccess();
+    }
+
     public static function form(Schema $schema): Schema
     {
         return UserRoleForm::configure($schema);
@@ -59,6 +74,7 @@ class UserRoleResource extends Resource
     {
         return [
             'index' => ListUserRoles::route('/'),
+            'trash' => TrashedUserRoles::route('/trash'),
             'create' => CreateUserRole::route('/create'),
             'edit' => EditUserRole::route('/{record}/edit'),
         ];

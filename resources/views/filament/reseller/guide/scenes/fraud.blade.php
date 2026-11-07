@@ -121,6 +121,7 @@
         
                 </div>
 
+                                    {{-- info-tip:keep (caption in a guide mock-up of the fraud check page) --}}
                                     <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('Checks the delivery history of this number on the store\'s couriers.') }}</p>
                 
                 

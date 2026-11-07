@@ -546,7 +546,7 @@ class Order extends Model
 
     public function customer(): BelongsTo
     {
-        return $this->belongsTo(Customer::class);
+        return $this->belongsTo(Customer::class)->withTrashed();
     }
 
     /**
@@ -556,7 +556,7 @@ class Order extends Model
      */
     public function reseller(): BelongsTo
     {
-        return $this->belongsTo(Customer::class, 'reseller_customer_id');
+        return $this->belongsTo(Customer::class, 'reseller_customer_id')->withTrashed();
     }
 
     /**
@@ -667,7 +667,7 @@ class Order extends Model
 
     public function product(): BelongsTo
     {
-        return $this->belongsTo(Product::class);
+        return $this->belongsTo(Product::class)->withTrashed();
     }
 
     protected function sequentialNumberColumn(): string

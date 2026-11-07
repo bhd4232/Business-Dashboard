@@ -18,6 +18,7 @@ use App\Models\StorefrontSetting;
 use App\Models\StorefrontSlide;
 use App\Services\CompanyContext;
 use App\Support\CompanyMedia;
+use App\Support\InfoTip;
 use App\Support\StorefrontSiteDesign;
 use App\Support\StorefrontThemeRegistry;
 use BackedEnum;
@@ -37,7 +38,6 @@ use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
-use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
@@ -74,7 +74,7 @@ class StorefrontSettingResource extends Resource
         $components = [
             Section::make('Storefront Publishing')
                 ->columnSpanFull()
-                ->description('Connect a company to its public storefront and control whether it is visible.')
+                ->infoTip(__('Connect a company to its public storefront and control whether it is visible.'))
                 ->schema([
                     Select::make('site_type')
                         ->label(__('Site'))
@@ -85,10 +85,10 @@ class StorefrontSettingResource extends Resource
                         // A row never changes what it is; to switch, create the other site.
                         ->disabled(fn (string $operation): bool => $operation === 'edit')
                         ->dehydrated(fn (string $operation): bool => $operation === 'create')
-                        ->helperText(__('Each site has its own storefront settings. The Blade storefront is the reseller store; the Next.js site is the main storefront. A company has at most one of each.')),
+                        ->infoTip(__('Each site has its own storefront settings. The Blade storefront is the reseller store; the Next.js site is the main storefront. A company has at most one of each.')),
                     Toggle::make('copy_from_blade')
                         ->label(__('Start from a copy of the Blade storefront settings'))
-                        ->helperText(__('The new Next.js site begins with the same colours, content, checkout rules and integrations as the Blade storefront, then you customise it on its own. Turn off to start from blank defaults.'))
+                        ->infoTip(__('The new Next.js site begins with the same colours, content, checkout rules and integrations as the Blade storefront, then you customise it on its own. Turn off to start from blank defaults.'))
                         ->default(true)
                         ->visible(fn (Get $get, string $operation): bool => $operation === 'create' && $get('site_type') === StorefrontSetting::SITE_NEXTJS)
                         ->dehydrated(),
@@ -97,7 +97,7 @@ class StorefrontSettingResource extends Resource
                         ->rule(CompanyMedia::companyAccessRule())
                         ->required(fn (): bool => app(CompanyContext::class)->isAllCompanies())
                         ->visible(fn (): bool => app(CompanyContext::class)->isAllCompanies())
-                        ->helperText('Select the company that will own this storefront.')
+                        ->infoTip(__('Select the company that will own this storefront.'))
                         ->searchable()
                         ->preload()
                         ->unique(
@@ -117,37 +117,37 @@ class StorefrontSettingResource extends Resource
                     Toggle::make('is_published')
                         ->label('Published')
                         ->default(false)
-                        ->helperText('Unpublished storefronts return a 404 on public domain routes.'),
+                        ->infoTip(__('Unpublished storefronts return a 404 on public domain routes.')),
                     Toggle::make('customer_accounts_enabled')
                         ->label('Enable customer login & registration')
                         ->default(true)
-                        ->helperText('Turn off to hide login/register and fall back to guest phone-number order lookup only.'),
+                        ->infoTip(__('Turn off to hide login/register and fall back to guest phone-number order lookup only.')),
                     TextInput::make('whatsapp_number')
                         ->tel()
                         ->maxLength(40)
-                        ->helperText('Optional. Used for quick customer contact buttons.'),
+                        ->infoTip(__('Optional. Used for quick customer contact buttons.')),
                     TextInput::make('phone_number')
                         ->label('Call support number')
                         ->tel()
                         ->maxLength(40)
-                        ->helperText('Optional. Shows a "Call" button next to WhatsApp for customers who prefer to call.'),
+                        ->infoTip(__('Optional. Shows a "Call" button next to WhatsApp for customers who prefer to call.')),
                     TextInput::make('contact_email')
                         ->label('Support email')
                         ->email()
                         ->maxLength(255)
-                        ->helperText('Shown on the Contact page. Leave blank to use the company\'s business email.'),
+                        ->infoTip(__('Shown on the Contact page. Leave blank to use the company\'s business email.')),
                     TextInput::make('contact_hours')
                         ->label('Support hours')
                         ->maxLength(120)
                         ->placeholder('Saturday-Friday, 10:00 AM to 10:00 PM')
-                        ->helperText('Shown on the Contact page under the Call Us card.'),
+                        ->infoTip(__('Shown on the Contact page under the Call Us card.')),
                 ])
                 ->columns(2)
                 ->collapsible(),
 
             Section::make('Site Theme')
                 ->columnSpanFull()
-                ->description('Choose the storefront design and its homepage layout. Built-in preserves the current storefront, Marketplace Pro serves broad B2B commerce, and Noor Solar Energy adds a dedicated solar-sales experience.')
+                ->infoTip(__('Choose the storefront design and its homepage layout. Built-in preserves the current storefront, Marketplace Pro serves broad B2B commerce, and Noor Solar Energy adds a dedicated solar-sales experience.'))
                 ->schema([
                     Select::make('storefront_theme')
                         ->label('Active theme')
@@ -177,20 +177,20 @@ class StorefrontSettingResource extends Resource
                                 }
                             }
                         })
-                        ->helperText(fn (Get $get): string => StorefrontThemeRegistry::themeDescription($get('storefront_theme'))),
+                        ->infoTip(fn (Get $get): string => __(StorefrontThemeRegistry::themeDescription($get('storefront_theme')))),
                     Select::make('homepage_template')
                         ->label('Homepage template')
                         ->options(fn (Get $get): array => StorefrontThemeRegistry::templateOptions($get('storefront_theme')))
                         ->default(StorefrontThemeRegistry::BUILT_IN_DEFAULT)
                         ->required()
                         ->live()
-                        ->helperText('Templates change homepage composition while keeping catalog, product, cart, checkout, and account functionality intact.'),
+                        ->infoTip(__('Templates change homepage composition while keeping catalog, product, cart, checkout, and account functionality intact.')),
                 ])
                 ->columns(2),
 
             Section::make('Marketplace Pro Features')
                 ->columnSpanFull()
-                ->description('Enable only the B2B features needed by this storefront. Template-specific controls appear automatically.')
+                ->infoTip(__('Enable only the B2B features needed by this storefront. Template-specific controls appear automatically.'))
                 ->visible(fn (Get $get): bool => $get('storefront_theme') === StorefrontThemeRegistry::MARKETPLACE_PRO)
                 ->schema([
                     Toggle::make('marketplace_quote_enabled')
@@ -202,7 +202,7 @@ class StorefrontSettingResource extends Resource
                     Toggle::make('marketplace_business_strip_enabled')
                         ->label('Wholesale buyers banner')
                         ->default(false)
-                        ->helperText('The business account banner (heading/text from Marketplace Pro Content) with the Open business account button, shown near the bottom of the hero homepage.')
+                        ->infoTip(__('The business account banner (heading/text from Marketplace Pro Content) with the Open business account button, shown near the bottom of the hero homepage.'))
                         ->visible(fn (Get $get): bool => $get('homepage_template') === StorefrontThemeRegistry::MARKETPLACE_HERO),
                     Toggle::make('marketplace_trust_strip_enabled')
                         ->label('Trust and service strip')
@@ -232,7 +232,7 @@ class StorefrontSettingResource extends Resource
 
             Section::make('Marketplace Pro Content')
                 ->columnSpanFull()
-                ->description('Theme-specific campaign copy. The hero shows your Hero Slides banner; the campaign text below is used only when no hero slide exists. Empty fields are hidden on the storefront — nothing is filled in automatically.')
+                ->infoTip(__('Theme-specific campaign copy. The hero shows your Hero Slides banner; the campaign text below is used only when no hero slide exists. Empty fields are hidden on the storefront — nothing is filled in automatically.'))
                 ->visible(fn (Get $get): bool => $get('storefront_theme') === StorefrontThemeRegistry::MARKETPLACE_PRO)
                 ->schema([
                     TextInput::make('marketplace_campaign_badge')
@@ -270,7 +270,7 @@ class StorefrontSettingResource extends Resource
                         ->placeholder('01XXXXXXXXX'),
                     Repeater::make('marketplace_trust_items')
                         ->label('Trust strip items')
-                        ->helperText('Up to 6 short reassurance items shown under the hero. Leave empty to reuse the Trust Strip messages.')
+                        ->infoTip(__('Up to 6 short reassurance items shown under the hero. Leave empty to reuse the Trust Strip messages.'))
                         ->schema([
                             Select::make('icon')
                                 ->options(StorefrontSetting::MARKETPLACE_TRUST_ICONS)
@@ -289,7 +289,7 @@ class StorefrontSettingResource extends Resource
                         ->columnSpanFull(),
                     Repeater::make('marketplace_bulk_pricing_rows')
                         ->label('Bulk pricing panel rows (Campaign-driven template)')
-                        ->helperText('Each row is shown as label → value, e.g. your real volume pricing terms. The panel is hidden when empty.')
+                        ->infoTip(__('Each row is shown as label → value, e.g. your real volume pricing terms. The panel is hidden when empty.'))
                         ->schema([
                             TextInput::make('label')->required()->maxLength(60),
                             TextInput::make('value')->required()->maxLength(60),
@@ -314,12 +314,12 @@ class StorefrontSettingResource extends Resource
 
             Section::make('Theme Color Palette')
                 ->columnSpanFull()
-                ->description('Configure shared brand colors first, then review the light and dark surfaces side by side. Each field maps to the same role across every storefront page.')
+                ->infoTip(__('Configure shared brand colors first, then review the light and dark surfaces side by side. Each field maps to the same role across every storefront page.'))
                 ->schema([
                     Grid::make(['default' => 1, 'lg' => 2])
                         ->schema([
                             Section::make('Brand & Interaction Colors')
-                                ->description('Shared in both modes: actions, active navigation, focus, promotional highlights, and offer surfaces.')
+                                ->infoTip(__('Shared in both modes: actions, active navigation, focus, promotional highlights, and offer surfaces.'))
                                 ->schema([
                                     Select::make('theme_palette_preset')
                                         ->label('Palette preset')
@@ -332,13 +332,13 @@ class StorefrontSettingResource extends Resource
                                                 $set($field, $color);
                                             }
                                         })
-                                        ->helperText('Start with an accessible professional palette, then fine-tune individual roles.'),
+                                        ->infoTip(__('Start with an accessible professional palette, then fine-tune individual roles.')),
                                     Select::make('theme_mode')
                                         ->label('Default visitor mode')
                                         ->options(StorefrontSetting::THEME_MODES)
                                         ->default('system')
                                         ->required()
-                                        ->helperText('Visitors can still switch mode; their choice is remembered.'),
+                                        ->infoTip(__('Visitors can still switch mode; their choice is remembered.')),
                                     ColorPicker::make('theme_color')
                                         ->label('Primary — actions & active states')
                                         ->default('#0F766E')
@@ -349,7 +349,7 @@ class StorefrontSettingResource extends Resource
                                         ->options(StorefrontSetting::THEME_FOREGROUND_MODES)
                                         ->default('auto')
                                         ->required()
-                                        ->helperText('Auto calculates black or white for accessible contrast.'),
+                                        ->infoTip(__('Auto calculates black or white for accessible contrast.')),
                                     ColorPicker::make('theme_secondary_color')
                                         ->label('Secondary — supporting surfaces')
                                         ->default('#0F172A')
@@ -364,74 +364,74 @@ class StorefrontSettingResource extends Resource
                                 ->columns(2)
                                 ->columnSpanFull(),
                             Section::make('Light Mode')
-                                ->description('Colors used when the storefront is in light mode. Keep primary text high contrast and muted text readable.')
+                                ->infoTip(__('Colors used when the storefront is in light mode. Keep primary text high contrast and muted text readable.'))
                                 ->schema([
                                     ColorPicker::make('theme_background_color')
                                         ->label('Page canvas')
-                                        ->helperText('Behind every section and card.')
+                                        ->infoTip(__('Behind every section and card.'))
                                         ->default('#FFFFFF')
                                         ->live(onBlur: true)
                                         ->required(),
                                     ColorPicker::make('theme_surface_color')
                                         ->label('Cards & controls')
-                                        ->helperText('Cards, dropdowns, headers, and form surfaces.')
+                                        ->infoTip(__('Cards, dropdowns, headers, and form surfaces.'))
                                         ->default('#FFFFFF')
                                         ->live(onBlur: true)
                                         ->required(),
                                     ColorPicker::make('theme_text_color')
                                         ->label('Primary text')
-                                        ->helperText('Headings, prices, labels, and important copy.')
+                                        ->infoTip(__('Headings, prices, labels, and important copy.'))
                                         ->default('#111827')
                                         ->live(onBlur: true)
                                         ->rule(fn (Get $get): Closure => self::contrastRule($get, 'theme_surface_color', 4.5, 'light cards and controls'))
                                         ->required(),
                                     ColorPicker::make('theme_muted_text_color')
                                         ->label('Secondary text')
-                                        ->helperText('Descriptions, metadata, hints, and inactive navigation.')
+                                        ->infoTip(__('Descriptions, metadata, hints, and inactive navigation.'))
                                         ->default('#6B7280')
                                         ->live(onBlur: true)
                                         ->rule(fn (Get $get): Closure => self::contrastRule($get, 'theme_surface_color', 3, 'light cards and controls'))
                                         ->required(),
                                     ColorPicker::make('theme_border_color')
                                         ->label('Borders & dividers')
-                                        ->helperText('Card outlines, fields, separators, and table rules.')
+                                        ->infoTip(__('Card outlines, fields, separators, and table rules.'))
                                         ->default('#E5E7EB')
                                         ->live(onBlur: true)
                                         ->required(),
                                 ])
                                 ->columns(2),
                             Section::make('Dark Mode')
-                                ->description('Independent dark-mode surfaces. Avoid pure black cards so hierarchy and borders remain visible.')
+                                ->infoTip(__('Independent dark-mode surfaces. Avoid pure black cards so hierarchy and borders remain visible.'))
                                 ->schema([
                                     ColorPicker::make('theme_dark_background_color')
                                         ->label('Page canvas')
-                                        ->helperText('The darkest storefront background layer.')
+                                        ->infoTip(__('The darkest storefront background layer.'))
                                         ->default('#030712')
                                         ->live(onBlur: true)
                                         ->required(),
                                     ColorPicker::make('theme_dark_surface_color')
                                         ->label('Cards & controls')
-                                        ->helperText('Raised cards, dropdowns, fields, and navigation surfaces.')
+                                        ->infoTip(__('Raised cards, dropdowns, fields, and navigation surfaces.'))
                                         ->default('#111827')
                                         ->live(onBlur: true)
                                         ->required(),
                                     ColorPicker::make('theme_dark_text_color')
                                         ->label('Primary text')
-                                        ->helperText('Headings, prices, labels, and important copy.')
+                                        ->infoTip(__('Headings, prices, labels, and important copy.'))
                                         ->default('#F3F4F6')
                                         ->live(onBlur: true)
                                         ->rule(fn (Get $get): Closure => self::contrastRule($get, 'theme_dark_surface_color', 4.5, 'dark cards and controls'))
                                         ->required(),
                                     ColorPicker::make('theme_dark_muted_text_color')
                                         ->label('Secondary text')
-                                        ->helperText('Descriptions, metadata, hints, and inactive navigation.')
+                                        ->infoTip(__('Descriptions, metadata, hints, and inactive navigation.'))
                                         ->default('#9CA3AF')
                                         ->live(onBlur: true)
                                         ->rule(fn (Get $get): Closure => self::contrastRule($get, 'theme_dark_surface_color', 3, 'dark cards and controls'))
                                         ->required(),
                                     ColorPicker::make('theme_dark_border_color')
                                         ->label('Borders & dividers')
-                                        ->helperText('Visible separation without high-contrast glare.')
+                                        ->infoTip(__('Visible separation without high-contrast glare.'))
                                         ->default('#374151')
                                         ->live(onBlur: true)
                                         ->required(),
@@ -443,12 +443,12 @@ class StorefrontSettingResource extends Resource
 
             Section::make('Storefront Typography')
                 ->columnSpanFull()
-                ->description('Configure a readable type hierarchy. Presets use approved font stacks, 16px accessible defaults, balanced wrapping, and reliable fallbacks.')
+                ->infoTip(__('Configure a readable type hierarchy. Presets use approved font stacks, 16px accessible defaults, balanced wrapping, and reliable fallbacks.'))
                 ->schema([
                     Grid::make(['default' => 1, 'lg' => 2])
                         ->schema([
                             Section::make('Font Pairing')
-                                ->description('Choose a preset or pair heading and body fonts independently. Google Fonts load with display swap.')
+                                ->infoTip(__('Choose a preset or pair heading and body fonts independently. Google Fonts load with display swap.'))
                                 ->schema([
                                     Select::make('typography_preset')
                                         ->label('Typography preset')
@@ -461,7 +461,7 @@ class StorefrontSettingResource extends Resource
                                                 $set($field, $value);
                                             }
                                         })
-                                        ->helperText('Includes system, modern, commerce, Bangla-optimized, and editorial pairings.'),
+                                        ->infoTip(__('Includes system, modern, commerce, Bangla-optimized, and editorial pairings.')),
                                     Select::make('typography_heading_font')
                                         ->label('Heading font')
                                         ->options(StorefrontSetting::fontOptions())
@@ -475,7 +475,7 @@ class StorefrontSettingResource extends Resource
                                 ])
                                 ->columns(2),
                             Section::make('Reading & Hierarchy')
-                                ->description('Controls readability, visual hierarchy, line length, and spacing without editing templates.')
+                                ->infoTip(__('Controls readability, visual hierarchy, line length, and spacing without editing templates.'))
                                 ->schema([
                                     Select::make('typography_base_size')
                                         ->label('Base font size')
@@ -531,7 +531,7 @@ class StorefrontSettingResource extends Resource
 
             Section::make('Modern Appearance')
                 ->columnSpanFull()
-                ->description('Tune storefront width, responsive gutters, corner shape, card depth, and motion. Reduced-motion preferences always override animation settings.')
+                ->infoTip(__('Tune storefront width, responsive gutters, corner shape, card depth, and motion. Reduced-motion preferences always override animation settings.'))
                 ->schema([
                     Select::make('appearance_preset')
                         ->label('Appearance preset')
@@ -544,7 +544,7 @@ class StorefrontSettingResource extends Resource
                                 $set($field, $value);
                             }
                         })
-                        ->helperText('Apply a coherent modern, minimal, premium, or dense marketplace foundation.'),
+                        ->infoTip(__('Apply a coherent modern, minimal, premium, or dense marketplace foundation.')),
                     Select::make('appearance_container_width')
                         ->label('Content width')
                         ->options(StorefrontSetting::APPEARANCE_CONTAINER_WIDTHS)
@@ -581,7 +581,7 @@ class StorefrontSettingResource extends Resource
 
             Section::make('Homepage Content')
                 ->columnSpanFull()
-                ->description('Override the default homepage hero copy. Leave blank to use the automatic default.')
+                ->infoTip(__('Override the default homepage hero copy. Leave blank to use the automatic default.'))
                 ->schema([
                     TextInput::make('hero_heading')
                         ->label('Hero heading')
@@ -609,7 +609,7 @@ class StorefrontSettingResource extends Resource
 
             Section::make('Trust Strip')
                 ->columnSpanFull()
-                ->description('Short reassurance lines shown as an icon row on the homepage. Leave a field blank to hide that item.')
+                ->infoTip(__('Short reassurance lines shown as an icon row on the homepage. Leave a field blank to hide that item.'))
                 ->schema([
                     TextInput::make('trust_strip_delivery')
                         ->label('Delivery message')
@@ -630,7 +630,7 @@ class StorefrontSettingResource extends Resource
 
             Section::make('Offer Countdown')
                 ->columnSpanFull()
-                ->description('An optional sitewide flash-sale banner with a countdown, shown on the homepage until it ends. Leave the title blank to hide it.')
+                ->infoTip(__('An optional sitewide flash-sale banner with a countdown, shown on the homepage until it ends. Leave the title blank to hide it.'))
                 ->schema([
                     TextInput::make('offer_title')
                         ->label('Offer title')
@@ -643,7 +643,7 @@ class StorefrontSettingResource extends Resource
                         ->maxValue(100),
                     DateTimePicker::make('offer_ends_at')
                         ->label('Ends at')
-                        ->helperText('The banner disappears automatically once this time passes.'),
+                        ->infoTip(__('The banner disappears automatically once this time passes.')),
                 ])
                 ->columns(3)
                 ->visible(fn (Get $get): bool => ($get('storefront_theme') ?: StorefrontThemeRegistry::BUILT_IN) === StorefrontThemeRegistry::BUILT_IN)
@@ -651,7 +651,7 @@ class StorefrontSettingResource extends Resource
 
             Section::make('Domain and Launch Readiness')
                 ->columnSpanFull()
-                ->description('These fields power the Storefront Settings list readiness columns.')
+                ->infoTip(__('These fields power the Storefront Settings list readiness columns.'))
                 ->schema([
                     TextInput::make('company_domain')
                         ->label('Storefront Domain')
@@ -671,7 +671,7 @@ class StorefrontSettingResource extends Resource
                                 $fail(__('This domain is already used by a Next.js site.'));
                             }
                         })
-                        ->helperText('Example: zamzamgadgetbd.com. Do not include https:// or paths.')
+                        ->infoTip(__('Example: zamzamgadgetbd.com. Do not include https:// or paths.'))
                         ->afterStateUpdated(fn (Set $set): mixed => $set('company_domain_verified', false))
                         ->afterStateHydrated(function (TextInput $component, ?StorefrontSetting $record): void {
                             $component->state($record?->company?->domain);
@@ -679,7 +679,7 @@ class StorefrontSettingResource extends Resource
                     Toggle::make('company_domain_verified')
                         ->label('Domain verified')
                         ->visible(fn (Get $get): bool => ($get('site_type') ?: StorefrontSetting::SITE_BLADE) !== StorefrontSetting::SITE_NEXTJS)
-                        ->helperText('Changing the domain resets this status. Save the new domain, verify DNS/server routing, then turn this on in a second save.')
+                        ->infoTip(__('Changing the domain resets this status. Save the new domain, verify DNS/server routing, then turn this on in a second save.'))
                         ->afterStateHydrated(function (Toggle $component, ?StorefrontSetting $record): void {
                             $component->state((bool) $record?->company?->domain_verified);
                         }),
@@ -721,7 +721,7 @@ class StorefrontSettingResource extends Resource
                 ->schema([
                     FileUpload::make('logo')
                         ->label('Logo (light mode)')
-                        ->helperText('Full horizontal logo, transparent PNG/SVG preferred. Recommended: 400x100px (4:1 ratio); shown at 40px height. When uploaded, it replaces the site name text in the storefront header. Raster images are automatically compressed to WebP; SVGs are kept as-is.')
+                        ->infoTip(__('Full horizontal logo, transparent PNG/SVG preferred. Recommended: 400x100px (4:1 ratio); shown at 40px height. When uploaded, it replaces the site name text in the storefront header. Raster images are automatically compressed to WebP; SVGs are kept as-is.'))
                         ->image()
                         ->maxSize(1024)
                         ->tap(static::browserCompactImagePrecompression())
@@ -739,7 +739,7 @@ class StorefrontSettingResource extends Resource
                         ->openable(),
                     FileUpload::make('logo_dark')
                         ->label('Logo (dark mode)')
-                        ->helperText('Optional. Light-colored logo version for dark mode visitors. Same recommended size: 400x100px. If empty, the light-mode logo is used in both modes. Raster images are automatically compressed to WebP; SVGs are kept as-is.')
+                        ->infoTip(__('Optional. Light-colored logo version for dark mode visitors. Same recommended size: 400x100px. If empty, the light-mode logo is used in both modes. Raster images are automatically compressed to WebP; SVGs are kept as-is.'))
                         ->image()
                         ->maxSize(1024)
                         ->tap(static::browserCompactImagePrecompression())
@@ -755,9 +755,10 @@ class StorefrontSettingResource extends Resource
                         ->hintAction(static::selectFromMediaHubAction())
                         ->downloadable()
                         ->openable(),
+                    InfoTip::note(__('Homepage banners are managed in Storefront → Hero Slides (images, product links, scheduling, and mobile variants all live there).')),
                     FileUpload::make('favicon')
                         ->label('Favicon')
-                        ->helperText('Small square icon shown in the browser tab. Recommended: 64x64px or larger square PNG/ICO/SVG. If empty, the browser default is used.')
+                        ->infoTip(__('Small square icon shown in the browser tab. Recommended: 64x64px or larger square PNG/ICO/SVG. If empty, the browser default is used.'))
                         ->image()
                         ->maxSize(512)
                         ->acceptedFileTypes(['image/png', 'image/x-icon', 'image/vnd.microsoft.icon', 'image/svg+xml', 'image/webp'])
@@ -771,18 +772,15 @@ class StorefrontSettingResource extends Resource
                         ->hintAction(static::selectFromMediaHubAction())
                         ->downloadable()
                         ->openable(),
-                    Text::make('Homepage banners are managed in Storefront → Hero Slides (images, product links, scheduling, and mobile variants all live there).')
-                        ->columnSpanFull(),
                 ])
                 ->columns(2)
                 ->collapsible(),
 
             Section::make('Checkout & Delivery')
                 ->columnSpanFull()
-                ->description('Controls shown on the one-page storefront checkout.')
+                ->infoTip(__('Controls shown on the one-page storefront checkout.'))
                 ->schema([
-                    Text::make('The main checkout page\'s payment methods (Cash on Delivery, bKash, Nagad, and any other manual or online channel) are managed in Storefront → Payment Methods — add, reorder, enable/disable, or edit instructions for each one there. The fields below are still used only by the single-product Offer checkout pages.')
-                        ->columnSpanFull(),
+                    InfoTip::note(__('The main checkout page\'s payment methods (Cash on Delivery, bKash, Nagad, and any other manual or online channel) are managed in Storefront → Payment Methods — add, reorder, enable/disable, or edit instructions for each one there. The fields below are still used only by the single-product Offer checkout pages.')),
                     Toggle::make('cod_enabled')
                         ->label('Offer pages: enable Cash on Delivery')
                         ->default(true),
@@ -807,22 +805,22 @@ class StorefrontSettingResource extends Resource
                         ->default(20)
                         ->minValue(0)
                         ->required()
-                        ->helperText('The total product weight is rounded up to the next whole kilogram.'),
+                        ->infoTip(__('The total product weight is rounded up to the next whole kilogram.')),
                     TextInput::make('delivery_time_inside')
                         ->label('Delivery time — inside Dhaka')
                         ->maxLength(120)
                         ->placeholder('e.g. 1–2 days')
-                        ->helperText('Shown at checkout and on product pages. Leave empty to show no delivery time.'),
+                        ->infoTip(__('Shown at checkout and on product pages. Leave empty to show no delivery time.')),
                     TextInput::make('delivery_time_outside')
                         ->label('Delivery time — outside Dhaka')
                         ->maxLength(120)
                         ->placeholder('e.g. 3–5 days')
-                        ->helperText('Shown at checkout and on product pages. Leave empty to show no delivery time.'),
+                        ->infoTip(__('Shown at checkout and on product pages. Leave empty to show no delivery time.')),
                     Toggle::make('vat_enabled')
                         ->label('Charge VAT on storefront orders')
                         ->default(false)
                         ->live()
-                        ->helperText('Off by default. VAT is calculated on the product subtotal only (delivery is not taxed).')
+                        ->infoTip(__('Off by default. VAT is calculated on the product subtotal only (delivery is not taxed).'))
                         ->columnSpanFull(),
                     TextInput::make('vat_rate')
                         ->label('VAT rate')
@@ -844,7 +842,7 @@ class StorefrontSettingResource extends Resource
                         ->visible(fn (Get $get): bool => (bool) $get('vat_enabled')),
                     Toggle::make('vat_use_product_rate')
                         ->label('Use each product\'s own VAT rate')
-                        ->helperText('When on, a product\'s VAT rate from Products → VAT rate is used for that item; products without one use the store rate above.')
+                        ->infoTip(__('When on, a product\'s VAT rate from Products → VAT rate is used for that item; products without one use the store rate above.'))
                         ->visible(fn (Get $get): bool => (bool) $get('vat_enabled')),
                     TextInput::make('vat_label')
                         ->label('VAT label')
@@ -854,12 +852,12 @@ class StorefrontSettingResource extends Resource
                     Textarea::make('inside_dhaka_keywords')
                         ->label('Inside-Dhaka address keywords')
                         ->rows(4)
-                        ->helperText('One keyword per line or comma-separated. Checkout detects the area from the delivery address. Leave empty to use the built-in Dhaka locality list.')
+                        ->infoTip(__('One keyword per line or comma-separated. Checkout detects the area from the delivery address. Leave empty to use the built-in Dhaka locality list.'))
                         ->columnSpanFull(),
                     Toggle::make('new_customer_delivery_advance_enabled')
                         ->label('Require new-customer delivery advance')
                         ->default(true)
-                        ->helperText('A new customer/order is created only after the online gateway verifies this payment.'),
+                        ->infoTip(__('A new customer/order is created only after the online gateway verifies this payment.')),
                     Textarea::make('new_customer_advance_message')
                         ->label('New-customer payment message')
                         ->rows(5)
@@ -891,7 +889,7 @@ class StorefrontSettingResource extends Resource
 
             Section::make('Checkout Protection')
                 ->columnSpanFull()
-                ->description('Validate Bangladesh phone numbers, enforce customer blacklists, and limit repeated storefront orders. Start with Observe only to review violations without blocking customers.')
+                ->infoTip(__('Validate Bangladesh phone numbers, enforce customer blacklists, and limit repeated storefront orders. Start with Observe only to review violations without blocking customers.'))
                 ->schema([
                     Select::make('checkout_policy_mode')
                         ->label('Policy mode')
@@ -940,13 +938,13 @@ class StorefrontSettingResource extends Resource
                         ->label('Checkout support phone')
                         ->tel()
                         ->maxLength(40)
-                        ->helperText('Shown in the generic blocked-checkout message; the exact policy violation remains private.')
+                        ->infoTip(__('Shown in the generic blocked-checkout message; the exact policy violation remains private.'))
                         ->visible(fn (Get $get): bool => $get('checkout_policy_mode') !== StorefrontSetting::CHECKOUT_POLICY_OFF),
                     Toggle::make('risk_payment_enabled')
                         ->label('Use courier history for advance eligibility')
                         ->default(false)
                         ->live()
-                        ->helperText('Checks configured Pathao, Steadfast, and RedX accounts at submit time. If every provider is unavailable, checkout continues without a risk advance.'),
+                        ->infoTip(__('Checks configured Pathao, Steadfast, and RedX accounts at submit time. If every provider is unavailable, checkout continues without a risk advance.')),
                     TextInput::make('risk_payment_success_ratio_threshold')
                         ->label('Minimum successful-delivery ratio')
                         ->integer()
@@ -991,7 +989,7 @@ class StorefrontSettingResource extends Resource
                         ->rows(3)
                         ->maxLength(1000)
                         ->placeholder(StorefrontSetting::DEFAULT_RISK_PAYMENT_CUSTOMER_MESSAGE)
-                        ->helperText('Keep this generic; courier scores and internal thresholds are never shown to customers.')
+                        ->infoTip(__('Keep this generic; courier scores and internal thresholds are never shown to customers.'))
                         ->columnSpanFull()
                         ->visible(fn (Get $get): bool => (bool) $get('risk_payment_enabled')),
                 ])
@@ -1001,7 +999,7 @@ class StorefrontSettingResource extends Resource
 
             Section::make('Thank-you & Complaint Integration')
                 ->columnSpanFull()
-                ->description('Company-specific WhatsApp CTA and Telegram destination for customer complaints.')
+                ->infoTip(__('Company-specific WhatsApp CTA and Telegram destination for customer complaints.'))
                 ->schema([
                     TextInput::make('whatsapp_group_url')
                         ->label('WhatsApp group invite URL')
@@ -1020,13 +1018,13 @@ class StorefrontSettingResource extends Resource
                     TextInput::make('telegram_credentials.chat_id')
                         ->label('Telegram chat ID')
                         ->maxLength(100)
-                        ->helperText('Use the company-specific group, channel, or account chat ID.'),
+                        ->infoTip(__('Use the company-specific group, channel, or account chat ID.')),
                     TextInput::make('telegram_credentials.bot_token')
                         ->label('Telegram bot token')
                         ->password()
                         ->revealable()
                         ->maxLength(255)
-                        ->helperText('Stored encrypted. Add the bot to the selected company chat.'),
+                        ->infoTip(__('Stored encrypted. Add the bot to the selected company chat.')),
                 ])
                 ->columns(2)
                 ->collapsible()
@@ -1034,7 +1032,7 @@ class StorefrontSettingResource extends Resource
 
             Section::make('Customer Notifications & Reminders')
                 ->columnSpanFull()
-                ->description(__('The SMS gateway (login OTP, password recovery, abandoned-cart reminders) and the SMTP email are set up in Settings → Integrations → SMS Gateway and Email Setup. WhatsApp reminders run hourly via the scheduler.'))
+                ->infoTip(__('The SMS gateway (login OTP, password recovery, abandoned-cart reminders) and the SMTP email are set up in Settings → Integrations → SMS Gateway and Email Setup. WhatsApp reminders run hourly via the scheduler.'))
                 ->schema([
                     Toggle::make('abandoned_cart_reminders_enabled')
                         ->label('Enable reminders')
@@ -1042,7 +1040,7 @@ class StorefrontSettingResource extends Resource
                     Toggle::make('checkout_autosave_enabled')
                         ->label('Capture incomplete checkout details')
                         ->default(false)
-                        ->helperText('Securely saves valid name, phone, email, and address fields while the customer types. Email and address are encrypted at rest.'),
+                        ->infoTip(__('Securely saves valid name, phone, email, and address fields while the customer types. Email and address are encrypted at rest.')),
                     TextInput::make('abandoned_cart_delay_hours')
                         ->label('Remind after (hours)')
                         ->integer()
@@ -1054,7 +1052,7 @@ class StorefrontSettingResource extends Resource
                         ->options(function (Get $get, ?StorefrontSetting $record): array {
                             $companyId = $get('company_id') ?: $record?->company_id ?: app(CompanyContext::class)->company()?->getKey();
 
-                            return $companyId ? ConversationChannel::withoutGlobalScopes()
+                            return $companyId ? ConversationChannel::withoutGlobalScopes()->withoutTrashed()
                                 ->where('company_id', $companyId)
                                 ->where('provider', 'whatsapp')
                                 ->where('is_active', true)
@@ -1067,21 +1065,21 @@ class StorefrontSettingResource extends Resource
                         })
                         ->searchable()
                         ->preload()
-                        ->helperText('Recommended: use the company’s tested Chat Channel so the Inbox and reminders share one encrypted token and Phone Number ID.'),
+                        ->infoTip(__('Recommended: use the company’s tested Chat Channel so the Inbox and reminders share one encrypted token and Phone Number ID.')),
                     TextInput::make('notification_credentials.whatsapp_token')
                         ->label('Legacy WhatsApp token')
                         ->password()
                         ->revealable()
                         ->maxLength(500)
-                        ->helperText('Backward-compatible fallback only. Clear after selecting and verifying a Chat Channel.'),
+                        ->infoTip(__('Backward-compatible fallback only. Clear after selecting and verifying a Chat Channel.')),
                     TextInput::make('notification_credentials.whatsapp_phone_number_id')
                         ->label('Legacy WhatsApp Phone Number ID')
                         ->maxLength(100)
-                        ->helperText('Backward-compatible fallback only when no active Chat Channel is available.'),
+                        ->infoTip(__('Backward-compatible fallback only when no active Chat Channel is available.')),
                     TextInput::make('notification_credentials.whatsapp_template_name')
                         ->label('WhatsApp template name')
                         ->maxLength(100)
-                        ->helperText('Meta-approved template with two body variables: customer name and store name.'),
+                        ->infoTip(__('Meta-approved template with two body variables: customer name and store name.')),
                     TextInput::make('notification_credentials.whatsapp_template_language')
                         ->label('WhatsApp template language')
                         ->maxLength(10)
@@ -1089,7 +1087,7 @@ class StorefrontSettingResource extends Resource
                     TextInput::make('notification_credentials.whatsapp_recovery_template_name')
                         ->label('WhatsApp recovery-link template')
                         ->maxLength(100)
-                        ->helperText('Optional Meta-approved template with three body variables: customer name, store name, and recovery URL. When empty, the existing two-variable reminder template remains unchanged.'),
+                        ->infoTip(__('Optional Meta-approved template with three body variables: customer name, store name, and recovery URL. When empty, the existing two-variable reminder template remains unchanged.')),
                 ])
                 ->columns(2)
                 ->collapsible()
@@ -1099,23 +1097,23 @@ class StorefrontSettingResource extends Resource
                 ->columnSpanFull()
                 // Read from the company's primary row (the Next.js site once it has one), so it is not offered on the other.
                 ->visible(fn (?StorefrontSetting $record): bool => ! $record || $record->isPrimary())
-                ->description('When a lead\'s next follow-up date arrives, the assigned staff member is notified in-app, and (when enabled here) the lead is messaged over WhatsApp with an SMS fallback. Runs every 15 minutes via the scheduler. Uses the SMS gateway from Settings → Integrations and the WhatsApp Chat Channel configured above.')
+                ->infoTip(__('When a lead\'s next follow-up date arrives, the assigned staff member is notified in-app, and (when enabled here) the lead is messaged over WhatsApp with an SMS fallback. Runs every 15 minutes via the scheduler. Uses the SMS gateway from Settings → Integrations and the WhatsApp Chat Channel configured above.'))
                 ->schema([
                     Toggle::make('lead_follow_up_reminders_enabled')
                         ->label('Message the lead automatically')
                         ->default(false)
-                        ->helperText('Staff are always notified in-app when a follow-up is due, regardless of this toggle.')
+                        ->infoTip(__('Staff are always notified in-app when a follow-up is due, regardless of this toggle.'))
                         ->columnSpanFull(),
                     TextInput::make('notification_credentials.lead_follow_up_whatsapp_template_name')
                         ->label('WhatsApp template name')
                         ->maxLength(100)
-                        ->helperText('Meta-approved template with one body variable: the lead\'s name.'),
+                        ->infoTip(__('Meta-approved template with one body variable: the lead\'s name.')),
                     Textarea::make('notification_credentials.lead_follow_up_sms_body')
                         ->label('SMS fallback message')
                         ->rows(3)
                         ->maxLength(500)
                         ->placeholder('Hi {{name}}, following up on your interest — reply to this SMS or call us any time.')
-                        ->helperText('Sent when the WhatsApp template is empty, unset, or fails to deliver. Use {{name}} as a placeholder.'),
+                        ->infoTip(__('Sent when the WhatsApp template is empty, unset, or fails to deliver. Use {{name}} as a placeholder.')),
                 ])
                 ->columns(2)
                 ->collapsible()
@@ -1123,7 +1121,7 @@ class StorefrontSettingResource extends Resource
 
             Section::make('Navigation Menus')
                 ->columnSpanFull()
-                ->description('Links shown in the storefront header navigation and the footer "Quick links" column. Leave empty to use the automatic defaults (Shop all, Track order, Account / published pages).')
+                ->infoTip(__('Links shown in the storefront header navigation and the footer "Quick links" column. Leave empty to use the automatic defaults (Shop all, Track order, Account / published pages).'))
                 ->schema([
                     self::menuRepeater('header_menu', 'Header menu'),
                     self::menuRepeater('footer_menu', 'Footer menu'),
@@ -1135,7 +1133,7 @@ class StorefrontSettingResource extends Resource
                 ->key('footer_builder')
                 ->columnSpanFull()
                 ->headerActions([NextjsDesignSections::loadStarterFooterAction()])
-                ->description(__('Add, remove, and reorder the sections shown in the public footer. Leave empty to use the automatic default footer (brand, quick links, contact, bottom bar). Use "Custom links column", "Custom text", "Payment badges" and "Image / badge" to build any extra column you need.'))
+                ->infoTip(__('Add, remove, and reorder the sections shown in the public footer. Leave empty to use the automatic default footer (brand, quick links, contact, bottom bar). Use "Custom links column", "Custom text", "Payment badges" and "Image / badge" to build any extra column you need.'))
                 ->schema([
                     Repeater::make('social_links')
                         ->label('Social links')
@@ -1159,13 +1157,13 @@ class StorefrontSettingResource extends Resource
                     ColorPicker::make('site_design.footer.background_light')
                         ->label(__('Footer background colour (light mode)'))
                         ->default(StorefrontSiteDesign::DEFAULT_FOOTER_BACKGROUND_LIGHT)
-                        ->helperText(__('Used by the Next.js site when the visitor is in light mode, with the light-mode logo. The text colour adjusts to stay readable.'))
+                        ->infoTip(__('Used by the Next.js site when the visitor is in light mode, with the light-mode logo. The text colour adjusts to stay readable.'))
                         ->visible(fn (Get $get): bool => ($get('site_type') ?: StorefrontSetting::SITE_BLADE) === StorefrontSetting::SITE_NEXTJS),
 
                     ColorPicker::make('site_design.footer.background')
                         ->label(__('Footer background colour (dark mode)'))
                         ->default(StorefrontSiteDesign::DEFAULT_FOOTER_BACKGROUND)
-                        ->helperText(__('Used by the Next.js site when the visitor is in dark mode, with the dark-mode logo. The text colour adjusts to stay readable.'))
+                        ->infoTip(__('Used by the Next.js site when the visitor is in dark mode, with the dark-mode logo. The text colour adjusts to stay readable.'))
                         ->visible(fn (Get $get): bool => ($get('site_type') ?: StorefrontSetting::SITE_BLADE) === StorefrontSetting::SITE_NEXTJS),
 
                     Repeater::make('footer_blocks')
@@ -1190,7 +1188,7 @@ class StorefrontSettingResource extends Resource
 
                             Toggle::make('data.own_column')
                                 ->label(__('Show as its own column'))
-                                ->helperText(__('Off: on the Next.js site this block sits under the column before it.'))
+                                ->infoTip(__('Off: on the Next.js site this block sits under the column before it.'))
                                 ->visible(fn (Get $get): bool => in_array($get('type'), ['social_links', 'custom_text', 'payment_methods', 'image'], true)),
 
                             Toggle::make('data.show_logo')
@@ -1205,25 +1203,25 @@ class StorefrontSettingResource extends Resource
                             TextInput::make('data.tagline')
                                 ->label(__('Tagline'))
                                 ->maxLength(80)
-                                ->helperText(__('Shown under the site name on the Next.js site. Leave blank to use the header tagline.'))
+                                ->infoTip(__('Shown under the site name on the Next.js site. Leave blank to use the header tagline.'))
                                 ->visible(fn (Get $get): bool => $get('type') === 'brand_about'),
 
                             Textarea::make('data.address')
                                 ->label(__('Address'))
                                 ->rows(2)
                                 ->maxLength(300)
-                                ->helperText(__('Leave blank to use the company address.'))
+                                ->infoTip(__('Leave blank to use the company address.'))
                                 ->visible(fn (Get $get): bool => $get('type') === 'contact_info'),
                             TextInput::make('data.email')
                                 ->label(__('Email'))
                                 ->email()
                                 ->maxLength(120)
-                                ->helperText(__('Leave blank to use the support email.'))
+                                ->infoTip(__('Leave blank to use the support email.'))
                                 ->visible(fn (Get $get): bool => $get('type') === 'contact_info'),
                             Textarea::make('data.phones')
                                 ->label(__('Phone numbers'))
                                 ->rows(2)
-                                ->helperText(__('One per line, up to 4. Leave blank to use the support number and helpline.'))
+                                ->infoTip(__('One per line, up to 4. Leave blank to use the support number and helpline.'))
                                 ->formatStateUsing(fn ($state): ?string => is_array($state) ? implode("\n", $state) : $state)
                                 ->visible(fn (Get $get): bool => $get('type') === 'contact_info'),
                             TextInput::make('data.trade_license')
@@ -1281,26 +1279,26 @@ class StorefrontSettingResource extends Resource
                                 ->label('Copyright text')
                                 ->maxLength(255)
                                 ->placeholder('© {year} {company_name}. All rights reserved.')
-                                ->helperText('Supports {year} and {company_name} tokens.')
+                                ->infoTip(__('Supports {year} and {company_name} tokens.'))
                                 ->columnSpanFull()
                                 ->visible(fn (Get $get): bool => $get('type') === 'bottom_bar'),
                             TextInput::make('data.center_text')
                                 ->label(__('Middle text'))
                                 ->maxLength(160)
                                 ->placeholder(__('Developed by ...'))
-                                ->helperText(__('Shown in the middle of the bottom bar on the Next.js site.'))
+                                ->infoTip(__('Shown in the middle of the bottom bar on the Next.js site.'))
                                 ->visible(fn (Get $get): bool => $get('type') === 'bottom_bar'),
                             TextInput::make('data.center_url')
                                 ->label(__('Middle text link'))
                                 ->maxLength(500)
                                 ->placeholder('https://example.com')
-                                ->helperText(__('Optional. Makes the middle text a link.'))
+                                ->infoTip(__('Optional. Makes the middle text a link.'))
                                 ->visible(fn (Get $get): bool => $get('type') === 'bottom_bar'),
                             TextInput::make('data.right_text')
                                 ->label(__('Right-hand text'))
                                 ->maxLength(160)
                                 ->placeholder(__('Developed with {heart} for Bangladesh'))
-                                ->helperText(__('Use {heart} for a red heart.'))
+                                ->infoTip(__('Use {heart} for a red heart.'))
                                 ->visible(fn (Get $get): bool => $get('type') === 'bottom_bar'),
                             Repeater::make('data.legal_links')
                                 ->label('Legal links')
@@ -1311,7 +1309,7 @@ class StorefrontSettingResource extends Resource
                                         ->options(function (?StorefrontSetting $record): array {
                                             $companyId = $record?->company_id ?: app(CompanyContext::class)->company()?->getKey();
 
-                                            return $companyId ? StorefrontPage::withoutGlobalScopes()
+                                            return $companyId ? StorefrontPage::withoutGlobalScopes()->withoutTrashed()
                                                 ->where('company_id', $companyId)
                                                 ->when($record, fn ($query) => $query->forSite($record))
                                                 ->where('is_published', true)
@@ -1346,12 +1344,12 @@ class StorefrontSettingResource extends Resource
 
             Section::make(__('Next.js Site'))
                 ->columnSpanFull()
-                ->description(__('This is the headless Next.js site. It reads this row — and only this row — through the ERP API, so everything on these pages customises the main storefront without touching the Blade (reseller) storefront.'))
+                ->infoTip(__('This is the headless Next.js site. It reads this row — and only this row — through the ERP API, so everything on these pages customises the main storefront without touching the Blade (reseller) storefront.'))
                 ->schema([
                     Toggle::make('nextjs_site_enabled')
                         ->label(__('Enable Next.js site API'))
                         ->default(false)
-                        ->helperText(__('When off, the Next.js site receives a 403 from /api/v1/storefront/*.')),
+                        ->infoTip(__('When off, the Next.js site receives a 403 from /api/v1/storefront/*.')),
                     TextInput::make('nextjs_site_domain')
                         ->label(__('Next.js site domain'))
                         ->maxLength(255)
@@ -1367,13 +1365,12 @@ class StorefrontSettingResource extends Resource
                                 $fail($conflict);
                             }
                         })
-                        ->helperText(__('Example: zamzamint.com. Do not include https:// or paths.'))
+                        ->infoTip(__('Example: zamzamint.com. Do not include https:// or paths.'))
                         ->afterStateUpdated(fn (Set $set): mixed => $set('nextjs_site_domain_verified', false)),
                     Toggle::make('nextjs_site_domain_verified')
                         ->label(__('Domain verified'))
-                        ->helperText(__('Changing the domain resets this status. Save the new domain, point DNS to the Coolify app, then turn this on in a second save.')),
-                    Text::make(__('Create the API key and the cache-refresh webhook under Settings → Integrations → Website API. Keep the key in the Next.js server environment only, never in browser code.'))
-                        ->columnSpanFull(),
+                        ->infoTip(__('Changing the domain resets this status. Save the new domain, point DNS to the Coolify app, then turn this on in a second save.')),
+                    InfoTip::note(__('Create the API key and the cache-refresh webhook under Settings → Integrations → Website API. Keep the key in the Next.js server environment only, never in browser code.')),
                 ])
                 ->columns(2)
                 ->collapsible(),
@@ -1484,7 +1481,7 @@ class StorefrontSettingResource extends Resource
                     ->label('Category')
                     ->visible(fn (Get $get): bool => $get('type') === 'category')
                     ->required(fn (Get $get): bool => $get('type') === 'category')
-                    ->options(fn (Get $get, ?StorefrontSetting $record) => Category::withoutGlobalScopes()
+                    ->options(fn (Get $get, ?StorefrontSetting $record) => Category::withoutGlobalScopes()->withoutTrashed()
                         ->where('company_id', $companyId($get, $record))
                         ->where('is_active', true)
                         ->orderBy('name')
@@ -1493,7 +1490,7 @@ class StorefrontSettingResource extends Resource
                     ->label('Page')
                     ->visible(fn (Get $get): bool => $get('type') === 'page')
                     ->required(fn (Get $get): bool => $get('type') === 'page')
-                    ->options(fn (Get $get, ?StorefrontSetting $record) => StorefrontPage::withoutGlobalScopes()
+                    ->options(fn (Get $get, ?StorefrontSetting $record) => StorefrontPage::withoutGlobalScopes()->withoutTrashed()
                         ->where('company_id', $companyId($get, $record))
                         ->when($record, fn ($query) => $query->forSite($record))
                         ->where('is_published', true)
@@ -1657,7 +1654,7 @@ class StorefrontSettingResource extends Resource
             'Domain added' => filled($record->siteDomain()),
             'Domain verified' => $record->isNextjs() ? (bool) $record->nextjs_site_domain_verified : (bool) $record->company?->domain_verified,
             'Logo uploaded' => filled($record->logo),
-            'Hero slide added' => StorefrontSlide::withoutGlobalScopes()
+            'Hero slide added' => StorefrontSlide::withoutGlobalScopes()->withoutTrashed()
                 ->where('company_id', $record->company_id)
                 ->forSite($record)
                 ->where('is_active', true)
@@ -1703,6 +1700,7 @@ class StorefrontSettingResource extends Resource
     public static function productCount(StorefrontSetting $record): int
     {
         return Product::withoutGlobalScopes()
+            ->withoutTrashed()
             ->where('company_id', $record->company_id)
             ->where('is_active', true)
             ->where('status', Product::STATUS_AVAILABLE)
@@ -1711,7 +1709,7 @@ class StorefrontSettingResource extends Resource
 
     public static function pageCount(StorefrontSetting $record): int
     {
-        return StorefrontPage::withoutGlobalScopes()
+        return StorefrontPage::withoutGlobalScopes()->withoutTrashed()
             ->where('company_id', $record->company_id)
             ->forSite($record)
             ->where('is_published', true)

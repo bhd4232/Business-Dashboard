@@ -159,7 +159,7 @@
         @if (! empty($invoice['website'])) &nbsp; {{ $invoice['website'] }}@endif
     </div>
 
-    @if (! empty($invoice['show_slip']))
+    @if (! empty($invoice['show_slip']) && ! $order->showsResellerBranding())
         <div class="cut-slip">
             <div class="cut-slip-brand">
                 @if (filled($invoiceLogoPath))

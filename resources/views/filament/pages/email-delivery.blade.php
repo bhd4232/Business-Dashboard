@@ -77,6 +77,7 @@
                             <p class="font-medium">{{ __('Sending domain') }}</p>
                             <p class="text-xs text-gray-500 dark:text-gray-400">{{ $fromDomain ?: __('No From address is set yet.') }}</p>
                         </div>
+                        {{-- info-tip:keep (fix hint beside a failing check) --}}
                         <span class="shrink-0 text-xs text-gray-500 dark:text-gray-400">{{ __('Check its SPF and DKIM records in your provider\'s dashboard.') }}</span>
                     </li>
                     <li class="flex items-start justify-between gap-3 py-3">

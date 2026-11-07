@@ -134,14 +134,14 @@ class CreateMetaAdCampaign extends Page
                             ->numeric()
                             ->minValue(1)
                             ->required()
-                            ->helperText('In the ad account\'s own currency.'),
+                            ->infoTip(__('In the ad account\'s own currency.')),
                     ])
                     ->columns(2)
                     ->collapsible(),
 
                 Section::make('Audience')
                     ->columnSpanFull()
-                    ->description('Bangladesh only for now — interest/behavior targeting isn\'t supported yet.')
+                    ->infoTip(__('Bangladesh only for now — interest/behavior targeting isn\'t supported yet.'))
                     ->schema([
                         TextInput::make('age_min')
                             ->label('Min Age')
@@ -175,7 +175,7 @@ class CreateMetaAdCampaign extends Page
                             ->searchable()
                             ->required()
                             ->live()
-                            ->helperText('Only products with an image can be advertised.')
+                            ->infoTip(__('Only products with an image can be advertised.'))
                             ->afterStateUpdated(function (Set $set, mixed $state): void {
                                 $product = $state ? $this->eligibleProducts()->firstWhere('id', (int) $state) : null;
 

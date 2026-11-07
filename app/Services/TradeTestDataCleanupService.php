@@ -238,7 +238,7 @@ class TradeTestDataCleanupService
         $found['serials']->each->delete();
 
         // Old-due money of the test customers (each takes its ledger row out).
-        $found['customerPayments']->each->delete();
+        $found['customerPayments']->each->forceDelete();
 
         // The sales: payments one by one (ledger rows out), then the orders
         // (their stock movements out, customer due recounted), then the challans.
@@ -250,8 +250,8 @@ class TradeTestDataCleanupService
         // The purchases: supplier payments (ledger rows out), then the
         // purchases (purchase stock movements out; LC file and landed cost
         // lines go with them), then the suppliers.
-        $found['supplierPayments']->each->delete();
-        $found['purchases']->each->delete();
+        $found['supplierPayments']->each->forceDelete();
+        $found['purchases']->each->forceDelete();
         $found['suppliers']->each->delete();
 
         // What is left on the test products' stock ledger (opening stock,
@@ -269,7 +269,7 @@ class TradeTestDataCleanupService
         $found['products']->each->delete();
 
         $found['expenses']->each->forceDelete();
-        $found['categories']->each->delete();
+        $found['categories']->each->forceDelete();
 
         // A fund transfer keeps no hook on its ledger rows, so they go first.
         foreach ($found['transfers'] as $transfer) {

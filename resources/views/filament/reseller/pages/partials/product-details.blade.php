@@ -44,7 +44,12 @@
     @endif
 
     <div>
-        <h3 class="mb-2 text-sm font-semibold">{{ __('Your price and profit') }}</h3>
+        <h3 class="mb-2 flex items-center gap-1 text-sm font-semibold">
+            {{ __('Your price and profit') }}
+            @unless ($inStore)
+                <x-info-tip :text="__('Add this product to your store to set your price.')" />
+            @endunless
+        </h3>
         <div class="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
             <div>
                 <div class="text-gray-500 dark:text-gray-400">{{ __('Your cost') }}</div>
@@ -63,9 +68,6 @@
                 <div class="font-medium">{{ $commission === null ? '—' : $money($commission) }}</div>
             </div>
         </div>
-        @unless ($inStore)
-            <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">{{ __('Add this product to your store to set your price.') }}</p>
-        @endunless
     </div>
 
     <div>
@@ -132,7 +134,10 @@
 
     @if ($activeVariants->isNotEmpty())
         <div>
-            <h3 class="mb-2 text-sm font-semibold">{{ __('Variations') }}</h3>
+            <h3 class="mb-2 flex items-center gap-1 text-sm font-semibold">
+                {{ __('Variations') }}
+                <x-info-tip :text="__('The difference between the price you set and what you pay the store is your profit. Set your prices with Variation prices.')" />
+            </h3>
             <table class="w-full text-left text-sm">
                 <thead>
                     <tr class="text-gray-500 dark:text-gray-400">
@@ -174,7 +179,6 @@
                     @endforeach
                 </tbody>
             </table>
-            <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">{{ __('The difference between the price you set and what you pay the store is your profit. Set your prices with Variation prices.') }}</p>
         </div>
     @endif
 

@@ -86,7 +86,7 @@ class MoneyAccountResource extends Resource
                     Select::make('type')->label(__('Kind'))->options(static::typeOptions())->default('cash')->required()->disabledOn('edit'),
                     TextInput::make('opening_balance')
                         ->label(__('Money in it when you started'))
-                        ->helperText(__('For a new account: the money in it today. Everything after is added by the cash book.'))
+                        ->infoTip(__('For a new account: the money in it today. Everything after is added by the cash book.'))
                         ->numeric()
                         ->default(0)
                         ->required(),

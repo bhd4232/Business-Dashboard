@@ -12,9 +12,11 @@ use App\Filament\Widgets\CustomerRiskOverview;
 use App\Filament\Widgets\LowStockProducts;
 use App\Filament\Widgets\SalesPurchaseTrend;
 use App\Filament\Widgets\TopBusinessPerformers;
+use App\Http\Controllers\AdminLocaleController;
 use App\Http\Middleware\PreventAdminPageCaching;
 use App\Http\Middleware\RedirectInvestmentsToImsOffice;
 use App\Http\Middleware\RestrictPortalHosts;
+use App\Http\Middleware\SetAdminLocale;
 use App\Http\Middleware\SetCurrentCompany;
 use App\Http\Middleware\SyncAppUpdates;
 use App\Http\Middleware\TurnOffPagesWithMissingTables;
@@ -45,6 +47,7 @@ use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\HtmlString;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
@@ -78,7 +81,16 @@ class AdminPanelProvider extends PanelProvider
             ->viteTheme('resources/css/filament/admin/theme.css')
             ->databaseNotifications(isLazy: false)
             ->databaseNotificationsPolling('15s')
+            ->routes(function (): void {
+                Route::get('language/{locale}', AdminLocaleController::class)->whereIn('locale', SetAdminLocale::LOCALES)->name('language');
+            })
             ->userMenuItems([
+                // English / বাংলা (ⓘ plan Phase 4.0): English is the default.
+                Action::make('language')
+                    ->label(fn (): string => app()->getLocale() === 'bn' ? __('Switch to English') : __('Switch to Bangla'))
+                    ->icon(Heroicon::OutlinedLanguage)
+                    ->url(fn (): string => route('filament.admin.language', ['locale' => app()->getLocale() === 'bn' ? 'en' : 'bn']))
+                    ->sort(PHP_INT_MAX - 2),
                 'profile' => fn (Action $action): Action => $action
                     ->label('Profile Settings')
                     ->icon(Heroicon::OutlinedUserCircle),
@@ -534,6 +546,7 @@ class AdminPanelProvider extends PanelProvider
                 AddQueuedCookiesToResponse::class,
                 StartSession::class,
                 AuthenticateSession::class,
+                SetAdminLocale::class,
                 ShareErrorsFromSession::class,
                 PreventRequestForgery::class,
                 SubstituteBindings::class,
@@ -542,6 +555,11 @@ class AdminPanelProvider extends PanelProvider
                 RedirectInvestmentsToImsOffice::class,
                 DisableBladeIconComponents::class,
                 DispatchServingFilamentEvent::class,
+            ])
+            // Livewire's own update requests re-run only these; without them
+            // a form submit or table action would fall back to English.
+            ->persistentMiddleware([
+                SetAdminLocale::class,
             ])
             ->authMiddleware([
                 Authenticate::class,

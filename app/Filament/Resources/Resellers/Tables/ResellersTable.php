@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Resellers\Tables;
 
 use App\Filament\Resources\Resellers\Actions\ResellerPasswordActions;
+use App\Filament\Resources\Resellers\Actions\ResellerPortalOpenAction;
 use App\Models\Customer;
 use App\Models\ResellerLevel;
 use Filament\Actions\Action;
@@ -99,6 +100,7 @@ class ResellersTable
                 ViewAction::make(),
                 EditAction::make(),
                 ActionGroup::make([
+                    ResellerPortalOpenAction::make(),
                     ResellerPasswordActions::setPassword(),
                     ResellerPasswordActions::emailResetLink(),
                 ]),

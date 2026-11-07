@@ -55,12 +55,12 @@ class PurchaseReceiptForm
 
                         Toggle::make('books_stock')
                             ->label(__('Add to stock'))
-                            ->helperText(__('Turn this off for old goods that the current stock already counts. The receipt then only counts in the supplier account.'))
+                            ->infoTip(__('Turn this off for old goods that the current stock already counts. The receipt then only counts in the supplier account.'))
                             ->default(true),
 
                         Toggle::make('is_opening')
                             ->label(__('Opening receipt'))
-                            ->helperText(__('Use this for goods whose real receive date and cartons are not known (old history). Stock is booked the same way.'))
+                            ->infoTip(__('Use this for goods whose real receive date and cartons are not known (old history). Stock is booked the same way.'))
                             ->default(false),
 
                         Textarea::make('note')
@@ -71,7 +71,7 @@ class PurchaseReceiptForm
                     ->columns(2),
 
                 Section::make(__('Goods Received'))
-                    ->description(__('Received = pieces the supplier sent. Short = lost on the way, never reached the godown. Damage = arrived broken. Stock added = received - short - damage.'))
+                    ->infoTip(__('Received = pieces the supplier sent. Short = lost on the way, never reached the godown. Damage = arrived broken. Stock added = received - short - damage.'))
                     ->columnSpanFull()
                     ->schema([
                         Repeater::make('items')

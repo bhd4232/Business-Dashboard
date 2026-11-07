@@ -44,6 +44,7 @@ class PurchaseWizard extends PurchaseForm
     {
         return Step::make(__('Supplier'))
             ->key('supplier')
+            // info-tip:keep (step subtitle: names what the step is for)
             ->description(__('Who you buy from'))
             ->icon('heroicon-o-building-storefront')
             ->schema([
@@ -59,6 +60,8 @@ class PurchaseWizard extends PurchaseForm
                     ->default(fn (): string => Purchase::nextPurchaseNumber())
                     ->required()
                     ->unique(ignoreRecord: true)
+                    // A purchase in Trash still holds its number (the unique index is unchanged).
+                    ->validationMessages(['unique' => __('This is already used, possibly by an item in Trash. Use another one, or restore or permanently delete the one in Trash.')])
                     ->maxLength(255),
             ])
             ->columns(['default' => 1, 'md' => 2]);
@@ -68,6 +71,7 @@ class PurchaseWizard extends PurchaseForm
     {
         return Step::make(__('Items'))
             ->key('items')
+            // info-tip:keep (step subtitle: names what the step is for)
             ->description(__('What you buy'))
             ->icon('heroicon-o-cube')
             ->schema([
@@ -85,11 +89,12 @@ class PurchaseWizard extends PurchaseForm
     {
         return Step::make(__('Costs'))
             ->key('costs')
+            // info-tip:keep (step subtitle: names what the step is for)
             ->description(__('China to Bangladesh'))
             ->icon('heroicon-o-truck')
             ->schema([
                 Section::make(__('China to BD Costs'))
-                    ->description(__('Leave a cost at 0 if it does not apply to this purchase.'))
+                    ->infoTip(__('Leave a cost at 0 if it does not apply to this purchase.'))
                     ->schema([
                         ...self::chinaToBdCostFields(),
                         Actions::make([
@@ -100,7 +105,7 @@ class PurchaseWizard extends PurchaseForm
                     ->columns(['default' => 1, 'sm' => 2, 'lg' => 3]),
 
                 Section::make(__('Costs After Arrival'))
-                    ->description(__('Packaging, ad and other costs paid per product after the goods reached the house. They feed the Supplier Report and do not change the purchase total.'))
+                    ->infoTip(__('Packaging, ad and other costs paid per product after the goods reached the house. They feed the Supplier Report and do not change the purchase total.'))
                     ->collapsible()
                     ->collapsed()
                     ->schema([
@@ -114,11 +119,12 @@ class PurchaseWizard extends PurchaseForm
     {
         return Step::make(__('Trade documents'))
             ->key('trade')
+            // info-tip:keep (step subtitle: names what the step is for)
             ->description(__('Optional'))
             ->icon('heroicon-o-document-text')
             ->schema([
                 Section::make(__('Trade Documents'))
-                    ->description(__('Feeds the printable PI / CI / PL documents (Purchase > Generate PI/CI/PL). CI and PL also need Delivery Terms, Port of Loading, and Port of Discharge filled in below before they can be generated.'))
+                    ->infoTip(__('Feeds the printable PI / CI / PL documents (Purchase > Generate PI/CI/PL). CI and PL also need Delivery Terms, Port of Loading, and Port of Discharge filled in below before they can be generated.'))
                     ->schema(self::tradeDocumentFields())
                     ->columns(['default' => 1, 'md' => 2]),
 
@@ -135,6 +141,7 @@ class PurchaseWizard extends PurchaseForm
     {
         return Step::make(__('Review'))
             ->key('review')
+            // info-tip:keep (step subtitle: names what the step is for)
             ->description(__('Check and create'))
             ->icon('heroicon-o-check-circle')
             ->schema([
@@ -200,6 +207,7 @@ class PurchaseWizard extends PurchaseForm
                     ->columns(['default' => 1, 'sm' => 3]),
 
                 Section::make(__('Note'))
+                    // info-tip:keep (a one-word label, not an instruction)
                     ->description(__('Optional'))
                     ->collapsible()
                     ->schema([

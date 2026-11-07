@@ -2,8 +2,7 @@
     <div class="space-y-6">
         <x-filament::section
             icon="heroicon-o-funnel"
-            :heading="__('Report Filters')"
-            :description="__('Choose a report and date range, then apply the filters.')"
+            :heading="\App\Support\InfoTip::heading(__('Report Filters'), __('Choose a report and date range, then apply the filters.'))"
         >
             <x-slot name="afterHeader">
                 <x-filament::badge color="gray" icon="heroicon-m-list-bullet">
@@ -81,9 +80,7 @@
             </form>
 
             @if ($this->definition()->usesAsOfDate())
-                <p class="mt-4 text-sm text-gray-500 dark:text-gray-400">
-                    {{ __('This report is a running balance: it adds up everything until the chosen date.') }}
-                </p>
+                <div class="mt-4"><x-info-tip :text="__('This report is a running balance: it adds up everything until the chosen date.')" /></div>
             @elseif ($this->definition()->usesDateRange())
                 <div class="mt-4 flex flex-wrap gap-2">
                     @foreach ($this->datePresets() as $label => [$presetFrom, $presetTo])
@@ -98,9 +95,7 @@
                     @endforeach
                 </div>
             @else
-                <p class="mt-4 text-sm text-gray-500 dark:text-gray-400">
-                    {{ __('This report shows the current figures, so it has no date range.') }}
-                </p>
+                <div class="mt-4"><x-info-tip :text="__('This report shows the current figures, so it has no date range.')" /></div>
             @endif
         </x-filament::section>
 
@@ -123,8 +118,7 @@
 
         <x-filament::section
             icon="heroicon-o-rectangle-stack"
-            :heading="__('Available Reports')"
-            :description="__('Switch report types without losing the selected date range.')"
+            :heading="\App\Support\InfoTip::heading(__('Available Reports'), __('Switch report types without losing the selected date range.'))"
         >
             <div class="overflow-x-auto">
                 <x-filament::tabs contained :label="__('Report type')" class="min-w-max">

@@ -2,7 +2,9 @@
 
 namespace App\Filament\Ims\Office\Resources\ProjectReports;
 
+use App\Filament\Concerns\TrashFollowsDelete;
 use App\Filament\Ims\Office\Resources\ProjectReports\Pages\ListProjectReports;
+use App\Filament\Ims\Office\Resources\ProjectReports\Pages\TrashedProjectReports;
 use App\Ims\Reports\ProjectReportService;
 use App\Models\ProjectReport;
 use App\Support\ImsNumbers;
@@ -18,6 +20,8 @@ use Filament\Tables\Table;
 /** Project reports (IMS-V2/PRD.md FR-36): draft → publish (frozen, PDF, investors told). */
 class ProjectReportResource extends Resource
 {
+    use TrashFollowsDelete;
+
     protected static ?string $model = ProjectReport::class;
 
     protected static ?string $slug = 'project-reports';
@@ -85,6 +89,6 @@ class ProjectReportResource extends Resource
 
     public static function getPages(): array
     {
-        return ['index' => ListProjectReports::route('/')];
+        return ['index' => ListProjectReports::route('/'), 'trash' => TrashedProjectReports::route('/trash')];
     }
 }

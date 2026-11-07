@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Concerns\BelongsToCompany;
 use App\Services\Crm\KnowledgeBaseService;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
  * One document of a company's knowledge base (16_AI_INBOX_CONTROL_PLANE_PLAN.md
@@ -13,6 +14,7 @@ use Illuminate\Database\Eloquent\Model;
 class KnowledgeDocument extends Model
 {
     use BelongsToCompany;
+    use SoftDeletes;
 
     public const MAX_CONTENT = 20000;
 
@@ -26,5 +28,6 @@ class KnowledgeDocument extends Model
 
         static::saved($forget);
         static::deleted($forget);
+        static::restored($forget);
     }
 }

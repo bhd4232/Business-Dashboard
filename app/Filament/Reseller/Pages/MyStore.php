@@ -13,10 +13,13 @@ use App\Services\ResellerSubdomainProbe;
 use App\Support\ClipboardCopy;
 use App\Support\CompanyMedia;
 use App\Support\QrCodeSvg;
+use App\Support\ResellerStoreSetup;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\BaseFileUpload;
+use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -71,6 +74,13 @@ class MyStore extends Page
             'reseller_store_name' => $reseller->reseller_store_name,
             'reseller_logo' => $reseller->reseller_logo,
             'reseller_logo_dark' => $reseller->reseller_logo_dark,
+            'reseller_banner_image' => $reseller->reseller_banner_image,
+            'reseller_welcome_text' => $reseller->reseller_welcome_text,
+            'reseller_brand_color' => $reseller->reseller_brand_color,
+            'reseller_about' => $reseller->reseller_about,
+            'reseller_whatsapp' => $reseller->reseller_whatsapp,
+            'reseller_phone' => $reseller->reseller_phone,
+            'reseller_facebook' => $reseller->reseller_facebook,
         ]);
     }
 
@@ -123,7 +133,7 @@ class MyStore extends Page
                                 ignorable: $reseller,
                                 modifyRuleUsing: fn (Unique $rule): Unique => $rule->where('company_id', $reseller->company_id),
                             )
-                            ->helperText(__('Only letters, numbers, dashes and underscores. If you change this, links you already shared will stop working.')),
+                            ->infoTip(__('Only letters, numbers, dashes and underscores. If you change this, links you already shared will stop working.')),
 
                         TextInput::make('reseller_subdomain')
                             ->label(__('Store subdomain'))
@@ -140,7 +150,7 @@ class MyStore extends Page
                                 modifyRuleUsing: fn (Unique $rule): Unique => $rule->where('company_id', $reseller->company_id),
                             )
                             ->suffix(fn (): string => '.'.$this->company()?->domain)
-                            ->helperText(__('Your store opens at this address. Leave it empty to keep using the long link. If you change it, links you already shared will stop working.')),
+                            ->infoTip(__('Your store opens at this address. Leave it empty to keep using the long link. If you change it, links you already shared will stop working.')),
 
                         TextInput::make('reseller_custom_domain')
                             ->label(__('Your own domain'))
@@ -164,24 +174,71 @@ class MyStore extends Page
                                     }
                                 },
                             ])
-                            ->helperText(__('Optional. A domain you own, for example myshop.com. Save it, then point it to us as shown below and press Check DNS.')),
+                            ->infoTip(__('Optional. A domain you own, for example myshop.com. Save it, then point it to us as shown below and press Check DNS.')),
 
                         TextInput::make('reseller_store_name')
                             ->label(__('Store name'))
                             ->maxLength(255)
                             ->placeholder($reseller->business_name ?: $reseller->name)
-                            ->helperText(__('Shown at the top of your store. Leave it empty to use your business name.')),
+                            ->infoTip(__('Shown at the top of your store. Leave it empty to use your business name.')),
+                    ]),
+
+                Section::make(__('Store look'))
+                    ->infoTip(__('The banner and welcome text sit above your product list. Your colour is used for buttons and links.'))
+                    ->schema([
+                        $this->logoUpload('reseller_banner_image')
+                            ->label(__('Banner'))
+                            ->maxSize(2048)
+                            ->infoTip(__('A wide picture (about 1200 x 400) shown above your products. Optional.')),
+
+                        TextInput::make('reseller_welcome_text')
+                            ->label(__('Welcome text'))
+                            ->maxLength(300)
+                            ->infoTip(__('One or two lines shown with the banner, for example "Quality gadgets, delivered to your door."')),
+
+                        ColorPicker::make('reseller_brand_color')
+                            ->label(__('Your colour'))
+                            ->infoTip(__('Leave it empty to keep the standard colour.')),
+                    ]),
+
+                Section::make(__('Footer'))
+                    ->infoTip(__('Shown at the bottom of every page of your store. Until you fill it in, your store shows a plain footer with links that do nothing.'))
+                    ->schema([
+                        Textarea::make('reseller_about')
+                            ->label(__('About your store'))
+                            ->rows(3)
+                            ->maxLength(500)
+                            ->infoTip(__('A few lines about you and what you sell.')),
+
+                        TextInput::make('reseller_whatsapp')
+                            ->label(__('WhatsApp number'))
+                            ->tel()
+                            ->maxLength(40)
+                            ->placeholder('01XXXXXXXXX')
+                            ->infoTip(__('Customers tap it to chat with you.')),
+
+                        TextInput::make('reseller_phone')
+                            ->label(__('Phone number'))
+                            ->tel()
+                            ->maxLength(40)
+                            ->placeholder('01XXXXXXXXX'),
+
+                        TextInput::make('reseller_facebook')
+                            ->label(__('Facebook page link'))
+                            ->url()
+                            ->maxLength(255)
+                            ->placeholder('https://facebook.com/yourpage'),
                     ]),
 
                 Section::make(__('Logo'))
                     ->schema([
                         $this->logoUpload('reseller_logo')
                             ->label(__('Logo (light mode)'))
-                            ->helperText(__('Shown at the top of your store instead of the store name. A wide logo on a transparent background works best (about 400 x 100 px).')),
+                            ->infoTip(__('Shown at the top of your store instead of the store name. A wide logo on a transparent background works best (about 400 x 100 px).')),
 
                         $this->logoUpload('reseller_logo_dark')
                             ->label(__('Logo (dark mode)'))
-                            ->helperText(__('Optional. A light-coloured version of your logo for visitors using dark mode. If empty, the light-mode logo is used.')),
+                            ->infoTip(__('Optional. A light-coloured version of your logo for visitors using dark mode. If empty, the light-mode logo is used.')),
                     ]),
             ]);
     }
@@ -212,6 +269,13 @@ class MyStore extends Page
             'reseller_logo' => $this->uploadedPath($data['reseller_logo'] ?? null),
             'reseller_logo_dark' => $this->uploadedPath($data['reseller_logo_dark'] ?? null),
             'reseller_store_name' => filled($data['reseller_store_name'] ?? null) ? trim($data['reseller_store_name']) : null,
+            'reseller_banner_image' => $this->uploadedPath($data['reseller_banner_image'] ?? null),
+            'reseller_welcome_text' => $this->clean($data['reseller_welcome_text'] ?? null),
+            'reseller_brand_color' => ResellerStoreSetup::color($data['reseller_brand_color'] ?? null),
+            'reseller_about' => $this->clean($data['reseller_about'] ?? null),
+            'reseller_whatsapp' => $this->clean($data['reseller_whatsapp'] ?? null),
+            'reseller_phone' => $this->clean($data['reseller_phone'] ?? null),
+            'reseller_facebook' => $this->clean($data['reseller_facebook'] ?? null),
         ]);
 
         Notification::make()
@@ -248,6 +312,11 @@ class MyStore extends Page
             ->imageEditor()
             ->downloadable()
             ->openable();
+    }
+
+    protected function clean(mixed $value): ?string
+    {
+        return filled($value) ? trim((string) $value) : null;
     }
 
     protected function uploadedPath(mixed $state): ?string

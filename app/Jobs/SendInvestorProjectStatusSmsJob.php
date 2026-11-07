@@ -23,7 +23,7 @@ class SendInvestorProjectStatusSmsJob implements ShouldQueue
 
     public function handle(InvestorProjectMessageService $messages): void
     {
-        $project = InvestmentProject::withoutGlobalScopes()->with('company')->find($this->projectId);
+        $project = InvestmentProject::withoutGlobalScopes()->withoutTrashed()->with('company')->find($this->projectId);
 
         if (! $project) {
             return;

@@ -3,9 +3,11 @@
 namespace App\Filament\Resources\ExpenseCategories;
 
 use App\Filament\Clusters\Finance;
+use App\Filament\Concerns\TrashFollowsDelete;
 use App\Filament\Resources\ExpenseCategories\Pages\CreateExpenseCategory;
 use App\Filament\Resources\ExpenseCategories\Pages\EditExpenseCategory;
 use App\Filament\Resources\ExpenseCategories\Pages\ListExpenseCategories;
+use App\Filament\Resources\ExpenseCategories\Pages\TrashedExpenseCategories;
 use App\Filament\Resources\ExpenseCategories\Pages\ViewExpenseCategory;
 use App\Filament\Resources\ExpenseCategories\Schemas\ExpenseCategoryForm;
 use App\Filament\Resources\ExpenseCategories\Schemas\ExpenseCategoryInfolist;
@@ -19,6 +21,9 @@ use Filament\Tables\Table;
 
 class ExpenseCategoryResource extends Resource
 {
+    // Whoever may delete a record may bring it back or delete it for good from the Trash page.
+    use TrashFollowsDelete;
+
     protected static ?string $model = ExpenseCategory::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedTag;
@@ -49,6 +54,7 @@ class ExpenseCategoryResource extends Resource
         return [
             'index' => ListExpenseCategories::route('/'),
             'create' => CreateExpenseCategory::route('/create'),
+            'trash' => TrashedExpenseCategories::route('/trash'),
             'view' => ViewExpenseCategory::route('/{record}'),
             'edit' => EditExpenseCategory::route('/{record}/edit'),
         ];
