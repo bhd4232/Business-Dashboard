@@ -12,6 +12,18 @@ Owner request (phone screenshot): the page header takes too much room; make the 
 - Measured in a real browser on a throw-away SQLite DB, dark mode: header 97px to 61px at 412px; looked at 412px and 1440px.
 - Commit status: committed and pushed to the feature branch claude/order-management-features-nafks7; NOT on main yet (needs the owner's approval).
 
+## 2026-11-07 (latest, again) - Reseller store look: footer, banner, colour, dashboard steps
+
+Owner request: give resellers control of some store settings; the company footer must not show in a reseller's store; a default footer whose links do nothing until the reseller sets one up; the dashboard guide tells them how to set header and footer, reminds them if skipped, and marks steps green (done), yellow (started), red (not touched).
+- What resellers control now (My Store): banner, welcome text, colour, footer (about, WhatsApp, phone, Facebook), plus the name and logo that already existed. Not built yet: product order / featured, delivery charge, payment, Meta Pixel, SEO (suggested in chat).
+- Footer: `reseller-footer.blade.php` replaces the theme footer inside a reseller's store (own details, or the default with `aria-disabled` placeholders). Banner + welcome text only on page 1 of the product list, not on search or category.
+- Dashboard: 7 Get started steps with `data-state` done / partial / none; red reminder banner until header, footer and look are done, "Remind me later" = 24 h (`reseller_setup_snoozed_until`).
+- Guide: 3 new My Store steps (header, footer, banner and colour); `dash` and `store` scenes regenerated from the real pages; the Get started text now explains the colours.
+- Tests: `ResellerStoreLookTest` (7) and the dashboard checklist tests updated. Not checked: the live site, the storefront footer in a real browser, Bangla / dark mode of the new steps.
+- Needs Bangla review: the 29 new keys (e.g. "আপনার স্টোরের ফুটার সাজান", "পরে মনে করিয়ে দিন", "দোকান").
+- Decisions I took: header done = store name + logo; footer done = about text + WhatsApp or phone; look done = banner + welcome text + colour; the reminder is a banner on the dashboard (no pop-up); the company's colour stays when the reseller picks none; a reseller's colour also replaces the accent.
+- Commit status: committed and pushed to the feature branch claude/reseller-module-status-v9tobe; NOT on main yet (needs the owner's approval).
+
 ## 2026-11-07 (latest, last) - No MOQ in a reseller's store
 
 Owner request: the Blade reseller store has a 12-piece MOQ, but resellers give its link to retail customers, so there it must be normal (no MOQ).

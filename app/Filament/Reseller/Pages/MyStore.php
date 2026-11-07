@@ -13,10 +13,13 @@ use App\Services\ResellerSubdomainProbe;
 use App\Support\ClipboardCopy;
 use App\Support\CompanyMedia;
 use App\Support\QrCodeSvg;
+use App\Support\ResellerStoreSetup;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\BaseFileUpload;
+use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -71,6 +74,13 @@ class MyStore extends Page
             'reseller_store_name' => $reseller->reseller_store_name,
             'reseller_logo' => $reseller->reseller_logo,
             'reseller_logo_dark' => $reseller->reseller_logo_dark,
+            'reseller_banner_image' => $reseller->reseller_banner_image,
+            'reseller_welcome_text' => $reseller->reseller_welcome_text,
+            'reseller_brand_color' => $reseller->reseller_brand_color,
+            'reseller_about' => $reseller->reseller_about,
+            'reseller_whatsapp' => $reseller->reseller_whatsapp,
+            'reseller_phone' => $reseller->reseller_phone,
+            'reseller_facebook' => $reseller->reseller_facebook,
         ]);
     }
 
@@ -173,6 +183,53 @@ class MyStore extends Page
                             ->helperText(__('Shown at the top of your store. Leave it empty to use your business name.')),
                     ]),
 
+                Section::make(__('Store look'))
+                    ->description(__('The banner and welcome text sit above your product list. Your colour is used for buttons and links.'))
+                    ->schema([
+                        $this->logoUpload('reseller_banner_image')
+                            ->label(__('Banner'))
+                            ->maxSize(2048)
+                            ->helperText(__('A wide picture (about 1200 x 400) shown above your products. Optional.')),
+
+                        TextInput::make('reseller_welcome_text')
+                            ->label(__('Welcome text'))
+                            ->maxLength(300)
+                            ->helperText(__('One or two lines shown with the banner, for example "Quality gadgets, delivered to your door."')),
+
+                        ColorPicker::make('reseller_brand_color')
+                            ->label(__('Your colour'))
+                            ->helperText(__('Leave it empty to keep the standard colour.')),
+                    ]),
+
+                Section::make(__('Footer'))
+                    ->description(__('Shown at the bottom of every page of your store. Until you fill it in, your store shows a plain footer with links that do nothing.'))
+                    ->schema([
+                        Textarea::make('reseller_about')
+                            ->label(__('About your store'))
+                            ->rows(3)
+                            ->maxLength(500)
+                            ->helperText(__('A few lines about you and what you sell.')),
+
+                        TextInput::make('reseller_whatsapp')
+                            ->label(__('WhatsApp number'))
+                            ->tel()
+                            ->maxLength(40)
+                            ->placeholder('01XXXXXXXXX')
+                            ->helperText(__('Customers tap it to chat with you.')),
+
+                        TextInput::make('reseller_phone')
+                            ->label(__('Phone number'))
+                            ->tel()
+                            ->maxLength(40)
+                            ->placeholder('01XXXXXXXXX'),
+
+                        TextInput::make('reseller_facebook')
+                            ->label(__('Facebook page link'))
+                            ->url()
+                            ->maxLength(255)
+                            ->placeholder('https://facebook.com/yourpage'),
+                    ]),
+
                 Section::make(__('Logo'))
                     ->schema([
                         $this->logoUpload('reseller_logo')
@@ -212,6 +269,13 @@ class MyStore extends Page
             'reseller_logo' => $this->uploadedPath($data['reseller_logo'] ?? null),
             'reseller_logo_dark' => $this->uploadedPath($data['reseller_logo_dark'] ?? null),
             'reseller_store_name' => filled($data['reseller_store_name'] ?? null) ? trim($data['reseller_store_name']) : null,
+            'reseller_banner_image' => $this->uploadedPath($data['reseller_banner_image'] ?? null),
+            'reseller_welcome_text' => $this->clean($data['reseller_welcome_text'] ?? null),
+            'reseller_brand_color' => ResellerStoreSetup::color($data['reseller_brand_color'] ?? null),
+            'reseller_about' => $this->clean($data['reseller_about'] ?? null),
+            'reseller_whatsapp' => $this->clean($data['reseller_whatsapp'] ?? null),
+            'reseller_phone' => $this->clean($data['reseller_phone'] ?? null),
+            'reseller_facebook' => $this->clean($data['reseller_facebook'] ?? null),
         ]);
 
         Notification::make()
@@ -248,6 +312,11 @@ class MyStore extends Page
             ->imageEditor()
             ->downloadable()
             ->openable();
+    }
+
+    protected function clean(mixed $value): ?string
+    {
+        return filled($value) ? trim((string) $value) : null;
     }
 
     protected function uploadedPath(mixed $state): ?string

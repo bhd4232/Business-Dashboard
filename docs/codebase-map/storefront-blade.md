@@ -1,5 +1,5 @@
 # Storefront (Blade)
-> Last checked: 2026-10-20, commit 0e5316d (MOQ is 1 in a reseller store, 2026-11-07) 
+> Last checked: 2026-10-20, commit 0e5316d (MOQ is 1 in a reseller store; a reseller store has its own footer `partials/reseller-footer`, banner `partials/reseller-banner` and colour from `customers.reseller_*`, 2026-11-07) 
 
 ## What it does
 The Storefront (Blade) module powers the server-rendered customer-facing e-commerce storefront, reseller affiliate shops, promotional landing pages, and customer self-service accounts. It manages visual storefront design elements including home page section builders, multi-theme layouts (default, marketplace-pro, noor-solar), promotional banner slides, dynamic navigation menus, and modular footer blocks. It provides a multi-step checkout workflow with automated shipping fee calculation (inside/outside Dhaka), VAT handling, and risk-gated payment eligibility. The module integrates online payment gateways (ZiniPay, PayStation, and manual accounts), tracks Meta Conversions API (CAPI) server events, and automates abandoned cart recovery. Additionally, it handles customer complaints, order tracking, and dynamic multi-tenant SEO assets (sitemaps, robots.txt, schema markup).

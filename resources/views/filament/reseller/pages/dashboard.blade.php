@@ -83,6 +83,17 @@
                 @endif
             </div>
 
+            {{-- Store header / footer / look reminder: comes back every day until all three are done --}}
+            @if ($this->storeSetupReminderDue())
+                <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-danger-50 p-4 text-sm text-danger-700 ring-1 ring-danger-600/20 dark:bg-danger-400/10 dark:text-danger-300 dark:ring-danger-400/20" data-reseller-setup-reminder>
+                    <span class="font-medium">{{ __('Your store is not ready yet. Set up its header, footer and look so customers trust it.') }}</span>
+                    <span class="flex items-center gap-3">
+                        <a href="{{ \App\Filament\Reseller\Pages\MyStore::getUrl() }}" class="font-semibold underline">{{ __('Set up now') }}</a>
+                        <button type="button" wire:click="snoozeStoreSetup" class="text-xs font-medium opacity-80 hover:opacity-100">{{ __('Remind me later') }}</button>
+                    </span>
+                </div>
+            @endif
+
             {{-- The first things to set up, until all are done --}}
             @if ($stepsDone < count($firstSteps))
                 <x-filament::section :heading="__('Get started')" :description="__(':done of :total steps done', ['done' => $stepsDone, 'total' => count($firstSteps)])" data-reseller-first-steps>
@@ -92,11 +103,15 @@
                     <ol class="grid gap-3 sm:grid-cols-2">
                         @foreach ($firstSteps as $step)
                             <li>
-                                <a href="{{ $step['url'] }}" data-first-step="{{ $step['key'] }}" data-done="{{ $step['done'] ? '1' : '0' }}" class="flex items-start gap-3 rounded-xl p-3 ring-1 ring-gray-950/5 transition hover:ring-primary-500/50 dark:ring-white/10">
-                                    @if ($step['done'])
+                                <a href="{{ $step['url'] }}" data-first-step="{{ $step['key'] }}" data-done="{{ $step['done'] ? '1' : '0' }}" data-state="{{ $step['state'] }}" class="flex items-start gap-3 rounded-xl p-3 ring-1 ring-gray-950/5 transition hover:ring-primary-500/50 dark:ring-white/10">
+                                    @if ($step['state'] === 'done')
                                         <x-filament::icon icon="heroicon-m-check-circle" class="mt-0.5 h-6 w-6 shrink-0 text-success-500" />
+                                    @elseif ($step['state'] === 'partial')
+                                        {{-- Started, not finished: yellow --}}
+                                        <x-filament::icon icon="heroicon-m-clock" class="mt-0.5 h-6 w-6 shrink-0 text-warning-500" />
                                     @else
-                                        <span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 border-gray-300 dark:border-white/20"></span>
+                                        {{-- Not touched yet: red, so it stands out --}}
+                                        <x-filament::icon icon="heroicon-m-exclamation-circle" class="mt-0.5 h-6 w-6 shrink-0 text-danger-500" />
                                     @endif
                                     <span class="min-w-0">
                                         <span @class(['block text-sm font-semibold', 'text-gray-400 line-through dark:text-gray-500' => $step['done']])>{{ $step['label'] }}</span>
