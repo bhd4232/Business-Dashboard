@@ -2,7 +2,12 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-07 (latest) - Agent rules: `CLAUDE.md` is the single source
+## 2026-11-07 (latest) - Agent rules: never force a merge or a push
+
+Owner request after finding that `main` was 153 commits ahead of this branch (28 conflicting files if merged): `CLAUDE.md` Commit policy now has a strict "NEVER force a merge or a push" block — forbidden commands (force / force-with-lease / `+` refspec / reset-and-push / rebase or amend of pushed commits / `-X ours|theirs`), what to do on a rejected push (stop, merge normally), the six-step way to put work on `main` (merge `origin/main` into the branch, resolve by hand keeping both sides, re-apply the rules, full suite, then a fast-forward push), the `merge-base --is-ancestor` check before every push to `main`, ask the owner on an unsure conflict, and report at once if work may have been lost. Documentation only: no CHANGELOG entry (agent instruction files are exempt), suite not re-run. Nothing was pushed to `main`; the merge of `main` into this branch is still waiting for the owner's go-ahead.
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr`.
+
+## 2026-11-07 - Agent rules: `CLAUDE.md` is the single source
 
 Owner request: all rules live in `CLAUDE.md`; `AGENTS.md` only tells an agent it must read `CLAUDE.md`. Moved into `CLAUDE.md` the rules that existed only in `AGENTS.md`: Filament default UI only (new "Admin UI" section), update `PROJECT_GUIDE.md` when a module changes, ask about additional changes before pushing to `main`, the `Unreleased` CHANGELOG sections and the no-recursive-entry exemption for docs-only edits, and the "keep an update ready" note format. `AGENTS.md` is now a five-line mandatory pointer. Documentation only: no code, tests or lang keys touched, so no CHANGELOG entry (agent instruction files are exempt) and the full suite was not re-run.
 - Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr`.
