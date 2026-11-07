@@ -49,9 +49,12 @@ trait ChecksCourierFraud
         return $schema
             ->components([
                 TextInput::make('phone')
-                    ->hiddenLabel()
+                    // The reseller's page (owner-approved boards, 2026-11-06): a label and a phone icon; the admin keeps the +88 box.
+                    ->label(__('Customer phone number'))
+                    ->hiddenLabel($this->showsStoreData())
                     ->tel()
-                    ->prefix('+88')
+                    ->prefix($this->showsStoreData() ? '+88' : null)
+                    ->prefixIcon($this->showsStoreData() ? null : \Filament\Support\Icons\Heroicon::OutlinedPhone)
                     ->placeholder('01XXXXXXXXX')
                     ->autofocus()
                     ->required()

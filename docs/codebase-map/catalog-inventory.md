@@ -1,4 +1,5 @@
 # Catalog & Inventory
+> Last checked: 2026-11-05, branch `claude/order-management-features-nafks7` (Purchase view page, Create purchase wizard, Edit purchase redesign, out-of-stock products hidden from the storefront and resellers)
 > Last checked: 2026-11-03, branch `claude/upbeat-franklin-hy6fhr` (T5b: `Product` is soft-deleted; `ProductTrashService` moves its orders and purchases to Trash with it, `TrashedProducts` page; T5a: purchases and stock pools are soft-deleted; `PurchaseItem` and `LcFile` hide the rows of a purchase in Trash; `StockPoolMembership`; `StockMovementService::syncProductStock` works by product id; the stock movements list has no bulk delete); before it: 2026-11-01 (T4a: suppliers soft-deleted; delete = Trash, phase T3: soft deletes on this module's catalog / storefront / CRM rows); before it: 2026-10-25, branch `feature/trade-portal-landed-cost` (Trade Portal landed cost and machine serials)
 
 ## What it does
@@ -73,6 +74,9 @@ The Catalog & Inventory module manages products, variants, categories, digital m
 | `app/Filament/Resources/StockPools/Pages/BulkLinkStockPools.php` | Tool for rapidly linking corresponding products into stock pools. |
 | `app/Filament/Resources/Media/MediaResource.php` | Central Media Hub resource for asset browsing, tags, and reuse. |
 | `app/Filament/Resources/Purchases/PurchaseResource.php` | Purchase order management, landed cost entry, and receipt workflows. |
+| `app/Filament/Resources/Purchases/Pages/CreatePurchase.php` | Create purchase as five steps (owner request 2026-11-05): `HasWizard` with `Schemas/PurchaseWizard::steps()` (Supplier, Items with a product search box, Costs, Trade documents, Review). Header Save as draft; last step Create & add another / Create purchase (confirm when Received); Cancel confirms only when something was typed. Numbers for the Review step and item cards come from `Purchases/Support/PurchaseWizardData`; views `resources/views/filament/purchases/wizard-*.blade.php`. The Edit page uses `PurchaseForm` (two-column layout), whose builders (supplier, product search, item cards, costs) the wizard shares. |
+| `app/Filament/Resources/Purchases/Pages/EditPurchase.php` | Edit purchase (redesign 2026-11-05): layout in `Schemas/PurchaseForm::configure()` (top card `edit-head`, main column, sticky side column with Status / Payment / `edit-summary`); header Save + Generate PI/CI/PL/View, phone-only footer Save/Cancel (`zz-pe-footer`). `Pages/Concerns/SummarisesPurchaseForm::formSummary()` feeds the views. |
+| `app/Filament/Resources/Purchases/Pages/ViewPurchase.php` | The Purchase view page (owner request 2026-11-05): `content()` draws header card, main column, shipments table, note and side cards from `resources/views/filament/purchases/{head,main,side,note}.blade.php` (`.zz-pv-*` in `theme.css`; one set of blocks, phone vs wide by CSS); header actions Generate PI/CI/PL, Edit, `markReceived` and `cancelPurchase` (draft only, same effect as changing Status in the edit form). Numbers come from `Purchases/Support/PurchaseViewData`. The shipments relation manager is editable on this page for a draft (`isReadOnly()` = status is not draft) and listens for `zz-purchase-add-shipment` from the phone sheet. |
 | `app/Filament/Resources/Suppliers/SupplierResource.php` | Supplier profile management, phone, address, and balance ledgers. |
 | `app/Filament/Resources/SupplierPayments/SupplierPaymentResource.php` | Records payment disbursements made to suppliers. |
 | `app/Filament/Resources/Containers/ContainerResource.php` | Shipping container registry tracking tracking numbers and arrival dates. |
@@ -127,6 +131,7 @@ The Catalog & Inventory module manages products, variants, categories, digital m
 | `tests/Feature/ProductCsvTest.php` | Tests CSV import/export parsing and validation rules. |
 | `tests/Feature/ProductStockCsvTest.php` | Tests CSV-based bulk stock adjustment workflows. |
 | `tests/Feature/ProductVariantTest.php` | Tests variant generation, SKUs, and attribute matrices. |
+| `tests/Feature/PurchaseCreateWizardTest.php` | The five-step Create purchase page: search-to-add, totals, Save as draft, Received confirm, Create & add another, Cancel, Review lines. |
 | `tests/Feature/PurchaseTest.php` | Tests purchase creation, cost field calculations, and receipt status changes. |
 | `tests/Feature/SupplierCsvTest.php` | Tests supplier CSV import and sample template downloads. |
 | `tests/Feature/SupplierReportTest.php` | Tests supplier balance aggregation and PDF statement generation. |
@@ -182,3 +187,5 @@ The Catalog & Inventory module manages products, variants, categories, digital m
 - `docs/import-export.md` — Guide for CSV import and export templates for products and suppliers.
 - `01_INVESTOR_MUDARABAH_MODULE_PLAN.md` — Explains landed cost structures and purchase-linked investor capital.
 - `07_OFFERS_COMBO_LANDING_PAGE_PLAN.md` — Specifications for product bundle pricing and promotional reviews.
+
+- **Out-of-stock rule (2026-11-05):** `Product::scopeAvailableToBuy()` (`stock > 0` or `is_preorder`) hides sold-out products from the Blade storefront, the Next.js feed (`StorefrontCatalogService::visibleProducts()`), reseller stores and the reseller portal. `StorefrontListingCache::forgetCompanyIfAvailabilityChanged()` runs from `StockMovementService::syncProductStock()` and `ProductVariant::syncProductStock()` when stock crosses zero.

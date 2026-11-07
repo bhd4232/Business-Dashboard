@@ -7,6 +7,7 @@ use App\Services\ProductTrashService;
 use App\Services\ResellerPricing;
 use App\Services\WebsiteWebhookDispatcher;
 use App\Support\StorefrontListingCache;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -38,6 +39,7 @@ class Product extends Model
     protected $fillable = [
         'company_id',
         'stock_pool_id',
+        'supplier_id',
         'name',
         'slug',
         'description',
@@ -45,6 +47,7 @@ class Product extends Model
         'barcode',
         'hs_code',
         'unit',
+        'pcs_per_carton',
         'weight_kg',
         'brand',
         'cost_price',
@@ -146,6 +149,17 @@ class Product extends Model
         return $this->hasMany(ProductReview::class);
     }
 
+    /**
+     * Products a visitor can buy right now: in stock, or open for pre-order. The storefront and the reseller views use
+     * this so a sold-out product stays hidden (owner request 2026-11-05); it comes back on its own once stock is added.
+     */
+    public function scopeAvailableToBuy(Builder $query): Builder
+    {
+        return $query->where(fn (Builder $inner) => $inner
+            ->where('products.stock', '>', 0)
+            ->orWhere('products.is_preorder', true));
+    }
+
     public function activeVariants()
     {
         return $this->variants()->where('is_active', true);
@@ -176,6 +190,12 @@ class Product extends Model
     public function stockPool(): BelongsTo
     {
         return $this->belongsTo(StockPool::class);
+    }
+
+    /** The supplier this product is mainly bought from (drives the supplier account). */
+    public function supplier(): BelongsTo
+    {
+        return $this->belongsTo(Supplier::class);
     }
 
     /** True when this product is the pool member whose ledger holds the real stock (see StockPool). */

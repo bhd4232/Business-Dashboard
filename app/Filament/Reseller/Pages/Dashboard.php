@@ -11,15 +11,18 @@ use App\Models\Product;
 use App\Models\ResellerCommission;
 use App\Services\CompanyContext;
 use App\Services\ResellerCommissionService;
+use App\Support\ClipboardCopy;
 use App\Support\CompanyMedia;
 use App\Support\QrCodeSvg;
 use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Js;
 
 /**
  * The portal home page. A pending/rejected applicant sees only their status
@@ -47,6 +50,53 @@ class Dashboard extends Page
     public function getTitle(): string
     {
         return __('Dashboard');
+    }
+
+    /**
+     * The shortcuts that sat in a green banner and a row of tiles: now the page's own header buttons, as on the ERP
+     * dashboard. Share store copies / shares the store link; with no link yet it opens My Store instead. On a phone
+     * only Create order and Share store stay as buttons (`data-header-pinned`); Add products and Withdraw go into the
+     * page menu, so no shortcut is shown twice (owner request 2026-11-05).
+     *
+     * @return array<Action>
+     */
+    protected function getHeaderActions(): array
+    {
+        if ($this->reseller()->reseller_status !== 'approved') {
+            return [];
+        }
+
+        $storeUrl = $this->storeUrl();
+
+        return [
+            Action::make('createOrder')
+                ->label(__('Create order'))
+                ->icon(Heroicon::OutlinedPlusCircle)
+                ->extraAttributes(['data-header-pinned' => true])
+                ->url(CreateOrder::getUrl()),
+            Action::make('addProducts')
+                ->label(__('Add products'))
+                ->icon(Heroicon::OutlinedSquares2x2)
+                ->color('gray')
+                ->url(Products::getUrl()),
+            Action::make('withdraw')
+                ->label(__('Withdraw'))
+                ->icon(Heroicon::OutlinedBanknotes)
+                ->color('gray')
+                ->url(Withdrawals::getUrl()),
+            $storeUrl
+                ? Action::make('shareStore')
+                    ->label(__('Share store'))
+                    ->icon(Heroicon::OutlinedShare)
+                    ->color('gray')
+                    ->extraAttributes(['data-header-pinned' => true, 'x-on:click' => 'if (navigator.share) { navigator.share({ url: '.Js::from($storeUrl)->toHtml().' }).catch(() => {}) } else { '.ClipboardCopy::alpineHandler($storeUrl, __('Copied to clipboard')).' }'])
+                : Action::make('myStore')
+                    ->label(MyStore::getNavigationLabel())
+                    ->icon(Heroicon::OutlinedBuildingStorefront)
+                    ->color('gray')
+                    ->extraAttributes(['data-header-pinned' => true])
+                    ->url(MyStore::getUrl()),
+        ];
     }
 
     public function reseller(): Customer

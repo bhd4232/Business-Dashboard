@@ -30,7 +30,13 @@ Send on every request:
 ```
 Authorization: Bearer <key>
 Accept: application/json
+X-Locale: bn            (optional: bn | en)
 ```
+
+`X-Locale` (or `?lang=bn`) is the visitor's language. Every message the ERP writes for that request
+(checkout and account errors, order status words, tracking updates) comes back in that language
+instead of English. Admin-entered content (product names, banners, menus, footer text) is returned
+exactly as entered.
 
 ## 2. Behaviour shared by every endpoint
 
@@ -49,7 +55,7 @@ Accept: application/json
 
 ### `GET /site`
 Everything site-wide, from the company's **Next.js** storefront settings row (never the Blade row):
-`company`, `sites` (`blade_domain`, `nextjs_domain`), `branding` (logo URLs), `theme`
+`company`, `sites` (`blade_domain`, `nextjs_domain`), `branding` (`logo_url`, `logo_dark_url`, `favicon_url` — all from the Next.js site row, never Company Settings), `theme`
 (`mode`, `colors` — the resolved palette incl. contrast colours and dark-mode colours — `fonts`
 with the Google Fonts URL, `typography`, `appearance`), `contact`, `social_links`, `hero`,
 `announcement`, `utility_bar`, `campaign`, `trust_items`, `offer_countdown` (`null` once it ended),
@@ -135,7 +141,7 @@ unsafe links). A site with nothing saved gets the defaults below; the default la
 | --- | --- |
 | `topbar` | `enabled`, `show_social`, `message`, `background`, `links` (menu items with `label, type, category_slug, page_slug, url, new_tab, icon`) |
 | `header` | `tagline`, `search_placeholder`, `show_search`, `show_theme_toggle`, `show_account`, `show_wishlist`, `show_support`, `support_label`, `support_phone`, `show_categories_menu`, `categories_label`, `sticky` |
-| `footer` | `background` |
+| `footer` | `background` (dark mode), `background_light` (light mode) |
 | `product_card` | `price_color`, `badge_color`, `show_rating`, `show_stock`, `show_wishlist`, `show_quick_view`, `show_add_to_cart` |
 | `floating_help` | `enabled`, `title`, `subtitle`, `url` (null = a WhatsApp chat with `contact.whatsapp_number`) |
 
@@ -381,6 +387,20 @@ website has no translation for.
 
 Passing `X-Customer-Token` on `POST /checkout` (or the payment finalize call) also records "Order placed" in the
 customer's account activity; a missing or expired token never affects the order.
+
+## 6.1 Support chat (the website chat button)
+
+The company switches it on in **CRM → Support chat → Website**. Until then every call below answers `404`. `GET /site` carries `support_chat.enabled` so the site knows whether to draw the button. The bot answers from the company's FAQs, knowledge documents and product prices, hands a visitor who asks for a person the phone / WhatsApp numbers set for the website, and (when the company AI is on and live) uses the company AI. It never answers from any dashboard's guide or chats.
+
+The Next.js **server** creates one random token per browser (16–80 characters of `A–Z a–z 0–9 _ -`), keeps it in a cookie, and sends it as `X-Support-Visitor` on every call, with the company API key. The token is the visitor's only credential; the ERP stores only its hash.
+
+| Call | Body | Answer |
+|---|---|---|
+| `GET /support-chat` | – | `{data: {enabled, messages[], contact{phone, whatsapp, phone_url, whatsapp_url, hours}}}`. Starts a chat (greeting) if the visitor has none open. |
+| `POST /support-chat/send` | `{text}` (max 1000) | `{data: {messages: [the visitor's message, the answer]}}`. Answer `source` is `contact`, `saved_answer`, `guide`, `ai` or `fallback`; `contact` and `fallback` carry `contact` (show Call / WhatsApp buttons from `phone_url` / `whatsapp_url`). `429` after 15 messages a minute per visitor. |
+| `POST /support-chat/reset` | – | A fresh chat: `{data: {messages: [greeting]}}`. |
+
+Messages look like `{id, role: "user"|"assistant", body, source, contact, at}`. Render `body` as plain text (keep line breaks), never as HTML.
 
 ## 7. Keeping the website fresh
 

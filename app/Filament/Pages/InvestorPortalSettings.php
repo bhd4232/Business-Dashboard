@@ -127,8 +127,8 @@ class InvestorPortalSettings extends Page
                     ]),
                 Section::make(__('Messages'))
                     ->schema([
-                        // info-tip:keep (the whole content of the Messages section: a pointer to the SMS Templates and Integrations pages)
-                        Text::make(__('The SMS investors get (sign-in and password-reset codes, project started, completed and profit settled) are written on Settings → SMS Templates. The SMS gateway is set on Settings → Integrations.')),
+                        // info-tip:keep (the whole content of the Messages section: a pointer to the Integrations page)
+                        Text::make(__('The SMS investors get (sign-in and password-reset codes, project started, completed and profit settled) are written on Settings → Integrations → SMS Gateway, under Message templates, next to the SMS gateway settings.')),
                     ]),
                 Section::make(__('Accounts'))
                     ->schema([

@@ -1,0 +1,79 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Filament\Resources\Orders\OrderResource;
+use App\Filament\Resources\Products\ProductResource;
+use App\Models\Company;
+use App\Models\User;
+use App\Services\CompanyContext;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+/**
+ * Owner request 2026-11-04: below 1024px a page whose header has two or more
+ * buttons shows none of them there — they all sit in one three-line menu at the
+ * right end of the title row. The override lives in
+ * resources/views/vendor/filament-panels/components/header/index.blade.php.
+ */
+class PageHeaderMobileMenuTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function signIn(): void
+    {
+        $company = Company::query()->create([
+            'name' => 'Menu Co', 'slug' => 'menu-co', 'invoice_prefix' => 'MNU',
+            'currency' => 'BDT', 'timezone' => 'Asia/Dhaka', 'is_active' => true,
+        ]);
+        app(CompanyContext::class)->set($company);
+        $this->withSession(['current_company_id' => $company->getKey()]);
+        $this->actingAs(User::factory()->create(['role' => 'super_admin', 'is_active' => true]));
+    }
+
+    public function test_a_page_with_several_header_buttons_gets_the_menu_holding_all_of_them(): void
+    {
+        $this->signIn();
+
+        $html = $this->get(ProductResource::getUrl('index', panel: 'admin'))->assertOk()->getContent();
+
+        $this->assertStringContainsString('zz-header-has-menu', $html);
+        $this->assertMatchesRegularExpression('/data-zz-header-menu.*Import CSV.*Sample CSV.*Bulk Update Stock.*Export CSV/s', $html);
+    }
+
+    public function test_the_orders_import_button_is_called_import_orders(): void
+    {
+        $this->signIn();
+
+        $html = $this->get(OrderResource::getUrl('index', panel: 'admin'))->assertOk()->getContent();
+
+        $this->assertStringContainsString('Import Orders', $html);
+        $this->assertDoesNotMatchRegularExpression('/>\s*Import Nuport orders\s*</', $html);
+        $this->assertMatchesRegularExpression('/data-zz-header-menu.*Import Orders/s', $html);
+    }
+
+    public function test_the_storefront_settings_header_keeps_its_own_menu(): void
+    {
+        $this->signIn();
+
+        $html = $this->get('/admin/storefront/storefront-settings/create')->assertOk()->getContent();
+
+        $this->assertStringNotContainsString('data-zz-header-menu', $html);
+        $this->assertStringContainsString('zz-storefront-settings-mobile-nav', $html);
+    }
+
+    public function test_the_menu_is_phone_only_in_the_theme_css(): void
+    {
+        $theme = (string) file_get_contents(resource_path('css/filament/header-menu.css'));
+
+        // One shared stylesheet, imported by both the admin and the reseller portal theme.
+        foreach (['admin', 'reseller'] as $panel) {
+            $this->assertStringContainsString("@import '../header-menu.css';", (string) file_get_contents(resource_path("css/filament/{$panel}/theme.css")));
+        }
+
+        $this->assertMatchesRegularExpression('/\.zz-header-menu\s*\{\s*display:\s*none;/', $theme);
+        $this->assertMatchesRegularExpression('/@media \(max-width: 1023px\)\s*\{\s*\.fi-header\.zz-header-has-menu\s*\{[^}]*flex-direction:\s*row/s', $theme);
+        $this->assertMatchesRegularExpression('/\.fi-header\.zz-header-has-menu:not\(\.zz-header-has-pinned\) > \.fi-header-actions-ctn\s*\{\s*display:\s*none;/', $theme);
+        $this->assertMatchesRegularExpression('/\.fi-header\.zz-header-has-pinned > \.fi-header-actions-ctn \.fi-btn:not\(\[data-header-pinned\]\)\s*\{\s*display:\s*none;/', $theme);
+    }
+}

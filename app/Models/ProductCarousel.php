@@ -63,7 +63,8 @@ class ProductCarousel extends Model
             ->with(['products' => function ($query): void {
                 $query->with('category')
                     ->where('is_active', true)
-                    ->where('status', Product::STATUS_AVAILABLE);
+                    ->where('status', Product::STATUS_AVAILABLE)
+                    ->availableToBuy();
             }])
             ->get()
             ->filter(fn (ProductCarousel $carousel): bool => $carousel->products->isNotEmpty())

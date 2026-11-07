@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\CourierProviders;
 
 use App\Filament\Clusters\Courier;
+use App\Filament\Concerns\OptimizesUploadedImages;
 use App\Filament\Resources\CourierProviders\Pages\CreateCourierProvider;
 use App\Filament\Resources\CourierProviders\Pages\EditCourierProvider;
 use App\Filament\Resources\CourierProviders\Pages\ListCourierProviders;
@@ -13,6 +14,7 @@ use App\Services\ECourierClient;
 use App\Services\PathaoCourierClient;
 use App\Services\RedxCourierClient;
 use App\Services\SteadfastCourierClient;
+use App\Support\CompanyMedia;
 use App\Support\CompanyScopedUnique;
 use App\Support\InfoTip;
 use App\Support\MoneyFormatter;
@@ -21,6 +23,7 @@ use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -44,6 +47,8 @@ use Illuminate\Validation\ValidationException;
 
 class CourierProviderResource extends Resource
 {
+    use OptimizesUploadedImages;
+
     protected static ?string $model = CourierProvider::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedTruck;
@@ -98,6 +103,21 @@ class CourierProviderResource extends Resource
                                 $set('slug', Str::slug($state));
                             }
                         }),
+                    FileUpload::make('settings.logo')
+                        ->label(__('Courier logo'))
+                        ->infoTip(__('Shown instead of the courier\'s name on the Orders list and on the order summary card and its PDF. A small square or wide logo on a transparent or white background works best.'))
+                        ->image()
+                        ->tap(static::browserCompactImagePrecompression())
+                        ->disk(fn (): string => CompanyMedia::publicDiskName())
+                        ->directory(fn (?CourierProvider $record): string => CompanyMedia::publicDirectory('couriers', $record))
+                        ->fetchFileInformation(false)
+                        ->getUploadedFileUsing(CompanyMedia::publicFileMetadataCallback())
+                        ->getOpenableFileUrlUsing(CompanyMedia::publicFileUrlCallback())
+                        ->getDownloadableFileUrlUsing(CompanyMedia::publicFileUrlCallback())
+                        ->saveUploadedFileUsing(static::optimizeCompactImageUpload())
+                        ->imageEditor()
+                        ->downloadable()
+                        ->openable(),
                     TextInput::make('settings.contact_person')
                         ->label('Contact Person')
                         ->maxLength(255),

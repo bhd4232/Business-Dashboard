@@ -39,13 +39,13 @@ final class StorefrontSitemap
             self::entry(route('storefront.contact')),
         ];
 
-        $availableProducts = fn ($query) => $query->where('is_active', true)->where('status', Product::STATUS_AVAILABLE);
+        $availableProducts = fn ($query) => $query->where('is_active', true)->where('status', Product::STATUS_AVAILABLE)->availableToBuy();
 
         foreach (Category::query()->where('is_active', true)->whereHas('products', $availableProducts)->orderBy('id')->cursor() as $category) {
             $entries[] = self::entry(route('storefront.categories.show', $category->slug), $category);
         }
 
-        foreach (Product::query()->where('is_active', true)->where('status', Product::STATUS_AVAILABLE)->orderBy('id')->cursor() as $product) {
+        foreach (Product::query()->where('is_active', true)->where('status', Product::STATUS_AVAILABLE)->availableToBuy()->orderBy('id')->cursor() as $product) {
             $entries[] = self::entry(route('storefront.products.show', $product->slug), $product);
         }
 

@@ -20,13 +20,32 @@ abstract class AbstractCourierAdapter implements CourierProviderInterface
         );
     }
 
+    /**
+     * The courier's own public page for this parcel (owner request 2026-11-07). A "Tracking URL Template" saved on the
+     * provider wins ({tracking_id}, {reference}, {phone}); when none is saved, a courier whose public address is known
+     * supplies one through defaultTrackingUrl(), so the link and its copy button work without any setup.
+     */
     public function trackingUrl(CourierBooking $booking): ?string
     {
         $template = $booking->provider?->settings['tracking_url'] ?? null;
 
-        return $template && $booking->tracking_id
-            ? str_replace('{tracking_id}', rawurlencode($booking->tracking_id), $template)
-            : null;
+        if (filled($template)) {
+            return $booking->tracking_id
+                ? str_replace(
+                    ['{tracking_id}', '{reference}', '{phone}'],
+                    [rawurlencode((string) $booking->tracking_id), rawurlencode((string) $booking->provider_reference), rawurlencode((string) $booking->recipient_phone)],
+                    $template,
+                )
+                : null;
+        }
+
+        return $booking->tracking_id ? $this->defaultTrackingUrl($booking) : null;
+    }
+
+    /** A courier with a known public tracking page overrides this; null means "only the saved template can say". */
+    protected function defaultTrackingUrl(CourierBooking $booking): ?string
+    {
+        return null;
     }
 
     public function labelUrl(CourierBooking $booking): ?string

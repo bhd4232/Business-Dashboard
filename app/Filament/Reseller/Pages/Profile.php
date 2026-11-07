@@ -35,7 +35,7 @@ class Profile extends Page
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUserCircle;
 
-    protected static ?int $navigationSort = 8;
+    protected static ?int $navigationSort = 10;
 
     protected string $view = 'filament.reseller.pages.profile';
 
@@ -73,7 +73,7 @@ class Profile extends Page
         return $schema
             ->statePath('data')
             ->components([
-                Section::make(__('Profile'))
+                Section::make(__('Personal details'))
                     ->schema([
                         TextInput::make('name')
                             ->label(__('Name'))

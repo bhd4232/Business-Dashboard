@@ -1,4 +1,5 @@
 # Reseller Program & Portal
+> Last checked: 2026-11-07 (guide screens are the portal's real pages in a phone-width iframe: `guide/scenes/*.blade.php`, `components/reseller-guide/shell.blade.php`, `GET portal/guide-scenes`), 2026-11-07 (later: Create order guide of 14 steps, steps only), 2026-11-07 (video guide: Products guide of 9 steps, `products-bulk` / `products-open` scenes, every step 3 s), 2026-11-06 (front page by visitor: signed in -> dashboard, returned -> sign-in, new -> landing, `Support/ResellerReturningVisitor.php`), 2026-11-09, video guide in the portal (welcome pop-up with a one-minute overview, Guide button in every page header: `Support/ResellerPortalGuide.php`, `filament/reseller/guide/*`, `Reseller\ResellerPortalGuideController`, `customers.reseller_guide_seen_at`); 2026-11-08 (later), order editing for every portal order (`ResellerOrderPlacementService::updateOrder()`, `ResellerOwnCourierService::canEdit()` / `isBookedWithCourier()` / `creditSurplus()` / `heldAmount()`, `Pages/EditOrder.php`); 2026-11-08, zero-condition orders (`orders.reseller_zero_condition`, `Order::isResellerPrepaid()`, `ResellerOwnCourierService::creditReturn()`, third delivery method on `CreateOrder`); 2026-11-06 (later), portal frame checked in a real browser and matched to the boards (sidebar brand `filament/reseller/shell-brand.blade.php`, top-bar title `shell-title.blade.php`, `Concerns/LoadsMoreRecords.php`, `Support/PayoutAccountMask.php`, columns `order-status` / `order-profit` / `order-card-parcel`, partials `chips`, `load-more`, `list-header`, `account-option`, `method-mark`, login link `login-register-link.blade.php`); 2026-11-06, every portal page redesigned (shared `portal-ui.css`, phone card columns, order sheet, create/edit order bar, earnings chips, withdrawal sheet, payout cards, My Store link card, profile card, reset stepper); 2026-11-06, portal font Anek Bangla + top-bar language toggle (`filament/reseller/language-toggle.blade.php`); 2026-11-05, dashboard laid out like the ERP's (`Widgets/ResellerOverview.php`); 2026-11-05, ERP order assigned to a reseller; 2026-11-05, Products rebuilt as design C (plain Livewire view); 2026-11-04, Create order sold-out products and stock warning; 2026-10-23, reseller landing page (portal host front page, website footer, header logo pair and dark-mode toggle, Bangla switch, Anek Bangla, own Tailwind stylesheet) and the website banner button
 > Last checked: 2026-11-02, branch `claude/upbeat-franklin-hy6fhr` (T4b: reseller levels are soft-deleted; a level in Trash stops applying); before it: 2026-11-01, branch `claude/upbeat-franklin-hy6fhr` (delete = Trash, phase T4a: customers, resellers and suppliers are soft-deleted); before it: 2026-10-23, reseller landing page (portal host front page, website footer, header logo pair and dark-mode toggle, Bangla switch, Anek Bangla, own Tailwind stylesheet) and the website banner button
 
 ## What it does
@@ -36,6 +37,7 @@ The Reseller Program & Portal module enables wholesale multi-vendor dropshipping
 | `app/Services/ResellerPayoutService.php` | Validates withdrawal balances, creates payment vouchers, and completes disbursements. |
 | `app/Services/ResellerPricing.php` | Resolves effective wholesale and retail prices for simple products and variants. |
 | `app/Services/ResellerOrderPlacementService.php` | Validates reseller margins, customer addresses, and creates dropship orders. |
+| `app/Services/ResellerOrderAssignmentService.php` | Staff assigning an ERP order to an approved reseller: the pick list, and after the items are saved it freezes each line's base price and books the reseller's commission (profit = unit price - base price); on the Edit page `canChangeReseller()` / `applyEdit()` let staff set, move or clear the reseller while the order is open. |
 | `app/Services/ResellerOwnCourierService.php` | Manages orders shipped under the reseller's own courier merchant account. |
 | `app/Services/ResellerPasswordResetService.php` | Generates secure password reset links and SMS OTP tokens for resellers. |
 | `app/Services/ResellerDomainDnsChecker.php` | Queries DNS records to verify CNAME/A records for custom reseller domains. |
@@ -48,10 +50,11 @@ The Reseller Program & Portal module enables wholesale multi-vendor dropshipping
 | Path | What it does |
 | --- | --- |
 | `app/Providers/Filament/ResellerPanelProvider.php` | Configures the `/portal` panel, authentication guard, and bottom navigation hooks. |
-| `app/Filament/Reseller/Pages/Dashboard.php` | Reseller home screen showing balance cards, recent orders, and commission sparklines. |
-| `app/Filament/Reseller/Pages/Products.php` | Wholesale catalog browser displaying trade prices, suggested prices, and photo downloads. |
-| `app/Filament/Reseller/Pages/CreateOrder.php` | Portal dropship order placement form with live profit calculation. |
-| `app/Filament/Reseller/Pages/EditOrder.php` | Allows resellers to update recipient details before orders enter processing. |
+| `app/Filament/Reseller/Widgets/ResellerOverview.php` | Stats widget on the reseller dashboard (balances, waiting for delivery, this month's orders/sales/profit); figures are passed in by the Dashboard page. |
+| `app/Filament/Reseller/Pages/Dashboard.php` | Reseller home screen laid out like the ERP dashboard: header buttons (`getHeaderActions()`), the `ResellerOverview` stats widget, profit chart, pipeline, best sellers, recent orders, store link. |
+| `app/Filament/Reseller/Pages/Products.php` | Wholesale catalog as a phone-first "quick edit list" (own Livewire view `filament/reseller/pages/products.blade.php`, not a table): summary strip with search and count filters, rows that open in place with price stepper, % chips, live profit and share actions, Select mode with bulk actions. |
+| `app/Filament/Reseller/Pages/CreateOrder.php` | Portal dropship order placement form with live profit calculation; sold-out products are greyed out and a quantity above stock shows a warning. |
+| `app/Filament/Reseller/Pages/EditOrder.php` | Reseller changes a portal order (customer, add/remove products, quantity, price, own-courier parcel) until the courier is booked / the parcel is packed; summary and extra-payment / back-to-deposit sections. |
 | `app/Filament/Reseller/Pages/Orders.php` | Reseller's order history table with live courier tracking links. |
 | `app/Filament/Reseller/Pages/Earnings.php` | Detailed financial breakdown of pending, earned, and withdrawn commissions. |
 | `app/Filament/Reseller/Pages/Withdrawals.php` | Reseller withdrawal request submission form and history. |
@@ -105,6 +108,15 @@ The Reseller Program & Portal module enables wholesale multi-vendor dropshipping
 | `resources/views/reseller/guide.blade.php` | The landing page, neo-brutalist (styles in `resources/css/reseller-landing.css`, which also holds the page's own Tailwind build - `@source` lines list the views it scans, and the page does not load `app.css`; font Anek Bangla in `resources/fonts/anek-bangla/`); its header has the Next.js logo pair (`nb-logo--light` / `nb-logo--dark`) and a dark / light toggle (`data-theme-toggle`, choice kept in `localStorage` key `resellerLandingTheme`). |
 | `resources/views/reseller/partials/footer.blade.php` | The Next.js website's Footer Builder footer on the landing page (data from `StorefrontSiteConfigService::footer()`). |
 | `resources/views/reseller/partials/language-switch.blade.php`, `resources/views/filament/reseller/language-switch.blade.php` | The English / Bangla switch on the landing page and on the sign-in / application pages. |
+| `resources/css/filament/reseller/portal-ui.css` | Shared portal look: phone bottom sheet for pop-ups, radio cards (`rp-radio-cards`), sticky save bar (`rp-action-bar`), chips, meter, and the phone card list (`rp-card-table` + a `card` ViewColumn `hiddenFrom('md')`). |
+| `resources/views/filament/reseller/columns/*.blade.php` | Phone cards for the Orders, Earnings, Withdrawals and Payout accounts tables (`order-card`, `commission-card`, `payout-card`, `account-card`). |
+| `resources/views/filament/reseller/partials/stat-grid.blade.php`, `partials/method-mark.blade.php`, `filament/reseller/auth-stepper.blade.php` | Four balance cards (Earnings, Withdrawals), the bKash / Nagad / Rocket / bank mark, and the password reset's step indicator. |
+| `resources/views/filament/reseller/pages/partials/order-detail.blade.php` | The order sheet (timeline, courier, customer, items, accounts), opened by the Orders View button. |
+| `resources/views/filament/reseller/language-toggle.blade.php` | BN \| EN switch in the portal's top bar on every signed-in page (`ResellerPanelProvider::languageToggle()`); keeps the current URL's query string. |
+| `app/Support/ResellerReturningVisitor.php` | What the portal host's front page (`/`) does for a visitor: signed in -> dashboard, signed in before (cookie `reseller_portal_known`, set on every `customer` login by a listener in `AppServiceProvider`) -> sign-in page, new -> landing page; `/portal/guide` is always the landing page. |
+| `app/Support/ResellerPortalGuide.php` | The video guide's step list (scene, lit-up target, action, which pages it belongs to, overview or not, translated texts) and the page-key map; `OVERVIEW_STEP_MS` and `PAGE_STEP_MS` are both 3000 (owner 2026-11-07); the Products page has 9 steps and Create order 14. |
+| `resources/views/filament/reseller/guide/overlay.blade.php`, `guide/scenes.blade.php`, `guide/scenes/*.blade.php`, `guide/button.blade.php`, `components/reseller-guide/shell.blade.php` | The player (phone with an iframe, spotlight, tap, subtitles, progress bar), the first-login welcome pop-up, the screens it plays on and the header Guide button. The screens are copies of the real portal pages' markup with example data (scenes dash, store, products, products-bulk, create, create-own, orders, fraud, payout, profile, earn, wd), wrapped by the shell (the portal's own top-bar partials and `bottom-nav`), fetched from `GET portal/guide-scenes` (`ResellerPortalGuideController::scenes`) and drawn by the portal's own stylesheets inside the iframe. When a portal page changes look, update its scene. Marks: `rg-*` ids, `data-rg-fill|show|hide|v1|v2`. Rendered by `ResellerPanelProvider::guideOverlay()` (BODY_END) and `guideButton()` (PAGE_HEADER_ACTIONS_AFTER per page; Products draws its own button in its summary strip). Approved resellers only. Styles: `rg-*` at the end of `portal-ui.css`. |
+| `app/Http/Controllers/Reseller/ResellerPortalGuideController.php` | `POST portal/guide-seen` (name `filament.reseller.guide-seen`): stores `customers.reseller_guide_seen_at` once the reseller answers the welcome pop-up. |
 
 ### Migrations (name pattern only)
 - Find a table's migrations by searching `database/migrations/` for the table name: several tables are created together in one migration, so the file name does not always match the table.
@@ -118,6 +130,7 @@ The Reseller Program & Portal module enables wholesale multi-vendor dropshipping
 ### Tests
 | Path | What it does |
 | --- | --- |
+| `tests/Feature/ResellerPortalPagesRedesignTest.php` | Tests the redesigned pages: stage and status chips, phone cards, order sheet content, create order sections and bar, withdrawal sheet with saved accounts, payout cards, My Store link card, profile card, reset stepper. |
 | `tests/Feature/ResellerPortalTest.php` | Tests portal login, dashboard access, and status gates. |
 | `tests/Feature/ResellerCommissionTest.php` | Tests commission margin math, pending states, and release upon delivery. |
 | `tests/Feature/ResellerCustomDomainTest.php` | Tests domain mapping and `/tls-ask` endpoint verification. |
@@ -130,6 +143,7 @@ The Reseller Program & Portal module enables wholesale multi-vendor dropshipping
 | `tests/Feature/ResellerLevelsTest.php` | Tests levels, the level's return charge and minimum withdrawal, and company isolation. |
 | `tests/Feature/ResellerNotificationsTest.php` | Tests the three reseller SMS, empty texts, opt-outs and no repeats. |
 | `tests/Feature/ResellerSalesReportTest.php` | Tests the sales report figures and access. |
+| `tests/Feature/ResellerPortalFrontPageTest.php` | Tests the front page by visitor: new -> landing, signed in -> dashboard, returned -> sign-in, the cookie and who may set it. |
 | `tests/Feature/ResellerLandingPageTest.php` | Tests the landing page at the portal host, its footer from the Next.js site, the questions and answers, the Bangla switch, the banner picture setting and the shipped font. |
 | `tests/Feature/ResellerGuidePageTest.php` | Tests the guide content, money figures and the switch that turns the landing page off. |
 
@@ -139,9 +153,11 @@ The Reseller Program & Portal module enables wholesale multi-vendor dropshipping
   - `admin` panel: Resellers Cluster (`admin/resellers/*`).
 - **HTTP Routes**:
   - `GET|HEAD internal/tls-ask` (name `internal.tls-ask`) -> `App\Http\Controllers\TlsAskController`
-  - `GET|HEAD /` on a reseller portal host (name `marketing.home`, `HomeController` hands over) and `GET|HEAD portal/guide` (name `reseller.portal.guide`) -> `App\Http\Controllers\Reseller\ResellerGuideController`
+  - `GET|HEAD /` on a reseller portal host (name `marketing.home`, `HomeController` hands over; `ResellerReturningVisitor` first redirects a signed-in or returning reseller) and `GET|HEAD portal/guide` (name `reseller.portal.guide`) -> `App\Http\Controllers\Reseller\ResellerGuideController`
   - `GET|HEAD portal/products/{product}/photos` (name `reseller.portal.products.photos`) -> `App\Http\Controllers\Reseller\ResellerProductPhotosController`
   - `GET|HEAD portal/orders/payment/{payment}/return` (name `reseller.portal.orders.payment-return`) -> `App\Http\Controllers\Reseller\ResellerOnlinePaymentReturnController`
+  - `POST portal/guide-seen` (name `filament.reseller.guide-seen`) -> `App\Http\Controllers\Reseller\ResellerPortalGuideController@seen`
+  - `GET portal/guide-scenes` (name `filament.reseller.guide-scenes`) -> `ResellerPortalGuideController@scenes` (the guide's screens, approved resellers only)
   - `GET|HEAD portal/register` (name `filament.reseller.auth.register`) -> `App\Filament\Reseller\Pages\Auth\Apply`
   - `GET|HEAD portal/login` (name `filament.reseller.auth.login`) -> `App\Filament\Reseller\Pages\Auth\Login`
   - `GET|HEAD portal/password-reset/request` (name `filament.reseller.auth.password-reset.request`) -> `App\Filament\Reseller\Pages\Auth\ForgotPassword`
@@ -151,6 +167,7 @@ The Reseller Program & Portal module enables wholesale multi-vendor dropshipping
 
 ## Data
 - `customers`: Serves as reseller entity. Key reseller columns: `id`, `company_id`, `name`, `phone`, `email`, `reseller_status`, `business_name`, `reseller_note`, `reseller_slug`, `reseller_store_name`, `reseller_subdomain`, `reseller_custom_domain`, `reseller_custom_domain_verified_at`, `reseller_logo`, `reseller_logo_dark`, `reseller_subdomain_changed_at`, `reseller_subdomain_live_at`, `created_at`, `updated_at`.
+- `customers.reseller_guide_seen_at` (nullable timestamp): when the reseller answered the welcome pop-up; NULL = show it. Approved resellers that existed when the column was added were set to the migration time.
 - `reseller_commissions`: Commission transactions. Key columns: `id`, `company_id`, `order_id`, `customer_id`, `sales_amount`, `base_amount`, `amount`, `status`, `payable_at`, `created_at`, `updated_at`.
 - `reseller_deposit_entries`: Security deposit ledger. Key columns: `id`, `company_id`, `customer_id`, `order_id`, `storefront_payment_id`, `type`, `amount`, `note`, `created_by`, `created_at`, `updated_at`.
 - `reseller_payout_requests`: Withdrawal requests. Key columns: `id`, `company_id`, `customer_id`, `amount`, `method`, `account_details` (JSON), `status`, `payment_reference`, `admin_note`, `processed_by`, `voucher_id`, `approved_at`, `paid_at`, `created_at`, `updated_at`.

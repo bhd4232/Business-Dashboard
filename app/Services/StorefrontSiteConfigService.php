@@ -38,6 +38,7 @@ class StorefrontSiteConfigService
         return [
             'logo_url' => Media::url($this->setting->logo, $this->company),
             'logo_dark_url' => Media::url($this->setting->logo_dark, $this->company),
+            'favicon_url' => Media::url($this->setting->favicon, $this->company),
         ];
     }
 
@@ -97,6 +98,8 @@ class StorefrontSiteConfigService
                 'helpline' => $setting->marketplace_helpline,
             ],
             'social_links' => $this->socialLinks(),
+            // Whether to show the support chat button (CRM → Support chat → Website); the chat itself is /support-chat.
+            'support_chat' => ['enabled' => app(\App\Services\SupportChat\SupportChatSettingsService::class)->enabled($this->company, \App\Services\SupportChat\SupportSurface::WEBSITE)],
             'hero' => [
                 'heading' => $setting->hero_heading,
                 'subheading' => $setting->hero_subheading,

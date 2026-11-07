@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use App\Filament\Clusters\Settings;
 use App\Jobs\DispatchWebsiteWebhookJob;
 use App\Livewire\MetaEventLogTable;
+use App\Livewire\SmsTemplatesForm;
 use App\Livewire\WebsiteApiKeysTable;
 use App\Models\Company;
 use App\Models\Order;
@@ -37,6 +38,7 @@ use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Actions as SchemaActions;
 use Filament\Schemas\Components\Livewire as SchemaLivewire;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\Utilities\Get;
@@ -261,6 +263,8 @@ class Integrations extends Page
     {
         $credentials = Arr::only((array) $setting?->notification_credentials, $this->ownedNotificationKeys());
         $credentials['mail_encryption'] ??= 'tls';
+        // A site that never saved the SMS switch is on.
+        $credentials['sms_enabled'] = $setting === null || app(StorefrontNotificationService::class)->smsEnabled($setting);
 
         return $credentials;
     }
@@ -357,9 +361,15 @@ class Integrations extends Page
             'groq' => [
                 'label' => 'Groq',
                 'base_url' => 'https://api.groq.com/openai/v1/chat/completions',
-                // Groq deprecated its own llama-3.3/3.1 chat routes — these
-                // are its current recommended general-purpose + reasoning models.
-                'models' => ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'meta-llama/llama-4-scout-17b-16e-instruct', 'qwen-qwq-32b', 'deepseek-r1-distill-llama-70b'],
+                // Only chat models that Groq's own pages (console.groq.com/docs/models
+                // and /docs/deprecations, checked 2026-11-03) show for free and
+                // developer accounts. The FIRST one is what picking Groq fills into
+                // the Model field (owner request 2026-11-03: gpt-oss-120b).
+                // Left out on purpose: llama-3.3-70b-versatile and llama-3.1-8b-instant
+                // (shut down 2026-08-16 for non-enterprise accounts), minimax-m2.7 and
+                // muse-spark-open (enterprise pricing only), gpt-oss-safeguard-20b (a
+                // safety classifier) and the Whisper / Orpheus / Prompt Guard models.
+                'models' => ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'qwen/qwen3.8-27b'],
             ],
             'openrouter' => [
                 'label' => 'OpenRouter',
@@ -896,6 +906,16 @@ class Integrations extends Page
         $notifications = app(StorefrontNotificationService::class);
         $phone = trim((string) ($data['phone'] ?? ''));
 
+        if ($setting !== null && $notifications->smsHasGateway($setting) && ! $notifications->smsEnabled($setting)) {
+            Notification::make()
+                ->title(__('SMS is switched off for this site'))
+                ->body(__('Switch the SMS system on, press Save changes, then send the test again.'))
+                ->warning()
+                ->send();
+
+            return;
+        }
+
         if ($setting === null || ! $notifications->smsConfigured($setting)) {
             Notification::make()
                 ->title(__('The SMS gateway is not saved yet'))
@@ -1247,6 +1267,20 @@ class Integrations extends Page
                                             ->icon(Heroicon::OutlinedRectangleStack)
                                             ->schema($this->aiToolFields('ai_landing_page_', 'Enable AI for offer landing page generation', false))
                                             ->columns(2),
+                                        Tab::make(__('Order Form AI Fill'))
+                                            ->icon(Heroicon::OutlinedClipboardDocumentList)
+                                            ->schema([
+                                                Placeholder::make('ai_order_autofill_note')
+                                                    ->hiddenLabel()
+                                                    ->content(__('Staff paste the message a customer sent into the new-order form and this model fills in the customer, products, advance and note. It only reads text, so a small or free model is enough (Groq, Google Gemini or an OpenRouter ":free" model: pick it under Quick setup, or type the model name). Free plans have their own small limits, and some providers may keep what they receive: the pasted message (name, phone, address) goes to the provider you choose here, so read its terms first. Nothing is saved until staff press Create on the order.'))
+                                                    ->columnSpanFull(),
+                                                ...$this->aiToolFields('ai_order_autofill_', __('Enable AI fill on the new-order form'), false),
+                                                TextInput::make('ai_order_autofill_daily_run_limit')
+                                                    ->label(__('Uses per day'))
+                                                    ->numeric()->minValue(1)->maxValue(10000)->required()
+                                                    ->infoTip(__('After this many "Fill with AI" uses in a day the button stops until tomorrow, so a busy day cannot overspend your key or your free plan.')),
+                                            ])
+                                            ->columns(2),
                                     ]),
                             ]),
 
@@ -1386,6 +1420,19 @@ class Integrations extends Page
                             ->icon(Heroicon::OutlinedDevicePhoneMobile)
                             ->schema([
                                 InfoTip::note(__('One SMS gateway per site. It sends login OTP codes, password recovery codes, abandoned-cart reminders, and (from the company\'s main site) CRM and lead follow-up SMS.')),
+                                Toggle::make('notification_credentials.sms_enabled')
+                                    ->label(__('SMS system'))
+                                    ->onColor('success')
+                                    ->offColor('danger')
+                                    ->live()
+                                    ->infoTip(__('On: the system sends SMS through this site\'s gateway. Off: no SMS leaves this site (order and project messages, login and password codes, reminders, broadcasts). The gateway details below stay saved. Press Save changes to apply.'))
+                                    ->columnSpanFull(),
+                                // info-tip:keep (status notice: SMS is switched off for this site)
+                                Placeholder::make('sms_off_notice')
+                                    ->hiddenLabel()
+                                    ->content(__('SMS is switched off for this site. Nothing is sent until you switch it on and save. Customers who sign in with an email still get their codes by email.'))
+                                    ->visible(fn (Get $get): bool => ! $get('notification_credentials.sms_enabled'))
+                                    ->columnSpanFull(),
                                 TextInput::make('notification_credentials.sms_api_url')
                                     ->label(__('SMS gateway URL template'))
                                     ->dehydrateStateUsing(fn (?string $state): ?string => $state === null ? null : trim($state))
@@ -1464,8 +1511,17 @@ class Integrations extends Page
                                     ->minValue(0)
                                     ->prefix('৳')
                                     ->infoTip(__('The SMS Dashboard shows a red warning when the BulkSMSBD balance is below this amount. Leave empty for no warning.')),
-                                InfoTip::note(__('This URL only delivers messages. The wording of each SMS is written on Settings → SMS Templates, and your branding comes from the sender ID and the wording you write there.')),
+                                InfoTip::note(__('This URL only delivers messages. The wording of each SMS is written below, under Message templates, and your branding comes from the sender ID and the wording you write there.')),
                                 SchemaActions::make([$this->testSmsAction()])
+                                    ->columnSpanFull(),
+                                Section::make(__('Message templates'))
+                                    ->infoTip(__('The wording of the SMS the system sends: order status, OTP and password reset codes, and investor project messages. Templates belong to the company, so every site uses the same ones. They have their own Save templates button.'))
+                                    ->icon(Heroicon::OutlinedChatBubbleBottomCenterText)
+                                    ->schema([
+                                        SchemaLivewire::make(SmsTemplatesForm::class)
+                                            ->key('smsTemplatesForm')
+                                            ->columnSpanFull(),
+                                    ])
                                     ->columnSpanFull(),
                             ])
                             ->columns(2),

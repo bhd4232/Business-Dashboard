@@ -38,17 +38,20 @@ use Symfony\Component\Mime\Email;
 class StorefrontNotificationService
 {
     /** notification_credentials keys edited on Settings → Integrations → SMS Gateway (not on Storefront Settings). */
-    public const SMS_CREDENTIAL_KEYS = ['sms_api_url', 'sms_api_key', 'sms_sender_id', 'sms_price_per_sms', 'sms_low_balance_alert'];
+    public const SMS_CREDENTIAL_KEYS = ['sms_enabled', 'sms_api_url', 'sms_api_key', 'sms_sender_id', 'sms_price_per_sms', 'sms_low_balance_alert'];
 
     /** notification_credentials keys edited on Settings → Integrations → Email Setup (not on Storefront Settings). */
     public const MAIL_CREDENTIAL_KEYS = ['mail_host', 'mail_port', 'mail_encryption', 'mail_username', 'mail_password', 'mail_from_address', 'mail_from_name'];
 
     /**
-     * notification_credentials keys of the Amazon SES connection and its event tracking (Settings → Amazon SES, not
+     * notification_credentials keys of the Amazon SES connection and its event tracking (CRM → Emails → Amazon SES, not
      * Storefront Settings): the AWS access key for the SES API, the names the tracking set-up created, and the two
      * cost numbers the owner types in (free emails each month, price of 1,000 emails; see SesUsageService).
      */
     public const SES_CREDENTIAL_KEYS = ['ses_api_key_id', 'ses_api_secret', 'ses_api_region', 'ses_config_set', 'ses_topic_arn', 'ses_tracking_enabled', 'ses_subscription_confirmed_at', 'ses_free_limit', 'ses_price_per_1000'];
+
+    /** notification_credentials keys edited on CRM → Emails → Email delivery: the free emails each month and the price of 1,000 (EmailUsageService). */
+    public const EMAIL_COST_KEYS = ['email_free_limit', 'email_price_per_1000'];
 
     /** Reply code BulkSMSBD-style gateways send (inside an HTTP 200) when the SMS was accepted. */
     public const SMS_GATEWAY_SUCCESS_CODE = 202;
@@ -79,17 +82,35 @@ class StorefrontNotificationService
 
     public function __construct(protected MetaGraphService $meta) {}
 
+    /**
+     * Whether SMS is switched on for this site (Integrations → SMS Gateway). A site that never saved the switch is
+     * on, so the sites that existed before the switch keep sending; only an explicit "off" stops them.
+     */
+    public function smsEnabled(StorefrontSetting $setting): bool
+    {
+        $value = data_get($setting->notification_credentials, 'sms_enabled');
+
+        return $value === null || $value === '' || filter_var($value, FILTER_VALIDATE_BOOLEAN);
+    }
+
+    /** Whether this site has a gateway saved and SMS is switched on, so it is allowed to send. */
     public function smsConfigured(StorefrontSetting $setting): bool
+    {
+        return $this->smsHasGateway($setting) && $this->smsEnabled($setting);
+    }
+
+    /** Whether a gateway address is saved on this site, switched on or not. */
+    public function smsHasGateway(StorefrontSetting $setting): bool
     {
         return filled(data_get($setting->notification_credentials, 'sms_api_url'));
     }
 
-    /** Whether the gateway address saved on this site can send: it has {phone} and {message} to fill in. */
+    /** Whether the gateway address saved on this site can send: SMS is on and it has {phone} and {message} to fill in. */
     public function smsUsable(StorefrontSetting $setting): bool
     {
         $template = trim((string) data_get($setting->notification_credentials, 'sms_api_url'));
 
-        return $template !== '' && self::smsTemplateMissing($template) === [];
+        return $this->smsEnabled($setting) && $template !== '' && self::smsTemplateMissing($template) === [];
     }
 
     /**
@@ -165,7 +186,7 @@ class StorefrontNotificationService
             1011 => __('BulkSMSBD does not recognise this API key. Copy the API key again from the BulkSMSBD dashboard (Developers page) into Integrations → SMS Gateway → SMS API key, with no spaces, press Save changes, then press Send test SMS.'),
             1002, 1013, 1014, 1015 => __('The sender ID is wrong, switched off or does not belong to this API key. Use a sender ID that is approved on your BulkSMSBD account.'),
             1006, 1007 => __('The BulkSMSBD balance is empty or expired. Top it up.'),
-            1012 => __('A masking sender ID sends Bangla text only. Write this message in Bangla on SMS Templates, or use a numeric sender ID.'),
+            1012 => __('A masking sender ID sends Bangla text only. Write this message in Bangla under Message templates (Integrations → SMS Gateway), or use a numeric sender ID.'),
             1032 => __('Add this server\'s IP address to the BulkSMSBD whitelist, or switch the IP whitelist off.'),
             1018, 1031 => __('Your BulkSMSBD account needs attention. Contact BulkSMSBD support.'),
             1001 => __('The gateway says the phone number is not valid. The system sends it as 8801XXXXXXXXX, so in the gateway URL write number={phone} with nothing in front of {phone}, and not a word like Receiver or a fixed number. Check the number itself too.'),
@@ -177,7 +198,7 @@ class StorefrontNotificationService
     /**
      * Sends one SMS and says what the gateway answered, so the SMS log and the "Send test SMS" button can
      * show why a message did not leave (no balance, wrong sender ID, IP not whitelisted ...), not only that it did not.
-     * `reason` is null when the SMS was accepted, else no_gateway, bad_gateway_url, no_api_key, gateway_unreachable or gateway_refused.
+     * `reason` is null when the SMS was accepted, else no_gateway, sms_off, bad_gateway_url, no_api_key, gateway_unreachable or gateway_refused.
      * `segments` is how many SMS parts the text is billed as.
      *
      * `request` is the gateway address that was called with the API key and the text hidden, so a refused number or
@@ -252,6 +273,11 @@ class StorefrontNotificationService
 
         if ($urlTemplate === '') {
             return ['ok' => false, 'reason' => 'no_gateway', 'code' => null, 'meaning' => null, 'detail' => null];
+        }
+
+        // The owner switched SMS off for this site: nothing is sent, whichever caller got here.
+        if (! $this->smsEnabled($setting)) {
+            return ['ok' => false, 'reason' => 'sms_off', 'code' => null, 'meaning' => null, 'detail' => null];
         }
 
         // Without {phone} and {message} the gateway gets a fixed number and text, so it would only ever answer
@@ -427,9 +453,65 @@ class StorefrontNotificationService
         return $this->deliver($setting, $email, $mail, $kind, 'Company email failed');
     }
 
+    /**
+     * One message a staff member wrote in the Email inbox, to several people, through this site's own SMTP account
+     * (else the server's default mailer when that is a real one). Every recipient (To, Cc and Bcc) gets its own
+     * row in the email log, kind $kind. Returns whether the mail server took it, the error text when it did not
+     * (for Amazon SES that says what is wrong: unverified sender, sandbox recipient, wrong credentials), and the
+     * ID Amazon SES gave the message, when there is one.
+     *
+     * @param  list<string>  $to
+     * @param  list<string>  $cc
+     * @param  list<string>  $bcc
+     * @return array{ok: bool, error: ?string, provider_message_id: ?string}
+     */
+    public function sendComposed(StorefrontSetting $setting, Mailable $mail, array $to, array $cc, array $bcc, string $kind = EmailLog::KIND_STAFF_REPLY): array
+    {
+        $logs = app(EmailLogService::class);
+        $ownSmtp = $this->mailConfigured($setting);
+        $via = $logs->via($setting, $ownSmtp);
+        $recipients = array_values(array_unique([...$to, ...$cc, ...$bcc]));
+
+        if (! $ownSmtp && ! $this->emailDeliveryAvailable($setting)) {
+            foreach ($recipients as $recipient) {
+                $logs->skipped((int) $setting->company_id, $kind, $recipient, EmailLogService::REASON_NOT_CONFIGURED, $via);
+            }
+
+            return ['ok' => false, 'error' => __('No email account is set up for this site (Settings → Integrations → Email Setup).'), 'provider_message_id' => null];
+        }
+
+        $configSet = $ownSmtp ? $this->trackingConfigSet($setting) : null;
+
+        try {
+            $mailer = $ownSmtp ? $this->companyMailer($setting) : Mail::mailer();
+
+            if ($configSet !== null) {
+                $mail->withSymfonyMessage(fn (Email $message) => $message->getHeaders()->addTextHeader('X-SES-CONFIGURATION-SET', $configSet));
+            }
+
+            $sent = $mailer->to($to)->cc($cc)->bcc($bcc)->send($mail);
+        } catch (\Throwable $exception) {
+            Log::warning('Inbox email failed', ['error' => $exception->getMessage(), 'mail' => $mail::class]);
+
+            foreach ($recipients as $recipient) {
+                $logs->failed($setting, $kind, $recipient, $via, $exception->getMessage());
+            }
+
+            return ['ok' => false, 'error' => $exception->getMessage(), 'provider_message_id' => null];
+        }
+
+        $providerId = $ownSmtp ? $this->sesMessageId($sent) : null;
+
+        foreach ($recipients as $recipient) {
+            $logs->sent($setting, $kind, $recipient, $via, $providerId);
+        }
+
+        return ['ok' => true, 'error' => null, 'provider_message_id' => $providerId];
+    }
+
     public function sendResellerPasswordResetEmail(StorefrontSetting $setting, string $email, string $companyName, string $url, int $minutes): bool
     {
-        // The owner's wording (Settings → Email Templates) when she has written it, else the built-in mail.
+        // The owner's wording (CRM → Emails → Email Templates) when she has written it, else the built-in mail.
         $mail = app(EmailTemplateService::class)->mailableOr(
             (int) $setting->company_id,
             EmailTemplateService::RESELLER_RESET,
@@ -492,7 +574,7 @@ class StorefrontNotificationService
 
     /**
      * The Amazon SES configuration set to name on this site's mail, so SES reports what became of each message
-     * (Settings → Amazon SES). Null when tracking is off or the site's SMTP is not an SES endpoint.
+     * (CRM → Emails → Amazon SES). Null when tracking is off or the site's SMTP is not an SES endpoint.
      */
     protected function trackingConfigSet(StorefrontSetting $setting): ?string
     {

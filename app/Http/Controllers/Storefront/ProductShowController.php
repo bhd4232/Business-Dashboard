@@ -36,6 +36,7 @@ class ProductShowController extends Controller
             ->where('slug', $slug)
             ->where('is_active', true)
             ->where('status', Product::STATUS_AVAILABLE)
+            ->availableToBuy()
             ->when(
                 $reseller instanceof Customer,
                 fn ($query) => $query->whereIn('id', ResellerProduct::query()
@@ -49,6 +50,7 @@ class ProductShowController extends Controller
             ->with('category')
             ->where('is_active', true)
             ->where('status', Product::STATUS_AVAILABLE)
+            ->availableToBuy()
             ->where('id', '!=', $product->id)
             ->when($product->category_id, fn ($query) => $query->where('category_id', $product->category_id))
             ->when(

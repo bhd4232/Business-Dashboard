@@ -49,6 +49,7 @@ class ProductIndexController extends Controller
             ->with('category')
             ->where('is_active', true)
             ->where('status', Product::STATUS_AVAILABLE)
+            ->availableToBuy()
             ->when(
                 $reseller instanceof Customer,
                 fn ($query) => $query->whereIn('id', ResellerProduct::query()

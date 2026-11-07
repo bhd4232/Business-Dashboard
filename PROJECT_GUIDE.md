@@ -669,7 +669,7 @@ Current behavior:
 - **Reseller portal** (`13_RESELLER_PORTAL_PLAN.md`): a second Filament panel (`reseller`, guard `customer`, `App\Providers\Filament\ResellerPanelProvider`) at `reseller.<company-domain>/portal` or `companies.reseller_portal_domain`. Host → company is resolved by `ResolveCompanyFromResellerPortalDomain`; `RestrictResellerPortalHost` keeps the portal and the shop/admin hosts apart (`Company::forResellerPortalHost()` / `resellerPortalHost()` are the single rule). Pages (`app/Filament/Reseller/Pages`): Dashboard (pending/rejected status page for applicants), Orders, Products, Earnings, Withdrawals, Saved payout accounts, My Store, Profile; applications go through the portal's `Apply` page (creates a pending reseller with a password). Portal pages other than Dashboard use `ForApprovedResellers`; every query is scoped to the signed-in reseller. The old `/account/reseller` page redirects an approved reseller to the portal (staff preview keeps it), and the account sidebar's "Your Store" links there. Reseller store URLs stay `{domain}/store/{slug}`; inside them the header shows only the reseller's `Customer::resellerStoreName()`. Storefront links resolve through `App\Support\StorefrontUrl`. `AuditLogService` attributes only staff `User`s (the portal's default guard is `customer`). DNS/Coolify steps: `docs/deployment.md` → Reseller Portal Domain. Withdrawal requests share `ResellerCommissionService::requestPayout()`.
 - Incomplete checkout recovery extends the existing company-scoped `storefront_cart_records` lifecycle instead of creating draft ERP orders. When **Site → Site Theme → Customer Notifications & Reminders → Capture incomplete checkout details** is enabled, checkout entry records the cart subtotal/start time and a throttled same-origin endpoint debounces valid name/phone/email/address input; email and address use encrypted model casts. Raw card/payment credentials are never captured. The read-only default Filament resource at **Site → Incomplete Checkouts** provides status/contact/cart/recovered-order details, filters, and 30-day started/open/recovered/revenue stats.
 - The hourly `storefront:send-abandoned-cart-reminders` command sends one SMS and/or Meta Cloud WhatsApp template per stale active/checkout-started cart with a valid phone. SMS includes a company-domain recovery URL protected by a keyed HMAC token that is not stored in the database. Existing two-variable WhatsApp templates remain compatible; an optional approved three-variable recovery template receives customer name, store name, and the recovery URL. Opening a valid company-scoped link restores the original items, and successful checkout links the recovered ERP Order and revenue. Cart tokens rotate after conversion so a new cart cannot overwrite historical recovery analytics.
-- WooCommerce product import: `php artisan woocommerce:import-products {company-slug}` (optional `--no-images`) reads `woocommerce_base_url` + encrypted `woocommerce_credentials` (consumer key/secret) from that company's storefront settings, pages through `/wp-json/wc/v3/products?status=publish`, matches by SKU then slug (re-running updates rather than duplicates), maps regular/sale price, first category (created if missing), weight (product and each variation; empty variation weight = use the product's), the full description, and optionally downloads the first image to the public disk. The description is kept as HTML, the format the product form's rich editor stores (`App\Support\WooCommerceDescription`): paragraph tags WordPress only adds on display are added back, then the same sanitising renderer the storefront uses drops scripts and unsupported markup. Images inside the description still point at the old site. Imported products start with stock 0 — stock must enter through stock movements.
+- WooCommerce product import: `php artisan woocommerce:import-products {company-slug}` (optional `--no-images`) reads `woocommerce_base_url` + encrypted `woocommerce_credentials` (consumer key/secret) from that company's storefront settings, pages through `/wp-json/wc/v3/products?status=publish`, matches by SKU then slug (re-running updates rather than duplicates), maps regular/sale price, first category (created if missing), weight (product and each variation; empty variation weight = use the product's), the full description, and optionally downloads the first image to the public disk. The description is kept as HTML, the format the product form's rich editor stores (`App\Support\WooCommerceDescription`): paragraph tags WordPress only adds on display are added back, then the same sanitising renderer the storefront uses drops scripts and unsupported markup. Images inside the description still point at the old site. On a re-run an existing description is only replaced while it is still the untouched plain text of an older import (or empty), never one the team edited (`WooCommerceDescription::decide()`). Products imported before the formatting was kept are repaired with `php artisan woocommerce:repair-descriptions {company-slug}` (dry run; add `--apply` to write, `--sku=` to limit, `--fill-blank` to also fill empty ones): it reads the old site's public Store API, matches by SKU then slug, and backs up every replaced text to `storage/app/private/description-repair/`. Imported products start with stock 0 — stock must enter through stock movements.
 - Meta commerce tracking is configured per company on the consolidated **Site → Meta CAPI** page. Its in-page section rail uses Filament controls and mirrors the main sidebar: on desktop it stays icon-only at 4.5rem, each menu button and its right border contract to the rail's 2.5rem inner width, and every text label is removed from layout until pointer hover or keyboard focus expands the buttons and rail over the content. On mobile the horizontal scroller is replaced by a Filament hamburger icon and vertical dropdown navigation with a 10px top offset, theme-aware top border, current-section label, and highlighted active item. The mobile navigation renders before the page title, and the combined custom Meta header remains sticky directly below the 4rem Filament topbar while the settings page scrolls. The header subtitle uses Filament's `text-sm` scale to match section descriptions; the rest of the page retains Filament's default typography. The selected item is deep-linked through the `section` query parameter and renders only its own content while preserving unsaved form state across section switches. Each section's primary controls remain configurable while the master tracking switch is off; only genuinely dependent fields are progressively disclosed by their own CAPI, browser, consent, purchase-timing, custom-event, or status-event controls. The page contains Overview, Connection & Pixels, Consent & Matching, Browser Events, Purchase Delivery, Status Events, and the authorized Event Log & Retries table. The former Site Theme Meta section was removed, and the old Meta Events URL redirects directly to the Event Log section. New/existing settings default to requiring an explicit storefront Meta-consent choice: the accessible consent panel stores a company-specific accept/decline cookie for 180 days, and neither browser Pixel nor CAPI customer context/delivery runs before acceptance. Domain-verification meta tags can still render independently. Local/admin preview routes never emit live tracking. Disabling the consent requirement is an admin/legal-policy decision, not an application default.
 - Browser tracking can select `PageView`, `ViewContent`, `AddToCart`, `InitiateCheckout`, `Purchase`, `ViewCart`, `RemoveFromCart`, `ViewCategory`, `ViewItemList`, `Search`, and `CompleteRegistration`. Admins may also define selector-based link/click, scroll-visibility, and elapsed-time custom events through native Filament controls; invalid selectors fail safely. One primary and multiple additional Pixel/Dataset IDs are supported. Optional advanced matching initializes each Pixel with SHA-256-hashed authenticated-customer email/phone/external ID and never embeds raw identifiers in the rendered page.
 - `Purchase` is sent server-side only after a storefront ERP Order exists, including orders created after verified checkout advance. Browser and server use deterministic `purchase-{company_id}-{order_id}` IDs for deduplication. Delivery timing is configurable as immediate, always after confirmation, or risk-aware: risk-aware orders with a known courier success ratio below the configured threshold wait until confirmation, while an unavailable ratio fails open to immediate delivery. The success page suppresses its browser Purchase when server delivery is intentionally delayed. `StorefrontMetaDispatchService` persists the consented matching context encrypted, associates any recovery cart, and clears the context after successful Purchase delivery; the scheduled retry command also expires remaining context after 30 days.
@@ -1140,35 +1140,43 @@ Reports page:
 ```text
 app/Filament/Pages/Reports.php
 resources/views/filament/pages/reports.blade.php
-app/Services/ReportService.php
+app/Reports/            (ReportDefinition, ReportColumn, ReportFilters, ReportFormatter, ReportRegistry, SupplierStatement, Definitions/*)
+app/Services/ReportService.php          (dashboard queries and the shared sales/purchase/expense queries)
+app/Services/ReportExportService.php   (CSV, Excel, print data)
 ```
 
-The Reports page uses native Filament filter inputs, tabs, metric sections, and a dynamic Filament table. CSV and PDF exports are table header actions, empty results use the table empty state, and the Blade view contains no page-local CSS.
+Each report is one `ReportDefinition` class (columns + rows) listed in `ReportRegistry`. The screen table, CSV (UTF-8 BOM), Excel (openspout), PDF and the printable page all read the same definition, so they cannot differ. To add a report: write the definition, add it to `ReportRegistry`, add its labels to `lang/en.json` and `lang/bn.json`. A definition can have an account block (`summary()`), an "as of" date (`usesAsOfDate()`) and require a supplier (`requiresSupplier()`).
 
-Available report/export types:
+The Reports page uses native Filament filter inputs, date presets, tabs, metric sections, a totals strip and a dynamic Filament table. Export buttons (CSV, Excel, Print, PDF) are table header actions and need `reports.export`; the Blade view contains no page-local CSS.
 
-- `sales`
-- `purchases`
-- `profit`
-- `stock`
-- `low-stock`
-- `customer-dues`
-- `supplier-dues`
-- `expenses`
-- `ledger`
+Available reports (`report_type`):
+
+- Sales: `sales`, `profit`, `customer-dues`
+- Purchasing: `purchases`, `supplier-dues`
+- Inventory: `stock`, `low-stock`
+- Accounts: `expenses`, `ledger`
+- Suppliers: `supplier-account` (one supplier, as of a date, with the account block), `supplier-accounts` (all suppliers)
 
 Purchase report special behavior:
 
-- Shows China to BD cost total.
+- Shows China to BD cost total and Landed Cost Total.
 - Dynamically shows custom cost field labels as columns.
-- CSV export includes fixed China-to-BD cost columns.
-- CSV export includes dynamic custom cost columns.
+- CSV/Excel include the fixed China-to-BD cost columns.
 
-CSV export route:
+Export routes:
 
 ```text
-GET /admin/reports/export/{type}
+GET /admin/reports/export/{type}        CSV
+GET /admin/reports/export/{type}/xlsx   Excel
+GET /admin/reports/export/{type}/pdf    PDF
+GET /admin/reports/print/{type}         printable page (?print=1 opens the print dialog)
 ```
+
+All four check `reports.export` and write a `report_exported` audit row. Query string: `date_from`, `date_to` (for "as of" reports only `date_to`), `supplier_id`.
+
+### Supplier Account
+
+Full description in `docs/supplier-account.md`. In short: Goods Receipts (received / short / damage / buy price / cartons), Supplier Orders (goods a supplier gives his own customers from our stock, with the advance he collected), Account Entries, expenses and supplier payments tied to a supplier, and the Supplier Account report that works out `value received - goods taken - customer advance - (cash + shipping + ad cost)`. Key files: `app/Services/SupplierAccountService.php`, `PurchaseReceiptService.php`, `SupplierOrderService.php`, `SupplierWorkbookImportService.php`; models `PurchaseReceipt(Item)`, `SupplierOrder(Item)`, `SupplierAccountAdjustment`.
 
 ### Users, Roles, Permissions, Audit
 

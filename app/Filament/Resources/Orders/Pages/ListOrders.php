@@ -14,7 +14,12 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
+use Filament\View\PanelsRenderHook;
 use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Components\EmbeddedTable;
+use Filament\Schemas\Components\RenderHook;
+use Filament\Schemas\Components\View;
+use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\HtmlString;
@@ -23,6 +28,18 @@ use Illuminate\Validation\ValidationException;
 class ListOrders extends ListRecords
 {
     protected static string $resource = OrderResource::class;
+
+    /** The four cards come first, then the status tabs and the table. */
+    public function content(Schema $schema): Schema
+    {
+        return parent::content($schema)->components([
+            View::make('filament.orders.list-kpis'),
+            $this->getTabsContentComponent(),
+            RenderHook::make(PanelsRenderHook::RESOURCE_PAGES_LIST_RECORDS_TABLE_BEFORE),
+            EmbeddedTable::make(),
+            RenderHook::make(PanelsRenderHook::RESOURCE_PAGES_LIST_RECORDS_TABLE_AFTER),
+        ]);
+    }
 
     protected function getHeaderActions(): array
     {
@@ -34,6 +51,7 @@ class ListOrders extends ListRecords
             // resources/css/filament/admin/theme.css); Filament otherwise
             // stacks the header below its own sm breakpoint.
             CreateAction::make()
+                ->icon('heroicon-m-plus')
                 ->extraAttributes(['class' => 'zz-orders-mobile-header-action']),
         ];
     }
@@ -49,7 +67,7 @@ class ListOrders extends ListRecords
             && auth()->user()?->canPerformModelAbility('update', Order::class));
 
         return Action::make('importNuportOrders')
-            ->label(__('Import Nuport orders'))
+            ->label(__('Import Orders'))
             ->icon('heroicon-o-arrow-up-tray')
             ->color('gray')
             ->visible($canImport)

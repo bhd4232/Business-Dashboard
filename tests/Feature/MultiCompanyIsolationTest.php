@@ -37,8 +37,16 @@ use App\Models\CustomerRiskProfile;
 use App\Models\CustomerRiskReview;
 use App\Models\DeliveryChallan;
 use App\Models\DeliveryChallanItem;
+use App\Models\EmailAiRun;
+use App\Models\EmailImport;
+use App\Models\EmailAttachment;
+use App\Models\EmailLabel;
 use App\Models\EmailLog;
+use App\Models\EmailMailbox;
+use App\Models\EmailMessage;
+use App\Models\EmailRule;
 use App\Models\EmailTemplate;
+use App\Models\EmailThread;
 use App\Models\ExchangeRate;
 use App\Models\Expense;
 use App\Models\ExpenseCategory;
@@ -104,6 +112,8 @@ use App\Models\ProjectUpdate;
 use App\Models\ProjectUpdatePhoto;
 use App\Models\Purchase;
 use App\Models\PurchaseItem;
+use App\Models\PurchaseReceipt;
+use App\Models\PurchaseReceiptItem;
 use App\Models\QuickReply;
 use App\Models\Quotation;
 use App\Models\QuotationItem;
@@ -129,7 +139,12 @@ use App\Models\StorefrontPaymentMethod;
 use App\Models\StorefrontSetting;
 use App\Models\StorefrontSlide;
 use App\Models\Supplier;
+use App\Models\SupplierAccountAdjustment;
+use App\Models\SupplierOrder;
+use App\Models\SupplierOrderItem;
 use App\Models\SupplierPayment;
+use App\Models\SupportChatMessage;
+use App\Models\SupportChatThread;
 use App\Models\SupportMessage;
 use App\Models\SupportThread;
 use App\Models\TransactionLedger;
@@ -156,7 +171,8 @@ class MultiCompanyIsolationTest extends TestCase
             CustomerRiskProfile::class, CustomerRiskEvent::class, CustomerRiskReview::class, FraudCheck::class,
             Order::class, OrderItem::class, OrderPayment::class, OrderCost::class,
             DeliveryChallan::class, DeliveryChallanItem::class, LcFile::class, LandedCostLine::class, MachineSerial::class,
-            Product::class, Purchase::class, PurchaseItem::class,
+            Product::class, Purchase::class, PurchaseItem::class, PurchaseReceipt::class, PurchaseReceiptItem::class,
+            SupplierOrder::class, SupplierOrderItem::class, SupplierAccountAdjustment::class,
             StockMovement::class, Supplier::class, SupplierPayment::class, TransactionLedger::class,
             Container::class, Shipment::class, StorefrontPage::class, StorefrontSetting::class,
             ProductCarousel::class, StorefrontPayment::class, StorefrontPaymentMethod::class,
@@ -166,10 +182,11 @@ class MultiCompanyIsolationTest extends TestCase
             FundSource::class, Voucher::class,
             VoucherAttachment::class, FundTransfer::class,
             StorefrontSlide::class, SmsTemplate::class, SmsLog::class, EmailLog::class, EmailTemplate::class,
+            EmailMailbox::class, EmailThread::class, EmailMessage::class, EmailAttachment::class, EmailLabel::class, EmailRule::class, EmailAiRun::class, EmailImport::class,
             Lead::class, Quotation::class, QuotationItem::class,
             AiInstructionVersion::class, AttentionItem::class, Conversation::class, ConversationChannel::class, ConversationModeEvent::class,
             ChaseMark::class, ChatOrderLink::class, CompanyFaq::class, KnowledgeDocument::class, QuickReply::class,
-            CompanyApiKey::class, StorefrontCustomerToken::class,
+            CompanyApiKey::class, StorefrontCustomerToken::class, SupportChatThread::class, SupportChatMessage::class,
             InvestmentProject::class, Investor::class, InvestorDraft::class, InvestorPortalAccount::class, InvestorBankAccount::class, AgreementTemplate::class, AgreementAcceptance::class, InvestorRequest::class, PayoutBatch::class, PayoutBatchItem::class, InvestorGroup::class, InvestorGroupMember::class,
             Investment::class, ProjectCostItem::class, ExchangeRate::class,
             InvestorSecurityInstrument::class, InvestmentWitness::class, InvestmentDocument::class,

@@ -8,11 +8,14 @@ use App\Http\Controllers\Api\V1\StorefrontAccountController;
 use App\Http\Controllers\Api\V1\StorefrontCheckoutController;
 use App\Http\Controllers\Api\V1\StorefrontController;
 use App\Http\Controllers\Api\V1\StorefrontOrderTrackingController;
+use App\Http\Controllers\SupportChatController;
 use App\Http\Middleware\AuthenticateStorefrontCustomer;
 use App\Http\Middleware\EnsureNextjsSiteEnabled;
 use App\Http\Middleware\EnsureStorefrontAccountsEnabled;
 use App\Http\Middleware\ForceJsonResponse;
 use App\Http\Middleware\ResolveCompanyFromApiKey;
+use App\Http\Middleware\SetStorefrontApiLocale;
+use App\Services\SupportChat\SupportSurface;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -65,7 +68,7 @@ Route::prefix('v1')
 */
 
 Route::prefix('v1/storefront')
-    ->middleware(['throttle:storefront-api', ForceJsonResponse::class, ResolveCompanyFromApiKey::class, EnsureNextjsSiteEnabled::class])
+    ->middleware(['throttle:storefront-api', ForceJsonResponse::class, ResolveCompanyFromApiKey::class, EnsureNextjsSiteEnabled::class, SetStorefrontApiLocale::class])
     ->group(function (): void {
         Route::get('site', [StorefrontController::class, 'site']);
         Route::get('categories', [StorefrontController::class, 'categories']);
@@ -75,6 +78,9 @@ Route::prefix('v1/storefront')
         Route::get('collections', [StorefrontController::class, 'collections']);
         Route::get('pages', [StorefrontController::class, 'pages']);
         Route::get('pages/{slug}', [StorefrontController::class, 'page']);
+
+        // Support chat for the Next.js site (19_SUPPORT_CHAT_PLAN.md): the Next.js server sends its own visitor token.
+        SupportChatController::routes(SupportSurface::WEBSITE, 'api.storefront.');
 
         // Checkout (Phase 2): the ERP prices everything; see StorefrontCheckoutController.
         Route::post('checkout/quote', [StorefrontCheckoutController::class, 'quote']);

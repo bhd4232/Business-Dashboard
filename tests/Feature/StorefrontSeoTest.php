@@ -94,7 +94,8 @@ class StorefrontSeoTest extends TestCase
         $offer = fn (Product $product): ?array => collect($this->jsonLd($this->get('http://seo-offers.example.test/product/'.$product->slug)->assertOk()))
             ->firstWhere('@type', 'Product')['offers'] ?? null;
 
-        $this->assertSame('https://schema.org/OutOfStock', $offer($soldOut)['availability']);
+        // A sold-out product has no page while it is out of stock (owner request 2026-11-05).
+        $this->get('http://seo-offers.example.test/product/'.$soldOut->slug)->assertNotFound();
         $this->assertSame('https://schema.org/PreOrder', $offer($preorder)['availability']);
         $this->assertNull($offer($free), 'A product with no price is not published as free.');
 

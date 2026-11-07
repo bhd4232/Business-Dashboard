@@ -1,0 +1,2326 @@
+/*
+ * Shared look of the reseller portal pages (owner-approved redesign, 2026-11-06):
+ * ERP-style section cards, a phone bottom sheet for pop-ups, radio cards, a
+ * sticky save bar above the phone tab bar, and phone card lists that replace
+ * the wide tables. Colours come from Filament's variables, so the store's
+ * brand colour still flows through; dark mode follows Filament's `.dark`.
+ */
+
+/* Page: a touch cooler grey behind the white cards, and a heavier title. */
+html:not(.dark) .fi-body {
+    background-color: #f4f5f8;
+}
+
+.fi-header-heading {
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+
+/*
+ * Pop-ups (order details, withdrawal request, payout account forms) rise from
+ * the bottom of the screen on a phone, like the approved sheet design.
+ */
+@media (max-width: 639px) {
+    .fi-modal:not(.fi-modal-slide-over):not(.fi-width-screen) > .fi-modal-window-ctn {
+        grid-template-rows: 1fr auto;
+        padding: 0;
+    }
+
+    .fi-modal:not(.fi-modal-slide-over):not(.fi-width-screen) > .fi-modal-window-ctn > .fi-modal-window {
+        align-self: end;
+        max-width: 100%;
+        max-height: 92dvh;
+        margin: 0;
+        overflow-y: auto;
+        border-radius: 1.25rem 1.25rem 0 0;
+        padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    .fi-modal:not(.fi-modal-slide-over):not(.fi-width-screen) > .fi-modal-window-ctn > .fi-modal-window::before {
+        content: '';
+        display: block;
+        flex: none;
+        width: 2.5rem;
+        height: 0.25rem;
+        margin: 0.625rem auto 0;
+        border-radius: 0.125rem;
+        background-color: rgb(203 210 219);
+    }
+
+    /* Slide up from below instead of fading in from the middle. */
+    .fi-modal:not(.fi-modal-slide-over):not(.fi-width-screen) > .fi-modal-window-ctn > .fi-modal-window.fi-transition-enter-start,
+    .fi-modal:not(.fi-modal-slide-over):not(.fi-width-screen) > .fi-modal-window-ctn > .fi-modal-window.fi-transition-leave-end {
+        transform: translateY(100%);
+    }
+}
+
+/*
+ * Radio groups become tappable cards (delivery method, payout account).
+ * The checked card gets the brand colour ring.
+ */
+.rp-radio-cards.fi-fo-radio {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin-top: 0;
+}
+
+.rp-radio-cards.fi-fo-radio > .fi-fo-radio-label {
+    align-self: stretch;
+    padding: 0.875rem;
+    border-radius: 0.75rem;
+    background-color: #fff;
+    box-shadow: inset 0 0 0 1px rgb(209 213 219);
+    cursor: pointer;
+}
+
+.rp-radio-cards.fi-fo-radio > .fi-fo-radio-label:has(.fi-radio-input:checked) {
+    background-color: var(--primary-50);
+    box-shadow: inset 0 0 0 2px var(--primary-500);
+}
+
+.dark .rp-radio-cards.fi-fo-radio > .fi-fo-radio-label {
+    background-color: rgb(255 255 255 / 0.04);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.15);
+}
+
+.dark .rp-radio-cards.fi-fo-radio > .fi-fo-radio-label:has(.fi-radio-input:checked) {
+    background-color: color-mix(in oklab, var(--primary-500) 14%, transparent);
+    box-shadow: inset 0 0 0 2px var(--primary-500);
+}
+
+/*
+ * The save bar of the form pages: on a phone it sticks above the tab bar
+ * (and runs edge to edge), on a large screen it is a plain button row.
+ */
+.rp-action-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+}
+
+@media (max-width: 1023px) {
+    .rp-action-bar {
+        position: sticky;
+        bottom: calc(4.25rem + env(safe-area-inset-bottom));
+        z-index: 10;
+        margin-inline: -1rem;
+        padding: 0.75rem 1rem;
+        background-color: #fff;
+        border-top: 1px solid rgb(230 232 236);
+        box-shadow: 0 -6px 16px rgb(17 24 39 / 0.05);
+    }
+
+    .dark .rp-action-bar {
+        background-color: rgb(17 24 39);
+        border-top-color: rgb(255 255 255 / 0.1);
+    }
+
+    .rp-action-bar .fi-btn {
+        width: 100%;
+        min-height: 3rem;
+        justify-content: center;
+    }
+}
+
+@media (min-width: 1024px) {
+    .rp-action-bar {
+        flex-direction: row;
+        align-items: center;
+    }
+
+    /* The phone-only bar (the order pages) is gone on a large screen: this unlayered rule would otherwise beat Tailwind's `lg:hidden`. */
+    .rp-action-bar.lg\:hidden {
+        display: none;
+    }
+}
+
+/* A progress bar / meter. */
+.rp-meter {
+    height: 0.5rem;
+    overflow: hidden;
+    border-radius: 9999px;
+    background-color: rgb(232 235 240);
+}
+
+.dark .rp-meter {
+    background-color: rgb(255 255 255 / 0.1);
+}
+
+.rp-meter > i {
+    display: block;
+    height: 100%;
+    border-radius: 9999px;
+    background-color: rgb(22 163 74);
+}
+
+/* Horizontally scrolling filter chips. */
+.rp-chips {
+    display: flex;
+    gap: 0.5rem;
+    overflow-x: auto;
+    margin-inline: -1rem;
+    padding: 0.125rem 1rem 0.25rem;
+    scrollbar-width: none;
+}
+
+.rp-chips::-webkit-scrollbar {
+    display: none;
+}
+
+@media (min-width: 640px) {
+    .rp-chips {
+        margin-inline: 0;
+        padding-inline: 0;
+        flex-wrap: wrap;
+    }
+}
+
+/*
+ * Card lists on a phone. A table that carries `rp-card-table` shows its
+ * "card" column (the one with the `rp-card-cell` view) as one card per record
+ * below the md breakpoint, and the normal columns from md up. Filament already
+ * stacks table cells as blocks on a phone; these rules turn the stack into a
+ * card and put the row actions under it.
+ */
+@media (max-width: 767px) {
+    .rp-card-table .fi-ta-ctn {
+        background-color: transparent;
+        box-shadow: none;
+        --tw-ring-shadow: 0 0 #0000;
+    }
+
+    .rp-card-table .fi-ta-table > thead {
+        display: none;
+    }
+
+    .rp-card-table .fi-ta-table,
+    .rp-card-table .fi-ta-table > tbody {
+        display: block;
+    }
+
+    .rp-card-table .fi-ta-table > tbody {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        padding-block: 0.75rem;
+    }
+
+    .rp-card-table .fi-ta-table > tbody > tr {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        position: relative;
+        border: 0;
+        border-radius: 0.875rem;
+        background-color: #fff;
+        box-shadow: 0 0 0 1px rgb(17 24 39 / 0.08), 0 1px 2px rgb(17 24 39 / 0.04);
+        overflow: hidden;
+    }
+
+    .dark .rp-card-table .fi-ta-table > tbody > tr {
+        background-color: rgb(255 255 255 / 0.04);
+        box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1);
+    }
+
+    .rp-card-table .fi-ta-table > tbody > tr > .fi-ta-cell:not(.fi-ta-selection-cell) {
+        display: none;
+        padding: 0;
+    }
+
+    .rp-card-table .fi-ta-table > tbody > tr > .fi-ta-cell.fi-ta-cell-card {
+        display: block;
+        grid-column: 1 / -1;
+    }
+
+    /* The card's own last line (parcel ID, left) and the row actions (right) share a row under it. */
+    .rp-card-table .fi-ta-table > tbody > tr > .fi-ta-cell.fi-ta-cell-card-parcel {
+        display: block;
+        grid-column: 1;
+        padding: 0 0.875rem 0.875rem;
+    }
+
+    .rp-card-table .fi-ta-table > tbody > tr > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        grid-column: 2;
+        position: static;
+        width: auto;
+        padding: 0 0.875rem 0.875rem 0;
+    }
+
+    .rp-card-table .fi-ta-table > tbody > tr > .fi-ta-cell:has(> .fi-ta-actions) > .fi-ta-actions {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 0.5rem;
+    }
+
+    /* A card with no parcel line: the actions take the whole row, right-aligned. */
+    .rp-card-table .fi-ta-table > tbody > tr > .fi-ta-cell-card-parcel:not(:has(.rp-card-parcel)) {
+        display: none;
+    }
+}
+
+/* A little tighter spacing between a page's blocks on a phone, as in the approved design. */
+@media (max-width: 1023px) {
+    .fi-page-header-main-ctn,
+    .fi-page-content {
+        row-gap: 1rem;
+    }
+}
+
+/*
+ * The portal frame (owner-approved design, 2026-11-06): a white sidebar with the
+ * store's logo and name on top, a 60px top bar over the page only with the page
+ * name on the left and the BN | EN switch, deposit and avatar on the right.
+ */
+.rp-top-title {
+    color: rgb(86 96 112);
+    font-size: 0.875rem;
+}
+
+.rp-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    padding: 0.25rem 0.625rem 1rem;
+    font-size: 1rem;
+    font-weight: 700;
+    color: rgb(17 24 39);
+}
+
+.dark .rp-brand {
+    color: #fff;
+}
+
+.rp-brand-logo {
+    width: 2.25rem;
+    height: 2.25rem;
+    flex: none;
+    border-radius: 0.625rem;
+    object-fit: cover;
+}
+
+.rp-brand-initials {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background-color: #0f172a;
+    color: #fff;
+    font-size: 0.75rem;
+}
+
+.rp-brand-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.rp-tg {
+    display: inline-flex;
+    height: 2.25rem;
+    overflow: hidden;
+    border-radius: 0.625rem;
+    background-color: #fff;
+    box-shadow: 0 0 0 1px rgb(209 213 219);
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.rp-tg > a {
+    display: flex;
+    min-width: 2.25rem;
+    align-items: center;
+    justify-content: center;
+    padding: 0 0.5rem;
+    color: rgb(86 96 112);
+}
+
+.rp-tg > a.on {
+    background-color: var(--primary-600);
+    color: #fff;
+}
+
+.dark .rp-tg {
+    background-color: rgb(255 255 255 / 0.05);
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.15);
+}
+
+.dark .rp-tg > a {
+    color: rgb(209 213 219);
+}
+
+.rp-deposit {
+    display: inline-flex;
+    height: 2.25rem;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0 0.75rem;
+    border-radius: 0.625rem;
+    background-color: #f6f7f9;
+    box-shadow: 0 0 0 1px rgb(17 24 39 / 0.08);
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: rgb(17 24 39);
+}
+
+.rp-deposit .fi-icon {
+    color: rgb(86 96 112);
+}
+
+.dark .rp-deposit {
+    background-color: rgb(255 255 255 / 0.05);
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1);
+    color: #fff;
+}
+
+/* Phone: a 56px top bar with a hairline under it. */
+@media (max-width: 1023px) {
+    .fi-topbar {
+        min-height: 3.5rem;
+        padding-inline: 0.5rem 1rem;
+        box-shadow: none;
+        border-bottom: 1px solid rgb(230 232 236);
+        background-color: #fff;
+        backdrop-filter: none;
+    }
+
+    .dark .fi-topbar {
+        background-color: rgb(17 24 39);
+        border-bottom-color: rgb(255 255 255 / 0.1);
+    }
+
+    .fi-topbar-end {
+        gap: 0.625rem;
+    }
+}
+
+@media (min-width: 1024px) {
+    .fi-body {
+        --sidebar-width: 15.5rem;
+        --topbar-height: 3.75rem;
+    }
+
+    .fi-sidebar,
+    .fi-body-has-topbar .fi-sidebar {
+        top: 0;
+        height: 100dvh;
+        background-color: #fff;
+        border-inline-end: 1px solid rgb(230 232 236);
+        padding: 1rem 0.75rem;
+    }
+
+    .dark .fi-sidebar,
+    .dark .fi-body-has-topbar .fi-sidebar {
+        background-color: rgb(17 24 39);
+        border-inline-end-color: rgb(255 255 255 / 0.1);
+    }
+
+    .fi-sidebar-nav {
+        padding: 0;
+        overflow-y: auto;
+        scrollbar-width: thin;
+    }
+
+    .fi-sidebar-nav-groups {
+        gap: 0.25rem;
+    }
+
+    .fi-sidebar-item-btn {
+        height: 2.625rem;
+        padding: 0 0.75rem;
+        gap: 0.75rem;
+        border-radius: 0.625rem;
+    }
+
+    .fi-sidebar-item-label {
+        color: rgb(55 65 81);
+        font-size: 0.875rem;
+        font-weight: 500;
+    }
+
+    .fi-sidebar-item-btn .fi-icon,
+    .fi-sidebar-item-icon {
+        width: 1.25rem;
+        height: 1.25rem;
+        color: rgb(55 65 81);
+    }
+
+    .fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
+        background-color: var(--primary-50);
+    }
+
+    .fi-sidebar-item.fi-active .fi-sidebar-item-label,
+    .fi-sidebar-item.fi-active .fi-sidebar-item-icon {
+        color: var(--primary-700);
+        font-weight: 600;
+    }
+
+    .dark .fi-sidebar-item-label,
+    .dark .fi-sidebar-item-icon {
+        color: rgb(209 213 219);
+    }
+
+    .dark .fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
+        background-color: color-mix(in oklab, var(--primary-500) 14%, transparent);
+    }
+
+    .dark .fi-sidebar-item.fi-active .fi-sidebar-item-label,
+    .dark .fi-sidebar-item.fi-active .fi-sidebar-item-icon {
+        color: var(--primary-300);
+    }
+
+    /* The top bar floats over the page only (the sidebar owns the full height on the left). */
+    .fi-topbar-ctn {
+        position: fixed;
+        top: 0;
+        inset-inline: var(--sidebar-width) 0;
+    }
+
+    .fi-topbar {
+        min-height: var(--topbar-height);
+        padding-inline: 1.75rem;
+        box-shadow: none;
+        border-bottom: 1px solid rgb(230 232 236);
+        background-color: #fff;
+        backdrop-filter: none;
+    }
+
+    .dark .fi-topbar {
+        background-color: rgb(17 24 39);
+        border-bottom-color: rgb(255 255 255 / 0.1);
+    }
+
+    .fi-topbar-start {
+        margin-inline-end: 0;
+    }
+
+    .fi-topbar-start .fi-logo {
+        display: none;
+    }
+
+    .fi-topbar-start > a {
+        display: none;
+    }
+
+    .fi-main-ctn {
+        padding-top: var(--topbar-height);
+    }
+
+    .fi-body .fi-main {
+        max-width: 73.5rem;
+        margin-inline: 0;
+        padding: 1.75rem;
+    }
+
+    .fi-header-heading {
+        font-size: 1.875rem;
+    }
+}
+
+/* The brand block above the menu is for large screens; a phone shows the drawer without it. */
+@media (max-width: 1023px) {
+    .rp-brand {
+        display: none;
+    }
+}
+
+/*
+ * Shared look of the portal's building blocks, taken from the approved boards:
+ * page header, stat cards, section cards, buttons, badges, chips, inputs, the
+ * desktop table and its pagination.
+ */
+
+/* Page header: the title and its button share a row, even on a phone. */
+.fi-header {
+    flex-wrap: nowrap;
+    align-items: center;
+}
+
+.fi-header-heading {
+    font-size: 1.6875rem;
+    line-height: 1.2;
+}
+
+@media (min-width: 1024px) {
+    .fi-header-heading {
+        font-size: 1.875rem;
+    }
+
+    .fi-page-header-main-ctn,
+    .fi-page-content {
+        row-gap: 1.25rem;
+    }
+
+    .fi-page-header-main-ctn {
+        padding-block: 0;
+    }
+
+    .fi-sidebar-nav {
+        gap: 0;
+    }
+
+    .fi-sidebar-nav-groups {
+        margin-inline: 0;
+    }
+}
+
+@media (max-width: 1023px) {
+    .fi-page-header-main-ctn {
+        padding-block: 1.25rem 1.75rem;
+        row-gap: 1rem;
+    }
+}
+
+/* Stat cards */
+.rp-stat-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+}
+
+@media (min-width: 1024px) {
+    .rp-stat-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 1rem;
+    }
+}
+
+.rp-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    padding: 0.875rem;
+    border-radius: 0.875rem;
+    background-color: #fff;
+    box-shadow: 0 0 0 1px rgb(17 24 39 / 0.08), 0 1px 2px rgb(17 24 39 / 0.04);
+    min-width: 0;
+}
+
+.rp-stat.is-hero {
+    background-image: linear-gradient(180deg, var(--primary-50), #fff);
+}
+
+.rp-stat-label {
+    font-size: 0.78rem;
+    color: rgb(86 96 112);
+}
+
+.rp-stat-value {
+    font-size: 1.375rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+}
+
+.rp-stat-note {
+    font-size: 0.75rem;
+    color: rgb(86 96 112);
+}
+
+.dark .rp-stat {
+    background-color: rgb(255 255 255 / 0.04);
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+
+.dark .rp-stat.is-hero {
+    background-image: linear-gradient(180deg, color-mix(in oklab, var(--primary-500) 12%, transparent), transparent);
+}
+
+.dark .rp-stat-label,
+.dark .rp-stat-note {
+    color: rgb(156 163 175);
+}
+
+/* Section cards: a 15.5px title over a hairline, 16px of padding. */
+.fi-section:not(.fi-section-not-contained):not(.fi-aside) {
+    border-radius: 0.875rem;
+    box-shadow: 0 0 0 1px rgb(17 24 39 / 0.08), 0 1px 2px rgb(17 24 39 / 0.04);
+    --tw-ring-shadow: 0 0 #0000;
+}
+
+.fi-section-header {
+    padding: 0.875rem 1rem;
+}
+
+.fi-section-header + .fi-section-content-ctn {
+    border-top-color: rgb(238 240 243);
+}
+
+.fi-section-content {
+    padding: 1rem;
+}
+
+.fi-section-header-heading {
+    font-size: 0.97rem;
+    font-weight: 600;
+    line-height: 1.5;
+}
+
+.fi-section-header-description {
+    margin-top: 0;
+    font-size: 0.78rem;
+    color: rgb(86 96 112);
+}
+
+/* Buttons */
+.fi-btn {
+    border-radius: 0.625rem;
+    font-weight: 600;
+}
+
+.fi-btn.fi-size-md {
+    min-height: 2.5rem;
+    padding-inline: 0.875rem;
+    font-size: 0.875rem;
+}
+
+.fi-btn.fi-size-sm {
+    min-height: 2.125rem;
+    padding-inline: 0.75rem;
+    border-radius: 0.5625rem;
+    font-size: 0.8125rem;
+}
+
+.fi-btn.fi-size-lg {
+    min-height: 3rem;
+    border-radius: 0.75rem;
+    font-size: 0.97rem;
+}
+
+/* Badges: round pills with the board's soft colours. */
+.fi-badge {
+    min-height: 1.375rem;
+    padding: 0 0.5625rem;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    box-shadow: none;
+    --tw-ring-shadow: 0 0 #0000;
+}
+
+.fi-badge.fi-color-success {
+    background-color: #dcfce7;
+    color: #166534;
+}
+
+.fi-badge.fi-color-warning {
+    background-color: #fef3c7;
+    color: #8a4b08;
+}
+
+.fi-badge.fi-color-danger {
+    background-color: #fee2e2;
+    color: #991b1b;
+}
+
+.fi-badge.fi-color-gray {
+    background-color: #eef0f3;
+    color: #374151;
+}
+
+.fi-badge.fi-color-info {
+    background-color: #dbeafe;
+    color: #1e40af;
+}
+
+.fi-badge .fi-badge-label {
+    color: inherit;
+}
+
+/* Chips (stage / status filters) */
+.rp-chip {
+    display: inline-flex;
+    height: 2.25rem;
+    flex: none;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0 0.875rem;
+    border-radius: 9999px;
+    background-color: #fff;
+    box-shadow: 0 0 0 1px rgb(209 213 219);
+    font-size: 0.84rem;
+    font-weight: 500;
+    white-space: nowrap;
+    color: rgb(17 24 39);
+}
+
+.rp-chip b {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.rp-chip[aria-selected='true'] {
+    background-color: var(--primary-50);
+    box-shadow: 0 0 0 1.5px var(--primary-500);
+    color: var(--primary-700);
+}
+
+.dark .rp-chip {
+    background-color: rgb(255 255 255 / 0.05);
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.15);
+    color: rgb(229 231 235);
+}
+
+.dark .rp-chip[aria-selected='true'] {
+    background-color: color-mix(in oklab, var(--primary-500) 14%, transparent);
+    color: var(--primary-300);
+}
+
+/* Inputs: 46px, 10px corners, a hairline border. */
+.fi-input-wrp {
+    border-radius: 0.625rem;
+    min-height: 2.875rem;
+    box-shadow: 0 0 0 1px rgb(207 212 219);
+    --tw-ring-shadow: 0 0 #0000;
+}
+
+.fi-input-wrp:focus-within {
+    box-shadow: 0 0 0 2px var(--primary-500);
+}
+
+.fi-input {
+    font-size: 0.9375rem;
+}
+
+.fi-fo-field-label-content {
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+
+/* The desktop table (md and up): grey header band, roomy rows, no outer ring of its own. */
+@media (min-width: 768px) {
+    .rp-card-table .fi-ta-ctn {
+        border-radius: 0.875rem;
+        background-color: #fff;
+        box-shadow: 0 0 0 1px rgb(17 24 39 / 0.08), 0 1px 2px rgb(17 24 39 / 0.04);
+        --tw-ring-shadow: 0 0 #0000;
+        overflow: hidden;
+    }
+
+    .dark .rp-card-table .fi-ta-ctn {
+        background-color: rgb(255 255 255 / 0.04);
+        box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1);
+    }
+}
+
+.rp-card-table .fi-ta-header-toolbar {
+    justify-content: flex-start;
+    padding: 0 1rem 1rem;
+    gap: 0.75rem;
+}
+
+.rp-card-table .fi-ta-header-toolbar > div:empty {
+    display: none;
+}
+
+@media (min-width: 768px) {
+    .rp-card-table .fi-ta-header-cell {
+        padding: 0.625rem 1rem;
+        background-color: #f8f9fb;
+        border-bottom: 1px solid rgb(230 232 236);
+        white-space: nowrap;
+    }
+
+    .rp-card-table .fi-ta-header-cell,
+    .rp-card-table .fi-ta-header-cell button,
+    .rp-card-table .fi-ta-header-cell span {
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: rgb(86 96 112);
+    }
+
+    .rp-card-table .fi-ta-cell {
+        padding: 0;
+        border-bottom: 1px solid rgb(238 240 243);
+    }
+
+    .rp-card-table .fi-ta-text {
+        padding: 0.875rem 1rem;
+        font-size: 0.875rem;
+    }
+
+    .rp-card-table .fi-ta-actions .fi-icon {
+        display: none;
+    }
+}
+
+/* Chips row inside a table header (Orders, Earnings): inside the card on md+, edge to edge on a phone. */
+.rp-card-table .rp-chips {
+    margin-inline: -1rem;
+    padding: 0.125rem 1rem 0.75rem;
+}
+
+@media (min-width: 768px) {
+    .rp-card-table .rp-chips {
+        margin-inline: 0;
+        padding: 1rem 1rem 0.75rem;
+    }
+}
+
+/* Search + filter button row (46px controls, as on the boards). */
+.rp-card-table .fi-ta-header-toolbar {
+    align-items: center;
+}
+
+.rp-card-table .fi-ta-header-toolbar > div:not(.fi-ta-actions) {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 0.625rem;
+    min-width: 0;
+}
+
+.rp-card-table .fi-ta-search-field {
+    flex: 1;
+    min-width: 0;
+}
+
+.rp-card-table .fi-ta-search-field .fi-input-wrp {
+    min-height: 2.875rem;
+    border-radius: 0.75rem;
+    background-color: #fff;
+}
+
+.rp-card-table .fi-ta-filters-dropdown .fi-btn {
+    width: 2.875rem;
+    height: 2.875rem;
+    padding: 0;
+    justify-content: center;
+    border-radius: 0.75rem;
+    background-color: #fff;
+    box-shadow: 0 0 0 1px rgb(207 212 219);
+}
+
+.rp-card-table .fi-ta-filters-dropdown .fi-btn .fi-btn-label {
+    display: none;
+}
+
+.rp-card-table .fi-ta-filters-dropdown .fi-btn .fi-icon {
+    color: rgb(55 65 81);
+}
+
+@media (min-width: 768px) {
+    .rp-card-table .fi-ta-header-toolbar {
+        padding-bottom: 1rem;
+        border-bottom: 1px solid rgb(238 240 243);
+    }
+
+    .rp-card-table .fi-ta-header-toolbar > div:not(.fi-ta-actions) {
+        flex: none;
+    }
+
+    .rp-card-table .fi-ta-search-field {
+        flex: none;
+        width: 17.5rem;
+    }
+
+    .rp-card-table .fi-ta-filters-dropdown .fi-btn {
+        width: auto;
+        height: 2.25rem;
+        padding: 0 0.875rem;
+        gap: 0.5rem;
+        border-radius: 9999px;
+    }
+
+    .rp-card-table .fi-ta-filters-dropdown .fi-btn .fi-btn-label {
+        display: inline;
+        font-size: 0.84rem;
+        font-weight: 500;
+        color: rgb(17 24 39);
+    }
+
+    .rp-card-table .fi-ta-filters-dropdown .fi-btn .fi-icon {
+        width: 1rem;
+        height: 1rem;
+    }
+}
+
+/* "Show more" under a phone card list. */
+.rp-load-more {
+    width: 100%;
+    height: 3rem;
+    border-radius: 0.75rem;
+    background-color: #fff;
+    box-shadow: 0 0 0 1px rgb(209 213 219);
+    font-size: 0.97rem;
+    font-weight: 600;
+    color: rgb(17 24 39);
+}
+
+.dark .rp-load-more {
+    background-color: rgb(255 255 255 / 0.05);
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.15);
+    color: #fff;
+}
+
+/* The page links under a table: a count on the left, small outlined buttons on the right; no per-page menu. */
+.rp-card-table .fi-pagination-records-per-page-select-ctn {
+    display: none;
+}
+
+.rp-card-table .fi-pagination {
+    padding: 0.875rem 1rem;
+    border-top: 1px solid rgb(238 240 243);
+}
+
+.rp-card-table .fi-pagination-overview {
+    font-size: 0.875rem;
+    font-weight: 400;
+    color: rgb(86 96 112);
+}
+
+@media (max-width: 767px) {
+    /* A phone shows "Show more" instead of page links. */
+    .rp-card-table .fi-pagination {
+        display: none;
+    }
+}
+
+/* Toolbar clean-ups: nothing in the empty left group, search and filter start at the left, no "0" badge on the filter button. */
+.rp-card-table .fi-ta-header-toolbar > .fi-ta-actions:not(:has(*)) {
+    display: none;
+}
+
+.rp-card-table .fi-ta-header-toolbar > div {
+    margin-inline: 0;
+}
+
+.rp-card-table .fi-ta-filters-dropdown .fi-icon-btn-badge-ctn,
+.rp-card-table .fi-ta-filters-dropdown .fi-btn-badge-ctn {
+    display: none;
+}
+
+.fi-badge {
+    display: inline-flex;
+    align-items: center;
+    line-height: 1;
+}
+
+@media (min-width: 768px) {
+    .rp-card-table .fi-ta-table {
+        width: 100%;
+        table-layout: auto;
+    }
+
+    .rp-card-table .fi-ta-cell,
+    .rp-card-table .fi-ta-text,
+    .rp-card-table .fi-ta-text-item {
+        white-space: normal;
+    }
+
+    .rp-card-table .fi-ta-header-cell-sort-icon {
+        display: none;
+    }
+}
+
+.fi-badge:not([class*='fi-color-']) {
+    background-color: #eef0f3;
+    color: #374151;
+}
+
+.fi-badge-label-ctn {
+    display: flex;
+    align-items: center;
+    align-self: center;
+}
+
+.fi-badge-label {
+    line-height: 1;
+    color: inherit;
+}
+
+.rp-card-table .fi-ta-header-cell-sort-btn svg {
+    display: none;
+}
+
+.rp-card-table .fi-ta-filters-dropdown .fi-btn {
+    font-weight: 500;
+}
+
+.rp-card-table .fi-ta-content {
+    overflow-x: auto;
+}
+
+/* Phone: the filter button is just its icon (the label is a bare text node, so shrink the text away). */
+@media (max-width: 767px) {
+    .rp-card-table .fi-ta-filters-dropdown .fi-btn {
+        font-size: 0;
+    }
+
+    .rp-card-table .fi-ta-filters-dropdown .fi-btn .fi-icon {
+        width: 1.25rem;
+        height: 1.25rem;
+    }
+}
+
+@media (max-width: 1023px) {
+    .fi-header-heading {
+        text-align: start;
+    }
+}
+
+/* The page header is always one row: title at the start, buttons at the end. */
+.fi-header {
+    flex-direction: row;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.fi-header > :first-child {
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.fi-header-actions-ctn {
+    flex: none;
+}
+
+.rp-card-table .fi-ta-content {
+    border-top: 0;
+}
+
+/* Earnings: monthly totals as plain rows (month, orders, pending, payable). */
+.rp-months-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+}
+
+.rp-months-table th {
+    padding: 0.5rem 0;
+    font-size: 0.78rem;
+    font-weight: 400;
+    color: rgb(86 96 112);
+    text-align: end;
+}
+
+.rp-months-table td {
+    padding: 0.625rem 0;
+    border-top: 1px solid rgb(238 240 243);
+    text-align: end;
+}
+
+.rp-months-table th:first-child,
+.rp-months-table td:first-child {
+    text-align: start;
+}
+
+.rp-months .fi-section-content {
+    padding-block: 0.375rem 0.75rem;
+}
+
+@media (max-width: 767px) {
+    /* A list without a search box on a phone: only the date-range chip under the status chips. */
+    .rp-no-phone-search .fi-ta-search-field {
+        display: none;
+    }
+
+    .rp-no-phone-search .fi-ta-header-toolbar {
+        padding-bottom: 0.25rem;
+    }
+
+    .rp-no-phone-search .fi-ta-filters-dropdown .fi-btn {
+        width: auto;
+        height: 2.25rem;
+        padding: 0 0.875rem;
+        gap: 0.5rem;
+        border-radius: 9999px;
+        font-size: 0.84rem;
+        font-weight: 500;
+    }
+
+    .rp-no-phone-search .fi-ta-filters-dropdown .fi-btn .fi-icon {
+        width: 1rem;
+        height: 1rem;
+    }
+}
+
+.rp-card-table .fi-ta-col-manager-dropdown,
+.rp-card-table .fi-ta-header-toolbar .fi-ta-col-manager-trigger {
+    display: none;
+}
+
+@media (max-width: 767px) {
+    .rp-card-table .fi-ta-header-toolbar {
+        padding-inline: 0;
+        border-bottom: 0;
+    }
+}
+
+/* Notes (info / warning / ok / error), the way the boards draw them. */
+.rp-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.625rem;
+    padding: 0.75rem 0.875rem;
+    border-radius: 0.75rem;
+    font-size: 0.8125rem;
+}
+
+.rp-note-in {
+    background-color: #dbeafe;
+    color: #1e3a8a;
+}
+
+.rp-note-wn {
+    background-color: #fef3c7;
+    color: #6b3a06;
+}
+
+.rp-note-ok {
+    background-color: #dcfce7;
+    color: #14532d;
+}
+
+.rp-note-er {
+    background-color: #fee2e2;
+    color: #7f1d1d;
+}
+
+.rp-note > .fi-icon {
+    width: 1rem;
+    height: 1rem;
+    margin-top: 0.1875rem;
+    flex: none;
+}
+
+/* The page title is smaller when a sub-title sits under it. */
+.fi-header-has-subheading .fi-header-heading {
+    font-size: 1.5rem;
+}
+
+.fi-header-subheading {
+    margin-top: 0.125rem;
+    font-size: 0.8125rem;
+    color: rgb(86 96 112);
+}
+
+/* Round brand mark of a payout method. */
+.rp-method-mark {
+    display: inline-flex;
+    width: 2.5rem;
+    height: 2.5rem;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.75rem;
+    color: #fff;
+    font-size: 0.8125rem;
+    font-weight: 700;
+}
+
+/* Delete: white with a red hairline, as btn-d on the boards. */
+.rp-delete-btn.fi-btn {
+    background-color: #fff;
+    color: #991b1b;
+    box-shadow: 0 0 0 1px #fca5a5;
+}
+
+.rp-delete-btn.fi-btn .fi-icon {
+    display: none;
+}
+
+/* Payout accounts: edit / make default on the left, delete on the right, one row under the card. */
+@media (max-width: 767px) {
+    .rp-actions-row .fi-ta-table > tbody > tr > .fi-ta-cell:has(> .fi-ta-actions) {
+        grid-column: 1 / -1;
+        padding: 0 0.875rem 0.875rem;
+    }
+
+    .rp-actions-row .fi-ta-table > tbody > tr > .fi-ta-cell:has(> .fi-ta-actions) > .fi-ta-actions {
+        justify-content: flex-start;
+    }
+
+    .rp-actions-row .fi-ta-actions > :last-child {
+        margin-inline-start: auto;
+    }
+
+    .rp-actions-row .fi-ta-actions .fi-btn .fi-icon {
+        display: none;
+    }
+
+    .rp-card-table .fi-ta-table > tbody > tr:has(.rp-account-default) {
+        box-shadow: 0 0 0 2px var(--primary-500);
+    }
+}
+
+/* A list in one card (Withdrawals' history): title and count on a hairline, rows separated by hairlines. */
+.rp-list-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.875rem 1rem;
+    border-bottom: 1px solid rgb(238 240 243);
+}
+
+.rp-list-title {
+    font-size: 0.97rem;
+    font-weight: 600;
+}
+
+.rp-list-count {
+    font-size: 0.78rem;
+    color: rgb(86 96 112);
+}
+
+@media (max-width: 767px) {
+    .rp-list-table .fi-ta-ctn {
+        border-radius: 0.875rem;
+        background-color: #fff;
+        box-shadow: 0 0 0 1px rgb(17 24 39 / 0.08), 0 1px 2px rgb(17 24 39 / 0.04);
+        overflow: hidden;
+    }
+
+    .dark .rp-list-table .fi-ta-ctn {
+        background-color: rgb(255 255 255 / 0.04);
+        box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1);
+    }
+
+    .rp-list-table .fi-ta-table > tbody {
+        gap: 0;
+        padding-block: 0;
+    }
+
+    .rp-list-table .fi-ta-table > tbody > tr {
+        margin-inline: 1rem;
+        border-radius: 0;
+        box-shadow: none;
+        background-color: transparent;
+        border-bottom: 1px solid rgb(238 240 243);
+    }
+
+    .rp-list-table .fi-ta-table > tbody > tr:last-child {
+        border-bottom: 0;
+    }
+
+    .rp-list-table .rp-card-cell {
+        padding-inline: 0;
+    }
+}
+
+/*
+ * Create / edit order (approved boards 3-5 and 17).
+ */
+
+/* Required fields carry no red star; optional ones say "(optional)" in their label. */
+.fi-fo-field-label-required-mark {
+    display: none;
+}
+
+/* Radio cards: the description is a small grey line under a bold title; side by side on a large screen. */
+.rp-radio-cards.fi-fo-radio > .fi-fo-radio-label > .fi-fo-radio-label-text,
+.rp-radio-cards .fi-fo-radio-label-text {
+    font-weight: 600;
+}
+
+.rp-radio-cards .fi-fo-radio-label-description {
+    margin-top: 0.125rem;
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    color: rgb(86 96 112);
+}
+
+@media (min-width: 1024px) {
+    .rp-radio-cards-row.fi-fo-radio {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.75rem;
+    }
+}
+
+/* The +88 sits inside the phone box, without a divider. */
+.rp-phone-field .fi-input-wrp-prefix {
+    border: 0;
+    box-shadow: none;
+    background: transparent;
+    padding-inline-end: 0;
+    color: rgb(86 96 112);
+}
+
+/* Products: a count chip next to the title on a phone, the add button in the header on a large screen. */
+.rp-count-chip {
+    display: inline-flex;
+    align-items: center;
+    height: 1.375rem;
+    margin-inline-start: 0.5rem;
+    padding: 0 0.5625rem;
+    border-radius: 9999px;
+    background-color: #eef0f3;
+    color: #374151;
+    font-size: 0.75rem;
+    font-weight: 600;
+    vertical-align: middle;
+}
+
+@media (min-width: 1024px) {
+    .rp-count-chip {
+        display: none;
+    }
+}
+
+.rp-thumb {
+    display: inline-flex;
+    width: 2.75rem;
+    height: 2.75rem;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border-radius: 0.625rem;
+    background-color: #e9edf3;
+    color: #7a8596;
+}
+
+.rp-thumb > img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.rp-lines-head {
+    display: none;
+}
+
+.rp-lines .fi-fo-repeater-items {
+    gap: 0.75rem;
+}
+
+.rp-lines .fi-fo-repeater-item {
+    position: relative;
+    border-radius: 0.75rem;
+    background-color: #f8f9fb;
+    box-shadow: 0 0 0 1px rgb(230 232 236);
+    --tw-ring-shadow: 0 0 #0000;
+}
+
+.dark .rp-lines .fi-fo-repeater-item {
+    background-color: rgb(255 255 255 / 0.04);
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+
+/* A line has no header bar: its remove button sits at the bottom right (phone) or the far right (large screen). */
+.rp-lines .fi-fo-repeater-item-header {
+    position: absolute;
+    inset-inline-end: 0.75rem;
+    bottom: 0.5rem;
+    z-index: 1;
+    padding: 0;
+    background: transparent;
+}
+
+.rp-lines .fi-fo-repeater-item-header-label,
+.rp-lines .fi-fo-repeater-item-header-start-actions,
+.rp-lines .fi-fo-repeater-item-header-collapsible-actions {
+    display: none;
+}
+
+.rp-lines .fi-fo-repeater-item-content {
+    padding: 0.75rem 0.75rem 2.75rem;
+}
+
+.rp-lines .fi-fo-repeater-item-content > .fi-sc {
+    display: grid;
+    grid-template-columns: 2.75rem 4.75rem minmax(0, 1fr);
+    align-items: end;
+    gap: 0.75rem;
+}
+
+.rp-lines .fi-fo-repeater-item-content > .fi-sc > .fi-grid-col:not(:has(.rp-lc)) {
+    display: none;
+}
+
+.rp-lines .fi-sc > .fi-grid-col:has(.rp-lc-thumb) {
+    grid-column: 1;
+    align-self: center;
+}
+
+.rp-lines .fi-sc > .fi-grid-col:has(.rp-lc-product) {
+    grid-column: 2 / -1;
+    align-self: center;
+}
+
+.rp-lines .fi-sc > .fi-grid-col:has(.rp-lc-option) {
+    grid-column: 1 / -1;
+}
+
+.rp-lines .fi-sc > .fi-grid-col:has(.rp-lc-qty) {
+    grid-column: 1 / 3;
+}
+
+.rp-lines .fi-sc > .fi-grid-col:has(.rp-lc-price) {
+    grid-column: 3;
+}
+
+.rp-lines .fi-sc > .fi-grid-col:has(.rp-lc-hint) {
+    grid-column: 1 / -1;
+    padding-inline-end: 3.5rem;
+}
+
+.rp-lc-store,
+.rp-lc-profit {
+    display: none;
+}
+
+.rp-lines .fi-fo-repeater-item-content .fi-input-wrp {
+    background-color: #fff;
+}
+
+/* Quantity stepper: − 1 + in one box. */
+.rp-lc-qty .fi-input {
+    width: 2.25rem;
+    padding-inline: 0;
+    text-align: center;
+}
+
+.rp-lc-qty .fi-input-wrp {
+    min-height: 2.5rem;
+}
+
+.rp-lc-qty .fi-input-wrp-prefix,
+.rp-lc-qty .fi-input-wrp-suffix {
+    border: 0;
+    box-shadow: none;
+    background: transparent;
+    padding: 0;
+}
+
+.rp-lc-qty .fi-input-wrp-content-ctn {
+    flex: none;
+}
+
+/* Add-another-product: a wide dashed button under the lines. */
+.rp-lines .fi-fo-repeater-add {
+    display: block;
+}
+
+.rp-add-line.fi-btn {
+    width: 100%;
+    min-height: 2.875rem;
+    justify-content: center;
+    background-color: #fff;
+    box-shadow: none;
+    border: 1.5px dashed rgb(182 189 200);
+}
+
+@media (min-width: 1024px) {
+    .rp-add-line.fi-btn {
+        display: none;
+    }
+}
+
+/*
+ * Products as a table (boards 17): only when the card is wide enough for eight columns; in the usual
+ * 1280px layout the lines keep the compact two-row form of the phone.
+ */
+.rp-lines-section {
+    container: rpl / inline-size;
+}
+
+@container rpl (min-width: 52rem) {
+    .rp-lines-section .fi-section-content {
+        padding: 0;
+    }
+
+    .rp-lines-head,
+    .rp-lines .fi-fo-repeater-item-content > .fi-sc {
+        grid-template-columns: 2.75rem minmax(0, 1.5fr) minmax(0, 1.1fr) 7.5rem 6.75rem 4.5rem 4.5rem 2rem;
+    }
+
+    .rp-lines-head {
+        display: grid;
+        gap: 0.75rem;
+        align-items: center;
+        padding: 0.625rem 1rem;
+        background-color: #f8f9fb;
+        border-top: 1px solid rgb(230 232 236);
+        border-bottom: 1px solid rgb(230 232 236);
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: rgb(86 96 112);
+    }
+
+    .rp-lines .fi-fo-repeater-items {
+        gap: 0;
+    }
+
+    .rp-lines .fi-fo-repeater-item {
+        border-radius: 0;
+        background-color: transparent;
+        box-shadow: none;
+        border-bottom: 1px solid rgb(238 240 243);
+    }
+
+    .rp-lines .fi-fo-repeater-item:last-child {
+        border-bottom: 0;
+    }
+
+    .rp-lines .fi-fo-repeater-item-header {
+        inset-inline-end: 1rem;
+        bottom: auto;
+        top: 50%;
+        transform: translateY(-50%);
+    }
+
+    .rp-lines .fi-fo-repeater-item-content {
+        padding: 0.875rem 1rem;
+    }
+
+    .rp-lines .fi-fo-repeater-item-content > .fi-sc > .fi-grid-col {
+        grid-row: 1;
+    }
+
+    .rp-lines .fi-sc > .fi-grid-col:has(.rp-lc-thumb) { grid-column: 1; }
+    .rp-lines .fi-sc > .fi-grid-col:has(.rp-lc-product) { grid-column: 2; }
+    .rp-lines .fi-sc > .fi-grid-col:has(.rp-lc-option) { grid-column: 3; }
+    .rp-lines .fi-sc > .fi-grid-col:has(.rp-lc-qty) { grid-column: 4; }
+    .rp-lines .fi-sc > .fi-grid-col:has(.rp-lc-price) { grid-column: 5; }
+    .rp-lines .fi-sc > .fi-grid-col:has(.rp-lc-store) { grid-column: 6; }
+    .rp-lines .fi-sc > .fi-grid-col:has(.rp-lc-profit) { grid-column: 7; }
+    .rp-lines .fi-sc > .fi-grid-col:has(.rp-lc-hint) { display: none; }
+
+    .rp-lc-store,
+    .rp-lc-profit {
+        display: block;
+        text-align: end;
+        font-size: 0.875rem;
+    }
+
+    /* The column titles above replace the per-field labels. */
+    .rp-lines .fi-fo-field-label-col {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+    }
+}
+
+/* The phone bar: two figures over the main button. */
+.rp-bar-figures {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.rp-bar-label {
+    font-size: 0.78rem;
+    color: rgb(86 96 112);
+}
+
+.rp-bar-value {
+    font-size: 1.1875rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Components that render nothing leave no gap in their grid. */
+.fi-sc > .fi-grid-col:has(> .fi-sc-component:not(:has(*))) {
+    display: none;
+}
+
+/* A line's remove button: red "Remove" text on a phone, a plain cross in the wide table. */
+.rp-remove-line.fi-link {
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.rp-remove-line.fi-link .fi-icon {
+    display: none;
+}
+
+.rp-lines-section .fi-grid-col:has(> .fi-sc-component > .rp-lines-head) {
+    display: none;
+}
+
+@container rpl (min-width: 52rem) {
+    .rp-lines-section .fi-grid-col:has(> .fi-sc-component > .rp-lines-head) {
+        display: block;
+    }
+
+    .rp-remove-line.fi-link {
+        font-size: 0;
+        color: rgb(86 96 112);
+    }
+
+    .rp-remove-line.fi-link .fi-icon {
+        display: inline-block;
+        width: 1.25rem;
+        height: 1.25rem;
+    }
+}
+
+/* Prefixes and suffixes (+88, ৳, domain parts) are muted text inside the box, not a grey cell. */
+.fi-input-wrp-prefix,
+.fi-input-wrp-suffix {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.fi-input-wrp-label {
+    color: rgb(86 96 112);
+}
+
+/* Upload areas: a dashed box. */
+.filepond--root .filepond--drop-label {
+    border: 1.5px dashed rgb(182 189 200);
+    border-radius: 0.75rem;
+    background-color: #fafbfc;
+}
+
+/*
+ * Sign-in, application and password pages (approved boards 13-15): the logo and title on the grey page,
+ * the form in a white card, the language switch in the top corner, a link line under the card.
+ */
+.fi-simple-layout {
+    background-color: #f4f5f8;
+}
+
+/* A phone set to dark mode gets Filament's white text, so the page behind it must go dark too. */
+.dark .fi-simple-layout {
+    background-color: rgb(var(--gray-950));
+}
+
+.fi-simple-main-ctn {
+    justify-content: center;
+}
+
+.fi-simple-main {
+    background: transparent;
+    box-shadow: none;
+    --tw-ring-shadow: 0 0 #0000;
+    padding-inline: 1rem;
+}
+
+.fi-simple-header {
+    text-align: center;
+}
+
+.fi-simple-header .fi-logo {
+    width: 4rem;
+    height: 4rem;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 0.625rem;
+    overflow: hidden;
+    border-radius: 1.125rem;
+    background-color: #0f172a;
+    color: #fff;
+    font-size: 0.7rem;
+    font-weight: 700;
+    line-height: 1.15;
+    text-align: center;
+}
+
+.fi-simple-header .fi-logo:not(.fi-logo-dark),
+.dark .fi-simple-header .fi-logo.fi-logo-dark {
+    display: flex;
+}
+
+/* One logo only: the dark-mode image is shown in dark mode, the light one otherwise (Filament's own hide rules). */
+.fi-simple-header .fi-logo.fi-logo-dark {
+    display: none;
+}
+
+.dark .fi-simple-header .fi-logo.fi-logo-light {
+    display: none;
+}
+
+.fi-simple-header .fi-logo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.fi-simple-header-heading {
+    font-size: 1.625rem;
+    font-weight: 700;
+}
+
+.fi-simple-header-subheading {
+    color: rgb(86 96 112);
+}
+
+.dark .fi-simple-header-subheading,
+.dark .rp-auth-foot {
+    color: rgb(156 163 175);
+}
+
+.dark .rp-link {
+    color: var(--primary-400);
+}
+
+.fi-simple-page form.fi-sc-form {
+    padding: 1rem;
+    border-radius: 0.875rem;
+    background-color: #fff;
+    box-shadow: 0 0 0 1px rgb(17 24 39 / 0.08), 0 1px 2px rgb(17 24 39 / 0.04);
+}
+
+.dark .fi-simple-page form.fi-sc-form {
+    background-color: rgb(255 255 255 / 0.04);
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+
+.fi-simple-page form.fi-sc-form .fi-btn {
+    width: 100%;
+    min-height: 3rem;
+    justify-content: center;
+}
+
+[data-reseller-language-switch] {
+    position: fixed;
+    top: 0.875rem;
+    inset-inline-end: 1rem;
+    z-index: 20;
+}
+
+.rp-link {
+    color: var(--primary-700);
+    font-weight: 600;
+}
+
+.rp-remember-row {
+    align-items: center;
+}
+
+.rp-auth-foot {
+    margin-top: 1rem;
+    text-align: center;
+    color: rgb(86 96 112);
+}
+
+/* Saved account as a radio card: brand mark, name with a default badge, masked number. */
+.rp-acct {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.rp-acct-body {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.rp-acct-name {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.375rem;
+    font-weight: 600;
+}
+
+.rp-acct-num {
+    font-size: 0.8125rem;
+    font-weight: 400;
+    color: rgb(86 96 112);
+}
+
+.rp-amount-input {
+    font-size: 1.25rem;
+    font-weight: 600;
+    -moz-appearance: textfield;
+}
+
+.rp-amount-input::-webkit-outer-spin-button,
+.rp-amount-input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+/* The phone sheet sits on the page grey, with white cards, and stacks its buttons full width. */
+@media (max-width: 639px) {
+    .fi-modal:not(.fi-modal-slide-over):not(.fi-width-screen) > .fi-modal-window-ctn > .fi-modal-window {
+        background-color: #f4f5f8;
+    }
+
+    .dark .fi-modal:not(.fi-modal-slide-over):not(.fi-width-screen) > .fi-modal-window-ctn > .fi-modal-window {
+        background-color: rgb(17 24 39);
+    }
+
+    .fi-modal:not(.fi-modal-slide-over):not(.fi-width-screen) .fi-modal-footer-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .fi-modal:not(.fi-modal-slide-over):not(.fi-width-screen) .fi-modal-footer-actions .fi-btn {
+        width: 100%;
+        min-height: 3rem;
+        justify-content: center;
+    }
+
+    .fi-modal-heading {
+        font-size: 1.375rem;
+        font-weight: 700;
+    }
+}
+
+/*
+ * Dark mode pass (owner request 2026-11-08, after the sign-in page showed white text on a light page):
+ * everything above that sets a light fill or a pale hairline gets its dark counterpart here, so a phone
+ * set to dark mode never shows a bright box, a white rule or text that cannot be read.
+ */
+.dark .fi-section-header + .fi-section-content-ctn,
+.dark .rp-months-table td,
+.dark .rp-list-head {
+    border-color: rgb(255 255 255 / 0.1);
+}
+
+.dark .rp-list-table .fi-ta-table > tbody > tr,
+.dark .rp-card-table .fi-ta-cell,
+.dark .rp-card-table .fi-pagination,
+.dark .rp-card-table .fi-ta-header-toolbar,
+.dark .rp-lines .fi-fo-repeater-item {
+    border-color: rgb(255 255 255 / 0.1);
+}
+
+.dark .fi-section-header-description,
+.dark .fi-header-subheading,
+.dark .fi-input-wrp-label,
+.dark .rp-list-count,
+.dark .rp-months-table th,
+.dark .rp-acct-num,
+.dark .rp-radio-cards .fi-fo-radio-label-description,
+.dark .rp-bar-label,
+.dark .rp-lines-head,
+.dark .rp-card-table .fi-pagination-overview {
+    color: rgb(156 163 175);
+}
+
+.dark .rp-card-table .fi-ta-search-field .fi-input-wrp,
+.dark .rp-card-table .fi-ta-filters-dropdown .fi-btn,
+.dark .rp-lines .fi-fo-repeater-item-content .fi-input-wrp,
+.dark .rp-add-line.fi-btn {
+    background-color: rgb(255 255 255 / 0.05);
+}
+
+.dark .rp-card-table .fi-ta-filters-dropdown .fi-btn .fi-btn-label,
+.dark .rp-card-table .fi-ta-filters-dropdown .fi-btn .fi-icon {
+    color: rgb(229 231 235);
+}
+
+.dark .rp-lines-head {
+    background-color: rgb(255 255 255 / 0.04);
+}
+
+.dark .filepond--root .filepond--drop-label {
+    border-color: rgb(255 255 255 / 0.2);
+    background-color: rgb(255 255 255 / 0.04);
+    color: rgb(209 213 219);
+}
+
+.dark .rp-delete-btn.fi-btn {
+    background-color: rgb(127 29 29 / 0.25);
+    color: #fca5a5;
+    box-shadow: 0 0 0 1px rgb(248 113 113 / 0.5);
+}
+
+.dark .rp-count-chip,
+.dark .fi-badge.fi-color-gray,
+.dark .fi-badge:not([class*='fi-color-']) {
+    background-color: rgb(255 255 255 / 0.1);
+    color: rgb(229 231 235);
+}
+
+.dark .fi-badge.fi-color-success,
+.dark .rp-note-ok {
+    background-color: rgb(22 163 74 / 0.2);
+    color: #86efac;
+}
+
+.dark .fi-badge.fi-color-warning,
+.dark .rp-note-wn {
+    background-color: rgb(245 158 11 / 0.2);
+    color: #fcd34d;
+}
+
+.dark .fi-badge.fi-color-danger,
+.dark .rp-note-er {
+    background-color: rgb(239 68 68 / 0.2);
+    color: #fca5a5;
+}
+
+.dark .fi-badge.fi-color-info,
+.dark .rp-note-in {
+    background-color: rgb(59 130 246 / 0.2);
+    color: #93c5fd;
+}
+
+.dark .rp-thumb {
+    background-color: rgb(255 255 255 / 0.08);
+    color: rgb(156 163 175);
+}
+
+.dark .rp-card-table .fi-ta-header-cell {
+    background-color: rgb(255 255 255 / 0.04);
+    border-bottom-color: rgb(255 255 255 / 0.1);
+}
+
+/*
+ * The video guide (owner request 2026-11-09): the Guide button in every page header, the welcome pop-up and the
+ * player with a drawn phone that plays the steps. The drawn screens use their own tokens (--rg-*) so they flip
+ * with dark mode like the real portal.
+ */
+.rg {
+    --rg-bg: #f4f5f8;
+    --rg-card: #fff;
+    --rg-fg: #111827;
+    --rg-mut: #566070;
+    --rg-line: #e6e8ec;
+    --rg-acc: var(--primary-600);
+    --rg-acc-fg: #fff;
+    --rg-ok: #16a34a;
+    --rg-soft: #eef0f3;
+    --rg-bar: #fff;
+    --rg-dialog: #fff;
+    --rg-dialog-fg: #111827;
+}
+
+.dark .rg {
+    --rg-bg: #0a0b0f;
+    --rg-card: #17181d;
+    --rg-fg: #f3f4f6;
+    --rg-mut: #9ca3af;
+    --rg-line: rgb(255 255 255 / 0.1);
+    --rg-acc: var(--primary-500);
+    --rg-acc-fg: #0b1220;
+    --rg-ok: #4ade80;
+    --rg-soft: rgb(255 255 255 / 0.1);
+    --rg-bar: #0f1118;
+    --rg-dialog: #151821;
+    --rg-dialog-fg: #f1f3f7;
+}
+
+html.rg-lock {
+    overflow: hidden;
+}
+
+.rg-open {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-height: 2.25rem;
+    padding: 0 0.875rem;
+    border-radius: 0.625rem;
+    border: 1px solid rgb(209 213 219);
+    background: transparent;
+    color: inherit;
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.rg-open:hover {
+    background: rgb(17 24 39 / 0.05);
+}
+
+.dark .rg-open {
+    border-color: rgb(255 255 255 / 0.2);
+}
+
+.dark .rg-open:hover {
+    background: rgb(255 255 255 / 0.08);
+}
+
+.rg-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 70;
+    display: grid;
+    place-items: center;
+    padding: 1rem;
+    background: rgb(5 8 15 / 0.7);
+}
+
+.rg-modal[hidden] {
+    display: none;
+}
+
+.rg-dialog {
+    width: 100%;
+    max-width: 26.5rem;
+    max-height: calc(100dvh - 2rem);
+    overflow: auto;
+    border-radius: 1.25rem;
+    background: var(--rg-dialog);
+    color: var(--rg-dialog-fg);
+    box-shadow: 0 24px 60px rgb(0 0 0 / 0.4);
+}
+
+.rg-welcome {
+    padding: 1.5rem 1.25rem 1.25rem;
+    text-align: center;
+}
+
+.rg-welcome h2 {
+    margin: 0.75rem 0 0.375rem;
+    font-size: 1.375rem;
+    font-weight: 700;
+}
+
+.rg-welcome p {
+    margin: 0 0 0.75rem;
+    color: var(--rg-mut);
+}
+
+.rg-welcome .rg-hint {
+    padding: 0.625rem 0.75rem;
+    border-radius: 0.75rem;
+    background: var(--rg-soft);
+    font-size: 0.875rem;
+}
+
+.rg-mark {
+    display: grid;
+    place-items: center;
+    width: 3.5rem;
+    height: 3.5rem;
+    margin: 0 auto;
+    border-radius: 1.125rem;
+    background: #0f172a;
+    color: #fff;
+    font-weight: 700;
+}
+
+.rg-primary {
+    display: block;
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0 1rem;
+    border: 0;
+    border-radius: 0.75rem;
+    background: var(--rg-acc);
+    color: var(--rg-acc-fg);
+    font-size: 0.9375rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.rg-link {
+    margin-top: 0.5rem;
+    padding: 0.5rem;
+    border: 0;
+    background: transparent;
+    color: var(--rg-mut);
+    font-size: 0.875rem;
+    cursor: pointer;
+}
+
+.rg-modal button:focus-visible,
+.rg-open:focus-visible {
+    outline: 3px solid var(--rg-acc);
+    outline-offset: 2px;
+}
+
+.rg-player {
+    padding: 0.75rem 1rem 1rem;
+}
+
+.rg-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding-bottom: 0.5rem;
+}
+
+.rg-x {
+    width: 2.25rem;
+    height: 2.25rem;
+    border: 0;
+    border-radius: 50%;
+    background: var(--rg-soft);
+    color: inherit;
+    cursor: pointer;
+}
+
+.rg-stage {
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+}
+
+.rg-fit {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 380px;
+    margin-left: -190px;
+    transform-origin: top center;
+}
+
+.rg-phone {
+    width: 380px;
+    padding: 10px;
+    border-radius: 40px;
+    background: #0d0f14;
+}
+
+.rg-screen {
+    position: relative;
+    height: 680px;
+    overflow: hidden;
+    border-radius: 31px;
+    background: var(--rg-bg);
+    color: var(--rg-fg);
+    font-size: 13px;
+    line-height: 1.45;
+    text-align: start;
+}
+
+.rg-bar {
+    display: flex;
+    gap: 3px;
+    margin-top: 0.75rem;
+}
+
+.rg-bar i {
+    display: block;
+    flex: 1;
+    height: 4px;
+    overflow: hidden;
+    border-radius: 2px;
+    background: var(--rg-soft);
+}
+
+.rg-bar i b {
+    display: block;
+    width: 0;
+    height: 100%;
+    background: var(--rg-acc);
+}
+
+.rg-bar i.full b {
+    width: 100%;
+}
+
+.rg-ctrl {
+    display: grid;
+    grid-template-columns: 3rem 1fr 3rem;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+}
+
+.rg-ctrl button:not(.rg-primary) {
+    min-height: 2.75rem;
+    border: 1px solid var(--rg-line);
+    border-radius: 0.75rem;
+    background: transparent;
+    color: inherit;
+    font-size: 1.125rem;
+    cursor: pointer;
+}
+
+.rg-count {
+    margin-top: 0.5rem;
+    text-align: center;
+    color: var(--rg-mut);
+    font-size: 0.8125rem;
+}
+
+/* The screens are copies of the real portal pages shown in a phone-width frame; only the lit spot, tap and subtitle are the guide's own. */
+.rg-frame {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: var(--rg-bg);
+    pointer-events: none;
+}
+
+.rg-spot {
+    position: absolute;
+    z-index: 5;
+    border-radius: 12px;
+    outline: 2.5px solid var(--rg-acc);
+    box-shadow: 0 0 0 600px rgb(5 8 15 / 0.58);
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.3s ease;
+}
+
+.rg-tap {
+    position: absolute;
+    z-index: 7;
+    width: 26px;
+    height: 26px;
+    margin: -13px 0 0 -13px;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 0.9);
+    box-shadow: 0 2px 10px rgb(0 0 0 / 0.4);
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.45s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+
+.rg-tap.pulse::after {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    animation: rg-ripple 0.6s ease-out;
+}
+
+@keyframes rg-ripple {
+    from { transform: scale(0.6); opacity: 1; }
+    to { transform: scale(2.2); opacity: 0; }
+}
+
+.rg-note {
+    position: absolute;
+    inset: auto 10px 66px;
+    z-index: 8;
+    padding: 11px 13px;
+    border-radius: 14px;
+    background: #0f172a;
+    color: #fff;
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
+}
+
+.rg-note.top {
+    inset: 54px 10px auto;
+}
+
+.rg-note b {
+    display: block;
+    margin-bottom: 2px;
+    font-size: 14px;
+}
+
+.rg-note span {
+    display: block;
+    font-size: 12.5px;
+    line-height: 1.4;
+    opacity: 0.9;
+}
+
+.rg-fade {
+    animation: rg-fade 0.25s ease;
+}
+
+@keyframes rg-fade {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rg-spot, .rg-tap { transition: none; }
+    .rg-fade, .rg-tap.pulse::after { animation: none; }
+}
+
+/* The dashboard header already has two buttons: on a phone the Guide button keeps only its play icon so the three fit one row. */
+@media (max-width: 480px) {
+    .rg-open.rg-compact span {
+        display: none;
+    }
+
+    .rg-open.rg-compact {
+        padding: 0 0.625rem;
+    }
+}

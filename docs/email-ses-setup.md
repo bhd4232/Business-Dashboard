@@ -4,7 +4,7 @@ The ERP sends email through an SMTP account saved **per site** (each company's B
 
 Email the ERP sends this way: customer login codes (storefront), reseller password-reset links, and — from the company's main site — investor and IMS emails (invitations, codes, notices, the owner's daily digest). If a site has no SMTP host saved, these fall back to the server's own mailer (`MAIL_*` in the environment; see the last section).
 
-The wording of these emails, and the order emails to customers, is written on **Settings → Email Templates** (see `docs/email-templates.md`). Until a message is written there, the codes, reset links and investor emails go out as plain text exactly as before, and order emails are not sent at all.
+The wording of these emails, and the order emails to customers, is written on **CRM → Emails → Email Templates** (see `docs/email-templates.md`). Until a message is written there, the codes, reset links and investor emails go out as plain text exactly as before, and order emails are not sent at all.
 
 ## 1. In AWS SES (once per region)
 
@@ -42,7 +42,7 @@ The **Email** tab of **Settings → Logs** lists every email the ERP tried to se
 
 The text of a message is never stored, only who it went to and the result, so a login or reset code never sits in the log. The log can be filtered by result and by kind of message, and each company sees only its own rows.
 
-## 4. Control SES from the dashboard (Settings → Amazon SES)
+## 4. Control SES from the dashboard (CRM → Emails → Amazon SES)
 
 The page shows the state of the SES account and controls it through the SES API, so the AWS console is only needed once. It needs an AWS key of its own: in AWS **IAM** create a *separate* user for the dashboard (not the SMTP user: an SMTP password cannot be turned back into an API key), attach the policy shown on the page (**Which AWS permissions does the key need?**), create an access key for it and paste the access key ID, the secret and the region into step 1 of the page. The secret is stored encrypted and is never shown again.
 
@@ -59,12 +59,12 @@ The page covers the SES account, not the sending itself: emails still go out thr
 
 One AWS account can send for several companies: verify every company's domain in it once, and connect each company separately. SES identities, the SMTP login and the limits belong to the account; everything the ERP does with them is kept per company.
 
-**In AWS (once for the whole account):** verify each company's domain (section 1), create one SMTP credential pair for the region (it works for every domain in that region), ask for production access (the sandbox is account-wide), and create one IAM user for the dashboard with the policy shown on **Settings → Amazon SES**.
+**In AWS (once for the whole account):** verify each company's domain (section 1), create one SMTP credential pair for the region (it works for every domain in that region), ask for production access (the sandbox is account-wide), and create one IAM user for the dashboard with the policy shown on **CRM → Emails → Amazon SES**.
 
 **In the ERP, for each company** (pick the company in the top bar, then):
 
 1. **Settings → Integrations → Email Setup** (pick the site if the company has two): the SES region, the same SMTP user name and password, a **From address on this company's own domain** (for example `orders@<that company's domain>`) and the company's **From name**.
-2. **Settings → Amazon SES**: paste the AWS access key ID, secret and region (the same key for every company is fine; each company keeps its own copy, encrypted), **Save and check**, then **Turn tracking on**.
+2. **CRM → Emails → Amazon SES**: paste the AWS access key ID, secret and region (the same key for every company is fine; each company keeps its own copy, encrypted), **Save and check**, then **Turn tracking on**.
 3. **Send test email** (Integrations → Email Setup) and look at **Settings → Logs → Email**.
 
 What is separate for each company, and what is shared:
@@ -96,4 +96,4 @@ With `MAIL_MAILER=log` (the default) such emails are only written to the log.
 
 ## Not covered
 
-SES can restrict an account that has many bounced or complained-about messages. With tracking on, the Email Log and the account health on **Settings → Amazon SES** show the problem early; the ERP does not yet stop sending to an address after it bounces (Amazon's own suppression list does that). Reputation graphs stay in **SES → Reputation metrics**.
+SES can restrict an account that has many bounced or complained-about messages. With tracking on, the Email Log and the account health on **CRM → Emails → Amazon SES** show the problem early; the ERP does not yet stop sending to an address after it bounces (Amazon's own suppression list does that). Reputation graphs stay in **SES → Reputation metrics**.

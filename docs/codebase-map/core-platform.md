@@ -1,4 +1,5 @@
 # Core Platform
+> Last checked: 2026-11-04, branch `feature/mobile-header-actions-menu` (page header phone menu), on main 27e18d7
 > Last checked: 2026-11-06, branch `claude/upbeat-franklin-hy6fhr` (T7b-2: users are soft-deleted, `UserTrashService`; T7b-1: user roles are soft-deleted, `UserRoleTrashTest`); before it (T7a: documentation articles are soft-deleted, `SystemContentTrashTest`); before it: 2026-11-05, branch `claude/upbeat-franklin-hy6fhr` (ⓘ Phase 4a: `app/Filament/Pages` texts converted, baseline 369, `AdminSettingsPagesInfoTipTest`); before it (ⓘ Phase 4.0: ERP admin language switch — `SetAdminLocale`, `AdminLocaleController`, `filament.admin.language` route, user menu item, `AdminLanguageSwitchTest`); before it 2026-11-04 (ⓘ Phase 3: IMS Office, Investor portal and admin Investments cluster texts converted, `InvestmentProjectResource::fieldHelp()` removed, baseline 497 = 438 PHP + 59 Blade, `InvestmentsAdminInfoTipTest`, `Ims/ImsInfoTipTest`); before it ⓘ Phase 2: Reseller portal and admin Resellers cluster texts converted, the audit also scans Blade views, baseline 570 = 498 PHP + 72 Blade, `ResellerInfoTipTest`, `ResellerAdminInfoTipTest`, test trait `tests/Concerns/AssertsInfoTips.php`); before it: 2026-11-04 (ⓘ Phase 1: Trade portal texts converted, baseline 539, `TradeInfoTipTest`); before it: 2026-11-02, branch `claude/upbeat-franklin-hy6fhr` (T4b: `TrashedRecords::canAccess()` also requires the resource's own `canAccess()`; the Trash rule now covers webhooks, jobs and public pages); before it: 2026-11-01, branch `claude/upbeat-franklin-hy6fhr` (T4a added `RestoresFromTrashWhenTheyReturn` and Trash pages for customers, resellers and suppliers; delete = type the name, then Trash: `TypeToConfirmDelete`, generic `TrashedRecords` page, `HasTrashView` for relation managers, `TrashFollowsDelete` for resources; T3 gave the catalog / storefront rows a Trash); before it the same day, the ⓘ instruction-icon foundation (`InfoTip`, `InfoTipAudit`, guard test), after main with the Trade Portal test-data cleanup command
 
 ## What it does
@@ -101,11 +102,14 @@ The Core Platform provides the multi-tenant architectural foundation, role-based
 | `app/Support/LoginThrottled.php` | Represents rate-limiting and lockout states for login candidates. |
 | `app/Support/CompanyScopedUnique.php` | Database validation rule asserting uniqueness scoped to `company_id`. |
 | `app/Support/CompanyMedia.php` | Media resolution helper ensuring assets belong to the proper company disk. |
+| `app/Support/CompanySwitcher.php` | One rule for the admin company switcher: who gets one (a super admin, or a user with more than one company), the companies listed, which is active (`all` for a super admin viewing every company) and its name. Used by the top bar's dropdown and the phone bottom bar. |
 
 ### Filament Providers, Clusters, Resources, Pages & Widgets
 | Path | What it does |
 | --- | --- |
 | `app/Providers/Filament/AdminPanelProvider.php` | Configures the primary admin panel (`/admin`, ID: `admin`). |
+| `app/Livewire/AdminBottomNavigation.php` | The admin panel's phone/tablet bottom bar (below `lg`, mounted by a `LAYOUT_END` hook in `AdminPanelProvider`, inside `ModuleGuard`): Dashboard and company switch on the left, a raised "+" in the middle, Orders and Products on the right. The "+" menu opens four `CreateAction` popups (`createOrder`, `createProduct`, `createPurchase`, `createExpense`) that reuse each resource's own form (`Resource::form()` with operation `create`) and Create-page rules (order: transaction, stock-shortage check, first payment account; product: opening stock), each gated by the resource's `canCreate()`; a save lands on that resource's list. |
+| `resources/views/vendor/filament-panels/components/header/index.blade.php` | Override of Filament's page header (v5.8.4). Below `lg` a header with two or more visible top-level buttons shows none of them and one three-line menu (`.zz-header-menu`, CSS in `theme.css`) holds copies of them; `:collapse-on-mobile="false"` opts a custom header out (Storefront Settings). Diff against the vendor file on Filament upgrades. |
 | `app/Providers/Filament/ImsOfficePanelProvider.php` | Configures the IMS office management panel (`/office`, ID: `office`). |
 | `app/Providers/Filament/InvestorPanelProvider.php` | Configures the external investor portal (`/investor`, ID: `investor`). |
 | `app/Providers/Filament/ResellerPanelProvider.php` | Configures the reseller program portal (`/portal`, ID: `reseller`). |
@@ -212,6 +216,9 @@ The Core Platform provides the multi-tenant architectural foundation, role-based
 | `resources/views/filament/pages/backups.blade.php` | View template rendering backup listings and download triggers. |
 | `resources/views/filament/pages/app-versions.blade.php` | View template showing version status and changelog cards. |
 | `resources/views/filament/pages/release-notes.blade.php` | View template for user-facing release notes. |
+| `resources/views/filament/partials/admin-bottom-navigation.blade.php` | The phone bottom bar and its popups' Livewire partial. The root `<div>` must be the first element drawn (Livewire's root), the `<nav>` is `wire:ignore`, the popups sit outside the `<nav>`. |
+| `resources/views/filament/partials/admin-bottom-navigation-tab.blade.php` | One link tab (Dashboard / Orders / Products) of that bar. |
+| `resources/views/filament/partials/company-switcher.blade.php` | The top bar's company dropdown (large screens; hidden on phones while the bottom bar is on the page). |
 
 ### Config
 | Path | What it does |
@@ -241,6 +248,7 @@ The Core Platform provides the multi-tenant architectural foundation, role-based
 | `tests/Feature/MultiCompanyIsolationTest.php` | Asserts that every company-owned model enforces `BelongsToCompany` and respects `CompanyScope`. |
 | `tests/Feature/CompanySettingsTest.php` | Tests company profile saving, timezone handling, and currency configuration. |
 | `tests/Feature/CompanySelectionPersistenceTest.php` | Verifies active company selection persistence across user sessions. |
+| `tests/Feature/AdminBottomNavigationTest.php` | The phone bottom bar: tab order, links and highlight, `lg:hidden`, company switch only for multi-company users, the popups' Livewire partial inside the component, and creating an order, product, purchase and expense through the four popups (with validation, the stock-shortage stop and permission gating). |
 | `tests/Feature/CompanyScopedUniquenessTest.php` | Tests unique constraint validation within individual tenant boundaries. |
 | `tests/Feature/CompanyStorageServiceTest.php` | Verifies tenant media isolation across configured storage disks. |
 | `tests/Feature/CompanyStorageMigrationTest.php` | Validates file migration between local and remote cloud disks. |

@@ -8,7 +8,6 @@ use App\Filament\Resources\Products\Widgets\ProductStatsOverview;
 use App\Models\Product;
 use App\Services\ProductCsvService;
 use Filament\Actions\Action;
-use Filament\Actions\ActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Forms\Components\FileUpload;
 use Filament\Notifications\Notification;
@@ -39,33 +38,15 @@ class ListProducts extends ListRecords
         return parent::getDefaultActionUrl($action);
     }
 
+    /**
+     * Below 1024px the page header turns these buttons into its one three-line
+     * page menu (components/header, owner request 2026-11-04); the old
+     * "Product actions" copy of the buttons for phones is not needed any more.
+     */
     protected function getHeaderActions(): array
     {
-        return [
-            TrashedRecords::linkAction(ProductResource::class),
-            ...$this->productHeaderActions(),
-
-            ActionGroup::make($this->productHeaderActions(mobile: true))
-                ->label('Product actions')
-                ->icon('heroicon-o-ellipsis-vertical')
-                ->iconButton()
-                ->tooltip('Product actions')
-                ->dropdownPlacement('bottom-end')
-                ->extraAttributes([
-                    'class' => 'zz-products-mobile-actions lg:!hidden',
-                ]),
-        ];
-    }
-
-    /** @return array<int, Action> */
-    protected function productHeaderActions(bool $mobile = false): array
-    {
-        $actionName = fn (string $name): string => $mobile
-            ? 'mobile'.ucfirst($name)
-            : $name;
-
         $actions = [
-            Action::make($actionName('importCsv'))
+            Action::make('importCsv')
                 ->label('Import CSV')
                 ->icon('heroicon-o-arrow-up-tray')
                 ->visible(fn (): bool => auth()->user()?->canPerformModelAbility('create', Product::class)
@@ -107,7 +88,7 @@ class ListProducts extends ListRecords
                         ->send();
                 }),
 
-            Action::make($actionName('downloadSampleCsv'))
+            Action::make('downloadSampleCsv')
                 ->label('Sample CSV')
                 ->icon('heroicon-o-document-arrow-down')
                 ->url(route('products.import.sample'))
@@ -115,30 +96,25 @@ class ListProducts extends ListRecords
                 ->visible(fn (): bool => auth()->user()?->canPerformModelAbility('viewAny', Product::class)),
 
             // Open the dedicated searchable, filterable stock-editing page.
-            Action::make($actionName('bulkUpdateStock'))
+            Action::make('bulkUpdateStock')
                 ->label('Bulk Update Stock')
                 ->icon('heroicon-o-pencil-square')
                 ->url(fn (): string => BulkUpdateStock::getUrl())
                 ->visible(fn (): bool => auth()->user()?->canPerformModelAbility('update', Product::class)),
 
-            Action::make($actionName('exportCsv'))
+            Action::make('exportCsv')
                 ->label('Export CSV')
                 ->icon('heroicon-o-arrow-down-tray')
                 ->url(route('products.export.csv'))
                 ->openUrlInNewTab()
                 ->visible(fn (): bool => auth()->user()?->canPerformModelAbility('viewAny', Product::class)),
 
-            CreateAction::make($actionName('create')),
+            CreateAction::make(),
         ];
 
-        if (! $mobile) {
-            foreach ($actions as $action) {
-                $action->extraAttributes([
-                    'class' => '!hidden lg:!inline-grid',
-                ]);
-            }
-        }
-
-        return $actions;
+        return [
+            TrashedRecords::linkAction(ProductResource::class),
+            ...$actions,
+        ];
     }
 }

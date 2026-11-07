@@ -15,7 +15,7 @@ use Illuminate\Support\Str;
 
 /**
  * Texts the customer when their order reaches a new stage, with the wording
- * the owner wrote for that stage on the SMS Templates page (owner request
+ * the owner wrote for that stage on the SMS Gateway tab (Message templates) (owner request
  * 2026-10-17). A stage with no wording sends nothing, so the SMS only starts
  * once the owner has written one.
  *
@@ -87,11 +87,17 @@ class OrderStatusSmsService
 
     /**
      * The stage the customer is told about, or null for a change they are not
-     * texted about: not a stage with wording, or the order stayed in the same
-     * stage (a parcel going from "picked up" to "in transit" is still Shipping).
+     * texted about: not a stage with wording, the order stayed in the same
+     * stage (a parcel going from "picked up" to "in transit" is still Shipping),
+     * or the order went back to an earlier stage.
      */
     public function stageFor(OrderStatusTransition $transition): ?string
     {
+        // Going back to an earlier stage is a correction; the customer is not texted "confirmed" again after "shipped".
+        if ($transition->isStepBack()) {
+            return null;
+        }
+
         $stage = $this->tracking->statusEventStage($transition);
 
         if (! in_array($stage, SmsTemplateService::ORDER_STAGES, true)
@@ -148,7 +154,7 @@ class OrderStatusSmsService
         // in a row must not text the customer twice.
         $skip = match (true) {
             blank($message) => 'no_wording',
-            $setting === null => 'no_gateway',
+            $setting === null => $this->templates->noGatewayReason($companyId, $order->siteSetting()),
             ! Cache::add('order-status-sms:'.$transition->getKey(), true, now()->addDays(2)),
             ! Cache::add("order-status-sms:{$order->getKey()}:{$stage}", true, now()->addMinutes(5)) => 'duplicate',
             default => null,
@@ -193,7 +199,7 @@ class OrderStatusSmsService
 
         $skip = match (true) {
             blank($message) => 'no_wording',
-            $setting === null => 'no_gateway',
+            $setting === null => $this->templates->noGatewayReason($companyId, $order->siteSetting()),
             ! Cache::add('order-placed-sms:'.$order->getKey(), true, now()->addDays(2)) => 'duplicate',
             default => null,
         };

@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\BackupDownloadController;
 use App\Http\Controllers\Admin\CompanySwitchController;
 use App\Http\Controllers\Admin\ConversationMediaController;
 use App\Http\Controllers\Admin\CustomerCsvController;
+use App\Http\Controllers\Admin\EmailAttachmentDownloadController;
 use App\Http\Controllers\Admin\ExpenseScanImageController;
 use App\Http\Controllers\Admin\InvestmentDocumentDownloadController;
 use App\Http\Controllers\Admin\InvestmentReportController;
@@ -12,12 +13,15 @@ use App\Http\Controllers\Admin\InvestorContractDownloadController;
 use App\Http\Controllers\Admin\InvestorPortalOpenController;
 use App\Http\Controllers\Admin\LegacyAdminClusterRedirectController;
 use App\Http\Controllers\Admin\OrderPdfController;
+use App\Http\Controllers\Admin\OrderSummaryCardPdfController;
 use App\Http\Controllers\Admin\ProductCsvController;
 use App\Http\Controllers\Admin\PurchaseCsvController;
 use App\Http\Controllers\Admin\PurchaseDocumentController;
 use App\Http\Controllers\Admin\PushDeviceController;
 use App\Http\Controllers\Admin\ReportExportController;
 use App\Http\Controllers\Admin\ReportPdfController;
+use App\Http\Controllers\Admin\ReportPrintController;
+use App\Http\Controllers\Admin\ReportXlsxController;
 use App\Http\Controllers\Admin\SupplierCsvController;
 use App\Http\Controllers\Admin\SupplierReportPdfController;
 use App\Http\Controllers\Admin\VoucherAttachmentDownloadController;
@@ -28,6 +32,7 @@ use App\Http\Controllers\CourierHandoverSheetController;
 use App\Http\Controllers\CourierWebhookController;
 use App\Http\Controllers\DocumentationGuideController;
 use App\Http\Controllers\FirebaseServiceWorkerController;
+use App\Http\Controllers\InboundEmailController;
 use App\Http\Controllers\InstallController;
 use App\Http\Controllers\MetaWebhookController;
 use App\Http\Controllers\MobileCrashReportController;
@@ -58,12 +63,15 @@ use App\Http\Controllers\Storefront\ProductShowController as StorefrontProductSh
 use App\Http\Controllers\Storefront\ResellerController;
 use App\Http\Controllers\Storefront\ResellerStoreController;
 use App\Http\Controllers\Storefront\SeoFilesController;
+use App\Http\Controllers\TlsAskController;
 use App\Http\Controllers\WhatsAppWebWebhookController;
 use App\Http\Controllers\WooCommerceWebhookController;
 use App\Http\Controllers\ZiniPayWebhookController;
+use App\Http\Controllers\SupportChatController;
 use App\Http\Middleware\ResolveCompanyFromDomain;
 use App\Http\Middleware\ResolveCompanyFromResellerPortalDomain;
 use App\Http\Middleware\ResolveResellerFromSlug;
+use App\Services\SupportChat\SupportSurface;
 use App\Models\Order;
 use App\Models\User;
 use App\Services\AppUpdateService;
@@ -83,7 +91,7 @@ Route::middleware('signed')
     ->get('/quotation/{quotationNumber}', [QuotationPublicController::class, 'show'])
     ->name('quotation.public');
 
-Route::get('/internal/tls-ask', \App\Http\Controllers\TlsAskController::class)
+Route::get('/internal/tls-ask', TlsAskController::class)
     ->middleware('throttle:60,1')
     ->name('internal.tls-ask');
 
@@ -283,6 +291,9 @@ Route::prefix('/storefront/{company:slug}')->group(function (): void {
 });
 
 Route::middleware(ResolveCompanyFromDomain::class)->group(function (): void {
+    // Website support chat widget (19_SUPPORT_CHAT_PLAN.md); the surface is fixed here, the visitor is a browser token.
+    Route::middleware('throttle:60,1')->group(fn () => SupportChatController::routes(SupportSurface::WEBSITE));
+
     Route::post('/meta-consent', [StorefrontMetaConsentController::class, 'store'])
         ->middleware('throttle:30,1')
         ->name('storefront.meta-consent.store');
@@ -571,6 +582,12 @@ Route::post('/webhooks/ses/{setting}/{token}', SesWebhookController::class)
     ->middleware('throttle:600,1')
     ->name('webhooks.ses');
 
+// A received email handed over by the Cloudflare Email Routing Worker (see InboundEmailController).
+Route::post('/webhooks/email/{mailbox}/{token}', InboundEmailController::class)
+    ->whereNumber('mailbox')
+    ->middleware('throttle:600,1')
+    ->name('webhooks.email');
+
 Route::post('/webhooks/woocommerce/{company}', WooCommerceWebhookController::class)
     ->middleware('throttle:120,1')
     ->name('woocommerce.webhook');
@@ -653,6 +670,11 @@ Route::middleware('auth')
     ->get('/admin/orders/{order}/pdf', OrderPdfController::class)
     ->name('orders.pdf');
 
+// The order summary card as a PDF page with a courier tracking button.
+Route::middleware('auth')
+    ->get('/admin/orders/{order}/summary-card.pdf', OrderSummaryCardPdfController::class)
+    ->name('orders.summary-card.pdf');
+
 // Printable courier handover sheet (parcels booked through one courier on one
 // day). CourierProvider is company-scoped, so another company's id is a 404.
 Route::middleware('auth')
@@ -678,6 +700,14 @@ Route::middleware('auth')
 Route::middleware('auth')
     ->get('/admin/reports/export/{type}/pdf', ReportPdfController::class)
     ->name('reports.export.pdf');
+
+Route::middleware('auth')
+    ->get('/admin/reports/export/{type}/xlsx', ReportXlsxController::class)
+    ->name('reports.export.xlsx');
+
+Route::middleware('auth')
+    ->get('/admin/reports/print/{type}', ReportPrintController::class)
+    ->name('reports.print');
 
 Route::middleware('auth')
     ->get('/admin/reports/supplier/{supplier}/pdf', SupplierReportPdfController::class)
@@ -741,6 +771,10 @@ Route::middleware('auth')->group(function (): void {
         ->whereNumber('message')
         ->name('conversation-messages.media');
 
+    Route::get('/admin/email-attachments/{attachment}/download', EmailAttachmentDownloadController::class)
+        ->whereNumber('attachment')
+        ->name('email-attachments.download');
+
     Route::get('/admin/expense-scans/{scan}/images/{index}', ExpenseScanImageController::class)
         ->whereNumber(['scan', 'index'])
         ->name('expense-scans.image');
@@ -785,6 +819,14 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/admin/ai-tools/{page}', fn (string $page) => redirect("/admin/settings/{$page}", 301))
         ->whereIn('page', ['image-provider-settings', 'video-provider-settings', 'prompt-enhancer-settings', 'expense-scan-settings'])
         ->name('admin.ai-tools.legacy-provider-pages');
+
+    // The email pages moved from Settings to CRM → Emails (2026-11-04). Old links and bookmarks keep working, query string included.
+    Route::get('/admin/settings/{page}', fn (string $page) => redirect()->to(
+        "/admin/crm/{$page}".(filled($query = request()->getQueryString()) ? "?{$query}" : ''),
+        301,
+    ))
+        ->whereIn('page', ['email-inbox', 'email-delivery', 'email-templates', 'amazon-ses'])
+        ->name('admin.settings.legacy-email-pages');
 
     Route::get('/admin/{legacy}/{path?}', LegacyAdminClusterRedirectController::class)
         ->whereIn('legacy', LegacyAdminClusterRedirectController::legacySegments())

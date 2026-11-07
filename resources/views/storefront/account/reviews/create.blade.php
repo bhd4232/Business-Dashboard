@@ -7,9 +7,9 @@
 
 @section('account-content')
     <div class="mb-4">
-        <a href="{{ $ordersUrl }}" class="text-sm font-medium text-[var(--storefront-brand)]">&larr; Back to orders</a>
-        <h2 class="mt-2 text-2xl font-semibold tracking-tight">Review order {{ $order->order_number }}</h2>
-        <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">Share your experience with the products from this order.</p>
+        <a href="{{ $ordersUrl }}" class="text-sm font-medium text-[var(--storefront-brand)]">&larr; {{ __('Back to orders') }}</a>
+        <h2 class="mt-2 text-2xl font-semibold tracking-tight">{{ __('Review order :order_number', ['order_number' => $order->order_number]) }}</h2>
+        <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">{{ __('Share your experience with the products from this order.') }}</p>
     </div>
 
     @if (session('storefront_status'))
@@ -26,7 +26,7 @@
                 <div class="flex items-center justify-between gap-3">
                     <h3 class="text-sm font-semibold text-gray-900 dark:text-white">{{ $item->product->name }}</h3>
                     @if ($alreadyReviewed)
-                        <span class="rounded-full bg-emerald-100 px-3 py-1 text-xs font-medium text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300">Reviewed</span>
+                        <span class="rounded-full bg-emerald-100 px-3 py-1 text-xs font-medium text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300">{{ __('Reviewed') }}</span>
                     @endif
                 </div>
 
@@ -36,7 +36,7 @@
                         <input type="hidden" name="product_id" value="{{ $item->product_id }}">
 
                         <fieldset>
-                            <legend class="text-xs font-medium text-gray-500 dark:text-gray-400">Rating</legend>
+                            <legend class="text-xs font-medium text-gray-500 dark:text-gray-400">{{ __('Rating') }}</legend>
                             <div class="mt-1 flex items-center gap-1" x-data="{ rating: 5 }">
                                 @for ($star = 1; $star <= 5; $star++)
                                     <label class="cursor-pointer text-2xl" :class="rating >= {{ $star }} ? 'text-amber-500' : 'text-gray-300 dark:text-gray-600'">
@@ -48,12 +48,12 @@
                         </fieldset>
 
                         <label class="block">
-                            <span class="text-xs font-medium text-gray-500 dark:text-gray-400">Comment (optional)</span>
+                            <span class="text-xs font-medium text-gray-500 dark:text-gray-400">{{ __('Comment (optional)') }}</span>
                             <textarea name="comment" rows="3" class="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-[var(--storefront-brand)] focus:ring-1 focus:ring-[var(--storefront-brand)] dark:border-white/15 dark:bg-white/10 dark:text-white"></textarea>
                         </label>
 
                         <button class="inline-flex min-h-10 items-center rounded-lg bg-[var(--storefront-brand)] px-5 text-sm font-medium text-white transition hover:opacity-90" type="submit">
-                            Submit review
+                            {{ __('Submit review') }}
                         </button>
                     </form>
                 @endunless

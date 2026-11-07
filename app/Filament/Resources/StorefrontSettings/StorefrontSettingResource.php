@@ -756,6 +756,22 @@ class StorefrontSettingResource extends Resource
                         ->downloadable()
                         ->openable(),
                     InfoTip::note(__('Homepage banners are managed in Storefront → Hero Slides (images, product links, scheduling, and mobile variants all live there).')),
+                    FileUpload::make('favicon')
+                        ->label('Favicon')
+                        ->infoTip(__('Small square icon shown in the browser tab. Recommended: 64x64px or larger square PNG/ICO/SVG. If empty, the browser default is used.'))
+                        ->image()
+                        ->maxSize(512)
+                        ->acceptedFileTypes(['image/png', 'image/x-icon', 'image/vnd.microsoft.icon', 'image/svg+xml', 'image/webp'])
+                        ->disk(fn (): string => CompanyMedia::publicDiskName())
+                        ->directory(fn (Get $get, ?StorefrontSetting $record): string => CompanyMedia::publicDirectory('storefront/logos', $record, $get('company_id')))
+                        ->fetchFileInformation(false)
+                        ->getUploadedFileUsing(CompanyMedia::publicFileMetadataCallback())
+                        ->getOpenableFileUrlUsing(CompanyMedia::publicFileUrlCallback())
+                        ->getDownloadableFileUrlUsing(CompanyMedia::publicFileUrlCallback())
+                        ->disabled(fn (Get $get, ?StorefrontSetting $record): bool => ! CompanyMedia::canResolve($record, $get('company_id')))
+                        ->hintAction(static::selectFromMediaHubAction())
+                        ->downloadable()
+                        ->openable(),
                 ])
                 ->columns(2)
                 ->collapsible(),
@@ -1138,10 +1154,16 @@ class StorefrontSettingResource extends Resource
                         ])
                         ->columns(2),
 
+                    ColorPicker::make('site_design.footer.background_light')
+                        ->label(__('Footer background colour (light mode)'))
+                        ->default(StorefrontSiteDesign::DEFAULT_FOOTER_BACKGROUND_LIGHT)
+                        ->infoTip(__('Used by the Next.js site when the visitor is in light mode, with the light-mode logo. The text colour adjusts to stay readable.'))
+                        ->visible(fn (Get $get): bool => ($get('site_type') ?: StorefrontSetting::SITE_BLADE) === StorefrontSetting::SITE_NEXTJS),
+
                     ColorPicker::make('site_design.footer.background')
-                        ->label(__('Footer background colour'))
+                        ->label(__('Footer background colour (dark mode)'))
                         ->default(StorefrontSiteDesign::DEFAULT_FOOTER_BACKGROUND)
-                        ->infoTip(__('Used by the Next.js site. The text colour adjusts to stay readable.'))
+                        ->infoTip(__('Used by the Next.js site when the visitor is in dark mode, with the dark-mode logo. The text colour adjusts to stay readable.'))
                         ->visible(fn (Get $get): bool => ($get('site_type') ?: StorefrontSetting::SITE_BLADE) === StorefrontSetting::SITE_NEXTJS),
 
                     Repeater::make('footer_blocks')

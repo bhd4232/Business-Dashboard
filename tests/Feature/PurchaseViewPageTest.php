@@ -1,0 +1,179 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Filament\Resources\Purchases\Pages\ViewPurchase;
+use App\Filament\Resources\Purchases\RelationManagers\ShipmentsRelationManager;
+use App\Models\Company;
+use App\Models\Product;
+use App\Models\Purchase;
+use App\Models\PurchaseItem;
+use App\Models\Shipment;
+use App\Models\StockMovement;
+use App\Models\Supplier;
+use App\Models\User;
+use App\Services\CompanyContext;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+/**
+ * Owner request 2026-11-05: the redesigned Purchase page (header card with every action, main column, side cards,
+ * phone layout) and its two new actions, Mark as received and Cancel purchase.
+ */
+class PurchaseViewPageTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Purchase $purchase;
+
+    private Product $product;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $company = Company::query()->create(['name' => 'View Co', 'slug' => 'view-co', 'invoice_prefix' => 'VWC', 'currency' => 'BDT', 'timezone' => 'Asia/Dhaka', 'is_active' => true]);
+        app(CompanyContext::class)->set($company);
+        $this->actingAs(User::factory()->create(['role' => 'super_admin', 'is_active' => true]))
+            ->withSession(['current_company_id' => $company->id]);
+
+        $supplier = Supplier::query()->create(['name' => 'Brightway Trading', 'phone' => '+86 755 8821 4410']);
+        $this->product = Product::query()->create(['name' => 'View Earbuds', 'sku' => 'VW-001', 'price' => 900, 'sale_price' => 900, 'stock' => 0]);
+        $this->purchase = Purchase::query()->create([
+            'supplier_id' => $supplier->id,
+            'status' => 'draft',
+            'lc_number' => 'LC-42',
+            'pi_number' => 'PI-17',
+            'duty' => 1200,
+            'paid_amount' => 500,
+            'note' => 'Keep 20 pcs aside.',
+            'product_costs' => [['product_id' => $this->product->id, 'label' => 'Packaging cost', 'amount' => 300]],
+        ]);
+        PurchaseItem::query()->create(['purchase_id' => $this->purchase->id, 'product_id' => $this->product->id, 'quantity' => 10, 'unit_cost' => 100, 'damaged_quantity' => 2]);
+        $this->purchase->refresh();
+    }
+
+    public function test_the_page_shows_the_header_main_column_and_side_cards(): void
+    {
+        Livewire::test(ViewPurchase::class, ['record' => $this->purchase->getKey()])
+            ->assertSeeHtml('zz-pv-band')
+            ->assertSee($this->purchase->purchase_number)
+            ->assertSee('Brightway Trading')
+            ->assertSee('View Earbuds')
+            ->assertSee('Generate PI')
+            ->assertSee('Generate CI')
+            ->assertSee('Generate PL')
+            ->assertSee('Mark as received')
+            ->assertSee('China to BD costs')
+            ->assertSee('Duty')
+            ->assertSee('Costs after arrival')
+            ->assertSee('Packaging cost')
+            ->assertSee('Document tracking')
+            ->assertSee('LC-42')
+            ->assertSee('PI-17')
+            ->assertSee('Trade details')
+            ->assertSee('Keep 20 pcs aside.')
+            ->assertSeeHtml('href="tel:+8675588214410"');
+    }
+
+    public function test_the_money_adds_up_and_the_payment_card_shows_paid_and_due(): void
+    {
+        $total = (float) $this->purchase->total_amount;
+        $this->assertSame(2200.0, $total); // 10 × 100 + 1200 duty
+
+        Livewire::test(ViewPurchase::class, ['record' => $this->purchase->getKey()])
+            ->assertSee('৳ 2,200')
+            ->assertSee('৳ 500')
+            ->assertSee('৳ 1,700')
+            ->assertSeeHtml('aria-valuenow="23"');
+    }
+
+    public function test_a_received_purchase_hides_the_draft_only_actions(): void
+    {
+        $this->purchase->update(['status' => 'received']);
+
+        Livewire::test(ViewPurchase::class, ['record' => $this->purchase->getKey()])
+            ->assertDontSee('Mark as received')
+            ->assertDontSee('Cancel purchase')
+            ->assertSee('Received')
+            ->assertSee('Generate PI');
+    }
+
+    public function test_mark_as_received_raises_stock_once(): void
+    {
+        $this->assertSame(0, (int) StockMovement::query()->where('product_id', $this->product->id)->sum('quantity'));
+
+        Livewire::test(ViewPurchase::class, ['record' => $this->purchase->getKey()])
+            ->callAction('markReceived')
+            ->assertNotified(__('Purchase marked as received.'));
+
+        $this->assertSame('received', $this->purchase->fresh()->status);
+        // 10 bought, 2 damaged: only the 8 sellable pcs reach stock.
+        $this->assertSame(8, (int) StockMovement::query()->where('product_id', $this->product->id)->sum('quantity'));
+    }
+
+    public function test_the_mark_as_received_pop_up_counts_only_sellable_pieces(): void
+    {
+        Livewire::test(ViewPurchase::class, ['record' => $this->purchase->getKey()])
+            ->mountAction('markReceived')
+            ->tap(function ($component): void {
+                $this->assertSame(
+                    'Stock goes up by 8 pcs across 1 products. Shipment records stay as read-only history.',
+                    $component->instance()->getMountedAction()->getModalDescription(),
+                );
+            });
+    }
+
+    public function test_mark_as_received_needs_at_least_one_item(): void
+    {
+        $this->purchase->items()->delete();
+
+        Livewire::test(ViewPurchase::class, ['record' => $this->purchase->getKey()])
+            ->callAction('markReceived');
+
+        $this->assertSame('draft', $this->purchase->fresh()->status);
+    }
+
+    public function test_cancel_purchase_cancels_a_draft_and_keeps_its_shipments(): void
+    {
+        Shipment::query()->create(['purchase_id' => $this->purchase->id, 'tracking_number' => 'YT-1', 'status' => 'planned', 'transport_mode' => 'sea']);
+
+        Livewire::test(ViewPurchase::class, ['record' => $this->purchase->getKey()])
+            ->callAction('cancelPurchase')
+            ->assertNotified(__('Purchase cancelled.'));
+
+        $this->assertSame('cancelled', $this->purchase->fresh()->status);
+        $this->assertSame(1, $this->purchase->shipments()->count());
+        $this->assertSame(0, (int) StockMovement::query()->where('product_id', $this->product->id)->sum('quantity'));
+    }
+
+    public function test_received_purchase_cannot_be_cancelled_from_this_page(): void
+    {
+        $this->purchase->update(['status' => 'received']);
+
+        Livewire::test(ViewPurchase::class, ['record' => $this->purchase->getKey()])
+            ->assertActionHidden('cancelPurchase')
+            ->assertActionHidden('markReceived');
+    }
+
+    public function test_the_phone_actions_sheet_can_open_the_add_shipment_pop_up(): void
+    {
+        Livewire::test(ShipmentsRelationManager::class, ['ownerRecord' => $this->purchase, 'pageClass' => ViewPurchase::class])
+            ->assertSee('Add shipment plan')
+            ->dispatch('zz-purchase-add-shipment')
+            ->assertSet('mountedActions.0.name', 'create');
+    }
+
+    public function test_ci_and_pl_show_a_lock_until_the_trade_details_are_filled(): void
+    {
+        Livewire::test(ViewPurchase::class, ['record' => $this->purchase->getKey()])
+            ->assertSeeHtml('zz-pv-lock');
+
+        $this->purchase->update(['delivery_terms' => 'CFR', 'port_of_loading' => 'Shenzhen', 'port_of_discharge' => 'Chattogram']);
+
+        Livewire::test(ViewPurchase::class, ['record' => $this->purchase->getKey()])
+            ->assertDontSeeHtml('zz-pv-lock')
+            ->assertSee('Chattogram');
+    }
+}

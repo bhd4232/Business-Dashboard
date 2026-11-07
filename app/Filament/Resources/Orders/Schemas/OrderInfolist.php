@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\Orders\Schemas;
 
+use App\Filament\Resources\Customers\CustomerResource;
+use App\Filament\Resources\Resellers\ResellerResource;
 use App\Models\CourierBooking;
 use App\Models\Customer;
 use App\Models\CustomerRiskProfile;
@@ -9,8 +11,11 @@ use App\Models\CustomerRiskReview;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\StorefrontPayment;
+use App\Services\CourierService;
+use App\Services\CourierManager;
 use App\Services\OrderActivityFeedService;
 use App\Services\ResellerOwnCourierService;
+use App\Support\MoneyFormatter;
 use App\Support\PhoneLinks;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
@@ -22,16 +27,117 @@ use Filament\Support\Enums\TextSize;
 
 class OrderInfolist
 {
+    /**
+     * The page of the order's customer, or null when there is none or the signed-in user may not open it.
+     * A customer who applied to be a reseller lives in the Resellers list instead (CustomerResource hides them).
+     */
+    public static function customerUrl(Order $record): ?string
+    {
+        $customer = $record->customer;
+
+        if (! $customer) {
+            return null;
+        }
+
+        if (($customer->reseller_status ?? 'none') !== 'none') {
+            return ResellerResource::canViewAny() && ResellerResource::canView($customer)
+                ? ResellerResource::getUrl('view', ['record' => $customer])
+                : null;
+        }
+
+        return CustomerResource::canView($customer)
+            ? CustomerResource::getUrl('view', ['record' => $customer])
+            : null;
+    }
+
+    /**
+     * One readable line per advance payment a reseller sent for an own-courier order (verified, waiting, rejected,
+     * paid online or taken from their deposit). Used by the infolist and the order page layouts.
+     *
+     * @return array<int, string>
+     */
+    public static function resellerPaymentLines(Order $record): array
+    {
+        return $record->resellerAdvancePayments
+            ->map(fn (StorefrontPayment $payment): string => match (true) {
+                $payment->gateway === ResellerOwnCourierService::GATEWAY_DEPOSIT => __(':amount from the reseller\'s deposit', ['amount' => number_format((float) $payment->amount, 2)]),
+                app(ResellerOwnCourierService::class)->isOnline($payment) => __(':amount paid online with :gateway (:status)', [
+                    'amount' => number_format((float) $payment->amount, 2),
+                    'gateway' => ResellerOwnCourierService::ONLINE_GATEWAYS[$payment->gateway],
+                    'status' => match ($payment->status) {
+                        StorefrontPayment::STATUS_PENDING => __('Waiting for the online payment'),
+                        StorefrontPayment::STATUS_COMPLETED => __('Confirmed by the gateway'),
+                        StorefrontPayment::STATUS_FAILED => __('Not completed'),
+                        default => $payment->status,
+                    },
+                ]),
+                default => __(':amount from :sender, transaction :transaction (:status)', [
+                    'amount' => number_format((float) $payment->amount, 2),
+                    'sender' => $payment->payment_method,
+                    'transaction' => $payment->transaction_id,
+                    'status' => match ($payment->status) {
+                        StorefrontPayment::STATUS_PENDING => __('Waiting for verification'),
+                        StorefrontPayment::STATUS_COMPLETED => __('Verified'),
+                        StorefrontPayment::STATUS_FAILED => __('Rejected'),
+                        default => $payment->status,
+                    },
+                ]),
+            })
+            ->all();
+    }
+
+    /** The warning under "The courier has the old amount": what the courier will collect, what is needed, what to do. */
+    public static function codMismatchMessage(Order $record): string
+    {
+        $mismatch = app(CourierService::class)->codMismatch($record);
+
+        if ($mismatch === null) {
+            return '';
+        }
+
+        $currency = $record->company?->currency ?: 'BDT';
+        $booking = $mismatch['booking'];
+
+        return __(':courier (tracking :tracking) will collect :booked, but this order now needs :needed (:difference). :action', [
+            'courier' => $booking->provider?->name ?: __('The courier'),
+            'tracking' => $booking->tracking_id ?: '—',
+            'booked' => MoneyFormatter::currency($mismatch['booked'], $currency),
+            'needed' => MoneyFormatter::currency($mismatch['needed'], $currency),
+            'difference' => ($mismatch['difference'] > 0 ? '+' : '−').MoneyFormatter::currency(abs($mismatch['difference']), $currency),
+            'action' => $mismatch['automatic']
+                ? __('Press "Update courier amount" at the top to change it.')
+                : __('Tell the courier the new amount, then press "Courier amount updated" at the top.'),
+        ]);
+    }
+
     public static function configure(Schema $schema): Schema
     {
         return $schema
             ->columns(1)
             ->components([
+                // The courier still has an old amount to collect (owner request 2026-11-01): pieces were added, a payment
+                // came in or a discount was given after the parcel was booked.
+                Section::make(__('The courier has the old amount'))
+                    ->columnSpanFull()
+                    ->icon('heroicon-o-exclamation-triangle')
+                    ->iconColor('danger')
+                    ->visible(fn (Order $record): bool => app(CourierService::class)->codMismatch($record) !== null)
+                    ->schema([
+                        Text::make(fn (Order $record): string => self::codMismatchMessage($record))
+                            ->weight(FontWeight::Bold)
+                            ->color('danger'),
+                    ]),
+
                 Section::make('Invoice')
                     ->columnSpanFull()
                     ->schema([
                         TextEntry::make('order_number')->label('Invoice Number'),
-                        TextEntry::make('customer.name')->label('Customer'),
+                        // The name opens the customer's page: details, every order and the money cards (owner request 2026-11-01).
+                        TextEntry::make('customer.name')
+                            ->label('Customer')
+                            ->url(fn (Order $record): ?string => self::customerUrl($record))
+                            ->color(fn (Order $record): ?string => self::customerUrl($record) !== null ? 'primary' : null)
+                            ->icon(fn (Order $record): ?string => self::customerUrl($record) !== null ? 'heroicon-o-user-circle' : null),
                         TextEntry::make('customer.customer_type')
                             ->label('Customer Type')
                             ->badge()
@@ -46,6 +152,9 @@ class OrderInfolist
                             ->url(fn (Order $record): ?string => PhoneLinks::whatsappUrl($record->customer?->phone))
                             ->openUrlInNewTab(),
                         TextEntry::make('order_date')->date(),
+                        TextEntry::make('reseller.name')
+                            ->label(__('Reseller'))
+                            ->visible(fn (Order $record): bool => (bool) $record->reseller_customer_id),
                         TextEntry::make('source')
                             ->badge()
                             ->formatStateUsing(fn (?string $state): string => Order::SOURCES[$state ?? Order::SOURCE_ADMIN] ?? str($state)->headline()->toString()),
@@ -71,17 +180,19 @@ class OrderInfolist
                     ])
                     ->columns(4),
 
-                Section::make(__('Reseller\'s own courier'))
+                Section::make(fn (Order $record): string => $record->reseller_zero_condition ? __('Zero condition (paid in advance)') : __('Reseller\'s own courier'))
                     ->columnSpanFull()
-                    ->visible(fn (Order $record): bool => (bool) $record->reseller_own_courier)
+                    ->visible(fn (Order $record): bool => $record->isResellerPrepaid())
                     ->schema([
                         TextEntry::make('reseller_parcel_id')
                             ->label(__('Parcel ID'))
                             ->size(TextSize::Large)
                             ->weight(FontWeight::Bold)
+                            ->visible(fn (Order $record): bool => (bool) $record->reseller_own_courier)
                             ->copyable(),
                         TextEntry::make('reseller_courier_name')
                             ->label(__('Courier name'))
+                            ->visible(fn (Order $record): bool => (bool) $record->reseller_own_courier)
                             ->placeholder('-'),
                         TextEntry::make('reseller_advance_payment')
                             ->label(__('Advance payment'))
@@ -95,32 +206,7 @@ class OrderInfolist
                             }),
                         TextEntry::make('reseller_advance_payments')
                             ->label(__('Payments'))
-                            ->state(fn (Order $record): array => $record->resellerAdvancePayments
-                                ->map(fn (StorefrontPayment $payment): string => match (true) {
-                                    $payment->gateway === ResellerOwnCourierService::GATEWAY_DEPOSIT => __(':amount from the reseller\'s deposit', ['amount' => number_format((float) $payment->amount, 2)]),
-                                    app(ResellerOwnCourierService::class)->isOnline($payment) => __(':amount paid online with :gateway (:status)', [
-                                        'amount' => number_format((float) $payment->amount, 2),
-                                        'gateway' => ResellerOwnCourierService::ONLINE_GATEWAYS[$payment->gateway],
-                                        'status' => match ($payment->status) {
-                                            StorefrontPayment::STATUS_PENDING => __('Waiting for the online payment'),
-                                            StorefrontPayment::STATUS_COMPLETED => __('Confirmed by the gateway'),
-                                            StorefrontPayment::STATUS_FAILED => __('Not completed'),
-                                            default => $payment->status,
-                                        },
-                                    ]),
-                                    default => __(':amount from :sender, transaction :transaction (:status)', [
-                                        'amount' => number_format((float) $payment->amount, 2),
-                                        'sender' => $payment->payment_method,
-                                        'transaction' => $payment->transaction_id,
-                                        'status' => match ($payment->status) {
-                                            StorefrontPayment::STATUS_PENDING => __('Waiting for verification'),
-                                            StorefrontPayment::STATUS_COMPLETED => __('Verified'),
-                                            StorefrontPayment::STATUS_FAILED => __('Rejected'),
-                                            default => $payment->status,
-                                        },
-                                    ]),
-                                })
-                                ->all())
+                            ->state(fn (Order $record): array => self::resellerPaymentLines($record))
                             ->listWithLineBreaks()
                             ->placeholder('-')
                             ->columnSpan(2),
@@ -139,7 +225,13 @@ class OrderInfolist
                             ->state(fn (Order $record): float => app(ResellerOwnCourierService::class)->outstandingAmount($record))
                             ->numeric(decimalPlaces: 2)
                             ->visible(fn (Order $record): bool => app(ResellerOwnCourierService::class)->outstandingAmount($record) > 0),
+                        TextEntry::make('reseller_return_credit')
+                            ->label(__('Credited back to the reseller\'s deposit (delivery charge kept)'))
+                            ->state(fn (Order $record): float => app(ResellerOwnCourierService::class)->returnCreditOf($record))
+                            ->numeric(decimalPlaces: 2)
+                            ->visible(fn (Order $record): bool => app(ResellerOwnCourierService::class)->returnCreditOf($record) > 0),
                         TextEntry::make('reseller_parcel_packed_at')
+                            ->visible(fn (Order $record): bool => (bool) $record->reseller_own_courier)
                             ->label(__('Packed'))
                             ->dateTime()
                             ->placeholder(__('Not yet')),
@@ -165,10 +257,23 @@ class OrderInfolist
                             ->placeholder('Not booked'),
                         TextEntry::make('latestCourierBooking.tracking_id')
                             ->label('Tracking ID')
+                            ->copyable()
                             ->placeholder('Not booked'),
                         TextEntry::make('latestCourierBooking.provider_reference')
                             ->label('Parcel ID')
+                            ->copyable()
                             ->placeholder('Not booked'),
+                        TextEntry::make('courier_tracking_link')
+                            ->label(__('Tracking link'))
+                            ->state(fn (Order $record): ?string => $record->latestCourierBooking?->provider
+                                ? rescue(fn () => app(CourierManager::class)->adapter($record->latestCourierBooking->provider)->trackingUrl($record->latestCourierBooking), null, false)
+                                : null)
+                            ->formatStateUsing(fn (?string $state): string => filled($state) ? __('Copy tracking link') : '')
+                            ->copyable()
+                            ->copyableState(fn (?string $state): ?string => $state)
+                            ->copyMessage(__('Tracking link copied'))
+                            ->visible(fn (Order $record): bool => $record->latestCourierBooking?->provider !== null
+                                && filled(rescue(fn () => app(CourierManager::class)->adapter($record->latestCourierBooking->provider)->trackingUrl($record->latestCourierBooking), null, false))),
                         TextEntry::make('latestCourierBooking.status')
                             ->label('Courier Status')
                             ->badge()
@@ -308,13 +413,7 @@ class OrderInfolist
                                     return '<p class="text-sm text-gray-500">No activity recorded yet.</p>';
                                 }
 
-                                $rows = $entries->map(fn (array $entry): string => sprintf(
-                                    '<li><span class="text-gray-500">%s</span> — %s</li>',
-                                    e($entry['at']?->format('d M Y, h:i A') ?? ''),
-                                    e($entry['text'])
-                                ))->implode('');
-
-                                return "<ul class=\"space-y-1 text-sm\">{$rows}</ul>";
+                                return view('filament.orders.activity-timeline', ['feed' => $entries])->render();
                             }),
                     ]),
             ]);

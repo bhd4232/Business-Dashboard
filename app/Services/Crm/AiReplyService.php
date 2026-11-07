@@ -39,13 +39,13 @@ class AiReplyService
     ];
 
     /** Complaint wording (owner decision 2026-10-19: the Needs attention list gets "complaint words"). */
-    protected const COMPLAINT_KEYWORDS = [
+    public const COMPLAINT_KEYWORDS = [
         'অভিযোগ', 'কমপ্লেইন', 'complaint',
         'প্রতারণা', 'ধোঁকা', 'ভুল পণ্য', 'ভাঙা', 'ড্যামেজ',
         'damaged', 'wrong product', 'wrong item', 'fraud', 'scam',
     ];
 
-    protected const HUMAN_KEYWORDS = ['মানুষ', 'এজেন্ট', 'human', 'agent'];
+    public const HUMAN_KEYWORDS = ['মানুষ', 'এজেন্ট', 'human', 'agent'];
 
     /**
      * Returns and refunds look in the saved answers first and go to the team

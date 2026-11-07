@@ -7,8 +7,14 @@ use App\Filament\Resources\Orders\Actions\ChangeOrderWorkflowAction;
 use App\Filament\Resources\Orders\OrderResource;
 use App\Filament\Resources\Orders\Pages\Concerns\HandlesStockShortages;
 use App\Filament\Resources\Orders\Pages\Concerns\ReportsStockErrors;
+use App\Filament\Resources\Orders\Pages\Concerns\SummarisesOrderForm;
+use App\Filament\Resources\Orders\Schemas\OrderInfolist;
+use App\Services\CourierService;
+use App\Services\OrderPaidAmountService;
+use App\Services\ResellerOrderAssignmentService;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\ViewAction;
+use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 use Livewire\Attributes\On;
 
@@ -17,11 +23,26 @@ class EditOrder extends EditRecord
     use HandlesStockShortages;
     use HasStickyHeaderFormActions;
     use ReportsStockErrors;
+    use SummarisesOrderForm;
 
     protected static string $resource = OrderResource::class;
 
     /** See CreateOrder: a rejected stock movement must not leave a half-saved order. */
     protected ?bool $hasDatabaseTransactions = true;
+
+    /**
+     * The advance the form showed when it was opened (or last refreshed). Only a value that differs from this was
+     * typed by staff; an untouched, possibly stale copy must never undo a payment added from Payments History meanwhile.
+     */
+    public float $loadedPaidAmount = 0.0;
+
+    protected function afterFill(): void
+    {
+        $this->loadedPaidAmount = (float) ($this->data['paid_amount'] ?? 0);
+    }
+
+    /** The reseller the order had before this save, to see whether the edit changed it. */
+    protected mixed $resellerBeforeSave = null;
 
     public function save(bool $shouldRedirect = true, bool $shouldSendSavedNotification = true): void
     {
@@ -34,12 +55,81 @@ class EditOrder extends EditRecord
      */
     protected function beforeSave(): void
     {
+        $this->resellerBeforeSave = $this->record->reseller_customer_id;
         $this->haltWhenStockIsShort();
+    }
+
+    /**
+     * Items, discount or payments changed on an order whose parcel is already booked: the courier still has the old
+     * amount to collect, so say so right after the save instead of leaving it to be noticed at the doorstep.
+     */
+    protected function afterSave(): void
+    {
+        $this->applyAdvanceChange();
+        // Staff can give the order to a reseller, move it to another or take it back (owner request 2026-11-05).
+        app(ResellerOrderAssignmentService::class)->applyEdit($this->record, $this->resellerBeforeSave);
+
+        $this->record->refresh();
+        $mismatch = app(CourierService::class)->codMismatch($this->record);
+
+        if ($mismatch === null) {
+            return;
+        }
+
+        Notification::make()
+            ->warning()
+            ->persistent()
+            ->title(__('The courier still has the old amount'))
+            ->body(OrderInfolist::codMismatchMessage($this->record))
+            ->send();
+    }
+
+    /**
+     * Staff typed a new Advance / paid amount: the Payments History is changed to match (see OrderPaidAmountService),
+     * which also moves the money accounts, the due amount and the customer's balance.
+     */
+    protected function applyAdvanceChange(): void
+    {
+        $typed = (float) ($this->data['paid_amount'] ?? 0);
+
+        if (round($typed, 2) === round($this->loadedPaidAmount, 2)) {
+            return;
+        }
+
+        $change = app(OrderPaidAmountService::class)->set(
+            $this->record,
+            $typed,
+            filled($this->data['payment_account_id'] ?? null) ? (int) $this->data['payment_account_id'] : null,
+        );
+
+        $this->record->refresh();
+        $this->refreshFormData(['paid_amount', 'due_amount']);
+        $this->loadedPaidAmount = (float) ($this->data['paid_amount'] ?? 0);
+        $this->data['payment_account_id'] = null;
+        $this->dispatch('order-payment-updated');
+
+        if ($change !== 0.0) {
+            Notification::make()
+                ->success()
+                ->title($change > 0
+                    ? __('Payment of :amount added to Payments History', ['amount' => number_format($change, 2)])
+                    : __('Payments History lowered by :amount', ['amount' => number_format(abs($change), 2)]))
+                ->send();
+        }
     }
 
     protected function submitAfterAddingStock(): void
     {
         $this->save();
+    }
+
+    /** The phone footer row (a wide screen keeps Save in the page header): Save and Cancel. */
+    protected function getFormActions(): array
+    {
+        return [
+            $this->getSaveFormAction()->label(__('Save changes')),
+            $this->getCancelFormAction(),
+        ];
     }
 
     protected function getHeaderActions(): array
@@ -65,5 +155,6 @@ class EditOrder extends EditRecord
     public function refreshPaymentTotals(): void
     {
         $this->refreshFormData(['paid_amount', 'due_amount']);
+        $this->loadedPaidAmount = (float) ($this->data['paid_amount'] ?? 0);
     }
 }

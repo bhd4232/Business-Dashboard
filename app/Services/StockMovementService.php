@@ -6,6 +6,7 @@ use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\StockMovement;
 use App\Models\StockPool;
+use App\Support\StorefrontListingCache;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
@@ -111,9 +112,15 @@ class StockMovementService
                 StockMovement::query()->withoutGlobalScopes()->whereIn('product_id', $poolMemberIds)
             );
 
+            $members = Product::query()->withoutGlobalScopes()->whereIn('id', $poolMemberIds)->get(['id', 'company_id', 'stock']);
+
             // Every member shows the same live pool-wide total, regardless
             // of which company's order actually moved it.
             Product::query()->withoutGlobalScopes()->whereIn('id', $poolMemberIds)->update(['stock' => $stock]);
+
+            foreach ($members as $member) {
+                StorefrontListingCache::forgetCompanyIfAvailabilityChanged($member->company_id, (int) $member->stock, $stock);
+            }
 
             return;
         }
@@ -124,6 +131,8 @@ class StockMovementService
         $stock = $this->signedStockSum(StockMovement::query()->withoutGlobalScopes()->where('product_id', $productId));
 
         Product::query()->withoutGlobalScopes()->whereKey($productId)->update(['stock' => $stock]);
+
+        StorefrontListingCache::forgetCompanyIfAvailabilityChanged($product->company_id, (int) $product->stock, $stock);
     }
 
     public function normalizeQuantity(?string $type, int $quantity): int

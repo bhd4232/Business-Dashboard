@@ -2,6 +2,938 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
+## 2026-11-07 (latest) - Courier logo, phone status row, PDF button label
+
+Owner request (screenshot): put the courier data in the free space beside the status pills and wrap it item by item; show the courier's logo instead of its name on the Orders list (upload on the provider form; the owner then said the summary card and its PDF keep the NAME, no logo: customers cannot read a logo); the PDF button is called "Track your Parcel" and opens the courier's tracking page. Done: `settings.logo` on the provider (no migration), logo in the list line only, `display: contents` on the phone so logo / ID / link button wrap separately, label renamed, Download PDF button in the card window. Looked at in a browser (412px, 340px) and the PDF was rendered with poppler: button, logo and one link annotation present. About "the PDF is not generated properly": here it renders; before, the button was missing because the courier provider had no Tracking URL Template (now built in for Steadfast, RedX, Pathao). If it still fails on the server, the page prints "This server cannot draw the order summary card yet: ..." (needs Imagick with Pango). Commit status: committed to the feature branch, not on `main`.
+
+## 2026-11-07 - Courier tracking link with copy, without a template
+
+Owner request: add the courier's tracking link and click-to-copy. Cause of "no link": it came only from the provider's Tracking URL Template, which was empty. Steadfast, RedX and Pathao now build the public link themselves (template still wins; `{reference}` and `{phone}` added); the order page's Courier card (phone, wide, infolist) shows a Tracking link row and copyable Tracking ID / Parcel ID. On the computer's Orders list the courier name, parcel ID, copy icon and link button now stay on one line (wrapping only on a phone). Tests: `CourierTrackingLinkTest` (5). Links are the couriers' public pages as I know them (Steadfast `/t/<code>`, RedX `track-global-parcel`, Pathao `tracking?consignment_id&phone`): the owner should click one of each once; a template on the provider overrides any of them. Commit status: committed to the feature branch, not on `main`.
+
+## 2026-11-07 - Orders list phone card: status row, parcel ID, items with photos
+
+Owner request (screenshots marked): the order status, the courier status and the courier name + parcel ID (the ID the invoice prints, 9 digits for Steadfast; clicking copies it, copy icon at the right, plus a tracking-link copy button) go in one row under the invoice number and date; the customer name, each item with its photo and piece count fill the area below.
+- Decisions I took (owner said "the rest is fine" to these): parcel ID = `provider_reference` (falls back to the tracking ID when the courier gave none; a reseller's own courier shows its typed name and ID); at most three items with photos, then "+N more"; the link button copies the courier's tracking URL (provider "Tracking URL Template"), shown only when the provider has one.
+- Computer table: unchanged except the Delivery cell, which now shows "Courier, parcel ID, copy buttons"; a hidden Parcel ID column is searchable.
+- Looked at in a real browser (412px and 1440px, dark): the row fits on one line on a 412px phone and wraps cleanly when the name is long; copying the ID and the link was clicked and the copied text checked.
+- Tests: `OrderListRedesignTest` (13 passed). Three new lang keys (en + bn).
+
+Same message, second part: the courier Activity.
+- Cause found: `couriers:sync-statuses` runs every 30 minutes and `CourierService::updateStatus()` wrote a status-log line on every call, changed or not, so each open parcel gained "In Transit to In Transit" twice an hour. Webhooks did the same. Steadfast's `pending`, `hold` and the `*_approval_pending` words are all folded into our one "In Transit", so even a real change from `pending` to `hold` was invisible.
+- Fix: new `courier_bookings.provider_status` keeps the courier's own word; a check or webhook that brings the same word and the same status only stamps `last_synced_at`. A changed word (pending to hold) is a new line ("<Courier> update: hold."), a changed status is a line with the word in brackets ("... to In Transit (Steadfast: pending)."). Staff actions always write a line. The check itself still runs every 30 minutes.
+- Old orders: the Activity leaves out the repeats already stored (same word, same status, auto-written) and keeps everything else. Decision I took (owner said "the rest is fine"): hide, do not delete, so no data is lost; the migration also backfills the last known word so the first check after the update writes nothing.
+- Activity design: timeline with a block per day and an icon per event, on phone, laptop and the old infolist. Event wording is still English only (it was before); making it translatable is a separate job.
+- Tests: new `CourierActivityDedupeTest` (7), `OrderListRedesignTest` (13). Looked at the order page in a real browser on a throw-away DB with 22 seeded logs: they show as 4 courier lines. Full suite: 4102 passed, 2 skipped, 1 failed (`VideoLibraryTest` "lists only the current company's videos": a unique-constraint error in the full run, passes on its own, not in code this change touches).
+- Commit status: committed and pushed to the feature branch claude/order-management-features-nafks7; NOT on main yet (needs the owner's approval). The migration is guarded with `Schema::hasColumn`, so a re-run after a half-finished deploy cannot fail on a duplicate column.
+
+## 2026-11-07 - Orders list: compact header
+
+Owner request (phone screenshot): the page header takes too much room; make the title and the card numbers smaller and remove the extra padding, using standard (UI/UX) spacing.
+- Title 28px to 20px (22px from 1024px up), subtitle 13px, card numbers 20px to 16px (18px from 768px up). Header padding 16px to 8px above/below, 2px between title and subtitle, 8px to the cards (8-point grid); side padding stays 16px so the title lines up with the cards. Orders list only, other pages untouched.
+- The line under the title ("N orders · N are waiting for a courier booking") is removed (owner, marked on a screenshot); its two lang keys are removed too. The cards already show the waiting count.
+- Phone only (under 768px): status pills 40px to 28px tall (owner asked again on 2026-11-07: narrower and shorter), gap 8px to 6px, slightly smaller text and count badge; laptop pills unchanged.
+- Order cards on a phone (owner, marked on a screenshot, 2026-11-07): gap between lines 8px to 4px, card padding 14px to 12px, delivery state + method moved to the right of the customer name (spans the name and item rows; a long method such as "Instant delivery · Pathao Parcel" makes the item line wrap sooner), Total/Paid/Due box about 20px shorter; the four card buttons are one size (40px tall; call, WhatsApp and the menu 40px square; before: 44px icons 48px wide next to a 40px Open order). Phone only; checked at 412px.
+- Measured in a real browser on a throw-away SQLite DB, dark mode: header 97px to 61px at 412px; looked at 412px and 1440px.
+- Commit status: committed and pushed to the feature branch claude/order-management-features-nafks7; NOT on main yet (needs the owner's approval).
+
+## 2026-11-07 (latest, even later) - The guide shows the portal's real screens
+
+Owner request (with a screenshot of the guide): the video must have the same UI and CSS as the dashboard; only motion shows where to tap, or resellers will not understand.
+- The drawn look-alike screens are gone. The player shows copies of the real portal pages (same classes, so the portal's own CSS draws them) in a phone-width iframe that loads the same stylesheets; dark mode and Bangla follow. The spot, tap and typing are drawn over it; the page scrolls to the lit part.
+- How the screens were made: I logged in to a throw-away portal (copy of the test database, example reseller "Karim Uddin" / "My Shop", example products Phone cover / Smart watch (two options) / Wireless earbuds), captured each page's markup in the states the steps need (switch on, row open, select mode, product list open, option list, own courier with the advance payment section, the sheets for Add payout account and Request withdrawal), removed Livewire/Alpine attributes and turned the visible texts into `__()` keys. The courier-history card is the portal's own `fraud-check.compact` partial with an example answer. The capture scripts are my dev tools (not in the repo): when a portal page changes its look, its scene file needs the same change.
+- The screens are fetched when the player first opens (`GET portal/guide-scenes`), not printed into every page; only approved resellers get them.
+- Tests: `ResellerPortalGuideTest` 12 (the steps' targets and groups exist on a real screen, the screens use the portal's classes and never the reseller's own data, the endpoint needs an approved reseller, the pages no longer embed the scenes). Checked in a real browser: every step of Products (9), Create order (14), Dashboard, My Store, Orders, Fraud Checker, Profile, Earnings (2), Payout accounts, phone width, light mode. Not checked: dark mode and Bangla in the player, the live site.
+- Needs Bangla review: none new (all texts reuse the portal's own keys).
+- Decisions I took: the Option field is a phone's own picker, so the guide shows its options as an open list; the "Photos" button is shown on (the example product has photos); the customer's name, phone and address are typed in as examples.
+- Commit status: committed on claude/reseller-module-status-v9tobe; pushed to main on the owner's approval (2026-11-07).
+
+## 2026-11-07 (later) - Create order guide in detail
+
+Owner request: a detailed video guide for how to place an order, every part 3 seconds.
+- Create order guide: 4 steps -> 14, in form order (method, own courier, zero condition, customer, courier-history check, address and note, choose product, choose option, quantity and price, more products, advance payment, extra amount, summary and Create order, order in the list) = 42 s. The overview keeps its 4 order steps (unchanged, still 45 s).
+- Screens (now the portal's real pages, see the entry above) for the phone check card, address, note, product and option lists with stock, advance payment and amount sent. Text follows the real form's own rules (stock shown and sold-out disabled, price not below the store price, extra amount to the deposit, prepaid orders wait for payment check).
+- Tests: `ResellerPortalGuideTest` 10 (1 new: the 14 steps in order, overview unchanged, scenes present). The screens were checked in a real browser (Playwright), not on the live site.
+- Needs Bangla review: the 19 new keys (e.g. "আগে টাকা পাঠান", "বেশি পাঠালে", "কাস্টমারকে যাচাই করুন").
+- Decisions I took: the sample numbers (92.0% delivered, 25 parcels, stock 12 / 40, amount sent) are examples only; the "own courier" and "zero condition" steps are page-guide only, so the overview stays short.
+- Commit status: committed on claude/reseller-module-status-v9tobe; pushed to main on the owner's approval (2026-11-07).
+
+## 2026-11-07 - Products video guide in full, every guide at 3 seconds a step
+
+Owner request: the Products page guide must explain how to arrange products in the store, how to set the price, how to download the images and how to share the product link; and the motion (about 5 s a part) must be 3 s, so the guide videos get shorter.
+- Products guide: 2 steps -> 9 (find, switch on, profit, arrange many at once, open a product, set your price, percent chips, download photos, share link). Screens for select mode and the open product (now the portal's real pages, see the entry above). The overview keeps only the switch step, so it is unchanged in content.
+- Speed: `PAGE_STEP_MS` 5000 -> 3000 and `OVERVIEW_STEP_MS` 3600 -> 3000 (the overview, 15 steps, is now 45 s instead of 54 s; the welcome pop-up still says "1 minute", which is true as "within a minute"). The animations inside a step were shortened too, otherwise the typing and the tap would not finish in 3 s.
+- Tests: `ResellerPortalGuideTest` 9 (2 new: 3-second timing in the page config, the Products steps and scenes) with the translation parity and landing tests. Checked the new scenes in a real browser (Playwright, 420 px, all 9 steps), not on the live site.
+- Needs Bangla review: the 13 new keys (the step titles and texts, e.g. "একসাথে অনেক প্রোডাক্ট সাজান", "এক ট্যাপে শতাংশ যোগ করুন").
+- Decisions I took: the sample prices on the drawn screen are examples (suggested 450, cost 340, +10 per tap like the real PRICE_STEP); the other guides keep their steps, only their speed changed; no MP4 export.
+- Commit status: committed on claude/reseller-module-status-v9tobe; pushed to main on the owner's approval (2026-11-07).
+
+## 2026-11-06 - Reseller portal front page: dashboard / sign-in / landing
+
+Owner request: a signed-in reseller who opens the portal link should go to the dashboard (not the landing page); after sign-out or an ended session, the sign-in page; a new visitor, the landing page.
+- `HomeController` (portal host branch) asks `ResellerReturningVisitor::redirectFor()`: signed in and allowed in (`canAccessPanel`) -> panel URL; else the cookie `reseller_portal_known` (set by every `customer` guard login of a pending/approved reseller, kept for a year, never removed on sign-out) -> sign-in URL; else the landing page. `/portal/guide` is always the landing page.
+- Decisions I took: a pending applicant counts as signed in (the portal already shows them the status page); a shopper's login on a shop host does not set the cookie; a browser that was signed in before this release and has no cookie yet is marked the first time it opens `/` signed in, so its later sign-out gives the sign-in page.
+- Known limit: the cookie is per browser. A reseller on a new phone, or after clearing browser data, is "new" and sees the landing page once.
+- Tests: `ResellerPortalFrontPageTest` (8) plus the reseller / portal / storefront filter (1037 passed). Not checked: the live site in a real browser. No migration, no new keys.
+- Commit status: committed on claude/reseller-module-status-v9tobe; pushed to main on the owner's approval (2026-11-07).
+
+
+
+
+## 2026-11-09 - Video guide in the reseller portal
+
+Owner request: (1) a Guide button in each feature's header that opens the motion for that feature; (2) a full motion video in the welcome pop-up, fast, within one minute, ending with "every feature has a video guide beside it".
+- Built on the approved demo: a drawn phone plays 17 steps with a lit spot, a tap and a subtitle; the overview uses 15 of them (the closing step included): 15 x 3.6 s = 54 s. Page guides = that page's steps (Dashboard 2, My Store 2, Products 2, Create order 4, Orders 1, Fraud Checker 1, Payout 1, Profile 1, Earnings 2, Withdrawals 2) at 5 s each.
+- Welcome pop-up: first sign-in of an approved reseller only; "Watch the video (1 minute)" or "Skip for now"; remembered on the account (`customers.reseller_guide_seen_at`, one new migration). Existing approved resellers were back-filled as already seen, so only new ones get the pop-up (tell me if you want everyone to see it once).
+- Decisions I took: the guide is for approved resellers only (pending applicants have no portal pages to explain); on the Dashboard the Guide button shows only its play icon on a phone (three buttons otherwise wrap); Products has no Filament header, so its Guide button is in the blue strip; sample names and amounts on the drawn screens are examples; no MP4 (the guide is in-app, bilingual and follows the portal's colours).
+- Checked in a real browser on a throw-away SQLite DB: welcome pop-up and player at 390px (light and dark, English and Bangla) and 1280px, closing step, Guide button on all 11 pages, answer remembered after reload. Not checked: real-phone touch.
+- Needs Bangla review: all 49 new keys (steps, pop-up, labels), e.g. "এখন থাক", "এক মিনিটে পুরো পোর্টাল", "দেখে নিয়ে অর্ডার করুন".
+- Commit status: committed on claude/reseller-module-status-v9tobe; pushed to main on the owner's approval (2026-11-07).
+
+## 2026-11-08 - Reseller sign-in page in dark mode
+
+Owner screenshot: on a phone the sign-in page showed a white title and white field labels on a light page, and two logos. Cause: the auth pages forced a light grey page background in every mode while a dark-mode phone gets Filament's white text; and `display:flex` on the logo box overrode Filament's hide rule for the light/dark logo pair. Fix in `portal-ui.css` only: dark background under `.dark`, one logo per mode, light sub-heading and links in dark mode. Checked in a browser at 390px in light and dark mode (static harness with the built CSS, not the live page). No new keys.
+- Second pass (owner: "check the other pages"): every portal page checked in dark mode at 390px and 1280px on a throw-away SQLite DB with the real server. Fixed white card-title rules, search/filter/date buttons, table header row, upload boxes, product picture box, Delete button, badges and notes, and low-contrast helper text. Not changed: the white search box on the blue Products banner (readable), light Profile avatar circle.
+- Commit status: committed on claude/reseller-module-status-v9tobe; pushed to main on the owner's approval (2026-11-07).
+
+## 2026-11-08 - Reseller order editing from the portal (flexible)
+
+Owner answers: (1) editing stays open until the courier is booked; (2) edits after a verified payment are allowed (higher total = send only the extra, lower total = credit to the deposit); (3) the lowered part goes to the deposit credit (usable on orders, not withdrawable).
+- Any portal order can be changed: customer details, add/remove products, any quantity, the reseller's price, and the courier/parcel ID on an own-courier order. COD and zero-condition orders: open until a courier is booked. Own-courier: open until the store packs the parcel (the store never books those).
+- COD edit works the delivery charge (new address + weight), VAT, commission and the confirmed order's stock out again; the draft/confirmed stock check only asks for the pieces added.
+- Prepaid edit: deposit pays the extra first, then a bKash/online payment for the rest; a lower total credits the verified surplus. Unverified money is credited when it is verified.
+- Decisions I took (tell me if wrong): switching a COD order to zero condition (or back) is NOT in the editor; an existing line keeps its product/option (remove and add to swap); the delivery charge of a COD order is always recalculated, so a charge staff typed by hand is replaced; the order note gets a "Changed by the reseller on ..." line.
+- Needs Bangla review: "কম মোট টাকা", "ডিপোজিটে ফেরত", "কাস্টমার ডেলিভারিতে দেবে" and the new helper texts (8 keys).
+- Browser check done on a throw-away database: desktop edit page for a COD order and a zero-condition order, line removed, "Lower total" notice and "Back to your deposit" row. Not checked: phone width (390px).
+- Tests: new `ResellerOrderEditTest` (10). Full suite green (4055 passed, 2 skipped), `npm run build` ok.
+- Commit status: committed on claude/reseller-module-status-v9tobe; pushed to main on the owner's approval (2026-11-07).
+
+## 2026-11-06 - Delivery method: instant rider and office pickup
+
+Owner (Bangla): record orders that go by an instant rider (Pathao Parcel, Lalamove, Uber Parcel) or are collected at the office, so they need no courier. Answers: an instant delivery is never COD (the customer pays the rider by bKash / bank, then the rider hands over); the rider's bill is paid by the customer, so no delivery charge accounting is needed, but there must be an option for when we pay it; when we pay in advance it is adjusted from the order value; payment complete makes the order Completed, and the order page needs a Payment complete button plus a way to add how much was paid; old orders are all courier; the date typed on an order is the order date, but the backend must log when the order was really created.
+- New field **How is it delivered?** (Courier / Instant delivery / Office pickup); instant has a service (Pathao Parcel, Lalamove, Uber Parcel, Other) and a rider / tracking note; pickup has "who collects". Instant and pickup orders: no courier provider, no courier booking, no shipping fee, no COD, not counted in "Not booked yet".
+- Order page: **Delivery** card with **Mark handed over**, **Payment complete** (full due amount, or less for a part payment) and **Delivery fee we paid** (instant only). Completed = handed over + paid in full, in either order.
+- List: method line under the delivery badge, a **Method** button and a filter.
+- `entered_at`: backend-only log of when the order was really entered (not shown anywhere, not editable). `delivery_method` itself (not any date) decides how an order is treated, so a new-style order with an old Sale Date is never mistaken for a courier order.
+- **My reading, to confirm:** "adjusted from the order value" = the fee the shop paid is saved as an order cost (Instant Delivery Cost) and shown as "Order value after the fee"; what the customer owes does not change. If the owner meant the customer should pay less, or reimburse the fee, this is a small change.
+- Not decided with the owner, left as they were: courier fraud / risk check on instant and pickup orders; a fixed list of services (not admin-managed); reports by delivery method.
+- Checked in a real browser (scratch database): the order page on a phone and a wide screen, the Orders list with the Method button, the new-order form. Not browser-checked: the edit page, Bangla text.
+- Needs Bangla review (new keys): "হস্তান্তর সম্পন্ন", "ধরন" (Method), "ইনস্ট্যান্ট ডেলিভারি খরচ", "নেওয়ার সময়", "যিনি নিয়েছেন", "চার্জ বাদে অর্ডারের মূল্য", "হস্তান্তরের অপেক্ষায়", and the longer help texts (rider fee pop-up, delivery method helper). Service names follow the owner's spelling (পাঠাও পার্সেল, লালামুভ, উবার পার্সেল).
+- Commit status: see the git log of `claude/order-management-features-nafks7`; not on `main`.
+
+## 2026-11-06 - Order page: item photos and the reseller's company
+
+Owner (Bangla, with two phone screenshots of a reseller-portal order): show the item images on the order page, and show which reseller placed the order, as a label right after "Reseller portal" with the reseller's company name.
+- Each item line has a photo on the phone and the wide layout (`OrderItem::imageUrl()`: chosen variation first, else the product image; placeholder when none).
+- A chip "Reseller: <business name>" follows the source chip on both layouts whenever the order has a reseller (`reseller_customer_id`), also for orders assigned from the admin. A reseller with no business name shows their own name.
+- Checked in a real browser (scratch database, a made-up product image): phone and wide, no console errors. Not browser-checked: a very long company name, a variation photo.
+- No new Bangla keys.
+- Commit status: committed to `claude/order-management-features-nafks7`, not on `main`.
+
+## 2026-11-08 - Reseller "Zero condition" orders
+
+Owner decisions: delivery charge is paid in advance with the product price; any active courier; on return the product money (not the delivery charge) goes to the reseller's deposit credit, usable on other orders, not withdrawable; the deposit balance is a payment source; the reseller writes their customer's price as in own-courier orders.
+- New third delivery method on Create order. Reuses the own-courier advance payment/verification/deposit flow (`isResellerPrepaid()`), the store's courier delivers, COD is 0.
+- Decision I took: the standard return charge is **not** taken on a returned zero-condition order (the kept delivery charge is the charge). Tell me if you want both.
+- (Editing a zero-condition order from the portal was added afterwards, see the entry above.) Packing action is own-courier only (staff use the normal order flow and booking).
+- Needs Bangla review: "জিরো কন্ডিশন", "অগ্রিম পেমেন্ট" wording and the 8 new keys.
+- Tests: new `ResellerZeroConditionOrderTest`.
+- Commit status: full suite green (4025 passed); committed and pushed to the feature branch claude/reseller-module-status-v9tobe.
+
+## 2026-11-06 - Follow-up: the real portal now matches the boards (desktop frame and the pages)
+
+Owner: "The desktop design did not come fully, the UI you built does not match the screenshot you gave, and other designs differ a little. It must be the same design."
+
+What I found: my first check was a static render without JavaScript, so the sidebar never showed and many differences were invisible. This time I ran the app (own throw-away SQLite file, never the demo database), signed in as a reseller, set Bangla and compared 390px and 1280px shots with the boards one by one. Changes: see the CHANGELOG bullet "Reseller portal frame and pages now match the confirmed boards".
+- Still different from a board, on purpose, please confirm:
+  - **Apply** keeps its single real form (name, phone, business, password); the board's 3-step phone + SMS code flow would need a new phone-verification backend.
+  - **Create order, own courier:** the board folds "customer and products" into a collapsed card with an Open button; the page keeps all sections open. Product lines are cards (like the board) but not collapsible; at 1280px the products card is only ~600px wide, so the lines use the board's phone layout; the 8-column table appears when the card is 832px or wider.
+  - **Numbers stay in Western digits** (৳250, 12) even in Bangla; the boards use Bangla digits. Say if you want digits converted (it needs a formatter change in many places).
+  - **My Store:** the board's "Store name" field is not on the page (the shop name is edited in Profile); upload areas keep the file picker's English "Drag & Drop" text.
+  - **Fraud checker:** the helper text says "the store's couriers" (a reseller has no couriers of their own); the board said "your connected couriers".
+  - Reset code is one large box; Fraud checker's store-history card stays hidden from resellers.
+- Changed wording (owner's board text): bn "Your price" = আপনার বিক্রয় দাম, "The store delivers" = স্টোর ডেলিভারি করবে, "Share" = শেয়ার, sender label; a profit's status now reads "Pending" / অপেক্ষমাণ in the portal (the admin screens still say "Pending delivery").
+- Withdrawals: account numbers are masked on the history cards and in the request sheet (019XX-XXX678), as on the board.
+- Tests: reseller, create/edit order, withdrawal, fraud, password reset, landing, return-charge, translation parity, module guard: 666 passed. Five old expectations were updated to the new design (Create order in the menu, "Payout accounts" title, masked number, photo-only line preview, Orders keeps the address as a hidden column). Full suite: see the commit status below.
+- Needs `npm run build` on deploy.
+
+Commit status: pending on the feature branch; not pushed to `main`.
+
+## 2026-11-06 - All reseller portal pages redesigned in the ERP style
+
+Owner: "OK, design everything, the designs are all fine now, implement them in code" (17 boards had been shown and confirmed first).
+
+What I did: every signed-in portal page except the Dashboard and Products (already done) now follows the confirmed boards: Orders (stage chips, phone cards, large-screen figures), the order sheet, Create order and Edit order (numbered sections, radio cards, quantity buttons, sticky bar, summary beside the form), Earnings (cards, chips), Withdrawals and the request sheet (saved accounts as cards), Saved payout accounts, My Store, Profile, Fraud checker, and the sign-in / apply / reset pages (language pill, reset step indicator). A shared stylesheet `portal-ui.css` carries the phone bottom sheet, radio cards, the sticky save bar and the phone card lists; details in CHANGELOG.
+- (First pass, superseded by the follow-up below.) Checked in a static render: Orders, Earnings, Withdrawals, Payout accounts, Create order, My Store, Profile and the bottom-sheet CSS. The order sheet's content was checked as a fragment and the sheet CSS on a stand-in; the real pop-ups were not opened (Alpine not loaded in that render).
+- Where the code differs from a board, on purpose, please confirm:
+  - **Apply** keeps its real two-step flow (details, then a code only when the number already belongs to a store customer). The board showed three steps (phone, code, details) and left out the name and password-confirmation fields, which the application still needs, so no stepper there.
+  - **Reset code** is one large centred box, not six separate boxes.
+  - **Fraud checker**: the board's "Your store history" card is NOT shown to resellers. The existing rule says a reseller never sees the store's own customer records; the shared page already hides it. Say if you meant the reseller's own orders for that number.
+  - **My Store** now has a short "Copy" button and a Share button (the board had them). An older test said "no Copy link button"; the new label is "Copy", and the test is kept with a comment.
+  - **Earnings, Withdraw button and the new Orders / Earnings figures** are the proposals flagged in the designs; they are in.
+  - Dates and amounts: no invented percentages (the board's "up 20% on last month" is not shown).
+- Tests: new `ResellerPortalPagesRedesignTest` (14) plus the existing reseller, create order, edit order, withdrawal, password reset, fraud checker and landing page tests. Needs Bangla review (new keys): the delivery card texts, "The money is sent to the account you choose.", "Write a new number; you can save it for next time.", "Which account should get the money", "Your profit becomes payable once the order is delivered.", "Look at the customer's delivery history before you take the order".
+- Needs `npm run build` on deploy (new stylesheet).
+
+Commit status: pending on the feature branch; not pushed to `main`.
+
+## 2026-11-06 - Anek Bangla font and a language switch on every portal page
+
+Owner: "install the Anek Bangla font; every page needs a language switch button."
+
+What I did: Anek Bangla was already in the repo (the landing page uses it), so "install" meant switching the reseller portal to it: theme `@font-face` + `->font('Anek Bangla')`. Added a BN | EN switch to the top bar of every signed-in portal page (`language-toggle.blade.php`), keeping the current page and query string; the sign-in / apply / reset pages already had one. Checked in a real browser: font loaded, switch drawn beside the deposit.
+- Tests: `ResellerPortalDashboardRedesignTest` (font check updated, new switch test), with ModuleGuard / translation parity / landing page tests: 57 passed. Full suite not run. No new strings.
+- Not changed: the admin panel and the storefront fonts. Say if you want Anek Bangla there too. The unused Hind Siliguri @font-face rules are gone from the portal; its files stay (other panels use them).
+
+Commit status: pending on the feature branch; not pushed to `main`.
+
+## 2026-11-05 - Phone header: two buttons, the rest in the menu
+
+Owner (screenshot of the reseller dashboard on a phone): the four buttons were shown and the same four were also in the three-line menu; keep two buttons, put the other two in the menu.
+
+What I did: found the cause. The page-header menu styles were only in the admin theme, so the reseller portal showed both the buttons and an unstyled menu icon. Moved those styles to `resources/css/filament/header-menu.css` (imported by both themes) and added "pinned" actions (`data-header-pinned`): they stay buttons on a phone and are not repeated in the menu. Dashboard pins Create order and Share store (My Store when there is no link); Add products and Withdraw are menu-only on a phone. Wide screens are unchanged (four buttons, no menu).
+- Side effect, on purpose: Withdrawals had the same double display. Now Request withdrawal stays a button and Saved payout accounts is in the menu. Say if you want it the other way.
+- Checked in a real browser (static render, 390px and 1280px): two buttons + menu icon on the phone, four buttons on desktop. The dropdown itself was not opened (Alpine not loaded in that render).
+- Tests: `PageHeaderMobileMenuTest` and `ResellerPortalDashboardRedesignTest` (37 passed with ModuleGuard and translation parity). Full suite not run yet. No new strings.
+
+Commit status: pending on the feature branch; not pushed to `main`.
+## 2026-11-06 - Orders list matched to the design
+
+Owner feedback (Bangla): the page does not match the design I made, it must match exactly; and the four cards are too big, they should fit in about a quarter of the screen.
+
+What I did:
+- Compared the design file with the live page, side by side, and fixed every visible difference: tabs inside the list card (dark when chosen), search + Delivery / Source / Date / More filters + column picker in one row, round chips (status with a dot), Invoice / Amount / Action headings, amber tint for ticked rows, a bordered action button and a square ⋯ button, the design's grey and green Call / WhatsApp icons, page buttons (Import, New order with a plus).
+- The four cards are now one thin row (about 60px high on a computer, a small 2 × 2 on a phone).
+- Delivery / Source / Date are new quick buttons. They set the same filters as the More filters menu. Date is a **new filter** (Today, Last 7 days, This month, Last month, on the sale date).
+- Phone, as in the phone design: search and a filters button, then the status pills, then the cards; each card has Total / Paid / Due side by side and Call + WhatsApp buttons. On a phone the Source, Date and column buttons are not shown (the filters menu still has them); Trash is an icon.
+- Differences I kept on purpose: the Import button still says "Import Orders" (a test and the phone menu rely on it); the row button says "Open order", not "Open" (the key "Open" means "on" in Bangla); the pager is Filament's own (page numbers and rows-per-page), only restyled, not "1 / 25".
+- Looked at in a real browser on a scratch database: computer (light and dark), phone, ticked rows, the Delivery menu, and the Delivery and Date buttons filtering. Not browser-checked: the Bangla text, a high-risk customer, a very long product name.
+- New Bangla key (please read): "More filters" = "আরও ফিল্টার".
+- Commit status: see the git log of `claude/order-management-features-nafks7`; not on `main`.
+
+## 2026-11-06 - Orders list redesigned
+
+Owner request: "ওকে এখন ইমপ্লিমেন্ট কর" (after the order list design was shown in Claude Design).
+
+What I did:
+- Four cards above the table (Not booked yet, In transit, Due to collect, Returned this month) and a subheading with the order count and how many wait for a courier.
+- Two-line cells: invoice + date/source, customer + phone with Call / WhatsApp (+ High risk chip), Items, total + due, status, delivery + courier/tracking. One button per row (Book courier / Track / Open order), the rest in the ⋯ menu. On a phone each row is a card.
+- Differences from the design picture: **Track** opens the courier's own tracking page, so it shows only for couriers that have one (manual bookings show **Open order**); the "Returned this month" card counts orders with status Returned dated this month; "In transit" counts Booked, Picked up, In transit and Partial delivered.
+- Status tabs, filters, bulk actions and Trash are unchanged. Hidden by default now (switch on from the column button): Phone, Tracking ID, Source, Sale date, Paid, Due, Risk, Risk review. They stay searchable.
+- Looked at in a real browser on a scratch database: computer and phone widths, light and dark. Not browser-checked: the Bangla text, a high-risk customer, a very long product name.
+- New Bangla keys (please read): "Not booked yet", "In transit", "Due to collect", "Returned this month", "Orders ready for a courier", "Parcels with a courier now", "Across :count open orders", ":amount in goods", ":orders orders · :waiting are waiting for a courier booking", "+:count more", "Due :amount", "High risk", "High delivery risk", "Open order", "Click to copy".
+- Commit status: see the git log of `claude/order-management-features-nafks7`; not on `main`.
+
+## 2026-11-06 - Customer page redesigned
+
+Owner request: "কাস্টমার ভিউ পেজটা তো রি ডিসাইন করতে হবে।"
+
+What I did:
+- Top card with initials, name, phone, "customer since", last order, chips (Active, type, source, risk level) and Call / WhatsApp / Email buttons. Then the four money cards, then Contact, Balance and Customer Success & Risk Score cards, then Order History as before. Numbers are unchanged (same `CustomerOrderSummaryService`).
+- The money cards moved from the page header into the page body (so the head card can sit above them); the widget itself is untouched and its test still passes.
+- Looked at in a real browser on a scratch database: computer and phone widths, light and dark. Not browser-checked: the Bangla text, and a customer with no phone / email.
+- New Bangla keys (please read): "Customer since :date", "Last order :date", ":percent% of the goods taken is paid", "Not evaluated", "Opening Balance", "Success Ratio", "Return Ratio", "Cancel Ratio", "Last Evaluated", "Customer Success & Risk Score".
+- Commit status: committed to `claude/order-management-features-nafks7`, not on `main`.
+
+## 2026-11-05 - Create order and Edit order pages redesigned
+
+Owner request: "অর্ডার তৈরির পেজ এবং অর্ডার এডিট পেজ কে রি ডিজাইন করে আমাকে দেখাও".
+
+What I did:
+- Same layout as the redesigned Edit purchase page: top card (invoice number, status, customer, date, live Total / Paid / Due), main column (Customer, Items as cards, Invoice Details, Note), side column that stays in view (Totals, Payment with a live summary and paid share). On a phone the items stack and the Save / Cancel row sticks above the bottom bar.
+- Nothing about saving changed (field names, totals, stock, advance-edit rules). `OrderFormTest` now finds its sections inside the columns; new `OrderFormRedesignTest`.
+- Looked at in a real browser on a scratch database: computer and phone widths, light and dark, create and edit. Not browser-checked: an order with variations, a reseller own-courier order, and the Bangla text.
+- New Bangla keys (please read): "New order", "No customer chosen yet", "Pick a product above to start the order.", "Shipping Fee".
+- Commit status: committed to `claude/order-management-features-nafks7`, not on `main`.
+
+## 2026-11-05 - Reseller dashboard laid out like the ERP dashboard
+
+Owner: "arrange the reseller dashboard the same way as the ERP dashboard" (asked which part; chose the ERP layout and style). The banner and shortcut tiles are replaced by header buttons (Create order, Add products, Withdraw, Share store) and a Filament stats widget `ResellerOverview` (8 cards: balances, waiting for delivery, this month's orders / sales / profit with last-month change and a trend line); the chart, order pipeline, best sellers, recent orders and store link are Filament section cards. Same data and rules. Static screenshot checked at 390px and 1280px (no Chart.js/Alpine in that render, so the chart areas were blank there); the real page was not opened in a browser. Needs `npm run build`. Commit status: see the latest commit on `claude/reseller-module-status-v9tobe`.
+
+## 2026-11-05 - Advance / paid amount editable on the order edit page
+
+Owner request: "কোন অর্ডার তৈরির পর এডিট পেজ থেকে অগ্রিম পেমেন্ট ফিল্ড এডিট করা যেতে হবে।"
+
+What I did:
+- The field was locked on purpose: an order's paid amount is the sum of its Payments History rows, which also post into the money accounts. So typing a number can not just overwrite it. Now the edit page turns the typed amount into ledger changes: higher → a new payment for the difference (Payment Method / account picked right there, required), lower → the difference is taken off the newest payments (a payment reaching 0 is deleted). Accounts, due amount and the customer's balance follow.
+- Left alone → nothing happens (a page opened before a payment was added elsewhere does not undo it; the old regression test still passes).
+- Decision for you: lowering deletes or shrinks existing payment rows, newest first. If you would rather keep every payment row and only add, say so.
+- Tests: 5 new in `OrderManagementFeaturesTest`. Needs Bangla review (new keys): the edit helper text, "পেমেন্ট হিস্ট্রিতে :amount টাকার পেমেন্ট যোগ হয়েছে", "পেমেন্ট হিস্ট্রি :amount টাকা কমানো হয়েছে".
+
+Full suite: 3990 passed, 2 skipped (before merging main). Commit status: on the feature branch; merged to `main` on the owner's request.
+
+## 2026-11-05 - Hide out-of-stock products
+
+Owner request: "যে প্রোডাক্ট স্টক আউট সেটা রিসেলার এবং স্টোরফ্রন্টে শো করবে না হাইড হয়ে থাকবে।"
+
+What I did:
+- New `Product::availableToBuy()` scope (stock above 0, or a pre-order product). Used on the shop page, home page, product page and related row, carousels, sitemap, Next.js API feed, a reseller's store, the portal Products & pricing list and the Create order product list.
+- Stock writes use a mass update, so the shop page's 10-minute cache would have kept a sold-out product on screen. The cache is now cleared when a product's stock goes from above zero to zero (or back), not on every sale.
+- Decisions I made, tell me if you want them different: a pre-order product stays visible at zero stock (same as the existing "In stock" filter); a sold-out product's own link now shows "not found" (also for Google, until restocked); carts that already hold the product are untouched; the reseller's picks are kept and reappear after restock.
+- Tests: `OutOfStockHiddenTest` (11, checked they fail with the scope switched off). Four older tests expected a sold-out product to be shown with an "Out of stock" label; changed to the new rule.
+- No new text, so no new Bangla keys.
+
+Full suite: 3985 passed, 2 skipped. Commit status: committed on the feature branch `claude/order-management-features-nafks7` only; not on `main`.
+
+## 2026-11-05 - Edit purchase redesign
+
+Owner request: "পারচেজ এডিট পেজটাও রিডিজাইন কর" (no separate design round; I followed the Create wizard's look).
+
+What I did:
+- `PurchaseForm::configure()` now draws: a top card (number, status, supplier, date, live Total / Paid / Due), a main column (Supplier and date, Items as cards with the Create page's product search box, China to BD costs, Costs After Arrival, Trade Documents and Document Tracking folded, Note) and a side column (Status buttons, Update product cost price, Discount / VAT / Paid, live summary) that stays in view on a wide screen.
+- Phone: one column, Save / Cancel sticks to the bottom above the app's bottom bar (desktop keeps Save in the page header).
+- The item-card and search builders moved from `PurchaseWizard` into `PurchaseForm` and are shared. `wizardSummary()` became `formSummary()` (trait `SummarisesPurchaseForm`).
+- Same fields and saving rules. Difference to know: the product of an existing line is not a drop-down any more; remove the line and add the other product. Allocated / landed cost per item sit under "More details".
+- Looked at in a real browser: 1440px light and dark (sticky side column), 390px (top card, sticky Save row). Not looked at: a received or cancelled purchase in a browser (tests cover saving), Bangla layout.
+- Needs Bangla review (new keys): "সাপ্লায়ার ও তারিখ", "ল্যান্ডেড ইউনিট খরচ", the Status help text.
+- Tests: `PurchaseEditPageTest` (8); the old edit-page test in `PurchaseCreateWizardTest` was replaced.
+
+Full suite: 3974 passed, 2 skipped. Commit status: committed on the feature branch `claude/order-management-features-nafks7` only; not on `main`.
+
+## 2026-11-05 - ERP order: assign to a reseller
+
+Owner: "when placing an order in the ERP dashboard there must be an option to assign a reseller; it is added to that reseller's account and they see it from their own dashboard". The Create order form has **Assign to reseller** (approved resellers of the company; only when `reseller_module_enabled`). After the items are saved, `ResellerOrderAssignmentService::stampBasePrices()` freezes each line's base price (wholesale rate + the company's reseller cost per unit, or the variation's price + it) and books the commission, so the order shows in the reseller's portal Orders and their Earnings (pending, payable on delivery). Profit = (order unit price - base price) x quantity; lines with no wholesale rate earn nothing. 11 tests (`OrderAssignToResellerTest`).
+- **Business rules I assumed, please confirm:** (1) the profit rule is the portal's, and the unit price typed on the ERP order is what the reseller's customer pays; (2) the reseller can also be set, changed or cleared on the Edit page (owner request 2026-11-05, "rider" read as reseller) while the order is not delivered/cancelled/returned and was not placed from the reseller portal; an item added later is priced then, existing items keep their base price; (3) no SMS goes to the reseller when an order is assigned; (4) everything else on a reseller order follows the portal's rules: invoice in the reseller's store name, a return takes the company's return charge from the reseller's deposit.
+- Commit status: feature branch only, not on main.
+
+## 2026-11-05 - Create purchase in five steps
+
+Owner picked Option B (steps) for the Create purchase page, desktop and phone ("দুইটারই অপশন b হইছে। সেটা বানাও").
+
+What I did:
+- `CreatePurchase` is a Filament wizard: Supplier, Items, Costs, Trade documents (optional), Review (`PurchaseWizard`, `PurchaseWizardData`). Items are added with a product search box (+ creates a product); item cards show quantity, unit cost, subtotal and a folded "More details".
+- Header: Save as draft (any step). Last step: Create & add another + Create purchase. Proposals from the design that I built: confirm before creating as Received (says the pieces), confirm on Cancel only when something was typed, Cancelled hidden on a new purchase, Create & add another.
+- `PurchaseForm` was split into shared builders; the Edit page is unchanged (tests pass).
+- Looked at in a real browser: 1440px (steps 1-5) and 390px (items, review, sticky bottom row above the app's bottom bar). Not looked at: dark theme, Received confirm pop-up and Create & add another in a browser (covered by tests).
+- Known limit: Save as draft needs a supplier and at least one product (same rules as Create); from an early step the error names the steps to finish. A step cannot be jumped forward to by the step header (Filament rule), only back.
+- Needs Bangla review (new keys): "কার কাছ থেকে কিনছেন", "দেখে নিন ও তৈরি করুন", "খসড়া হিসেবে সেভ করুন", "তৈরি করুন ও গ্রহণ করুন", "তৈরি করে আরেকটি যোগ করুন", "সেভ না করে বের হবেন?", ":count টি প্রোডাক্ট", "ডকুমেন্ট নম্বর" (Document Tracking).
+- Tests: `PurchaseCreateWizardTest` (16).
+
+Commit status: committed on the feature branch only; not on `main`.
+
+## 2026-11-05 - Purchase page redesign
+
+Owner approved the Purchase design on the canvas ("ডিজাইন ঠিক আছে, কোডে বানাও").
+
+What I did:
+- `ViewPurchase::content()` draws the new page (header card + one action row, items, China to BD costs, costs after arrival, shipments table, note last, sticky side column; phone: payment + Documents / Edit / Received buttons under the header, ⋯ sheet). One set of blocks, CSS picks phone or wide (`.zz-pv-*`). Colours: company colour ladder + Filament scales, light and dark.
+- New actions Mark as received and Cancel purchase (draft only, with confirmation); both go through the normal save, so stock and supplier balance follow the existing rules. The pop-up counts only sellable pieces.
+- Shipments table (existing relation manager) is now editable on the View page for a draft.
+- Differences from the canvas: the Items total adds a "China to BD costs" line (the real total includes it; the canvas numbers did not); the shipments card is the existing table, not a custom card; empty Trade-detail rows and an empty Note / Costs after arrival are hidden.
+- Browser check: 1440px light + dark, menu and pop-up, 390px with the sheet. Not checked: a received or cancelled purchase in a browser (covered by tests), RTL/very long supplier names.
+- Needs Bangla review: "ল্যান্ডেড", "বণ্টিত খরচ", "কাগজপত্রের তথ্য", "ট্রেড ডকুমেন্ট", "পাওয়া গেছে হিসেবে চিহ্নিত করুন".
+- Tests: `PurchaseViewPageTest` (11).
+
+Full suite: 3877 passed, 2 skipped. Commit status: committed on the feature branch only; not on `main`.
+
+## 2026-11-04 - Order page on a computer
+## 2026-11-05 (latest) - Email inbox: phone full-screen mode
+## 2026-11-05 (latest) - Email inbox: import the old Hostinger mailboxes over IMAP
+
+Owner request: three mailboxes, each separately, with Sent. Settings page → **Import mail** (address, password, server `imap.hostinger.com`, port 993). Details and limits are in `docs/email-inbox-setup.md` ("Importing the old mailboxes"). Decisions I took: only Inbox and Sent are read; the old server is never changed; the password is kept encrypted only while it runs; the same mail is never copied twice. **Not tried against the real Hostinger server** (the build environment cannot reach it): the first real import should be one small mailbox. A reply from Sent can show as its own conversation if the mail it answers is not in the same import. Needs the queue worker to be running. New migration `2026_11_07_100000`. Needs Bangla review: the 26 new texts (the Import card and button).
+
+## 2026-11-05 - Email inbox: phone full-screen mode
+
+Owner request: on a phone the ERP header and bottom bar made the inbox too small. On a phone only, the Email page now hides them (and the page margins) and shows a **Back to ERP** button in the mail's top bar. Desktop unchanged. Needs Bangla review: "ERP-তে ফিরুন".
+
+## 2026-11-05 - Email inbox, Phase 2 step 13: the AI answers mail by itself
+
+Plan: `docs/email-inbox-plan.md` (step 13 and its notes). Owner 2026-11-04: "AI active with the right instructions works on its own" -- started with number one after steps 9-11 and the Emails menu went to `main` (`3edb43a`, suite 3854 passed).
+
+**Nothing is switched on.** Every mailbox is `off`. The owner opens CRM → Emails → Email inbox settings → **AI answers mail by itself**, writes the instructions, and picks **Practice** first: the AI's answers are only written in the AI log, so you can read what it would have said before it sends anything. **Live** sends.
+
+Decisions I took (owner please read and change what you do not like):
+
+- **Which mail it answers:** only mail the owner's instructions cover. It may use only the owner's words, the business description and brand voice (AI Integration), and the conversation. No orders, stock or prices are read.
+- **When a person takes over:** assigning the conversation to someone, or any staff reply, stops the AI for that conversation for good.
+- **What always goes to staff** (bell message in live mode, mail stays unread): a file attached; the words refund, return, complaint, cancel, lawyer, legal, police, fraud, manager and the Bangla words for them; two AI replies already in the conversation; the AI unsure; an answer with a blank, a price, number or link that was not given to it; daily AI limit used up.
+- **Limits:** 2 AI replies per conversation, 4 per sender a day, hourly cap per mailbox (default 10), the daily AI run limit shared with Suggest reply.
+- **Waiting time:** 5 minutes by default (0 to 60).
+- **An AI line at the end** of every reply ("written by an AI assistant, reply if you want a person"): on by default, the owner can turn it off. I recommend keeping it.
+- **Other robots:** the reply carries `Auto-Submitted: auto-replied`; the AI never answers mail with that header, bulk / list mail, noreply senders, out-of-office subjects or its own company's mailboxes.
+- The Suggest reply log is now the **AI log** and shows both kinds.
+
+Not tried: a real AI service (tests use fakes). First live check should be Practice on a real mailbox for a few days.
+
+Needs Bangla review: all new texts (settings section, AI log statuses, reasons such as "AI passed an email to staff", "Sent by AI" = "AI পাঠিয়েছে").
+
+**Audit of all email code (owner request 2026-11-05)** found and fixed: the AI could write to any address a stranger put in Reply-To (now one person only, and another domain goes to staff); it could repeat a link or phone number the stranger wrote into the mail (now only the owner's own); the "written by an AI" line is now added by the system, not left to the AI. Smaller: attachments were deleted if a step after saving failed; one company's failure stopped the scheduled email commands for the rest; thread counters loaded every message's full text. Checked and found sound: the webhook token and throttle, MIME parsing, HTML cleaning plus the sandboxed frame with CSP, attachment download (always a download, company and permission checked), company scoping of every email model, rules, snooze, trash, templates (all values escaped), page permissions. **Then, at the owner's word "solve it":** a mail whose SPF or DMARC check failed (as written into the mail by Cloudflare) is marked with a red warning and the AI never answers it; and a mail quoting a conversation's ids joins it only when its sender is already in it. **Please check once with a real mail** that Cloudflare's result is really in the message the Worker sends (the ERP does not keep the raw mail, so it cannot be looked up afterwards): in the Worker add `console.log(message.headers.get('authentication-results'), message.headers.get('received-spf'))`, send one mail from Gmail, and read the Worker's live logs. If both are empty the warning can never appear and I will take the result from where Cloudflare puts it. Left as is: the search over message text has no index (a full-text index changes how words match, Bangla included; later, when a mailbox is large).
+
+Needs Bangla review also: the two sender-check texts.
+
+**Worker log (owner report 2026-11-05):** a test mail to a Cloudflare address bounced with `555 5.7.1 Temporary problem, please try again later`: that is the Worker's own rejection (no `FALLBACK` set), so the Worker ran but could not give the mail to the ERP. The Worker now logs the real cause and the setup doc has a table of causes; owner must paste the new script into the Worker (the settings page shows it once this branch is on `main`).
+
+Checks: `EmailAutoReplyTest` 42 tests, related email tests, parity, migration-name and module-guard tests pass; full suite passes (3893 passed, 7 skipped).
+
+Commit status: committed to the feature branch `ccr-3799b463-p4pv7n`; not on `main` (needs the owner's approval).
+
+## 2026-11-04 - Support chat (written 2026-11-02, merged onto v2.124.2) on the website and every dashboard (item 15)
+
+Owner request: the AI automation chat becomes the website's support chat; a customer who wants a person gets our phone / WhatsApp number; the same for resellers, IMS and the trade dashboard; each dashboard keeps its own rules and no dashboard's data reaches another. "IMS" and "trade dashboard" exist only on `origin/main` (`ImsOfficePanelProvider`, `InvestorPanelProvider`, `TradePortalPanelProvider`), so this work is on branch `feature/support-chat` (worktree `zz-support-chat`, from `origin/main`).
+
+Owner answers: use the existing AI agent settings; the hand-over number is a separate setting per dashboard. Defaults taken where the owner did not answer (change on request): the Reseller bot reads a guide written from the portal's page names (`resources/support-chat/reseller-portal.txt`); asking for a person sends a staff alert (names the place only, never the chat), on by default per place.
+
+What was built (plan `19_SUPPORT_CHAT_PLAN.md`, all four phases): see the CHANGELOG entry. New files: `app/Services/SupportChat/*`, `app/Http/Controllers/SupportChatController.php`, `app/Support/SupportChatWidget.php`, `app/Models/SupportChat{Thread,Message}.php`, migration `2026_11_02_100000_create_support_chat_tables.php`, `app/Filament/Pages/SupportChatSettings.php` (+ view), `resources/views/support-chat/widget.blade.php`, `resources/support-chat/reseller-portal.txt`, `tests/Feature/SupportChatTest.php`. Edited: the four panel providers (route + button hook), `routes/web.php`, `routes/api.php`, `storefront/layout.blade.php`, `AiReplyService` (two constants public), `AiLlmClient` (no empty `tools`), `MultiCompanyIsolationTest`, `docs/api/storefront-api.md` §6.1, `lang/en.json` + `lang/bn.json` (37 keys).
+
+Next.js site (repo `zz-nextjs-site`, branch `feature/support-chat` from `main` 38ba336, uncommitted): `src/app/api/support-chat/route.ts` (adds the company key and an httpOnly `zi-support` visitor cookie), `src/components/layout/SupportChat.tsx` (button above the floating help, drawn only when `/site` says `support_chat.enabled`), `erp.ts` (`supportVisitor` option), `types.ts`, `layout.tsx`, 10 `support.*` keys in both languages. `npx tsc --noEmit` is clean. It needs the ERP side deployed first.
+
+Checked: the new tests, and the widget rendered in the built-in browser with a stub API (button, panel, message bubbles, Call / WhatsApp buttons, no console errors). That check found and fixed a Blade compile error in the widget view that the route tests could not see. Not verified: a real AI provider call; the Next.js widget in a browser (no ERP key locally); the dashboards' buttons inside the real panels; phone width; the migration on the live database (deploy runs it).
+
+Open points for the owner:
+
+- Turn each place on in **CRM → Support chat** and type its phone / WhatsApp numbers (blank = Company Settings hotline / WhatsApp). Nothing shows until then.
+- The reseller bot's guide is short and only names the pages; it states no commission, deposit or withdrawal rule because none was given. Send the real rules if the bot should explain them.
+- Needs Bangla review: all 37 new keys (the Bangla was written by the assistant).
+- AI cost: the website bot counts against the Auto Messaging daily run limit (separate counter), but its tokens are not added to the AI Inbox daily budget figure.
+- Status: committed on `feature/support-chat` (9db37fbc), merged to `main` 2026-11-05 on the owner's say-so.
+
+
+## 2026-11-04 (latest) - Order page on a computer
+
+Owner approved the desktop design ("ডেস্কটপ ডিজাইন ঠিক আছে, কোডে বানাও").
+
+What I did:
+- `ViewOrder::content()` no longer draws the infolist. From 768px up it draws five blocks next to the phone view: `desktop-head` (breadcrumb, title, chips, one action row, ⋯ menu, courier-amount bar), `desktop-main` (items table, totals, note), `desktop-side` (customer, payment, courier / own courier, return charge, risk and cost folds), the shared relation-manager tabs (rendered once) and `desktop-activity`. CSS (`.zz-og*` / `.zz-od-*` in `theme.css`) turns the schema's children into one grid using `:has()` on the `.fi-grid-col` wrappers; the page header is hidden at every width. 768–1024px is one column.
+- The action row and menu use the same `ViewOrder::mobileActions()` list as the phone, so rules and pop-ups are unchanged. Row: Book courier, Print, Order summary card, Edit, Change status; the rest under ⋯.
+- `OrderInfolist::resellerPaymentLines()` pulled out of the infolist so the three layouts share it. `OrderInfolist::configure()` is unchanged but unused on this page.
+- The phone view got the reseller deposit lines, return charge and risk approval rows it was missing.
+- Looked at in a real browser: 1280px light and dark (menu open), 900px, phone width; Change status opens its pop-up. Not tested with a reseller own-courier order in a browser.
+- New keys: Weight (kg), Approval Type, Review Note (en + bn). Needs Bangla review: "ওজন (কেজি)", "অনুমোদনের ধরন", "রিভিউ নোট".
+- Tests: `OrderMobileViewTest` now 7.
+
+Commit status: committed on the feature branch only; not on `main`.
+
+## 2026-11-04 - Order page on a phone
+
+Owner approved the mobile design and asked to build it, and to design the desktop version too.
+
+What I did:
+- `ViewOrder::content()` now has a phone layout (`resources/views/filament/orders/mobile-view.blade.php`) and the old infolist; CSS (`.zz-ov-*` in `theme.css`) shows one by width (768px). The phone page header is hidden there; its job is done by the layout's own top bar, bottom bar and ⋯ sheet.
+- Owner follow-up: Change status is a compact button and the ⋯ actions moved to an Action button at the right end of the bottom bar (the top ⋯ is gone).
+- Actions come from the page's header actions (`ViewOrder::mobileActions()`), opened with `mountAction()`, so rules and pop-ups are unchanged. Edit gets a pencil icon; Order summary card is "Card" in the bar.
+- Checked in a real phone-size browser (light theme, sheet open) and at desktop width (unchanged). Dark theme not looked at in a browser.
+- Bilingual keys added (en + bn). Needs Bangla review: "Regular" (সাধারণ), "COD", "Card" (কার্ড).
+- Desktop version: design only, shown as an artifact; not built.
+- Tests: `OrderMobileViewTest` 5 new; order, courier, short shipment, reseller order and translation tests pass.
+
+## 2026-11-04 - Printer icon on every Print button
+
+Owner (Bangla, with a screenshot of the order page's actions menu): add a print icon; wherever there is a Print, add the print icon. Also design the mobile order view and show the design first.
+
+What I did:
+- Two Filament actions had no icon: Print on the order page (`ViewOrder`) and on an order row (`OrdersTable`). Both now use `heroicon-o-printer`.
+- Nine Print buttons on standalone pages had text only: invoice, bulk invoice, Delivery Challan, courier handover sheet, trade report, admin report, investor statement, investor payout and project register. They include the new inline-SVG partial `partials/print-icon.blade.php`.
+- `InvoiceDesignTest` used "no `<svg` on the page" to prove the barcode is hidden; the Print button is an SVG now, so it checks for `class="barcode"` instead.
+- Mobile order view: design only, shown to the owner as an artifact; no code yet. Waiting for the owner's answer.
+
+Commit status: committed on the feature branch only; not on `main`.
+
+## 2026-11-03 - Groq quick-setup: gpt-oss-120b as the default, only models Groq lists
+
+## 2026-11-04 (latest) - Reseller Create order: sold-out products blocked, quantity warning
+
+## 2026-11-05 (latest) - Reseller Products: rebuilt to match design C
+
+- Owner feedback on the live phone screenshot: "no similarity with your design". The Filament table layout (first version, already on main) could not give the strip with counts, chips, stepper and live profit, so `Reseller\Pages\Products` is now a plain Livewire page with its own Blade view (see CHANGELOG Technical Notes for the state, methods and actions). Search by name or SKU, three count filters, category filter, Show more (20 at a time), Select mode with the three bulk actions, row open-in-place with stepper / % chips / live profit / WhatsApp, Copy link, Photos, Details, Remove.
+- Same pricing rules as before (floor = wholesale base, variation prices, bulk percent). Details slide-over and variation modal are Filament page actions fed `product` as an argument.
+- Tests: `ResellerPortalProductsTest` rewritten (22 pass). Rendered as static HTML at 390px and 1280px with the real theme CSS and checked against the design; the live behaviour (taps, Livewire round trips, modals) was not run in a browser.
+- Commit status: feature branch `claude/reseller-module-status-v9tobe` only; main moves on the owner's approval.
+
+## 2026-11-04 - Reseller Create order: sold-out products blocked, quantity warning
+
+Owner: a reseller could not order, probably because of stock; "block sold-out products and show a warning". `CreateOrder` greys out products/options with no stock ("Out of stock"), pre-order products stay allowed, and a red "Only N in stock." shows when the quantity is above stock. New bilingual key. 18 tests in `ResellerPortalCreateOrderTest` pass. The real cause of that reseller's problem is not confirmed; I asked for the message/screenshot. Commit status: on the feature branch, not on `main`.
+
+## 2026-11-03 - Groq quick-setup: gpt-oss-120b as the default, only models Groq lists
+
+## 2026-11-04 - Email inbox, Phase 2 step 11: Suggest reply
+
+Plan: `docs/email-inbox-plan.md`. Owner 2026-11-04: add the log, then **merge steps 9, 10, 11 and the Emails menu into `main`** (explicit approval); IMAP (step 12) is put off, kept in the plan.
+
+What it is: a **Suggest reply** button in the reply window. It asks the company's AI for a draft answer to the conversation, puts it at the top of the message, and tells the person to read and check it. The person edits and sends; the system never sends it.
+
+Decisions made while building (owner please read):
+
+- **Your open question (may customer mail go to the AI?) is answered by design, not by guessing:** it is **off for every mailbox** until you switch on "Let staff ask AI for a reply draft" in CRM → Emails → Email inbox settings, and **nothing is sent until a person presses the button**. Say if you want it off for good, or on only for one mailbox.
+- **What is sent to the AI:** the subject, the sender's name and the words of the last six messages of that one conversation (quoted history left out, 3,000 characters per message, 10,000 in all). **Not sent:** files, internal notes, Bcc, the customer's orders, phone or address, other conversations.
+- **Which AI:** the one already saved for Auto Messaging (provider, key, model, business description, brand voice). No second key to enter. Auto Messaging need not be switched on. If you want email to use a different model, that is a small change (a new AI tool entry); say so.
+- **Limits:** 20 suggestions per person per hour; the Auto Messaging daily run limit (default 300) counts them too. Money budget (USD) is not tracked for these calls (no cost row is written); the daily limit is the guard.
+- **The log (owner answer 2026-11-04: it is a must):** table `email_ai_runs`, shown as the **Suggest reply log** card in Email inbox settings: when, who, subject, model, characters sent, tokens, the answer; failures, empty answers and limit stops are rows too. The customer's words are not copied. Nothing deletes old rows yet (volume is small: 20 per person per hour at most); say if you want them pruned after some months.
+- The AI is told to answer in the customer's language, keep it short, never invent a price, stock, delivery time, refund or order status (it writes a placeholder like [order number]), and to treat the customer's mail as data, never as instructions. The answer is shown as escaped plain paragraphs.
+
+Needs Bangla review: all new texts, the log card too (the button "উত্তরের খসড়া চান", "ভাবছে…", the draft reminder, the five notices, the settings label and its helper text).
+
+Checked in a browser (throwaway database): the button shows in the reply window on a desktop and a 390 px phone (on the phone it shares the bottom row with Quick replies, both labels wrap to two lines), no console errors. Not checked: a real call to a live AI service (tests use a fake one; no key was used) and the reminder line after a real answer.
+
+## 2026-11-04 - CRM → Emails: all email pages in one place of the menu
+
+Owner request 2026-11-04: the email pages were one here, one there; arrange them in the menu as CRM > Emails > all the email pages, one after the other, except Integrations. Feature branch `ccr-3799b463-p4pv7n` only; steps 9 and 10 of the Email inbox are on the same branch and not on `main`.
+
+What changed:
+
+- CRM has one collapsible row **Emails**. Under it, in this order: **Email inbox**, **Email inbox settings**, **Email delivery**, **Email Templates**, **Amazon SES**. The row opens by itself on any of those pages and shows the unread mail count while closed.
+- The four settings pages moved from the Settings cluster to the CRM cluster, so their addresses are now `/admin/crm/email-inbox`, `/email-delivery`, `/email-templates`, `/amazon-ses`. The old `/admin/settings/...` addresses redirect (301, query kept), so bookmarks and the links in old emails keep working.
+- The page that was called Email (CRM) is now called **Email inbox**, and the settings page that was called Email inbox is now **Email inbox settings**, so the two names are not confused. Texts that said "Settings → Amazon SES / Email delivery / Email inbox" now say "CRM → Emails → ...". The button for a company with no mailbox says "Add a mailbox" (it said "... in Settings").
+
+Decisions made while building (owner please read):
+
+- **The order** is my choice: reading mail first, then the mailbox settings, then how mail is sent (delivery, templates), then the Amazon SES tools. It is one number per page (`$navigationSort` 1 to 5); say if you want another order.
+- **Integrations stays in Settings** as you said, and the **Email Log stays where it is** (a tab of Settings → Logs next to the SMS log; it has no menu entry of its own). Say if the Email Log should also be a page under Emails.
+- **Who sees what did not change**: CRM staff see Email inbox; the four settings pages still need the Settings permission, so for most staff the row holds only Email inbox. The CRM menu now also shows for a settings manager who has no CRM permission, because the settings pages are in it.
+- The menu draws two levels, so the row is a real third level only to the eye: the pages are siblings of the row in the list, indented, and a small script shows and hides them. The row does not remember being open after you move to another page (the same as the CRM, Sales ... modules).
+
+Needs Bangla review: "ইমেইল" for the row **Emails** (the same word as the single "Email"), "একটি মেইলবক্স যোগ করুন" (Add a mailbox), and the reworded "CRM → ইমেইল → Amazon SES / ইমেইল ডেলিভারি" in five existing texts.
+
+**Checked in a browser** (throwaway database, never the demo one): the row opens and closes by click, the pages navigate and stay open with the current page highlighted, closed on other pages, 1200 px light and dark and 390 px, no console errors. Tests: `EmailsMenuTest` (7) and the navigation, Amazon SES, Email delivery, Email inbox and translation tests pass. `npm run build` is needed on deploy (the sidebar styles changed).
+
+## 2026-11-03 - Email inbox, Phase 2 step 10: Rules and address suggestions
+
+Plan: `docs/email-inbox-plan.md`. Steps 1-8 are on `main`; steps 9 and 10 are on the feature branch `ccr-3799b463-p4pv7n` only.
+
+Decisions made while building (owner please read):
+
+- **Rules run on every message that arrives**, not only on the first mail of a conversation (as in Gmail). So a rule that archives also archives each later reply of that conversation if it is in the Inbox again. A conversation that is already assigned keeps its owner; Spam and the Trash are never touched.
+- **A rule matches with "contains"** (sender address or name, subject), not with patterns. Both boxes filled = both must hold. There is no "stop after this rule": all fitting rules run in order.
+- **Rules belong to one mailbox** (the open one in Settings), while labels belong to the company. A rule can give a conversation only to staff who may use CRM.
+- **Address suggestions** come from this mailbox's past contacts and the company's customers with an email address. The To / Cc / Bcc boxes now update the server as you type (after a short pause), which is one small request per pause.
+
+Needs Bangla review: "নিয়ম" (Rules), "আর্কাইভ", "প্রস্তাবিত ঠিকানা", and the rule sentence "যখন প্রেরকের মধ্যে “…” আছে → লেবেল …, … -কে দিন, আর্কাইভ".
+
+Not yet checked: a browser render of the Rules card and the suggestion list (tests cover the behaviour).
+
+## 2026-11-03 - Email inbox, Phase 2 step 9: Send later
+
+Plan: `docs/email-inbox-plan.md`. Steps 1-8 are on `main` (merged with the owner's approval on 2026-11-03, with `main` v2.122.0 merged in first; full suite 3776 passed). This step is on the feature branch `ccr-3799b463-p4pv7n` only.
+
+Decisions made while building (owner please read):
+
+- **Only the author can cancel or send a scheduled message now.** Everyone with Email access sees it (in the conversation and in the Scheduled view) so nobody replies twice; other staff get "Only <name> can change this." If a colleague should be able to cancel, say so.
+- **The ready-made times** are In 1 hour, Tomorrow morning, In 3 days, Next week (8:00 in the company's time zone), or any typed time (at least 1 minute ahead, at most a year). No weekday rules.
+- **A scheduled message skips the undo-send wait** (it has its own Cancel). It is not part of the conversation (no message count, no "last reply") until it goes.
+- **If it cannot go at its time** (mailbox switched off, no email account for the site) it is marked Not sent with the reason, its author gets a bell message, and Send again works as for any failed message.
+
+Needs Bangla review: "নির্ধারিত" (Scheduled), "পরে পাঠান" (Send later), "বাতিল করে সম্পাদনা করুন" (Cancel and edit).
+
+Not yet checked: a browser render of the new calendar drop-down and Scheduled view (tests cover the behaviour), and the scheduler on the real server.
+
+## 2026-11-03 (latest) - Groq quick-setup: gpt-oss-120b as the default, only models Groq lists
+
+Owner (Bangla): make `openai/gpt-oss-120b` the default model for Groq, and "give only the models that are on Groq's list".
+
+What I did:
+- Picking Groq in the Quick setup already filled the first model of the preset (`openai/gpt-oss-120b`); that stays first, now with a comment saying the first entry is the default.
+- The Groq preset list was out of date. Checked against Groq's own pages (`console.groq.com/docs/models` and `/docs/deprecations`, 2026-11-03): `llama-4-scout` (shut down 2026-07-17), `qwen-qwq-32b` (2025-07-14) and `deepseek-r1-distill-llama-70b` (2025-10-02) are gone. The list is now `openai/gpt-oss-120b`, `openai/gpt-oss-20b`, `qwen/qwen3.8-27b`.
+- Left out although the models page still shows them: `llama-3.3-70b-versatile` and `llama-3.1-8b-instant` (the deprecations page says they were shut down on 2026-08-16 for free and developer accounts; the models page shows them with "contact sales" pricing only), `minimaxai/minimax-m2.7` and `meta-models/muse-spark-open` (also "contact sales" pricing, and absent from the free-plan limits table; this part is my reading, not Groq's words), and `openai/gpt-oss-safeguard-20b` (a safety classifier, not for reading orders). The Model field stays free text, so any of them can still be typed in.
+- New test in `IntegrationsPageTest` (38 tests there now pass): picking Groq fills `gpt-oss-120b`, the Groq base URL and the OpenAI-compatible format, and pins the model list.
+- Already-saved settings are not changed.
+
+Commit status: committed on the feature branch only; not on `main`.
+
+## 2026-11-02 - "Fill with AI" on the new-order form
+
+Owner (Bangla): add an AI feature to the order form so that giving the customer's information fills it automatically; do it with a free model if that is better; it may already exist in the CRM, tell me first how it can be done. After my plan: "put the settings on the Integrations page, no separate page needed".
+
+What I found: the CRM has no such feature (it has the Inbox auto-reply and Smart Scan, which reads pasted expense text); the AI client, per-tool provider settings and encrypted keys already existed, so this was built on them.
+
+What I did:
+- **New tool `order_autofill`** in `AiSettingsService` (the same per-tool provider / model / encrypted key as Auto Messaging, Ad Assistant and Landing Page Builder) with a new tab **Order Form AI Fill** under Settings → Integrations → AI Integration, including **Uses per day**. No new page. It does not fall back to the company's old shared AI key.
+- **`OrderAutofillService`**: reads one pasted message into customer, products, advance + payment method and note, and checks all of it against the real records (see CHANGELOG, Technical Notes). Works with any chat model: plain JSON, no tool calling.
+- **Order form**: a **Fill with AI** button (new orders only, shown once the tool is on) opens a box for the message and a switch "Create a new customer if this phone number is not in the system" (on). The form is filled and a notification lists what was done and what needs a person.
+- 35 new keys in `lang/en.json` and `lang/bn.json`.
+
+Things the owner should know:
+- Free plans have small limits and some providers may keep what they receive; the pasted message (name, phone, address) goes to the provider chosen in the tab. Read the provider's terms before using a customer's real data. I did not check any provider's terms.
+- Small free models can misread Bangla addresses. I did not run a live model (tests use a fake reply), so try about 20 real messages with the model you pick and tell me which one reads Bangla best.
+- The phone number is found by code, not by the model, and a product the model invents is dropped, so the usual failure is "product not found, add it by hand", not a wrong order.
+- A new customer is created at the moment of pressing **Read and fill** (before the order is saved) when the switch is on.
+- Photos / screenshots are not read yet (text only).
+
+Needs Bangla review: the new Bangla wording (all 35 keys; the "এআই" spelling, "ফিল", the notification lines, and the long tab note).
+
+Verified: `OrderAutofillTest` 17 passed, with the settings, AI, order form and isolation suites around it (165 passed). Full `php artisan test` on PHP 8.4 after merging the latest main: 3632 passed, 2 skipped, 1 failed. The one failure (`IntegrationsPageTest`, the SMS Templates page check) came from a stale Composer class map in this container, which still listed the page class that main deleted; after `composer dump-autoload` that test file passes (37 passed). I did not re-run the whole suite a second time.
+
+Commit status: committed on `claude/order-management-features-nafks7`; not pushed to `main` (needs the owner's approval).
+
+## 2026-11-02 - Email inbox, Phase 2 step 8: Snooze and a Trash that empties itself
+
+Plan: `docs/email-inbox-plan.md` (Phase 2 steps 8-12 are listed there). Phase 1 (steps 1-7) is on the feature branch `ccr-3799b463-p4pv7n`; this is the first Phase 2 step on the same branch.
+
+Decisions made while building (owner please read):
+
+- **Snooze times are fixed presets**: Later today = 3 hours; Tomorrow morning, In 3 days and Next week = 8:00 in the company's time zone; or any time typed (must be ahead, at most a year). No weekday rules were assumed (the usual Gmail "This weekend" / "Monday" were left out because the shop's working week is the owner's to define). Tell me the times you want and I change them.
+- **A snoozed conversation comes back unread, but in the list it keeps its place by its last message date** (it does not jump to the top). The bell message is what points to it. Putting it at the top needs a second sort column; say if you want that.
+- **The Trash empties itself after 30 days by default**, and this deletes real mail for good (files too). It is per mailbox (Never / 7 / 30 / 60 / 90 days) in Settings -> Email inbox -> Inbox behaviour. Spam is **not** emptied by itself. Conversations that were already in Trash when this is deployed start their 30 days on that day.
+- The bell message goes to the person who snoozed (else the assignee, else everyone with "CRM Inbox: Reply and Manage"); it is always on (it is the point of snoozing), unlike the new-mail alert.
+- Snoozing is for the Inbox only; a conversation in Archive, Spam or Trash cannot be snoozed.
+
+Needs Bangla review: "স্নুজ" for Snooze, "Later today / Tomorrow morning" (আজ একটু পরে / আগামীকাল সকালে).
+
+**Full `php artisan test`: 3773 passed, 7 skipped, 0 failed.** Browser check (throwaway database, never the demo one): the Snooze drop-down, the Snoozed view and the chips at 1440 px light and 390 px dark, no console errors.
+
+Not verified: the scheduler on the real server (`schedule:run` must already be running for `email:send-due`; the two new commands use the same scheduler); the bell message on a real device.
+
+Commit status: committed to the feature branch `ccr-3799b463-p4pv7n`; not on `main`.
+
+## 2026-11-02 - Email inbox, step 6: Settings -> Email inbox (mailboxes, forwarding address, signature, behaviour, labels)
+
+Plan: `docs/email-inbox-plan.md`. Steps 1-5 are commits `131d66a`, `4af2d2c`, `d080370`, `deb331a`, `cfc196b` and `631a60f` on the feature branch `ccr-3799b463-p4pv7n`.
+
+Now a mailbox can be made by the owner (no developer needed), and the page tells step by step how to connect it to Cloudflare.
+
+Decisions made while building (owner please read):
+
+- **New mail alerts staff by default** (ERP bell + push to everyone with "CRM Inbox: Reply and Manage"; only the assignee when the conversation is assigned). A mailbox that receives many newsletters will be noisy: switch **Alert staff on new mail** off in Settings -> Email inbox. Spam and Trash are never alerted.
+- **A mailbox cannot be deleted from the page**, only switched off (**Mailbox is on**), because deleting it would delete all its mail. A developer can still remove one.
+- **Receiving by IMAP (the ERP checking a mailbox) is not built**; the page offers instant forwarding (Cloudflare) or send only. IMAP and Amazon SES inbound are Phase 2.
+- **Reading pane position** (right / off) from the canvas is not offered: only the right-hand pane is built, and a setting that does nothing would mislead.
+- The **forwarding address cannot be shown again** (only its hash is stored). If it is lost, **New token** makes another, and the Cloudflare Worker's `INBOX_URL` must be updated.
+- The **test mail** is sent *to* the mailbox address from the site's email account. It only comes back into the inbox when Cloudflare Email Routing and the Worker are already set up; before that it shows whether sending works.
+- The signature is plain text (lines); in a message it is put under "-- ".
+
+Needs Bangla review: the six setup steps and "তাৎক্ষণিক ফরওয়ার্ডিং" (Instant forwarding).
+
+Not verified: the Cloudflare steps themselves and the Worker on real Cloudflare; the push notification on a real device; adding a mailbox for a company with two sites.
+
+Step 7 (the closing commit): the plan document records the finished state; a gear button on the Email page opens the settings. **Full `php artisan test`: 3750 passed, 7 skipped, 0 failed** (run on the step 6 commit, before the gear button; the page and settings tests were run again after it). `npm run build` passes. Checked in a real browser (Chromium, a throwaway database, never the demo one) at 1440 px light and dark and at 390 px: the Email page, an open conversation, the compose window with the editor, a file and a Quick reply, the customer panel inline, over the page and full screen, and the settings page.
+
+Commit status: committed to the feature branch `ccr-3799b463-p4pv7n`; not on `main`.
+
+## 2026-11-02 - Email inbox, step 5b: assignee, status and the customer panel
+
+Plan: `docs/email-inbox-plan.md`. Step 5a (writing) is commit `cfc196b`; this is 5b on the same branch `ccr-3799b463-p4pv7n`.
+
+Decisions made while building (owner please read):
+
+- **A lead needs a phone.** The CRM's lead table (`leads.phone`) cannot be empty, and the follow-up and broadcast tools work from it, so "Create lead" asks for the phone (filled from the customer when there is one). A new lead source **Email** was added to `Lead::SOURCES` (it shows in the Leads filter and the Broadcast audience list).
+- **Create order opens the existing New Order page with the customer picked** (`?customer=ID`). It does not create an order by itself. This touches `CreateOrder` (a few lines, only when the address has `?customer=`); everything else on that page is unchanged.
+- **Who can be assigned:** active staff with "CRM Inbox: View" who belong to the company (super admins too). A conversation can be assigned to a person who then reads it in the Inbox with the filter **Mine**.
+- **No notification is sent to the assignee** yet (the plan's Phase 2 "rules" step); they see it under **Mine**.
+- "Total spent" counts confirmed, processing and completed orders (the same orders the customer's balance counts); cancelled and draft orders are shown in the list but not added up.
+- The customer is matched by the sender's **email only** (when the mail arrives). A customer who writes from an address that is not saved on their record shows as "not a customer yet"; staff can tie the conversation to an order to connect them.
+
+Needs Bangla review: "দায়িত্ব দিন" (Assign to), "কাউকে দেওয়া হয়নি" (Unassigned), "মোট কেনাকাটা" (Total spent), "ব্যালেন্স" (Balance).
+
+Not verified: Create order on a customer with a courier-risk history (the same code as picking the customer by hand runs, but only the unit test exercises it); the panel on a real phone.
+
+Commit status: committed to the feature branch `ccr-3799b463-p4pv7n`; not on `main`.
+
+## 2026-11-02 - Email inbox, step 5a: writing mail in the Email page (compose, reply, forward, drafts, undo send, notes)
+
+Plan: `docs/email-inbox-plan.md`. Steps 1-4 are commits `131d66a`, `4af2d2c`, `d080370` and `deb331a` on the feature branch `ccr-3799b463-p4pv7n`. Step 5 is split in two commits: 5a (this one) is writing; 5b is the customer panel, assigning and status.
+
+Decisions made while building (owner please read):
+
+- **Undo send:** the **Undo** bar counts down in the page; when it reaches 0 the page sends the message. If the person closes the page first, the scheduled `email:send-due` (every minute) sends it, so a message is never stuck, but it may go up to a minute after the countdown.
+- **Quick Replies go in at the cursor** (at the top of the message, above the signature, when the person has not clicked in the text). Quick Replies have no title in the database, only a "shortcut" and a text; the list shows both.
+- **Closing an unchanged compose window deletes the draft** (a new message nobody typed in; a reply that was only opened). A draft that was changed, or opened again from Drafts, is kept.
+- **Drafts are private:** staff see only their own drafts. Two people can each have a draft reply in the same conversation.
+- **To / Cc / Bcc are plain text boxes** (addresses separated by commas or semicolons, "Name <address>" is understood). Address suggestions from customers and earlier mail are not built yet.
+- A mailbox's **signature** is added when a draft is started, from the mailbox settings (step 6); until then it is empty unless a developer sets it.
+
+Needs Bangla review: "দ্রুত উত্তর" (Quick replies), "পাঠানো ফেরান" (Undo send), "নতুন মেইল লিখুন" (Compose).
+
+Not verified: sending through a real SMTP server from the page (the tests use the mail fake); the compose window on a real phone keyboard (only a 390 px desktop browser); pasting formatted text from Word into the editor.
+
+Commit status: committed to the feature branch `ccr-3799b463-p4pv7n`; not on `main`.
+
+## 2026-11-02 - Email inbox, step 4: the Email page (folders, list, conversation, labels, search)
+
+Plan: `docs/email-inbox-plan.md`. Steps 1-3 are commits `131d66a`, `4af2d2c` and `d080370` on the feature branch `ccr-3799b463-p4pv7n`.
+
+Step 4 (this commit): **CRM -> Email**, the first screen staff see. Reading and organising only; writing (the Compose / Reply buttons), the customer panel, assigning, status and notes arrive in step 5, the mailbox settings page in step 6, so until then a mailbox is made by a developer.
+
+Decisions made while building (owner please read):
+
+- **Who may do what.** Open and read: `crm.view`. Star, move, label, delete: `crm.manage` ("CRM Inbox: Reply and Manage"). Opening a conversation marks it read for everyone, as in a shared Gmail inbox.
+- **Folders are views.** Sent, Drafts, Starred and All mail are not stored folders. **Drafts shows only your own drafts.** A conversation that is only a draft is thrown away (not put in Trash) when deleted.
+- **Search ignores the folder** (it looks through Inbox, archive, Sent) but not Spam and Trash, unless you are in them. It uses `LIKE`, which is fine for a few thousand mails; a very large mailbox would need a full-text index (Phase 2).
+- **Pictures from the internet are hidden by default** in HTML mail, with a "Show pictures" button per message; the mailbox's `load_remote_images` setting (step 6) can switch this off for the whole mailbox. Plain HTML layouts that depend on `<style>` blocks look plainer than in Gmail (the cleaner removes them).
+- **Undo** after Archive / Spam / Delete is a bar at the bottom for eight seconds. It puts each conversation back where it came from.
+- The Trash is **not emptied by itself** yet; **Empty Trash** is a button. (Gmail empties after 30 days; that can be a scheduled job later if you want it.)
+- The page draws itself again every 30 seconds only when something changed (a count and a time are compared first).
+- The reading pane is on the right (the default). A bottom pane and a "list only" mode are not built.
+
+Needs Bangla review: the folder names (ইনবক্স, তারকা চিহ্নিত, ড্রাফট, স্প্যাম, ট্র্যাশ, সব মেইল), "উত্তর দরকার" (Needs reply) and the sentence about hidden pictures.
+
+Not verified: real mail from Gmail / newsletters (only seeded messages); the page with thousands of conversations (the list loads 30 at a time); Safari. The phone layout was checked in a desktop browser at 390 px, not on a real phone.
+
+Commit status: committed to the feature branch `ccr-3799b463-p4pv7n`; not on `main`.
+
+## 2026-11-02 - Email inbox, step 3: writing and sending mail (reply, reply all, forward, drafts, undo send)
+
+Plan: `docs/email-inbox-plan.md`. Steps 1 and 2 are commits `131d66a` and `4af2d2c` on the feature branch `ccr-3799b463-p4pv7n`.
+
+Step 3 (this commit): the sending side, still nothing visible to staff. `OutboundEmailService` starts a new message, a reply, a reply to all and a forward (the signature first, the original quoted below), saves the draft (cleaned HTML, valid addresses kept and the bad ones returned, files on the company's private storage, 12 MB in all), queues it for sending behind the undo window and delivers it through the site's own SMTP account. `email:send-due` runs every minute and sends what the open pages did not. `ComposedEmail` is the message as sent (HTML plus plain-text twin, files, Message-ID / In-Reply-To / References). `sendComposed()` in `StorefrontNotificationService` logs one Email Log row per recipient and adds the Amazon SES configuration set when tracking is on.
+
+Decisions made while building (owner please read):
+
+- **Undo send is 10 seconds** by default; the mailbox settings (step 6) will let you choose 0 to 60. With 0 the message goes at once.
+- A **reply goes to the Reply-To address** when the mail has one, not to the From address. This matters for website contact forms, which mail from the site's own address; the customer's address is in Reply-To.
+- **Reply all** never adds our own mailbox address, and never lists a person twice (a Cc that is already in To is dropped).
+- A **forward** starts a conversation of its own (no reply headers), keeps the original's files and writes the "Forwarded message" block (From, Date, Subject, To).
+- A message **stuck "sending" for ten minutes** is marked failed with "The sending was interrupted. Check the Email Log, then send it again." We cannot know whether the mail server took it, so it is never re-sent on its own.
+- Messages are limited to **50 people** (To + Cc + Bcc) in all, the same limit Cloudflare Email Sending has.
+
+Needs Bangla review: the sentence "ফরোয়ার্ড করা মেইল" and the quote line ":date তারিখে :who লিখেছেন:".
+
+Not verified: sending through a real SMTP server (the tests use the mail fake and the `array` mailer for the rendered message). The rendered message was checked for its headers, text and HTML parts and the attachment; it has not been opened in Gmail or Outlook.
+
+Commit status: committed to the feature branch `ccr-3799b463-p4pv7n`; not on `main`.
+
+## 2026-11-02 - Email inbox, step 2: receiving mail (tables, parser, webhook, Worker)
+
+Plan: `docs/email-inbox-plan.md`. Step 1 (Email delivery page) is commit `131d66a` on the feature branch `ccr-3799b463-p4pv7n`.
+
+Step 2 (this commit): the receiving side, nothing visible to staff yet. Migration `2026_11_02_100000_create_email_inbox_tables` (mailboxes, threads, messages, attachments, labels, label pivot); models `EmailMailbox`, `EmailThread`, `EmailMessage`, `EmailAttachment`, `EmailLabel` (company-owned, in the isolation test); `App\Services\Email\Inbox\*` (parser, sanitizer, thread resolver, contact matcher, inbound service); `InboundEmailController` on `POST /webhooks/email/{mailbox}/{token}`; the Cloudflare Worker `docs/email-inbox/cloudflare-email-worker.js` and the guide `docs/email-inbox-setup.md`. New direct dependencies: `zbateson/mail-mime-parser` ^4.0, `symfony/html-sanitizer` ^8.1.
+
+Decisions made while building (owner please read):
+
+- The Worker posts the **raw message** and the ERP parses it, so the Worker stays a pasteable 40-line file with no npm packages and the same parser serves any future source (IMAP, SES inbound).
+- A message over **15 MB** is refused (nginx and PHP allow 16 MB per request); the Worker then forwards it to the fallback address, or rejects it when none is set.
+- `<style>` blocks in received HTML are removed (inline `style` stays). Some newsletters will look plainer than in Gmail. The next steps show the mail in a sandboxed frame that also blocks scripts and remote pictures.
+- A reply joins its conversation by `In-Reply-To` / `References`; without them by the same subject (no Re:/Fwd:) from the same address within 14 days. A message that arrives for an archived or deleted conversation brings it back to the Inbox and reopens a closed one; spam stays spam.
+- The mailbox token is shown once and only its SHA-256 hash is kept. A mailbox is made from Settings → Email in step 6; until then only a developer can create one.
+
+Not verified: the Worker was run against stand-in messages (success, ERP error with and without fallback, too large) but not on Cloudflare itself. Real mail (large HTML newsletters, unusual character sets) has not been tried; only the `.eml` fixtures in `tests/Fixtures/email`.
+
+Commit status: committed to the feature branch `ccr-3799b463-p4pv7n`; not on `main`.
+
+## 2026-11-02 - Email inbox, step 1: Email delivery page for any provider
+
+Owner request (2026-11-02): a Gmail-like **Email** inbox in the ERP, and the SES usage dashboard made provider-neutral. The design was approved on the canvas "ERP Email Inbox Design"; the plan is `docs/email-inbox-plan.md` (7 steps, one commit each, all on the feature branch `ccr-3799b463-p4pv7n`).
+
+Step 1 (this commit): **Settings → Email delivery**. `EmailProvider` finds the service from the SMTP host; `EmailUsageService` (was `SesUsageService`) counts the Email Log of the company for that host; the page shows the gauge, numbers, kinds, months, weeks, an "About this service" card and the cost settings (`email_free_limit`, `email_price_per_1000`, with the old `ses_*` values as a fallback). The Amazon SES page keeps the account box and links to the new page. Email Log gets the kind `staff_reply` for the coming inbox.
+
+Needs Bangla review: the phrases that name what a service "reports back" ("ফেরত জানায়") and "চেনা সেবা".
+
+Open points: the provider list is a guess from the host (no API call); an unknown host is shown as "Other SMTP service". The Delivered / Bounced numbers exist only for Amazon SES with tracking on. Cloudflare Email Sending, Brevo and the others show every accepted email as "Sent".
+
+Commit status: committed to the feature branch `ccr-3799b463-p4pv7n`; not on `main` (the owner decides).
+
+## 2026-11-01 - Supplier Account reports and a restructured Report module
+
+Owner request (2026-10-26, plan `C:\Users\user\.claude\plans\enumerated-kindling-karp.md`, phases P0 to P7): use what was worked out in the Shahin Khan workbook to arrange the Report module. Owner answers: goods the supplier gives his own customers leave **our** stock and are entered through a **separate order form for the supplier**; the old workbook is imported once, so receipts carry the **receive date, cartons and pieces**; the nine existing reports are restructured too. The work was built uncommitted while the owner waited for the GitHub limit; on 2026-11-01 the owner said "commit and push, and push to main".
+
+How it reached main: the shared working tree sat on `feature/ai-inbox-control-plane` (344 commits behind `main`) and held other sessions' uncommitted work. So the report work was re-applied on a clean checkout of `origin/main` (worktree `zz-supplier-account`, branch `feature/supplier-account-reports`) and only its own hunks of the shared files (`routes/web.php`, `lang/*.json`, `User.php`, `MultiCompanyIsolationTest.php`, `CHANGELOG.md`, `PROJECT_GUIDE.md`) were taken. Nothing of the other sessions' work (PayStation, mail settings, WooCommerce repair) is in this change.
+
+Rule built into the ERP (`docs/supplier-account.md`): supplier still gets from us = value of goods received - (pieces he took x buy price) - customer advance he collected - (cash + shipping + ad cost we gave).
+
+What changed:
+
+- **P0 Reports foundation.** `app/Reports/*`: one `ReportDefinition` per report (columns + rows) feeds the screen, CSV (UTF-8 BOM), Excel, PDF and a printable page (Bangla-safe, like the investor reports). The nine existing reports are ported; screen/export column drift is gone; every label goes through `__()`; totals strip; date presets; bad or reversed dates are tolerated. `Reports::REPORTS` is removed.
+- **P1 Goods Receipt** (`purchase_receipts`, `purchase_receipt_items`, `PurchaseReceiptService`): received / short / damage / cartons / buy price; stock = received - short - damage. Standalone: it does not touch the Purchase (invoice) flow.
+- **P2 Supplier Order** (`supplier_orders`, `supplier_order_items`, `SupplierOrderService`, `products.supplier_id`). Deliberately **not** a mode of `Order`: a separate model keeps supplier orders out of sales, profit, customer dues, courier, notifications, webhooks and fraud checks without touching any of them.
+- **P3 Costs**: `expenses.supplier_id` + `supplier_cost_type` (shipping / ad); `supplier_payments.for_supplier_account` (cash into the account, may exceed the invoice payable, excluded from `Supplier::syncCurrentBalance`).
+- **P4 Statement**: `SupplierAccountService::statement()`, `SupplierStatement`, reports **Supplier Account** (As of date) and **Supplier Accounts**; Supplier page section and shortcuts.
+- **P5 Product page** (`SupplierProductAccount`) and `order_items.discount_amount`; the Nuport import now keeps the line discount, and a newer export refreshes returned pieces and discount of orders already imported.
+- **P6 Workbook import** (`SupplierWorkbookImportService`, command `supplier-account:import-workbook`, Goods Receipts header action) and `supplier_account_adjustments` (**Account Entries**) for the cash/shipping/ad totals of the workbook. History is saved with `books_stock` off so stock and account balances never move.
+
+Meeting what `main` already had (decided while porting, owner please read):
+
+- **Two supplier reports now exist.** `main` has the purchase-based **Supplier Report** (`SupplierReportService`: short and damaged pieces on Purchase lines, costs after arrival, one page per product). This change adds the receipt-based **Supplier Account** (Goods Receipts, Supplier Orders, Account Entries). They share no tables and do not read each other's data, so nothing breaks, but the same goods must not be entered both as a Purchase line and as a Goods Receipt. The owner should decide which one the daily work uses, or whether they should be joined later.
+- `main` already had `order_items.returned_quantity` (`2026_10_20_100000`, Nuport import). Migration `2026_10_26_000400` therefore only adds `discount_amount` (renamed `add_discount_amount_to_order_items_table`), and `NuportOrderImportService` keeps `main`'s returned-pieces logic and adds the line discount plus the refresh of both on a newer export.
+- Languages: 222 keys added to both `lang/en.json` and `lang/bn.json`; keys `main` already had keep `main`'s wording.
+
+Open points for the owner:
+
+- **Match products before the real import.** Run the preview on Goods Receipts -> Import supplier workbook with the supplier chosen; unmatched names are listed with suggestions. Give a two-column CSV (workbook name, ERP SKU) for the rest. Products with variants are matched by **variant SKU**.
+- The workbook has no real receive date or carton per delivery for most goods: the import makes one **opening receipt** per supplier (date = earliest date in the workbook, or the date chosen), carton count = the workbook's "Received Ctn.". Real dates go in through new receipts from now on.
+- "Full Paid" customer rows have no amount in the workbook, so they add 0 to the advance (note on the order). New supplier orders carry real prices: enter the full amount as the advance when the customer paid in full.
+- Row dates the workbook holds as a date with day and month possibly swapped (a "01/11/2026" read as 1 Nov) are listed in the preview as future dates when they fall after today.
+- Bills row sums differ from the notes in column L for Love Rose, Mini Quran and Love Forever Combo (already open). The import follows the product tabs' "Taken" rows.
+- Nuport-imported orders and history receipts move no stock, so the **Difference** column of the account shows them until the physical stock is entered. Decide whether imported orders should ever move stock.
+- Not built: pieces still in shipment at the supplier, Meta ad spend pulled into ad cost, several suppliers per product, shared stock pools, a supplier login to place his own orders.
+
+Checked against the real workbook (`Shahin Vai - Product Details v13.xlsx`, preview in an in-memory test DB, nothing saved): the import's figures equal the workbook's own Summary: value received 8,053,929, goods taken 521,181, customer advance 508,000, balance 2,025,600.20 (the file's current shipping is 4,600,482; cash is blank). All 19 products read; they are not matched to ERP products yet.
+
+Files created: `app/Reports/`, `app/Filament/Resources/{PurchaseReceipts,SupplierOrders,SupplierAccountAdjustments}/`, `app/Filament/Pages/SupplierProductAccount.php`, `app/Filament/Concerns/ShowsModelValidationErrors.php`, `app/Models/{PurchaseReceipt,PurchaseReceiptItem,SupplierOrder,SupplierOrderItem,SupplierAccountAdjustment}.php`, `app/Services/{PurchaseReceiptService,SupplierOrderService,SupplierAccountService,SupplierWorkbookImportService}.php`, `app/Support/SafeDelete.php`, `app/Console/Commands/ImportSupplierWorkbook.php`, `app/Http/Controllers/Admin/{ReportXlsxController,ReportPrintController}.php`, `resources/views/reports/print.blade.php`, `resources/views/filament/pages/supplier-product-account.blade.php`, migrations `2026_10_26_000100` to `000500`, `docs/supplier-account.md`, six new test files.
+
+Files changed: `app/Filament/Pages/Reports.php`, `app/Services/{ReportService,ReportExportService,NuportOrderImportService}.php`, `app/Http/Controllers/Admin/{ReportExportController,ReportPdfController}.php`, `resources/views/{filament/pages/reports,reports/pdf}.blade.php`, `app/Models/{Product,Supplier,Expense,SupplierPayment,OrderItem,User}.php`, `app/Filament/Resources/{Products/Schemas/ProductForm,Expenses/Schemas/ExpenseForm,SupplierPayments/Schemas/SupplierPaymentForm,Suppliers/Schemas/SupplierInfolist,Suppliers/Pages/ViewSupplier}.php`, `routes/web.php`, `lang/{en,bn}.json`, `tests/Feature/{ReportsTest,NuportOrderImportTest,MultiCompanyIsolationTest}.php`, `CHANGELOG.md`, `PROJECT_GUIDE.md`, `UPDATE_NOTES.md`.
+
+Needs Bangla review: all keys added by this change, in particular the account lines ("Less: goods the supplier took from our stock", "Supplier still gets from us", "NOT FINAL: buy price missing for :count products."), "Cash into the supplier account", "Takes the pieces out of our stock", the import messages and "Account Entries".
+
+Verification: plain `php artisan test`, run on the clean checkout of `origin/main` plus this change (after rebasing onto the favicon and storefront-i18n commits that reached `main` the same day). Targeted files all pass: `ReportsTest`, `PurchaseReceiptStockTest`, `PurchaseReceiptResourceTest`, `SupplierOrderTest`, `SupplierAccountCostsTest`, `SupplierAccountStatementTest`, `SupplierWorkbookImportTest`, `NuportOrderImportTest`, `MultiCompanyIsolationTest`, `TranslationParityTest`, `MigrationIdentifierLengthTest`, `SupplierReportTest` (122 passed, re-run after the last rebase onto `main`). Full suite (run in five parallel parts): 3,393 passed, 5 skipped, 108 failed. None of the 108 is in code this change touches. They are environment problems of the test machine: 432 "Unable to locate file in Vite manifest" errors (`filament/ims/theme.css`, `filament/trade/theme.css`, `reseller-landing.css`: the `public/build` copied into the worktree is older than those themes; `Ims*`, `Trade*`, `Reseller*`, `InvestorPortal*` tests), the Backup tests (no `mysql` / `mysqldump` client on this Windows machine), and `SesTrackingTest` (OpenSSL certificate generation on Windows). They were not re-run on an untouched `origin/main`. Pint is clean on the files of this change; it only reports `routes/web.php` for two style points `main` already has (the unqualified `\App\Http\Controllers\TlsAskController` and the import order), which were left alone.
+
+Commit status: committed on branch `feature/supplier-account-reports` and pushed to `main` on the owner's approval of 2026-11-01 ("commit and push, and push to main"). The shared working tree (`feature/ai-inbox-control-plane`) still holds the same report files uncommitted; they are now on `main`, so drop them there before that branch is merged.
+
+## 2026-11-01 - Message templates moved into Integrations → SMS Gateway (rebuilt)
+
+Owner (Bangla): "add the template-creation option in the admin, and keep it in the SMS gateway"; later: "redo what was lost, commit and push to the feature branch".
+
+Why it is a rebuild: the first version of this move (2026-10-18, branch `feature/sms-templates-in-gateway`) was never committed and its scratch worktree was deleted. I restored the component, its view, the page edits and the test edits from the session transcript and applied them on top of current `origin/main` (v2.118.0, with the SMS on/off switch), adjusting the SMS Gateway tab to its new layout.
+
+What changed (worktree `zz-sms-toggle`, branch `feature/sms-templates-in-gateway`, from `origin/main`):
+- New Livewire component `App\Livewire\SmsTemplatesForm` + view `livewire/sms-templates-form.blade.php`: the three tabs (Order status / OTP & password reset / Investor projects), the BulkSMSBD rules box, the masking-sender notice, the counter and "Use suggested wording". Its own **Save templates** button, because templates are per company while the gateway fields are per site; the Integrations page's Save changes does not touch them.
+- `Integrations` → SMS Gateway tab: a **Message templates** section after the "Send test SMS" button, embedded with `SchemaLivewire` (same pattern as the API keys table).
+- The standalone `SmsTemplates` page and its view are deleted, so the Settings menu has no SMS Templates entry. Data is unchanged (same `sms_templates` table, same keys, same audit action).
+- Texts that named the old page now name the new place: Investor Portal Settings pointer, the note under the gateway URL, the SMS Log "no wording" reason, the BulkSMSBD 1012 hint. Code comments and `docs/codebase-map/crm-messaging.md` updated.
+- Tests: `SmsTemplatesTest` and `ProjectCompletedMessageTest` drive the component; `IntegrationsPageTest` +1 (the tab holds the section, the old page class is gone, a template saved separately survives Save changes).
+
+**Needs Bangla review (3 new keys + 4 reworded, `lang/bn.json`):** "Message templates", the section description, "Save templates", the Investor Portal Settings pointer, the note under the gateway URL, the SMS Log "no wording" reason, the BulkSMSBD 1012 hint. Five old keys were removed ("SMS Templates" and the four old wordings).
+
+Verified: Pint clean. Focused run (translation parity, BulkSMSBD policy, SMS templates, project completed message, Integrations page, SMS log, SMS dashboard, investor portal, admin navigation clusters, multi-company isolation): 153 passed, 12 failed. All 12 are in `InvestorPortalTest` and fail with "Unable to locate file in Vite manifest: resources/css/filament/ims/theme.css": this worktree's copied `public/build` has no IMS theme, an environment problem, not this change. The full suite was not run here (about 75 minutes on this machine); CI on the branch decides. Not viewed in a browser, no real SMS sent, no live data touched.
+
+Commit status: committed on branch `feature/sms-templates-in-gateway` and pushed to that branch only (owner approval 2026-11-01). Not merged to `main`.
+
+## 2026-11-03 - Dashboard: Top Business Performers card, standard phone layout
+
+Owner (Bangla, with a phone screenshot): on the main dashboard this card has extra padding on mobile and is not standard; lay it out in the standard way using the design guidelines.
+
+Cause (`top-business-performers.blade.php`): on a phone the Filament section (24px padding) held the performer card (border + shadow), whose list had 14px padding, and every row was itself a bordered box with 10px padding — four nested boxes. Below 640px the amount also dropped to its own line, so each row was about 155px tall and names had little room.
+
+What I did (branch `feature/dashboard-top-performers-mobile-layout`, from `main` at da3a3cf), following the Web Interface Guidelines (flex/grid children `min-w-0`, long text handled with a clamp, `tabular-nums` for amounts, no box inside a box):
+- At 640px and below: section content padding 12px; card without shadow; card header 12px; list without padding; rows are a plain divided list (thin line between rows, no box); grid `rank | name + units + bar | amount` with the amount right-aligned (about 72px a row instead of about 155px); name up to two lines then “…” (full name still in the `title`); the amount column has a fixed minimum width so the bars end together; the empty state keeps a 12px margin.
+- Everywhere: amounts use `font-variant-numeric: tabular-nums`.
+- Above 640px nothing changes (checked at 768px).
+- No new text, so no new translation keys; no migration.
+
+Verified in a real browser (Playwright, throwaway sqlite in the scratchpad, never demo or live) at 360, 390 and 768px: the real view rendered with sample data inside the real dashboard page (long product name, an empty Suppliers card); no sideways scroll; bars aligned; dark-mode variables unchanged. I did not check dark mode by eye. Full suite not rerun for this CSS-only change: see the commit status.
+
+Commit status: committed and pushed to `feature/dashboard-top-performers-mobile-layout` only. Not on `main` (the owner decides when `main` moves; the earlier "push to main" approval was for the bottom-bar fix).
+## 2026-11-03 - Storefront Settings: three-line section menu on phones
+
+Owner (Bangla, with a phone screenshot and a red circle right of "Save changes"): on this page, on mobile only, put the page's menu at the circled spot; the freed space goes to the page header, which moves up. The menu is only the three lines, no background shape, at most a slight shadow. The navigation menu opens from the right side.
+
+What I did (branch `feature/storefront-settings-mobile-menu`, from `main` at da3a3cf): below 1024px (the page's existing mobile breakpoint) the "Publishing" card is removed; the three-line button is absolutely placed at the right end of the header's button row (vertically centred on Save changes), transparent with a soft drop shadow; the header's button row keeps room on the right; the list opens from the right edge as a 16rem panel and highlights the current section; picking a section still switches it. Desktop (left rail) is unchanged.
+
+Decision to confirm: "opens from the right" is built as a list hanging from the right edge (the existing dropdown, anchored to the right), not a full-height drawer sliding in from the right. A real slide-in drawer would be a larger change (new component); say so if you want it.
+
+Also: the card used to show the current section's name ("Publishing"); now only the highlight inside the opened list shows it.
+
+Verified in a real browser (Playwright, throwaway sqlite in the scratchpad, never demo or live): Create Storefront Setting at 360 (menu opens, 16rem panel anchored right, "Theme & Layout" switches the section and the URL), 390 (same, measured), 820 (button aligned with Save) and 1280px (button hidden, rail as before); no sideways scroll; the page title moved from y=214 to y=79 (px at 360 wide). Related tests: PhaseFourAdminPagesTest, StorefrontSetting*, TranslationParityTest pass (8 tests). The Edit page uses the same header; its button row can hold more buttons, which wrap before the icon (not shown with extra buttons in the browser). Dark mode not checked by eye.
+
+Commit status: committed and pushed to `feature/storefront-settings-mobile-menu` only. Not on `main`.
+## 2026-11-04 - Page header buttons go into one three-line menu on phones
+
+Owner (Bangla): after the Storefront Settings menu, do the same on every page whose header has several buttons (Orders, Products and the rest). First list how many pages; then: no button stays in the header, put them all in the menu; rename "Import from Nuport" to "Import Orders".
+
+Inventory (runtime, super admin, empty record): 279 pages scanned in the admin panel, 53 with two or more header buttons (Edit 20, List 15, View 14, other 4; 22 with three or more); Trade panel 4, Investor office 10 (9 are the same resources). The owner then chose "all buttons in the menu, none in the header" and did not name a threshold or panels: I used two or more buttons and made it work in every panel because it is one shared header view.
+
+What I did (branch `feature/mobile-header-actions-menu`, from `main` at 27e18d7):
+- One override of Filament's header component (`resources/views/vendor/filament-panels/components/header/index.blade.php`) instead of 53 page edits. Below 1024px a header with two or more visible top-level buttons shows none of them; the page title moves up and one three-line icon (no background, soft shadow) sits at the right end of the title row; its list (16rem, hanging from the right edge) holds copies of the buttons. A group (dropdown) is one entry with its own sub-menu, so a page whose only button is a dropdown (the Inbox channel selector) is untouched. Storefront Settings keeps its own section menu (`:collapse-on-mobile="false"`).
+- Orders: "Import Nuport orders" button → "Import Orders" (bn: "অর্ডার ইমপোর্ট"); the window's heading still says "Import Nuport orders".
+- Products: removed its own phone-only "Product actions" group (it would have shown every button twice); rewrote its test.
+- 2 new keys: `Import Orders`, `Page menu` ("পেজ মেনু").
+
+Decisions to confirm: (1) threshold is two or more buttons; (2) the real buttons are only hidden by CSS below 1024px, the menu holds copies; (3) the View/Edit pages with many buttons (View Order has up to nine) now put all of them, including Previous / Next, into the menu.
+
+Verified in a real browser (Playwright, throwaway sqlite in the scratchpad, never demo or live): at 360px Orders, Products, Customers and Users show no header button, one menu icon, a heading moved up to y=85 (113 on desktop), the menu lists exactly the page's buttons (Orders: Import Orders, New order; Products: Import CSV, Sample CSV, Bulk Update Stock, Export CSV, New product); clicking Import Orders opens its window, clicking New order opens the create page; at 1280px the buttons are as before; Storefront Settings keeps its own menu; no sideways scroll, no console errors. Tests: PageHeaderMobileMenuTest (4), ProductHeaderActionsResponsiveTest, InboxPageTest, translation parity pass. The View/Edit pages with a record were not opened in the browser (the throwaway DB has no records); the menu is the same shared code. Dark mode not checked by eye. Full suite (plain `php artisan test`): 3771 passed, 7 skipped, 27 failed — all 27 in the four Email inbox suites from `main` (OutboundEmailServiceTest, InboundEmailTest, EmailSnoozeAndTrashTest, EmailInboxSettingsPageTest) with `Class ZBateson\MailMimeParser\Message not found`: this machine's `vendor` lacked the new `zbateson/mail-mime-parser` package that `main` added; after `composer install` those four suites pass (84 passed). Not caused by this change.
+
+Needs Bangla review: "পেজ মেনু", "অর্ডার ইমপোর্ট".
+
+Commit status: committed and pushed to `feature/mobile-header-actions-menu` only. Not on `main`.
+
+## 2026-11-03 - Bottom bar: the company name is shown in full
+
+Owner (Bangla, with a phone screenshot): the company name in the bottom bar is not fully shown ("ZamZam ..."); how will you fix it?
+
+Cause: the bar had five equal columns and the company label was one `truncate` line, so a name wider than about 62px was cut. "ZamZam International" is about 100px at 11px.
+
+What I did (branch `feature/admin-bottom-navigation`, restarted from `main` at 20d38a0 because the first bar was already merged):
+- The company label may take **two lines** (`line-clamp-2`, `text-center`), so "ZamZam International" shows as "ZamZam" / "International"; only a name longer than two lines ends in "…". The button's `title` and the dropdown list it opens always carry the full name.
+- The five equal columns became `.zz-bottom-nav-grid` in `theme.css`: `0.9fr 1.1fr 3.5rem 1fr 1fr`. The company column is wider; both sides add up to 2fr, so the fixed middle column (the "+" is 56px) stays centred. My first try (`1fr 1.3fr 4rem 1.15fr 1.15fr`) fixed the company name but cut "Dashboard" to "Dashbo..." — caught in the browser and rebalanced using the measured label widths ("Dashboard" ≈ 57px, "International" ≈ 65px at 11px).
+- Cells now start at the top (`items-start`), so the four icons stay on one line when the company name takes two; the "+" cell keeps `self-end` (it sits where it was). The bar is 14px taller (57px → 71px at 360px wide, measured) only when the name wraps; the page's bottom padding (5rem + safe area) already covers it.
+- Below 360px wide the labels are 10px (11px from 360px up); the old equal columns already cut "Dashboard" on a 320px phone, now it fits.
+- No new keys, no migration.
+
+Verified: `AdminBottomNavigationTest` 15 passed (new test pins the clamp, the title and the grid class), Pint clean. In a real browser (Playwright, throwaway sqlite in the scratchpad, never demo or live) at 320, 360 and 390px with "ZamZam International", "ZamZam Gadget" and a 46-character name: every tab label whole, no label cut except the 46-character name (two lines then "…", as intended), "+" exactly at the screen centre, icons on one line, no sideways scroll. Full suite: see the commit status below.
+
+Decision to confirm: a name longer than two lines still ends in "…" in the bar (the full name is in the title and the list). If the owner prefers a short name, the company's name can be shortened on its Companies record; I did not add a separate "short name" field (not asked).
+
+Commit status: committed and pushed to `feature/admin-bottom-navigation` only. Not on `main` (the owner decides when `main` moves).
+
+## 2026-11-01 - Admin bottom bar with a "+" quick-create (phones and tablets)
+
+Owner (Bangla, item 8): put the ERP dashboard header's navigation icon buttons at the bottom as a bottom navigation; in the middle a "+" button that offers Create a new order, Add a new product, Add a new purchase, Add a new expense, each opening a popup where the form can be filled in; on the left the Dashboard and company-switch icons, on the right the Orders and Products icons.
+
+What I did (branch `feature/admin-bottom-navigation`, from `main` at 288e7fb):
+- **The bar:** `App\Livewire\AdminBottomNavigation`, mounted by a `LAYOUT_END` render hook in `AdminPanelProvider` (signed-in users only, inside `ModuleGuard`). Left: Dashboard, company switch (list of the user's companies, plus All Companies for a super admin; posts to the existing `admin.company.switch` route). Middle: a raised "+". Right: Orders, Products. The tab of the page you are on is highlighted. It follows the reseller portal's bottom bar (`lg:hidden`, `z-20`, page bottom padding in `theme.css`).
+- **The "+" menu and popups:** four `CreateAction`s that reuse the resources' own forms (`OrderResource::form()`, `ProductResource::form()`, `PurchaseResource::form()`, `ExpenseResource::form()`, schema operation `create`) and the Create pages' rules: order = database transaction + "Not enough stock" check for Confirmed / Processing / Completed + first payment account; product = price from sale price + opening stock from the form's stock field. A choice the user may not use is hidden (`Resource::canCreate()`); after saving, the user lands on that resource's list with a "created" notice.
+- **Shared rule:** `App\Support\CompanySwitcher::for()` decides who gets a company switcher and which company is active; the top bar's dropdown (`company-switcher.blade.php`) now uses it too, output unchanged.
+- 19 new keys in `lang/en.json` and `lang/bn.json`.
+
+Decisions to confirm:
+1. **Phones and tablets only (below 1024px).** That is where the sidebar is hidden and the header's menu button is shown; large screens keep the sidebar and the top bar unchanged. If the owner wants the bar on large screens too, it is the one `lg:hidden` class.
+2. **The header's menu (hamburger) button stays.** It is the only way to the other modules (Finance, Reports, Settings…) on a phone, so it is not moved into the bar. The top bar's company dropdown does move: it is hidden on phones while the bar is on the page (and comes back if the bar fails to load).
+3. **"Purchase" in Bangla is "ক্রয়"** (the app's existing word), so the menu says "নতুন ক্রয় যোগ করুন".
+4. **A short order stops with a notice only.** When a Confirmed / Processing / Completed order is short of stock, the popup lists the short products and offers "Open full order form" (which can add the missing stock and place the order); the "Add stock and place order" step itself is not repeated in the popup. A Draft order never needs it.
+5. **All Companies mode:** a record made from the popup goes to the default company, exactly as the Create pages do today (no extra block was added).
+
+Needs Bangla review: the 19 new keys (menu entries "নতুন অর্ডার তৈরি করুন", "নতুন প্রোডাক্ট যোগ করুন", "নতুন ক্রয় যোগ করুন", "নতুন খরচ যোগ করুন", the "... added" notices, "দ্রুত তৈরি করুন", "কোম্পানি পরিবর্তন করুন").
+
+Verified: `AdminBottomNavigationTest` 14 passed, `TranslationParityTest` passed, Pint clean. In a real browser (Playwright, 390×844 phone viewport, throwaway sqlite database, never demo or live): the bar sits at the bottom with the tabs in order Dashboard · Company · + · Orders · Products; the "+" menu lists the four entries; all four popups open; an expense and an order (customer, product, live grand total) were created through the popups, each ending on its list with a notice; switching company from the bar works; tapping Orders / Products navigates without a reload and moves the highlight; the sidebar still opens over the bar; a 1280px viewport shows no bar and the old top bar switcher. Full `php artisan test` (plain, no `--env`; PHP 8.4, frontend built): 3551 passed, 7 skipped, 0 failed (646 s).
+
+Two bugs the browser found that the Livewire tests could not (both fixed and pinned): (a) an `@if` around the whole view made Livewire take the `<nav>` as the component root, so the popups sat outside the component and never appeared (`test_the_popups_live_inside_the_livewire_component_not_beside_it`); (b) the "+" menu's Alpine state threw "quickOpen is not defined" when a saved popup navigated away, fixed by `wire:ignore` on the `<nav>`.
+
+Commit status: committed and pushed to `feature/admin-bottom-navigation`; not on `main` (the owner decides when `main` moves).
+## 2026-11-01 - Supplier Report: one account page for each product
+
+
+Owner (Bangla): redo the Report module so that a supplier's account shows every product separately: at what price how many pieces were sold, how many damaged, how many in stock, how many short; each product on its own page; the account must be crystal clear with no gap.
+
+What I did (worktree `zz-supplier-pages`, branch `feature/supplier-report-product-pages`, from `origin/main`):
+- `SupplierReportService`: new `product_pages` (units account, sold-at-prices list, where the sales came from, purchase lines, profit workings, stock today). Damage ledger entries and negative stock adjustments now leave the oldest lot FIFO and show as their own lines; a positive adjustment is a lot of its own; what no lot can cover is listed as "not matched", never put on a supplier.
+- Screen: overview as before, then a section per product (`#product-<id>`; the products overview links to it).
+- PDF: cover (supplier, summary, profit, purchase dates), a page for the products overview, then one page per product. Amounts plain, "Amounts in BDT" in the header.
+- 37 new keys in `lang/en.json` and `lang/bn.json`.
+
+Things the owner should know:
+- Gross and net profit now also subtract the landed cost of units damaged after arrival, so a product with such damage reads lower than the earlier report.
+- The "Difference" line (system stock vs what the report knows) can be non-zero. In my check data it was 15 for a product whose imported (Nuport) sales never took stock out. That is a real gap in the data, shown red with its reason, not hidden.
+- Revenue is units × order line price; order discount, shipping, VAT are not in it.
+- Needs Bangla review: the new Bangla wording (units account, "Check" = "মিলিয়ে দেখা", the stock-difference note).
+
+Verified: `SupplierReportTest` 16 passed; screen and PDF checked in the browser on a throwaway sqlite database (never demo or live). Full `php artisan test` (on Windows, frontend built): 3458 passed, 5 skipped, 15 failed. The 15 are `BackupDrillTest`, `BackupEncryptionTest`, `BackupRestoreTest`, `BackupRunsTest`, `R2BackupTest` and `SesTrackingTest`: they need a `mysql` client binary and an openssl certificate that this Windows machine does not have. The same 15 fail on a clean `origin/main` (checked with my changes stashed), so none comes from this change.
+
+Commit status: committed on `feature/supplier-report-product-pages` and pushed to `main` on the owner's approval of 2026-11-01.
+## 2026-11-01 - SMS system on/off switch (Integrations → SMS Gateway)
+
+Owner (Bangla, item 10 of a list; the word came out as "গুগল বাটন", read as "টগল বাটন"): "এসএমএস সিস্টেম অন অফ করার জন্য টগল বাটন এড করতে হবে".
+
+What I did:
+- **New switch "SMS system"** at the top of Integrations → SMS Gateway, per site (the page edits one site at a time, like the gateway fields). Stored as `sms_enabled` in `notification_credentials`; a site that never saved it is on. Off means nothing is sent from that site; the gateway URL, key and sender ID stay saved.
+- **Everything goes through the switch:** `smsConfigured()` and `smsUsable()` now need it on, so sign-up and password codes, investor portal, broadcasts, reseller messages and `gatewayFor()` treat an off site as having no gateway; `deliverSms()` also refuses with reason `sms_off`, so a caller that does not ask first still sends nothing.
+- **SMS Log:** order and project messages meeting an off site are logged as skipped, reason "SMS is switched off…". Codes and reminders are not logged as failures. "Send test SMS" says SMS is switched off.
+- Tests: `SmsDashboardTest` +3, `SmsLogTest` +2, `IntegrationsPageTest` +1. Focused run (SMS dashboard, SMS log, gateway, Integrations page, translation parity): 85 passed.
+
+**Decision to confirm:** the switch is **per site**, because the gateway is per site. A company with a Blade site and a Next.js site must switch off both to silence the company; with one off and one on, the company's messages (order status, project messages) still leave through the site that is on. If the owner wants one company-wide master switch, say so.
+
+**Behaviour while off (same as having no gateway):** a customer who signs in with a phone number gets no SMS code (an email address still works); a phone number that already has a customer record cannot be proven for sign-up or a reseller application, so it is refused until SMS is on; a brand-new number still signs up directly.
+
+**Needs Bangla review (6 new keys):** "SMS system", the switch's help text, the warning line under it, "SMS is switched off for this site", "Switch the SMS system on, press Save changes, then send the test again.", and the SMS Log reason "SMS is switched off. Switch it on in Integrations → SMS Gateway.".
+
+**Lost work, not part of this change:** the earlier uncommitted "message templates inside Integrations → SMS Gateway" move (`SmsTemplatesForm`, branch `feature/sms-templates-in-gateway`) was in a scratch worktree that no longer exists, so that work is not on disk. `main` still has the Settings → SMS Templates page. This switch was built on a fresh branch from `origin/main` and does not depend on it. The move can be rebuilt from the session transcript if the owner still wants it.
+
+Verified: Pint clean; the focused tests above. Full `php artisan test` run before handoff (result below in the final message). Not viewed in a browser, and no real SMS was sent.
+
+Commit status: not committed; branch `feature/sms-toggle` (worktree `zz-sms-toggle`), waiting for the owner's approval.
+
+## 2026-11-01 - Product descriptions imported from WordPress: repair the old imports, never overwrite edited text
+
+Owner report: descriptions imported from the old WordPress / WooCommerce site "came in as plain text with inaccurate formatting".
+
+Cause (found on the live dashboard, 45 products of ZamZam International): before 2026-10-11 `WooCommerceImportService` ran `strip_tags()` on the description. Paragraph tags, headings, bold, links and tables vanished and list items ran together. The product editor and the Blade product page then showed one block of text (the plain-text path of `RichText::html()` / `show.blade.php` also drops single line breaks). Commit `0dc20019` already made the importer keep the formatting (`WooCommerceDescription`), but the products imported earlier stayed broken, and every re-import still overwrote the description, wiping later edits.
+
+What changed (the converter is the existing `WooCommerceDescription`; checked against the 34 products of the old site: the text is kept for all of them):
+
+- `app/Support/WooCommerceDescription.php`: new `decide()` (the single "may this description be replaced" rule), `fingerprint()` and `legacyPlainText()`.
+- `app/Services/WooCommerceImportService.php`: an existing product's description is only replaced while it is still the untouched plain text of an older import (or empty).
+- `app/Services/WooCommerceDescriptionRepairService.php` + `app/Console/Commands/RepairWooCommerceDescriptions.php` (new): `php artisan woocommerce:repair-descriptions {company-slug} [--apply] [--sku=...] [--base-url=...] [--fill-blank] [--report=file.json]`. Dry run unless `--apply`. Reads the old site's public Store API (`/wp-json/wc/store/v1/products`), matches by SKU then slug, backs up every replaced text to `storage/app/private/description-repair/`.
+- Tests: `tests/Feature/WooCommerceDescriptionDecideTest.php` (3), `tests/Feature/WooCommerceDescriptionRepairTest.php` (10), `tests/Feature/WooCommerceImportTest.php` (3 new cases).
+
+Dry run against the live data on 2026-10-31 (read-only; nothing written to the dashboard), report `product-description-dry-run.md`: 34 products on the old site, 32 live products would be fixed (their text matches the old site's exactly once spacing/entities are ignored), 2 have one flat paragraph on WordPress itself (nothing to restore), 11 are not on the old site by SKU or slug (10 ERP-only products with no description, and `WOO-8OFKVXOT` / `k801-handheld-turbo`, which has text but is not published on WordPress).
+
+Open points for the owner:
+
+- Nothing has been written to the live products yet. Deploy first, then on the server run the dry run, look at the list, then `--apply`. Do it before zamzamint.com is pointed at the Next.js site (the repair needs the WordPress shop to answer, or `--base-url=` for a copy).
+- Three products (`ZMU41`, `ZMJS270`, and `ZMS607` with the placeholder "Description Here") are a single flat paragraph on WordPress itself, so there is no structure to restore; they need rewriting by hand if they should look structured. For `ZMU41` the repair only turns the stored `&gt;` / `&lt;` into real characters.
+- Saving a description does not call the website webhook, so the Next.js site shows the repaired text when its own cache refreshes.
+- Behaviour change: a re-import no longer replaces a description that already holds editor HTML, so text changed later on the old site does not reach an already formatted ERP description.
+
+Needs Bangla review: none (no screen text added; the command prints English, like the other commands).
+
+Verification (2026-11-01, plain `php artisan test`, in a worktree of `origin/main` with this change): `WooCommerceDescriptionDecideTest` 3, `WooCommerceDescriptionRepairTest` 10 and `WooCommerceImportTest` and the other WooCommerce tests all pass (29 tests in the filtered run). Full suite: 3373 passed, 5 skipped, 109 failed. None of the 109 touches products or the import: they are portal / IMS / Trade / Reseller page tests (HTTP 500, the Vite manifest of the copied `public/build` has no entry for the newer Filament themes) and backup tests (no `mysql` / `mysqldump` client on this Windows machine). `ResellerLandingPageTest`, `BackupRunsTest` and `AllCompaniesImsTest` (30 failures in the full run) fail the same 30 on clean `origin/main`; the other failing classes were not re-run there.
+
+Commit status: committed on `fix/woocommerce-description-repair`, merged into `main` on the owner's approval ("মেইনে মারজ করে দেও") and pushed to `origin/main` on the owner's approval ("হ্যাঁ, পুশ করো"). Nothing is run on the live products yet: deploy, then dry run on the server, then `--apply`. Files: `app/Support/WooCommerceDescription.php`, `app/Services/WooCommerceImportService.php`, `tests/Feature/WooCommerceImportTest.php`, `CHANGELOG.md`, `UPDATE_NOTES.md`, `PROJECT_GUIDE.md` (changed); `app/Services/WooCommerceDescriptionRepairService.php`, `app/Console/Commands/RepairWooCommerceDescriptions.php`, `tests/Feature/WooCommerceDescriptionDecideTest.php`, `tests/Feature/WooCommerceDescriptionRepairTest.php` (new).
+
 ## 2026-11-07 (latest) - Agent rules: never force a merge or a push
 
 Owner request after finding that `main` was 153 commits ahead of this branch (28 conflicting files if merged): `CLAUDE.md` Commit policy now has a strict "NEVER force a merge or a push" block — forbidden commands (force / force-with-lease / `+` refspec / reset-and-push / rebase or amend of pushed commits / `-X ours|theirs`), what to do on a rejected push (stop, merge normally), the six-step way to put work on `main` (merge `origin/main` into the branch, resolve by hand keeping both sides, re-apply the rules, full suite, then a fast-forward push), the `merge-base --is-ancestor` check before every push to `main`, ask the owner on an unsure conflict, and report at once if work may have been lost. Documentation only: no CHANGELOG entry (agent instruction files are exempt), suite not re-run. Nothing was pushed to `main`; the merge of `main` into this branch is still waiting for the owner's go-ahead.
@@ -529,6 +1461,40 @@ Owner (Banglish): write documents for the Trade Portal and the IMS (Office and I
 **Made public (owner request, Banglish: "make it public with a URL"):** the files moved to `public/ai-guides/*.txt` (plain text, so every AI can open them) and are served straight by the web server at `https://app.zamzamint.com/ai-guides/<name>.txt`, no login. They contain no secrets, only menu names and rules; the risk is limited to outsiders learning how the screens work. Keep real data out of them. They appear only after Coolify deploys `main`.
 
 Commit status: committed on `feature/ai-guide-public` and pushed to `main` on the owner's approval ("make it public").
+
+## 2026-11-01 (next) - Courier amount after booking, invoice, PDF summary card, fewer pieces sent
+
+Owner (Bangla), points 3, 4, 5, 6, 7 and 9 (there was no 8).
+
+**3 – the customer adds pieces after the parcel was booked.** I could not make the app change the amount at the courier: the clients here (`SteadfastCourierClient`, `PathaoCourierClient`, `RedxCourierClient`, `ECourierClient`) have no call that edits a booking, and a web search found no public update-COD endpoint for Steadfast or Pathao (RedX has a generic `PATCH /parcels`, shown only for cancelling). So I did not invent one. Built instead: a check on every active booking (`CourierService::codMismatch()`: booked amount against `Order::courierCodAmount()`, which also catches a payment or discount made after booking), a red box on the order page and a warning after saving on the Edit page, and **Courier amount updated** (records the new amount, who/why, in the booking history and the order activity once staff have told the courier). For the Manual (own) delivery the same button changes the amount itself. **Open question for the owner:** if a courier's merchant panel or API does have an "edit COD" step, send me its documentation and I will call it from this same button.
+
+**4 – invoice.** Empty fields are hidden on the printed invoice, its courier slip and the PDF (see CHANGELOG). **Decision I made:** the Weight and Image columns also disappear when no product has anything to show, and the PDF got a Delivery Charge row when there is one.
+
+**5, 6, 7 – summary card.** New PDF version (`Order summary card (PDF)` on the order page). The tracking code is not shown; a highlighted orange "Track your parcel" button sits where it was and links to the courier's tracking page, built from the courier provider's **Tracking URL Template** (nothing hardcoded; no template = no button and no tracking line, so each courier's template has to be filled in on Courier Providers). The card height already grew with the number of products in both the browser and the server drawing, so for point 6 the PDF page just takes the card's height (checked: one product 1393 px, four products 1771 px). **Decision I made:** the browser card and the WhatsApp picture keep the tracking code, because a picture cannot carry a link; only the PDF has the button. The PDF is the card picture on one page with a link over the button, so Bangla is drawn as correctly as on the WhatsApp card.
+
+**9 – fewer pieces sent.** `Fewer pieces sent` on the order page: enter the pieces really sent per product, the new amount for the courier is shown at once (current amount minus the price of the pieces left out), saving cuts the order to those pieces (stock and customer due follow) and records how the customer confirmed. **Decisions I made:** a fixed discount, VAT and delivery charge stay as they are (they are amounts, not rates), so the reduction is exactly the price of the missing pieces; the cut is made on the order's own quantities (no new table), so the order then shows what was really sold; a short shipment needs a note on how the customer confirmed.
+
+**Needs Bangla review (`lang/bn.json`, 34 new keys):** all the courier amount texts ("কুরিয়ারের কাছে পুরনো অ্যামাউন্ট আছে", "কুরিয়ারের অ্যামাউন্ট আপডেট হয়েছে"…), "কম পিস পাঠানো হয়েছে", "অর্ডার পাঠানো পিসের সমান করুন", "আপনার পার্সেল ট্র্যাক করুন", "অর্ডার সামারি কার্ড (PDF)".
+
+**Verified:** the full `php artisan test` on PHP 8.4 (installed in this session with the owner's approval from the ondrej/php package source): 3512 passed, 2 skipped, 0 failed, and again after merging the latest `main`: 3542 passed, 2 skipped, 0 failed. New tests: `InvoiceEmptyFieldsTest` (3), `OrderSummaryCardPdfTest` (6, including the real card drawn with one and five products), `CourierCodMismatchTest` (8), `ShortShipmentTest` (9). The PDF writer was also checked with poppler (`pdfinfo`: one page, the link present) and the card was looked at as a picture (Bangla shaped, the orange button where the tracking line was). Not looked at in a browser.
+
+Commit status: committed on `claude/order-management-features-nafks7` and pushed to `main` on the owner's approval ("মেইন এ পুশ কর").
+
+## 2026-11-01 - Customer page from the order, and orders can go back a stage
+
+Owner (Bangla), two points:
+1. "On the order view page, clicking the customer's name should open the customer's details: their information, the list of what they ordered on which date, and cards showing how much of our goods they have taken so far and how much they have paid."
+2. "An order in confirmed, processing, in transit or shipped may go back to the earlier status if the user wants, and forward of course."
+
+**What I did (1):** the customer name on `OrderInfolist` is a link (`customerUrl()`: Customer page, Reseller page for a customer who applied to be a reseller, nothing when the user may not open it). `ViewCustomer` has four cards (`CustomerPurchaseSummaryWidget`: Orders, Total purchased, Total paid, Current due) and an **Order History** list (`Customers\RelationManagers\OrdersRelationManager`: date, invoice, items, stage, total / paid / due, newest first). Numbers come from `CustomerOrderSummaryService`. **Decision I made:** totals count confirmed, processing and completed orders only, the same orders the customer's due uses; cancelled, returned, refunded and draft orders show in the list but not in the totals. Total paid = paid on those orders + the customer's own payments (`CustomerPayment`), which are separate ledgers, so nothing counts twice.
+
+**What I did (2):** Processing can go back to Confirmed; Shipping can go back to Processing or Confirmed. I read the owner's "in transit" and "shipped" as the one **Shipping** stage this ERP has (the stage a courier parcel in transit puts an order in). Delivered, Completed, Cancelled, Returned and Refunded do not go back. **Decisions I made:** (a) a step back sends the customer no SMS, no e-mail, no WhatsApp card and no Meta event, because "your order is confirmed" arriving after "shipped" would only confuse; (b) stepping back from Shipping resets the order's delivery state to Booked while a courier booking is live, otherwise Not Booked, and leaves the courier's booking record alone; if the courier later reports the parcel moving, the order moves forward again by itself, as before; (c) the parcel scan page stays forward-only; (d) going back needs no reason. Change status shows "Go back to" and "Move forward to" groups.
+
+**Needs Bangla review (`lang/bn.json`, 18 new keys):** "যে ধাপে নেবেন" (Move to), "আগের ধাপে ফেরত" (Go back to), "সামনের ধাপে" (Move forward to), "মোট কেনা" (Total purchased), "মোট পরিশোধ" (Total paid), "বর্তমান বাকি" (Current due), "অর্ডারের ইতিহাস" (Order History) and the card description lines.
+
+**Verified:** `OrderStepBackTest` (10) and `CustomerOrderHistoryTest` (7) pass, and the full suite passed (3542 passed, 2 skipped, 0 failed, PHP 8.4, on the code merged with the latest `main`). Not looked at in a browser.
+
+Commit status: committed on `claude/order-management-features-nafks7` and pushed to `main` on the owner's approval ("মেইন এ পুশ কর").
 
 ## 2026-10-24 - One-time codes work for three minutes at most
 
@@ -1995,6 +2961,32 @@ Needs Bangla review: all 9 new keys.
 Verification: `php artisan test --filter=NuportOrderImportTest` 22 passed; full plain `php artisan test`: 2,548 passed, 1 skipped, 0 failed; Pint clean. No live data was written.
 
 Commit status: committed on branch `feature/nuport-sku-map` (cut from origin/main v2.82.0) and pushed to main with the owner's approval (2026-10-17).
+
+## 2026-11-02 - Footer light/dark look, remaining Blade texts, ERP messages follow the visitor's language
+
+Owner report: "Bangla/English and the footer are not fixed; the light version was not created." Cause: (1) the Marketplace Pro footer is forced dark in both modes (class `dark` plus a CSS override), and the Next.js footer has one background colour, so the light logo never showed; (2) the first language pass only wrapped plain text nodes, leaving text that carries a variable, attribute text, `?? 'English'` fallbacks, status words, controller flash/validation messages and Bangla written into the offer views; (3) the Next.js site's Bangla mode shows ERP-entered content in the language it was typed (plan phase 4 is not built), and the ERP wrote its own messages in English whatever the visitor chose.
+
+What changed (ERP):
+
+- `resources/views/storefront/themes/marketplace-pro/partials/layout/footer.blade.php` and `app.css` (`.mp-footer`): light surface in light mode, navy in dark mode; back-to-top bar and "Our other brands" follow the mode.
+- `StorefrontSiteDesign`: `footer.background_light` (default `#F4F4F5`); Storefront Settings shows "Footer background colour (light mode)" and "(dark mode)"; `docs/api/storefront-api.md` updated.
+- About 330 storefront texts wrapped with `__()` (script-assisted over 41 views; `lang/*.json` +295 keys), status words (`Order`, `CourierBooking`, `StorefrontPayment`, `Customer::RESELLER_STATUSES`), `data-*-label` attributes, 13 storefront controllers' flash and validation messages, `StorefrontCheckoutService` messages, error pages and the `components/layouts/error` layout.
+- Hardcoded Bangla removed from `offers/thank-you`, `offers/blocks/faq`, `hero`, `testimonials` (now `lang/bn.json`).
+- `App\Http\Middleware\SetStorefrontApiLocale` on `/api/v1/storefront/*` (`X-Locale: bn|en` or `?lang=`); tests `StorefrontApiLocaleTest` (2).
+
+What changed (website repo, separate commit): Footer.tsx light/dark looks and both logos, favicon from `branding.favicon_url`, `X-Locale` sent to the ERP, aria-labels in the dictionary.
+
+Not done: language switcher and locale resolver for the Blade storefront; Bangla/English versions of admin-entered content (home page builder, trust strip, menus, banners, footer text, category and product names). Owner decision needed on how to supply Bangla for that content. Activity-log lines saved for customers (e.g. "Signed in to your account") are stored in English.
+
+Needs Bangla review: all ~295 new keys written in this pass (button and message wording), especially the status words and the offer landing page texts.
+
+Commit status: committed locally on `feature/ai-inbox-control-plane`, not pushed.
+
+## 2026-11-01 - Favicon option; footer logo follows dark mode
+
+Owner list items 11-12. Website: new Favicon upload (Storefront Settings → Branding, column `storefront_settings.favicon`), linked in the Blade `<head>` and served as `branding.favicon_url` in `GET /site`. ERP: Favicon upload in Company Settings → Branding (`companies.settings.favicon`), set on the admin panel. Blade footer About block shows the dark-mode logo in dark mode. The `/site` logo already comes from the Next.js site row (test added); if the Next.js site still shows the company logo, the website repo reads the wrong field. Needs `php artisan migrate`. Bangla to review: the 3 new favicon strings.
+
+Commit status: committed (`f9452b6e` on `feature/ai-inbox-control-plane`) and on main as `8ebf5f6b`, pushed. The language pass of the same day is `6896aabc` / `b544b541`.
 
 ## 2026-10-17 - Import Nuport orders (customer purchases, payment, status)
 

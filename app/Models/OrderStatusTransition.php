@@ -32,7 +32,7 @@ class OrderStatusTransition extends Model
     protected static function booted(): void
     {
         static::created(function (OrderStatusTransition $transition): void {
-            // The customer's status SMS (SMS Templates); a failure here must never undo the status change.
+            // The customer's status SMS (SMS Gateway → Message templates); a failure here must never undo the status change.
             try {
                 if (Schema::hasTable('sms_templates')) {
                     app(OrderStatusSmsService::class)->dispatchForTransition($transition);
@@ -63,6 +63,18 @@ class OrderStatusTransition extends Model
 
             app(StorefrontMetaDispatchService::class)->dispatchForTransition($transition);
         });
+    }
+
+    /**
+     * The order went back to an earlier open stage (Shipping to Processing, Processing to Confirmed...), a
+     * correction the customer is not told about: no SMS, no e-mail, no WhatsApp card, no Meta event.
+     */
+    public function isStepBack(): bool
+    {
+        $from = Order::openStageRank($this->from_status, $this->from_delivery_status);
+        $to = Order::openStageRank($this->to_status, $this->to_delivery_status);
+
+        return $from !== null && $to !== null && $to < $from;
     }
 
     public function order(): BelongsTo

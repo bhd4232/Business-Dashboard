@@ -5,6 +5,7 @@ namespace App\Filament\Clusters;
 use BackedEnum;
 use Filament\Pages\Enums\SubNavigationPosition;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Contracts\Support\Htmlable;
 
 class Crm extends NavigationCluster
 {
@@ -21,5 +22,11 @@ class Crm extends NavigationCluster
     public static function canAccess(): bool
     {
         return static::canAccessClusteredComponents();
+    }
+
+    /** The only submenu is Emails (App\Filament\Concerns\InEmailsMenu). */
+    protected static function submenuIcon(string $label): string|BackedEnum|Htmlable|null
+    {
+        return Heroicon::OutlinedEnvelopeOpen;
     }
 }

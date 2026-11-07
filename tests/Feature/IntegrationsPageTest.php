@@ -7,17 +7,20 @@ use App\Filament\Resources\StorefrontSettings\Pages\EditStorefrontSetting;
 use App\Jobs\DispatchWebsiteWebhookJob;
 use App\Jobs\RetryStorefrontMetaEventJob;
 use App\Livewire\MetaEventLogTable;
+use App\Livewire\SmsTemplatesForm;
 use App\Livewire\WebsiteApiKeysTable;
 use App\Models\Company;
 use App\Models\CompanyApiKey;
 use App\Models\CourierProvider;
 use App\Models\MetaAdAccount;
+use App\Models\Order;
 use App\Models\StorefrontMetaEvent;
 use App\Models\StorefrontSetting;
 use App\Models\User;
 use App\Models\UserRole;
 use App\Services\CompanyContext;
 use App\Services\Crm\AiSettingsService;
+use App\Services\SmsTemplateService;
 use App\Services\StorefrontNotificationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -228,6 +231,35 @@ class IntegrationsPageTest extends TestCase
         $this->assertSame('https://api.deepseek.com/chat/completions', $landingPage['base_url']);
         $this->assertSame('openai', $landingPage['api_format']);
         $this->assertSame('deepseek-v4-flash', $landingPage['model']);
+    }
+
+    public function test_picking_groq_fills_gpt_oss_120b_and_offers_only_models_on_groqs_list(): void
+    {
+        $company = $this->makeCompany();
+        $user = $this->makeSuperAdmin($company);
+        $this->actingAs($user)
+            ->withSession(['current_company_id' => $company->getKey(), 'current_company_selection_explicit' => true]);
+
+        $test = Livewire::test(Integrations::class)
+            ->set('data.ai_order_autofill_provider_preset', 'groq')
+            ->assertSet('data.ai_order_autofill_provider', 'Groq')
+            ->assertSet('data.ai_order_autofill_base_url', 'https://api.groq.com/openai/v1/chat/completions')
+            ->assertSet('data.ai_order_autofill_api_format', 'openai')
+            ->assertSet('data.ai_order_autofill_model', 'openai/gpt-oss-120b');
+
+        // The list is Groq's own for free / developer accounts (console.groq.com
+        // docs, 2026-11-03): gpt-oss-120b first, none of the retired names that
+        // used to be offered (llama-4-scout, qwen-qwq-32b, deepseek-r1-distill,
+        // and the two Llama models Groq shut down on 2026-08-16).
+        $page = new Integrations;
+        $presets = (new \ReflectionMethod($page, 'llmProviderPresets'))->invoke($page);
+
+        $this->assertSame(
+            ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'qwen/qwen3.8-27b'],
+            $presets['groq']['models'],
+        );
+
+        $test->call('save')->assertHasNoFormErrors();
     }
 
     /**
@@ -813,6 +845,77 @@ class IntegrationsPageTest extends TestCase
         $this->assertSame('ZamZam', $credentials['sms_sender_id']);
         $this->assertSame('smtp.example.test', $credentials['mail_host']);
         $this->assertSame('cart_reminder', $credentials['whatsapp_template_name']);
+    }
+
+    public function test_sms_gateway_tab_has_an_on_off_switch_that_is_on_by_default_and_keeps_the_gateway_when_off(): void
+    {
+        $company = $this->makeCompany();
+        $setting = StorefrontSetting::withoutGlobalScopes()->create([
+            'company_id' => $company->getKey(),
+            'site_type' => StorefrontSetting::SITE_BLADE,
+            'notification_credentials' => ['sms_api_url' => 'http://sms.example.test/send?to={phone}&msg={message}', 'sms_api_key' => 'sms-secret', 'whatsapp_template_name' => 'cart_reminder'],
+        ]);
+        $this->actingAs($this->makeSuperAdmin($company))
+            ->withSession(['current_company_id' => $company->getKey(), 'current_company_selection_explicit' => true]);
+
+        // A site that never saved the switch shows it on, and no warning.
+        Livewire::test(Integrations::class)
+            ->assertSet('data.notification_credentials.sms_enabled', true)
+            ->assertDontSee(__('SMS is switched off for this site. Nothing is sent until you switch it on and save. Customers who sign in with an email still get their codes by email.'))
+            ->set('data.notification_credentials.sms_enabled', false)
+            ->assertSee(__('SMS is switched off for this site. Nothing is sent until you switch it on and save. Customers who sign in with an email still get their codes by email.'))
+            ->call('save')
+            ->assertHasNoFormErrors()
+            ->assertSet('data.notification_credentials.sms_enabled', false);
+
+        $credentials = $setting->fresh()->notification_credentials;
+        $this->assertFalse($credentials['sms_enabled']);
+        $this->assertSame('sms-secret', $credentials['sms_api_key']);
+        $this->assertSame('cart_reminder', $credentials['whatsapp_template_name']);
+        $this->assertFalse(app(StorefrontNotificationService::class)->smsConfigured($setting->fresh()));
+
+        Livewire::test(Integrations::class)
+            ->assertSet('data.notification_credentials.sms_enabled', false)
+            ->set('data.notification_credentials.sms_enabled', true)
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertTrue($setting->fresh()->notification_credentials['sms_enabled']);
+        $this->assertTrue(app(StorefrontNotificationService::class)->smsConfigured($setting->fresh()));
+    }
+
+    public function test_sms_gateway_tab_holds_the_message_templates_for_the_company(): void
+    {
+        $company = $this->makeCompany();
+        $setting = StorefrontSetting::withoutGlobalScopes()->create([
+            'company_id' => $company->getKey(),
+            'site_type' => StorefrontSetting::SITE_BLADE,
+            'notification_credentials' => ['sms_api_key' => 'sms-secret'],
+        ]);
+        $this->actingAs($this->makeSuperAdmin($company))
+            ->withSession(['current_company_id' => $company->getKey(), 'current_company_selection_explicit' => true]);
+
+        Livewire::test(Integrations::class)
+            ->assertSee(__('SMS Gateway'))
+            ->assertSee(__('Message templates'));
+
+        // The templates live here only: there is no separate SMS Templates page any more.
+        $this->assertFalse(class_exists('App\\Filament\\Pages\\SmsTemplates'));
+
+        // A template saved with its own button is a company setting: the page's Save changes neither needs nor drops it.
+        Livewire::test(SmsTemplatesForm::class)
+            ->set('data.sms_order_delivered', 'Delivered :order')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        Livewire::test(Integrations::class)
+            ->set('data.notification_credentials.sms_sender_id', 'ZamZam')
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame('Delivered :order', app(SmsTemplateService::class)->body($company->getKey(), SmsTemplateService::orderKey(Order::STAGE_DELIVERED)));
+        $this->assertSame('ZamZam', $setting->fresh()->notification_credentials['sms_sender_id']);
+        $this->assertSame('sms-secret', $setting->fresh()->notification_credentials['sms_api_key']);
     }
 
     public function test_saving_storefront_settings_keeps_the_sms_gateway_and_email_setup_set_on_integrations(): void

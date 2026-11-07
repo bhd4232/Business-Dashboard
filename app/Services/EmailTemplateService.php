@@ -16,7 +16,7 @@ use Illuminate\Support\Str;
 use Throwable;
 
 /**
- * The wording of every email the owner can set (Settings → Email Templates,
+ * The wording of every email the owner can set (CRM → Emails → Email Templates,
  * owner request 2026-10-24); the email twin of SmsTemplateService.
  *
  * A template is a subject and a plain-text body with :placeholders. The mail

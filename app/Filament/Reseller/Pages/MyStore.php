@@ -10,8 +10,11 @@ use App\Services\CompanyStorageService;
 use App\Services\ImageOptimizerService;
 use App\Services\ResellerDomainDnsChecker;
 use App\Services\ResellerSubdomainProbe;
+use App\Support\ClipboardCopy;
 use App\Support\CompanyMedia;
+use App\Support\QrCodeSvg;
 use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Forms\Components\BaseFileUpload;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\TextInput;
@@ -21,6 +24,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Js;
 use Illuminate\Validation\Rules\Unique;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
@@ -39,7 +43,7 @@ class MyStore extends Page
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBuildingStorefront;
 
-    protected static ?int $navigationSort = 7;
+    protected static ?int $navigationSort = 9;
 
     protected string $view = 'filament.reseller.pages.my-store';
 
@@ -70,6 +74,34 @@ class MyStore extends Page
         ]);
     }
 
+    /**
+     * Visit and Share as header buttons, as on the approved design (2026-11-06): both stay visible on a phone.
+     * Share opens the phone's share sheet, or copies the link where there is none.
+     *
+     * @return array<Action>
+     */
+    protected function getHeaderActions(): array
+    {
+        $storeUrl = $this->storeUrl();
+
+        if ($storeUrl === null) {
+            return [];
+        }
+
+        return [
+            Action::make('visitStore')
+                ->label(__('Visit store'))
+                ->icon(Heroicon::OutlinedArrowTopRightOnSquare)
+                ->url($storeUrl, shouldOpenInNewTab: true)
+                ->extraAttributes(['data-header-pinned' => true]),
+            Action::make('shareStore')
+                ->label(__('Share'))
+                ->icon(Heroicon::OutlinedShare)
+                ->color('gray')
+                ->extraAttributes(['data-header-pinned' => true, 'x-on:click' => 'if (navigator.share) { navigator.share({ url: '.Js::from($storeUrl)->toHtml().' }).catch(() => {}) } else { '.ClipboardCopy::alpineHandler($storeUrl, __('Copied to clipboard')).' }']),
+        ];
+    }
+
     public function form(Schema $schema): Schema
     {
         $reseller = $this->reseller();
@@ -77,10 +109,11 @@ class MyStore extends Page
         return $schema
             ->statePath('data')
             ->components([
-                Section::make()
+                Section::make(__('Store details'))
                     ->schema([
                         TextInput::make('reseller_slug')
                             ->label(__('Store URL name'))
+                            ->prefix(fn (): string => ($this->company()?->domain ?? '').'/store/')
                             ->required()
                             ->maxLength(255)
                             ->alphaDash()
@@ -138,7 +171,10 @@ class MyStore extends Page
                             ->maxLength(255)
                             ->placeholder($reseller->business_name ?: $reseller->name)
                             ->infoTip(__('Shown at the top of your store. Leave it empty to use your business name.')),
+                    ]),
 
+                Section::make(__('Logo'))
+                    ->schema([
                         $this->logoUpload('reseller_logo')
                             ->label(__('Logo (light mode)'))
                             ->infoTip(__('Shown at the top of your store instead of the store name. A wide logo on a transparent background works best (about 400 x 100 px).')),
@@ -309,5 +345,13 @@ class MyStore extends Page
     public function storeUrl(): ?string
     {
         return $this->reseller()->resellerStoreUrl();
+    }
+
+    /** The store link as a QR code, for printing on a card or showing a walk-in customer. */
+    public function storeQrCode(): ?string
+    {
+        $url = $this->storeUrl();
+
+        return $url ? QrCodeSvg::dataUri($url) : null;
     }
 }

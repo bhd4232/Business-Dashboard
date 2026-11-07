@@ -60,6 +60,95 @@ class CourierService
     }
 
     /**
+     * Whether the amount the courier was asked to collect no longer matches what the order needs (owner request
+     * 2026-11-01): pieces were added to the order after the booking, a payment came in, a discount was given. The
+     * courier collects the amount it was booked with, so the parcel would reach the customer with the old figure.
+     *
+     * Null while the booking still agrees with the order, when there is no booking the courier still has to act on
+     * (cancelled, failed, delivered, returned), and for a reseller's own courier, which is not ours to book.
+     *
+     * @return array{booking: CourierBooking, booked: float, needed: float, difference: float, automatic: bool}|null
+     */
+    public function codMismatch(Order $order): ?array
+    {
+        if ($order->reseller_own_courier || ! in_array($order->status, Order::ACCOUNTED_STATUSES, true)) {
+            return null;
+        }
+
+        $booking = $order->latestCourierBooking;
+
+        if (! $booking || ! in_array($booking->status, CourierBooking::ACTIVE_STATUSES, true)) {
+            return null;
+        }
+
+        $booked = round((float) $booking->cod_amount, 2);
+        $needed = $order->courierCodAmount();
+
+        if (abs($booked - $needed) < 0.01) {
+            return null;
+        }
+
+        return [
+            'booking' => $booking,
+            'booked' => $booked,
+            'needed' => $needed,
+            'difference' => round($needed - $booked, 2),
+            'automatic' => $this->changesCodByItself($booking),
+        ];
+    }
+
+    /**
+     * True when the app itself can change the amount a booking collects: our own manual delivery. The courier
+     * companies (Steadfast, Pathao, RedX, eCourier) take the amount when the parcel is booked and their APIs we use
+     * offer no call to change it afterwards, so for them staff change it with the courier and then confirm here.
+     */
+    public function changesCodByItself(CourierBooking $booking): bool
+    {
+        return $booking->provider?->driver === CourierProvider::DRIVER_MANUAL;
+    }
+
+    /**
+     * Writes down the amount the courier collects now: the booking's COD, its margin figures and one line in the
+     * booking's history and the order's activity. It does not call the courier: either the booking is our own manual
+     * delivery, or staff have just told the courier the new amount.
+     */
+    public function recordCodChange(CourierBooking $booking, float $amount, ?string $note = null): CourierBooking
+    {
+        $amount = round(max($amount, 0), 2);
+        $from = round((float) $booking->cod_amount, 2);
+
+        if ($from === $amount) {
+            return $booking;
+        }
+
+        $booking->loadMissing(['order.company', 'provider']);
+        $booking->forceFill(['cod_amount' => $amount])->save();
+
+        if ($booking->order && $booking->provider) {
+            $this->applyMargin($booking, $booking->order, $booking->provider);
+        }
+
+        $currency = $booking->order?->company?->currency ?: 'BDT';
+        // Written in English like every other booking history line, whoever's language the screen is in.
+        $this->logStatus($booking, $booking->status, $booking->status, $note ?: sprintf(
+            'Amount to collect changed from %s to %s.',
+            MoneyFormatter::currency($from, $currency),
+            MoneyFormatter::currency($amount, $currency),
+        ));
+
+        if ($booking->order) {
+            app(AuditLogService::class)->record(
+                'courier_cod_changed',
+                $booking->order,
+                ['cod_amount' => $from],
+                ['cod_amount' => $amount, 'tracking_id' => $booking->tracking_id],
+            );
+        }
+
+        return $booking->refresh();
+    }
+
+    /**
      * Default state for the "Book courier" / "Book Steadfast" popups
      * (ViewOrder + OrdersTable). Applied via `->fillForm()` rather than
      * per-field `->default()` because Filament skips a component's default
@@ -104,9 +193,18 @@ class CourierService
         };
     }
 
+    /** An instant-delivery or pickup order is never booked with a courier (owner request 2026-11-06). */
+    protected function assertUsesCourier(Order $order): void
+    {
+        if (! $order->usesCourier()) {
+            throw ValidationException::withMessages(['order' => $order->courierBookingBlocker()]);
+        }
+    }
+
     public function createManualBooking(Order $order, array $data = []): CourierBooking
     {
         $order->loadMissing('customer', 'company');
+        $this->assertUsesCourier($order);
         app(CustomerRiskService::class)->assertNotBlacklisted($order);
 
         if (! $order->company_id) {
@@ -159,6 +257,7 @@ class CourierService
     public function createSteadfastBooking(Order $order, CourierProvider $provider, array $data = []): CourierBooking
     {
         $order->loadMissing(['customer', 'items.product', 'company']);
+        $this->assertUsesCourier($order);
         app(CustomerRiskService::class)->assertNotBlacklisted($order);
 
         if ($provider->driver !== CourierProvider::DRIVER_STEADFAST) {
@@ -237,12 +336,14 @@ class CourierService
             $booking,
             $status,
             'Synced from Steadfast: '.$response['delivery_status'],
+            providerStatus: (string) $response['delivery_status'],
         );
     }
 
     public function createPathaoBooking(Order $order, CourierProvider $provider, array $data = []): CourierBooking
     {
         $order->loadMissing(['customer', 'items.product', 'company']);
+        $this->assertUsesCourier($order);
         app(CustomerRiskService::class)->assertNotBlacklisted($order);
         $this->assertProviderUsable($order, $provider, CourierProvider::DRIVER_PATHAO, 'Pathao');
 
@@ -309,6 +410,7 @@ class CourierService
             $booking,
             $this->normalizePathaoStatus((string) $orderStatus),
             'Synced from Pathao: '.$orderStatus,
+            providerStatus: (string) $orderStatus,
         );
     }
 
@@ -331,6 +433,7 @@ class CourierService
     public function createRedxBooking(Order $order, CourierProvider $provider, array $data = []): CourierBooking
     {
         $order->loadMissing(['customer', 'items.product', 'company']);
+        $this->assertUsesCourier($order);
         app(CustomerRiskService::class)->assertNotBlacklisted($order);
         $this->assertProviderUsable($order, $provider, CourierProvider::DRIVER_REDX, 'RedX');
 
@@ -390,6 +493,7 @@ class CourierService
             $booking,
             $this->normalizeRedxStatus((string) $status),
             'Synced from RedX: '.$status,
+            providerStatus: (string) $status,
         );
     }
 
@@ -413,6 +517,7 @@ class CourierService
     public function createECourierBooking(Order $order, CourierProvider $provider, array $data = []): CourierBooking
     {
         $order->loadMissing(['customer', 'items.product', 'company']);
+        $this->assertUsesCourier($order);
         app(CustomerRiskService::class)->assertNotBlacklisted($order);
         $this->assertProviderUsable($order, $provider, CourierProvider::DRIVER_ECOURIER, 'E-Courier');
 
@@ -479,6 +584,7 @@ class CourierService
             $booking,
             $this->normalizeECourierStatus((string) $status),
             'Synced from E-Courier: '.$status,
+            providerStatus: (string) $status,
         );
     }
 
@@ -675,7 +781,15 @@ class CourierService
         return $return;
     }
 
-    public function updateStatus(CourierBooking $booking, string $status, ?string $note = null, bool $syncOrder = true): CourierBooking
+    /**
+     * @param  string|null  $providerStatus  What the courier itself called the status (the raw word from its status
+     *                                       check or webhook). Pass it for every update that comes from the courier:
+     *                                       the same courier status seen again is not a new event, so it writes no
+     *                                       activity line (owner request 2026-11-07: the 30-minute check must not
+     *                                       repeat "In Transit" and bury the lines that matter). Staff actions
+     *                                       leave it null and are always recorded.
+     */
+    public function updateStatus(CourierBooking $booking, string $status, ?string $note = null, bool $syncOrder = true, ?string $providerStatus = null): CourierBooking
     {
         if (! array_key_exists($status, CourierBooking::STATUSES)) {
             throw ValidationException::withMessages([
@@ -684,9 +798,23 @@ class CourierService
         }
 
         $fromStatus = $booking->status;
+        $providerStatus = filled($providerStatus) ? mb_substr(trim($providerStatus), 0, 120) : null;
+
+        if ($providerStatus !== null && $fromStatus === $status) {
+            $known = $booking->provider_status;
+
+            if ($known === null || strcasecmp($known, $providerStatus) === 0) {
+                // Nothing new from the courier: remember when we asked (and what it said, for a booking that predates this
+                // column) and leave the activity alone.
+                $booking->forceFill(array_filter(['provider_status' => $known === null ? $providerStatus : null, 'last_synced_at' => now()], fn ($value): bool => $value !== null))->saveQuietly();
+
+                return $booking;
+            }
+        }
 
         $booking->forceFill([
             'status' => $status,
+            'provider_status' => $providerStatus ?? $booking->provider_status,
             'delivered_at' => $status === CourierBooking::STATUS_DELIVERED ? now() : $booking->delivered_at,
             'returned_at' => $status === CourierBooking::STATUS_RETURNED ? now() : $booking->returned_at,
             'note' => $note ?? $booking->note,

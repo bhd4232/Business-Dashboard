@@ -21,6 +21,10 @@ use Illuminate\Support\Collection;
  */
 class OrderActivityFeedService
 {
+    /**
+     * Newest first. Every entry has `at`, `text`, and for the timeline `kind` (what happened: created, viewed, printed,
+     * status, money, courier, deleted, edit) and `tone` (ok, warn, bad, info, muted).
+     */
     public function narrate(Order $order): Collection
     {
         $paymentIds = $order->payments()->pluck('id');
@@ -38,29 +42,111 @@ class OrderActivityFeedService
             ->map(fn (AuditLog $log): array => [
                 'at' => $log->created_at,
                 'text' => $this->sentenceFor($log),
+                ...$this->auditLook($log),
             ]);
 
         $booking = $order->latestCourierBooking;
 
         if ($booking) {
-            $entries = $entries->concat(
-                $booking->statusLogs()
-                    ->with('creator')
-                    ->latest()
-                    ->get()
-                    ->map(fn ($statusLog): array => [
-                        'at' => $statusLog->created_at,
-                        'text' => sprintf(
-                            'Courier status changed from %s to %s by %s.',
-                            CourierBooking::STATUSES[$statusLog->from_status] ?? ($statusLog->from_status ?: 'Not booked'),
-                            CourierBooking::STATUSES[$statusLog->to_status] ?? $statusLog->to_status,
-                            $statusLog->creator?->name ?? 'System'
-                        ),
-                    ])
-            );
+            $entries = $entries->concat($this->courierEntries($booking));
         }
 
         return $entries->sortByDesc('at')->values();
+    }
+
+    /**
+     * The courier's side of the story, like the courier's own tracking page: a line when our status changes or when the
+     * courier says a new word, never the same status again (owner request 2026-11-07). The 30-minute check used to write
+     * "In Transit to In Transit" every time; those repeats already stored for old orders are left out here, nothing is
+     * deleted, and a line that carries its own information (a changed amount, a return request, a new courier word) stays.
+     *
+     * @return Collection<int, array{at: mixed, text: string, kind: string, tone: string}>
+     */
+    protected function courierEntries(CourierBooking $booking): Collection
+    {
+        $booking->loadMissing('provider');
+        $courier = $booking->provider?->name ?: 'Courier';
+        $lastRaw = null;
+        $entries = collect();
+
+        foreach ($booking->statusLogs()->with('creator')->orderBy('created_at')->orderBy('id')->get() as $log) {
+            $note = trim((string) $log->note);
+            $raw = $this->rawCourierStatus($note);
+            $isCheck = $raw !== null || $note === 'Updated by verified courier webhook.' || preg_match('/^Synced from /', $note) === 1;
+            $changed = $log->from_status !== $log->to_status;
+            $to = CourierBooking::STATUSES[$log->to_status] ?? $log->to_status;
+            $tone = $this->courierTone($log->to_status);
+
+            if ($changed) {
+                $lastRaw = $raw ?? $lastRaw;
+                $text = sprintf(
+                    'Courier status changed from %s to %s%s%s.',
+                    CourierBooking::STATUSES[$log->from_status] ?? ($log->from_status ?: 'Not booked'),
+                    $to,
+                    $raw !== null ? " ({$courier}: {$raw})" : '',
+                    $log->creator ? ' by '.$log->creator->name : '',
+                );
+            } elseif ($isCheck) {
+                // A check that found the same thing again says nothing new.
+                if ($raw === null || ($lastRaw !== null && strcasecmp($lastRaw, $raw) === 0)) {
+                    continue;
+                }
+
+                $lastRaw = $raw;
+                $text = "{$courier} update: {$raw}.";
+                $tone = 'info';
+            } elseif (str_starts_with($note, 'Amount to collect changed')) {
+                // The order's own audit line already says this.
+                continue;
+            } else {
+                $text = $note !== '' ? "Courier: {$note}" : "Courier status noted: {$to}.";
+                $tone = 'info';
+            }
+
+            $entries->push(['at' => $log->created_at, 'text' => $text, 'kind' => 'courier', 'tone' => $tone]);
+        }
+
+        return $entries;
+    }
+
+    /** The courier's own word out of a stored note ("Synced from Steadfast: hold", "Courier webhook: hold"), or null. */
+    protected function rawCourierStatus(string $note): ?string
+    {
+        if (preg_match('/^Synced from [^:]+: (.+)$/', $note, $match) === 1 || preg_match('/^Courier webhook: (.+)$/', $note, $match) === 1) {
+            return trim($match[1]);
+        }
+
+        return null;
+    }
+
+    protected function courierTone(?string $status): string
+    {
+        return match ($status) {
+            CourierBooking::STATUS_DELIVERED => 'ok',
+            CourierBooking::STATUS_RETURNED, CourierBooking::STATUS_CANCELLED, CourierBooking::STATUS_FAILED => 'bad',
+            CourierBooking::STATUS_PICKED_UP, CourierBooking::STATUS_IN_TRANSIT, CourierBooking::STATUS_PARTIAL_DELIVERED => 'warn',
+            default => 'info',
+        };
+    }
+
+    /** @return array{kind: string, tone: string} */
+    protected function auditLook(AuditLog $log): array
+    {
+        if ($log->auditable_type !== Order::class) {
+            return ['kind' => 'money', 'tone' => $log->action === 'deleted' ? 'bad' : 'info'];
+        }
+
+        return match ($log->action) {
+            'created' => ['kind' => 'created', 'tone' => 'ok'],
+            'viewed' => ['kind' => 'viewed', 'tone' => 'muted'],
+            'printed' => ['kind' => 'printed', 'tone' => 'muted'],
+            'deleted' => ['kind' => 'deleted', 'tone' => 'bad'],
+            'courier_cod_changed', 'short_shipment' => ['kind' => 'money', 'tone' => 'info'],
+            'updated' => array_key_exists('status', $log->new_values ?? []) || array_key_exists('delivery_status', $log->new_values ?? [])
+                ? ['kind' => 'status', 'tone' => 'warn']
+                : ['kind' => 'edit', 'tone' => 'info'],
+            default => ['kind' => 'edit', 'tone' => 'info'],
+        };
     }
 
     protected function sentenceFor(AuditLog $log): string
@@ -82,6 +168,18 @@ class OrderActivityFeedService
             'viewed' => "Order viewed by {$actor}.",
             'printed' => "Order printed by {$actor}.",
             'deleted' => "Order deleted by {$actor}.",
+            'courier_cod_changed' => sprintf(
+                'Amount for the courier to collect changed from %s to %s by %s.',
+                MoneyFormatter::number((float) ($log->old_values['cod_amount'] ?? 0)),
+                MoneyFormatter::number((float) ($log->new_values['cod_amount'] ?? 0)),
+                $actor,
+            ),
+            'short_shipment' => sprintf(
+                'Order cut down to the pieces sent by %s (amount to collect now %s)%s.',
+                $actor,
+                MoneyFormatter::number((float) ($log->new_values['amount_to_collect'] ?? 0)),
+                filled($log->new_values['note'] ?? null) ? ': '.$log->new_values['note'] : '',
+            ),
             'updated' => match (true) {
                 array_key_exists('status', $log->new_values ?? []) => sprintf(
                     'Order status changed to %s by %s.',
