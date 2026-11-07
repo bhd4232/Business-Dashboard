@@ -1,5 +1,5 @@
 # Core Platform
-> Last checked: 2026-11-04, branch `feature/mobile-header-actions-menu` (page header phone menu), on main 27e18d7
+> Last checked: 2026-11-07 (`public/updating.html` is what nginx shows browsers on 500/502/503/504 during a deploy, wired in `nginx.template.conf`; font files in `public/fonts/anek-bangla/`); before that: 2026-11-04, branch `feature/mobile-header-actions-menu` (page header phone menu), on main 27e18d7
 
 ## What it does
 The Core Platform provides the multi-tenant architectural foundation, role-based access control, and operational infrastructure for the entire ERP system. It isolates company data using global query scopes and automated tenant attribute injection on Eloquent models. It manages administrative users, custom roles with granular permission arrays, and five distinct Filament 5 panels (Admin, IMS Office, Investor Portal, Reseller Portal, Trade Portal). It implements system resilience through ModuleGuard failure isolation, rate-limited deployment error reporting, and defensive error pages. Additionally, it handles system-wide operations including automated encrypted backups to Cloudflare R2 and/or Google Drive, Coolify deployments, database schema migrations, and pre-authentication bcrypt protection via LoginGate.

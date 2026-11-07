@@ -2,6 +2,10 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
+## 2026-11-07 (latest) - "Server is updating" page for the deploy gap
+
+Cause of the deploy-time 500: Coolify (Nixpacks) switches traffic to the new container as soon as its Healthcheck (`/health.html`, port 3000, where the app listens) passes, but `deploy:migrate` runs afterwards as the Post-deployment Command. Fix in this commit is cosmetic: `public/updating.html` + `nginx.template.conf` (`error_page ... @updating`, `fastcgi_intercept_errors on`, browsers only, others get 503). The proper cure (migrate before the container takes traffic, e.g. the Dockerfile build pack with `deploy:migrate` in `docker/entrypoint.sh`) is offered, not done. Bangla text lives inside the static page (a static file cannot read `lang/*.json`), listed here as a deliberate exception to the lang-file rule. Not verified against a real nginx (none here): the directives follow the nginx docs and the existing template render test passes. Commit status: committed to the feature branch, not on `main`.
+
 ## 2026-11-07 (latest) - Steadfast tracking link from the API, not guessed
 
 Owner report: `steadfast.com.bd/t/<tracking code>` is "not available"; the real page is `/tl/<token>` and must come from the API. Removed the Steadfast default; new `courier_bookings.tracking_link` (migration `2026_11_11_100000`), filled by `CourierService::trackingLinkFrom()` from the create-order answer and each status check; `AbstractCourierAdapter::trackingUrl()` order: provider template, stored link, adapter default. **Confirmed from Steadfast's API guide:** the create-order answer carries `consignment.tracking_link` (`https://steadfast.com.bd/tl/<token>`); the status and trackings endpoints carry no link. So only parcels booked from this update on get a link; older Steadfast bookings show none (the token cannot be rebuilt) unless a Tracking URL Template is set. Commit status: committed to the feature branch, not on `main`.
