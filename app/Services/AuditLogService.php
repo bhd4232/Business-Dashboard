@@ -3,9 +3,11 @@
 namespace App\Services;
 
 use App\Models\AuditLog;
+use App\Models\Customer;
 use App\Models\InvestorPortalAccount;
 use App\Models\User;
 use App\Support\InvestorPortalStaffPreview;
+use App\Support\ResellerStaffPreview;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -60,6 +62,11 @@ class AuditLogService
             return InvestorPortalStaffPreview::current()['staff_user_id'];
         }
 
+        // Staff working inside a reseller's portal (ResellerStaffPreview): what is recorded is theirs, not the reseller's.
+        if ($actor instanceof Customer && ResellerStaffPreview::isFor($actor)) {
+            return ResellerStaffPreview::current()['staff_user_id'];
+        }
+
         return null;
     }
 
@@ -73,6 +80,10 @@ class AuditLogService
         $actor = Auth::user();
 
         if ($actor instanceof InvestorPortalAccount && InvestorPortalStaffPreview::isFor($actor)) {
+            return null;
+        }
+
+        if ($actor instanceof Customer && ResellerStaffPreview::isFor($actor)) {
             return null;
         }
 

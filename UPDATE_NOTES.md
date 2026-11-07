@@ -12,6 +12,15 @@ Owner request (phone screenshot): the page header takes too much room; make the 
 - Measured in a real browser on a throw-away SQLite DB, dark mode: header 97px to 61px at 412px; looked at 412px and 1440px.
 - Commit status: committed and pushed to the feature branch claude/order-management-features-nafks7; NOT on main yet (needs the owner's approval).
 
+## 2026-11-07 (latest, again 2) - Half-page reseller invoice and staff "open portal as reseller"
+
+Owner request: a reseller order does not need a full A4 invoice (half is enough); and staff need a one-click login to a reseller's account to set it up for them.
+- Invoice: `.invoice-half` (min-height half of A4) and no courier cut-slip on print and PDF for orders with a reseller. Other orders unchanged. Earlier tests that expected the slip on a reseller order were updated.
+- Staff entry (modelled on the investor portal's staff preview): button "Open portal as reseller" on the list, View and Edit pages; needs the permission to edit customers and the reseller in the staff member's company; token 60 s, one use, company-bound; banner in the portal with "Leave this account"; audit rows attributed to the staff member (`AuditLogService`); the staff sign-in does not set the "returning reseller" cookie. Unlike the investor preview it can change things (owner wants to set up for the reseller).
+- Tests: `ResellerStaffEntryTest` (6), `InvoiceDesignTest` +1. Not checked: the live site, the redirect across real hosts, the PDF in a real viewer.
+- Needs Bangla review: 6 new keys ("রিসেলার হিসেবে পোর্টাল খুলুন", "এই অ্যাকাউন্ট থেকে বের হোন", ...).
+- Commit status: committed and pushed to the feature branch claude/reseller-module-status-v9tobe; NOT on main yet (needs the owner's approval).
+
 ## 2026-11-07 (latest, again) - Reseller store look: footer, banner, colour, dashboard steps
 
 Owner request: give resellers control of some store settings; the company footer must not show in a reseller's store; a default footer whose links do nothing until the reseller sets one up; the dashboard guide tells them how to set header and footer, reminds them if skipped, and marks steps green (done), yellow (started), red (not touched).

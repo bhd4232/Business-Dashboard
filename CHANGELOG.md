@@ -7,6 +7,8 @@
 - **A reseller decorates their own store.** Owner request 2026-11-07. On My Store a reseller now sets the store's **banner** and **welcome text** (shown above the product list), their own **colour** (buttons and links), and a **footer**: about text, WhatsApp, phone and Facebook page. Their store shows only the reseller's own footer, never the company's address, phone or "Our other brands". A reseller who has not filled the footer in gets a plain default footer whose links do nothing, so no visitor is sent anywhere by a footer nobody set up.
 - **Store set-up steps on the dashboard.** The Get started list now has the store header (name + logo), footer and look next to the other steps (7 in all). Each step is green (done), yellow (started) or red (not touched), and a red banner reminds the reseller every day until header, footer and look are done; "Remind me later" hides it for 24 hours.
 - **Guide steps** on the My Store video guide for the header, the footer and the banner / colour.
+- **Half-page invoice for reseller orders.** Owner request 2026-11-07. A reseller order's invoice (print and PDF) is half an A4 sheet and has no courier cut-slip. Other orders are unchanged.
+- **"Open portal as reseller" for staff.** On the Resellers list, View and Edit pages a staff member who may edit customers opens the reseller portal in a new tab, signed in as that reseller, to set things up for them. A one-time 60-second token carries the sign-in across hosts; a strip in the portal says who is inside and has "Leave this account". Everything staff do there is recorded in the audit log under their own name, and it does not count as the reseller signing in.
 
 ### Fixed
 
@@ -15,6 +17,7 @@
 ### Technical Notes
 
 - - `Product::effectiveMoq()` returns 1 while `ResellerPricing` has an active reseller (the same context that already hides wholesale tiers). Test: `ResellerStorefrontTest`. No migration, no new text.
+- `ResellerStaffEntryService` / `ResellerStaffPreview` / `ResellerPortalOpenController` / `ResellerStaffEntryController` (routes `reseller.portal-open`, `reseller.portal.staff-entry`); `.invoice-half` in `orders/partials/invoice-styles`. Tests: `ResellerStaffEntryTest` (6), `InvoiceDesignTest` (1 new).
 - Migration `2026_11_10_100000_add_store_look_fields_to_customers_table` (8 nullable columns on `customers`). `App\Support\ResellerStoreSetup` holds the none / partial / done rules and the snooze. Storefront: `storefront/partials/reseller-footer.blade.php`, `reseller-banner.blade.php`, colour override in `storefront/layout.blade.php`. Tests: `ResellerStoreLookTest` (7). 29 new lang keys (see UPDATE_NOTES for Bangla review). Run `npm run build` on deploy.
 
 ## [2.134.1] - 2026-11-07

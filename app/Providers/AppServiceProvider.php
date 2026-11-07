@@ -66,6 +66,7 @@ use App\Support\GuardedViewManager;
 use App\Support\ModuleHealth;
 use App\Support\MoneyFormatter;
 use App\Support\ResellerReturningVisitor;
+use App\Support\ResellerStaffPreview;
 use Filament\Auth\Http\Controllers\LogoutController;
 use Filament\Auth\Http\Responses\Contracts\LoginResponse as LoginResponseContract;
 use Filament\Facades\Filament;
@@ -124,7 +125,7 @@ class AppServiceProvider extends ServiceProvider
         // Every reseller portal sign-in (form, application, password reset) marks the browser, so the
         // portal's front page can send a returning reseller to the sign-in page (ResellerReturningVisitor).
         Event::listen(AuthLogin::class, function (AuthLogin $event): void {
-            if ($event->guard === 'customer' && $event->user instanceof Customer && in_array($event->user->reseller_status, ['pending', 'approved'], true)) {
+            if ($event->guard === 'customer' && $event->user instanceof Customer && in_array($event->user->reseller_status, ['pending', 'approved'], true) && ! ResellerStaffPreview::current()) {
                 ResellerReturningVisitor::remember();
             }
         });

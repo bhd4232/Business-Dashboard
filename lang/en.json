@@ -6152,5 +6152,10 @@
     "The footer is the bottom of every page. Add a few lines about you, your WhatsApp or phone and your Facebook page. Until then customers see a plain footer with links that do nothing.": "The footer is the bottom of every page. Add a few lines about you, your WhatsApp or phone and your Facebook page. Until then customers see a plain footer with links that do nothing.",
     "Banner and colour": "Banner and colour",
     "Add a banner and a welcome text above your products, and pick your own colour. Press Save when done.": "Add a banner and a welcome text above your products, and pick your own colour. Press Save when done.",
-    "The Get started list shows what to do. Red is not started, yellow is started and green is done.": "The Get started list shows what to do. Red is not started, yellow is started and green is done."
+    "The Get started list shows what to do. Red is not started, yellow is started and green is done.": "The Get started list shows what to do. Red is not started, yellow is started and green is done.",
+    "Open portal as reseller": "Open portal as reseller",
+    "Opens the reseller portal in a new tab, signed in as this reseller, so you can set it up for them. What you do is recorded under your name.": "Opens the reseller portal in a new tab, signed in as this reseller, so you can set it up for them. What you do is recorded under your name.",
+    "This company has no reseller portal address yet, so there is no page to open.": "This company has no reseller portal address yet, so there is no page to open.",
+    "You are signed in as :name (opened by :staff). What you change is real and is recorded under your name.": "You are signed in as :name (opened by :staff). What you change is real and is recorded under your name.",
+    "Leave this account": "Leave this account"
 }
