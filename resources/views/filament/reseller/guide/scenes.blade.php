@@ -7,7 +7,7 @@
     $m = fn (float|int $amount): string => \App\Support\MoneyFormatter::currency($amount, $currency);
     $tabs = ['dash' => __('Dashboard'), 'prod' => __('Products'), 'ord' => __('Orders'), 'earn' => __('Earnings')];
     $scenes = [
-        'dash' => 'dash', 'store' => '', 'products' => 'prod', 'create1' => '', 'create2' => '', 'create3' => '', 'create4' => '',
+        'dash' => 'dash', 'store' => '', 'products' => 'prod', 'products-bulk' => 'prod', 'products-open' => 'prod', 'create1' => '', 'create2' => '', 'create3' => '', 'create4' => '',
         'orders' => 'ord', 'fraud' => '', 'payout' => 'earn', 'profile' => '', 'earn' => 'earn', 'wd' => 'earn', 'outro' => 'dash',
     ];
 @endphp
@@ -37,10 +37,33 @@
                     <div class="rg-btn wide">{{ __('Save changes') }}</div>
                     @break
                 @case('products')
-                    <div class="rg-card rg-hero"><div class="rg-h" style="margin:0">{{ __('Products') }}</div><div class="rg-in rg-white">{{ __('Search name or SKU...') }}</div></div>
+                    <div class="rg-card rg-hero"><div class="rg-h" style="margin:0">{{ __('Products') }}</div><div class="rg-in rg-white" id="rg-search"><span data-rg-hint>{{ __('Search name or SKU...') }}</span><span class="rg-typed" data-rg-type="s1" style="color:#111">{{ __('Wireless earbuds') }}</span></div></div>
                     @foreach ([[__('Wireless earbuds'), 340, 450], [__('Phone cover'), 100, 180], [__('Smart watch'), 1200, 1600]] as $k => [$name, $cost, $price])
                         <div class="rg-card rg-row rg-sb" id="rg-p{{ $k }}"><span class="rg-row"><span class="rg-thumb"></span><span><b>{{ $name }}</b><div class="rg-mut rg-sm">{{ __('Suggested price') }} {{ $m($price) }} · {{ __('Your cost') }} {{ $m($cost) }}</div><span class="rg-green rg-sm" data-rg-profit style="visibility:hidden">+{{ $m($price - $cost) }}</span></span></span><span class="rg-sw" id="rg-sw{{ $k }}"></span></div>
                     @endforeach
+                    @break
+                @case('products-bulk')
+                    <div class="rg-card rg-hero"><div class="rg-row rg-sb"><div class="rg-h" style="margin:0">{{ __('Products') }}</div><span class="rg-btn out" style="color:inherit;border-color:currentColor">{{ __('Done') }}</span></div></div>
+                    @foreach ([[__('Wireless earbuds'), true], [__('Phone cover'), true], [__('Smart watch'), false]] as [$name, $tick])
+                        <div class="rg-card rg-row"><span @class(['rg-cb', 'on' => $tick])>{{ $tick ? '✓' : '' }}</span><span class="rg-thumb"></span><b>{{ $name }}</b></div>
+                    @endforeach
+                    <div class="rg-bulk" id="rg-bulkbar"><b style="flex:1 0 100%">{{ __(':count selected', ['count' => 2]) }}</b><span class="rg-bulkb">{{ __('Set price = suggested + %') }}</span><span class="rg-bulkb on">{{ __('Add to store') }}</span></div>
+                    @break
+                @case('products-open')
+                    <div class="rg-card rg-hero"><div class="rg-h" style="margin:0">{{ __('Products') }}</div></div>
+                    <div class="rg-card">
+                        <div class="rg-row rg-sb" id="rg-prow"><span class="rg-row"><span class="rg-thumb"></span><b>{{ __('Wireless earbuds') }}</b></span><span class="rg-mut">⌃</span></div>
+                        <div class="rg-row rg-sb rg-mut rg-sm" style="margin:.4rem 0"><span>{{ __('Suggested :amount', ['amount' => $m(450)]) }}</span><span>{{ __('You pay the store :amount', ['amount' => $m(340)]) }}</span></div>
+                        <div id="rg-price"><span class="rg-lbl" style="margin:0 0 3px">{{ __('Your price') }}</span>
+                            <div class="rg-st"><span class="rg-stb">−</span><span class="rg-stv" data-rg-v1="{{ $m(460) }}" data-rg-v2="{{ $m(540) }}">{{ $m(450) }}</span><span class="rg-stb">+</span></div></div>
+                        <div class="rg-row" id="rg-chips" style="margin-top:.45rem"><span class="rg-pc">+10%</span><span class="rg-pc" data-rg-pc20>+20%</span><span class="rg-pc">+30%</span><span class="rg-pc" style="flex:1.6">{{ __('= Suggested') }}</span></div>
+                        <div class="rg-gain"><span class="rg-sm">{{ __('Your profit per unit') }}</span><b data-rg-v1="{{ $m(120) }}" data-rg-v2="{{ $m(200) }}">{{ $m(110) }}</b></div>
+                        <div class="rg-acts">
+                            <div class="rg-share2" id="rg-share"><span class="rg-act"><i>↗</i>{{ __('WhatsApp') }}</span><span class="rg-act"><i>⧉</i>{{ __('Copy link') }}</span></div>
+                            <span class="rg-act" id="rg-photos"><i>↓</i>{{ __('Photos') }}</span>
+                            <span class="rg-act"><i>◉</i>{{ __('Details') }}</span>
+                        </div>
+                    </div>
                     @break
                 @case('create1')
                     <div class="rg-h">{{ __('Create order') }}</div>

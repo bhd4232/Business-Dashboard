@@ -2,7 +2,17 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-06 (latest) - Reseller portal front page: dashboard / sign-in / landing
+## 2026-11-07 (latest) - Products video guide in full, every guide at 3 seconds a step
+
+Owner request: the Products page guide must explain how to arrange products in the store, how to set the price, how to download the images and how to share the product link; and the motion (about 5 s a part) must be 3 s, so the guide videos get shorter.
+- Products guide: 2 steps -> 9 (find, switch on, profit, arrange many at once, open a product, set your price, percent chips, download photos, share link). New drawn screens `products-bulk` and `products-open`; new acts `type-search`, `set-price`, `pick-percent`. The overview keeps only the switch step, so it is unchanged in content.
+- Speed: `PAGE_STEP_MS` 5000 -> 3000 and `OVERVIEW_STEP_MS` 3600 -> 3000 (the overview, 15 steps, is now 45 s instead of 54 s; the welcome pop-up still says "1 minute", which is true as "within a minute"). The animations inside a step were shortened too, otherwise the typing and the tap would not finish in 3 s.
+- Tests: `ResellerPortalGuideTest` 9 (2 new: 3-second timing in the page config, the Products steps and scenes) with the translation parity and landing tests. Checked the new scenes in a real browser (Playwright, 420 px, all 9 steps), not on the live site.
+- Needs Bangla review: the 13 new keys (the step titles and texts, e.g. "একসাথে অনেক প্রোডাক্ট সাজান", "এক ট্যাপে শতাংশ যোগ করুন").
+- Decisions I took: the sample prices on the drawn screen are examples (suggested 450, cost 340, +10 per tap like the real PRICE_STEP); the other guides keep their steps, only their speed changed; no MP4 export.
+- Commit status: committed and pushed to the feature branch claude/reseller-module-status-v9tobe; NOT on main yet (needs the owner's approval).
+
+## 2026-11-06 - Reseller portal front page: dashboard / sign-in / landing
 
 Owner request: a signed-in reseller who opens the portal link should go to the dashboard (not the landing page); after sign-out or an ended session, the sign-in page; a new visitor, the landing page.
 - `HomeController` (portal host branch) asks `ResellerReturningVisitor::redirectFor()`: signed in and allowed in (`canAccessPanel`) -> panel URL; else the cookie `reseller_portal_known` (set by every `customer` guard login of a pending/approved reseller, kept for a year, never removed on sign-out) -> sign-in URL; else the landing page. `/portal/guide` is always the landing page.
@@ -11,7 +21,7 @@ Owner request: a signed-in reseller who opens the portal link should go to the d
 - Tests: `ResellerPortalFrontPageTest` (8) plus the reseller / portal / storefront filter (1037 passed). Not checked: the live site in a real browser. No migration, no new keys.
 - Commit status: committed and pushed to the feature branch claude/reseller-module-status-v9tobe; NOT on main yet (needs the owner's approval).
 
-## 2026-11-09 (latest) - Video guide in the reseller portal
+## 2026-11-09 - Video guide in the reseller portal
 
 Owner request: (1) a Guide button in each feature's header that opens the motion for that feature; (2) a full motion video in the welcome pop-up, fast, within one minute, ending with "every feature has a video guide beside it".
 - Built on the approved demo: a drawn phone plays 17 steps with a lit spot, a tap and a subtitle; the overview uses 15 of them (the closing step included): 15 x 3.6 s = 54 s. Page guides = that page's steps (Dashboard 2, My Store 2, Products 2, Create order 4, Orders 1, Fraud Checker 1, Payout 1, Profile 1, Earnings 2, Withdrawals 2) at 5 s each.

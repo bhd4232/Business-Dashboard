@@ -16,10 +16,13 @@ namespace App\Support;
  */
 class ResellerPortalGuide
 {
-    /** How long each step shows, in milliseconds: the overview video must stay under a minute (owner: "within one minute"). */
-    public const OVERVIEW_STEP_MS = 3600;
+    /**
+     * How long each step shows, in milliseconds. Owner request 2026-11-07: every part runs in 3 seconds (it was 5 s for a
+     * page guide and 3.6 s in the overview), so the videos get shorter; the overview must stay under a minute.
+     */
+    public const OVERVIEW_STEP_MS = 3000;
 
-    public const PAGE_STEP_MS = 5000;
+    public const PAGE_STEP_MS = 3000;
 
     /** @var array<string, string> panel page class => page key */
     public const PAGES = [
@@ -57,8 +60,15 @@ class ResellerPortalGuide
             $step('quick-buttons', 'dash', '#rg-quick', null, ['dashboard'], false, __('Quick buttons'), __('Create an order or share your store link from here.')),
             $step('store-name', 'store', '#rg-name', 'type-name', ['my-store'], true, __('Name your store'), __('Your customers see this name. Type it and save.')),
             $step('store-link', 'store', '#rg-link', null, ['my-store'], true, __('Share your store link'), __('Copy this link and post it on Facebook or WhatsApp. Customers can order by themselves.')),
+            $step('products-find', 'products', '#rg-search', 'type-search', ['products'], false, __('Find a product'), __('Type a name or SKU. The Filters button picks a category.')),
             $step('products-on', 'products', '#rg-sw0', 'switch-on', ['products'], true, __('Switch on what you sell'), __('Turn the switch on and the product is in your store.')),
             $step('products-profit', 'products', '#rg-p0', 'show-profit', ['products'], false, __('See your profit'), __('Suggested price minus your cost is your profit. You decide the price your customer pays.')),
+            $step('products-many', 'products-bulk', '#rg-bulkbar', null, ['products'], false, __('Arrange many at once'), __('Press Select and tick products. Then add them to your store or set one price rule for all.')),
+            $step('products-open', 'products-open', '#rg-prow', null, ['products'], false, __('Open a product'), __('Tap a product to open its price box and its share buttons.')),
+            $step('products-price', 'products-open', '#rg-price', 'set-price', ['products'], false, __('Set your price'), __('Press + and − or type the price your customer pays. It cannot go below the store price.')),
+            $step('products-percent', 'products-open', '#rg-chips', 'pick-percent', ['products'], false, __('Add a percent in one tap'), __('+10%, +20% or +30% adds that much to the suggested price. = Suggested brings it back.')),
+            $step('products-photos', 'products-open', '#rg-photos', null, ['products'], false, __('Download the photos'), __('Photos saves every picture of the product in one zip file. Post them on Facebook or WhatsApp.')),
+            $step('products-share', 'products-open', '#rg-share', null, ['products'], false, __('Share the product link'), __('WhatsApp sends the link in a message. Copy link lets you paste it anywhere. Customers order from your store.')),
             $step('order-method', 'create1', '#rg-method', null, ['create-order'], true, __('Choose how it is delivered'), __('The store delivers with cash on delivery, or you pay first and use your own courier or zero condition.')),
             $step('order-customer', 'create2', '#rg-customer', 'type-customer', ['create-order'], true, __('Customer details'), __('Name, phone and address. The phone number also checks the courier history.')),
             $step('order-lines', 'create3', '#rg-line', 'set-qty', ['create-order'], true, __('Quantity and your price'), __('Enter the price your customer pays. It cannot go below the store price.')),

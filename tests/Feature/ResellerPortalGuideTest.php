@@ -115,6 +115,39 @@ class ResellerPortalGuideTest extends TestCase
         }
     }
 
+    public function test_every_part_of_the_guide_runs_for_three_seconds(): void
+    {
+        // Owner request 2026-11-07: 5 s per step in a page guide was too slow; every part now shows for 3 seconds.
+        $this->assertSame(3000, ResellerPortalGuide::PAGE_STEP_MS);
+        $this->assertSame(3000, ResellerPortalGuide::OVERVIEW_STEP_MS);
+
+        [$reseller, $host] = $this->portal('guide-speed.example.test');
+        $html = $this->actingAs($reseller, 'customer')->get("http://{$host}/portal/dashboard")->getContent();
+
+        // The player reads its timings from the page's JSON config.
+        $this->assertStringContainsString('"dur":{"overview":3000,"page":3000}', $html);
+    }
+
+    public function test_the_products_guide_teaches_arranging_pricing_photos_and_sharing(): void
+    {
+        [$reseller, $host] = $this->portal('guide-products.example.test');
+        $html = $this->actingAs($reseller, 'customer')->get("http://{$host}/portal/products")->getContent();
+
+        $ids = array_column(array_filter(ResellerPortalGuide::steps(), fn (array $step): bool => in_array('products', $step['pages'], true)), 'id');
+
+        foreach (['products-find', 'products-on', 'products-many', 'products-open', 'products-price', 'products-percent', 'products-photos', 'products-share'] as $id) {
+            $this->assertContains($id, $ids, "The products guide needs the {$id} step.");
+        }
+
+        // The extra steps belong to the page guide; the one-minute overview keeps only the switch step.
+        $overview = array_column(array_filter(ResellerPortalGuide::steps(), fn (array $step): bool => $step['overview'] && in_array('products', $step['pages'], true)), 'id');
+        $this->assertSame(['products-on'], array_values($overview));
+
+        foreach (['data-rg-scene="products-bulk"', 'data-rg-scene="products-open"', 'id="rg-photos"', 'id="rg-share"', 'id="rg-chips"', 'id="rg-price"'] as $needle) {
+            $this->assertStringContainsString($needle, $html);
+        }
+    }
+
     /** @return array{0: Customer, 1: string} */
     protected function portal(string $domain): array
     {

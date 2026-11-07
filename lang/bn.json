@@ -6087,5 +6087,18 @@
     "This order is delivered by :method, so no courier is needed.": "এই অর্ডার :method দিয়ে ডেলিভারি হবে, তাই কুরিয়ার লাগবে না।",
     "Uber Parcel": "উবার পার্সেল",
     "Waiting to hand over": "হস্তান্তরের অপেক্ষায়",
-    "Who will collect it?": "কে নেবেন?"
+    "Who will collect it?": "কে নেবেন?",
+    "Find a product": "প্রোডাক্ট খুঁজুন",
+    "Type a name or SKU. The Filters button picks a category.": "নাম বা SKU লিখুন। ফিল্টার বাটনে ক্যাটাগরি বেছে নিন।",
+    "Arrange many at once": "একসাথে অনেক প্রোডাক্ট সাজান",
+    "Press Select and tick products. Then add them to your store or set one price rule for all.": "\"বাছাই করুন\" চেপে প্রোডাক্টে টিক দিন। তারপর সবগুলো স্টোরে যোগ করুন বা সবার জন্য একসাথে দাম ঠিক করুন।",
+    "Open a product": "প্রোডাক্ট খুলুন",
+    "Tap a product to open its price box and its share buttons.": "প্রোডাক্টে ট্যাপ করলে দামের ঘর আর শেয়ার বাটন খুলে যায়।",
+    "Press + and − or type the price your customer pays. It cannot go below the store price.": "+ ও − চাপুন বা কাস্টমার যে দাম দেবে তা লিখুন। স্টোরের দামের নিচে নামানো যাবে না।",
+    "Add a percent in one tap": "এক ট্যাপে শতাংশ যোগ করুন",
+    "+10%, +20% or +30% adds that much to the suggested price. = Suggested brings it back.": "+১০%, +২০% বা +৩০% চাপলে প্রস্তাবিত দামের সাথে ততটা যোগ হয়। \"= প্রস্তাবিত\" চাপলে আগের দামে ফেরে।",
+    "Download the photos": "ছবি ডাউনলোড করুন",
+    "Photos saves every picture of the product in one zip file. Post them on Facebook or WhatsApp.": "\"ছবি\" চাপলে প্রোডাক্টের সব ছবি একটি জিপ ফাইলে নামে। ফেসবুক বা হোয়াটসঅ্যাপে পোস্ট করুন।",
+    "Share the product link": "প্রোডাক্টের লিংক শেয়ার করুন",
+    "WhatsApp sends the link in a message. Copy link lets you paste it anywhere. Customers order from your store.": "\"হোয়াটসঅ্যাপ\" দিয়ে লিংক মেসেজে পাঠান। \"লিংক কপি করুন\" চেপে যেকোনো জায়গায় পেস্ট করুন। কাস্টমার আপনার স্টোর থেকেই অর্ডার করবে।"
 }
