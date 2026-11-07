@@ -184,38 +184,38 @@ class MyStore extends Page
                     ]),
 
                 Section::make(__('Store look'))
-                    ->description(__('The banner and welcome text sit above your product list. Your colour is used for buttons and links.'))
+                    ->infoTip(__('The banner and welcome text sit above your product list. Your colour is used for buttons and links.'))
                     ->schema([
                         $this->logoUpload('reseller_banner_image')
                             ->label(__('Banner'))
                             ->maxSize(2048)
-                            ->helperText(__('A wide picture (about 1200 x 400) shown above your products. Optional.')),
+                            ->infoTip(__('A wide picture (about 1200 x 400) shown above your products. Optional.')),
 
                         TextInput::make('reseller_welcome_text')
                             ->label(__('Welcome text'))
                             ->maxLength(300)
-                            ->helperText(__('One or two lines shown with the banner, for example "Quality gadgets, delivered to your door."')),
+                            ->infoTip(__('One or two lines shown with the banner, for example "Quality gadgets, delivered to your door."')),
 
                         ColorPicker::make('reseller_brand_color')
                             ->label(__('Your colour'))
-                            ->helperText(__('Leave it empty to keep the standard colour.')),
+                            ->infoTip(__('Leave it empty to keep the standard colour.')),
                     ]),
 
                 Section::make(__('Footer'))
-                    ->description(__('Shown at the bottom of every page of your store. Until you fill it in, your store shows a plain footer with links that do nothing.'))
+                    ->infoTip(__('Shown at the bottom of every page of your store. Until you fill it in, your store shows a plain footer with links that do nothing.'))
                     ->schema([
                         Textarea::make('reseller_about')
                             ->label(__('About your store'))
                             ->rows(3)
                             ->maxLength(500)
-                            ->helperText(__('A few lines about you and what you sell.')),
+                            ->infoTip(__('A few lines about you and what you sell.')),
 
                         TextInput::make('reseller_whatsapp')
                             ->label(__('WhatsApp number'))
                             ->tel()
                             ->maxLength(40)
                             ->placeholder('01XXXXXXXXX')
-                            ->helperText(__('Customers tap it to chat with you.')),
+                            ->infoTip(__('Customers tap it to chat with you.')),
 
                         TextInput::make('reseller_phone')
                             ->label(__('Phone number'))

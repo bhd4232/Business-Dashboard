@@ -180,6 +180,7 @@
 </svg>
                                                                         <span class="min-w-0">
                                         <span class="block text-sm font-semibold">{{ __('Set up your store header') }}</span>
+                                        {{-- info-tip:keep (checklist row caption in a guide mock-up of the dashboard) --}}
                                         <span class="block text-xs text-gray-500 dark:text-gray-400">{{ __('Your store name and logo, shown at the top of every page.') }}</span>
                                     </span>
                                 </a>
@@ -192,6 +193,7 @@
 </svg>
                                                                         <span class="min-w-0">
                                         <span class="block text-sm font-semibold">{{ __('Set up your store footer') }}</span>
+                                        {{-- info-tip:keep (checklist row caption in a guide mock-up of the dashboard) --}}
                                         <span class="block text-xs text-gray-500 dark:text-gray-400">{{ __('A few lines about you, and your WhatsApp or phone, shown at the bottom of every page.') }}</span>
                                     </span>
                                 </a>
@@ -204,6 +206,7 @@
 </svg>
                                                                         <span class="min-w-0">
                                         <span class="block text-sm font-semibold">{{ __('Add a banner and your colour') }}</span>
+                                        {{-- info-tip:keep (checklist row caption in a guide mock-up of the dashboard) --}}
                                         <span class="block text-xs text-gray-500 dark:text-gray-400">{{ __('A banner and welcome text above your products, in your own colour.') }}</span>
                                     </span>
                                 </a>
