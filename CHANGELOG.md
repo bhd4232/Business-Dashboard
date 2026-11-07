@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+## [2.134.3] - 2026-11-07
+
 **Release type:** Patch/Fix Update
 
 ### Fixed
@@ -9,7 +11,6 @@
 ### Technical Notes
 
 - `OpenRouterImageProvider` payload change only; no migration, no new settings. `ImageGenerationProviderAdaptersTest` updated to assert the new shape.
-
 ## [2.134.2] - 2026-11-07
 
 **Release type:** Patch/Fix Update
