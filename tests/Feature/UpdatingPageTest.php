@@ -35,6 +35,10 @@ class UpdatingPageTest extends TestCase
             $this->assertFileExists(public_path("fonts/anek-bangla/anek-bangla-{$part}-wght-normal.woff2"));
             $this->assertStringContainsString("/fonts/anek-bangla/anek-bangla-{$part}-wght-normal.woff2", $html);
         }
+        // Watches for 5 minutes and returns the visitor to the page they were on once the real answer comes back.
+        $this->assertStringContainsString('MAX_SECONDS = 300', $html);
+        $this->assertStringContainsString('data-updating-page', $html);
+        $this->assertStringContainsString('window.location.replace(window.location.href)', $html);
         $this->assertStringContainsString('prefers-reduced-motion', $html);
         $this->assertStringContainsString('noindex', $html);
     }

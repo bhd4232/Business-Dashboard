@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-updating-page>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -161,27 +161,29 @@ button:focus-visible { outline: 3px solid var(--accent2); outline-offset: 2px; }
 
 <script>
 (function () {
+  var MAX_SECONDS = 300;   // keep watching for 5 minutes, then hand over to the Try again button
+  var POLL_SECONDS = 5;    // how often the real page is asked for again
+
   var T = {
     en: {
       badge: 'Update in progress',
       title: 'We are updating the server',
-      body: 'A new version is being installed. This usually takes less than a minute. This page refreshes by itself, so there is nothing you need to do.',
+      body: 'A new version is being installed. This usually takes less than a minute. This page checks by itself and takes you back to where you were as soon as it is done, so there is nothing you need to do.',
       retry: 'Try again now',
-      next: function (n) { return 'Checking again in ' + n + 's'; },
+      left: function (t) { return 'Checking automatically · ' + t + ' left'; },
       slow: 'This is taking longer than usual. Please try again in a few minutes.',
       toggle: 'বাংলা', locale: 'en-US', htmlLang: 'en', docTitle: 'Updating…'
     },
     bn: {
       badge: 'আপডেট চলছে',
       title: 'সার্ভার আপডেট হচ্ছে',
-      body: 'নতুন ভার্সন ইনস্টল করা হচ্ছে। সাধারণত এক মিনিটেরও কম সময় লাগে। পেজ নিজে থেকেই রিফ্রেশ হবে, আপনাকে কিছু করতে হবে না।',
+      body: 'নতুন ভার্সন ইনস্টল করা হচ্ছে। সাধারণত এক মিনিটেরও কম সময় লাগে। পেজ নিজে থেকেই দেখতে থাকবে, আপডেট শেষ হলেই আপনাকে আগের জায়গায় ফিরিয়ে নেবে, আপনাকে কিছু করতে হবে না।',
       retry: 'এখনই আবার চেষ্টা করুন',
-      next: function (n) { return n + ' সেকেন্ড পর আবার চেষ্টা হবে'; },
+      left: function (t) { return 'নিজে থেকে দেখা হচ্ছে · বাকি ' + t; },
       slow: 'স্বাভাবিকের চেয়ে বেশি সময় লাগছে। কয়েক মিনিট পরে আবার চেষ্টা করুন।',
       toggle: 'English', locale: 'bn-BD', htmlLang: 'bn', docTitle: 'আপডেট হচ্ছে…'
     }
   };
-  var INTERVAL = 8, MAX_TRIES = 15;
 
   function store(kind, key, value) {
     try {
@@ -193,9 +195,25 @@ button:focus-visible { outline: 3px solid var(--accent2); outline-offset: 2px; }
 
   var lang = store('local', 'upd_lang') || ((navigator.language || 'en').toLowerCase().indexOf('bn') === 0 ? 'bn' : 'en');
   if (!T[lang]) { lang = 'en'; }
-  var tries = parseInt(store('session', 'upd_tries') || '0', 10) || 0;
-  var left = INTERVAL, timer = null;
+
+  // The 5 minutes run from the first time this visitor saw the page, and survive a manual reload.
+  var started = parseInt(store('session', 'upd_start') || '0', 10);
+  if (!started || Date.now() - started > MAX_SECONDS * 1000 + 60000) { started = Date.now(); store('session', 'upd_start', String(started)); }
+
   var statusEl = document.getElementById('status');
+  var done = false, checking = false;
+
+  function secondsLeft() { return Math.max(0, MAX_SECONDS - Math.floor((Date.now() - started) / 1000)); }
+
+  function clock(sec) {
+    var t = T[lang], m = Math.floor(sec / 60), r = sec % 60;
+    return m.toLocaleString(t.locale) + ':' + (r < 10 ? (0).toLocaleString(t.locale) : '') + r.toLocaleString(t.locale);
+  }
+
+  function paint() {
+    var t = T[lang], left = secondsLeft();
+    statusEl.textContent = left > 0 ? t.left(clock(left)) : t.slow;
+  }
 
   function render() {
     var t = T[lang];
@@ -204,24 +222,26 @@ button:focus-visible { outline: 3px solid var(--accent2); outline-offset: 2px; }
     var nodes = document.querySelectorAll('[data-t]');
     for (var i = 0; i < nodes.length; i++) { nodes[i].textContent = t[nodes[i].getAttribute('data-t')]; }
     document.getElementById('lang').textContent = t.toggle;
-    tick(true);
+    paint();
   }
 
-  function tick(onlyPaint) {
-    var t = T[lang];
-    if (tries >= MAX_TRIES) { statusEl.textContent = t.slow; return; }
-    statusEl.textContent = t.next(left.toLocaleString(t.locale));
-    if (onlyPaint === true) { return; }
-    if (left <= 1) { reload(); return; }
-    left -= 1;
+  // Ask for the page the visitor was on (same address, plain GET). While the server is still updating, nginx answers with
+  // this very page (it carries the marker below) or an error, so nothing happens; the first real answer takes them back.
+  function back() { done = true; window.location.replace(window.location.href); }
+
+  function check() {
+    if (done || checking || secondsLeft() === 0 || !window.fetch) { return; }
+    checking = true;
+    window.fetch(window.location.href, { method: 'GET', credentials: 'same-origin', cache: 'no-store', redirect: 'follow', headers: { Accept: 'text/html' } })
+      .then(function (r) { return r.ok ? r.text() : null; })
+      .then(function (html) { checking = false; if (html && html.indexOf('data-updating-page') === -1) { back(); } })
+      .catch(function () { checking = false; });
   }
 
-  function reload() {
-    store('session', 'upd_tries', String(tries + 1));
-    window.location.reload();
-  }
-
-  document.getElementById('retry').addEventListener('click', function () { store('session', 'upd_tries', '0'); window.location.reload(); });
+  document.getElementById('retry').addEventListener('click', function () {
+    store('session', 'upd_start', String(Date.now()));
+    window.location.replace(window.location.href);
+  });
   document.getElementById('lang').addEventListener('click', function () {
     lang = lang === 'en' ? 'bn' : 'en';
     store('local', 'upd_lang', lang);
@@ -229,7 +249,14 @@ button:focus-visible { outline: 3px solid var(--accent2); outline-offset: 2px; }
   });
 
   render();
-  timer = window.setInterval(function () { if (tries >= MAX_TRIES) { window.clearInterval(timer); return; } tick(); }, 1000);
+  check();
+  var tickCount = 0;
+  var timer = window.setInterval(function () {
+    paint();
+    tickCount += 1;
+    if (tickCount % POLL_SECONDS === 0) { check(); }
+    if (secondsLeft() === 0) { window.clearInterval(timer); }
+  }, 1000);
 
   // Gentle 3D tilt that follows the pointer (skipped for reduced motion).
   var scene = document.getElementById('scene');
