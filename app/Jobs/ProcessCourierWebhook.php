@@ -56,7 +56,15 @@ class ProcessCourierWebhook implements ShouldQueue
                 throw new \RuntimeException('Webhook did not contain a recognized delivery status.');
             }
 
-            $service->updateStatus($booking, $status, 'Updated by verified courier webhook.');
+            // What the courier itself called it, so a repeated callback with the same word adds nothing to the activity.
+            $raw = collect([$payload['delivery_status'] ?? null, $payload['order_status'] ?? null, $payload['status'] ?? null])
+                ->first(fn ($value): bool => is_scalar($value) && (string) $value !== '');
+            $service->updateStatus(
+                $booking,
+                $status,
+                filled($raw) ? 'Courier webhook: '.$raw : 'Updated by verified courier webhook.',
+                providerStatus: filled($raw) ? (string) $raw : null,
+            );
             $log->forceFill(['status' => 'processed', 'processed_at' => now(), 'error' => null])->save();
         } catch (Throwable $exception) {
             $log->forceFill(['status' => 'failed', 'error' => str($exception->getMessage())->limit(2000)])->save();

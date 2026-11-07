@@ -258,11 +258,7 @@
             @if ($feed->isEmpty())
                 <p class="zz-ov-note">{{ __('No activity recorded yet.') }}</p>
             @else
-                <ul class="zz-ov-feed">
-                    @foreach ($feed as $entry)
-                        <li><span>{{ $entry['at']?->format('d M Y, h:i A') }}</span> — {{ $entry['text'] }}</li>
-                    @endforeach
-                </ul>
+                @include('filament.orders.activity-timeline', ['feed' => $feed])
             @endif
         </details>
     </div>

@@ -6085,5 +6085,9 @@
     "This order is delivered by :method, so no courier is needed.": "এই অর্ডার :method দিয়ে ডেলিভারি হবে, তাই কুরিয়ার লাগবে না।",
     "Uber Parcel": "উবার পার্সেল",
     "Waiting to hand over": "হস্তান্তরের অপেক্ষায়",
-    "Who will collect it?": "কে নেবেন?"
+    "Who will collect it?": "কে নেবেন?",
+    "Click to copy the parcel ID": "পার্সেল আইডি কপি করতে ক্লিক করুন",
+    "Copy tracking link": "ট্র্যাকিং লিংক কপি করুন",
+    "Tracking link copied": "ট্র্যাকিং লিংক কপি হয়েছে",
+    "Yesterday": "গতকাল"
 }

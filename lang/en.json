@@ -6085,5 +6085,9 @@
     "This order is delivered by :method, so no courier is needed.": "This order is delivered by :method, so no courier is needed.",
     "Uber Parcel": "Uber Parcel",
     "Waiting to hand over": "Waiting to hand over",
-    "Who will collect it?": "Who will collect it?"
+    "Who will collect it?": "Who will collect it?",
+    "Click to copy the parcel ID": "Click to copy the parcel ID",
+    "Copy tracking link": "Copy tracking link",
+    "Tracking link copied": "Tracking link copied",
+    "Yesterday": "Yesterday"
 }

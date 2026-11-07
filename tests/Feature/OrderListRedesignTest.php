@@ -108,8 +108,66 @@ class OrderListRedesignTest extends TestCase
             ->assertCanSeeTableRecords([$order])
             ->assertSee('Rahim Uddin')
             ->assertSee('01711234567')
-            ->assertSee('Pathao · PT-40917')
+            ->assertSee('Pathao')
+            ->assertSee('PT-40917')
             ->assertSeeHtml('tel:01711234567');
+    }
+
+    public function test_the_courier_line_shows_the_parcel_id_the_invoice_prints(): void
+    {
+        $order = $this->order(Order::STATUS_PROCESSING, CourierBooking::STATUS_IN_TRANSIT);
+        $booking = $this->book($order, CourierBooking::STATUS_IN_TRANSIT, 'SFR261106ST5B85335');
+        $booking->forceFill(['provider_reference' => '188960559'])->save();
+
+        $line = OrderListData::courierLine($order->load('latestCourierBooking.provider'));
+
+        $this->assertSame(['name' => 'Pathao', 'parcel' => '188960559'], $line, 'the courier\'s own parcel ID, not the long tracking code');
+
+        $booking->forceFill(['provider_reference' => null])->save();
+        $this->assertSame('SFR261106ST5B85335', OrderListData::courierLine($order->load('latestCourierBooking.provider'))['parcel'], 'no courier reference: the tracking ID stands in');
+
+        $this->assertNull(OrderListData::courierLine($this->order(Order::STATUS_PROCESSING)->load('latestCourierBooking.provider')), 'no courier, no line');
+
+        $own = $this->order(Order::STATUS_PROCESSING, CourierBooking::STATUS_NOT_BOOKED, ['reseller_own_courier' => true, 'reseller_courier_name' => 'SA Paribahan', 'reseller_parcel_id' => 'SA-77']);
+        $this->assertSame(['name' => 'SA Paribahan', 'parcel' => 'SA-77'], OrderListData::courierLine($own));
+    }
+
+    public function test_the_parcel_id_copies_on_click_and_the_tracking_link_has_its_own_copy_button(): void
+    {
+        $order = $this->order(Order::STATUS_PROCESSING, CourierBooking::STATUS_IN_TRANSIT);
+        $booking = $this->book($order, CourierBooking::STATUS_IN_TRANSIT, 'PT-40917');
+        $booking->forceFill(['provider_reference' => '188960559'])->save();
+        $booking->provider->forceFill(['driver' => CourierProvider::DRIVER_MANUAL, 'settings' => ['tracking_url' => 'https://track.example/{tracking_id}']])->save();
+
+        Livewire::test(ListOrders::class)
+            ->assertSeeHtml('zz-ol-parcel')
+            ->assertSeeHtml('writeText(\'188960559\')')
+            ->assertSeeHtml('zz-ol-linkcopy')
+            ->assertSeeHtml('https:\/\/track.example\/PT-40917')
+            ->assertSee('Click to copy the parcel ID')
+            ->assertSee('Copy tracking link');
+    }
+
+    public function test_the_phone_card_has_one_status_row_and_items_with_photo_and_pieces(): void
+    {
+        $order = $this->order(Order::STATUS_PROCESSING, CourierBooking::STATUS_IN_TRANSIT);
+        $this->book($order, CourierBooking::STATUS_IN_TRANSIT, 'PT-40917');
+        $product = \App\Models\Product::query()->create(['name' => 'Rose Pearl Necklace', 'sku' => 'RPN-1', 'price' => 540, 'image' => 'products/rose.png', 'is_active' => true]);
+        // The line only has to exist: skip the stock reservation a real sale makes.
+        \App\Models\OrderItem::withoutEvents(fn () => $order->items()->create(['company_id' => $this->company->id, 'product_id' => $product->id, 'quantity' => 3, 'unit_price' => 540, 'subtotal' => 1620]));
+
+        $lines = OrderListData::itemLines($order->refresh()->load('items.product', 'items.productVariant'));
+
+        $this->assertSame(0, $lines['more']);
+        $this->assertSame('Rose Pearl Necklace', $lines['lines'][0]['name']);
+        $this->assertSame(3, $lines['lines'][0]['quantity']);
+        $this->assertStringContainsString('products/rose.png', (string) $lines['lines'][0]['image']);
+
+        Livewire::test(ListOrders::class)
+            ->assertSeeHtml('zz-ol-prow')
+            ->assertSeeHtml('zz-ol-items')
+            ->assertSeeHtml('zz-ol-item-img')
+            ->assertSee('Rose Pearl Necklace');
     }
 
     public function test_the_phone_and_tracking_are_still_found_by_the_search_box(): void

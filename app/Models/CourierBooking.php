@@ -67,6 +67,7 @@ class CourierBooking extends Model
         'status',
         'booked_at',
         'last_synced_at',
+        'provider_status',
         'delivered_at',
         'returned_at',
         'note',

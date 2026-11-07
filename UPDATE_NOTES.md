@@ -2,7 +2,23 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-07 (latest) - Orders list: compact header
+## 2026-11-07 (latest) - Orders list phone card: status row, parcel ID, items with photos
+
+Owner request (screenshots marked): the order status, the courier status and the courier name + parcel ID (the ID the invoice prints, 9 digits for Steadfast; clicking copies it, copy icon at the right, plus a tracking-link copy button) go in one row under the invoice number and date; the customer name, each item with its photo and piece count fill the area below.
+- Decisions I took (owner said "the rest is fine" to these): parcel ID = `provider_reference` (falls back to the tracking ID when the courier gave none; a reseller's own courier shows its typed name and ID); at most three items with photos, then "+N more"; the link button copies the courier's tracking URL (provider "Tracking URL Template"), shown only when the provider has one.
+- Computer table: unchanged except the Delivery cell, which now shows "Courier, parcel ID, copy buttons"; a hidden Parcel ID column is searchable.
+- Looked at in a real browser (412px and 1440px, dark): the row fits on one line on a 412px phone and wraps cleanly when the name is long; copying the ID and the link was clicked and the copied text checked.
+- Tests: `OrderListRedesignTest` (13 passed). Three new lang keys (en + bn).
+
+Same message, second part: the courier Activity.
+- Cause found: `couriers:sync-statuses` runs every 30 minutes and `CourierService::updateStatus()` wrote a status-log line on every call, changed or not, so each open parcel gained "In Transit to In Transit" twice an hour. Webhooks did the same. Steadfast's `pending`, `hold` and the `*_approval_pending` words are all folded into our one "In Transit", so even a real change from `pending` to `hold` was invisible.
+- Fix: new `courier_bookings.provider_status` keeps the courier's own word; a check or webhook that brings the same word and the same status only stamps `last_synced_at`. A changed word (pending to hold) is a new line ("<Courier> update: hold."), a changed status is a line with the word in brackets ("... to In Transit (Steadfast: pending)."). Staff actions always write a line. The check itself still runs every 30 minutes.
+- Old orders: the Activity leaves out the repeats already stored (same word, same status, auto-written) and keeps everything else. Decision I took (owner said "the rest is fine"): hide, do not delete, so no data is lost; the migration also backfills the last known word so the first check after the update writes nothing.
+- Activity design: timeline with a block per day and an icon per event, on phone, laptop and the old infolist. Event wording is still English only (it was before); making it translatable is a separate job.
+- Tests: new `CourierActivityDedupeTest` (7), `OrderListRedesignTest` (13). Looked at the order page in a real browser on a throw-away DB with 22 seeded logs: they show as 4 courier lines. Full suite: 4102 passed, 2 skipped, 1 failed (`VideoLibraryTest` "lists only the current company's videos": a unique-constraint error in the full run, passes on its own, not in code this change touches).
+- Commit status: committed and pushed to the feature branch claude/order-management-features-nafks7; NOT on main yet (needs the owner's approval). The migration is guarded with `Schema::hasColumn`, so a re-run after a half-finished deploy cannot fail on a duplicate column.
+
+## 2026-11-07 - Orders list: compact header
 
 Owner request (phone screenshot): the page header takes too much room; make the title and the card numbers smaller and remove the extra padding, using standard (UI/UX) spacing.
 - Title 28px to 20px (22px from 1024px up), subtitle 13px, card numbers 20px to 16px (18px from 768px up). Header padding 16px to 8px above/below, 2px between title and subtitle, 8px to the cards (8-point grid); side padding stays 16px so the title lines up with the cards. Orders list only, other pages untouched.

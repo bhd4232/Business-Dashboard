@@ -398,13 +398,7 @@ class OrderInfolist
                                     return '<p class="text-sm text-gray-500">No activity recorded yet.</p>';
                                 }
 
-                                $rows = $entries->map(fn (array $entry): string => sprintf(
-                                    '<li><span class="text-gray-500">%s</span> — %s</li>',
-                                    e($entry['at']?->format('d M Y, h:i A') ?? ''),
-                                    e($entry['text'])
-                                ))->implode('');
-
-                                return "<ul class=\"space-y-1 text-sm\">{$rows}</ul>";
+                                return view('filament.orders.activity-timeline', ['feed' => $entries])->render();
                             }),
                     ]),
             ]);

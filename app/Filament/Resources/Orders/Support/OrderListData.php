@@ -19,6 +19,9 @@ class OrderListData
     /** How many items a row names before it says "+N more". */
     private const ITEMS_SHOWN = 2;
 
+    /** How many items the phone card draws with a photo before it says "+N more". */
+    private const ITEM_LINES = 3;
+
     /**
      * The four cards: what needs a courier, what is on the road, what is still to collect, and what came back.
      *
@@ -131,18 +134,78 @@ class OrderListData
         return ['text' => __('Paid in full'), 'tone' => 'ok'];
     }
 
-    /** "Pathao · PT-40917" under the delivery chip, or null when there is no booking. */
-    public static function trackingText(Order $order): ?string
+    /**
+     * The courier's name and the parcel ID the courier gives the merchant (owner request 2026-11-07): the same
+     * "Delivery Partner" and "Parcel ID" the invoice prints. For a courier booking that is the courier's own reference
+     * (Steadfast's 9-digit consignment ID), falling back to the tracking ID when the courier gave none; for a
+     * reseller's own courier it is what the reseller typed. Null when the order has no courier at all.
+     *
+     * @return array{name: ?string, parcel: ?string}|null
+     */
+    public static function courierLine(Order $order): ?array
     {
+        if ($order->reseller_own_courier && (filled($order->reseller_courier_name) || filled($order->reseller_parcel_id))) {
+            return [
+                'name' => filled($order->reseller_courier_name) ? (string) $order->reseller_courier_name : null,
+                'parcel' => filled($order->reseller_parcel_id) ? (string) $order->reseller_parcel_id : null,
+            ];
+        }
+
         $booking = $order->latestCourierBooking;
 
         if (! $booking) {
             return null;
         }
 
-        $parts = array_filter([$booking->provider?->name, $booking->tracking_id]);
+        $name = $booking->provider?->name;
+        $parcel = filled($booking->provider_reference) ? (string) $booking->provider_reference : $booking->tracking_id;
 
-        return $parts === [] ? null : implode(' · ', $parts);
+        return filled($name) || filled($parcel)
+            ? ['name' => filled($name) ? (string) $name : null, 'parcel' => filled($parcel) ? (string) $parcel : null]
+            : null;
+    }
+
+    /** Badge colour of the order status, shared by the computer table and the phone card. */
+    public static function statusColor(?string $state): string
+    {
+        return match ($state) {
+            Order::STATUS_CONFIRMED, Order::STATUS_COMPLETED => 'success',
+            Order::STATUS_PROCESSING => 'warning',
+            Order::STATUS_CANCELLED, Order::STATUS_RETURNED => 'danger',
+            default => 'gray',
+        };
+    }
+
+    /** Badge colour of the delivery (courier) status, shared by the computer table and the phone card. */
+    public static function deliveryColor(?string $state): string
+    {
+        return match ($state) {
+            CourierBooking::STATUS_DELIVERED => 'success',
+            CourierBooking::STATUS_RETURNED, CourierBooking::STATUS_CANCELLED, CourierBooking::STATUS_FAILED => 'danger',
+            CourierBooking::STATUS_BOOKED => 'info',
+            CourierBooking::STATUS_PICKED_UP, CourierBooking::STATUS_IN_TRANSIT => 'warning',
+            default => 'gray',
+        };
+    }
+
+    /** The delivery badge's words: the courier status for a courier order, the method for a rider or a pickup. */
+    public static function deliveryLabel(Order $order): string
+    {
+        return $order->usesCourier()
+            ? (Order::DELIVERY_STATUSES[$order->delivery_status ?? CourierBooking::STATUS_NOT_BOOKED] ?? str($order->delivery_status)->headline()->toString())
+            : $order->deliveryStatusLabel();
+    }
+
+    /** Photos and names of the items for the phone card: up to three lines, then how many are left. */
+    public static function itemLines(Order $order): array
+    {
+        $lines = $order->items->take(self::ITEM_LINES)->map(fn (OrderItem $item): array => [
+            'name' => trim(($item->product?->name ?? __('Deleted product')).($item->variant_label ? ' ('.$item->variant_label.')' : '')),
+            'quantity' => (int) $item->quantity,
+            'image' => $item->imageUrl(),
+        ])->all();
+
+        return ['lines' => $lines, 'more' => max($order->items->count() - self::ITEM_LINES, 0)];
     }
 
     /** The one thing to do next on this order: book a courier, follow the parcel, or just open it. */
