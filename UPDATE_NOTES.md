@@ -2,6 +2,18 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
+## 2026-11-12 - Suggested selling price for products without variations
+
+Owner request (screenshot of Variation selling prices): single products had no way to hold a suggested price for resellers; make the same kind of list for them.
+- New `reseller_suggested_price` on `products` (migration `2026_11_12_100000...`). Empty = the product's own sale price is suggested, as before; so existing stores see no change until a price is entered.
+- New page **Resellers -> Product selling prices** (`ResellerProductPriceResource`): row input, "Set the same price", "Clear the suggested price", filters "No suggested price yet" and Category. Only active products without variations of the current company. Same permission as the variation list (view products to open, update products to edit).
+- Product form: field next to Sale Price (single products, reseller module on), with an ⓘ text.
+- Reseller portal Products, order placement and the store's reseller list now read `Product::resellerSuggestedPrice()`.
+- Needs Bangla review: 7 new keys ("Product selling prices", the two long ⓘ / heading texts, the bulk-action texts and counts).
+- Tests: `ResellerProductPriceToolTest` (7), `ResellerVariationPriceToolTest`, parity / ⓘ / isolation tests, product and reseller filters (403 passed).
+
+Commit status: **committed on claude/reseller-module-status-v9tobe; not on main**.
+
 ## 2026-11-07 - OpenRouter image-to-image 400 fix
 
 Found while testing Image Generation on app.zamzamint.com in the browser: text-to-image completed, but any run with "Start from an image" failed with `OpenRouter rejected the request (HTTP 400): input_references.0.type expected "image_url"`. `OpenRouterImageProvider` now sends `input_references: [{type: image_url, image_url: {url: data:...}}]`. Test updated; `ImageGenerationProviderAdaptersTest` 20 passed. Verify on live after deploy by running an image-to-image with a product photo.

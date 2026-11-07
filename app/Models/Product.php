@@ -52,6 +52,7 @@ class Product extends Model
         'brand',
         'cost_price',
         'sale_price',
+        'reseller_suggested_price',
         'price',
         'stock',
         'reorder_level',
@@ -74,6 +75,7 @@ class Product extends Model
     protected $casts = [
         'cost_price' => 'decimal:2',
         'sale_price' => 'decimal:2',
+        'reseller_suggested_price' => 'decimal:2',
         'price' => 'decimal:2',
         'vat_rate' => 'decimal:2',
         'weight_kg' => 'decimal:3',
@@ -227,6 +229,19 @@ class Product extends Model
     public function baseSellingPrice(): float
     {
         return (float) ($this->sale_price ?? $this->price ?? 0);
+    }
+
+    /**
+     * The selling (market) price the admin suggests to resellers for this
+     * product: what a reseller's customers pay unless the reseller sets their
+     * own price. Falls back to the product's own selling price when the admin
+     * set none.
+     */
+    public function resellerSuggestedPrice(): float
+    {
+        $price = (float) ($this->reseller_suggested_price ?? 0);
+
+        return $price > 0 ? round($price, 2) : $this->baseSellingPrice();
     }
 
     /**

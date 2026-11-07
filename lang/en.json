@@ -6628,5 +6628,11 @@
     "Tracking link": "Tracking link",
     "Courier logo": "Courier logo",
     "Shown instead of the courier's name on the Orders list. The order summary card and its PDF always say the courier's name, because a customer cannot tell what a logo means. A small square or wide logo on a transparent or white background works best.": "Shown instead of the courier's name on the Orders list. The order summary card and its PDF always say the courier's name, because a customer cannot tell what a logo means. A small square or wide logo on a transparent or white background works best.",
-    "Small square icon shown in the browser tab of the ERP. Recommended: 64x64px or larger square PNG.": "Small square icon shown in the browser tab of the ERP. Recommended: 64x64px or larger square PNG."
+    "Product selling prices": "Product selling prices",
+    "The selling price you suggest to resellers for each product without variations. Resellers see it and can set their own price; a product with no suggested price suggests its own sale price.": "The selling price you suggest to resellers for each product without variations. Resellers see it and can set their own price; a product with no suggested price suggests its own sale price.",
+    "The market price resellers see for this product. Their customers pay it unless the reseller sets their own price, which can be anything at or above what the reseller pays. Leave empty to suggest the Sale Price.": "The market price resellers see for this product. Their customers pay it unless the reseller sets their own price, which can be anything at or above what the reseller pays. Leave empty to suggest the Sale Price.",
+    "Every selected product gets this suggested selling price. Resellers can still set their own price.": "Every selected product gets this suggested selling price. Resellers can still set their own price.",
+    "The selected products go back to suggesting their own sale price to resellers.": "The selected products go back to suggesting their own sale price to resellers.",
+    ":count products now have this suggested price.": ":count products now have this suggested price.",
+    ":count products no longer have a suggested price.": ":count products no longer have a suggested price."
 }

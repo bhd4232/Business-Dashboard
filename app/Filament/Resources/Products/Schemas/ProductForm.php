@@ -146,6 +146,14 @@ class ProductForm
                             ->minValue(0)
                             ->required(),
 
+                        TextInput::make('reseller_suggested_price')
+                            ->label(__('Suggested selling price for resellers'))
+                            ->numeric()
+                            ->prefix('৳')
+                            ->minValue(0)
+                            ->visible(fn ($get): bool => ! $get('has_variants') && ResellerResource::resellerModuleEnabledForCurrentContext())
+                            ->infoTip(__('The market price resellers see for this product. Their customers pay it unless the reseller sets their own price, which can be anything at or above what the reseller pays. Leave empty to suggest the Sale Price.')),
+
                         TextInput::make('stock')
                             ->label('Stock Quantity')
                             ->integer()
