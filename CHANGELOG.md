@@ -4,7 +4,7 @@
 
 ### Fixed
 
-- **Steadfast tracking link was a dead page.** Owner report 2026-11-07. The built-in `steadfast.com.bd/t/<tracking code>` address opened "This link is not available": Steadfast's real page is `steadfast.com.bd/tl/<token>`, and the token is not the tracking code. The guessed address is removed. The booking now keeps the tracking link the Steadfast API returns (`courier_bookings.tracking_link`, read from the create-order answer and from every status check), and the order page, the card button and the PDF use it. A Tracking URL Template saved on the provider still wins. Until Steadfast's answer carries a link, a Steadfast parcel shows no link and no button rather than a broken one.
+- **Steadfast tracking link was a dead page.** Owner report 2026-11-07. The built-in `steadfast.com.bd/t/<tracking code>` address opened "This link is not available": Steadfast's real page is `steadfast.com.bd/tl/<token>`, and the token is not the tracking code. The guessed address is removed. The booking now keeps the tracking link the Steadfast API returns (`courier_bookings.tracking_link`, read from `consignment.tracking_link` in the create-order answer, as Steadfast's API guide documents; parcels booked before this update have none), and the order page, the card button and the PDF use it. A Tracking URL Template saved on the provider still wins. A Steadfast parcel without a stored link shows no link and no button rather than a broken one.
 
 ### Added
 
