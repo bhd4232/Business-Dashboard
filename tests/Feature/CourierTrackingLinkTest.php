@@ -57,10 +57,24 @@ class CourierTrackingLinkTest extends TestCase
         return app(CourierManager::class)->adapter($booking->provider)->trackingUrl($booking);
     }
 
-    public function test_steadfast_and_redx_have_a_link_without_any_template(): void
+    public function test_redx_has_a_link_without_any_template_and_steadfast_never_a_guessed_one(): void
     {
-        $this->assertSame('https://steadfast.com.bd/t/SFR261105STCE8F6698D', $this->url($this->booking(CourierProvider::DRIVER_STEADFAST, 'SFR261105STCE8F6698D')));
+        // Steadfast's page needs a token only its API gives: /t/<tracking code> is a dead page, so nothing is guessed.
+        $this->assertNull($this->url($this->booking(CourierProvider::DRIVER_STEADFAST, 'SFR261105STCE8F6698D')));
         $this->assertSame('https://redx.com.bd/track-global-parcel/?trackingId=RX1', $this->url($this->booking(CourierProvider::DRIVER_REDX, 'RX1')));
+    }
+
+    public function test_the_link_the_courier_api_returned_is_used_and_found_in_its_answer(): void
+    {
+        $booking = $this->booking(CourierProvider::DRIVER_STEADFAST, 'SFR1');
+        $booking->forceFill(['tracking_link' => 'https://steadfast.com.bd/tl/PAOVEpMhb_-ZdPhHA5fcGKRUyv-x-ymN'])->save();
+
+        $this->assertSame('https://steadfast.com.bd/tl/PAOVEpMhb_-ZdPhHA5fcGKRUyv-x-ymN', $this->url($booking->fresh()));
+
+        $service = app(\App\Services\CourierService::class);
+        $this->assertSame('https://x.test/tl/AbC', $service->trackingLinkFrom(['status' => 200, 'consignment' => ['tracking_link' => 'https://x.test/tl/AbC']]));
+        $this->assertSame('https://steadfast.com.bd/tl/Zz9', $service->trackingLinkFrom(['consignment' => ['anything' => 'https://steadfast.com.bd/tl/Zz9']]));
+        $this->assertNull($service->trackingLinkFrom(['consignment' => ['tracking_code' => 'SFR1', 'note' => 'https://example.com/a-page']]));
     }
 
     public function test_pathao_needs_the_receivers_phone(): void
@@ -87,11 +101,11 @@ class CourierTrackingLinkTest extends TestCase
     public function test_the_order_page_shows_the_tracking_link_with_copy_buttons(): void
     {
         $this->actingAs(User::factory()->create(['role' => 'super_admin', 'is_active' => true]));
-        $booking = $this->booking(CourierProvider::DRIVER_STEADFAST, 'SFR1');
+        $booking = $this->booking(CourierProvider::DRIVER_STEADFAST, 'SFR1', ['tracking_url' => 'https://steadfast.com.bd/tl/{tracking_id}']);
 
         \Livewire\Livewire::test(\App\Filament\Resources\Orders\Pages\ViewOrder::class, ['record' => $booking->order_id])
             ->assertSee('Copy tracking link')
-            ->assertSee('steadfast.com.bd/t/SFR1', false)
+            ->assertSee('steadfast.com.bd/tl/SFR1', false)
             ->assertSee('Click to copy the parcel ID');
     }
 

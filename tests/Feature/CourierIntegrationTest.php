@@ -389,6 +389,7 @@ class CourierIntegrationTest extends TestCase
                     'consignment_id' => 1424107,
                     'invoice' => $order->order_number,
                     'tracking_code' => '15BAEB8A',
+                    'tracking_link' => 'https://steadfast.com.bd/tl/a1b2c3d4',
                     'recipient_name' => 'Courier Customer',
                     'recipient_phone' => '+8801700000000',
                     'recipient_address' => 'Dhaka',
@@ -405,6 +406,8 @@ class CourierIntegrationTest extends TestCase
         ]);
 
         $this->assertSame('15BAEB8A', $booking->tracking_id);
+        $this->assertSame('https://steadfast.com.bd/tl/a1b2c3d4', $booking->tracking_link);
+        $this->assertSame('https://steadfast.com.bd/tl/a1b2c3d4', app(\App\Services\CourierManager::class)->adapter($provider)->trackingUrl($booking));
         $this->assertSame('1424107', $booking->provider_reference);
         $this->assertSame(CourierBooking::STATUS_BOOKING_PENDING, $booking->status);
         $this->assertSame(CourierBooking::STATUS_BOOKING_PENDING, $order->refresh()->delivery_status);
