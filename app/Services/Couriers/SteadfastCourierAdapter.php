@@ -124,9 +124,4 @@ class SteadfastCourierAdapter extends AbstractCourierAdapter
     {
         return 'Authorization';
     }
-
-    protected function defaultTrackingUrl(CourierBooking $booking): ?string
-    {
-        return 'https://steadfast.com.bd/t/'.rawurlencode((string) $booking->tracking_id);
-    }
 }

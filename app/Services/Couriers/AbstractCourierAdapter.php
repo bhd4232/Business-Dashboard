@@ -23,7 +23,7 @@ abstract class AbstractCourierAdapter implements CourierProviderInterface
     /**
      * The courier's own public page for this parcel (owner request 2026-11-07). A "Tracking URL Template" saved on the
      * provider wins ({tracking_id}, {reference}, {phone}); when none is saved, a courier whose public address is known
-     * supplies one through defaultTrackingUrl(), so the link and its copy button work without any setup.
+     * supplies one through defaultTrackingUrl() (Steadfast has none: its page needs a token only its API gives), so the link and its copy button work without any setup.
      */
     public function trackingUrl(CourierBooking $booking): ?string
     {
@@ -37,6 +37,11 @@ abstract class AbstractCourierAdapter implements CourierProviderInterface
                     $template,
                 )
                 : null;
+        }
+
+        // The address the courier's own API returned for this parcel (Steadfast's /tl/<token>) beats a guessed pattern.
+        if (filled($booking->tracking_link)) {
+            return $booking->tracking_link;
         }
 
         return $booking->tracking_id ? $this->defaultTrackingUrl($booking) : null;

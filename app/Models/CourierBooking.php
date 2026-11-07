@@ -55,6 +55,7 @@ class CourierBooking extends Model
         'courier_provider_id',
         'order_id',
         'tracking_id',
+        'tracking_link',
         'provider_reference',
         'recipient_name',
         'recipient_phone',

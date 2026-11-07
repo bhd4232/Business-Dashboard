@@ -288,6 +288,7 @@ class CourierService
             'courier_provider_id' => $provider->getKey(),
             'order_id' => $order->getKey(),
             'tracking_id' => $consignment['tracking_code'],
+            'tracking_link' => $this->trackingLinkFrom($response),
             'provider_reference' => (string) ($consignment['consignment_id'] ?? ''),
             'recipient_name' => $consignment['recipient_name'] ?? $payload['recipient_name'],
             'recipient_phone' => $consignment['recipient_phone'] ?? $payload['recipient_phone'],
@@ -325,6 +326,8 @@ class CourierService
             ]);
         }
 
+        $this->rememberTrackingLink($booking, $response);
+
         $status = $this->normalizeSteadfastStatus((string) $response['delivery_status']);
 
         // "unknown" means Steadfast itself can't say — keep what we have.
@@ -338,6 +341,36 @@ class CourierService
             'Synced from Steadfast: '.$response['delivery_status'],
             providerStatus: (string) $response['delivery_status'],
         );
+    }
+
+    /**
+     * The public tracking page a courier's API handed back, if its answer has one: any web address under a key that names
+     * a tracking link/url, or any Steadfast /tl/ address. Null when the answer holds none (never a guessed address).
+     */
+    public function trackingLinkFrom(array $response): ?string
+    {
+        $found = null;
+
+        array_walk_recursive($response, function ($value, $key) use (&$found): void {
+            if ($found !== null || ! is_string($value) || ! preg_match('#^https?://\S{8,490}$#i', $value)) {
+                return;
+            }
+
+            if (preg_match('/track.*(link|url)|(link|url).*track/i', (string) $key) || preg_match('#^https?://[^/]*(steadfast\.com\.bd|packzy\.com)/tl/#i', $value)) {
+                $found = $value;
+            }
+        });
+
+        return $found;
+    }
+
+    protected function rememberTrackingLink(CourierBooking $booking, array $response): void
+    {
+        $link = $this->trackingLinkFrom($response);
+
+        if ($link !== null && $link !== $booking->tracking_link) {
+            $booking->forceFill(['tracking_link' => $link])->save();
+        }
     }
 
     public function createPathaoBooking(Order $order, CourierProvider $provider, array $data = []): CourierBooking
