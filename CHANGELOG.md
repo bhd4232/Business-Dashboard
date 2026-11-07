@@ -1,5 +1,15 @@
 ## [Unreleased]
 
+**Release type:** Patch/Fix Update
+
+### Fixed
+
+- **Image Generation failed whenever a starting image was used.** Image-to-image through an OpenRouter provider ("Start from an image", used to keep a real product in a poster) was rejected with HTTP 400 (`input_references[0].type` expected `image_url`). The reference is now sent in OpenRouter's required shape `{type: "image_url", image_url: {url}}`. Text-to-image was never affected.
+
+### Technical Notes
+
+- `OpenRouterImageProvider` payload change only; no migration, no new settings. `ImageGenerationProviderAdaptersTest` updated to assert the new shape.
+
 ## [2.134.2] - 2026-11-07
 
 **Release type:** Patch/Fix Update
