@@ -74,7 +74,7 @@ class AdminSettingsPagesInfoTipTest extends TestCase
             'agent desk' => ['/admin/crm/agent-desk', [
                 'Write how the AI should talk and when to hand a chat to the team. Try the text in the test chat below, then publish it.',
             ]],
-            'amazon ses' => ['/admin/settings/amazon-ses', []],
+            'amazon ses' => ['/admin/crm/amazon-ses', []],
             'release notes' => ['/admin/settings/release-notes', [
                 'User-facing improvements, fixes, and operational changes by version.',
             ]],

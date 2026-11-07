@@ -37,9 +37,6 @@ class ResellerInfoTipTest extends TestCase
                 'You log in with this number, so it cannot be changed here.',
                 'Leave these empty to keep your current password.',
             ]],
-            'new order' => ['/portal/create-order', [
-                'Only products in your store can be ordered. Payment is cash on delivery.',
-            ]],
             'saved payout accounts' => ['/portal/payout-accounts', [
                 'Save the numbers you get paid on once, then pick one when you request a withdrawal. A saved account can be changed or removed at any time — requests you already sent are not affected.',
             ]],

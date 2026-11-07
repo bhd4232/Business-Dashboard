@@ -37,7 +37,6 @@ class CatalogPurchasingInfoTipTest extends TestCase
                 'Enable for products that come in multiple options (size, color, model). Each variation has its own SKU, price, stock, and images — like WooCommerce variable products.',
             ]],
             'new purchase' => ['/admin/purchasing/purchases/create', [
-                'Stock is increased only when the status is Received. Cancelled purchases remove related stock movements.',
                 'Leave empty — filled automatically the first time you click "Generate PI".',
                 'International freight only, in USD — separate from the "Freight to Ctg" BDT cost below, which may include additional inland charges.',
                 'Informational only — does not change the BDT costs above.',

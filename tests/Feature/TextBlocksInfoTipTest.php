@@ -28,15 +28,13 @@ class TextBlocksInfoTipTest extends TestCase
     public static function screens(): array
     {
         return [
-            'email templates' => ['/admin/settings/email-templates', [
+            'email templates' => ['/admin/crm/email-templates', [
                 'Mailed to the customer when their order is placed and when it reaches a stage. A message you leave empty sends nothing, so write only the ones you want. Not sent for imported past orders, reseller store orders, or customers with no email address.',
                 'The one-time codes and the reset link. Leave a message empty to send the built-in plain mail shown in grey. A message you write is sent in the branded layout; it must keep the code or the link.',
                 'Make your own emails, for example an apology for a late parcel or a thank-you. Staff send one to an order\'s customer with the button "Email the customer" on the order.',
             ]],
-            'sms templates' => ['/admin/settings/sms-templates', [
-                'The one-time codes. BulkSMSBD accepts only its OTP format, so you can change only the brand name: Your {brand or company name} OTP is :code. Leave a message empty to send the built-in wording shown in grey.',
-            ]],
             'integrations' => ['/admin/settings/integrations', [
+                'The one-time codes. BulkSMSBD accepts only its OTP format, so you can change only the brand name: Your {brand or company name} OTP is :code. Leave a message empty to send the built-in wording shown in grey.',
                 'Each AI-powered tool below can be pointed at its own provider/model — pick a fast cheap model for chat replies, a stronger one for ad strategy, a creative-writing one for landing pages, or the same provider everywhere.',
                 'Save credentials here, then use "Sync WooCommerce" below to pull products.',
                 'Lets an external company website sync products/stock, submit orders and inquiries, and read order status. See docs/api/website-integration.md for the full contract.',

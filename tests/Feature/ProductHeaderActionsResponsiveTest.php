@@ -39,7 +39,7 @@ class ProductHeaderActionsResponsiveTest extends TestCase
         $actions = $component->instance()->getCachedHeaderActions();
 
         $this->assertSame(
-            ['importCsv', 'downloadSampleCsv', 'bulkUpdateStock', 'exportCsv', 'create'],
+            ['trash', 'importCsv', 'downloadSampleCsv', 'bulkUpdateStock', 'exportCsv', 'create'],
             array_values(array_map(fn ($action) => $action->getName(), $actions)),
         );
         $this->assertEmpty(array_filter($actions, fn (mixed $action): bool => $action instanceof ActionGroup));

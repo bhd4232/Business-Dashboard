@@ -41,7 +41,7 @@ class BladePagesInfoTipTest extends TestCase
             'SMS dashboard' => ['/admin/settings/sms-dashboard', [
                 'Counts come from this system\'s SMS log. "Sent" means the gateway accepted the message; BulkSMSBD does not report whether the phone received it.',
             ]],
-            'Amazon SES' => ['/admin/settings/amazon-ses', []],
+            'Amazon SES' => ['/admin/crm/amazon-ses', []],
         ];
     }
 
