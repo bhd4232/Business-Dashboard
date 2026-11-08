@@ -2,11 +2,36 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-07 (latest) - Steadfast tracking link from the API, not guessed
+## 2026-11-07 (latest) - Resellers get SMS about their orders (and the approval, profit and payout messages send without wording)
+
+Owner (Bangla): "Resellers get no messages. They are supposed to. When they order, with status changes, with approval and the other brand-standard messages, they get messages."
+
+What I found in the code (live data not looked at):
+- `OrderStatusSmsService` skipped every order with `reseller_customer_id`, so a reseller who placed an order in the portal got no "placed" or status SMS, and neither did the buyer on the order.
+- The three reseller messages (approved, profit payable, payout paid) are written in Reseller Settings and **started empty; empty meant nothing was sent**. They also used `StorefrontSetting::primaryFor()` only: a main site without a working gateway silenced them even when the other site had one.
+
+What I did (worktree `zz-sms-toggle`, branch `feature/reseller-sms`, from `origin/main` v2.134.2):
+- New message group **Resellers** in Integrations → SMS Gateway → Message templates: "Order placed" and one message per stage, sent to the **reseller's phone**. The buyer on the order is still not texted. Placeholders: `:name` (reseller), `:customer`, `:order`, `:status`, `:items`, `:total`, `:due`, `:tracking`, `:company`.
+- These have **built-in English and Bangla wording**, so they work before anyone writes anything; a saved text replaces them. A masking sender ID gets Bangla (BulkSMSBD error 1012), a numeric one the site language.
+- The three Reseller Settings messages now also send built-in text when empty (shown in grey in the box) and go through the company's working gateway (`SmsTemplateService::gatewayFor`).
+- SMS Log "excluded" reason reworded; the Order status tab says a reseller's order is texted to the reseller.
+- Imports and Delivery Challan sales are still skipped. Opted-out numbers, no phone, SMS switched off and "already sent" are logged with their reason, same as customer messages.
+
+**Decision to confirm:** this reverses the earlier rule "empty wording = nothing is sent" **for resellers only** (customer order messages and investor messages are unchanged). The only way to silence one reseller message is now to switch SMS off for the site, or write a wording the owner is happy with. If the owner prefers "off until written", say so and the built-in text goes back to a suggestion.
+
+**Not done:** email and WhatsApp for reseller orders (still skipped); no message for "application received" or "application rejected"; the reseller's buyer still gets nothing; no backfill for orders already placed.
+
+**Needs Bangla review (`lang/bn.json`):** the nine built-in reseller order texts ("Dear :name, we received your order…", confirmed, being prepared, on its way, delivered, complete, cancelled, returned, refund), "Reseller name", "Customer the order is for", the Resellers tab description, the new Order status tab description, "Not sent for imported past orders or Delivery Challan sales.", the new Reseller Settings SMS section description and "Read and change it if you like, then press Save changes."
+
+Verified: Pint clean; focused tests (below in the final message). Not viewed in a browser, no real SMS sent, no live data touched.
+
+Commit status: not committed; branch `feature/reseller-sms` (worktree `zz-sms-toggle`), waiting for the owner's approval.
+
+## 2026-11-07 - Steadfast tracking link from the API, not guessed
 
 Owner report: `steadfast.com.bd/t/<tracking code>` is "not available"; the real page is `/tl/<token>` and must come from the API. Removed the Steadfast default; new `courier_bookings.tracking_link` (migration `2026_11_11_100000`), filled by `CourierService::trackingLinkFrom()` from the create-order answer and each status check; `AbstractCourierAdapter::trackingUrl()` order: provider template, stored link, adapter default. **Confirmed from Steadfast's API guide:** the create-order answer carries `consignment.tracking_link` (`https://steadfast.com.bd/tl/<token>`); the status and trackings endpoints carry no link. So only parcels booked from this update on get a link; older Steadfast bookings show none (the token cannot be rebuilt) unless a Tracking URL Template is set. Commit status: committed to the feature branch, not on `main`.
 
-## 2026-11-07 (latest) - Courier logo, phone status row, PDF button label
+## 2026-11-07 - Courier logo, phone status row, PDF button label
 
 Owner request (screenshot): put the courier data in the free space beside the status pills and wrap it item by item; show the courier's logo instead of its name on the Orders list (upload on the provider form; the owner then said the summary card and its PDF keep the NAME, no logo: customers cannot read a logo); the PDF button is called "Track your Parcel" and opens the courier's tracking page. Done: `settings.logo` on the provider (no migration), logo in the list line only, `display: contents` on the phone so logo / ID / link button wrap separately, label renamed, Download PDF button in the card window. Looked at in a browser (412px, 340px) and the PDF was rendered with poppler: button, logo and one link annotation present. About "the PDF is not generated properly": here it renders; before, the button was missing because the courier provider had no Tracking URL Template (now built in for Steadfast, RedX, Pathao). If it still fails on the server, the page prints "This server cannot draw the order summary card yet: ..." (needs Imagick with Pango). Commit status: committed to the feature branch, not on `main`.
 

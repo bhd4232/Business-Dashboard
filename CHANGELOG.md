@@ -1,5 +1,24 @@
 ## [Unreleased]
 
+**Release type:** Minor Feature Update
+
+### Added
+
+- **A reseller now gets an SMS about the orders they place.** Owner report 2026-11-07: resellers received no messages. When a reseller's order is created, and each time it reaches Confirmed, Processing, Shipping, Delivered, Completed, Cancelled, Returned or Refunded, the **reseller** is texted (the customer on the order is the reseller's own buyer and is still not texted). The messages have built-in wording in English and Bangla, so they work at once; the owner can replace any of them in **Integrations → SMS Gateway → Message templates → Resellers** (new tab, with the character / SMS-part counter and the BulkSMSBD checks).
+
+### Changed
+
+- **The approved, profit payable and withdrawal paid SMS to a reseller now send built-in text when their box in Reseller Settings is empty.** Before, an empty box meant nothing was sent, and every box started empty, so resellers got nothing. The built-in text shows in grey in each box; writing a text replaces it. To stop SMS for a site, switch SMS off in Integrations → SMS Gateway.
+- **The reseller messages use the company's working SMS gateway**, the same choice as order and project messages, instead of only the main site's row, so a main site without a gateway no longer silences them. The text is cleaned for BulkSMSBD (no single quotation mark) like every other message.
+- **A masking sender ID gets the Bangla built-in text** (BulkSMSBD sends masking SMS only in Bangla, error 1012); a numeric sender ID gets the site's language.
+- The SMS Log reason "Not sent for imported past orders or reseller store orders" now reads "…or Delivery Challan sales", and the Order status tab says a reseller's order is texted to the reseller instead.
+
+### Technical Notes
+
+- `SmsTemplateService` has a new group `reseller` (`reseller.order.placed`, `reseller.order.<stage>`) with built-in text (`BUILT_IN_RESELLER_ORDER*`, translated through `__()`), `builtIn()`, `hasWording()`, `languageFor()` / `languageForSender()`, and `render()` takes an optional language. `OrderStatusSmsService` no longer skips orders with `reseller_customer_id`: `recipient()` picks the reseller's phone and name and `keyFor()` the reseller's template; imports and Delivery Challan sales are still skipped. `ResellerNotificationService::notify()` always queues and `send()` falls back to the built-in text.
+- No migration: templates use the existing `sms_templates` table. Email and WhatsApp for reseller orders are unchanged (still skipped).
+- Tests: new `ResellerOrderSmsTest` (7), `ResellerNotificationsTest` and `SmsTemplatesTest` updated for the new rule. 12 new bilingual keys, 4 reworded (old wording removed).
+
 ## [2.134.2] - 2026-11-07
 
 **Release type:** Patch/Fix Update

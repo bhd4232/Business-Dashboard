@@ -13,6 +13,7 @@ use App\Services\CompanyContext;
 use App\Services\ResellerNotificationService;
 use App\Services\ResellerOwnCourierService;
 use App\Services\ResellerSubdomainProbe;
+use App\Services\SmsTemplateService;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\CheckboxList;
@@ -297,10 +298,11 @@ class ResellerSettings extends Page
                     ]),
 
                 Section::make(__('SMS to resellers'))
-                    ->description(__('Write the text of each SMS a reseller gets. Leave a message empty and it is not sent. SMS goes through the SMS gateway in Settings → Integrations, and numbers that opted out are skipped. You can use the words shown under each box; they are replaced with the reseller\'s own details.'))
+                    ->description(__('Write the text of each SMS a reseller gets, or leave a box empty to send the built-in text shown in grey. SMS goes through the SMS gateway in Settings → Integrations, and numbers that opted out are skipped. You can use the words shown under each box; they are replaced with the reseller\'s own details. The messages about a reseller\'s orders (placed, confirmed, shipped, delivered...) are written in Integrations → SMS Gateway → Message templates → Resellers.'))
                     ->schema(collect(ResellerNotificationService::COLUMNS)
                         ->map(fn (string $column, string $event): Textarea => Textarea::make($column)
                             ->label($this->messageLabel($event))
+                            ->placeholder(ResellerNotificationService::suggestedWording($event, $this->builtInLanguage()))
                             ->helperText(__('Words you can use: :words', ['words' => implode(' ', ResellerNotificationService::placeholders()[$event])]))
                             ->rows(2)
                             ->maxLength(300)
@@ -410,9 +412,18 @@ class ResellerSettings extends Page
 
         Notification::make()
             ->title(__('Suggested wording added'))
-            ->body(__('Read and change it if you like, then press Save changes. Nothing is sent until you save.'))
+            ->body(__('Read and change it if you like, then press Save changes.'))
             ->success()
             ->send();
+    }
+
+    /** The language of the grey built-in texts: Bangla for a masking sender ID, else the site's language. */
+    protected function builtInLanguage(): string
+    {
+        $company = $this->company();
+        $templates = app(SmsTemplateService::class);
+
+        return $templates->languageFor($company ? $templates->gatewayFor((int) $company->getKey()) : null);
     }
 
     /**

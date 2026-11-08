@@ -100,8 +100,14 @@ class SmsTemplatesForm extends Component implements HasActions, HasSchemas
                         Tab::make(__('Order status'))
                             ->icon(Heroicon::OutlinedTruck)
                             ->schema([
-                                Text::make(__('Sent to the customer by SMS when their order reaches that stage. A stage you leave empty sends nothing, so write only the ones you want. Not sent for imported past orders or reseller store orders.')),
+                                Text::make(__('Sent to the customer by SMS when their order reaches that stage. A stage you leave empty sends nothing, so write only the ones you want. Not sent for imported past orders. An order a reseller placed is texted to the reseller instead (Resellers tab).')),
                                 ...$this->fieldsFor($templates, SmsTemplateService::GROUP_ORDER),
+                            ]),
+                        Tab::make(__('Resellers'))
+                            ->icon(Heroicon::OutlinedUserGroup)
+                            ->schema([
+                                Text::make(__('Sent to the reseller who placed an order: when it is placed and when it reaches that stage. The customer on the order is not texted. Leave a message empty to send the built-in wording shown in grey. The application approved, profit payable and withdrawal paid messages are written in Reseller Settings.')),
+                                ...$this->fieldsFor($templates, SmsTemplateService::GROUP_RESELLER),
                             ]),
                         Tab::make(__('OTP & password reset'))
                             ->icon(Heroicon::OutlinedKey)
@@ -124,16 +130,20 @@ class SmsTemplatesForm extends Component implements HasActions, HasSchemas
     {
         $fields = [];
 
+        // The grey built-in text is in the language the gateway will send it in (Bangla for a masking sender ID).
+        $language = $templates->languageForSender($this->senderId());
+
         foreach ($templates->definitionsInGroup($group) as $key => $definition) {
             $field = self::field($key);
+            $builtIn = $templates->builtIn($key, $language);
             $input = Textarea::make($field)
                 ->label($definition['label'])
                 ->rows(3)
                 ->maxLength(SmsTemplateService::MAX_LENGTH)
-                ->placeholder($definition['default'])
+                ->placeholder($builtIn)
                 ->live(debounce: 500)
-                ->hint(fn (Get $get): string => $this->lengthNote((string) ($get($field) ?: $definition['default'])))
-                ->helperText($this->placeholderHelp($definition['placeholders'], $definition['default'] !== null))
+                ->hint(fn (Get $get): string => $this->lengthNote((string) ($get($field) ?: $builtIn)))
+                ->helperText($this->placeholderHelp($definition['placeholders'], $builtIn !== null))
                 ->columnSpanFull();
 
             if ($definition['suggested'] !== null) {
