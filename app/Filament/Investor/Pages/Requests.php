@@ -10,10 +10,11 @@ use App\Models\InvestorGroupMember;
 use App\Models\InvestorPortalAccount;
 use App\Models\InvestorRequest;
 use App\Models\SettlementPayout;
-use App\Services\Investment\InvestmentTargets;
 use App\Services\CompanyContext;
+use App\Services\Investment\InvestmentTargets;
 use App\Services\InvestorPortfolio;
 use App\Services\InvestorRequestService;
+use App\Support\InfoTip;
 use App\Support\MoneyFormatter;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -23,7 +24,6 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
-use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -85,7 +85,7 @@ class Requests extends Page implements HasTable
                         ->options(fn (): array => collect(InvestorRequest::TYPES)
                             ->when($this->company()?->imsIsLive(), fn ($types) => $types->except(InvestorRequest::TYPE_SUPPORT))
                             ->map(fn (string $label): string => __($label))->all())
-                        ->helperText(fn (): ?string => $this->company()?->imsIsLive() ? __('A question for the office? Use Support instead.') : null)
+                        ->infoTip(fn (): ?string => $this->company()?->imsIsLive() ? __('A question for the office? Use Support instead.') : null)
                         ->required()
                         ->live(),
 
@@ -95,12 +95,12 @@ class Requests extends Page implements HasTable
                         ->options(fn (): array => $targets())
                         ->required()
                         ->visible($isType(InvestorRequest::TYPE_TOP_UP))
-                        ->helperText(__('New money joins a group that is still open. A group that has started takes no new members.')),
+                        ->infoTip(__('New money joins a group that is still open. A group that has started takes no new members.')),
                     TextInput::make('amount')->label(__('Amount'))->numeric()->minValue(1)->prefix($currency)->required()->visible($isType(InvestorRequest::TYPE_TOP_UP)),
                     Select::make('payment_method')->label(__('How you sent the money'))->options(collect(Investment::PAYMENT_METHODS)->map(fn (string $label): string => __($label))->all())->required()->visible($isType(InvestorRequest::TYPE_TOP_UP)),
                     TextInput::make('payment_reference')->label(__('Transaction / slip reference'))->maxLength(100)->visible($isType(InvestorRequest::TYPE_TOP_UP)),
                     DatePicker::make('sent_on')->label(__('Sent on'))->maxDate(now())->visible($isType(InvestorRequest::TYPE_TOP_UP)),
-                    Text::make(__('The investment is added once the company confirms the money has arrived. The deed, cheque and witnesses are completed at the office as before.'))->visible($isType(InvestorRequest::TYPE_TOP_UP)),
+                    InfoTip::note(__('The investment is added once the company confirms the money has arrived. The deed, cheque and witnesses are completed at the office as before.'))->visible($isType(InvestorRequest::TYPE_TOP_UP)),
 
                     // Withdrawal notice
                     Select::make('withdrawal_target')
@@ -108,7 +108,7 @@ class Requests extends Page implements HasTable
                         ->options(fn (): array => $portfolio->choices($this->account(), fn (InvestorPortalAccount $account): array => $this->withdrawalOptions($account)))
                         ->required()
                         ->visible($isType(InvestorRequest::TYPE_WITHDRAWAL)),
-                    Text::make(__('Under the deed, a withdrawal needs 60 days\' written notice. Once the company accepts this request, the notice runs from the day you sent it.'))->visible($isType(InvestorRequest::TYPE_WITHDRAWAL)),
+                    InfoTip::note(__('Under the deed, a withdrawal needs 60 days\' written notice. Once the company accepts this request, the notice runs from the day you sent it.'))->visible($isType(InvestorRequest::TYPE_WITHDRAWAL)),
 
                     // Payout choice
                     Select::make('settlement_payout_id')

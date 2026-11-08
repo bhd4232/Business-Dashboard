@@ -14,7 +14,7 @@
     ]])
 
     @if ($months !== [])
-        <x-filament::section :heading="__('Monthly totals')" :description="__('How much you earned each month')" collapsible class="rp-months">
+        <x-filament::section :heading="\App\Support\InfoTip::heading(__('Monthly totals'), __('How much you earned each month'))" collapsible class="rp-months">
             <table class="rp-months-table">
                 <thead>
                     <tr>

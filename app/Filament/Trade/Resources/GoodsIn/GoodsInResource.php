@@ -100,7 +100,7 @@ class GoodsInResource extends Resource
                         ->createOptionUsing(fn (array $data): int => (int) Supplier::query()->create(['name' => $data['name']])->getKey()),
                     DatePicker::make('purchase_date')->label(__('Date'))->default(now())->maxDate(now())->required(),
                     TextInput::make('lc_number')->label(__('LC no.'))->maxLength(255),
-                    Toggle::make('arrived')->label(__('The goods are already in the shop'))->helperText(__('On: the stock goes up now. Off: it goes up when you press "Goods arrived".'))->default(false),
+                    Toggle::make('arrived')->label(__('The goods are already in the shop'))->infoTip(__('On: the stock goes up now. Off: it goes up when you press "Goods arrived".'))->default(false),
                     Textarea::make('note')->label(__('Note'))->rows(2)->columnSpanFull(),
                 ])
                 ->columns(['default' => 1, 'md' => 2]),

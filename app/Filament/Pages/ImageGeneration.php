@@ -176,8 +176,8 @@ class ImageGeneration extends Page
                     ->rows(4)
                     ->maxLength(2000)
                     ->live(onBlur: true)
-                    ->helperText(fn (Get $get): ?string => $this->isBackgroundRemovalUpload($get)
-                        ? 'Not needed for background removal.'
+                    ->infoTip(fn (Get $get): ?string => $this->isBackgroundRemovalUpload($get)
+                        ? __('Not needed for background removal.')
                         : null)
                     ->placeholder('A studio product photo of a matte-black stainless steel water bottle on a warm neutral background, soft daylight, subtle shadow')
                     ->columnSpanFull(),
@@ -209,13 +209,13 @@ class ImageGeneration extends Page
                     ->default(fn (): ?string => $this->defaultProfileId())
                     ->required()
                     ->native(false)
-                    ->helperText(fn (): ?string => $this->hasConfiguredProvider()
+                    ->infoTip(fn (): ?string => $this->hasConfiguredProvider()
                         ? null
                         : __('No image provider is configured yet. A super admin can add one on Settings → Integrations → Image Providers.')),
 
                 FileUpload::make('reference_image')
                     ->label('Start from an image (optional)')
-                    ->helperText('Upload a photo to reimagine with your prompt, or to remove its background — instead of generating from scratch. The provider that runs it is picked automatically.')
+                    ->infoTip(__('Upload a photo to reimagine with your prompt, or to remove its background — instead of generating from scratch. The provider that runs it is picked automatically.'))
                     ->image()
                     ->tap(static::browserImagePrecompression())
                     ->disk(fn (): string => CompanyMedia::publicDiskName())
@@ -552,7 +552,7 @@ class ImageGeneration extends Page
                         GeneratedImageAttacher::PRODUCT_SLOT_GALLERY => 'Add to the product gallery',
                         GeneratedImageAttacher::PRODUCT_SLOT_FEATURED => 'Set as the featured image',
                     ])
-                    ->helperText('The featured image is also the photo Meta ad creatives use for this product.'),
+                    ->infoTip(__('The featured image is also the photo Meta ad creatives use for this product.')),
             ])
             ->action(function (array $arguments, array $data): void {
                 $generation = $this->resolveGeneration($arguments);

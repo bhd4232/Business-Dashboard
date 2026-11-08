@@ -22,6 +22,7 @@ use App\Http\Controllers\Admin\ReportExportController;
 use App\Http\Controllers\Admin\ReportPdfController;
 use App\Http\Controllers\Admin\ReportPrintController;
 use App\Http\Controllers\Admin\ReportXlsxController;
+use App\Http\Controllers\Admin\ResellerPortalOpenController;
 use App\Http\Controllers\Admin\SupplierCsvController;
 use App\Http\Controllers\Admin\SupplierReportPdfController;
 use App\Http\Controllers\Admin\VoucherAttachmentDownloadController;
@@ -41,6 +42,7 @@ use App\Http\Controllers\QuotationPublicController;
 use App\Http\Controllers\Reseller\ResellerGuideController;
 use App\Http\Controllers\Reseller\ResellerOnlinePaymentReturnController;
 use App\Http\Controllers\Reseller\ResellerProductPhotosController;
+use App\Http\Controllers\Reseller\ResellerStaffEntryController;
 use App\Http\Controllers\SesWebhookController;
 use App\Http\Controllers\Storefront\AccountAuthController as StorefrontAccountAuthController;
 use App\Http\Controllers\Storefront\AccountController as StorefrontAccountController;
@@ -63,20 +65,20 @@ use App\Http\Controllers\Storefront\ProductShowController as StorefrontProductSh
 use App\Http\Controllers\Storefront\ResellerController;
 use App\Http\Controllers\Storefront\ResellerStoreController;
 use App\Http\Controllers\Storefront\SeoFilesController;
+use App\Http\Controllers\SupportChatController;
 use App\Http\Controllers\TlsAskController;
 use App\Http\Controllers\WhatsAppWebWebhookController;
 use App\Http\Controllers\WooCommerceWebhookController;
 use App\Http\Controllers\ZiniPayWebhookController;
-use App\Http\Controllers\SupportChatController;
 use App\Http\Middleware\ResolveCompanyFromDomain;
 use App\Http\Middleware\ResolveCompanyFromResellerPortalDomain;
 use App\Http\Middleware\ResolveResellerFromSlug;
-use App\Services\SupportChat\SupportSurface;
 use App\Models\Order;
 use App\Models\User;
 use App\Services\AppUpdateService;
 use App\Services\AuditLogService;
 use App\Services\CompanySettingsService;
+use App\Services\SupportChat\SupportSurface;
 use App\Support\AppDeployment;
 use App\Support\AppRelease;
 use Illuminate\Http\Request;
@@ -506,6 +508,11 @@ Route::get('/portal/orders/payment/{payment}/return', ResellerOnlinePaymentRetur
     ->middleware(ResolveCompanyFromResellerPortalDomain::class)
     ->name('reseller.portal.orders.payment-return');
 
+// Staff entry: the portal end of "Open portal as reseller" (one-time token, see ResellerStaffEntryService).
+Route::get('/portal/staff-entry/{token}', ResellerStaffEntryController::class)
+    ->middleware([ResolveCompanyFromResellerPortalDomain::class, 'throttle:20,1'])
+    ->name('reseller.portal.staff-entry');
+
 // The public reseller guide (rules before applying), on the portal host only;
 // RestrictPortalHosts keeps "/portal/*" off every other host.
 Route::get('/portal/guide', ResellerGuideController::class)
@@ -790,6 +797,12 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/admin/investment-documents/{document}/download', InvestmentDocumentDownloadController::class)
         ->whereNumber('document')
         ->name('investment-documents.download');
+
+    // "Open portal as reseller" on the Resellers pages: opens in a new tab and sends it on to the portal host with a one-time token.
+    Route::get('/admin/resellers/{reseller}/portal-open', ResellerPortalOpenController::class)
+        ->whereNumber('reseller')
+        ->middleware('throttle:30,1')
+        ->name('reseller.portal-open');
 
     // "Open investor portal" on an investor's / channel partner's page: opens in a new tab and sends it on to the portal host with a one-time token.
     Route::get('/admin/investor-portal/investors/{investor}/open', [InvestorPortalOpenController::class, 'investor'])

@@ -136,14 +136,14 @@ class ImageProviderSettings extends Page
                 ->label('Default size')
                 ->maxLength(20)
                 ->placeholder(ImageProviderSettingsService::DEFAULT_SIZE)
-                ->helperText('Used by providers that take a pixel size (OpenAI). Ratio-based providers use the aspect ratio picked at generation time.'),
+                ->infoTip(__('Used by providers that take a pixel size (OpenAI). Ratio-based providers use the aspect ratio picked at generation time.')),
             TextInput::make('cost_per_image')
                 ->label('Approx. cost per image')
                 ->numeric()
                 ->minValue(0)
                 ->step('0.0001')
                 ->default(0)
-                ->helperText('Optional. Used only to estimate spend on the AI Tools → Image Governance usage dashboard — not billed.'),
+                ->infoTip(__('Optional. Used only to estimate spend on the AI Tools → Image Governance usage dashboard — not billed.')),
             TextInput::make('base_url')
                 ->label(fn (Get $get): string => $get('api_format') === 'custom' ? 'Base URL (required)' : 'Base URL (optional)')
                 ->url()
@@ -157,9 +157,9 @@ class ImageProviderSettings extends Page
                 ->revealable()
                 ->maxLength(500)
                 ->placeholder(fn (Get $get): string => $get('has_api_key') ? '••••••••' : 'sk-...')
-                ->helperText(fn (Get $get): string => $get('has_api_key')
-                    ? 'Saved and encrypted — leave blank to keep it.'
-                    : 'Stored encrypted per company.'),
+                ->infoTip(fn (Get $get): string => $get('has_api_key')
+                    ? __('Saved and encrypted — leave blank to keep it.')
+                    : __('Stored encrypted per company.')),
             Toggle::make('is_default')
                 ->label("Use as this company's default provider")
                 ->columnSpanFull(),

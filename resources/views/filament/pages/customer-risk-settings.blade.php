@@ -3,8 +3,7 @@
         <x-filament::section
             icon="heroicon-o-adjustments-horizontal"
             icon-color="warning"
-            heading="Rule thresholds and deductions"
-            description="Adjust the explainable rule engine without changing code. Higher deductions lower the customer risk score faster."
+            :heading="\App\Support\InfoTip::heading('Rule thresholds and deductions', __('Adjust the explainable rule engine without changing code. Higher deductions lower the customer risk score faster.'))"
         >
             <div class="zz-risk-settings-grid">
                 @foreach ($this->labels() as $key => $label)

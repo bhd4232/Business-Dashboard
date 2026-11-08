@@ -47,8 +47,8 @@ APP_DEBUG=false
 APP_URL=https://your-domain.com
 ASSET_URL=https://your-domain.com
 TRUSTED_PROXIES=*
-APP_VERSION=2.134.2
-APP_RELEASE_TYPE=patch
+APP_VERSION=2.135.0
+APP_RELEASE_TYPE=minor
 APP_RELEASE_DATE=2026-11-07
 
 DB_CONNECTION=mysql
@@ -203,6 +203,10 @@ The deploy workflow runs tests before SSH deploy. On the server it:
 9. Disables maintenance mode.
 
 The separate **MySQL migrations** workflow (`.github/workflows/mysql-migrations.yml`) runs every migration against MySQL 8.4 on every branch push and pull request. The test suite uses SQLite, which accepts things MySQL refuses (for example index names over 64 characters), so check that this workflow is green on the branch before pushing to `main`.
+
+## "Server is updating" page
+
+While a new version starts, the app may answer 500/502/503/504 for a few seconds. On Nixpacks, `nginx.template.conf` then sends browsers `public/updating.html` (self-refreshing, Bangla + English, Anek Bangla from `public/fonts/anek-bangla/`); other clients get a plain 503. Coolify's Healthcheck must use the port the app listens on (the `PORT` / Ports Exposes value, 3000 on the current Coolify app), path `/health.html`. The cause of the 500 is migrations running after traffic has switched; running `deploy:migrate` before the container takes traffic (Dockerfile build pack, `docker/entrypoint.sh`) removes it.
 
 ## Error Isolation
 

@@ -1,5 +1,5 @@
 <x-filament-panels::page>
-    <x-filament::section heading="Coolify Instance" description="This app is self-hosted on Coolify. These credentials let the dashboard ask Coolify for recent deployments and queue a rollback — they never touch anything else on your VPS.">
+    <x-filament::section :heading="\App\Support\InfoTip::heading('Coolify Instance', __('This app is self-hosted on Coolify. These credentials let the dashboard ask Coolify for recent deployments and queue a rollback — they never touch anything else on your VPS.'))">
         <div style="display: grid; gap: 1rem; max-width: 640px;">
             <label style="display: flex; align-items: center; gap: .6rem; font-size: .875rem; font-weight: 600;">
                 <input type="checkbox" wire:model="settings.enabled" style="width: 1.1rem; height: 1.1rem;">

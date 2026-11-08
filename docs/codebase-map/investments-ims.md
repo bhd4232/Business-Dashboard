@@ -1,5 +1,5 @@
 # Investments & IMS v2
-> Last checked: 2026-10-25, claude/focused-davinci-ltfifx (group backfill renames the project to its group code; `investments:undo-backfill-groups` takes a backfilled group out again); before it 2026-10-24, feature/ims-fund-source-accounts (fund-source pickers list Finance money accounts via `FundSourceSelect`)
+> Last checked: 2026-11-07, branch `claude/upbeat-franklin-hy6fhr` (T8: exchange rates are soft-deleted — migration `2026_11_07_110000_add_soft_deletes_to_exchange_rates_table`, Trash page `TrashedExchangeRates`; `ExchangeRate::rateOn()` ignores rows in Trash); before it (T6d: investment projects, investments, milestones, cost items, documents, security instruments, witnesses, group members, drafts and reports are soft-deleted — migration `2026_11_07_100000_add_soft_deletes_to_ims_tables`; Trash pages `TrashedInvestmentProjects`, `TrashedInvestorDrafts`, `TrashedProjectReports`; the seven relation managers use `HasTrashView`); before it 2026-11-06 (T6: `LinkedRecordsGuard` refuses to delete an investment project that has money, costs, a settlement, a report, an update or a request, and an investment booked by a voucher or in a settled project; see `accounts-finance.md`); before it: 2026-11-06 (T7a: draft agreement templates are soft-deleted); before it: 2026-11-01, branch `claude/upbeat-franklin-hy6fhr` (Office Feed got a Trash page); before it 2026-10-25, claude/focused-davinci-ltfifx (group backfill renames the project to its group code; `investments:undo-backfill-groups` takes a backfilled group out again); before it 2026-10-24, feature/ims-fund-source-accounts (fund-source pickers list Finance money accounts via `FundSourceSelect`)
 
 ## What it does
 The Investments & IMS v2 module manages Islamic Mudarabah investment partnerships, syndicated investor pools, commercial project funding, and comprehensive investor relations. Built natively into the application following the retirement of the legacy external IMS, it provides two dedicated Filament 5 panels: the IMS Office back-office panel (`/office`) for investment managers, and the Investor Portal (`/investor`) for self-service investor access. It automates investor onboarding with NID OCR verification, digital agreement acceptance, syndicated investor group lifecycles, and automated daily profit proposals. Additionally, it features an investor transparency feed, scheduled monthly statement generation, capital return queues, bank statement reconciliation, and channel partner commission settlements.
@@ -20,7 +20,7 @@ The Investments & IMS v2 module manages Islamic Mudarabah investment partnership
 | Path | What it does |
 | --- | --- |
 | `app/Models/Investor.php` | Investor profile storing identity details, tax IDs, KYC status, and cumulative balances. |
-| `app/Models/InvestmentProject.php` | Commercial import/trading project funded by investor capital. |
+| `app/Models/InvestmentProject.php` | Commercial import/trading project funded by investor capital. Soft-deleted (T6d): the project, its investments, milestones, cost items, documents, security instruments, witnesses, group members, drafts and reports all go to Trash first; Restore is guarded for costs (frozen), investments (settled) and group members (closed group). |
 | `app/Models/Investment.php` | Individual capital placement record linking an investor to a project or syndicated group. |
 | `app/Models/InvestorGroup.php` | Syndicated investment pool with predefined cycle duration, target capital, and status. |
 | `app/Models/InvestorGroupMember.php` | Membership record tracking an investor's fractional ownership units in a group. |
@@ -30,7 +30,7 @@ The Investments & IMS v2 module manages Islamic Mudarabah investment partnership
 | `app/Models/PayoutBatchItem.php` | Individual payout line item inside an approved payout batch. |
 | `app/Models/ChannelPartner.php` | Marketing affiliate or partner referring investors in exchange for commission. |
 | `app/Models/ChannelPartnerPayout.php` | Commission payment record disbursed to a channel partner. |
-| `app/Models/AgreementTemplate.php` | Legal agreement contract template with dynamic placeholder tokens. |
+| `app/Models/AgreementTemplate.php` | Legal agreement contract template with dynamic placeholder tokens. A draft is soft-deleted (T7a, Trash page `TrashedAgreementTemplates`; its version number stays reserved); a published version can never be deleted. |
 | `app/Models/AgreementAcceptance.php` | Audit record of an investor signing a digital agreement with timestamp and IP. |
 | `app/Models/InvestorRequest.php` | Inquiries submitted by investors (capital withdrawal notices, reinvestment requests). |
 | `app/Models/InvestorDraft.php` | Staged investor registration awaiting administrative review and KYC approval. |
@@ -97,6 +97,10 @@ The Investments & IMS v2 module manages Islamic Mudarabah investment partnership
 | `app/Filament/Ims/Office/Pages/PendingMoney.php` | Reconciliation queue for incoming bank transfers awaiting verification. |
 | `app/Filament/Ims/Office/Resources/CapitalReturns/CapitalReturnResource.php` | Queue for approving and disbursing matured capital repayments. |
 | `app/Filament/Ims/Office/Resources/FeedPosts/FeedPostResource.php` | Content editor for publishing project updates to the investor feed. |
+| `app/Filament/Ims/Office/Resources/FeedPosts/Pages/TrashedFeedPosts.php` | Trash page for deleted feed posts (restore or delete permanently; needs `ims.feed.write`). |
+| `app/Filament/Ims/Office/Resources/ProjectReports/Pages/TrashedProjectReports.php` | Trash page for deleted draft project reports (needs `ims.updates.manage`; a published report is never deleted). |
+| `app/Filament/Resources/InvestmentProjects/Pages/TrashedInvestmentProjects.php` | Trash page for deleted investment projects (needs `investments.manage`). |
+| `app/Filament/Resources/InvestorDrafts/Pages/TrashedInvestorDrafts.php` | Trash page for discarded investor drafts (a confirmed draft or a rejected application is removed for good, not trashed). |
 | `app/Filament/Ims/Office/Resources/InvestorInvites/InvestorInviteResource.php` | Manages generated invitation links and registration tracking. |
 | `app/Filament/Ims/Office/Resources/KycReviews/KycReviewResource.php` | Identity verification review screen comparing OCR data with uploaded NID cards. |
 | `app/Filament/Ims/Office/Resources/ProfitProposals/ProfitProposalResource.php` | Interface for reviewing and approving daily automated profit distribution proposals. |

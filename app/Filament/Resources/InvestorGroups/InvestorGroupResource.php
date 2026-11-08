@@ -91,27 +91,27 @@ class InvestorGroupResource extends Resource
         return $schema->columns(1)->components([
             Section::make(__('Group'))->schema([
                 TextInput::make('group_code')->label(__('Group code'))->disabled()->dehydrated(false)->placeholder(__('Made when saved')),
-                TextInput::make('name')->label(__('Group name'))->maxLength(255)->helperText(__('Leave empty to name it Group-1, Group-2 … after its code.')),
+                TextInput::make('name')->label(__('Group name'))->maxLength(255)->infoTip(__('Leave empty to name it Group-1, Group-2 … after its code.')),
                 Select::make('cycle_months')
                     ->label(__('Months per project'))
                     ->options(array_combine(range(1, 12), range(1, 12)))
                     ->default(2)
                     ->required()
                     ->disabled(fn (?InvestorGroup $record): bool => (bool) ($record?->isRunning() && $record->auto_cycle))
-                    ->helperText(__('A new project starts this many calendar months after the previous one. The owner\'s rule is 2.')),
+                    ->infoTip(__('A new project starts this many calendar months after the previous one. The owner\'s rule is 2.')),
                 DatePicker::make('running_since')
                     ->label(__('Running since'))
                     ->visible(fn (?InvestorGroup $record): bool => (bool) $record?->isRunning())
                     ->disabled(fn (?InvestorGroup $record): bool => (bool) $record?->auto_cycle)
-                    ->helperText(__('Project 2 starts this many months after this date. It is fixed once Automatic cycles are on.')),
+                    ->infoTip(__('Project 2 starts this many months after this date. It is fixed once Automatic cycles are on.')),
                 Toggle::make('auto_cycle')
                     ->label(__('Automatic cycles'))
                     ->visible(fn (?InvestorGroup $record): bool => (bool) $record?->isRunning())
-                    ->helperText(__('When on, the next project starts by itself when the current one reaches its end date. Check the dates first.')),
+                    ->infoTip(__('When on, the next project starts by itself when the current one reaches its end date. Check the dates first.')),
                 Textarea::make('notes')->label(__('Notes'))->rows(3)->columnSpanFull(),
             ])->columns(2),
             Section::make(__('Profit split (%) and accounts'))
-                ->description(__('Copied into every project the group starts. The three shares must total exactly 100%.'))
+                ->infoTip(__('Copied into every project the group starts. The three shares must total exactly 100%.'))
                 ->schema([
                     TextInput::make('investor_share_percent')->label(__('Investor share'))->numeric()->default(40)->minValue(0)->maxValue(100)->suffix('%')->required()->live(debounce: 500),
                     TextInput::make('channel_partner_share_percent')->label(__('Channel partner share'))->numeric()->default(10)->minValue(0)->maxValue(100)->suffix('%')->required()->live(debounce: 500),
@@ -124,9 +124,9 @@ class InvestorGroupResource extends Resource
                             }
                         }),
                     FundSourceSelect::make('receiving_fund_source_id')->label(__('Receiving Fund Source'))
-                        ->helperText(__('Each deposit into the group is booked as a pending capital investment voucher here. Leave empty to book none.')),
+                        ->infoTip(__('Each deposit into the group is booked as a pending capital investment voucher here. Leave empty to book none.')),
                     FundSourceSelect::make('payout_fund_source_id')->label(__('Payout Fund Source'))
-                        ->helperText(__('Copied into each project: payouts are booked from here when marked paid.')),
+                        ->infoTip(__('Copied into each project: payouts are booked from here when marked paid.')),
                 ])->columns(3),
         ]);
     }

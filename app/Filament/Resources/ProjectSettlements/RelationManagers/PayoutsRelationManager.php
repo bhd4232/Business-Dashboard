@@ -104,6 +104,7 @@ class PayoutsRelationManager extends RelationManager
                         ->numeric()->prefix('৳')->minValue(0.01)
                         ->required(fn (Get $get): bool => $get('election') === 'partial_reinvest')
                         ->visible(fn (Get $get): bool => $get('election') === 'partial_reinvest')
+                        // info-tip:keep (live value: the investor total payout)
                         ->helperText(fn (SettlementPayout $record): string => 'Total payout: '.MoneyFormatter::currency((float) $record->total_payout)),
                     Select::make('next_target')
                         ->label(__('Reinvest into (open group)'))
@@ -111,7 +112,7 @@ class PayoutsRelationManager extends RelationManager
                         ->searchable()
                         ->required(fn (Get $get): bool => in_array($get('election'), ['reinvest', 'partial_reinvest'], true))
                         ->visible(fn (Get $get): bool => in_array($get('election'), ['reinvest', 'partial_reinvest'], true))
-                        ->helperText(__('New money joins a group that is still open; a group that has started takes no new members.')),
+                        ->infoTip(__('New money joins a group that is still open; a group that has started takes no new members.')),
                 ])
                 ->requiresConfirmation()
                 ->modalDescription(__('This is a one-time record per payout. A (partial) reinvest also adds the investor to the chosen open group right away, as a new member.'))

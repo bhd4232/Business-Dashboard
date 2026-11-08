@@ -44,12 +44,12 @@ class FundSourceResource extends Resource
                 Select::make('account_id')
                     ->relationship('account', 'name', fn ($query) => $query->manual())
                     ->label('Linked Account')
-                    ->helperText('Required for cash/bank/mobile banking/wallet/petty cash types — balance is always read from this account.')
+                    ->infoTip(__('Required for cash/bank/mobile banking/wallet/petty cash types — balance is always read from this account.'))
                     ->visible(fn (Get $get) => in_array($get('type'), FundSource::ACCOUNT_LINKED_TYPES, true))
                     ->required(fn (Get $get) => in_array($get('type'), FundSource::ACCOUNT_LINKED_TYPES, true)),
                 TextInput::make('opening_balance')
                     ->numeric()->prefix('৳')->default(0)
-                    ->helperText('Only used for capital-type sources (investment/profit/loan/credit) that do not have a linked account.')
+                    ->infoTip(__('Only used for capital-type sources (investment/profit/loan/credit) that do not have a linked account.'))
                     ->visible(fn (Get $get) => ! in_array($get('type'), FundSource::ACCOUNT_LINKED_TYPES, true)),
                 Toggle::make('is_active')->default(true),
             ])->columns(2),

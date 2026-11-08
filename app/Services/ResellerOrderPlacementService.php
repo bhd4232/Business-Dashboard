@@ -76,7 +76,7 @@ class ResellerOrderPlacementService
      */
     public function suggestedPrice(Product $product, ?ProductVariant $variant = null): ?float
     {
-        return $variant ? $variant->resellerSuggestedPrice() : round($product->baseSellingPrice(), 2);
+        return $variant ? $variant->resellerSuggestedPrice() : round($product->resellerSuggestedPrice(), 2);
     }
 
     /**

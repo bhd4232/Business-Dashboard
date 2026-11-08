@@ -103,6 +103,26 @@ class ResellerStorefrontTest extends TestCase
         $this->assertSame($reseller->getKey(), $order->reseller_customer_id);
     }
 
+    public function test_the_wholesale_minimum_does_not_apply_in_a_reseller_store_but_does_on_the_main_store(): void
+    {
+        $company = $this->company('moq.example.test');
+        app(CompanyContext::class)->set($company);
+        $reseller = $this->reseller($company, 'approved', 'moq-shop');
+        $product = $this->product($company, 'Dozen Product');
+        $product->update(['moq' => 12, 'stock' => 50]);
+        ResellerProduct::query()->create(['customer_id' => $reseller->getKey(), 'product_id' => $product->getKey(), 'is_active' => true]);
+
+        // The reseller's own shoppers are retail customers: one piece is fine, and no "Minimum order" note shows.
+        $this->post("http://moq.example.test/store/moq-shop/cart/items/{$product->slug}", ['quantity' => 1])->assertRedirect();
+        $this->get('http://moq.example.test/store/moq-shop/cart')->assertOk()->assertDontSee('Minimum order');
+        $this->get('http://moq.example.test/store/moq-shop/products')->assertOk()->assertDontSee('MOQ 12');
+
+        // The main (wholesale) store still enforces it, in a fresh session.
+        $this->flushSession();
+        app(\App\Services\ResellerPricing::class)->clear();
+        $this->get('http://moq.example.test/products')->assertOk()->assertSee('MOQ 12');
+    }
+
     public function test_a_regular_storefront_order_has_no_reseller_attribution(): void
     {
         $company = $this->company('no-attribution.example.test');

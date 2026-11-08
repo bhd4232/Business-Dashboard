@@ -6,12 +6,13 @@ use App\Models\Concerns\BelongsToCompany;
 use App\Models\Concerns\GeneratesSequentialNumber;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class CustomerPayment extends Model
 {
-    use BelongsToCompany, GeneratesSequentialNumber;
+    use BelongsToCompany, GeneratesSequentialNumber, SoftDeletes;
 
     public const METHODS = [
         'cash' => 'Cash',
@@ -54,7 +55,9 @@ class CustomerPayment extends Model
             }
 
             $customer = $payment->customer;
-            $existingAmount = $payment->exists ? (float) $payment->getOriginal('amount') : 0;
+            // A payment coming back from Trash has no money in the books yet, so nothing of it is "already counted".
+            $comingBackFromTrash = $payment->exists && $payment->getOriginal('deleted_at') !== null;
+            $existingAmount = $payment->exists && ! $comingBackFromTrash ? (float) $payment->getOriginal('amount') : 0;
             $availableDue = (float) ($customer?->current_balance ?? 0) + $existingAmount;
 
             if ((float) $payment->amount > $availableDue) {
@@ -69,7 +72,7 @@ class CustomerPayment extends Model
             $payment->customer?->syncCurrentBalance();
 
             if ($payment->wasChanged('customer_id')) {
-                Customer::find($payment->getOriginal('customer_id'))?->syncCurrentBalance();
+                Customer::withTrashed()->find($payment->getOriginal('customer_id'))?->syncCurrentBalance();
             }
         });
 
@@ -86,7 +89,7 @@ class CustomerPayment extends Model
 
     public function customer(): BelongsTo
     {
-        return $this->belongsTo(Customer::class);
+        return $this->belongsTo(Customer::class)->withTrashed();
     }
 
     public function account(): BelongsTo

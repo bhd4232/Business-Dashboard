@@ -89,7 +89,7 @@ class ForgotPassword extends RequestPasswordReset
                 ->visible(fn (): bool => $this->sentTo === null && count($this->channels()) > 1),
             TextInput::make('phone')
                 ->label(__('Phone'))
-                ->helperText(__('We will send a reset code by SMS to this number.'))
+                ->infoTip(__('We will send a reset code by SMS to this number.'))
                 ->tel()
                 ->required($by(self::BY_SMS))
                 ->maxLength(40)
@@ -97,13 +97,14 @@ class ForgotPassword extends RequestPasswordReset
                 ->visible($by(self::BY_SMS)),
             TextInput::make('email')
                 ->label(__('E-mail'))
-                ->helperText(__('The e-mail address the company has on your record. We will send a reset code there.'))
+                ->infoTip(__('The e-mail address the company has on your record. We will send a reset code there.'))
                 ->email()
                 ->required($by(self::BY_EMAIL))
                 ->maxLength(255)
                 ->visible($by(self::BY_EMAIL)),
             TextInput::make('code')
                 ->label(__('Reset code'))
+                // info-tip:keep (status: where the reset code was sent)
                 ->helperText(fn (): string => $this->sentBy === self::BY_EMAIL
                     ? __('The 6-digit code sent by e-mail to :email. It expires in :minutes minutes.', ['email' => (string) $this->sentTo, 'minutes' => InvestorPortalAccountService::EMAIL_CODE_VALID_MINUTES])
                     : __('The 6-digit code sent by SMS to :phone. It expires in 1 minute.', ['phone' => (string) $this->sentTo]))

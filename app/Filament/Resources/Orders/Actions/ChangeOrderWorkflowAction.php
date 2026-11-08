@@ -39,7 +39,7 @@ class ChangeOrderWorkflowAction
                     ->rows(3)
                     ->maxLength(1000)
                     ->required(fn (Get $get): bool => in_array($get('stage'), Order::REASON_REQUIRED_STAGES, true))
-                    ->helperText('Required for cancellation, return, and refund so the history remains actionable.'),
+                    ->infoTip(__('Required for cancellation, return, and refund so the history remains actionable.')),
             ])
             ->requiresConfirmation()
             ->action(function (Order $record, array $data, Action $action): void {

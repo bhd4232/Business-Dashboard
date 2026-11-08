@@ -126,6 +126,22 @@ class InvoiceDesignTest extends TestCase
         $this->assertSame(2, substr_count($response->getContent(), 'Parcel ID: <strong>SF-CONSIGN-9911</strong>'));
     }
 
+    /** Owner request 2026-11-07: a reseller's order prints half an A4 sheet, with no courier cut-slip. */
+    public function test_a_reseller_order_prints_a_half_page_invoice_without_the_cut_slip(): void
+    {
+        $reseller = Customer::query()->create(['name' => 'Half Reseller', 'phone' => '01711900001', 'reseller_status' => 'approved', 'business_name' => 'Half Shop']);
+        $plain = $this->makeOrder();
+        $resold = $this->makeOrder(['reseller_customer_id' => $reseller->id], ['sku' => 'INV-DESIGN-HALF']);
+
+        $this->actingAs($this->admin())->get(route('orders.print', $resold))->assertOk()
+            ->assertSee('invoice-half', false)
+            ->assertDontSee('id="courier-slip"', false);
+
+        $this->get(route('orders.print', $plain))->assertOk()
+            ->assertDontSee('<main class="invoice invoice-half"', false)
+            ->assertSee('id="courier-slip"', false);
+    }
+
     /**
      * Parcel ID is dynamic — most couriers' `provider_reference` duplicates
      * their tracking_id, but a manual/unbooked courier has neither, so the

@@ -1,6 +1,7 @@
 <x-filament-panels::page>
     @if (! $this->hasSelectedCompany())
         <x-filament::section>
+            {{-- info-tip:keep (prompt: the only content of this section) --}}
             <p class="text-sm text-gray-500 dark:text-gray-400">
                 Select a single company from the switcher above to manage its Image Generation governance.
             </p>
@@ -14,8 +15,7 @@
 
         <x-filament::section
             icon="heroicon-o-banknotes"
-            heading="This month's usage"
-            description="Calendar month to date. Estimated cost uses each provider profile's admin-set approximate cost per image."
+            :heading="\App\Support\InfoTip::heading('This month\'s usage', __('Calendar month to date. Estimated cost uses each provider profile\'s admin-set approximate cost per image.'))"
         >
             <div class="grid grid-cols-2 gap-4 sm:max-w-md">
                 <div class="rounded-lg border border-gray-200 p-3 dark:border-white/10">

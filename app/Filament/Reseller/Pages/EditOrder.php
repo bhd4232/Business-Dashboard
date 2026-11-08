@@ -203,14 +203,14 @@ class EditOrder extends Page
                             ->maxLength(100),
                         TextInput::make('parcel_id')
                             ->label(__('Parcel ID'))
-                            ->helperText(__('The parcel or consignment ID from your courier. The store puts it on the package.'))
+                            ->infoTip(__('The parcel or consignment ID from your courier. The store puts it on the package.'))
                             ->required($ownCourier)
                             ->maxLength(100),
                     ])
                     ->columns(2),
 
                 Section::make(__('Products'))
-                    ->description($prepaid
+                    ->infoTip($prepaid
                         ? __('You can add or remove products, change quantities and change your customer\'s prices. The order must keep at least one product.')
                         : __('You can add or remove products, change quantities and change your prices. The order must keep at least one product.'))
                     ->schema([
@@ -279,6 +279,7 @@ class EditOrder extends Page
                                     ->disabled($priceLocked)
                                     ->dehydrated()
                                     ->minValue(fn (Get $get): ?float => $minPrice($get))
+                                    // info-tip:keep (live value: the lowest price allowed for the chosen product)
                                     ->helperText(fn (Get $get): ?string => ! $priceLocked($get) && ($min = $minPrice($get)) !== null
                                         ? __('At least :amount.', ['amount' => MoneyFormatter::number($min)])
                                         : null)
@@ -289,6 +290,7 @@ class EditOrder extends Page
                     ]),
 
                 Section::make(__('Lower total'))
+                    // info-tip:keep (live money value: the exact amount that goes to the deposit)
                     ->description(fn (): string => __('The new total is lower. :amount goes to your deposit. It can pay your other orders but cannot be withdrawn.', [
                         'amount' => MoneyFormatter::currency((float) ($this->summary()['credit_now'] ?? 0), $this->currency()),
                     ]))
@@ -296,6 +298,7 @@ class EditOrder extends Page
                     ->schema([]),
 
                 Section::make(__('Payment for the extra'))
+                    // info-tip:keep (live money instruction: the exact extra amount to send)
                     ->description(fn (): string => __('The new total is higher. Send only the extra :amount, then enter the payment details. The store checks it before packing the parcel.', [
                         'amount' => MoneyFormatter::currency((float) ($this->summary()['to_send'] ?? 0), $this->currency()),
                     ]))
@@ -306,6 +309,7 @@ class EditOrder extends Page
                             ->options(fn (): array => $paymentOptions)
                             ->required($owesExtra)
                             ->live()
+                            // info-tip:keep (live payment instructions: the amount or the store's own account details)
                             ->helperText(fn (Get $get): ?string => $get('payment_method_id') === ResellerOwnCourierService::ONLINE
                                 ? __('You will go to the secure payment page to pay :amount. The store packs the parcel once the payment is confirmed.', [
                                     'amount' => MoneyFormatter::currency((float) ($this->summary()['to_send'] ?? 0), $this->currency()),

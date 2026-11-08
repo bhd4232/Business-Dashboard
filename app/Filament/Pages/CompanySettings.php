@@ -130,7 +130,7 @@ class CompanySettings extends Page
             ->statePath('data')
             ->components([
                 Section::make('Business Profile')
-                    ->description('Identity and regional defaults for the currently selected company.')
+                    ->infoTip(__('Identity and regional defaults for the currently selected company.'))
                     ->schema([
                         TextInput::make('name')
                             ->label('Company name')
@@ -146,7 +146,7 @@ class CompanySettings extends Page
                             ->required()
                             ->maxLength(12)
                             ->suffix('৳')
-                            ->helperText('Currency code, for example BDT (৳).'),
+                            ->infoTip(__('Currency code, for example BDT (Tk).')),
                         Select::make('timezone')
                             ->options($this->timezoneOptions())
                             ->required()
@@ -163,21 +163,21 @@ class CompanySettings extends Page
                     ->columns(2),
 
                 Section::make('Branding')
-                    ->description('Company-specific logos used in the ERP, storefront, invoices, and PDF exports.')
+                    ->infoTip(__('Company-specific logos used in the ERP, storefront, invoices, and PDF exports.'))
                     ->schema([
                         $this->logoUpload('logo', 'Light logo'),
                         $this->logoUpload('dark_logo', 'Dark logo'),
                         $this->logoUpload('favicon', 'Favicon')
-                            ->helperText('Small square icon shown in the browser tab of the ERP. Recommended: 64x64px or larger square PNG.'),
+                            ->infoTip(__('Small square icon shown in the browser tab of the ERP. Recommended: 64x64px or larger square PNG.')),
                     ])
                     ->columns(2),
 
                 Section::make('Invoice Settings')
-                    ->description('These values apply only to the selected company and are used for its invoice number, print view, PDF, and courier cut-slip.')
+                    ->infoTip(__('These values apply only to the selected company and are used for its invoice number, print view, PDF, and courier cut-slip.'))
                     ->schema([
                         TextInput::make('invoice_prefix')
                             ->label('Invoice prefix')
-                            ->helperText('Uppercase letters, numbers, and hyphens only. It must be unique across companies.')
+                            ->infoTip(__('Uppercase letters, numbers, and hyphens only. It must be unique across companies.'))
                             ->required()
                             ->minLength(2)
                             ->maxLength(20)
@@ -222,7 +222,7 @@ class CompanySettings extends Page
                     ->columns(2),
 
                 Section::make(__('Purchase Documents'))
-                    ->description(__('Default wording for the Purchase module\'s printed PI / CI / Packing List. A purchase can override these per document; when left blank there, these company-wide defaults print instead.'))
+                    ->infoTip(__('Default wording for the Purchase module\'s printed PI / CI / Packing List. A purchase can override these per document; when left blank there, these company-wide defaults print instead.'))
                     ->schema([
                         Textarea::make('purchase_documents.pi_payment_terms')
                             ->label(__('PI — Payment Terms'))
@@ -234,14 +234,14 @@ class CompanySettings extends Page
                             ->columnSpanFull(),
                         Textarea::make('purchase_documents.pl_certification_note')
                             ->label(__('Packing List — Certification Note'))
-                            ->helperText(__('Supports {country_of_origin}, {pi_number}, and {pi_date} placeholders, filled in from each purchase.'))
+                            ->infoTip(__('Supports {country_of_origin}, {pi_number}, and {pi_date} placeholders, filled in from each purchase.'))
                             ->rows(4)
                             ->columnSpanFull(),
                     ])
                     ->columns(1),
 
                 Section::make('Shipping Zones')
-                    ->description('Select the districts/areas used to match company-specific delivery fees. A customer address is matched against the selected names.')
+                    ->infoTip(__('Select the districts/areas used to match company-specific delivery fees. A customer address is matched against the selected names.'))
                     ->schema([
                         $this->areaSelect('shipping.inside', 'Inside areas', BangladeshDistricts::options()),
                         $this->areaSelect('shipping.outside', 'Outside areas', BangladeshDistricts::options()),

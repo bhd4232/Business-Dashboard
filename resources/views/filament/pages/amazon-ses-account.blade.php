@@ -11,7 +11,7 @@
 @endphp
 
 <div class="zz-use space-y-4" id="ses-account">
-    <x-filament::section :heading="__('2. Your Amazon SES account')" :description="__('Amazon\'s own limits belong to the whole AWS account, so every company that uses it shares them.')">
+    <x-filament::section :heading="\App\Support\InfoTip::heading(__('2. Your Amazon SES account'), __('Amazon\'s own limits belong to the whole AWS account, so every company that uses it shares them.'))">
         @if ($account)
             @php($left = max(0, $account['max_24h'] - $account['sent_24h']))
             @php($dailyPercent = $account['max_24h'] > 0 ? min(100, $account['sent_24h'] / $account['max_24h'] * 100) : 0)
@@ -48,9 +48,11 @@
                 @endif
             </dl>
             @if ($account['enforcement'] !== '' && $account['enforcement'] !== 'HEALTHY')
+                {{-- info-tip:keep (warning that depends on the account state) --}}
                 <p class="mt-3 text-xs text-gray-500 dark:text-gray-400">{{ __('Too many bounces or complaints put an account under review. Find the cause in the Email Log and remove bad addresses before Amazon pauses sending.') }}</p>
             @endif
         @else
+            {{-- info-tip:keep (empty state) --}}
             <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Save the key and press Refresh.') }}</p>
         @endif
     </x-filament::section>

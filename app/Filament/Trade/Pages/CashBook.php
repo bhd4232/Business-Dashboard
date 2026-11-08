@@ -161,7 +161,7 @@ class CashBook extends Page
                         ->options(fn (): array => ExpenseCategory::query()->where('is_active', true)->orderBy('name')->pluck('name', 'id')->all())
                         ->searchable()
                         ->live()
-                        ->helperText(__('Not in the list? Leave it empty and write the name below.')),
+                        ->infoTip(__('Not in the list? Leave it empty and write the name below.')),
                     TextInput::make('new_category')
                         ->label(__('New cost name'))
                         ->placeholder(__('e.g. Truck fare, Loading, Shop rent'))

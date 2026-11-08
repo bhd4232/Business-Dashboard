@@ -196,6 +196,7 @@
                 @endif
             </div>
             @if ($commission && $commission->status === ResellerCommission::STATUS_PENDING)
+                {{-- info-tip:keep (status of the commission) --}}
                 <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('Your profit becomes payable once the order is delivered.') }}</p>
             @endif
         </div>

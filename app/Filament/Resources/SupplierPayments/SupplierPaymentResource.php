@@ -3,9 +3,11 @@
 namespace App\Filament\Resources\SupplierPayments;
 
 use App\Filament\Clusters\Purchasing;
+use App\Filament\Concerns\TrashFollowsDelete;
 use App\Filament\Resources\SupplierPayments\Pages\CreateSupplierPayment;
 use App\Filament\Resources\SupplierPayments\Pages\EditSupplierPayment;
 use App\Filament\Resources\SupplierPayments\Pages\ListSupplierPayments;
+use App\Filament\Resources\SupplierPayments\Pages\TrashedSupplierPayments;
 use App\Filament\Resources\SupplierPayments\Pages\ViewSupplierPayment;
 use App\Filament\Resources\SupplierPayments\Schemas\SupplierPaymentForm;
 use App\Filament\Resources\SupplierPayments\Schemas\SupplierPaymentInfolist;
@@ -21,6 +23,9 @@ use Illuminate\Support\Facades\Auth;
 
 class SupplierPaymentResource extends Resource
 {
+    // Whoever may delete a record may bring it back or delete it for good from the Trash page.
+    use TrashFollowsDelete;
+
     protected static ?string $model = SupplierPayment::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedArrowUpTray;
@@ -66,6 +71,7 @@ class SupplierPaymentResource extends Resource
         return [
             'index' => ListSupplierPayments::route('/'),
             'create' => CreateSupplierPayment::route('/create'),
+            'trash' => TrashedSupplierPayments::route('/trash'),
             'view' => ViewSupplierPayment::route('/{record}'),
             'edit' => EditSupplierPayment::route('/{record}/edit'),
         ];

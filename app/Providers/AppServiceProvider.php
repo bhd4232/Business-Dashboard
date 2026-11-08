@@ -19,6 +19,7 @@ use App\Models\Company;
 use App\Models\Customer;
 use App\Models\CustomerBlacklist;
 use App\Models\CustomerPayment;
+use App\Models\DocumentationArticle;
 use App\Models\Expense;
 use App\Models\ExpenseCategory;
 use App\Models\Investment;
@@ -33,6 +34,9 @@ use App\Models\InvestorGroup;
 use App\Models\InvestorGroupMember;
 use App\Models\InvestorRequest;
 use App\Models\InvestorSecurityInstrument;
+use App\Models\KnowledgeDocument;
+use App\Models\Lead;
+use App\Models\LeadActivity;
 use App\Models\Order;
 use App\Models\OrderCost;
 use App\Models\OrderItem;
@@ -41,9 +45,12 @@ use App\Models\PayoutBatch;
 use App\Models\PayoutBatchItem;
 use App\Models\Product;
 use App\Models\ProjectCostItem;
+use App\Models\ProjectMilestone;
+use App\Models\ProjectReport;
 use App\Models\ProjectSettlement;
 use App\Models\Purchase;
 use App\Models\PurchaseItem;
+use App\Models\Quotation;
 use App\Models\ResellerDepositEntry;
 use App\Models\SettlementPayout;
 use App\Models\StockMovement;
@@ -63,9 +70,12 @@ use App\Services\StorageSettingsService;
 use App\Support\DefaultTableSort;
 use App\Support\FileUploadClearAction;
 use App\Support\GuardedViewManager;
+use App\Support\InfoTip;
 use App\Support\ModuleHealth;
 use App\Support\MoneyFormatter;
+use App\Support\TypeToConfirmDelete;
 use App\Support\ResellerReturningVisitor;
+use App\Support\ResellerStaffPreview;
 use Filament\Auth\Http\Controllers\LogoutController;
 use Filament\Auth\Http\Responses\Contracts\LoginResponse as LoginResponseContract;
 use Filament\Facades\Filament;
@@ -124,7 +134,7 @@ class AppServiceProvider extends ServiceProvider
         // Every reseller portal sign-in (form, application, password reset) marks the browser, so the
         // portal's front page can send a returning reseller to the sign-in page (ResellerReturningVisitor).
         Event::listen(AuthLogin::class, function (AuthLogin $event): void {
-            if ($event->guard === 'customer' && $event->user instanceof Customer && in_array($event->user->reseller_status, ['pending', 'approved'], true)) {
+            if ($event->guard === 'customer' && $event->user instanceof Customer && in_array($event->user->reseller_status, ['pending', 'approved'], true) && ! ResellerStaffPreview::current()) {
                 ResellerReturningVisitor::remember();
             }
         });
@@ -152,6 +162,13 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('storefront-auth', fn (Request $request): Limit => Limit::perMinute(20)->by(
             'storefront-auth:'.sha1((string) $request->bearerToken()).':'.($request->input('client_ip') ?: $request->ip())
         ));
+
+        // ->infoTip('text') on fields, entries and sections: instruction text in
+        // an ⓘ icon (CLAUDE.md "Instruction text goes in an ⓘ icon").
+        InfoTip::register();
+
+        // Every Filament Delete asks for the record's name first (owner request 2026-11-01).
+        TypeToConfirmDelete::register();
 
         TextColumn::macro('moneyWithoutTrailingZeroes', function (string|\BackedEnum|\Closure|null $currency = null, int|\Closure $divideBy = 0, string|\BackedEnum|\Closure|null $locale = null, int|\Closure|null $decimalPlaces = null): static {
             $this->formatStateUsing(static function (TextColumn $column, $state) use ($currency, $divideBy, $decimalPlaces): ?string {
@@ -278,6 +295,29 @@ class AppServiceProvider extends ServiceProvider
         Gate::before(function (User $user, string $ability, array $arguments = []): ?bool {
             $subject = $arguments[0] ?? null;
             $modelClass = is_object($subject) ? $subject::class : $subject;
+
+            // Leads, quotations and a lead's follow-up activities have no module of their own
+            // (opening and editing them is open to whoever sees the CRM), but deleting them,
+            // and using their Trash, needs the CRM delete permission (owner decision 2026-11-03).
+            if (in_array($modelClass, [Lead::class, LeadActivity::class, Quotation::class], true)
+                && in_array($ability, ['delete', 'deleteAny', 'restore', 'restoreAny', 'forceDelete', 'forceDeleteAny'], true)) {
+                return $user->canDeleteCrmRecords();
+            }
+
+            // Knowledge-base documents and documentation articles likewise have no module: deleting
+            // them, and using their Trash, needs `content.delete` (owner decision 2026-11-07).
+            if (in_array($modelClass, [KnowledgeDocument::class, DocumentationArticle::class], true)
+                && in_array($ability, ['delete', 'deleteAny', 'restore', 'restoreAny', 'forceDelete', 'forceDeleteAny'], true)) {
+                return $user->canDeleteContentRecords();
+            }
+
+            // Milestones and project reports are not in MODEL_MODULES (reports belong to the IMS Office
+            // staff, not to the investments module): only deleting them, and their Trash, is decided here.
+            if (in_array($modelClass, [ProjectMilestone::class, ProjectReport::class], true)
+                && in_array($ability, ['delete', 'deleteAny', 'restore', 'restoreAny', 'forceDelete', 'forceDeleteAny'], true)) {
+                return $user->isSuperAdmin()
+                    || $user->hasPermission($modelClass === ProjectReport::class ? 'ims.updates.manage' : 'investments.manage');
+            }
 
             if (! is_string($modelClass) || ! array_key_exists($modelClass, User::MODEL_MODULES)) {
                 return null;

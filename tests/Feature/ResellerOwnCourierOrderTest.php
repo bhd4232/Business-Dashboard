@@ -193,7 +193,9 @@ class ResellerOwnCourierOrderTest extends TestCase
         $this->assertStringNotContainsString('Parcel Co', $html);
         $this->assertStringNotContainsString('office@parcel-co', $html);
         $this->assertMatchesRegularExpression('/Due Amount<\/td>\s*<td class="num">[^<]*1,300/', $html);
-        $this->assertMatchesRegularExpression('/Due Amount: [^<]*1,300/', $html);
+        // Half-page invoice, no courier cut-slip on a reseller order (owner request 2026-11-07).
+        $this->assertStringContainsString('invoice-half', $html);
+        $this->assertStringNotContainsString('id="courier-slip"', $html);
 
         $card = app(OrderSummaryCardService::class)->build($order->fresh());
         $this->assertStringContainsString('1,300', $card['text']);

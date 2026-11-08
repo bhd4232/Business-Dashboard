@@ -131,11 +131,11 @@ class R2Backups extends Page
                     ->label(__('Enable Cloudflare R2 backup')),
                 Toggle::make('auto_upload')
                     ->label(__('Auto upload to R2'))
-                    ->helperText(__('Sends the hourly and daily database backups and the daily full app backup to R2, encrypted, and deletes older copies there.')),
+                    ->infoTip(__('Sends the hourly and daily database backups and the daily full app backup to R2, encrypted, and deletes older copies there.')),
                 TextInput::make('account')
                     ->label(__('Account ID or endpoint address'))
                     ->placeholder('0123456789abcdef0123456789abcdef')
-                    ->helperText(__('32 letters and digits, or the full address such as https://ACCOUNT_ID.r2.cloudflarestorage.com'))
+                    ->infoTip(__('32 letters and digits, or the full address such as https://ACCOUNT_ID.r2.cloudflarestorage.com'))
                     ->rules([fn (): \Closure => function (string $attribute, mixed $value, \Closure $fail): void {
                         $value = trim((string) $value);
 
@@ -153,13 +153,13 @@ class R2Backups extends Page
                             $fail(__('The :attribute field format is invalid.', ['attribute' => __('Bucket name')]));
                         }
                     }])
-                    ->helperText(__('Lower-case letters, digits and hyphens. Not the bucket used for product images or customer files.'))
+                    ->infoTip(__('Lower-case letters, digits and hyphens. Not the bucket used for product images or customer files.'))
                     ->autocomplete(false),
                 TextInput::make('prefix')
                     ->label(__('Folder inside the bucket'))
                     ->placeholder('erp-backups')
                     ->regex('#^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$#')
-                    ->helperText(__('Everything this app writes or deletes stays inside this folder.'))
+                    ->infoTip(__('Everything this app writes or deletes stays inside this folder.'))
                     ->autocomplete(false),
                 TextInput::make('access_key_id')
                     ->label(__('Access Key ID'))
@@ -169,14 +169,14 @@ class R2Backups extends Page
                     ->password()
                     ->revealable()
                     ->autocomplete('new-password')
-                    ->helperText(fn (): string => app(BackupSettingsService::class)->hasR2SecretAccessKey()
+                    ->infoTip(fn (): string => app(BackupSettingsService::class)->hasR2SecretAccessKey()
                         ? __('A secret is already stored (encrypted). Leave this blank to keep it.')
                         : __('It is encrypted before it is stored.')),
                 TextInput::make('usd_bdt_rate')
                     ->label(__('Dollar to taka rate (optional)'))
                     ->numeric()
                     ->minValue(1)
-                    ->helperText(__('Only to show the estimated bill in taka as well. Cloudflare charges in US dollars.')),
+                    ->infoTip(__('Only to show the estimated bill in taka as well. Cloudflare charges in US dollars.')),
             ])
             ->action(fn (array $data, BackupSettingsService $settings) => $this->saveSettings($settings, $data));
     }

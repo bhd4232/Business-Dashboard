@@ -306,6 +306,7 @@ class ReportService
             ->join('orders', 'orders.id', '=', 'order_items.order_id')
             ->join('products', 'products.id', '=', 'order_items.product_id')
             ->whereIn('orders.status', Order::ACCOUNTED_STATUSES)
+            ->whereNull('orders.deleted_at') // a raw join does not see the Trash filter
             ->groupBy('products.id', 'products.name')
             ->orderByDesc('quantity')
             ->limit($limit)
@@ -340,7 +341,8 @@ class ReportService
             ])
             ->leftJoin('purchases', function ($join): void {
                 $join->on('purchases.supplier_id', '=', 'suppliers.id')
-                    ->where('purchases.status', 'received');
+                    ->where('purchases.status', 'received')
+                    ->whereNull('purchases.deleted_at');
             })
             ->groupBy('suppliers.id', 'suppliers.name', 'suppliers.current_balance')
             ->orderByDesc('total_purchases')

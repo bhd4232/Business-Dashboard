@@ -100,6 +100,7 @@ class AcceptInvite extends SimplePage
     {
         if (! $this->account()) {
             return $schema->components([
+                // info-tip:keep (status: the invite link is no longer valid)
                 Text::make(__('This link has expired or was already used. Please ask the company office to send you a new invitation.')),
                 Actions::make([
                     Action::make('login')->label(__('Go to sign in'))->url(Filament::getLoginUrl())->link(),

@@ -4,10 +4,13 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 
 class DocumentationArticle extends Model
 {
+    use SoftDeletes;
+
     protected $fillable = ['documentation_category_id', 'title', 'slug', 'content', 'sort_order', 'is_published', 'is_public'];
 
     protected $casts = ['is_published' => 'boolean', 'is_public' => 'boolean'];

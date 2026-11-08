@@ -8,6 +8,7 @@ use App\Services\AuditLogService;
 use App\Services\CompanyContext;
 use App\Services\SmsTemplateService;
 use App\Support\BulkSmsBdPolicy;
+use App\Support\InfoTip;
 use Filament\Actions\Action;
 use Filament\Actions\Concerns\InteractsWithActions;
 use Filament\Actions\Contracts\HasActions;
@@ -88,7 +89,7 @@ class SmsTemplatesForm extends Component implements HasActions, HasSchemas
             ->statePath('data')
             ->components([
                 Section::make(__('BulkSMSBD SMS rules'))
-                    ->description(__('Every message follows the BulkSMSBD rules: a code message reads exactly "Your {brand or company name} OTP is :code"; no single quotation mark (\'); at most 3 SMS parts (160 characters a part in English, 70 with Bangla letters). A message that breaks a rule is not saved.'))
+                    ->infoTip(__('Every message follows the BulkSMSBD rules: a code message reads exactly "Your {brand or company name} OTP is :code"; no single quotation mark (\'); at most 3 SMS parts (160 characters a part in English, 70 with Bangla letters). A message that breaks a rule is not saved.'))
                     ->schema([
                         Text::make(fn (): string => __('Your SMS sender ID (:sender) is a masking name. BulkSMSBD sends masking SMS only in Bangla (error 1012), so an English message, including the OTP format, is refused by the gateway. A numeric sender ID sends English messages.', ['sender' => (string) $this->senderId()]))
                             ->visible(fn (): bool => BulkSmsBdPolicy::isMaskingSender($this->senderId())),
@@ -100,25 +101,25 @@ class SmsTemplatesForm extends Component implements HasActions, HasSchemas
                         Tab::make(__('Order status'))
                             ->icon(Heroicon::OutlinedTruck)
                             ->schema([
-                                Text::make(__('Sent to the customer by SMS when their order reaches that stage. A stage you leave empty sends nothing, so write only the ones you want. Not sent for imported past orders. An order a reseller placed is texted to the reseller instead (Resellers tab).')),
+                                InfoTip::note(__('Sent to the customer by SMS when their order reaches that stage. A stage you leave empty sends nothing, so write only the ones you want. Not sent for imported past orders. An order a reseller placed is texted to the reseller instead (Resellers tab).')),
                                 ...$this->fieldsFor($templates, SmsTemplateService::GROUP_ORDER),
                             ]),
                         Tab::make(__('Resellers'))
                             ->icon(Heroicon::OutlinedUserGroup)
                             ->schema([
-                                Text::make(__('Sent to the reseller who placed an order: when it is placed and when it reaches that stage. The customer on the order is not texted. Leave a message empty to send the built-in wording shown in grey. The application approved, profit payable and withdrawal paid messages are written in Reseller Settings.')),
+                                InfoTip::note(__('Sent to the reseller who placed an order: when it is placed and when it reaches that stage. The customer on the order is not texted. Leave a message empty to send the built-in wording shown in grey. The application approved, profit payable and withdrawal paid messages are written in Reseller Settings.')),
                                 ...$this->fieldsFor($templates, SmsTemplateService::GROUP_RESELLER),
                             ]),
                         Tab::make(__('OTP & password reset'))
                             ->icon(Heroicon::OutlinedKey)
                             ->schema([
-                                Text::make(__('The one-time codes. BulkSMSBD accepts only its OTP format, so you can change only the brand name: Your {brand or company name} OTP is :code. Leave a message empty to send the built-in wording shown in grey.')),
+                                InfoTip::note(__('The one-time codes. BulkSMSBD accepts only its OTP format, so you can change only the brand name: Your {brand or company name} OTP is :code. Leave a message empty to send the built-in wording shown in grey.')),
                                 ...$this->fieldsFor($templates, SmsTemplateService::GROUP_CODE),
                             ]),
                         Tab::make(__('Investor projects'))
                             ->icon(Heroicon::OutlinedBriefcase)
                             ->schema([
-                                Text::make(__('Sent by SMS to every investor of a project when it changes status. A status you leave empty sends nothing. A group\'s next project is announced when the previous one is completed.')),
+                                InfoTip::note(__('Sent by SMS to every investor of a project when it changes status. A status you leave empty sends nothing. A group\'s next project is announced when the previous one is completed.')),
                                 ...$this->fieldsFor($templates, SmsTemplateService::GROUP_PROJECT),
                             ]),
                     ]),
@@ -142,8 +143,9 @@ class SmsTemplatesForm extends Component implements HasActions, HasSchemas
                 ->maxLength(SmsTemplateService::MAX_LENGTH)
                 ->placeholder($builtIn)
                 ->live(debounce: 500)
+                // info-tip:keep (a live character count)
                 ->hint(fn (Get $get): string => $this->lengthNote((string) ($get($field) ?: $builtIn)))
-                ->helperText($this->placeholderHelp($definition['placeholders'], $builtIn !== null))
+                ->infoTip($this->placeholderHelp($definition['placeholders'], $builtIn !== null))
                 ->columnSpanFull();
 
             if ($definition['suggested'] !== null) {

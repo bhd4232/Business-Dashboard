@@ -66,14 +66,14 @@ class InvestorResource extends Resource
                 TextInput::make('name')->required(),
                 TextInput::make('display_name')
                     ->label('Display / Pseudonym')
-                    ->helperText('চুক্তির ধারা ৩ অনুযায়ী shared রিপোর্টে investor ছদ্মনামে দেখাতে চাইলে। খালি রাখলে আসল নাম ব্যবহার হবে।'),
+                    ->infoTip(__('If the investor should be shown under a pseudonym in shared reports, as clause 3 of the agreement allows. If left empty, the real name is used.')),
                 TextInput::make('guardian_name')->label('Father / Spouse Name'),
                 DatePicker::make('date_of_birth')->label('Date of Birth')->maxDate(now()),
                 TextInput::make('phone')->tel()->required()->unique(ignoreRecord: true, modifyRuleUsing: CompanyScopedUnique::rule()),
                 TextInput::make('email')->email(),
                 TextInput::make('nid_number')
                     ->label(__('NID / Passport (Investor ID)'))
-                    ->helperText(__('The investor is identified by this number, so it stays the same even if their phone number changes.'))
+                    ->infoTip(__('The investor is identified by this number, so it stays the same even if their phone number changes.'))
                     ->required()
                     ->rule(fn (?Investor $record): Closure => function (string $attribute, mixed $value, Closure $fail) use ($record): void {
                         $owner = Investor::query()->whereNid((string) $value)->when($record, fn ($query) => $query->whereKeyNot($record->getKey()))->first();
@@ -89,31 +89,31 @@ class InvestorResource extends Resource
                     ->disabled(fn (?Investor $record): bool => filled($record?->getOriginal('channel_partner_id')) && ! (auth()->user()?->hasPermission('investments.manage_channel_partner') ?? false))
                     ->dehydrated(),
                 Textarea::make('channel_partner_change_reason')->label('Channel Partner Change Reason')
-                    ->helperText('শুধু বিদ্যমান একজন channel partner-কে বদলানোর সময় লাগবে — প্রথমবার assign করলে দরকার নেই।')
+                    ->infoTip(__('Needed only when changing an existing channel partner — not needed for the first assignment.'))
                     ->required(fn (?Investor $record): bool => filled($record?->getOriginal('channel_partner_id')) && (auth()->user()?->hasPermission('investments.manage_channel_partner') ?? false))
                     ->visible(fn (?Investor $record): bool => filled($record?->getOriginal('channel_partner_id')) && (auth()->user()?->hasPermission('investments.manage_channel_partner') ?? false))
                     ->columnSpanFull(),
                 Textarea::make('address')->columnSpanFull(),
             ])->columns(2),
             Section::make('Nominee')
-                ->description('চুক্তিপত্রের ধারা ১০ অনুযায়ী প্রতি investor একজন নমিনি দেন।')
+                ->infoTip(__('Under clause 10 of the agreement every investor names one nominee.'))
                 ->schema([
                     TextInput::make('nominee_name'),
                     TextInput::make('nominee_nid_or_passport')->label('Nominee NID / Passport'),
                     TextInput::make('nominee_phone')->tel(),
-                    TextInput::make('nominee_relation')->label('Relation to Investor')->placeholder('স্ত্রী / পুত্র / ভাই ...'),
+                    TextInput::make('nominee_relation')->label('Relation to Investor')->placeholder(__('Wife / son / brother ...')),
                     Textarea::make('nominee_address')->columnSpanFull(),
                 ])->columns(2)->collapsible(),
             Section::make('Security Documents')
-                ->description('ডিট পেপারের ৳১০০ স্ট্যাম্প ও নিরাপত্তা চেকের নম্বর।')
+                ->infoTip(__('Number of the Tk 100 stamp of the deed paper and of the security cheque.'))
                 ->schema([
                     TextInput::make('stamp_number')
                         ->label('Stamp No.')
-                        ->helperText('৳১০০ স্ট্যাম্পের সিরিয়াল নম্বর — একাধিক হলে কমা দিয়ে লিখুন।'),
+                        ->infoTip(__('Serial number of the Tk 100 stamp — separate them with commas if there are several.')),
                     TextInput::make('cheque_number')->label('Cheque No.'),
                 ])->columns(2)->collapsible(),
             Section::make(__('Paper copies'))
-                ->description(__('Scanned copies are kept in private storage and only users who can manage investments can see them. Files uploaded here are added to the Documents tab; nothing already there is replaced.'))
+                ->infoTip(__('Scanned copies are kept in private storage and only users who can manage investments can see them. Files uploaded here are added to the Documents tab; nothing already there is replaced.'))
                 ->visible(fn (): bool => auth()->user()?->hasPermission('investments.manage') ?? false)
                 ->schema(collect(self::PAPER_COPY_UPLOADS)
                     ->map(fn (string $category, string $field): FileUpload => FileUpload::make($field)
@@ -209,7 +209,7 @@ class InvestorResource extends Resource
                 TextEntry::make('cheque_number')->label('Cheque No.')->placeholder('-'),
             ])->columns(2),
             Section::make(__('Paper copies'))
-                ->description(__('Upload them on the investor\'s edit page or in the Documents tab below.'))
+                ->infoTip(__('Upload them on the investor\'s edit page or in the Documents tab below.'))
                 ->visible(fn (): bool => auth()->user()?->hasPermission('investments.manage') ?? false)
                 ->schema([
                     TextEntry::make('document_checklist')

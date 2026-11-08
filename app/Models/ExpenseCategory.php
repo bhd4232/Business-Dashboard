@@ -4,12 +4,13 @@ namespace App\Models;
 
 use App\Models\Concerns\BelongsToCompany;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
 class ExpenseCategory extends Model
 {
-    use BelongsToCompany;
+    use BelongsToCompany, SoftDeletes;
 
     protected $fillable = [
         'company_id',
@@ -38,7 +39,8 @@ class ExpenseCategory extends Model
         $originalSlug = $slug;
         $suffix = 2;
 
-        while (static::query()->where('slug', $slug)->exists()) {
+        // A category in Trash still holds its slug.
+        while (static::query()->withTrashed()->where('slug', $slug)->exists()) {
             $slug = "{$originalSlug}-{$suffix}";
             $suffix++;
         }

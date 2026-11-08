@@ -3,9 +3,11 @@
 namespace App\Filament\Resources\ConversationChannels;
 
 use App\Filament\Clusters\Crm;
+use App\Filament\Concerns\TrashFollowsDelete;
 use App\Filament\Resources\ConversationChannels\Pages\CreateConversationChannel;
 use App\Filament\Resources\ConversationChannels\Pages\EditConversationChannel;
 use App\Filament\Resources\ConversationChannels\Pages\ListConversationChannels;
+use App\Filament\Resources\ConversationChannels\Pages\TrashedConversationChannels;
 use App\Models\Company;
 use App\Models\ConversationChannel;
 use App\Services\CompanyContext;
@@ -26,11 +28,14 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rules\Unique;
 
 class ConversationChannelResource extends Resource
 {
+    use TrashFollowsDelete;
+
     protected static ?string $model = ConversationChannel::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedSignal;
@@ -64,9 +69,9 @@ class ConversationChannelResource extends Resource
                     ->visible(fn (): bool => app(CompanyContext::class)->isAllCompanies())
                     ->disabled(fn (?ConversationChannel $record): bool => $record !== null)
                     ->dehydrated(fn (?ConversationChannel $record): bool => $record === null)
-                    ->helperText(fn (?ConversationChannel $record): string => $record
-                        ? 'The owning company cannot be changed after creation because conversations and credentials are tenant-bound.'
-                        : 'Select the company that will own this chat channel.'),
+                    ->infoTip(fn (?ConversationChannel $record): string => $record
+                        ? __('The owning company cannot be changed after creation because conversations and credentials are tenant-bound.')
+                        : __('Select the company that will own this chat channel.')),
                 Select::make('provider')
                     ->options(ConversationChannel::PROVIDERS)
                     ->required()
@@ -81,7 +86,7 @@ class ConversationChannelResource extends Resource
                     ->label(fn (Get $get): string => $get('provider') === 'messenger'
                         ? 'Facebook Page ID'
                         : 'WhatsApp Phone Number ID')
-                    ->helperText('WhatsApp: copy Phone Number ID from API Setup. This is not the WhatsApp Business Account (WABA) ID. Messenger: enter the Facebook Page ID.')
+                    ->infoTip(__('WhatsApp: copy Phone Number ID from API Setup. This is not the WhatsApp Business Account (WABA) ID. Messenger: enter the Facebook Page ID.'))
                     ->required()
                     ->maxLength(255)
                     // The provider+external_id pair is globally unique (the
@@ -92,11 +97,11 @@ class ConversationChannelResource extends Resource
                         modifyRuleUsing: fn (Unique $rule, Get $get) => $rule->where('provider', $get('provider')),
                     )
                     ->validationMessages([
-                        'unique' => 'A chat channel with this Phone Number ID / Page ID already exists (possibly under another company).',
+                        'unique' => __('A chat channel with this Phone Number ID / Page ID already exists (possibly under another company, or in Trash).'),
                     ]),
                 TextInput::make('waba_id')
                     ->label('WhatsApp Business Account ID (WABA ID)')
-                    ->helperText('Find this separately in WhatsApp Manager. It is required to subscribe the app to messages webhooks.')
+                    ->infoTip(__('Find this separately in WhatsApp Manager. It is required to subscribe the app to messages webhooks.'))
                     ->required(fn (Get $get): bool => (bool) $get('is_active') && $get('provider') === 'whatsapp')
                     ->visible(fn (Get $get): bool => $get('provider') === 'whatsapp')
                     ->maxLength(255),
@@ -110,7 +115,7 @@ class ConversationChannelResource extends Resource
             ])->columns(2),
 
             Section::make('Credentials & Webhook Setup')
-                ->description('1. Use a permanent system-user token. 2. Copy the callback URL and verify token into Meta. 3. Subscribe the WhatsApp app to the messages field. 4. Save, then run Test & Subscribe from the channel list.')
+                ->infoTip(__('1. Use a permanent system-user token. 2. Copy the callback URL and verify token into Meta. 3. Subscribe the WhatsApp app to the messages field. 4. Save, then run Test & Subscribe from the channel list.'))
                 ->columnSpanFull()->schema([
                     TextInput::make('access_token')
                         ->label('Access Token')
@@ -118,27 +123,27 @@ class ConversationChannelResource extends Resource
                         ->revealable()
                         ->required(fn (Get $get, ?ConversationChannel $record): bool => (bool) $get('is_active') && blank($record?->access_token))
                         ->placeholder('Leave blank to keep the saved token…')
-                        ->helperText('Stored encrypted. WhatsApp: use a permanent system-user token with messaging and management permissions. Messenger: use a Page access token.'),
+                        ->infoTip(__('Stored encrypted. WhatsApp: use a permanent system-user token with messaging and management permissions. Messenger: use a Page access token.')),
                     TextInput::make('app_secret')
                         ->label('Meta App Secret')
                         ->password()
                         ->revealable()
                         ->required(fn (Get $get, ?ConversationChannel $record): bool => (bool) $get('is_active') && blank($record?->app_secret))
                         ->placeholder('Leave blank to keep the saved secret…')
-                        ->helperText('Stored encrypted. Used to verify webhook signatures (X-Hub-Signature-256).'),
+                        ->infoTip(__('Stored encrypted. Used to verify webhook signatures (X-Hub-Signature-256).')),
                     TextInput::make('verify_token')
                         ->label('Webhook Verify Token')
                         ->password()
                         ->revealable()
                         ->required(fn (Get $get, ?ConversationChannel $record): bool => (bool) $get('is_active') && blank($record?->verify_token))
                         ->placeholder('Leave blank to keep the saved verify token…')
-                        ->helperText('Any private random string; paste the same value in the Meta webhook subscription form.'),
+                        ->infoTip(__('Any private random string; paste the same value in the Meta webhook subscription form.')),
                     TextInput::make('webhook_url')
                         ->label('Webhook URL')
                         ->default(fn (): string => route('webhooks.meta.handle'))
                         ->readOnly()
                         ->dehydrated(false)
-                        ->helperText('Paste this exact HTTPS callback URL into the Meta app webhook settings. Subscribe to the messages field.'),
+                        ->infoTip(__('Paste this exact HTTPS callback URL into the Meta app webhook settings. Subscribe to the messages field.')),
                 ])->columns(2),
         ]);
     }
@@ -262,11 +267,23 @@ class ConversationChannelResource extends Resource
         return Auth::user()?->isSuperAdmin() ?? false;
     }
 
+    // Super Admin only, like the rest of this resource: Restore and Delete permanently in the Trash follow these (TrashFollowsDelete).
+    public static function canDelete(Model $record): bool
+    {
+        return static::canAccess();
+    }
+
+    public static function canDeleteAny(): bool
+    {
+        return static::canAccess();
+    }
+
     public static function getPages(): array
     {
         return [
             'index' => ListConversationChannels::route('/'),
             'create' => CreateConversationChannel::route('/create'),
+            'trash' => TrashedConversationChannels::route('/trash'),
             'edit' => EditConversationChannel::route('/{record}/edit'),
         ];
     }

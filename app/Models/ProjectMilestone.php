@@ -5,11 +5,12 @@ namespace App\Models;
 use App\Models\Concerns\BelongsToCompany;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 /** A step on a project's timeline (IMS-V2/PRD.md FR-31): ordered → shipped → arrived → selling → done. */
 class ProjectMilestone extends Model
 {
-    use BelongsToCompany;
+    use BelongsToCompany, SoftDeletes;
 
     protected $fillable = ['company_id', 'project_id', 'title', 'due_on', 'done_on', 'sort'];
 

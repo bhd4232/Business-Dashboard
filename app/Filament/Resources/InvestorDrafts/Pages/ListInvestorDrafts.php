@@ -4,6 +4,7 @@ namespace App\Filament\Resources\InvestorDrafts\Pages;
 
 use App\Filament\Resources\InvestorDrafts\InvestorDraftResource;
 use App\Filament\Resources\Investors\InvestorResource;
+use App\Filament\Resources\Pages\TrashedRecords;
 use App\Services\Investment\InvestorImportService;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Field;
@@ -30,6 +31,7 @@ class ListInvestorDrafts extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
+            TrashedRecords::linkAction(InvestorDraftResource::class),
             Action::make('importFile')
                 ->label(__('Import Excel / CSV'))
                 ->icon(Heroicon::OutlinedArrowUpTray)
@@ -48,7 +50,7 @@ class ListInvestorDrafts extends ListRecords
                         ])
                         ->maxSize(5120)
                         ->required()
-                        ->helperText(__('Your usual INV sheet works as it is: a title line above the column names is fine, SL and total rows are skipped, and every sheet of an Excel file is read. Column names can be English or Bangla. Format NID and phone columns as Text in Excel so long numbers are not rounded.')),
+                        ->infoTip(__('Your usual INV sheet works as it is: a title line above the column names is fine, SL and total rows are skipped, and every sheet of an Excel file is read. Column names can be English or Bangla. Format NID and phone columns as Text in Excel so long numbers are not rounded.')),
                     ...$this->importInvestmentFields(),
                 ])
                 ->action(function (array $data, InvestorImportService $imports): void {
@@ -89,7 +91,7 @@ class ListInvestorDrafts extends ListRecords
                         ->maxLength(50000)
                         ->required()
                         ->placeholder(__("Name: Abdul Karim\nFather's Name: Abdul Rahim\nPhone: 01712345678\nNID: 1990123456789\nAddress: House 4, Dhaka\nNominee: Karima Begum\nRelation: Wife\n\nName: Next investor\nPhone: ..."))
-                        ->helperText(__('One detail per line as "Label: value", with a blank line between investors. A table copied from Excel (with its header row) also works.')),
+                        ->infoTip(__('One detail per line as "Label: value", with a blank line between investors. A table copied from Excel (with its header row) also works.')),
                     ...$this->importInvestmentFields(),
                 ])
                 ->action(function (array $data, InvestorImportService $imports): void {
@@ -132,7 +134,7 @@ class ListInvestorDrafts extends ListRecords
     {
         return [
             Section::make(__('Investment for this import (optional)'))
-                ->description(__('Pick the project the sheet belongs to. Each row\'s investment amount is then added to that project when its draft is confirmed.'))
+                ->infoTip(__('Pick the project the sheet belongs to. Each row\'s investment amount is then added to that project when its draft is confirmed.'))
                 ->schema(InvestorDraftResource::investmentFields(withAmount: false))
                 ->columns(3)
                 ->collapsible(),

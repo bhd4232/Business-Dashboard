@@ -3,8 +3,8 @@
 namespace App\Filament\Resources\Accounts\Tables;
 
 use App\Models\Account;
+use App\Support\GuardedDelete;
 use Filament\Actions\BulkActionGroup;
-use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\IconColumn;
@@ -39,6 +39,6 @@ class AccountsTable
                 EditAction::make()->visible(fn (Account $record): bool => ! $record->isSystem()),
             ])
             ->checkIfRecordIsSelectableUsing(fn (Account $record): bool => ! $record->isSystem())
-            ->toolbarActions([BulkActionGroup::make([DeleteBulkAction::make()])]);
+            ->toolbarActions([BulkActionGroup::make([GuardedDelete::bulkAction()])]);
     }
 }

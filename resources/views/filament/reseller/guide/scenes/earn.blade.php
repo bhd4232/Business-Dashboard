@@ -320,6 +320,7 @@
     </span>
     </div>
 
+            {{-- info-tip:keep (status of the order in a guide mock-up) --}}
             <div class="text-xs text-gray-500 dark:text-gray-400">{{ __('The order was cancelled, so no profit was added.') }}</div>
     </div>
 

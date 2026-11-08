@@ -209,7 +209,7 @@ class VideoGeneration extends Page
                     ->rows(3)
                     ->maxLength(2000)
                     ->live(onBlur: true)
-                    ->helperText(fn (): ?string => $this->selectedProviderUsesPrompt()
+                    ->infoTip(fn (): ?string => $this->selectedProviderUsesPrompt()
                         ? null
                         : __('The selected provider makes the video from the starting image only — this prompt is saved with the video but not sent to it.'))
                     ->placeholder('Slow push-in on the product, soft studio lighting, subtle steam rising from the cup')
@@ -232,7 +232,7 @@ class VideoGeneration extends Page
                     ->default(GeneratedVideo::DEFAULT_DURATION_PRESET)
                     ->required()
                     ->native(false)
-                    ->helperText('Some providers (Stability today) always return one fixed-length clip regardless of this pick — it matters once a duration-capable provider is added.'),
+                    ->infoTip(__('Some providers (Stability today) always return one fixed-length clip regardless of this pick — it matters once a duration-capable provider is added.')),
                 Select::make('provider_profile_id')
                     ->label('Provider')
                     ->options(fn (): array => collect($this->providerProfiles())
@@ -242,13 +242,13 @@ class VideoGeneration extends Page
                     ->required()
                     ->native(false)
                     ->live()
-                    ->helperText(fn (): ?string => $this->hasConfiguredProvider()
+                    ->infoTip(fn (): ?string => $this->hasConfiguredProvider()
                         ? null
                         : __('No video provider is configured yet. A super admin can add one on Settings → Integrations → Video Providers.')),
 
                 Select::make('video_reference_pick')
                     ->label('Or pick from your video-reference pool')
-                    ->helperText('Images marked "video reference" in the Image Generation library.')
+                    ->infoTip(__('Images marked "video reference" in the Image Generation library.'))
                     ->options(fn (): array => $this->videoReferenceOptions())
                     ->native(false)
                     ->live()
@@ -277,7 +277,7 @@ class VideoGeneration extends Page
                     ->columnSpanFull(),
                 FileUpload::make('source_image')
                     ->label('Starting image')
-                    ->helperText('The frame the video starts from.')
+                    ->infoTip(__('The frame the video starts from.'))
                     ->image()
                     ->required()
                     ->tap(static::browserImagePrecompression())

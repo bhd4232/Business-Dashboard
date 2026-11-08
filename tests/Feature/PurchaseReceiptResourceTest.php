@@ -121,7 +121,7 @@ class PurchaseReceiptResourceTest extends TestCase
         $this->actingAs($user);
 
         Livewire::test(EditPurchaseReceipt::class, ['record' => $receipt->getKey()])
-            ->callAction('delete')
+            ->callAction('delete', data: ['confirmation' => $receipt->receipt_number])
             ->assertNotified(__('This receipt cannot be deleted'));
 
         // 50 sent - 10 broken = 40 in stock, all 40 sold: nothing may be taken back out.

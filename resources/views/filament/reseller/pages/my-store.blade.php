@@ -60,6 +60,7 @@
                     <div x-show="left === 0" x-cloak class="text-warning-600 dark:text-warning-400">
                         {{ __('This is taking longer than usual. We keep checking automatically.') }}
                     </div>
+                    {{-- info-tip:keep (live status while the subdomain is being set up: tells the reseller nothing is needed) --}}
                     <div class="text-gray-500 dark:text-gray-400">
                         {{ __('Nothing to do on your side. Until it is ready, share your store link above; it switches to the new address on its own.') }}
                     </div>

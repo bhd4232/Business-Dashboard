@@ -54,6 +54,7 @@ trait SelectableFromMediaHub
 
                 if (! $company) {
                     return [
+                        // info-tip:keep (state: no company is chosen yet, so there is nothing to pick from)
                         Placeholder::make('media_hub_unavailable')
                             ->label('')
                             ->content('Select a company before choosing a media image.'),

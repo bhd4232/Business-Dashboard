@@ -3,9 +3,11 @@
 namespace App\Filament\Resources\Users;
 
 use App\Filament\Clusters\Settings;
+use App\Filament\Concerns\TrashFollowsDelete;
 use App\Filament\Resources\Users\Pages\CreateUser;
 use App\Filament\Resources\Users\Pages\EditUser;
 use App\Filament\Resources\Users\Pages\ListUsers;
+use App\Filament\Resources\Users\Pages\TrashedUsers;
 use App\Filament\Resources\Users\Pages\ViewUser;
 use App\Filament\Resources\Users\Schemas\UserForm;
 use App\Filament\Resources\Users\Schemas\UserInfolist;
@@ -20,6 +22,8 @@ use Illuminate\Database\Eloquent\Builder;
 
 class UserResource extends Resource
 {
+    use TrashFollowsDelete;
+
     protected static ?string $model = User::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUserGroup;
@@ -62,6 +66,7 @@ class UserResource extends Resource
     {
         return [
             'index' => ListUsers::route('/'),
+            'trash' => TrashedUsers::route('/trash'),
             'create' => CreateUser::route('/create'),
             'view' => ViewUser::route('/{record}'),
             'edit' => EditUser::route('/{record}/edit'),

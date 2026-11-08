@@ -331,7 +331,7 @@ class Products extends Page
             $hasRate = $costs !== [];
             $subtitle = __('Variations: :count', ['count' => count($rows)]);
         } else {
-            $suggestedRaw = $record->baseSellingPrice();
+            $suggestedRaw = $record->resellerSuggestedPrice();
             $price = $inStore ? ($pick['price'] ?? $suggestedRaw) : null;
             $profit = $base !== null && $price !== null ? max(0, $price - $base) : null;
 
@@ -391,7 +391,7 @@ class Products extends Page
         $record = $this->findProduct($productId);
         $costPerUnit = $this->costPerUnit();
         $base = ResellerPricing::basePrice($record, $costPerUnit);
-        $current = $this->picks[$productId]['price'] ?? $record->baseSellingPrice();
+        $current = $this->picks[$productId]['price'] ?? $record->resellerSuggestedPrice();
 
         if ($record->has_variants || $base === null || ! ($this->picks[$productId]['is_active'] ?? false)) {
             return;
@@ -543,7 +543,7 @@ class Products extends Page
         $base = ResellerPricing::basePrice($record, $costPerUnit);
         $pick = $this->picks[$record->getKey()] ?? null;
         $inStore = (bool) ($pick['is_active'] ?? false);
-        $suggested = $record->baseSellingPrice();
+        $suggested = $record->resellerSuggestedPrice();
         $yourPrice = $inStore ? ($pick['price'] ?? $suggested) : null;
 
         return [
@@ -608,6 +608,7 @@ class Products extends Page
                 ->minValue($row['cost'])
                 ->disabled($row['cost'] === null)
                 ->placeholder($row['suggested'] === null ? null : MoneyFormatter::number($row['suggested']))
+                // info-tip:keep (live values: what the reseller pays and the suggested price)
                 ->helperText(match (true) {
                     $row['cost'] === null => __('This variation has no price yet, so it cannot be sold.'),
                     $row['suggested'] === null => __('You pay :cost. There is no suggested price, so set yours to sell it.', ['cost' => MoneyFormatter::currency($row['cost'], $currency)]),
@@ -724,7 +725,7 @@ class Products extends Page
             return false;
         }
 
-        $price = round($record->baseSellingPrice() * (1 + $percent / 100), 2);
+        $price = round($record->resellerSuggestedPrice() * (1 + $percent / 100), 2);
         $this->setPrice($record, max($price, $base), $costPerUnit);
 
         return true;

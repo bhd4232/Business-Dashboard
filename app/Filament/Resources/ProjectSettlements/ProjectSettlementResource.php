@@ -74,12 +74,12 @@ class ProjectSettlementResource extends Resource
                 TextEntry::make('annualized_return_percent')
                     ->label('Annualized Investor Return')
                     ->suffix('%')->badge()->placeholder('Not available')
-                    ->helperText('Investor pool ÷ মোট মূলধন, ৩৬০-দিন বছরে annualized।'),
+                    ->infoTip(__('Investor pool ÷ total capital, annualized on a 360-day year.')),
                 TextEntry::make('rate_per_lac')
                     ->label('Rate per Lac')
                     ->moneyWithoutTrailingZeroes('BDT')
                     ->placeholder('-')
-                    ->helperText('প্রতি ১ লাখ বিনিয়োগে investor-এর profit।'),
+                    ->infoTip(__('The investor\'s profit for every Tk 1 lakh invested.')),
                 TextEntry::make('status')->badge(),
                 TextEntry::make('settledBy.name')->label('Settled By'),
                 TextEntry::make('settled_at')->dateTime(),

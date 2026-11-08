@@ -36,9 +36,7 @@
                     </div>
                 @endforeach
             </div>
-            <p class="mt-4 text-sm text-gray-500 dark:text-gray-400">
-                {{ __('Cash, shipping and ad cost are given to the supplier as a whole, so they are not split by product.') }}
-            </p>
+            <div class="mt-4"><x-info-tip :text="__('Cash, shipping and ad cost are given to the supplier as a whole, so they are not split by product.')" /></div>
         </x-filament::section>
 
         {{-- 1. Received --}}
@@ -74,7 +72,7 @@
         </x-filament::section>
 
         {{-- 2. Sales by price --}}
-        <x-filament::section icon="heroicon-o-shopping-bag" :heading="__('2. Sales by price')" :description="__('Delivered orders, after returns and line discount.')">
+        <x-filament::section icon="heroicon-o-shopping-bag" :heading="\App\Support\InfoTip::heading(__('2. Sales by price'), __('Delivered orders, after returns and line discount.'))">
             <div class="overflow-x-auto">
                 <table class="w-full divide-y divide-gray-200 dark:divide-white/10">
                     <thead>
@@ -136,7 +134,7 @@
         </x-filament::section>
 
         {{-- 5. Outside the godown --}}
-        <x-filament::section icon="heroicon-o-truck" :heading="__('5. Outside the godown')" :description="__('Our own orders that are approved or on the way, not delivered yet.')">
+        <x-filament::section icon="heroicon-o-truck" :heading="\App\Support\InfoTip::heading(__('5. Outside the godown'), __('Our own orders that are approved or on the way, not delivered yet.'))">
             <div class="flex flex-wrap gap-3">
                 @forelse ($detail['pipeline'] as $status => $quantity)
                     <x-filament::badge color="gray" size="lg">
@@ -179,7 +177,7 @@
         </x-filament::section>
 
         {{-- 7. Advance --}}
-        <x-filament::section icon="heroicon-o-banknotes" :heading="__('7. Advance the supplier collected')" :description="__('Whole order advance; the amount counted for this product is the share of its lines.')">
+        <x-filament::section icon="heroicon-o-banknotes" :heading="\App\Support\InfoTip::heading(__('7. Advance the supplier collected'), __('Whole order advance; the amount counted for this product is the share of its lines.'))">
             <div class="overflow-x-auto">
                 <table class="w-full divide-y divide-gray-200 dark:divide-white/10">
                     <thead>

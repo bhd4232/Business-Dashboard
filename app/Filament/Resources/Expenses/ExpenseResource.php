@@ -3,9 +3,11 @@
 namespace App\Filament\Resources\Expenses;
 
 use App\Filament\Clusters\Finance;
+use App\Filament\Concerns\TrashFollowsDelete;
 use App\Filament\Resources\Expenses\Pages\CreateExpense;
 use App\Filament\Resources\Expenses\Pages\EditExpense;
 use App\Filament\Resources\Expenses\Pages\ListExpenses;
+use App\Filament\Resources\Expenses\Pages\TrashedExpenses;
 use App\Filament\Resources\Expenses\Pages\ViewExpense;
 use App\Filament\Resources\Expenses\Schemas\ExpenseForm;
 use App\Filament\Resources\Expenses\Schemas\ExpenseInfolist;
@@ -21,6 +23,9 @@ use Illuminate\Support\Facades\Auth;
 
 class ExpenseResource extends Resource
 {
+    // Whoever may delete an expense may bring it back or delete it for good from the Trash page.
+    use TrashFollowsDelete;
+
     protected static ?string $model = Expense::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedReceiptPercent;
@@ -66,6 +71,7 @@ class ExpenseResource extends Resource
         return [
             'index' => ListExpenses::route('/'),
             'create' => CreateExpense::route('/create'),
+            'trash' => TrashedExpenses::route('/trash'),
             'view' => ViewExpense::route('/{record}'),
             'edit' => EditExpense::route('/{record}/edit'),
         ];

@@ -229,6 +229,7 @@
                     'block' => ! $conversation,
                 ])
             >
+                {{-- info-tip:keep (a live value of the conversation) --}}
                 <x-filament::section
                     x-cloak
                     x-bind:data-collapsed="railCollapsed().toString()"
@@ -520,6 +521,7 @@
                 ])
             >
                 @if ($conversation)
+                    {{-- info-tip:keep (a live value of the conversation) --}}
                     <x-filament::section
                         class="flex h-full min-h-0 flex-col [&>.fi-section-content-ctn]:flex [&>.fi-section-content-ctn]:min-h-0 [&>.fi-section-content-ctn]:flex-1 [&>.fi-section-content-ctn>.fi-section-content]:flex [&>.fi-section-content-ctn>.fi-section-content]:min-h-0 [&>.fi-section-content-ctn>.fi-section-content]:flex-1 [&>.fi-section-content-ctn>.fi-section-content]:flex-col"
                         :icon="$providerIcons[$conversation->provider] ?? 'heroicon-o-user-circle'"
@@ -549,6 +551,7 @@
                         <h2 x-ref="threadHeading" tabindex="-1" class="sr-only">Conversation with {{ $displayName }}</h2>
 
                         <x-filament::section
+                            {{-- info-tip:keep (a live value of the conversation) --}}
                             class="mb-3 xl:hidden"
                             compact
                             collapsible
@@ -1051,6 +1054,7 @@
                                             <span class="block truncate text-xs text-gray-500 dark:text-gray-400">{{ $quickReply->body }}</span>
                                         </button>
                                     @empty
+                                        {{-- info-tip:keep (empty state) --}}
                                         <p class="text-sm text-gray-500 dark:text-gray-400">
                                             No quick replies saved yet. Add some from CRM → Quick Replies.
                                         </p>
@@ -1156,6 +1160,7 @@
             <aside class="hidden min-h-0 min-w-0 xl:block" aria-label="Conversation details">
                 @if ($conversation)
                     <div class="h-full space-y-[5px] overflow-y-auto pe-1">
+                        {{-- info-tip:keep (a live value of the conversation) --}}
                         <x-filament::section
                             compact
                             icon="heroicon-o-user-circle"
@@ -1235,14 +1240,14 @@
                             <x-filament::section
                                 compact
                                 icon="heroicon-o-sparkles"
-                                :heading="__('AI or team')"
-                                :description="__('Take the chat when a person should answer. It goes back to the AI when the time is up.')"
+                                :heading="\App\Support\InfoTip::heading(__('AI or team'), __('Take the chat when a person should answer. It goes back to the AI when the time is up.'))"
                             >
                                 @include('filament.pages.partials.inbox-ai-mode', ['conversation' => $conversation, 'keyPrefix' => 'desktop'])
                             </x-filament::section>
                         @endif
 
                         @if ($conversation->channel)
+                            {{-- info-tip:keep (a live value of the conversation) --}}
                             <x-filament::section
                                 compact
                                 icon="heroicon-o-signal"
@@ -1284,6 +1289,7 @@
                     </div>
                 @else
                     <x-filament::section compact icon="heroicon-o-information-circle" heading="Conversation details">
+                        {{-- info-tip:keep (empty state) --}}
                         <p class="text-sm text-gray-600 dark:text-gray-300">Contact, assignment, AI, and channel health appear here.</p>
                     </x-filament::section>
                 @endif

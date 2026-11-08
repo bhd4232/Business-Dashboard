@@ -62,6 +62,7 @@
                     <x-filament::badge :color="$thread->isOpen() ? 'warning' : 'gray'">{{ $thread->isOpen() ? __('Open') : __('Closed') }}</x-filament::badge>
                 </button>
             @empty
+                {{-- info-tip:keep (empty-state message) --}}
                 <p class="text-sm text-gray-600">{{ __('No questions yet. Ask anything above.') }}</p>
             @endforelse
         </x-filament::section>

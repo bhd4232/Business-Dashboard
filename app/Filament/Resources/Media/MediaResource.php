@@ -130,7 +130,7 @@ class MediaResource extends Resource
                     ->directory(fn (): string => CompanyMedia::publicDirectory('media-hub'))
                     ->saveUploadedFileUsing(static::optimizeImageUpload())
                     ->required()
-                    ->helperText('Automatically compressed to WebP. Each of these becomes visible on any image field via "Select From Media".'),
+                    ->infoTip(__('Automatically compressed to WebP. Each of these becomes visible on any image field via "Select From Media".')),
             ])
             ->action(function (array $data): void {
                 Notification::make()

@@ -3,17 +3,19 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToCompany;
+use App\Services\ProductTrashService;
 use App\Services\ResellerPricing;
 use App\Services\WebsiteWebhookDispatcher;
 use App\Support\StorefrontListingCache;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 
 class Product extends Model
 {
-    use BelongsToCompany;
+    use BelongsToCompany, SoftDeletes;
 
     /**
      * Set by the website API's PATCH /products/{sku} controller right
@@ -50,6 +52,7 @@ class Product extends Model
         'brand',
         'cost_price',
         'sale_price',
+        'reseller_suggested_price',
         'price',
         'stock',
         'reorder_level',
@@ -65,11 +68,14 @@ class Product extends Model
         'variant_attributes',
         'has_variants',
         'category_id',
+        'trash_reason',
+        'trash_note',
     ];
 
     protected $casts = [
         'cost_price' => 'decimal:2',
         'sale_price' => 'decimal:2',
+        'reseller_suggested_price' => 'decimal:2',
         'price' => 'decimal:2',
         'vat_rate' => 'decimal:2',
         'weight_kg' => 'decimal:3',
@@ -81,6 +87,7 @@ class Product extends Model
         'gallery_images' => 'array',
         'variant_attributes' => 'array',
         'has_variants' => 'boolean',
+        'trash_cascade' => 'array',
     ];
 
     protected static function booted(): void
@@ -107,7 +114,26 @@ class Product extends Model
                 app(WebsiteWebhookDispatcher::class)->dispatchProductUpdated($product);
             }
         });
-        static::deleted(fn (Product $product) => StorefrontListingCache::forgetCompany($product->company_id));
+
+        // Trash (plan T5b): the rules and what goes to Trash together with the product
+        // live in ProductTrashService, so a delete from any screen, the API or a job behaves the same.
+        static::deleting(function (Product $product): void {
+            if (! $product->isForceDeleting()) {
+                app(ProductTrashService::class)->moveToTrash($product);
+            }
+        });
+        static::deleted(function (Product $product): void {
+            StorefrontListingCache::forgetCompany($product->company_id);
+
+            if (! $product->isForceDeleting()) {
+                app(WebsiteWebhookDispatcher::class)->dispatchProductRemoved($product);
+            }
+        });
+        static::restored(function (Product $product): void {
+            app(ProductTrashService::class)->restoreFromTrash($product);
+            StorefrontListingCache::forgetCompany($product->company_id);
+            app(WebsiteWebhookDispatcher::class)->dispatchProductUpdated($product);
+        });
     }
 
     public function category()
@@ -206,6 +232,19 @@ class Product extends Model
     }
 
     /**
+     * The selling (market) price the admin suggests to resellers for this
+     * product: what a reseller's customers pay unless the reseller sets their
+     * own price. Falls back to the product's own selling price when the admin
+     * set none.
+     */
+    public function resellerSuggestedPrice(): float
+    {
+        $price = (float) ($this->reseller_suggested_price ?? 0);
+
+        return $price > 0 ? round($price, 2) : $this->baseSellingPrice();
+    }
+
+    /**
      * A reseller's wholesale buying rate: the lowest wholesale tier price.
      * Null when the product has no tiers or has variants (variant lines
      * keep their own variant price, so they aren't reseller-priced).
@@ -238,6 +277,12 @@ class Product extends Model
      */
     public function effectiveMoq(): int
     {
+        // A reseller's store sells to the reseller's own retail customers, so the wholesale minimum does not apply
+        // there (owner decision 2026-11-07). The portal and the main store are not in a reseller context and keep it.
+        if (app(ResellerPricing::class)->reseller() !== null) {
+            return 1;
+        }
+
         return max(1, (int) ($this->moq ?? 1));
     }
 
@@ -329,6 +374,7 @@ class Product extends Model
         $suffix = 2;
 
         while (static::query()
+            ->withTrashed()
             ->when($product->company_id, fn ($query) => $query->where('company_id', $product->company_id))
             ->where('slug', $slug)
             ->when($product->exists, fn ($query) => $query->whereKeyNot($product->getKey()))

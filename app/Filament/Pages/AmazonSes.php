@@ -119,21 +119,21 @@ class AmazonSes extends Page
                         $this->loaded = false;
                         $this->fillForm();
                     })
-                    ->helperText(__('The AWS key and the tracking belong to one site, like its email account. Pick the site.'))
+                    ->infoTip(__('The AWS key and the tracking belong to one site, like its email account. Pick the site.'))
                     ->columnSpanFull(),
                 TextInput::make('ses_api_key_id')
                     ->label(__('AWS access key ID'))
                     ->placeholder('AKIA…')
                     ->maxLength(128)
                     ->autocomplete(false)
-                    ->helperText(__('Of an AWS user that may manage Amazon SES (see the permissions below). This is not the SMTP user name the emails are sent with.')),
+                    ->infoTip(__('Of an AWS user that may manage Amazon SES (see the permissions below). This is not the SMTP user name the emails are sent with.')),
                 TextInput::make('ses_api_secret')
                     ->label(__('AWS secret access key'))
                     ->password()
                     ->revealable()
                     ->maxLength(256)
                     ->autocomplete('new-password')
-                    ->helperText(fn (): string => $this->secretSaved()
+                    ->infoTip(fn (): string => $this->secretSaved()
                         ? __('A secret access key is saved. Leave this empty to keep it.')
                         : __('Shown only once when the key is created in AWS. Stored encrypted.')),
                 TextInput::make('ses_api_region')
@@ -142,7 +142,7 @@ class AmazonSes extends Page
                     ->maxLength(30)
                     ->regex('/^[a-z]{2}(-[a-z]+)+-\d$/i')
                     ->autocomplete(false)
-                    ->helperText(__('The region the domains were verified in. Empty: the region of the site\'s SMTP host is used.')),
+                    ->infoTip(__('The region the domains were verified in. Empty: the region of the site\'s SMTP host is used.')),
             ])
             ->columns(3);
     }

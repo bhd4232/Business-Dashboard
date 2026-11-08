@@ -21,10 +21,11 @@ class CompanyDeletionService
                 }
 
                 if (Schema::hasTable('accounts') && Schema::hasColumn('accounts', 'system_key')) {
+                    // Accounts are soft-deleted now; the company is going, so its system accounts go for good.
                     Account::withoutGlobalScopes()
                         ->where('company_id', $company->getKey())
                         ->whereNotNull('system_key')
-                        ->delete();
+                        ->forceDelete();
                 }
 
                 return (bool) $company->delete();

@@ -41,7 +41,7 @@
                 </div>
 
                 @unless ($storeData)
-                    <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('Checks the delivery history of this number on the store\'s couriers.') }}</p>
+                    <div><x-info-tip :text="__('Checks the delivery history of this number on the store\'s couriers.')" /></div>
                 @endunless
 
                 <x-filament::button type="submit" :icon="$storeData ? 'heroicon-o-magnifying-glass' : 'heroicon-o-shield-check'" size="lg" class="w-full shrink-0 sm:w-auto">
@@ -50,9 +50,7 @@
             </form>
 
             @if ($storeData)
-                <p class="mx-auto mt-3 max-w-2xl text-center text-xs text-gray-500 dark:text-gray-400">
-                    {{ __('Checks the delivery history of this number on your connected couriers (Pathao, Steadfast, RedX).') }}
-                </p>
+                <div class="mx-auto mt-3 max-w-2xl text-center"><x-info-tip :text="__('Checks the delivery history of this number on your connected couriers (Pathao, Steadfast, RedX).')" /></div>
             @endif
         </x-filament::section>
 
@@ -214,6 +212,7 @@
                                         </p>
                                     @endif
                                 @elseif (! $card['configured'])
+                                    {{-- info-tip:keep (status of this courier) --}}
                                     <p class="text-sm text-gray-500 dark:text-gray-400">
                                         {{ __('Add this courier\'s login on Courier → Providers to include it in the check.') }}
                                     </p>
@@ -254,6 +253,7 @@
                             @endforeach
                         </div>
                     @else
+                        {{-- info-tip:keep (status of this number) --}}
                         <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('This number has not ordered from your store yet.') }}</p>
                     @endif
                 </x-filament::section>

@@ -61,6 +61,7 @@ class ListResellerDeposits extends ListRecords
                     ->numeric()
                     ->minValue(0.01)
                     ->required()
+                    // info-tip:keep (live value: the reseller's deposit balance)
                     ->helperText(fn ($get): ?string => $get('customer_id') && ($reseller = Customer::query()->find($get('customer_id')))
                         ? __('Deposit now: :balance', ['balance' => MoneyFormatter::number(app(ResellerOwnCourierService::class)->depositBalance($reseller))])
                         : null),
