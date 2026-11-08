@@ -90,7 +90,10 @@
                 </div>
             </div>
             @if ($courierInfo['url'])
-                <a href="{{ $courierInfo['url'] }}" target="_blank" rel="noopener" class="fi-btn fi-color-gray fi-size-md inline-flex w-full items-center justify-center rounded-lg px-3 py-2 text-sm font-semibold text-gray-950 ring-1 ring-gray-950/10 dark:text-white dark:ring-white/20">{{ __('Track parcel') }}</a>
+                <div class="flex flex-wrap items-center gap-2">
+                    <a href="{{ $courierInfo['url'] }}" target="_blank" rel="noopener" class="fi-btn fi-color-gray fi-size-md inline-flex flex-1 items-center justify-center rounded-lg px-3 py-2 text-sm font-semibold text-gray-950 ring-1 ring-gray-950/10 dark:text-white dark:ring-white/20">{{ __('Track parcel') }}</a>
+                    @include('filament.reseller.partials.copy-tracking-link', ['url' => $courierInfo['url']])
+                </div>
             @endif
         </section>
     @endif

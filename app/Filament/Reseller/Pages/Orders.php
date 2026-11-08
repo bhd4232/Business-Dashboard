@@ -234,7 +234,7 @@ class Orders extends Page implements HasTable
                 'itemAttr' => 'data-stage-chip',
             ]))
             ->query(fn (): Builder => $this->reseller()->resellerOrders()->getQuery()
-                ->with(['customer', 'resellerCommission', 'resellerAdvancePayments', 'latestCourierBooking'])
+                ->with(['customer', 'resellerCommission', 'resellerAdvancePayments', 'latestCourierBooking.provider'])
                 ->withCount('items')
                 ->when($this->activeStage(), fn (Builder $query, string $stage): Builder => $query->inWorkflowStage($stage)))
             ->columns([
@@ -296,10 +296,11 @@ class Orders extends Page implements HasTable
                     ->label(__('Status'))
                     ->view('filament.reseller.columns.order-status'),
 
-                TextColumn::make('reseller_parcel_id')
+                // Parcel ID with a button that copies the tracking link (own courier: the reseller's parcel ID, no link).
+                ViewColumn::make('reseller_parcel_id')
                     ->visibleFrom('md')
                     ->label(__('Parcel ID'))
-                    ->placeholder('—')
+                    ->view('filament.reseller.columns.order-parcel')
                     ->searchable(),
 
                 ViewColumn::make('commission')

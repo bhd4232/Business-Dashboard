@@ -1,5 +1,13 @@
 ## [Unreleased]
 
+### Added
+
+- **Reseller portal: copy the courier tracking link.** Owner request 2026-11-08. The Orders list (phone card and desktop Parcel ID column) and the order sheet now have a **Copy tracking link** button next to the parcel ID, for orders booked by the store's courier. It copies the link the courier gave for the parcel (Steadfast's `/tl/...`). An older booking that has no saved link shows no button.
+
+### Technical Notes
+
+- New views `filament/reseller/partials/copy-tracking-link.blade.php` and `filament/reseller/columns/order-parcel.blade.php`; `order-card-parcel` and `order-detail` read `Orders::courierFor()`; the list loads `latestCourierBooking.provider`. Test: `ResellerPortalPagesRedesignTest::test_the_tracking_link_can_be_copied_in_the_order_list_and_the_order_sheet`.
+
 ## [2.135.0] - 2026-11-07
 
 **Release type:** Minor Feature Update
