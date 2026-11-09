@@ -18,7 +18,7 @@ class AppWebViewZoomTest extends TestCase
         ])
             ->assertOk()
             ->assertSee('id="zz-app-webview-zoom"', false)
-            ->assertSee('html { zoom: 0.9; width: 111.1111%; }', false);
+            ->assertSee('html { zoom: 0.9; width: 100%; }', false);
     }
 
     public function test_a_normal_mobile_browser_keeps_its_own_zoom(): void

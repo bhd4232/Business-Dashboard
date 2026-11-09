@@ -20,7 +20,8 @@ What I changed:
 - `BusinessAlert` stores `company_id` at the top level. `notifyUser()` falls back to the current `CompanyContext`; email/lead/AI job callers now pass their record's `company_id`. Courier alerts and the IMS office notifications pass it through `viewData(['company_id' => ...])`.
 - `resources/js/push-notifications.js` keeps only the admin path/search/hash on a tap (strips a foreign host; ignores non-admin URLs). The Firebase service worker does the same against the canonical admin origin, takes over immediately (`skipWaiting`/`claim`), and only focuses same-origin clients. Phone browsers no longer register web push and their old web token is deleted, so a phone only gets APK notifications.
 - Legacy redirects: `/admin/companies/{id}` -> `/admin/company-management/companies/{id}`, `/admin/email` -> `/admin/crm/email`, `/admin/email-inbox` -> `/admin/crm/email-inbox`. `AppUpdatePushService` also gives web tokens the absolute admin URL.
-- The Android app's WebView now gets `html { zoom: 0.9; width: 111.1111%; }` from the panel's HEAD_END hook when its user-agent contains `; wv`; a normal mobile browser keeps 100%. No APK rebuild.
+- The Android app's WebView now gets `html { zoom: 0.9; width: 100%; }` from the panel's HEAD_END hook when its user-agent contains `; wv`; a normal mobile browser keeps 100%. No APK rebuild.
+- Follow-up from the owner in the app: the first 90% style also set the root to `width: 111.1111%`, which pushed content outside the phone screen. The style is now exactly `html { zoom: 0.9; width: 100%; }` so the page keeps the screen's 100% width and only the zoom changes.
 
 Important changed/added files:
 - `app/Support/NotificationActionUrl.php`, `app/Models/DatabaseNotification.php`, `app/Http/Controllers/Admin/NotificationOpenController.php` (all new)
