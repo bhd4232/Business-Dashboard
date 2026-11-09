@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+## [2.136.0] - 2026-11-09
+
 **Release type:** Minor Feature Update
 
 ### Added
@@ -27,7 +29,6 @@
 - Tests: new `ResellerOrderSmsTest` (7), `ResellerNotificationsTest` and `SmsTemplatesTest` updated for the new rule. 12 new bilingual keys, 4 reworded (old wording removed).
 - `App\Providers\Filament\AdminPanelProvider` HEAD_END render hook detects the Android WebView's `; wv` user-agent and adds `html { zoom: 0.9; width: 111.1111%; }`; normal browsers are untouched. Test: `AppWebViewZoomTest` (2). No APK rebuild or migration.
 - Migration `2026_11_13_100000_add_company_id_to_notifications_table` (nullable indexed `notifications.company_id`; backfills it from `company_id` / `alert_data.company_id` / `viewData.company_id`, and rewrites old absolute bell action URLs to their `/admin` path). New `App\Models\DatabaseNotification` (global `company` scope; `company_id` copied from the payload on create) and `User::notifications()` now uses it. New `App\Support\NotificationActionUrl`, `App\Http\Controllers\Admin\NotificationOpenController` (route `admin.notifications.open`), company-switching push links, and super-admin inclusion in `BusinessNotificationService::notifyCompany()`. Legacy `/admin/companies/{id}` and `/admin/email` links redirect. Web push is disabled on phone browsers and any existing phone web token is revoked, so only the APK notifies on a phone. Tests: `NotificationCompanyScopeTest`, `NotificationOpenTest`, the new super-admin case in `BusinessNotificationServiceTest`, and Node cases for foreign hosts/mobile web push. No new user-visible strings.
-
 ## [2.135.0] - 2026-11-07
 
 **Release type:** Minor Feature Update
