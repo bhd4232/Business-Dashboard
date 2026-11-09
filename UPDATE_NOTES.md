@@ -37,7 +37,7 @@ Verification:
 - **Not run here:** full `php artisan test` (the checkout has no `vendor/` and no project database in this sandbox), `npm run build` (no `node_modules`), and a live APK tap. The owner should run the full suite/build and tap a real company-B push on the installed APK.
 - No new user-visible strings, so no `lang/en.json` / `lang/bn.json` entries. No APK rebuild is needed for the link/company fixes (the APK loads the remote admin panel); `npm run build` is needed for the JS changes.
 
-Commit status: committed on `feature/company-notifications`; push pending (the sandbox's `git` transport crashes under qroot, so the branch is local — the owner can push it).
+Commit status: committed and pushed to `feature/company-notifications` (first commit `cead73b`; the sandbox's `git` transport crashes under qroot, so the branch was written through the GitHub Git Data API). `main` is untouched.
 
 ## 2026-11-07 - Resellers get SMS about their orders (and the approval, profit and payout messages send without wording)
 
