@@ -96,7 +96,13 @@ class CourierMonitoringTest extends TestCase
         $provider->refresh();
         $this->assertSame(2, $provider->sync_failure_count);
         $this->assertNotNull($provider->last_sync_error);
-        $this->assertSame(1, $admin->notifications()->count());
+        // The booking fixture also creates an Order, and a super admin now
+        // receives the new-order business alert too; count only the courier
+        // alert this test is about (same filter as the isolation test below).
+        $courierAlertCount = fn (): int => $admin->notifications
+            ->filter(fn ($notification) => ($notification->data['title'] ?? null) === 'Courier sync failing: RedX')
+            ->count();
+        $this->assertSame(1, $courierAlertCount());
 
         // Second run keeps failing but the alert is deduplicated for the day.
         $bookingOne->forceFill(['last_synced_at' => now()->subHours(2)])->saveQuietly();
@@ -105,7 +111,7 @@ class CourierMonitoringTest extends TestCase
         $this->artisan('couriers:sync-statuses')->assertSuccessful();
 
         $this->assertSame(4, $provider->fresh()->sync_failure_count);
-        $this->assertSame(1, $admin->notifications()->count());
+        $this->assertSame(1, $courierAlertCount());
     }
 
     public function test_stale_bookings_trigger_an_aggregated_alert(): void
@@ -121,8 +127,11 @@ class CourierMonitoringTest extends TestCase
 
         $this->artisan('couriers:sync-statuses')->assertSuccessful();
 
-        $this->assertSame(1, $admin->notifications()->count());
-        $this->assertStringContainsString('Stale courier bookings', $admin->notifications()->first()->data['title'] ?? '');
+        $staleAlerts = $admin->notifications
+            ->filter(fn ($notification) => ($notification->data['title'] ?? null) === 'Stale courier bookings: RedX');
+
+        $this->assertCount(1, $staleAlerts);
+        $this->assertStringContainsString('Stale courier bookings', $staleAlerts->first()->data['title'] ?? '');
     }
 
     public function test_permanently_failed_webhook_notifies_admins(): void

@@ -37,7 +37,7 @@ class ResellerAdminInfoTipTest extends TestCase
                 'The text under the guide\'s heading. Leave blank for the standard introduction.',
                 'Your own rules, shown in this order under "Rules and regulations".',
                 'A notice every approved reseller sees at the top of their dashboard',
-                'Write the text of each SMS a reseller gets. Leave a message empty and it is not sent.',
+                'Write the text of each SMS a reseller gets, or leave a box empty to send the built-in text shown in grey.',
                 'Only active manual (send-money / bank) methods from the store\'s Payment Methods list.',
                 'Shown to resellers only. Changing the store\'s payment methods never changes these.',
             ]],

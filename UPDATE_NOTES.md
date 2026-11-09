@@ -39,6 +39,7 @@ Verification:
 - PHP focused: `NotificationCompanyScopeTest` 2, `NotificationOpenTest` 3, `BusinessNotificationServiceTest` 10, `AdminNavigationClustersTest` 15, `AppUpdatePushTest` 8, `EmailsMenuTest` 7, `AppUpgradeTest` 12, `DeploymentErrorReporterTest` 4, `AppWebViewZoomTest` 2 — all pass. `php artisan test --filter=Notification` = 58 passed.
 - Full `php artisan test` was attempted; the sandbox's `qroot` runtime crashed mid-run (`double free`, not a PHPUnit failure) around test 677, so it is being re-run in Unit/Feature chunks. A live APK tap is still for the owner to check.
 - No new user-visible strings, so no `lang/en.json` / `lang/bn.json` entries. No APK rebuild is needed for the link/company/zoom fixes (the APK loads the remote admin panel); `npm run build` is needed for the JS changes.
+- CI run `42612759128` (workflow_dispatch on the feature branch) ran the full suite: 4441 passed, 4 failed. All four were test expectations: the courier and email tests counted the new-order alerts a super admin now receives, and `ResellerAdminInfoTipTest` still expected the old "empty means not sent" reseller SMS wording (main's built-in-text change). The tests now scope to the courier alert / expect two super-admin inbox alerts / use the current info-tip sentence. Re-running CI after the fix.
 
 Commit status: committed and pushed to `feature/company-notifications` (first commit `cead73b`; the sandbox's `git` transport crashes under qroot, so the branch was written through the GitHub Git Data API). `main` is untouched.
 
