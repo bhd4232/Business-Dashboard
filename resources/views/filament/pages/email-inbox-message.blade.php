@@ -120,10 +120,12 @@
                         srcdoc="{{ $viewer->document($message, $company, $pictures) }}"
                         wire:key="frame-{{ $message->id }}-{{ $pictures ? 1 : 0 }}"
                         x-data
-                        x-on:load="const doc = $el.contentDocument; if (! doc) { return } const fit = () => { $el.style.height = Math.max(doc.documentElement.scrollHeight, 40) + 'px' }; fit(); if (window.ResizeObserver) { new ResizeObserver(fit).observe(doc.documentElement) }"
+                        x-on:load="const doc = $el.contentDocument; if (! doc) { return } if (document.documentElement.classList.contains('dark') && doc.body && doc.body.dataset.plain) { doc.documentElement.classList.add('zz-dark'); $el.classList.add('is-dark') } const fit = () => { $el.style.height = Math.max(doc.documentElement.scrollHeight, 40) + 'px' }; fit(); if (window.ResizeObserver) { new ResizeObserver(fit).observe(doc.documentElement) }"
                     ></iframe>
-                @else
+                @elseif (filled($message->body_text))
                     <div class="zz-mail-text">{!! $viewer->text($message) !!}</div>
+                @else
+                    <p class="zz-mail-empty">{{ __('This message has no text.') }}</p>
                 @endif
 
                 @if ($files->isNotEmpty())

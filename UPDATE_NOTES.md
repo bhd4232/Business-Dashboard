@@ -11715,3 +11715,7 @@ Worker keeps POST across redirects and logs the redirect target. ERP unchanged. 
 ## Inline file visible (2026-11-09)
 
 Inline-marked files not referenced by cid: in the text now appear in the file list. Email tests pass. Commit status: pushed to branch ccr-3799b463-p4pv7n.
+
+## Email dark mode box (2026-11-09)
+
+Plain mail follows dark colours; empty mail shows a grey hint. Needs Bangla review: "এই মেইলে কোনো লেখা নেই।". Commit status: pushed to branch ccr-3799b463-p4pv7n.

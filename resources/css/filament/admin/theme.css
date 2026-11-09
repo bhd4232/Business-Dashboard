@@ -2106,6 +2106,17 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
     background: #fff;
 }
 
+.zz-mail-frame.is-dark {
+    background: transparent;
+}
+
+.zz-mail-empty {
+    margin: 0;
+    padding: 10px 0;
+    color: var(--m-ink3);
+    font-style: italic;
+}
+
 .zz-mail-text {
     overflow-wrap: anywhere;
     white-space: normal;
