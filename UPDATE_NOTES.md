@@ -20,22 +20,25 @@ What I changed:
 - `BusinessAlert` stores `company_id` at the top level. `notifyUser()` falls back to the current `CompanyContext`; email/lead/AI job callers now pass their record's `company_id`. Courier alerts and the IMS office notifications pass it through `viewData(['company_id' => ...])`.
 - `resources/js/push-notifications.js` keeps only the admin path/search/hash on a tap (strips a foreign host; ignores non-admin URLs). The Firebase service worker does the same against the canonical admin origin, takes over immediately (`skipWaiting`/`claim`), and only focuses same-origin clients. Phone browsers no longer register web push and their old web token is deleted, so a phone only gets APK notifications.
 - Legacy redirects: `/admin/companies/{id}` -> `/admin/company-management/companies/{id}`, `/admin/email` -> `/admin/crm/email`, `/admin/email-inbox` -> `/admin/crm/email-inbox`. `AppUpdatePushService` also gives web tokens the absolute admin URL.
+- The Android app's WebView now gets `html { zoom: 0.9; width: 111.1111%; }` from the panel's HEAD_END hook when its user-agent contains `; wv`; a normal mobile browser keeps 100%. No APK rebuild.
 
 Important changed/added files:
 - `app/Support/NotificationActionUrl.php`, `app/Models/DatabaseNotification.php`, `app/Http/Controllers/Admin/NotificationOpenController.php` (all new)
+- `app/Providers/Filament/AdminPanelProvider.php` (Android WebView 90% zoom style)
 - `app/Services/BusinessNotificationService.php`, `app/Notifications/BusinessAlert.php`, `app/Models/User.php`, `app/Services/AppUpdatePushService.php`, `app/Services/CourierAlertService.php`
 - `app/Http/Controllers/Admin/LegacyAdminClusterRedirectController.php`, `routes/web.php`
 - `resources/js/push-notifications.js`, `resources/js/web-push.js`, `resources/views/firebase-messaging-sw.blade.php`, `app/Http/Controllers/FirebaseServiceWorkerController.php`
 - Email/lead/AI job `notifyUser()` callers, IMS digest/late-shipment/proposal notifications
 - `database/migrations/2026_11_13_100000_add_company_id_to_notifications_table.php`
-- `tests/Feature/BusinessNotificationServiceTest.php`, `tests/Feature/NotificationCompanyScopeTest.php` (new), `tests/Feature/NotificationOpenTest.php` (new), `tests/Feature/AdminNavigationClustersTest.php`, `tests/Node/push-notifications.test.mjs`, `tests/Node/web-push.test.mjs`
+- `tests/Feature/BusinessNotificationServiceTest.php`, `tests/Feature/NotificationCompanyScopeTest.php` (new), `tests/Feature/NotificationOpenTest.php` (new), `tests/Feature/AdminNavigationClustersTest.php`, `tests/Feature/AppWebViewZoomTest.php` (new), `tests/Node/push-notifications.test.mjs`, `tests/Node/web-push.test.mjs`
 - `CHANGELOG.md`, `UPDATE_NOTES.md`, `docs/codebase-map/crm-messaging.md`, `PROJECT_GUIDE.md`
 
 Verification:
-- Node: `node --test tests/Node/push-notifications.test.mjs tests/Node/web-push.test.mjs` — 23/23 pass (using local Capacitor stubs; `node_modules` is not committed).
-- PHP: `php -l` clean on every changed/added PHP file (PHP 8.3 installed in this sandbox; the project targets 8.4).
-- **Not run here:** full `php artisan test` (the checkout has no `vendor/` and no project database in this sandbox), `npm run build` (no `node_modules`), and a live APK tap. The owner should run the full suite/build and tap a real company-B push on the installed APK.
-- No new user-visible strings, so no `lang/en.json` / `lang/bn.json` entries. No APK rebuild is needed for the link/company fixes (the APK loads the remote admin panel); `npm run build` is needed for the JS changes.
+- Environment installed in this sandbox: PHP 8.4.27 + gd/imagick/pdo_sqlite/intl/zip/bcmath/exif/curl, Composer 2.11.1, `vendor/` 238 MB, Node 22.23.2, npm 10.9.8, `node_modules/` 303 MB. `npm run build` succeeded (Vite manifest generated).
+- Node: `test:push-notifications` 17/17, `test:web-push` 6/6, `test:app-updater` 9/9, `test:deployment-metadata` 5/5.
+- PHP focused: `NotificationCompanyScopeTest` 2, `NotificationOpenTest` 3, `BusinessNotificationServiceTest` 10, `AdminNavigationClustersTest` 15, `AppUpdatePushTest` 8, `EmailsMenuTest` 7, `AppUpgradeTest` 12, `DeploymentErrorReporterTest` 4, `AppWebViewZoomTest` 2 — all pass. `php artisan test --filter=Notification` = 58 passed.
+- Full `php artisan test` was attempted; the sandbox's `qroot` runtime crashed mid-run (`double free`, not a PHPUnit failure) around test 677, so it is being re-run in Unit/Feature chunks. A live APK tap is still for the owner to check.
+- No new user-visible strings, so no `lang/en.json` / `lang/bn.json` entries. No APK rebuild is needed for the link/company/zoom fixes (the APK loads the remote admin panel); `npm run build` is needed for the JS changes.
 
 Commit status: committed and pushed to `feature/company-notifications` (first commit `cead73b`; the sandbox's `git` transport crashes under qroot, so the branch was written through the GitHub Git Data API). `main` is untouched.
 
