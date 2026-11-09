@@ -39,7 +39,11 @@
         $open = $this->isOpen($message, $isLast);
         $name = $message->from_name ?: $message->from_address;
         $pictures = $this->picturesAreShown($message);
-        $files = $message->attachments->where('is_inline', false);
+        // A file marked "inline" is shown inside the text only when the text really points at it (cid:); otherwise it is a file to download.
+        $html = strtolower((string) $message->body_html);
+        $files = $message->attachments->filter(fn ($file): bool => ! $file->is_inline
+            || $file->content_id === null
+            || ! str_contains($html, 'cid:'.strtolower(trim((string) $file->content_id, '<> '))));
     @endphp
     <article class="zz-mail-msg @if ($open) is-open @else is-min @endif" wire:key="msg-{{ $message->id }}">
         <button type="button" class="zz-mail-msghead" wire:click="toggleMessage({{ $message->id }}, {{ $isLast ? 'true' : 'false' }})" aria-expanded="{{ $open ? 'true' : 'false' }}">

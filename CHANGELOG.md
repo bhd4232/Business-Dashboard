@@ -2,6 +2,7 @@
 
 ### Fixed
 
+- **Email inbox: a file marked "inline" by the sender is no longer hidden.** A mail whose picture or file was sent as "inline" but not used in the text (common from Gmail on a phone) showed no file at all. Such a file now appears in the message's file list; a picture the text really shows (`cid:`) still appears inside the text only.
 - **Email inbox Worker logs the size of each message** (what Cloudflare received and what it handed to the ERP), to find out why a test mail arrived without its text and file. The ERP side was checked with a Gmail-style PDF mail and keeps both.
 - **Email inbox Worker no longer loses a mail when the ERP address redirects.** The Cloudflare Worker (`docs/email-inbox/cloudflare-email-worker.js`) followed a redirect (http to https, www) automatically, which turns the POST into a GET so the mail never arrived and the sender saw "Temporary problem". It now follows up to 4 redirects by hand, keeps the POST and the message, and logs the address it was sent to so `INBOX_URL` can be corrected. The ERP side is unchanged.
 
