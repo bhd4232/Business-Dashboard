@@ -2,7 +2,44 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-07 (latest) - Resellers get SMS about their orders (and the approval, profit and payout messages send without wording)
+## 2026-11-09 (latest) - Notification taps stay in the app; alerts and the bell are company-scoped
+
+Owner reports (Bangla): tapping an order or other push notification opens a **browser 404** instead of the app (the notification shows the app's own logo, so it is the APK, not Chrome); and only **ZamZam International** notifications arrive although other companies' orders exist and their notifications are enabled. The in-app notification sidebar also mixes every company no matter which company is selected; the owner wants it company-wise so it does not become garbage.
+
+What I found:
+- `Filament Resource/Page::getUrl()` is absolute and uses the host of the request that created the alert. An order placed on `offer.zamzamint.com` / a reseller host produced `https://that-host/admin/...`. The APK is a Capacitor WebView pinned to `app.zamzamint.com`; Capacitor opens every other host with `Intent.ACTION_VIEW` in the system browser, and that host's `/admin` is a different app or a 404.
+- `BusinessNotificationService::notifyCompany()` required a `companies` pivot row. A super admin who can open every company but is attached only to ZamZam International therefore received no other company's alerts (bell or push).
+- The `notifications` table had no company owner. Filament's bell queries `$user->notifications()` directly, so every company's rows were shown; `BusinessAlert` kept `company_id` only inside `alert_data`.
+- Old notification rows also still contain `/admin/email` (now `/admin/crm/email`) and `/admin/companies/{id}` (now `/admin/company-management/companies/{id}`), which no route answers.
+
+What I changed:
+- `App\Support\NotificationActionUrl` keeps only the `/admin` path (+query) for stored/pushed links, and gives web push the canonical `ADMIN_APP_HOST` origin. `BusinessNotificationService` normalises every action URL; Android gets the relative path, web push the absolute admin origin.
+- Company alerts get a company-switching open link (`/admin/notifications/open?token=...`, encrypted company + `to` + 30-day expiry). `NotificationOpenController` checks the user can access the company, sets `current_company_id` + `current_company_selection_explicit`, remembers it, then redirects to the record. Tapping a company-B push while the app is on company A no longer 404s.
+- `BusinessNotificationService::notifyCompany()` now also selects active `role = super_admin` users (permission still checked; super admins have `*`). Regular users remain pivot-scoped.
+- Migration `2026_11_13_100000_add_company_id_to_notifications_table` adds nullable indexed `notifications.company_id`, backfills it from `company_id` / `alert_data.company_id` / `viewData.company_id`, and rewrites old absolute bell `actions[].url` values to their `/admin` path. New `App\Models\DatabaseNotification` has a `company` global scope (active company + null system rows; none = system only; all/cleared = every company) and copies `company_id` from the payload on create. `User::notifications()` now uses that model, so the bell, unread badge, mobile notifications menu, mark-all-read and clear are all scoped together.
+- `BusinessAlert` stores `company_id` at the top level. `notifyUser()` falls back to the current `CompanyContext`; email/lead/AI job callers now pass their record's `company_id`. Courier alerts and the IMS office notifications pass it through `viewData(['company_id' => ...])`.
+- `resources/js/push-notifications.js` keeps only the admin path/search/hash on a tap (strips a foreign host; ignores non-admin URLs). The Firebase service worker does the same against the canonical admin origin, takes over immediately (`skipWaiting`/`claim`), and only focuses same-origin clients. Phone browsers no longer register web push and their old web token is deleted, so a phone only gets APK notifications.
+- Legacy redirects: `/admin/companies/{id}` -> `/admin/company-management/companies/{id}`, `/admin/email` -> `/admin/crm/email`, `/admin/email-inbox` -> `/admin/crm/email-inbox`. `AppUpdatePushService` also gives web tokens the absolute admin URL.
+
+Important changed/added files:
+- `app/Support/NotificationActionUrl.php`, `app/Models/DatabaseNotification.php`, `app/Http/Controllers/Admin/NotificationOpenController.php` (all new)
+- `app/Services/BusinessNotificationService.php`, `app/Notifications/BusinessAlert.php`, `app/Models/User.php`, `app/Services/AppUpdatePushService.php`, `app/Services/CourierAlertService.php`
+- `app/Http/Controllers/Admin/LegacyAdminClusterRedirectController.php`, `routes/web.php`
+- `resources/js/push-notifications.js`, `resources/js/web-push.js`, `resources/views/firebase-messaging-sw.blade.php`, `app/Http/Controllers/FirebaseServiceWorkerController.php`
+- Email/lead/AI job `notifyUser()` callers, IMS digest/late-shipment/proposal notifications
+- `database/migrations/2026_11_13_100000_add_company_id_to_notifications_table.php`
+- `tests/Feature/BusinessNotificationServiceTest.php`, `tests/Feature/NotificationCompanyScopeTest.php` (new), `tests/Feature/NotificationOpenTest.php` (new), `tests/Feature/AdminNavigationClustersTest.php`, `tests/Node/push-notifications.test.mjs`, `tests/Node/web-push.test.mjs`
+- `CHANGELOG.md`, `UPDATE_NOTES.md`, `docs/codebase-map/crm-messaging.md`, `PROJECT_GUIDE.md`
+
+Verification:
+- Node: `node --test tests/Node/push-notifications.test.mjs tests/Node/web-push.test.mjs` — 23/23 pass (using local Capacitor stubs; `node_modules` is not committed).
+- PHP: `php -l` clean on every changed/added PHP file (PHP 8.3 installed in this sandbox; the project targets 8.4).
+- **Not run here:** full `php artisan test` (the checkout has no `vendor/` and no project database in this sandbox), `npm run build` (no `node_modules`), and a live APK tap. The owner should run the full suite/build and tap a real company-B push on the installed APK.
+- No new user-visible strings, so no `lang/en.json` / `lang/bn.json` entries. No APK rebuild is needed for the link/company fixes (the APK loads the remote admin panel); `npm run build` is needed for the JS changes.
+
+Commit status: committed on `feature/company-notifications`; push pending (the sandbox's `git` transport crashes under qroot, so the branch is local — the owner can push it).
+
+## 2026-11-07 - Resellers get SMS about their orders (and the approval, profit and payout messages send without wording)
 
 Owner (Bangla): "Resellers get no messages. They are supposed to. When they order, with status changes, with approval and the other brand-standard messages, they get messages."
 

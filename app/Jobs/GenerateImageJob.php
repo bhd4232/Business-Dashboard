@@ -172,7 +172,7 @@ class GenerateImageJob implements ShouldQueue
                 ? sprintf('Your %s image is ready in the Image Generation tool.',
                     $record->isDerived() ? strtolower($record->operationLabel()) : '"'.$record->contextLabel().'"')
                 : ($record->error_message ?: 'The image could not be generated.'),
-            ['generated_image_id' => (string) $record->getKey()],
+            ['generated_image_id' => (string) $record->getKey(), 'company_id' => (string) $record->company_id],
             $url,
             $url ? 'Open Image Generation' : null,
         );

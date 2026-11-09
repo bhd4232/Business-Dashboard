@@ -5,6 +5,7 @@ import {
     BUSINESS_ALERT_CHANNEL_ID,
     BUSINESS_ALERT_PUSH_KIND,
     PUSH_INSTALLATION_STORAGE_KEY,
+    adminActionPath,
     buildPushRegistrationPayload,
     deliverAppUpdatePush,
     deliverBusinessAlertPush,
@@ -400,4 +401,47 @@ test('a tapped business-alert notification navigates to its action_url', () => {
 
     assert.equal(deliverBusinessAlertPush({ data }, targetWindow, { navigate: true }), true);
     assert.equal(targetWindow.location.href, '/admin/orders/1');
+});
+
+test('a tapped business-alert notification never follows a foreign host', () => {
+    const targetWindow = {
+        dispatchEvent: () => {},
+        location: { href: 'https://app.zamzamint.com/admin' },
+    };
+    const data = {
+        kind: 'business-alert',
+        alert_kind: 'order.created',
+        action_url: 'https://offer.zamzamint.com/admin/sales/orders/12',
+    };
+
+    assert.equal(deliverBusinessAlertPush({ data }, targetWindow, { navigate: true }), true);
+    assert.equal(targetWindow.location.href, '/admin/sales/orders/12');
+});
+
+test('a non-admin action URL is not opened inside the app', () => {
+    const targetWindow = {
+        dispatchEvent: () => {},
+        location: { href: 'https://app.zamzamint.com/admin' },
+    };
+    const data = {
+        kind: 'business-alert',
+        alert_kind: 'order.created',
+        action_url: 'https://example.com/somewhere',
+    };
+
+    assert.equal(deliverBusinessAlertPush({ data }, targetWindow, { navigate: true }), true);
+    assert.equal(targetWindow.location.href, 'https://app.zamzamint.com/admin');
+});
+
+test('adminActionPath keeps the path, query and hash on the app origin', () => {
+    assert.equal(
+        adminActionPath('/admin/notifications/open?token=a%2Bb#x', 'https://app.zamzamint.com/admin'),
+        '/admin/notifications/open?token=a%2Bb#x',
+    );
+    assert.equal(
+        adminActionPath('https://offer.zamzamint.com/admin/sales/orders/1?tab=items', 'https://app.zamzamint.com/admin'),
+        '/admin/sales/orders/1?tab=items',
+    );
+    assert.equal(adminActionPath('', 'https://app.zamzamint.com/admin'), null);
+    assert.equal(adminActionPath('https://example.com/admin', 'https://app.zamzamint.com/admin'), '/admin');
 });

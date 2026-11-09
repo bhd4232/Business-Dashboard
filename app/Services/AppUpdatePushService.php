@@ -7,6 +7,7 @@ use App\Models\PushDevice;
 use App\Support\AppDeployment;
 use App\Support\AppRelease;
 use App\Support\FirebasePushResult;
+use App\Support\NotificationActionUrl;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -93,6 +94,10 @@ class AppUpdatePushService
                         return;
                     }
 
+                    $actionUrl = $device->platform === 'web'
+                        ? NotificationActionUrl::forWeb('/admin/settings/release-notes')
+                        : '/admin/settings/release-notes';
+
                     try {
                         $result = $this->firebase->send(
                             (string) $device->token,
@@ -104,7 +109,7 @@ class AppUpdatePushService
                                 'release_version' => $releaseVersion ?? '',
                                 'commit' => (string) ($deployment['commit'] ?? ''),
                                 'built_at' => (string) ($deployment['built_at'] ?? ''),
-                                'action_url' => '/admin/settings/release-notes',
+                                'action_url' => $actionUrl,
                             ],
                         );
                     } catch (Throwable $exception) {

@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\InvestmentReportController;
 use App\Http\Controllers\Admin\InvestorContractDownloadController;
 use App\Http\Controllers\Admin\InvestorPortalOpenController;
 use App\Http\Controllers\Admin\LegacyAdminClusterRedirectController;
+use App\Http\Controllers\Admin\NotificationOpenController;
 use App\Http\Controllers\Admin\OrderPdfController;
 use App\Http\Controllers\Admin\OrderSummaryCardPdfController;
 use App\Http\Controllers\Admin\ProductCsvController;
@@ -721,6 +722,9 @@ Route::middleware('auth')
     ->name('reports.supplier.pdf');
 
 Route::middleware('auth')->group(function (): void {
+    Route::get('/admin/notifications/open', NotificationOpenController::class)
+        ->name('admin.notifications.open');
+
     Route::post('/admin/push-devices', [PushDeviceController::class, 'store'])
         ->middleware('throttle:12,1')
         ->name('admin.push-devices.store');
@@ -840,6 +844,15 @@ Route::middleware('auth')->group(function (): void {
     ))
         ->whereIn('page', ['email-inbox', 'email-delivery', 'email-templates', 'amazon-ses'])
         ->name('admin.settings.legacy-email-pages');
+
+    // The inbox page itself lives at /admin/crm/email since the same move.
+    // Old bell/push notifications stored /admin/email, which is not a route
+    // at all (a bare nginx 404), so keep those links working.
+    Route::redirect('/admin/email', '/admin/crm/email', 301)
+        ->name('admin.email.legacy');
+
+    Route::redirect('/admin/email-inbox', '/admin/crm/email-inbox', 301)
+        ->name('admin.email-inbox.legacy');
 
     Route::get('/admin/{legacy}/{path?}', LegacyAdminClusterRedirectController::class)
         ->whereIn('legacy', LegacyAdminClusterRedirectController::legacySegments())

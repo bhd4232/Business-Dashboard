@@ -32,6 +32,9 @@ class LegacyAdminClusterRedirectController extends Controller
         'customers' => 'sales',
         'orders' => 'sales',
         'customer-payments' => 'sales',
+        // /admin/companies/{id} predates the CompanyManagement cluster; old
+        // bell/push notification rows still point there.
+        'companies' => 'company-management',
         'suppliers' => 'purchasing',
         'purchases' => 'purchasing',
         'supplier-payments' => 'purchasing',

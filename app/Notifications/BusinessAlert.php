@@ -61,6 +61,10 @@ class BusinessAlert extends Notification
             ...$notification->getDatabaseMessage(),
             'kind' => 'business-alert',
             'alert_kind' => $this->alertKind,
+            // Top-level so DatabaseNotification can copy it into the indexed
+            // company_id column; the same value stays in alert_data for the
+            // existing readers.
+            'company_id' => $this->data['company_id'] ?? null,
             'alert_data' => $this->data,
         ];
     }

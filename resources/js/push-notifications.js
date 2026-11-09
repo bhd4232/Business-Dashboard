@@ -167,6 +167,34 @@ export function sameOriginUrl(value, origin) {
     }
 }
 
+/**
+ * Notification action URLs may have been generated on a storefront or
+ * reseller host before this fix (and old pushes are still in the tray). A
+ * Capacitor WebView hands every foreign host to the system browser, which
+ * is how tapping an order alert ended up on a company website's 404.
+ *
+ * Keep only the admin path/search/hash; the app then navigates within
+ * app.zamzamint.com. Non-admin URLs are ignored rather than opened
+ * externally.
+ */
+export function adminActionPath(value, base) {
+    if (typeof value !== 'string' || value === '') {
+        return null;
+    }
+
+    try {
+        const url = new URL(value, base || 'https://app.zamzamint.com');
+
+        if (!['http:', 'https:'].includes(url.protocol) || !url.pathname.startsWith('/admin')) {
+            return null;
+        }
+
+        return url.pathname + url.search + url.hash;
+    } catch {
+        return null;
+    }
+}
+
 export function deliverAppUpdatePush(payload, targetWindow = globalThis.window) {
     const data = extractPushData(payload);
 
@@ -232,8 +260,12 @@ export function deliverBusinessAlertPush(payload, targetWindow = globalThis.wind
     // Only navigate when the user explicitly tapped the notification
     // (pushNotificationActionPerformed) -- never on a foreground receive,
     // which would otherwise yank them off whatever page they're looking at.
-    if (navigate && typeof data.action_url === 'string' && data.action_url && targetWindow.location) {
-        targetWindow.location.href = data.action_url;
+    if (navigate && data.action_url && targetWindow.location) {
+        const path = adminActionPath(data.action_url, targetWindow.location.href);
+
+        if (path) {
+            targetWindow.location.href = path;
+        }
     }
 
     return true;

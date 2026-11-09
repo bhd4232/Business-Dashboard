@@ -21,6 +21,7 @@ class FirebaseServiceWorkerController extends Controller
         $script = view('firebase-messaging-sw', [
             'config' => FirebaseSettings::webConfig(),
             'configured' => FirebaseSettings::isWebConfigured(),
+            'adminOrigin' => \App\Support\NotificationActionUrl::adminOrigin(),
         ])->render();
 
         return response($script, 200, [
