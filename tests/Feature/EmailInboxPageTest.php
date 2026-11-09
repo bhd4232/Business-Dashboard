@@ -611,9 +611,13 @@ class EmailInboxPageTest extends TestCase
         $message = $thread->messages()->firstOrFail();
         $file = $this->attach($message, 'price-list.xlsx', 'DATA');
         $this->attach($message, 'logo.png', 'PNG', mime: 'image/png', contentId: 'logo@x', inline: true);
+        $this->attach($message, 'unused.pdf', 'PDF', mime: 'application/pdf', contentId: 'unused@x', inline: true);
+        $message->forceFill(['body_html' => '<p>Hi</p><img src="cid:logo@x">'])->save();
 
+        // A picture the text shows stays out of the list; an "inline" file the text never points at is still a file to download.
         Livewire::test(EmailInbox::class)->call('openThread', $thread->getKey())
             ->assertSee('price-list.xlsx')
+            ->assertSee('unused.pdf')
             ->assertSeeHtml(route('email-attachments.download', $file))
             ->assertDontSee('logo.png');
     }

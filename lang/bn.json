@@ -6646,5 +6646,6 @@
     "Every selected product gets this suggested selling price. Resellers can still set their own price.": "নির্বাচিত প্রতিটি পণ্য এই সাজেস্টেড বিক্রয় মূল্য পাবে। রিসেলাররা তবুও নিজের দাম দিতে পারবেন।",
     "The selected products go back to suggesting their own sale price to resellers.": "নির্বাচিত পণ্যগুলো আবার রিসেলারদের কাছে নিজের সেল প্রাইসই সাজেস্ট করবে।",
     ":count products now have this suggested price.": ":count টি পণ্যের এখন এই সাজেস্টেড দাম আছে।",
-    ":count products no longer have a suggested price.": ":count টি পণ্যের আর সাজেস্টেড দাম নেই।"
+    ":count products no longer have a suggested price.": ":count টি পণ্যের আর সাজেস্টেড দাম নেই।",
+    "This message has no text.": "এই মেইলে কোনো লেখা নেই।"
 }
