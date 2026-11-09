@@ -24,14 +24,7 @@ export default {
       }
 
       const raw = await new Response(message.raw).arrayBuffer();
-      const response = await fetch(env.INBOX_URL, {
-        method: "POST",
-        headers: {
-          "Content-Type": "message/rfc822",
-          "X-Envelope-From": message.from,
-        },
-        body: raw,
-      });
+      const response = await post(env.INBOX_URL, raw, message.from);
 
       if (response.ok) {
         return;
@@ -55,4 +48,30 @@ async function rescue(message, env, reason) {
 
   // Without a fallback address the sender is told the message did not arrive, instead of it being lost quietly.
   message.setReject(reason);
+}
+
+// POST the message and follow redirects by hand: an automatic redirect turns the POST into a GET and the mail is lost.
+async function post(url, raw, from) {
+  for (let hop = 0; hop < 4; hop++) {
+    const response = await fetch(url, {
+      method: "POST",
+      redirect: "manual",
+      headers: {
+        "Content-Type": "message/rfc822",
+        "X-Envelope-From": from,
+      },
+      body: raw,
+    });
+
+    const location = response.headers.get("Location");
+    if (response.status >= 300 && response.status < 400 && location) {
+      url = new URL(location, url).toString();
+      console.error("ERP email inbox: redirected (" + response.status + ") to " + new URL(url).origin + " - update INBOX_URL to this address");
+      continue;
+    }
+
+    return response;
+  }
+
+  throw new Error("Too many redirects from INBOX_URL");
 }

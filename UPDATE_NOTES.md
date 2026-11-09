@@ -11707,3 +11707,7 @@ Verification:
 Commit status:
 
 - Not committed. Commit and push require explicit user approval.
+
+## Email Worker redirect fix (2026-11-09)
+
+Worker keeps POST across redirects and logs the redirect target. ERP unchanged. Docs-only JS file, no tests affected. Commit status: pushed to branch ccr-3799b463-p4pv7n.
