@@ -2,6 +2,7 @@
 
 ### Fixed
 
+- **Email inbox Worker logs the size of each message** (what Cloudflare received and what it handed to the ERP), to find out why a test mail arrived without its text and file. The ERP side was checked with a Gmail-style PDF mail and keeps both.
 - **Email inbox Worker no longer loses a mail when the ERP address redirects.** The Cloudflare Worker (`docs/email-inbox/cloudflare-email-worker.js`) followed a redirect (http to https, www) automatically, which turns the POST into a GET so the mail never arrived and the sender saw "Temporary problem". It now follows up to 4 redirects by hand, keeps the POST and the message, and logs the address it was sent to so `INBOX_URL` can be corrected. The ERP side is unchanged.
 
 ## [2.126.0] - 2026-11-05

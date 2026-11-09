@@ -24,6 +24,8 @@ export default {
       }
 
       const raw = await new Response(message.raw).arrayBuffer();
+      // Log how big the message is and how much was handed over: a message that arrives without its text or files shows a smaller second number.
+      console.log("ERP email inbox: message " + message.rawSize + " bytes, sending " + raw.byteLength + " bytes");
       const response = await post(env.INBOX_URL, raw, message.from);
 
       if (response.ok) {
