@@ -20,7 +20,8 @@ class ExpenseCategoryForm
                     ->required()
                     ->live(onBlur: true)
                     ->afterStateUpdated(fn ($state, $set) => $set('slug', Str::slug($state))),
-                TextInput::make('slug')->required()->unique(ignoreRecord: true, modifyRuleUsing: CompanyScopedUnique::rule()),
+                TextInput::make('slug')->required()->unique(ignoreRecord: true, modifyRuleUsing: CompanyScopedUnique::rule())
+                    ->validationMessages(['unique' => __('This is already used, possibly by an item in Trash. Use another one, or restore or permanently delete the one in Trash.')]),
                 Toggle::make('is_active')->label('Active')->default(true),
                 Textarea::make('description')->rows(3)->columnSpanFull(),
             ])->columns(2),

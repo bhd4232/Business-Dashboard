@@ -6,16 +6,21 @@ use App\Models\Concerns\BelongsToCompany;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Validation\ValidationException;
 
 /**
  * A daily rate typed in by staff (17_IMS_IN_PORTAL_PLAN.md, phase R): how many
  * BDT one unit of `currency` was worth on `rate_date`. Used to turn a project
  * cost entered in USD or RMB into the BDT figure the settlement reads.
+ * A deleted rate goes to Trash: it is no longer found by rateOn() (the soft-delete
+ * scope), keeps its day, and applies again when restored. Costs already entered keep
+ * the rate they were saved with.
  */
 class ExchangeRate extends Model
 {
     use BelongsToCompany;
+    use SoftDeletes;
 
     public const BASE = 'BDT';
 

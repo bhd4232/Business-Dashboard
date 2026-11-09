@@ -83,18 +83,21 @@ class ViewInvestmentProject extends ViewRecord
                         ->default(ProjectSettlement::BASIS_SALES)
                         ->required()
                         ->live()
-                        ->helperText(__('Investors are paid their profit share every cycle, sales or not. Choose "Profit entered by hand" to pay the cycle without waiting for sales.')),
+                        ->infoTip(__('Investors are paid their profit share every cycle, sales or not. Choose "Profit entered by hand" to pay the cycle without waiting for sales.')),
                     TextInput::make('total_revenue')->numeric()->prefix('৳')->minValue(0)->live(debounce: 500)
                         ->required(fn (Get $get): bool => $get('basis') !== ProjectSettlement::BASIS_MANUAL)
                         ->visible(fn (Get $get): bool => $get('basis') !== ProjectSettlement::BASIS_MANUAL)
-                        ->helperText(fn (Get $get): string => 'বাস্তব বিক্রয় মূল্য (Selling Amount)। Direct cost: '
-                            .MoneyFormatter::currency($this->record->totalCostItems())
-                            .' → Net: '.MoneyFormatter::currency((float) ($get('total_revenue') ?? 0) - $this->record->totalCostItems())),
+                        // info-tip:keep (live values: direct cost and the net worked out from the revenue typed)
+                        ->helperText(fn (Get $get): string => __('The actual selling amount. Direct cost: :cost → Net: :net', [
+                            'cost' => MoneyFormatter::currency($this->record->totalCostItems()),
+                            'net' => MoneyFormatter::currency((float) ($get('total_revenue') ?? 0) - $this->record->totalCostItems()),
+                        ])),
                     TextInput::make('manual_net_profit')
                         ->label(__('Net profit to distribute'))
                         ->numeric()->prefix('৳')->minValue(0)->live(debounce: 500)
                         ->required(fn (Get $get): bool => $get('basis') === ProjectSettlement::BASIS_MANUAL)
                         ->visible(fn (Get $get): bool => $get('basis') === ProjectSettlement::BASIS_MANUAL)
+                        // info-tip:keep (live value: the investor pool worked out from the profit typed)
                         ->helperText(fn (Get $get): string => __('The profit before the split. Investors get :percent% of it, shared by capital: :pool.', [
                             'percent' => rtrim(rtrim(number_format((float) $this->record->investor_share_percent, 2), '0'), '.'),
                             'pool' => MoneyFormatter::currency(round((float) ($get('manual_net_profit') ?? 0) * (float) $this->record->investor_share_percent / 100, 2)),
@@ -105,7 +108,7 @@ class ViewInvestmentProject extends ViewRecord
                         ->required()
                         ->live()
                         ->visible(fn (Get $get): bool => $get('basis') !== ProjectSettlement::BASIS_MANUAL)
-                        ->helperText(fn (): string => 'Net profit নেগেটিভ হলে চুক্তির ধারা ৪ অনুযায়ী লোকসান কে বহন করবে বেছে নিন। '
+                        ->infoTip(fn (): string => __('If net profit is negative, choose who bears the loss under clause 4 of the agreement.').' '
                             .__('Borne by investors: they bear :percent% of the loss, shared by capital and taken from their capital; the company bears the rest.', [
                                 'percent' => rtrim(rtrim(number_format((float) $this->record->investor_share_percent, 2), '0'), '.'),
                             ])),
@@ -113,11 +116,12 @@ class ViewInvestmentProject extends ViewRecord
                         ->rows(2)
                         ->required(fn (Get $get): bool => $get('basis') !== ProjectSettlement::BASIS_MANUAL && $get('outcome') !== 'profit')
                         ->visible(fn (Get $get): bool => $get('basis') !== ProjectSettlement::BASIS_MANUAL && $get('outcome') !== 'profit')
-                        ->helperText('কেন লোকসান হলো — সংক্ষিপ্ত বিবরণ (audit-এ থাকবে)।'),
+                        ->infoTip(__('Why the loss happened — a short description (kept in the audit).')),
                     Checkbox::make('acknowledge_unproven_costs')
                         ->label('Some cost items have no purchase link or receipt — settle anyway')
                         ->visible(fn (Get $get): bool => $get('basis') !== ProjectSettlement::BASIS_MANUAL && $this->unprovenCostLabels() !== [])
-                        ->helperText(fn (): string => 'প্রমাণ ছাড়া cost item: '.implode(', ', $this->unprovenCostLabels())),
+                        // info-tip:keep (live list of the cost items without proof)
+                        ->helperText(fn (): string => __('Cost items without proof: :items', ['items' => implode(', ', $this->unprovenCostLabels())])),
                 ])
                 ->action(function (array $data): void {
                     $isManual = ($data['basis'] ?? ProjectSettlement::BASIS_SALES) === ProjectSettlement::BASIS_MANUAL;

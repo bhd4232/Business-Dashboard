@@ -11,15 +11,19 @@ use App\Models\Product;
 use App\Models\ResellerCommission;
 use App\Services\CompanyContext;
 use App\Services\ResellerCommissionService;
+use App\Support\ClipboardCopy;
 use App\Support\CompanyMedia;
 use App\Support\QrCodeSvg;
+use App\Support\ResellerStoreSetup;
 use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Js;
 
 /**
  * The portal home page. A pending/rejected applicant sees only their status
@@ -47,6 +51,53 @@ class Dashboard extends Page
     public function getTitle(): string
     {
         return __('Dashboard');
+    }
+
+    /**
+     * The shortcuts that sat in a green banner and a row of tiles: now the page's own header buttons, as on the ERP
+     * dashboard. Share store copies / shares the store link; with no link yet it opens My Store instead. On a phone
+     * only Create order and Share store stay as buttons (`data-header-pinned`); Add products and Withdraw go into the
+     * page menu, so no shortcut is shown twice (owner request 2026-11-05).
+     *
+     * @return array<Action>
+     */
+    protected function getHeaderActions(): array
+    {
+        if ($this->reseller()->reseller_status !== 'approved') {
+            return [];
+        }
+
+        $storeUrl = $this->storeUrl();
+
+        return [
+            Action::make('createOrder')
+                ->label(__('Create order'))
+                ->icon(Heroicon::OutlinedPlusCircle)
+                ->extraAttributes(['data-header-pinned' => true])
+                ->url(CreateOrder::getUrl()),
+            Action::make('addProducts')
+                ->label(__('Add products'))
+                ->icon(Heroicon::OutlinedSquares2x2)
+                ->color('gray')
+                ->url(Products::getUrl()),
+            Action::make('withdraw')
+                ->label(__('Withdraw'))
+                ->icon(Heroicon::OutlinedBanknotes)
+                ->color('gray')
+                ->url(Withdrawals::getUrl()),
+            $storeUrl
+                ? Action::make('shareStore')
+                    ->label(__('Share store'))
+                    ->icon(Heroicon::OutlinedShare)
+                    ->color('gray')
+                    ->extraAttributes(['data-header-pinned' => true, 'x-on:click' => 'if (navigator.share) { navigator.share({ url: '.Js::from($storeUrl)->toHtml().' }).catch(() => {}) } else { '.ClipboardCopy::alpineHandler($storeUrl, __('Copied to clipboard')).' }'])
+                : Action::make('myStore')
+                    ->label(MyStore::getNavigationLabel())
+                    ->icon(Heroicon::OutlinedBuildingStorefront)
+                    ->color('gray')
+                    ->extraAttributes(['data-header-pinned' => true])
+                    ->url(MyStore::getUrl()),
+        ];
     }
 
     public function reseller(): Customer
@@ -265,42 +316,44 @@ class Dashboard extends Page
      * The first things a new reseller sets up, each with whether it is done and
      * where to do it. The checklist disappears once everything is done.
      *
-     * @return list<array{key: string, label: string, hint: string, done: bool, url: string}>
+     * @return list<array{key: string, label: string, hint: string, done: bool, state: string, url: string}>
      */
     public function firstSteps(): array
     {
         $reseller = $this->reseller();
+        $store = ResellerStoreSetup::states($reseller);
 
-        return [
-            [
-                'key' => 'store-name',
-                'label' => __('Name your store'),
-                'hint' => __('Your customers see this name, not ours.'),
-                'done' => filled($reseller->reseller_store_name),
-                'url' => MyStore::getUrl(),
-            ],
-            [
-                'key' => 'products',
-                'label' => __('Add products to your store'),
-                'hint' => __('Pick what you sell and set your prices.'),
-                'done' => $reseller->resellerProducts()->where('is_active', true)->exists(),
-                'url' => Products::getUrl(),
-            ],
-            [
-                'key' => 'payout-account',
-                'label' => __('Add a payout account'),
-                'hint' => __('This is where your profit is sent when you withdraw.'),
-                'done' => $reseller->resellerPayoutAccounts()->exists(),
-                'url' => PayoutAccounts::getUrl(),
-            ],
-            [
-                'key' => 'first-order',
-                'label' => __('Get your first order'),
-                'hint' => __('Share your store link, or create an order yourself.'),
-                'done' => $reseller->resellerOrders()->exists(),
-                'url' => CreateOrder::getUrl(),
-            ],
+        $steps = [
+            ['store-name', __('Name your store'), __('Your customers see this name, not ours.'), filled($reseller->reseller_store_name), MyStore::getUrl()],
+            ['header', __('Set up your store header'), __('Your store name and logo, shown at the top of every page.'), $store['header'] === ResellerStoreSetup::DONE, MyStore::getUrl(), $store['header']],
+            ['footer', __('Set up your store footer'), __('A few lines about you, and your WhatsApp or phone, shown at the bottom of every page.'), $store['footer'] === ResellerStoreSetup::DONE, MyStore::getUrl(), $store['footer']],
+            ['look', __('Add a banner and your colour'), __('A banner and welcome text above your products, in your own colour.'), $store['look'] === ResellerStoreSetup::DONE, MyStore::getUrl(), $store['look']],
+            ['products', __('Add products to your store'), __('Pick what you sell and set your prices.'), $reseller->resellerProducts()->where('is_active', true)->exists(), Products::getUrl()],
+            ['payout-account', __('Add a payout account'), __('This is where your profit is sent when you withdraw.'), $reseller->resellerPayoutAccounts()->exists(), PayoutAccounts::getUrl()],
+            ['first-order', __('Get your first order'), __('Share your store link, or create an order yourself.'), $reseller->resellerOrders()->exists(), CreateOrder::getUrl()],
         ];
+
+        // state: done = green, partial = yellow (started), none = red (not touched yet).
+        return array_map(fn (array $step): array => [
+            'key' => $step[0],
+            'label' => $step[1],
+            'hint' => $step[2],
+            'done' => $step[3],
+            'state' => $step[3] ? ResellerStoreSetup::DONE : ($step[5] ?? ResellerStoreSetup::NONE),
+            'url' => $step[4],
+        ], $steps);
+    }
+
+    /** The store set-up reminder (header, footer, look) is due: something is not done and "later" was not pressed today. */
+    public function storeSetupReminderDue(): bool
+    {
+        return ResellerStoreSetup::reminderDue($this->reseller());
+    }
+
+    /** "Remind me later": hides the reminder for a day. The red steps in the list stay. */
+    public function snoozeStoreSetup(): void
+    {
+        ResellerStoreSetup::snooze($this->reseller());
     }
 
     /**

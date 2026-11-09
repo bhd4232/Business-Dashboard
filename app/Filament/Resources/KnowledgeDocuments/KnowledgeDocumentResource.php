@@ -3,9 +3,11 @@
 namespace App\Filament\Resources\KnowledgeDocuments;
 
 use App\Filament\Clusters\Crm;
+use App\Filament\Concerns\TrashFollowsDelete;
 use App\Filament\Resources\KnowledgeDocuments\Pages\CreateKnowledgeDocument;
 use App\Filament\Resources\KnowledgeDocuments\Pages\EditKnowledgeDocument;
 use App\Filament\Resources\KnowledgeDocuments\Pages\ListKnowledgeDocuments;
+use App\Filament\Resources\KnowledgeDocuments\Pages\TrashedKnowledgeDocuments;
 use App\Models\KnowledgeDocument;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -23,6 +25,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
@@ -34,6 +37,8 @@ use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
  */
 class KnowledgeDocumentResource extends Resource
 {
+    use TrashFollowsDelete;
+
     protected static ?string $model = KnowledgeDocument::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBookOpen;
@@ -64,6 +69,17 @@ class KnowledgeDocumentResource extends Resource
         return Auth::user()?->hasPermission('crm.manage') ?? false;
     }
 
+    /** Delete, Restore and Delete permanently need their own permission (owner decision 2026-11-07). */
+    public static function canDelete(Model $record): bool
+    {
+        return Auth::user()?->canDeleteContentRecords() ?? false;
+    }
+
+    public static function canDeleteAny(): bool
+    {
+        return Auth::user()?->canDeleteContentRecords() ?? false;
+    }
+
     public static function form(Schema $schema): Schema
     {
         return $schema->columns(1)->components([
@@ -77,12 +93,12 @@ class KnowledgeDocumentResource extends Resource
                     ->required()
                     ->rows(16)
                     ->maxLength(KnowledgeDocument::MAX_CONTENT)
-                    ->helperText(__('Write one topic under each heading (a line starting with #). The AI picks a short passage of up to about 700 characters and it is sent to the customer exactly as written, so put full sentences with the real numbers here.'))
+                    ->infoTip(__('Write one topic under each heading (a line starting with #). The AI picks a short passage of up to about 700 characters and it is sent to the customer exactly as written, so put full sentences with the real numbers here.'))
                     ->hintAction(static::importAction()),
                 Hidden::make('source_file'),
                 Toggle::make('is_active')
                     ->label(__('Active'))
-                    ->helperText(__('Only active documents are used by the AI.'))
+                    ->infoTip(__('Only active documents are used by the AI.'))
                     ->default(true),
             ]),
         ]);
@@ -98,7 +114,7 @@ class KnowledgeDocumentResource extends Resource
             ->schema([
                 FileUpload::make('file')
                     ->label(__('File'))
-                    ->helperText(__('Only the text of the file is read. Up to 200 KB.'))
+                    ->infoTip(__('Only the text of the file is read. Up to 200 KB.'))
                     ->storeFiles(false)
                     ->maxSize(200)
                     ->required(),
@@ -135,6 +151,7 @@ class KnowledgeDocumentResource extends Resource
     {
         return [
             'index' => ListKnowledgeDocuments::route('/'),
+            'trash' => TrashedKnowledgeDocuments::route('/trash'),
             'create' => CreateKnowledgeDocument::route('/create'),
             'edit' => EditKnowledgeDocument::route('/{record}/edit'),
         ];

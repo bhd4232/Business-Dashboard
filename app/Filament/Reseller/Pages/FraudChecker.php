@@ -22,7 +22,7 @@ class FraudChecker extends Page
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedShieldCheck;
 
-    protected static ?int $navigationSort = 3;
+    protected static ?int $navigationSort = 4;
 
     protected string $view = 'filament.fraud-check.page';
 
@@ -34,6 +34,11 @@ class FraudChecker extends Page
     public function getTitle(): string
     {
         return __('Fraud Checker');
+    }
+
+    public function getSubheading(): ?string
+    {
+        return __('Look at the customer\'s delivery history before you take the order');
     }
 
     public function showsStoreData(): bool

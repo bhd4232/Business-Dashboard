@@ -40,6 +40,7 @@
     {{ $this->details }}
 
     @if ($this->isStaffPreview())
+        {{-- info-tip:keep (status: why the form is missing in a staff preview) --}}
         <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('A staff preview cannot change a password.') }}</p>
     @else
         <form wire:submit="save" class="space-y-6">

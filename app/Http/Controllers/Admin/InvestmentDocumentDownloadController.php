@@ -16,7 +16,7 @@ class InvestmentDocumentDownloadController extends Controller
     public function __invoke(Request $request, int $document, CompanyContext $context, CompanyStorageService $storage): StreamedResponse
     {
         $user = $request->user();
-        $record = InvestmentDocument::withoutGlobalScopes()->findOrFail($document);
+        $record = InvestmentDocument::withoutGlobalScopes()->withoutTrashed()->findOrFail($document);
         $company = $context->company();
 
         if (! $company && $context->isAllCompanies() && $user?->isSuperAdmin()) {

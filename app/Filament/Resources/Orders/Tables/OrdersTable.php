@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Orders\Tables;
 use App\Filament\Resources\Orders\Actions\ChangeOrderWorkflowAction;
 use App\Filament\Resources\Orders\Actions\CourierBookingFeedback;
 use App\Filament\Resources\Orders\OrderResource;
+use App\Filament\Resources\Orders\Support\OrderListData;
 use App\Livewire\OrderTrashTable;
 use App\Models\CourierBooking;
 use App\Models\CourierProvider;
@@ -12,11 +13,14 @@ use App\Models\CustomerRiskProfile;
 use App\Models\CustomerRiskReview;
 use App\Models\Order;
 use App\Services\CompanyContext;
+use App\Services\CourierManager;
 use App\Services\CourierService;
 use App\Services\CustomerRiskService;
 use App\Services\OrderStatusWorkflowService;
 use App\Support\PhoneLinks;
+use App\Support\TypeToConfirmDelete;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
@@ -29,12 +33,14 @@ use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Livewire as SchemaLivewire;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Support\Enums\IconPosition;
 use Filament\Support\Enums\Width;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -46,35 +52,119 @@ class OrdersTable
     public static function configure(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['customer', 'latestFraudCheck', 'latestRiskReview', 'latestCourierBooking']))
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['customer', 'items.product', 'items.productVariant', 'latestFraudCheck', 'latestRiskReview', 'latestCourierBooking.provider']))
             ->columns([
+                // The columns follow the approved design (owner request 2026-11-06): the invoice with its date and
+                // source under it, the customer with the phone and shortcuts under the name, what is in the order,
+                // the total with what is owed under it, the status, and the delivery with the tracking under it.
                 TextColumn::make('order_number')
-                    ->label('Invoice Number')
+                    ->label(__('Invoice'))
+                    ->weight('bold')
+                    ->description(fn (Order $record): string => trim(($record->order_date?->format('d M') ?? '').' · '.(Order::SOURCES[$record->source ?? Order::SOURCE_ADMIN] ?? str($record->source)->headline()->toString()), ' ·'))
                     ->searchable()
                     ->sortable(),
 
+                // Call and WhatsApp icons under the name: tapping them opens the phone's dialer / WhatsApp chat
+                // directly. disabledClick() stops the row's "open order" link wrapping the icons.
                 TextColumn::make('customer.name')
                     ->label('Customer')
+                    ->weight('semibold')
+                    ->description(fn (Order $record): ?HtmlString => self::customerSubline($record))
+                    ->disabledClick()
                     ->searchable()
                     ->sortable(),
 
-                // Call and WhatsApp icons under the number: tapping them opens
-                // the phone's dialer / WhatsApp chat directly. disabledClick()
-                // stops the row's "open order" link wrapping the icons.
+                TextColumn::make('items_summary')
+                    ->label('Items')
+                    ->state(fn (Order $record): string => OrderListData::itemsText($record))
+                    ->placeholder('-')
+                    ->wrap()
+                    ->tooltip(fn (Order $record): ?string => OrderListData::itemsTooltip($record))
+                    ->visibleFrom('md')
+                    ->toggleable(),
+
+                // Phone only: every item with its photo and piece count (owner request 2026-11-07). A computer shows the column above.
+                TextColumn::make('items_visual')
+                    ->label('Items')
+                    ->state(fn (Order $record): HtmlString => new HtmlString(view('filament.orders.list-items-visual', OrderListData::itemLines($record))->render()))
+                    ->html()
+                    ->hiddenFrom('md'),
+
+                TextColumn::make('total_amount')
+                    ->label(__('Amount'))
+                    ->moneyWithoutTrailingZeroes('BDT')
+                    ->weight('bold')
+                    ->alignEnd()
+                    ->description(fn (Order $record): ?HtmlString => ($line = OrderListData::dueLine($record)) === null ? null : new HtmlString('<span class="zz-ol-due zz-ol-due-'.$line['tone'].'">'.e($line['text']).'</span>'))
+                    ->visibleFrom('md')
+                    ->sortable(),
+
+                // Phone only: the same money as Total / Paid / Due side by side (phone design). A computer shows the column above.
+                TextColumn::make('money_summary')
+                    ->label(__('Amount'))
+                    ->state(fn (Order $record): HtmlString => new HtmlString(view('filament.orders.list-money', ['order' => $record])->render()))
+                    ->html()
+                    ->hiddenFrom('md'),
+
+                TextColumn::make('status')
+                    ->label('Status')
+                    ->badge()
+                    ->formatStateUsing(fn (string $state): string => Order::STATUSES[$state] ?? str($state)->headline()->toString())
+                    ->color(fn (string $state): string => OrderListData::statusColor($state))
+                    ->visibleFrom('md'),
+
+                TextColumn::make('delivery_status')
+                    ->label('Delivery')
+                    ->badge()
+                    ->formatStateUsing(fn (?string $state, Order $record): string => OrderListData::deliveryLabel($record))
+                    ->color(fn (?string $state): string => OrderListData::deliveryColor($state))
+                    // An instant rider or a pickup has no parcel ID: the line under the badge says how it is delivered.
+                    // Otherwise the courier's name and the parcel ID the invoice prints; clicking the ID copies it.
+                    ->description(fn (Order $record): ?HtmlString => match (true) {
+                        ! $record->usesCourier() => new HtmlString(e($record->deliveryMethodLabel())),
+                        ($courier = OrderListData::courierLine($record)) === null => null,
+                        default => new HtmlString(view('filament.orders.list-courier-line', [...$courier, 'url' => self::trackingUrl($record)])->render()),
+                    })
+                    ->visibleFrom('md')
+                    ->disabledClick()
+                    ->sortable(),
+
+                // Phone only: the order status, the courier status and the courier with its parcel ID on one row under
+                // the invoice and date (owner request 2026-11-07). A computer shows the two badge columns above.
+                TextColumn::make('phone_status_row')
+                    ->label('Status')
+                    ->state(fn (Order $record): HtmlString => self::phoneStatusRow($record))
+                    ->html()
+                    ->disabledClick()
+                    ->hiddenFrom('md'),
+
+                // Still searchable (the search box finds a phone number or a tracking ID) but out of the way: the
+                // phone sits under the name and the tracking under the delivery chip.
                 TextColumn::make('customer.phone')
                     ->label('Phone')
                     ->placeholder('-')
                     ->searchable()
                     ->copyable()
-                    ->description(fn (Order $record): ?HtmlString => self::phoneContactLinks($record->customer?->phone))
-                    ->disabledClick()
-                    ->toggleable(),
+                    ->toggleable(isToggledHiddenByDefault: true),
+
+                TextColumn::make('latestCourierBooking.provider_reference')
+                    ->label(__('Parcel ID'))
+                    ->placeholder('-')
+                    ->searchable()
+                    ->copyable()
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('latestCourierBooking.tracking_id')
                     ->label('Tracking ID')
                     ->placeholder('-')
+                    ->searchable()
                     ->copyable()
-                    ->toggleable(),
+                    ->toggleable(isToggledHiddenByDefault: true),
+
+                TextColumn::make('reseller.name')
+                    ->label(__('Reseller'))
+                    ->placeholder('-')
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('reseller_parcel_id')
                     ->label(__('Reseller parcel ID'))
@@ -86,7 +176,8 @@ class OrdersTable
                 TextColumn::make('order_date')
                     ->label('Sale Date')
                     ->date()
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('source')
                     ->label('Source')
@@ -99,7 +190,7 @@ class OrdersTable
                         default => 'gray',
                     })
                     ->sortable()
-                    ->toggleable(),
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('sales_channel')
                     ->label(__('Sales channel'))
@@ -110,43 +201,15 @@ class OrdersTable
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
 
-                TextColumn::make('total_amount')
-                    ->label('Total Amount')
-                    ->moneyWithoutTrailingZeroes('BDT')
-                    ->sortable(),
-
                 TextColumn::make('paid_amount')
                     ->moneyWithoutTrailingZeroes('BDT')
                     ->sortable()
-                    ->toggleable(),
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('due_amount')
                     ->moneyWithoutTrailingZeroes('BDT')
-                    ->sortable(),
-
-                TextColumn::make('status')
-                    ->label('Status')
-                    ->badge()
-                    ->formatStateUsing(fn (string $state): string => Order::STATUSES[$state] ?? str($state)->headline()->toString())
-                    ->color(fn (string $state): string => match ($state) {
-                        Order::STATUS_CONFIRMED, Order::STATUS_COMPLETED => 'success',
-                        Order::STATUS_PROCESSING => 'warning',
-                        Order::STATUS_CANCELLED, Order::STATUS_RETURNED => 'danger',
-                        Order::STATUS_REFUNDED => 'gray',
-                        default => 'gray',
-                    }),
-
-                TextColumn::make('delivery_status')
-                    ->label('Delivery')
-                    ->badge()
-                    ->formatStateUsing(fn (?string $state): string => Order::DELIVERY_STATUSES[$state ?? CourierBooking::STATUS_NOT_BOOKED] ?? str($state)->headline()->toString())
-                    ->color(fn (?string $state): string => match ($state) {
-                        CourierBooking::STATUS_DELIVERED => 'success',
-                        CourierBooking::STATUS_RETURNED, CourierBooking::STATUS_CANCELLED, CourierBooking::STATUS_FAILED => 'danger',
-                        CourierBooking::STATUS_BOOKED, CourierBooking::STATUS_PICKED_UP, CourierBooking::STATUS_IN_TRANSIT => 'warning',
-                        default => 'gray',
-                    })
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('latestFraudCheck.risk_level')
                     ->label('Risk')
@@ -155,7 +218,8 @@ class OrdersTable
                     ->formatStateUsing(fn (?string $state): string => CustomerRiskProfile::LEVELS[$state ?? ''] ?? 'Not checked')
                     ->color(fn (?string $state): string => match ($state) {
                         'low' => 'success', 'medium' => 'warning', 'high', 'blacklisted' => 'danger', default => 'gray',
-                    }),
+                    })
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('latestRiskReview.status')
                     ->label('Risk Review')
@@ -167,7 +231,8 @@ class OrdersTable
                         CustomerRiskReview::STATUS_REJECTED => 'danger',
                         CustomerRiskReview::STATUS_PENDING => 'warning',
                         default => 'gray',
-                    }),
+                    })
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('created_at')
                     ->dateTime()
@@ -186,6 +251,10 @@ class OrdersTable
                 SelectFilter::make('delivery_status')
                     ->label('Delivery')
                     ->options(Order::DELIVERY_STATUSES),
+
+                SelectFilter::make('delivery_method')
+                    ->label(__('How it is delivered'))
+                    ->options(fn (): array => collect(Order::DELIVERY_METHODS)->map(fn (string $label): string => __($label))->all()),
 
                 SelectFilter::make('source')
                     ->options(Order::SOURCES),
@@ -214,14 +283,38 @@ class OrdersTable
                     ->label('Customer')
                     ->relationship('customer', 'name')
                     ->searchable(),
+
+                // The "Date" button above the table sets this one (see quickFilter()).
+                SelectFilter::make('order_period')
+                    ->label(__('Date'))
+                    ->options(self::periodOptions())
+                    ->query(fn (Builder $query, array $data): Builder => self::applyPeriod($query, $data['value'] ?? null)),
             ])
+            // Three buttons next to the search box, as in the design: Delivery, Source and Date narrow the list in one
+            // tap. They set the same filters the Filters menu holds, so both always agree.
+            ->headerActions([
+                self::quickFilter('delivery_status', __('Delivery'), Order::DELIVERY_STATUSES),
+                self::quickFilter('delivery_method', __('Method'), collect(Order::DELIVERY_METHODS)->map(fn (string $label): string => __($label))->all()),
+                self::quickFilter('source', __('Source'), Order::SOURCES),
+                self::quickFilter('order_period', __('Date'), self::periodOptions()),
+            ])
+            ->filtersTriggerAction(fn (Action $action): Action => $action
+                ->button()
+                ->label(__('More filters'))
+                ->icon('heroicon-m-bars-3-bottom-left')
+                ->color('gray')
+                ->extraAttributes(['class' => 'zz-ol-quick']))
+            ->recordActionsColumnLabel(__('Action'))
             ->recordActions([
-                ViewAction::make(),
-                EditAction::make(),
-                ChangeOrderWorkflowAction::make(),
+                // One button that says what to do next (design, owner request 2026-11-06): Book courier while the
+                // order has none, Track once a parcel is on its way, Open for everything else. The rest sits in the
+                // ⋯ menu after it.
                 Action::make('bookCourier')
                     ->label('Book courier')
                     ->icon('heroicon-o-truck')
+                    ->color('primary')
+                    ->button()
+                    ->extraAttributes(['class' => 'zz-ol-act'])
                     ->visible(fn (Order $record): bool => self::canBookCourier($record))
                     ->schema(fn (Order $record): array => self::unifiedBookingForm($record))
                     ->fillForm(fn (Order $record): array => app(CourierService::class)->bookingFormDefaults($record))
@@ -237,6 +330,50 @@ class OrdersTable
                             default => app(CourierService::class)->createManualBooking($record, $payload),
                         });
                     }),
+                // Phone only (the CSS hides them on a computer, where the phone sits under the name): call and WhatsApp
+                // as buttons in the card's action row, as in the phone design.
+                Action::make('callCustomer')
+                    ->label(__('Call'))
+                    ->icon('heroicon-m-phone')
+                    ->iconButton()
+                    ->color('gray')
+                    ->extraAttributes(['class' => 'zz-ol-contact-act'])
+                    ->url(fn (Order $record): ?string => PhoneLinks::telUrl($record->customer?->phone))
+                    ->visible(fn (Order $record): bool => PhoneLinks::telUrl($record->customer?->phone) !== null),
+                Action::make('whatsappCustomer')
+                    ->label(__('WhatsApp'))
+                    ->icon('heroicon-m-chat-bubble-left-right')
+                    ->iconButton()
+                    ->color('success')
+                    ->extraAttributes(['class' => 'zz-ol-contact-act zz-ol-contact-act-ok'])
+                    ->url(fn (Order $record): ?string => PhoneLinks::whatsappUrl($record->customer?->phone))
+                    ->openUrlInNewTab()
+                    ->visible(fn (Order $record): bool => PhoneLinks::whatsappUrl($record->customer?->phone) !== null),
+                Action::make('trackParcel')
+                    ->label(__('Track'))
+                    ->icon('heroicon-o-map-pin')
+                    ->color('gray')
+                    ->button()
+                    ->extraAttributes(['class' => 'zz-ol-act'])
+                    ->url(fn (Order $record): ?string => self::trackingUrl($record))
+                    ->openUrlInNewTab()
+                    ->visible(fn (Order $record): bool => OrderListData::primaryAction($record, self::canBookCourier($record)) === 'track' && self::trackingUrl($record) !== null),
+                Action::make('openOrder')
+                    ->label(__('Open order'))
+                    ->icon('heroicon-o-eye')
+                    ->color('gray')
+                    ->button()
+                    ->extraAttributes(['class' => 'zz-ol-act'])
+                    ->url(fn (Order $record): string => OrderResource::getUrl('view', ['record' => $record]))
+                    ->visible(function (Order $record): bool {
+                        $primary = OrderListData::primaryAction($record, self::canBookCourier($record));
+
+                        return $primary === 'open' || ($primary === 'track' && self::trackingUrl($record) === null);
+                    }),
+                ActionGroup::make([
+                    ViewAction::make(),
+                    EditAction::make(),
+                    ChangeOrderWorkflowAction::make(),
                 // "Mark …": a bare green "Delivered" button next to a freshly
                 // booked order read like its status (owner report 2026-10-06).
                 Action::make('markDelivered')
@@ -271,6 +408,7 @@ class OrdersTable
                     ->icon('heroicon-o-printer')
                     ->url(fn (Order $record): string => route('orders.print', ['order' => $record, 'print' => 1]))
                     ->openUrlInNewTab(),
+                ])->label(__('More actions'))->icon('heroicon-m-ellipsis-horizontal')->iconButton()->color('gray'),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
@@ -290,7 +428,7 @@ class OrdersTable
                                 ->rows(3)
                                 ->maxLength(1000)
                                 ->required(fn (Get $get): bool => in_array($get('stage'), Order::REASON_REQUIRED_STAGES, true))
-                                ->helperText('Orders that cannot legally reach the selected stage will be skipped.'),
+                                ->infoTip(__('Orders that cannot legally reach the selected stage will be skipped.')),
                         ])
                         ->requiresConfirmation()
                         ->deselectRecordsAfterCompletion()
@@ -376,9 +514,11 @@ class OrdersTable
                     ->modalIcon('heroicon-o-trash')
                     ->modalDescription(fn (): string => self::trashModalDescription())
                     ->modalWidth(Width::FiveExtraLarge)
-                    ->schema([
+                    // Deleting every trashed order is final, so it asks for their number first (owner request 2026-11-01).
+                    ->schema(fn (): array => [
                         SchemaLivewire::make(OrderTrashTable::class)
                             ->key('orderTrashTable'),
+                        ...TypeToConfirmDelete::countFields(),
                     ])
                     ->requiresConfirmation()
                     ->modalSubmitAction(fn (Action $action): Action => $action
@@ -389,6 +529,77 @@ class OrdersTable
                     ->modalCancelActionLabel('Close')
                     ->action(fn (): int => self::permanentlyDeleteTrashedOrders()),
             ]);
+    }
+
+    /** The choices of the Date button. */
+    public static function periodOptions(): array
+    {
+        return [
+            'today' => __('Today'),
+            'last_7_days' => __('Last 7 days'),
+            'this_month' => __('This month'),
+            'last_month' => __('Last month'),
+        ];
+    }
+
+    /** Narrows orders to one of the periodOptions() by sale date; an unknown or empty value leaves the list alone. */
+    public static function applyPeriod(Builder $query, ?string $period): Builder
+    {
+        $today = Carbon::today();
+
+        return match ($period) {
+            'today' => $query->whereDate('order_date', $today),
+            'last_7_days' => $query->whereDate('order_date', '>=', $today->copy()->subDays(6)),
+            'this_month' => $query->whereBetween('order_date', [$today->copy()->startOfMonth()->toDateString(), $today->copy()->endOfMonth()->toDateString()]),
+            'last_month' => $query->whereBetween('order_date', [$today->copy()->subMonthNoOverflow()->startOfMonth()->toDateString(), $today->copy()->subMonthNoOverflow()->endOfMonth()->toDateString()]),
+            default => $query,
+        };
+    }
+
+    /**
+     * A pill above the list ("Delivery", "Source", "Date") that opens the choices of one filter. Picking one sets that
+     * filter, exactly as the Filters menu does; "All" clears it. The pill names the choice while one is set.
+     *
+     * @param  array<string, string>  $options
+     */
+    protected static function quickFilter(string $filter, string $label, array $options): ActionGroup
+    {
+        $current = fn ($livewire): ?string => filled($value = data_get($livewire->tableFilters, $filter.'.value')) ? (string) $value : null;
+
+        $set = function ($livewire, ?string $value) use ($filter): void {
+            $filters = $livewire->tableFilters ?? [];
+            data_set($filters, $filter.'.value', $value);
+            $livewire->tableFilters = $filters;
+            $livewire->updatedTableFilters();
+        };
+
+        $actions = [
+            Action::make('quick_'.$filter.'_all')
+                ->label(__('All'))
+                ->icon(fn ($livewire): ?string => $current($livewire) === null ? 'heroicon-m-check' : null)
+                ->color('gray')
+                ->action(fn ($livewire) => $set($livewire, null)),
+        ];
+
+        foreach ($options as $value => $optionLabel) {
+            $actions[] = Action::make('quick_'.$filter.'_'.$value)
+                ->label($optionLabel)
+                ->icon(fn ($livewire): ?string => $current($livewire) === (string) $value ? 'heroicon-m-check' : null)
+                ->color('gray')
+                ->action(fn ($livewire) => $set($livewire, (string) $value));
+        }
+
+        return ActionGroup::make($actions)
+            ->label(function ($livewire) use ($current, $label, $options): string {
+                $chosen = $current($livewire);
+
+                return $chosen !== null && isset($options[$chosen]) ? $label.': '.$options[$chosen] : $label;
+            })
+            ->icon('heroicon-m-chevron-down')
+            ->iconPosition(IconPosition::After)
+            ->button()
+            ->color('gray')
+            ->extraAttributes(['class' => 'zz-ol-quick']);
     }
 
     protected static function trashModalDescription(): string
@@ -474,7 +685,7 @@ class OrdersTable
                 })
                 ->required()
                 ->native(false)
-                ->helperText('Applies to every selected order. Pre-filled from the default courier — change it if this batch needs a different one. Pathao/RedX/E-Courier need per-order details and aren\'t offered here; use "Book courier" on an individual order for those.'),
+                ->infoTip(__('Applies to every selected order. Pre-filled from the default courier — change it if this batch needs a different one. Pathao/RedX/E-Courier need per-order details and aren\'t offered here; use "Book courier" on an individual order for those.')),
         ];
     }
 
@@ -632,7 +843,7 @@ class OrdersTable
                 ->required()
                 ->live()
                 ->native(false)
-                ->helperText('Defaults to this order\'s assigned courier (or the company default) — change it here if this order needs a different one.'),
+                ->infoTip(__('Defaults to this order\'s assigned courier (or the company default) — change it here if this order needs a different one.')),
 
             Placeholder::make('risk_notice')
                 ->label('Customer Risk Check')
@@ -643,7 +854,7 @@ class OrdersTable
                 }),
             TextInput::make('tracking_id')
                 ->label('Tracking ID')
-                ->helperText('Leave blank to auto-generate a manual tracking ID.')
+                ->infoTip(__('Leave blank to auto-generate a manual tracking ID.'))
                 ->maxLength(255),
             TextInput::make('recipient_name')
                 ->required()
@@ -657,6 +868,7 @@ class OrdersTable
                 ->numeric()
                 ->prefix('৳')
                 ->minValue(0)
+                // info-tip:keep (a computed amount)
                 ->helperText(fn (): string => app(CourierService::class)->codHelperText($record)),
             Textarea::make('note')
                 ->rows(2),
@@ -691,12 +903,12 @@ class OrdersTable
             TextInput::make('ph_store_id')
                 ->label('Store ID')
                 ->numeric()
-                ->helperText('Leave blank to use the provider default store.')
+                ->infoTip(__('Leave blank to use the provider default store.'))
                 ->visible(fn (Get $get): bool => $driverOf($get) === CourierProvider::DRIVER_PATHAO),
             TextInput::make('ph_recipient_city')
                 ->label('City ID')
                 ->numeric()
-                ->helperText('Pathao city/zone/area IDs from the merchant panel or API city list.')
+                ->infoTip(__('Pathao city/zone/area IDs from the merchant panel or API city list.'))
                 ->visible(fn (Get $get): bool => $driverOf($get) === CourierProvider::DRIVER_PATHAO),
             TextInput::make('ph_recipient_zone')
                 ->label('Zone ID')
@@ -720,7 +932,7 @@ class OrdersTable
             // RedX-only
             TextInput::make('rx_delivery_area')
                 ->label('Delivery Area Name')
-                ->helperText('RedX area name, e.g. from the RedX areas list.')
+                ->infoTip(__('RedX area name, e.g. from the RedX areas list.'))
                 ->required(fn (Get $get): bool => $driverOf($get) === CourierProvider::DRIVER_REDX)
                 ->visible(fn (Get $get): bool => $driverOf($get) === CourierProvider::DRIVER_REDX),
             TextInput::make('rx_delivery_area_id')
@@ -752,7 +964,7 @@ class OrdersTable
                 ->visible(fn (Get $get): bool => $driverOf($get) === CourierProvider::DRIVER_ECOURIER),
             TextInput::make('ec_package_code')
                 ->label('Package Code')
-                ->helperText('Leave blank to use the provider default package.')
+                ->infoTip(__('Leave blank to use the provider default package.'))
                 ->visible(fn (Get $get): bool => $driverOf($get) === CourierProvider::DRIVER_ECOURIER),
         ];
     }
@@ -810,18 +1022,56 @@ class OrdersTable
         };
     }
 
-    protected static function phoneContactLinks(?string $phone): ?HtmlString
+    /** Under the customer's name: phone, call / WhatsApp shortcuts and a high-risk warning. */
+    protected static function customerSubline(Order $record): ?HtmlString
     {
-        $telUrl = PhoneLinks::telUrl($phone);
+        $phone = $record->customer?->phone;
+        $level = $record->latestFraudCheck?->risk_level;
+        $highRisk = in_array($level, ['high', 'blacklisted'], true);
 
-        if ($telUrl === null) {
+        if (blank($phone) && ! $highRisk) {
             return null;
         }
 
-        return new HtmlString(view('filament.tables.columns.phone-contact-links', [
-            'telUrl' => $telUrl,
+        return new HtmlString(view('filament.orders.list-customer', [
+            'phone' => $phone,
+            'telUrl' => PhoneLinks::telUrl($phone),
             'whatsappUrl' => PhoneLinks::whatsappUrl($phone),
+            'highRisk' => $highRisk,
         ])->render());
+    }
+
+    /** The phone card's status row: order status, courier status, then the courier with its parcel ID and link. */
+    protected static function phoneStatusRow(Order $record): HtmlString
+    {
+        $courier = $record->usesCourier() ? OrderListData::courierLine($record) : null;
+
+        return new HtmlString(view('filament.orders.list-phone-row', [
+            'statusColor' => OrderListData::statusColor($record->status),
+            'statusLabel' => Order::STATUSES[$record->status] ?? str($record->status)->headline()->toString(),
+            'deliveryColor' => OrderListData::deliveryColor($record->delivery_status),
+            'deliveryLabel' => OrderListData::deliveryLabel($record),
+            'usesCourier' => $record->usesCourier(),
+            'methodLabel' => $record->deliveryMethodLabel(),
+            'courier' => $courier,
+            'url' => $courier ? self::trackingUrl($record) : null,
+        ])->render());
+    }
+
+    /** The courier's own page for this parcel, or null when the courier has none. */
+    protected static function trackingUrl(Order $record): ?string
+    {
+        $booking = $record->latestCourierBooking;
+
+        if (! $booking?->provider) {
+            return null;
+        }
+
+        try {
+            return app(CourierManager::class)->adapter($booking->provider)->trackingUrl($booking);
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     protected static function canBookCourier(Order $record): bool

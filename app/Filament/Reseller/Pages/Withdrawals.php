@@ -7,22 +7,28 @@ use App\Models\ResellerPayoutAccount;
 use App\Models\ResellerPayoutRequest;
 use App\Services\ResellerCommissionService;
 use App\Support\MoneyFormatter;
+use App\Support\PayoutAccountMask;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Filament\Schemas\Components\Html;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
-use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\HtmlString;
 
 /**
  * Reseller portal Phase 5 (13_RESELLER_PORTAL_PLAN.md §3 row 5): balance
@@ -38,7 +44,7 @@ class Withdrawals extends Page implements HasTable
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedArrowUpTray;
 
-    protected static ?int $navigationSort = 5;
+    protected static ?int $navigationSort = 7;
 
     protected string $view = 'filament.reseller.pages.withdrawals';
 
@@ -86,8 +92,11 @@ class Withdrawals extends Page implements HasTable
         return Action::make('requestWithdrawal')
             ->label(__('Request withdrawal'))
             ->icon(Heroicon::OutlinedPaperAirplane)
-            ->modalHeading(__('Request a withdrawal'))
+            ->extraAttributes(['data-header-pinned' => true])
+            ->modalHeading(__('Withdrawal request'))
+            ->modalDescription(__('The money is sent to the account you choose.'))
             ->modalWidth('lg')
+            ->modalSubmitActionLabel(__('Request withdrawal'))
             ->disabled($available < $minimum)
             ->tooltip($available < $minimum
                 ? __('Your available balance is below the minimum withdrawal of :amount.', ['amount' => MoneyFormatter::currency($minimum, $currency)])
@@ -96,64 +105,95 @@ class Withdrawals extends Page implements HasTable
                 $default = $this->reseller()->resellerPayoutAccounts()->where('is_default', true)->first();
 
                 return [
-                    'saved_account_id' => $default?->getKey(),
+                    'saved_account_id' => $default ? (string) $default->getKey() : null,
                     'method' => $default?->method,
                     'account_details' => $default?->account_details,
                 ];
             })
             ->schema([
-                TextInput::make('amount')
-                    ->label(__('Amount'))
-                    ->numeric()
-                    ->required()
-                    ->prefix($currency)
-                    ->minValue($minimum)
-                    ->maxValue($available)
-                    ->helperText(__('Available to withdraw').': '.MoneyFormatter::currency($available, $currency))
-                    ->validationMessages([
-                        'min' => __('The minimum withdrawal is :amount.', ['amount' => MoneyFormatter::number($minimum)]),
-                        'max' => __('The amount is more than your available balance.'),
-                    ]),
+                // The balance and the minimum, as on the approved sheet design.
+                Html::make(fn (): HtmlString => new HtmlString(
+                    '<div class="flex items-center justify-between gap-3 rounded-2xl bg-gradient-to-b from-primary-50 to-white p-3.5 ring-1 ring-gray-950/5 dark:from-primary-500/10 dark:to-transparent dark:ring-white/10" data-withdraw-balance>'
+                    .'<div><div class="text-xs text-gray-500 dark:text-gray-400">'.e(__('Available to withdraw')).'</div>'
+                    .'<div class="text-xl font-bold tabular-nums text-success-700 dark:text-success-400">'.e(MoneyFormatter::currency($available, $currency)).'</div></div>'
+                    .'<span class="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-700 dark:bg-white/10 dark:text-gray-200">'.e(__('Minimum :amount', ['amount' => MoneyFormatter::currency($minimum, $currency)])).'</span>'
+                    .'</div>'
+                )),
 
-                Select::make('saved_account_id')
-                    ->label(__('Saved payout accounts'))
-                    ->options(fn (): array => $this->reseller()->resellerPayoutAccounts()->get()
-                        ->mapWithKeys(fn (ResellerPayoutAccount $account): array => [$account->getKey() => $account->displayName()])
-                        ->all())
-                    ->placeholder(__('Enter a new account'))
-                    ->visible(fn (): bool => $this->reseller()->resellerPayoutAccounts()->exists())
-                    ->live()
-                    ->afterStateUpdated(function ($state, Set $set): void {
-                        $account = $state ? $this->reseller()->resellerPayoutAccounts()->find($state) : null;
+                Section::make()->schema([
+                    TextInput::make('amount')
+                        ->label(__('Amount'))
+                        ->numeric()
+                        ->required()
+                        ->prefix(MoneyFormatter::symbol($currency))
+                        ->extraInputAttributes(['class' => 'rp-amount-input'])
+                        ->minValue($minimum)
+                        ->maxValue($available)
+                        ->suffixAction(
+                            Action::make('withdrawAll')
+                                ->label(__('All'))
+                                ->link()
+                                ->action(fn (Set $set) => $set('amount', $available))
+                        )
+                        ->validationMessages([
+                            'min' => __('The minimum withdrawal is :amount.', ['amount' => MoneyFormatter::number($minimum)]),
+                            'max' => __('The amount is more than your available balance.'),
+                        ]),
 
-                        if ($account) {
-                            $set('method', $account->method);
-                            $set('account_details', $account->account_details);
-                        }
-                    }),
+                    // Saved accounts as cards, plus "another account" (shows the fields below).
+                    Radio::make('saved_account_id')
+                        ->label(__('Which account should get the money'))
+                        ->options(fn (): array => $this->reseller()->resellerPayoutAccounts()->get()
+                            ->mapWithKeys(fn (ResellerPayoutAccount $account): array => [(string) $account->getKey() => new HtmlString(view('filament.reseller.partials.account-option', ['account' => $account])->render())])
+                            ->all() + ['new' => __('Another account')])
+                        ->descriptions(['new' => __('Write a new number; you can save it for next time.')])
+                        ->extraAttributes(['class' => 'rp-radio-cards'])
+                        ->visible(fn (): bool => $this->reseller()->resellerPayoutAccounts()->exists())
+                        ->live()
+                        ->afterStateUpdated(function ($state, Set $set): void {
+                            $account = is_numeric($state) ? $this->reseller()->resellerPayoutAccounts()->find($state) : null;
 
-                Select::make('method')
-                    ->label(__('Payment method'))
-                    ->options(collect(ResellerPayoutRequest::METHODS)->map(fn (string $label): string => __($label))->all())
-                    ->required(),
+                            if ($account) {
+                                $set('method', $account->method);
+                                $set('account_details', $account->account_details);
+                            } else {
+                                $set('method', null);
+                                $set('account_details', null);
+                            }
+                        }),
 
-                TextInput::make('account_details')
-                    ->label(__('Account number / details'))
-                    ->required()
-                    ->maxLength(500),
+                    Select::make('method')
+                        ->label(__('Payment method'))
+                        ->options(collect(ResellerPayoutRequest::METHODS)->map(fn (string $label): string => __($label))->all())
+                        ->visible(fn (Get $get): bool => ! is_numeric($get('saved_account_id')))
+                        ->required(),
 
-                Toggle::make('save_account')
-                    ->label(__('Save this account for next time'))
-                    ->visible(fn (Get $get): bool => blank($get('saved_account_id'))),
+                    TextInput::make('account_details')
+                        ->label(__('Account number / details'))
+                        ->visible(fn (Get $get): bool => ! is_numeric($get('saved_account_id')))
+                        ->required()
+                        ->maxLength(500),
+
+                    Toggle::make('save_account')
+                        ->label(__('Save this account for next time'))
+                        ->visible(fn (Get $get): bool => ! is_numeric($get('saved_account_id'))),
+                ]),
             ])
             ->action(function (array $data): void {
                 $reseller = $this->reseller();
 
+                // A saved account fills the method and details itself (the fields are hidden then).
+                $saved = is_numeric($data['saved_account_id'] ?? null)
+                    ? $reseller->resellerPayoutAccounts()->find($data['saved_account_id'])
+                    : null;
+                $method = $saved?->method ?? $data['method'];
+                $details = $saved?->account_details ?? $data['account_details'];
+
                 $created = app(ResellerCommissionService::class)->requestPayout(
                     $reseller,
                     (float) $data['amount'],
-                    $data['method'],
-                    $data['account_details'],
+                    $method,
+                    $details,
                 );
 
                 if (! $created) {
@@ -166,7 +206,7 @@ class Withdrawals extends Page implements HasTable
                 }
 
                 if (! empty($data['save_account'])) {
-                    PayoutAccounts::remember($reseller, $data['method'], $data['account_details']);
+                    PayoutAccounts::remember($reseller, $method, $details);
                 }
 
                 Notification::make()
@@ -181,29 +221,46 @@ class Withdrawals extends Page implements HasTable
         $currency = $this->currency();
 
         return $table
+            ->extraAttributes(['class' => 'rp-card-table rp-list-table'])
+            ->header(fn (): View => view('filament.reseller.partials.list-header', [
+                'title' => __('Withdrawal history'),
+                'count' => trans_choice(':count request|:count requests', ($count = $this->reseller()->resellerPayoutRequests()->count()), ['count' => $count]),
+            ]))
             ->query(fn (): Builder => ResellerPayoutRequest::query()
                 ->where('customer_id', $this->reseller()->getKey()))
             ->columns([
+                // Phone: one card per request (the other columns show from the md breakpoint up).
+                ViewColumn::make('card')
+                    ->label('')
+                    ->view('filament.reseller.columns.payout-card')
+                    ->viewData(['currency' => $currency])
+                    ->hiddenFrom('md'),
+
                 TextColumn::make('created_at')
+                    ->visibleFrom('md')
                     ->label(__('Date'))
                     ->date()
                     ->sortable(),
 
                 TextColumn::make('amount')
+                    ->visibleFrom('md')
                     ->label(__('Amount'))
                     ->state(fn (ResellerPayoutRequest $record): string => MoneyFormatter::currency($record->amount, $currency))
                     ->sortable(),
 
                 TextColumn::make('method')
+                    ->visibleFrom('md')
                     ->label(__('Payment method'))
                     ->formatStateUsing(fn (string $state): string => __(ResellerPayoutRequest::METHODS[$state] ?? $state)),
 
                 TextColumn::make('account_details')
+                    ->visibleFrom('md')
                     ->label(__('Account number / details'))
-                    ->limit(30)
-                    ->toggleable(),
+                    ->formatStateUsing(fn (?string $state, ResellerPayoutRequest $record): string => PayoutAccountMask::mask($record->method, $state))
+                    ->limit(30),
 
                 TextColumn::make('status')
+                    ->visibleFrom('md')
                     ->label(__('Status'))
                     ->badge()
                     ->formatStateUsing(fn (string $state): string => __(ResellerPayoutRequest::STATUSES[$state] ?? $state))
@@ -218,16 +275,12 @@ class Withdrawals extends Page implements HasTable
                 // once paid, or the store's note when a request was rejected.
                 // Never the admin note on any other status (internal).
                 TextColumn::make('reference')
+                    ->visibleFrom('md')
                     ->label(__('Reference'))
                     ->state(fn (ResellerPayoutRequest $record): ?string => $record->payment_reference
                         ?: ($record->status === ResellerPayoutRequest::STATUS_REJECTED ? $record->admin_note : null))
                     ->placeholder('—')
                     ->wrap(),
-            ])
-            ->filters([
-                SelectFilter::make('status')
-                    ->label(__('Status'))
-                    ->options(collect(ResellerPayoutRequest::STATUSES)->map(fn (string $label): string => __($label))->all()),
             ])
             ->defaultSort('created_at', 'desc');
     }

@@ -80,17 +80,30 @@ class ResellerNotificationsTest extends TestCase
         Http::assertSentCount(1);
     }
 
-    public function test_nothing_is_sent_while_a_message_has_no_wording_or_the_status_did_not_change(): void
+    public function test_a_message_with_no_wording_sends_the_built_in_text_and_nothing_is_sent_when_the_status_did_not_change(): void
     {
-        $this->setting->forceFill(['reseller_message_approved' => null])->save();
+        // A numeric sender ID sends English; the masking one the other tests use would send the Bangla text.
+        $this->setting->forceFill(['reseller_message_approved' => null, 'notification_credentials' => ['sms_sender_id' => '8809617643387'] + $this->gateway()])->save();
 
         $this->reseller->forceFill(['reseller_status' => 'approved'])->save();
-        Http::assertNothingSent();
+        Http::assertSentCount(1);
+        Http::assertSent(fn (Request $request): bool => str_contains(urldecode($request->url()), 'Hello Anna Traders, your reseller application is approved.'));
 
         // Saved again while already approved: no change of status, no message.
         $this->setting->forceFill(['reseller_message_approved' => 'Hi :name'])->save();
         $this->reseller->forceFill(['business_name' => 'Anna Shop'])->save();
-        Http::assertNothingSent();
+        Http::assertSentCount(1);
+    }
+
+    public function test_the_built_in_text_is_bangla_for_a_masking_sender_id(): void
+    {
+        $this->setting->forceFill(['reseller_message_approved' => null])->save();
+
+        $this->reseller->forceFill(['reseller_status' => 'approved'])->save();
+
+        // BulkSMSBD sends a masking sender ID's SMS only in Bangla (error 1012), so the built-in text is the Bangla one.
+        Http::assertSentCount(1);
+        Http::assertSent(fn (Request $request): bool => str_contains(urldecode($request->url()), 'প্রিয় Anna Traders, আপনার রিসেলার আবেদন অনুমোদন হয়েছে।'));
     }
 
     public function test_nothing_is_sent_without_an_sms_gateway_or_to_a_number_that_opted_out(): void
@@ -122,12 +135,13 @@ class ResellerNotificationsTest extends TestCase
 
             return str_contains($url, 'order N-1 delivered') && str_contains($url, 'profit') && str_contains($url, '300');
         });
-        Http::assertSentCount(1);
+        // Two messages: the reseller's own "order delivered" status message and this profit message.
+        Http::assertSentCount(2);
 
         // The same order synced again (or saved again) does not message twice.
         app(ResellerCommissionService::class)->sync($order->fresh());
         $order->forceFill(['customer_name' => 'Renamed buyer'])->save();
-        Http::assertSentCount(1);
+        Http::assertSentCount(2);
     }
 
     public function test_a_cancelled_order_sends_nothing(): void
@@ -192,7 +206,13 @@ class ResellerNotificationsTest extends TestCase
 
         $theirs->forceFill(['reseller_status' => 'approved'])->save();
 
-        Http::assertNothingSent();
+        // Quiet Co wrote nothing, so its reseller gets the built-in text (Bangla: its sender ID is a masking name), never Notify Co's wording.
+        Http::assertSentCount(1);
+        Http::assertSent(function (Request $request): bool {
+            $url = urldecode($request->url());
+
+            return str_contains($url, 'প্রিয় Quiet Reseller, আপনার রিসেলার আবেদন অনুমোদন হয়েছে।') && ! str_contains($url, 'you are approved.');
+        });
     }
 
     public function test_the_company_context_of_the_request_is_kept_after_a_message_is_sent(): void

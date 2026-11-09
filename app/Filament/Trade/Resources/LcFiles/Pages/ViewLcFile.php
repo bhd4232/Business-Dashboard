@@ -71,7 +71,7 @@ class ViewLcFile extends ViewRecord
                         ->required(),
                     Textarea::make('serials')
                         ->label(__('Serial numbers'))
-                        ->helperText(__('One per line. Optional: write them only for machines that have one.'))
+                        ->infoTip(__('One per line. Optional: write them only for machines that have one.'))
                         ->rows(6)
                         ->required(),
                 ])

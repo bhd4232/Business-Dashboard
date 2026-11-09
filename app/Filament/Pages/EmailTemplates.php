@@ -12,6 +12,7 @@ use App\Services\AuditLogService;
 use App\Services\CompanyContext;
 use App\Services\EmailTemplateService;
 use App\Services\StorefrontNotificationService;
+use App\Support\InfoTip;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Hidden;
@@ -23,7 +24,6 @@ use Filament\Pages\Page;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
-use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
@@ -144,25 +144,25 @@ class EmailTemplates extends Page
                         Tab::make(__('Order emails'))
                             ->icon(Heroicon::OutlinedTruck)
                             ->schema([
-                                Text::make(__('Mailed to the customer when their order is placed and when it reaches a stage. A message you leave empty sends nothing, so write only the ones you want. Not sent for imported past orders, reseller store orders, or customers with no email address.')),
+                                InfoTip::note(__('Mailed to the customer when their order is placed and when it reaches a stage. A message you leave empty sends nothing, so write only the ones you want. Not sent for imported past orders, reseller store orders, or customers with no email address.')),
                                 ...$this->sectionsFor($templates, EmailTemplateService::GROUP_ORDER),
                             ]),
                         Tab::make(__('Codes & password reset'))
                             ->icon(Heroicon::OutlinedKey)
                             ->schema([
-                                Text::make(__('The one-time codes and the reset link. Leave a message empty to send the built-in plain mail shown in grey. A message you write is sent in the branded layout; it must keep the code or the link.')),
+                                InfoTip::note(__('The one-time codes and the reset link. Leave a message empty to send the built-in plain mail shown in grey. A message you write is sent in the branded layout; it must keep the code or the link.')),
                                 ...$this->sectionsFor($templates, EmailTemplateService::GROUP_CODE),
                             ]),
                         Tab::make(__('Investor emails'))
                             ->icon(Heroicon::OutlinedBriefcase)
                             ->schema([
-                                Text::make(__('IMS v2 emails to investors. The portal always shows the news; an email goes out only for the news you switch on in the IMS office (IMS settings). Leave a message empty to send the built-in mail shown in grey.')),
+                                InfoTip::note(__('IMS v2 emails to investors. The portal always shows the news; an email goes out only for the news you switch on in the IMS office (IMS settings). Leave a message empty to send the built-in mail shown in grey.')),
                                 ...$this->sectionsFor($templates, EmailTemplateService::GROUP_IMS),
                             ]),
                         Tab::make(__('My templates'))
                             ->icon(Heroicon::OutlinedPencilSquare)
                             ->schema([
-                                Text::make(__('Make your own emails, for example an apology for a late parcel or a thank-you. Staff send one to an order\'s customer with the button "Email the customer" on the order.')),
+                                InfoTip::note(__('Make your own emails, for example an apology for a late parcel or a thank-you. Staff send one to an order\'s customer with the button "Email the customer" on the order.')),
                                 Repeater::make('custom')
                                     ->hiddenLabel()
                                     ->columnSpanFull()
@@ -175,7 +175,7 @@ class EmailTemplates extends Page
                                             ->required()
                                             ->rows(8)
                                             ->maxLength(EmailTemplateService::MAX_BODY)
-                                            ->helperText($this->placeholderHelp($templates->orderPlaceholders(), false))
+                                            ->infoTip($this->placeholderHelp($templates->orderPlaceholders(), false))
                                             ->hintActions($this->toolsFor('custom', $templates->orderPlaceholders(), 'subject', 'body', null)),
                                     ])
                                     ->itemLabel(fn (array $state): string => filled($state['name'] ?? null) ? (string) $state['name'] : __('New template'))
@@ -211,7 +211,7 @@ class EmailTemplates extends Page
                         ->rows(8)
                         ->placeholder($definition['default_body'])
                         ->maxLength(EmailTemplateService::MAX_BODY)
-                        ->helperText($this->placeholderHelp($definition['placeholders'], $builtIn))
+                        ->infoTip($this->placeholderHelp($definition['placeholders'], $builtIn))
                         ->hintActions($this->toolsFor($key, $definition['placeholders'], $subject, $body, $definition['suggested'])),
                 ]);
         }

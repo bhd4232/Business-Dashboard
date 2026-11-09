@@ -39,6 +39,7 @@ class PutReturnedGoodsBackInStockAction
             ->modalSubmitActionLabel(__('Save'))
             ->schema(fn (Order $record): array => collect(static::lines($record))
                 ->map(fn (array $line): Section => Section::make($line['label'])
+                    // info-tip:keep (live counts of this order's item, not an instruction)
                     ->description(__('Sold :sold, already checked :back, still to check :left.', [
                         'sold' => $line['sold'],
                         'back' => $line['back'],

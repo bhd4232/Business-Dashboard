@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToCompany;
+use App\Models\Concerns\RestoresFromTrashWhenTheyReturn;
 use App\Models\Concerns\ValidatesEmailAddress;
 use App\Services\CompanyContext;
 use App\Services\ResellerNotificationService;
@@ -17,8 +18,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Also doubles as the storefront customer-login Authenticatable (guard
@@ -34,7 +37,7 @@ use Illuminate\Support\Str;
  */
 class Customer extends Model implements AuthenticatableContract, FilamentUser, HasName
 {
-    use Authenticatable, BelongsToCompany, ValidatesEmailAddress;
+    use Authenticatable, BelongsToCompany, RestoresFromTrashWhenTheyReturn, SoftDeletes, ValidatesEmailAddress;
 
     public const TYPES = [
         'regular' => 'Regular',
@@ -73,6 +76,14 @@ class Customer extends Model implements AuthenticatableContract, FilamentUser, H
         'reseller_store_name',
         'reseller_logo',
         'reseller_logo_dark',
+        'reseller_banner_image',
+        'reseller_welcome_text',
+        'reseller_brand_color',
+        'reseller_about',
+        'reseller_whatsapp',
+        'reseller_phone',
+        'reseller_facebook',
+        'reseller_setup_snoozed_until',
         'opening_balance',
         'current_balance',
         'is_active',
@@ -98,6 +109,7 @@ class Customer extends Model implements AuthenticatableContract, FilamentUser, H
         'current_balance' => 'decimal:2',
         'is_active' => 'boolean',
         'password_reset_expires_at' => 'datetime',
+        'reseller_setup_snoozed_until' => 'datetime',
         'login_otp_expires_at' => 'datetime',
         'login_otp_sent_at' => 'datetime',
         'login_otp_attempts' => 'integer',
@@ -105,6 +117,7 @@ class Customer extends Model implements AuthenticatableContract, FilamentUser, H
         'reseller_custom_domain_verified_at' => 'datetime',
         'reseller_subdomain_changed_at' => 'datetime',
         'reseller_subdomain_live_at' => 'datetime',
+        'reseller_guide_seen_at' => 'datetime',
     ];
 
     protected static function booted(): void
@@ -115,6 +128,28 @@ class Customer extends Model implements AuthenticatableContract, FilamentUser, H
 
         static::saved(function (Customer $customer): void {
             $customer->syncCurrentBalance();
+        });
+
+        // A customer in Trash keeps its phone. If someone signed up (or was added) with the same
+        // number meanwhile, bringing the old record back would leave two customers on one phone,
+        // so the Trash page says so instead (owner default 2026-11-01).
+        static::restoring(function (Customer $customer): void {
+            if (blank($customer->phone)) {
+                return;
+            }
+
+            $taken = static::withoutGlobalScopes()
+                ->withoutTrashed()
+                ->where('company_id', $customer->company_id)
+                ->where('phone', $customer->phone)
+                ->whereKeyNot($customer->getKey())
+                ->exists();
+
+            if ($taken) {
+                throw ValidationException::withMessages([
+                    'phone' => __('A customer with this phone number already exists, so this one cannot be restored. Delete it permanently, or change the other customer\'s phone first.'),
+                ]);
+            }
         });
 
         // The approval SMS (wording set in Reseller Settings; empty = not sent).
@@ -263,6 +298,12 @@ class Customer extends Model implements AuthenticatableContract, FilamentUser, H
     public function resellerLogoDarkUrl(): ?string
     {
         return filled($this->reseller_logo) ? $this->logoUrl($this->reseller_logo_dark) : null;
+    }
+
+    /** Public URL of the banner shown above the store's product list. */
+    public function resellerBannerUrl(): ?string
+    {
+        return $this->logoUrl($this->reseller_banner_image);
     }
 
     protected function logoUrl(?string $path): ?string

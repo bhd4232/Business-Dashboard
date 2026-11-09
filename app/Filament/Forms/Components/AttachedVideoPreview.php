@@ -27,7 +27,7 @@ class AttachedVideoPreview extends Field
         $this->label(__('Video'));
         $this->dehydrated(false);
         $this->visible(fn (?Model $record): bool => filled($record?->getAttribute('video_path')));
-        $this->helperText(__('Added from AI Tools → Video Generation.'));
+        $this->infoTip(__('Added from AI Tools → Video Generation.'));
         $this->hintAction(
             Action::make('removeVideo')
                 ->label(__('Remove video'))

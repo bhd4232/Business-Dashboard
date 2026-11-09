@@ -244,7 +244,7 @@ class ResellerVariationOrderTest extends TestCase
         $quote = $service->quoteEdit($this->reseller, $order, $lines);
         $this->assertSame(743 * 2 + 10.0, $quote['extra']); // 2 pieces x 743 + packaging 10
 
-        $updated = $service->updateOwnCourierOrder($this->reseller, $order, [
+        $updated = $service->updateOrder($this->reseller, $order, [
             'name' => 'Buyer', 'phone' => '01722000009', 'address' => 'Dhaka, Mirpur',
         ], $lines, ['courier_name' => 'Pathao', 'parcel_id' => 'PATHAO-123'], [
             'payment_method_id' => $this->bkash->getKey(), 'sender' => '01999999999', 'transaction_id' => 'TRX2',

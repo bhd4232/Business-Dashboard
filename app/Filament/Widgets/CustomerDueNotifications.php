@@ -33,6 +33,7 @@ class CustomerDueNotifications extends TableWidget
     {
         return $table
             ->heading('Customer Due Notifications')
+            // info-tip:keep (a live alert message)
             ->description(fn (): string => app(CustomerDueAlertService::class)->message())
             ->query(fn (): Builder => app(CustomerDueAlertService::class)
                 ->query()

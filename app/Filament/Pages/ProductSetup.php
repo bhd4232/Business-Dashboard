@@ -84,7 +84,7 @@ class ProductSetup extends Page
                 ])
                     ->schema([
                         Section::make('Onboarding Wizard')
-                            ->description('Finish the client-ready setup after installation.')
+                            ->infoTip(__('Finish the client-ready setup after installation.'))
                             ->icon(Heroicon::OutlinedRocketLaunch)
                             ->columnSpan([
                                 'default' => 1,
@@ -106,7 +106,7 @@ class ProductSetup extends Page
                                     ->required()
                                     ->maxLength(12)
                                     ->suffix('৳')
-                                    ->helperText('Currency code, for example BDT (৳).')
+                                    ->infoTip(__('Currency code, for example BDT (Tk).'))
                                     ->autocomplete(false),
                                 Select::make('timezone')
                                     ->label('Timezone')
@@ -136,7 +136,7 @@ class ProductSetup extends Page
                             ]),
 
                         Section::make('Setup Checklist')
-                            ->description('A quick product-readiness snapshot.')
+                            ->infoTip(__('A quick product-readiness snapshot.'))
                             ->icon(Heroicon::OutlinedClipboardDocumentCheck)
                             ->columnSpan([
                                 'default' => 1,
@@ -160,7 +160,7 @@ class ProductSetup extends Page
                             ]),
 
                         Section::make('License Activation')
-                            ->description('Activate this installation and keep support contact details up to date.')
+                            ->infoTip(__('Activate this installation and keep support contact details up to date.'))
                             ->icon(Heroicon::OutlinedKey)
                             ->columnSpanFull()
                             ->schema([

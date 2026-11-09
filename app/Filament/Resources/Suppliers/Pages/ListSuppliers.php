@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Suppliers\Pages;
 
+use App\Filament\Resources\Pages\TrashedRecords;
 use App\Filament\Resources\Suppliers\SupplierResource;
 use App\Models\Supplier;
 use App\Services\SupplierCsvService;
@@ -31,7 +32,7 @@ class ListSuppliers extends ListRecords
                         ->directory('imports/suppliers')
                         ->acceptedFileTypes(['text/csv', 'text/plain', 'application/csv', 'application/vnd.ms-excel'])
                         ->required()
-                        ->helperText('Existing suppliers are matched by email first, then phone, then company name.'),
+                        ->infoTip(__('Existing suppliers are matched by email first, then phone, then company name.')),
                 ])
                 ->action(function (array $data, SupplierCsvService $suppliers): void {
                     abort_unless(
@@ -74,6 +75,8 @@ class ListSuppliers extends ListRecords
                 ->url(route('suppliers.export.csv'))
                 ->openUrlInNewTab()
                 ->visible(fn (): bool => auth()->user()?->canPerformModelAbility('viewAny', Supplier::class)),
+
+            TrashedRecords::linkAction(SupplierResource::class),
 
             CreateAction::make(),
         ];

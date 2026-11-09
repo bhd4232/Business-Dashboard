@@ -91,7 +91,7 @@ class ExpenseScanSettings extends Page
             ->statePath('data')
             ->components([
                 Section::make('Vision model')
-                    ->description('Reads photos of handwritten or printed expense notes (Bangla and English) into draft expense lines. The model must support image input. Drafts are never published until someone reviews them.')
+                    ->infoTip(__('Reads photos of handwritten or printed expense notes (Bangla and English) into draft expense lines. The model must support image input. Drafts are never published until someone reviews them.'))
                     ->columns(2)
                     ->schema([
                         Toggle::make('enabled')
@@ -126,9 +126,9 @@ class ExpenseScanSettings extends Page
                             ->revealable()
                             ->maxLength(500)
                             ->placeholder(fn (Get $get): string => $get('has_api_key') ? '••••••••' : 'sk-...')
-                            ->helperText(fn (Get $get): string => $get('has_api_key')
-                                ? 'Saved and encrypted — leave blank to keep it.'
-                                : 'Stored encrypted per company.'),
+                            ->infoTip(fn (Get $get): string => $get('has_api_key')
+                                ? __('Saved and encrypted — leave blank to keep it.')
+                                : __('Stored encrypted per company.')),
                     ]),
             ]);
     }

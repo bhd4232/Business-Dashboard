@@ -40,7 +40,7 @@ class CustomerBlacklistResource extends Resource
         return $schema->columns(1)->components([
             Section::make('Blacklist Entry')->columnSpanFull()->schema([
                 Select::make('company_id')->relationship('company', 'name')->placeholder('All companies (global)'),
-                TextInput::make('phone')->tel()->maxLength(40)->helperText('Provide at least one customer identifier.'),
+                TextInput::make('phone')->tel()->maxLength(40)->infoTip(__('Provide at least one customer identifier.')),
                 TextInput::make('email')->email()->maxLength(255),
                 TextInput::make('ip_address')->label('IP address')->maxLength(45),
                 Textarea::make('address')->rows(3),

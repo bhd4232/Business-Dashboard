@@ -48,7 +48,7 @@ class ExpenseForm
                     TextInput::make('reference')->maxLength(255),
                 ])->columns(2),
             Section::make(__('For a supplier account'))
-                ->description(__('Shipping or ad cost ZamZam paid on a supplier\'s behalf. It is added to what we have given that supplier.'))
+                ->infoTip(__('Shipping or ad cost ZamZam paid on a supplier\'s behalf. It is added to what we have given that supplier.'))
                 ->columnSpanFull()
                 ->collapsible()
                 ->collapsed(fn (?Expense $record): bool => blank($record?->supplier_id))

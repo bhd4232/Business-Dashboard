@@ -12,6 +12,7 @@
 @endphp
 
 @section('content')
+    @include('storefront.partials.reseller-banner', ['storeReseller' => request()->attributes->get('storefront_reseller'), 'brandName' => request()->attributes->get('storefront_reseller')?->resellerStoreName()])
     <section class="border-b border-gray-200 dark:border-white/10">
         <div class="mx-auto w-full max-w-7xl px-4 py-6 sm:px-5 lg:px-6">
             <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">

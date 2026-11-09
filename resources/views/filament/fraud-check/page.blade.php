@@ -35,21 +35,23 @@
     <div class="space-y-6">
         {{-- Search --}}
         <x-filament::section>
-            <form wire:submit="check" class="mx-auto flex max-w-2xl flex-col gap-3 sm:flex-row sm:items-start">
+            <form wire:submit="check" @class(['mx-auto flex max-w-2xl flex-col gap-3 sm:flex-row sm:items-start' => $storeData, 'mx-auto flex max-w-2xl flex-col gap-3' => ! $storeData])>
                 <div class="min-w-0 flex-1">
                     {{ $this->form }}
                 </div>
 
-                <x-filament::button type="submit" icon="heroicon-o-magnifying-glass" size="lg" class="shrink-0">
+                @unless ($storeData)
+                    <div><x-info-tip :text="__('Checks the delivery history of this number on the store\'s couriers.')" /></div>
+                @endunless
+
+                <x-filament::button type="submit" :icon="$storeData ? 'heroicon-o-magnifying-glass' : 'heroicon-o-shield-check'" size="lg" class="w-full shrink-0 sm:w-auto">
                     {{ __('Check Now') }}
                 </x-filament::button>
             </form>
 
-            <p class="mx-auto mt-3 max-w-2xl text-center text-xs text-gray-500 dark:text-gray-400">
-                {{ $storeData
-                    ? __('Checks the delivery history of this number on your connected couriers (Pathao, Steadfast, RedX).')
-                    : __('Checks the delivery history of this number on the store\'s couriers.') }}
-            </p>
+            @if ($storeData)
+                <div class="mx-auto mt-3 max-w-2xl text-center"><x-info-tip :text="__('Checks the delivery history of this number on your connected couriers (Pathao, Steadfast, RedX).')" /></div>
+            @endif
         </x-filament::section>
 
         <div wire:loading.flex wire:target="check,refreshCheck" class="items-center justify-center gap-2 text-sm text-gray-500 dark:text-gray-400">
@@ -210,6 +212,7 @@
                                         </p>
                                     @endif
                                 @elseif (! $card['configured'])
+                                    {{-- info-tip:keep (status of this courier) --}}
                                     <p class="text-sm text-gray-500 dark:text-gray-400">
                                         {{ __('Add this courier\'s login on Courier → Providers to include it in the check.') }}
                                     </p>
@@ -250,6 +253,7 @@
                             @endforeach
                         </div>
                     @else
+                        {{-- info-tip:keep (status of this number) --}}
                         <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('This number has not ordered from your store yet.') }}</p>
                     @endif
                 </x-filament::section>

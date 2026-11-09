@@ -76,7 +76,7 @@ class ResellerPortalCreateOrderTest extends TestCase
         $this->assertSame(380.0, (float) $commission->amount); // (500 - 310) * 2
     }
 
-    public function test_choosing_a_product_shows_its_photo_and_details(): void
+    public function test_choosing_a_product_shows_its_photo(): void
     {
         $product = $this->pickProduct('Photo Ring', tier: 300, stock: 20, price: 450);
         $product->update(['brand' => 'Acme', 'image' => 'companies/'.$this->company->storage_key.'/public/products/ring.jpg']);
@@ -86,8 +86,7 @@ class ResellerPortalCreateOrderTest extends TestCase
 
         Livewire::test(CreateOrder::class)
             ->fillForm(['items' => [['product_id' => $product->getKey(), 'quantity' => 1, 'price' => null]]])
-            ->assertSee('products/ring.jpg')
-            ->assertSee('Acme');
+            ->assertSee('products/ring.jpg');
     }
 
     public function test_a_blank_price_uses_the_resellers_saved_price_then_the_suggested_one(): void
@@ -273,17 +272,18 @@ class ResellerPortalCreateOrderTest extends TestCase
             ->assertHasFormErrors(['items.0.price']);
     }
 
-    public function test_create_order_is_not_in_the_menu_but_the_orders_page_has_a_button_to_it(): void
+    public function test_create_order_is_in_the_menu_and_the_orders_page_has_a_button_to_it(): void
     {
-        $this->assertFalse(CreateOrder::shouldRegisterNavigation());
+        // Owner-approved boards (2026-11-06): "Create order" is the second menu entry.
+        $this->assertTrue(CreateOrder::shouldRegisterNavigation());
 
         $this->actingAs($this->reseller, 'customer');
         $html = $this->get('http://reseller.order-co.example.test/portal/orders')->assertOk()->getContent();
 
-        // Outside the phone tab bar (its raised button links here too), there is one link to the page: the
-        // button (the sidebar no longer lists it).
+        // Outside the phone tab bar (its raised button links here too), the page is linked from the menu and
+        // from the header button.
         $withoutTabBar = preg_replace('#<nav[^>]*data-reseller-bottom-nav.*?</nav>#s', '', $html);
-        $this->assertSame(1, substr_count($withoutTabBar, 'href="http://reseller.order-co.example.test/portal/create-order"'));
+        $this->assertSame(2, substr_count($withoutTabBar, 'href="http://reseller.order-co.example.test/portal/create-order"'));
         $this->assertSame(1, substr_count($html, 'data-bottom-nav="create-order"'));
         $this->assertStringContainsString('Create order', $html);
     }
@@ -315,7 +315,7 @@ class ResellerPortalCreateOrderTest extends TestCase
         ], $lines);
     }
 
-    public function test_a_sold_out_product_cannot_be_picked_and_a_big_quantity_shows_a_warning(): void
+    public function test_a_sold_out_product_is_hidden_and_cannot_be_ordered_and_a_big_quantity_shows_a_warning(): void
     {
         $out = $this->pickProduct('Gone Watch', tier: 300, stock: 1, price: 450);
         $out->forceFill(['stock' => 0])->save();
@@ -324,9 +324,10 @@ class ResellerPortalCreateOrderTest extends TestCase
         $pre->forceFill(['stock' => 0, 'is_preorder' => true])->save();
         $this->asPortal();
 
-        // Sold out: the option is shown as such and refused, a pre-order is still allowed.
+        // Sold out: the option is hidden (owner request 2026-11-05) and an order that still names it is refused;
+        // a pre-order is still allowed.
         Livewire::test(CreateOrder::class)
-            ->assertSee('Gone Watch (Out of stock)')
+            ->assertDontSee('Gone Watch')
             ->fillForm(['name' => 'B', 'phone' => '01722000009', 'address' => 'House 1, Mirpur, Dhaka',
                 'items' => [['product_id' => $out->getKey(), 'quantity' => 1, 'price' => 500]]])
             ->call('create')

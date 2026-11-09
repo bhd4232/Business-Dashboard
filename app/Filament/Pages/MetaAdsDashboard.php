@@ -134,7 +134,7 @@ class MetaAdsDashboard extends Page implements HasTable
                 ->live()
                 ->maxWidth(Width::ExtraSmall)
                 ->selectablePlaceholder(false)
-                ->helperText('Applies the next time you click Sync Data.'),
+                ->infoTip(__('Applies the next time you click Sync Data.')),
         ]);
     }
 

@@ -41,7 +41,7 @@ class ResellerVariationPriceResource extends Resource
 
     protected static ?string $cluster = Resellers::class;
 
-    protected static ?int $navigationSort = 5;
+    protected static ?int $navigationSort = 6;
 
     protected static ?string $slug = 'reseller-variation-prices';
 

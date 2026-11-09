@@ -6,11 +6,13 @@ use App\Models\Concerns\BelongsToCompany;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Collection;
 
 class ProductCarousel extends Model
 {
     use BelongsToCompany;
+    use SoftDeletes;
 
     protected $fillable = [
         'company_id',
@@ -61,7 +63,8 @@ class ProductCarousel extends Model
             ->with(['products' => function ($query): void {
                 $query->with('category')
                     ->where('is_active', true)
-                    ->where('status', Product::STATUS_AVAILABLE);
+                    ->where('status', Product::STATUS_AVAILABLE)
+                    ->availableToBuy();
             }])
             ->get()
             ->filter(fn (ProductCarousel $carousel): bool => $carousel->products->isNotEmpty())

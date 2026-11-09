@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Concerns\BelongsToCompany;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
  * A connected Meta (Facebook) Ads account — App ID/Secret/Access Token/Ad
@@ -16,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class MetaAdAccount extends Model
 {
     use BelongsToCompany;
+    use SoftDeletes;
 
     protected $fillable = [
         'company_id',
@@ -62,6 +64,24 @@ class MetaAdAccount extends Model
                     ->where('company_id', $account->company_id)
                     ->whereKeyNot($account->getKey())
                     ->update(['is_default' => false]);
+            }
+        });
+
+        // An account that comes back from Trash must not become a second default.
+        static::restored(function (MetaAdAccount $account): void {
+            if (! $account->is_default) {
+                return;
+            }
+
+            $otherDefault = static::withoutGlobalScopes()
+                ->withoutTrashed()
+                ->where('company_id', $account->company_id)
+                ->whereKeyNot($account->getKey())
+                ->where('is_default', true)
+                ->exists();
+
+            if ($otherDefault) {
+                $account->forceFill(['is_default' => false])->saveQuietly();
             }
         });
     }

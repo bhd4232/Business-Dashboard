@@ -129,4 +129,55 @@ class OrderMobileViewTest extends TestCase
             ->assertActionVisible('changeWorkflowStatus')
             ->assertActionVisible('print');
     }
+
+    public function test_an_order_placed_through_a_reseller_names_the_reseller_company_next_to_the_source(): void
+    {
+        $reseller = Customer::query()->create(['name' => 'Rafiq Hasan', 'business_name' => 'Rafiq Traders', 'phone' => '01788888888', 'address' => 'Dhaka']);
+        $this->order->forceFill(['source' => Order::SOURCE_RESELLER_PORTAL, 'reseller_customer_id' => $reseller->id])->save();
+
+        $page = Livewire::test(ViewOrder::class, ['record' => $this->order->getKey()]);
+        $html = $page->html();
+
+        // Once on the phone layout, once on the wide layout, right after the "Reseller portal" chip.
+        $this->assertSame(2, substr_count($html, 'Reseller: Rafiq Traders'));
+        $this->assertMatchesRegularExpression('/Reseller portal<\/span>\s*(<!--.*?-->\s*)*<span class="zz-o[vd]-chip zz-o[vd]-chip-pri">Reseller: Rafiq Traders/s', $html);
+
+        // A reseller with no company name is shown by their own name.
+        $reseller->forceFill(['business_name' => null])->save();
+        Livewire::test(ViewOrder::class, ['record' => $this->order->getKey()])->assertSee('Reseller: Rafiq Hasan');
+    }
+
+    public function test_an_order_with_no_reseller_shows_no_reseller_chip(): void
+    {
+        Livewire::test(ViewOrder::class, ['record' => $this->order->getKey()])->assertDontSee('Reseller:');
+    }
+
+    public function test_item_lines_show_the_product_photo_or_a_plain_placeholder(): void
+    {
+        $item = $this->order->items()->firstOrFail();
+
+        // No photo yet: a placeholder on both layouts, never a broken image.
+        $page = Livewire::test(ViewOrder::class, ['record' => $this->order->getKey()]);
+        $page->assertSeeHtml('zz-ov-thumb-none')->assertSeeHtml('zz-od-thumb-none');
+
+        $item->product->forceFill(['image' => 'products/earbuds.webp'])->save();
+        $url = $item->fresh()->imageUrl();
+        $this->assertNotNull($url);
+
+        $html = Livewire::test(ViewOrder::class, ['record' => $this->order->getKey()])->html();
+        $this->assertSame(1, substr_count($html, 'class="zz-ov-thumb"'));
+        $this->assertSame(1, substr_count($html, 'class="zz-od-thumb"'));
+        $this->assertStringContainsString('src="'.$url.'"', $html);
+        $this->assertStringNotContainsString('zz-ov-thumb-none', $html);
+    }
+
+    public function test_a_chosen_variation_photo_wins_over_the_product_photo(): void
+    {
+        $item = $this->order->items()->firstOrFail();
+        $item->product->forceFill(['image' => 'products/main.webp'])->save();
+        $variant = $item->product->variants()->create(['sku' => 'MOB-001-RED', 'options' => ['Colour' => 'Red'], 'images' => ['products/red.webp'], 'sale_price' => 900]);
+        OrderItem::query()->whereKey($item->id)->update(['product_variant_id' => $variant->id]);
+
+        $this->assertStringContainsString('red.webp', (string) $item->fresh()->imageUrl());
+    }
 }

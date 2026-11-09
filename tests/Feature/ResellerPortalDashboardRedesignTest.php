@@ -7,6 +7,7 @@ use App\Filament\Reseller\Pages\Dashboard;
 use App\Filament\Reseller\Pages\Orders as ResellerOrdersPage;
 use App\Filament\Reseller\Pages\Withdrawals;
 use App\Filament\Reseller\Widgets\CommissionTrend;
+use App\Filament\Reseller\Widgets\ResellerOverview;
 use App\Models\Company;
 use App\Models\CourierBooking;
 use App\Models\Customer;
@@ -241,6 +242,48 @@ class ResellerPortalDashboardRedesignTest extends TestCase
         $this->assertStringContainsString('Live', $html);
     }
 
+    public function test_on_a_phone_two_shortcuts_stay_as_buttons_and_the_other_two_are_only_in_the_menu(): void
+    {
+        [$company, $reseller] = $this->setUpCompany('menu.example.test');
+
+        $html = $this->dashboard($company, $reseller, html: true);
+
+        $this->assertStringContainsString('zz-header-has-pinned', $html);
+        // Create order and Share store are the pinned header buttons; the menu holds the others and nothing twice.
+        $this->assertSame(2, substr_count($html, 'data-header-pinned="'));
+        $this->assertMatchesRegularExpression('/data-zz-header-menu.*Add products.*Withdraw/s', $html);
+        $menu = substr($html, (int) strpos($html, 'data-zz-header-menu'));
+        $menu = substr($menu, 0, (int) strpos($menu, '</header>'));
+        $this->assertStringNotContainsString('Create order', $menu);
+        $this->assertStringNotContainsString('Share store', $menu);
+    }
+
+    public function test_the_overview_is_a_stats_widget_like_the_erp_business_overview(): void
+    {
+        [$company, $reseller] = $this->setUpCompany('overview.example.test');
+        $this->asPortal($company, $reseller);
+
+        $html = Livewire::test(ResellerOverview::class, [
+            'balances' => ['pending' => 150.0, 'earned' => 900.0, 'withdrawn' => 300.0, 'in_process' => 100.0, 'available' => 500.0],
+            'kpis' => [
+                'orders' => ['value' => 4, 'delta' => 20, 'spark' => [0, 1, 3]],
+                'sales' => ['value' => 4000.0, 'delta' => -10, 'spark' => [0, 100, 300]],
+                'commission' => ['value' => 400.0, 'delta' => null, 'spark' => [0, 10, 30]],
+            ],
+            'waiting' => 2,
+            'currency' => 'BDT',
+        ])->html();
+
+        $this->assertStringContainsString('fi-wi-stats-overview', $html);
+        foreach (['Available to withdraw', 'Pending profit', 'Withdrawal in process', 'Total withdrawn', 'Waiting for delivery', 'This month&#039;s orders', 'This month&#039;s sales', 'This month&#039;s profit'] as $label) {
+            $this->assertStringContainsString($label, $html);
+        }
+        $this->assertStringContainsString('+20% vs last month', $html);
+        $this->assertStringContainsString('-10% vs last month', $html);
+        $this->assertStringContainsString('This month so far', $html);
+        $this->assertStringContainsString(Withdrawals::getUrl(), $html);
+    }
+
     public function test_a_reseller_without_a_store_link_is_sent_to_add_products(): void
     {
         [$company, $reseller] = $this->setUpCompany('nolink.example.test');
@@ -320,7 +363,23 @@ class ResellerPortalDashboardRedesignTest extends TestCase
 
         $rose = app(DynamicColorService::class)->generateShades('#E11D48');
         $this->assertStringContainsString('--primary-500: '.$rose['500'], $html);
-        $this->assertStringContainsString("--font-family: 'Hind Siliguri'", $html);
+        $this->assertStringContainsString("--font-family: 'Anek Bangla'", $html);
+    }
+
+    public function test_every_signed_in_page_has_the_bangla_english_switch_that_keeps_the_page_and_filters(): void
+    {
+        [$company, $reseller] = $this->setUpCompany('toggle.example.test');
+        $this->actingAs($reseller, 'customer');
+
+        $html = $this->get('http://reseller.toggle.example.test/portal/orders?stage=shipping')->assertOk()->getContent();
+
+        $this->assertStringContainsString('data-reseller-language-toggle', $html);
+        $this->assertStringContainsString('stage=shipping&amp;lang=bn', $html);
+        $this->assertStringContainsString('stage=shipping&amp;lang=en', $html);
+
+        // The page after the switch is in the chosen language, and the choice sticks for the next page.
+        $this->get('http://reseller.toggle.example.test/portal/orders?lang=bn')->assertOk()->assertSee('অর্ডার');
+        $this->assertSame('bn', app()->getLocale());
     }
 
     public function test_the_portal_keeps_the_default_colour_when_a_company_has_no_storefront_settings(): void
@@ -354,20 +413,6 @@ class ResellerPortalDashboardRedesignTest extends TestCase
         $this->assertStringStartsWith('data:image/svg+xml;base64,', (string) $uri);
         $this->assertStringContainsString('<svg', base64_decode(substr((string) $uri, strlen('data:image/svg+xml;base64,'))));
         $this->assertNull(QrCodeSvg::dataUri('   '));
-    }
-
-    public function test_the_sparkline_draws_a_line_and_stays_flat_for_a_zero_series(): void
-    {
-        $line = view('filament.reseller.pages.partials.sparkline', ['values' => [0, 5, 10], 'class' => 'text-primary-500'])->render();
-        $this->assertStringContainsString('<polyline', $line);
-        $this->assertStringContainsString('text-primary-500', $line);
-        // The highest point is drawn near the top, the lowest on the baseline.
-        $this->assertStringContainsString('0,26 50,14 100,2', $line);
-
-        $flat = view('filament.reseller.pages.partials.sparkline', ['values' => [0, 0, 0]])->render();
-        $this->assertStringContainsString('0,26 50,26 100,26', $flat);
-
-        $this->assertSame('', trim(view('filament.reseller.pages.partials.sparkline', ['values' => [4]])->render()));
     }
 
     /** @return array{0: Company, 1: Customer} */

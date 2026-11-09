@@ -12,8 +12,7 @@
     @foreach ($surfaces as $key => $label)
         @continue($tab !== $key)
         @php($manage = $this->canManage($key))
-        <x-filament::section :heading="__('Support chat: :surface', ['surface' => $label])"
-            :description="__('The bot answers only from this place’s own guide and saved answers. Its chats and numbers are never shared with another dashboard.')">
+        <x-filament::section :heading="\App\Support\InfoTip::heading(__('Support chat: :surface', ['surface' => $label]), __('The bot answers only from this place’s own guide and saved answers. Its chats and numbers are never shared with another dashboard.'))">
             <div style="display:grid; gap:1rem; max-width:760px;">
                 <label style="display:flex; align-items:center; gap:.6rem; font-weight:600;">
                     <input type="checkbox" wire:model="data.{{ $key }}.enabled" @disabled(! $manage) style="width:1.1rem; height:1.1rem;">
@@ -84,7 +83,7 @@
         </x-filament::section>
     @endforeach
 
-    <x-filament::section :heading="__('Recent chats')" :description="__('Only the places you are allowed to see are listed.')">
+    <x-filament::section :heading="\App\Support\InfoTip::heading(__('Recent chats'), __('Only the places you are allowed to see are listed.'))">
         <label style="display:flex; align-items:center; gap:.5rem; margin-bottom:.75rem;">
             <input type="checkbox" wire:model.live="onlyPerson" style="width:1.1rem; height:1.1rem;">
             {{ __('Only chats that asked for a person') }}

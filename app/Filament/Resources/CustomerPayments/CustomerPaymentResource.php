@@ -3,9 +3,11 @@
 namespace App\Filament\Resources\CustomerPayments;
 
 use App\Filament\Clusters\Sales;
+use App\Filament\Concerns\TrashFollowsDelete;
 use App\Filament\Resources\CustomerPayments\Pages\CreateCustomerPayment;
 use App\Filament\Resources\CustomerPayments\Pages\EditCustomerPayment;
 use App\Filament\Resources\CustomerPayments\Pages\ListCustomerPayments;
+use App\Filament\Resources\CustomerPayments\Pages\TrashedCustomerPayments;
 use App\Filament\Resources\CustomerPayments\Pages\ViewCustomerPayment;
 use App\Filament\Resources\CustomerPayments\Schemas\CustomerPaymentForm;
 use App\Filament\Resources\CustomerPayments\Schemas\CustomerPaymentInfolist;
@@ -21,6 +23,9 @@ use Illuminate\Support\Facades\Auth;
 
 class CustomerPaymentResource extends Resource
 {
+    // Whoever may delete a record may bring it back or delete it for good from the Trash page.
+    use TrashFollowsDelete;
+
     protected static ?string $model = CustomerPayment::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedArrowDownTray;
@@ -66,6 +71,7 @@ class CustomerPaymentResource extends Resource
         return [
             'index' => ListCustomerPayments::route('/'),
             'create' => CreateCustomerPayment::route('/create'),
+            'trash' => TrashedCustomerPayments::route('/trash'),
             'view' => ViewCustomerPayment::route('/{record}'),
             'edit' => EditCustomerPayment::route('/{record}/edit'),
         ];

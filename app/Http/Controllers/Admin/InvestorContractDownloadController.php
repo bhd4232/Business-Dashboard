@@ -16,7 +16,7 @@ class InvestorContractDownloadController extends Controller
     public function __invoke(Request $request, int $instrument, CompanyContext $context, CompanyStorageService $storage): StreamedResponse
     {
         $user = $request->user();
-        $record = InvestorSecurityInstrument::withoutGlobalScopes()->findOrFail($instrument);
+        $record = InvestorSecurityInstrument::withoutGlobalScopes()->withoutTrashed()->findOrFail($instrument);
         $company = $context->company();
 
         if (! $company && $context->isAllCompanies() && $user?->isSuperAdmin()) {

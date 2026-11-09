@@ -27,6 +27,15 @@
     $brandName = $storeReseller ? $storeReseller->resellerStoreName() : $company->name;
     $brandLogoUrl = $storeReseller ? $storeReseller->resellerLogoUrl() : $logoUrl;
     $brandLogoDarkUrl = $storeReseller ? $storeReseller->resellerLogoDarkUrl() : $logoDarkUrl;
+    // The reseller's own colour (My Store) replaces the company's brand colour inside their store.
+    if ($storeReseller && ($resellerColor = \App\Support\ResellerStoreSetup::color($storeReseller->reseller_brand_color))) {
+        $themeColor = $resellerColor;
+        $themeForeground = \App\Support\ResellerStoreSetup::contrast($resellerColor);
+        $themePalette['primary'] = $resellerColor;
+        $themePalette['primary_contrast'] = $themeForeground;
+        $themePalette['accent'] = $resellerColor;
+        $themePalette['accent_contrast'] = $themeForeground;
+    }
     $homeUrl = $resellerStoreSlug
         ? \App\Support\StorefrontUrl::route('show', [], $previewSlug)
         : (isset($previewSlug) ? route('storefront.preview.show', $previewSlug) : route('marketing.home'));
@@ -272,7 +281,12 @@
         @yield('content')
     </main>
 
-    @include(\App\Support\StorefrontThemeRegistry::view($setting->storefrontTheme(), 'partials.layout.footer'))
+    {{-- A reseller's store carries the reseller's own footer, never the company's. --}}
+    @if ($storeReseller)
+        @include('storefront.partials.reseller-footer')
+    @else
+        @include(\App\Support\StorefrontThemeRegistry::view($setting->storefrontTheme(), 'partials.layout.footer'))
+    @endif
 
     @include(\App\Support\StorefrontThemeRegistry::view($setting->storefrontTheme(), 'partials.layout.mobile-nav'))
 

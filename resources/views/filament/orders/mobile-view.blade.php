@@ -17,7 +17,7 @@
     $livewire = $getLivewire();
     /** @var Order $order */
     $order = $livewire->getRecord();
-    $order->loadMissing(['customer', 'items.product', 'latestCourierBooking.provider', 'latestFraudCheck']);
+    $order->loadMissing(['customer', 'reseller', 'items.product', 'items.productVariant', 'latestCourierBooking.provider', 'latestFraudCheck']);
 
     $money = fn ($amount): string => MoneyFormatter::currency($amount, 'BDT');
     $actions = $livewire->mobileActions();
@@ -82,12 +82,18 @@
 
         <div class="zz-ov-chips">
             <span class="zz-ov-chip zz-ov-chip-{{ $statusTone }}">{{ Order::STATUSES[$order->status] ?? str($order->status)->headline() }}</span>
-            <span class="zz-ov-chip">{{ __('Delivery') }}: {{ Order::DELIVERY_STATUSES[$order->delivery_status ?? CourierBooking::STATUS_NOT_BOOKED] ?? str($order->delivery_status)->headline() }}</span>
+            <span class="zz-ov-chip">{{ __('Delivery') }}: {{ $order->deliveryStatusLabel() }}</span>
+            @if (! $order->usesCourier())
+                <span class="zz-ov-chip zz-ov-chip-pri">{{ $order->deliveryMethodLabel() }}</span>
+            @endif
             <span class="zz-ov-chip zz-ov-chip-pri">{{ Customer::typeLabel($customer?->customer_type) ?? __('Regular') }}</span>
             @if (filled($order->sales_channel))
                 <span class="zz-ov-chip">{{ Order::salesChannelLabel($order->sales_channel) }}</span>
             @endif
             <span class="zz-ov-chip">{{ Order::SOURCES[$order->source ?? Order::SOURCE_ADMIN] ?? str($order->source)->headline() }}</span>
+            @if ($order->reseller)
+                <span class="zz-ov-chip zz-ov-chip-pri">{{ __('Reseller') }}: {{ $order->reseller->business_name ?: $order->reseller->name }}</span>
+            @endif
         </div>
 
         {{-- customer --}}
@@ -156,6 +162,8 @@
                     </ul>
                 @endif
             </div>
+        @elseif (! $order->usesCourier())
+            @include('filament.orders.delivery-card', ['p' => 'zz-ov'])
         @else
             <div class="zz-ov-card">
                 <h3 class="zz-ov-h"><x-filament::icon icon="heroicon-o-truck" class="zz-ov-i zz-ov-sm" />{{ __('Courier') }}</h3>
@@ -163,9 +171,15 @@
                     <div><span>{{ __('Courier Status') }}</span><b>{{ $booking ? (CourierBooking::STATUSES[$booking->status] ?? $booking->status) : __('Not booked') }}</b></div>
                     @if ($booking)
                         <div><span>{{ __('Provider') }}</span><b>{{ $booking->provider?->name ?: '—' }}</b></div>
-                        <div><span>{{ __('Tracking ID') }}</span><b>{{ $booking->tracking_id ?: '—' }}</b></div>
+                        <div><span>{{ __('Tracking ID') }}</span><b>@if (filled($booking->tracking_id))@include('filament.orders.copy-value', ['text' => $booking->tracking_id, 'tip' => __('Click to copy')])@else—@endif</b></div>
                         @if (filled($booking->provider_reference))
-                            <div><span>{{ __('Parcel ID') }}</span><b>{{ $booking->provider_reference }}</b></div>
+                            <div><span>{{ __('Parcel ID') }}</span><b>@include('filament.orders.copy-value', ['text' => (string) $booking->provider_reference, 'tip' => __('Click to copy the parcel ID')])</b></div>
+                        @endif
+                        @php
+                            $trackUrl = rescue(fn () => app(\App\Services\CourierManager::class)->adapter($booking->provider)->trackingUrl($booking), null, false);
+                        @endphp
+                        @if (filled($trackUrl))
+                            <div><span>{{ __('Tracking link') }}</span><b>@include('filament.orders.copy-value', ['text' => $trackUrl, 'tip' => __('Copy tracking link'), 'icon' => 'link', 'label' => __('Copy tracking link')]) <a href="{{ $trackUrl }}" target="_blank" rel="noopener" class="zz-ol-linkopen">{{ __('Open') }}</a></b></div>
                         @endif
                     @endif
                     <div><span>{{ __('COD') }}</span><b>{{ $money($booking?->cod_amount ?? $order->courierCodAmount()) }}</b></div>
@@ -185,6 +199,11 @@
             <h3 class="zz-ov-h"><x-filament::icon icon="heroicon-o-shopping-bag" class="zz-ov-i zz-ov-sm" />{{ __('Items') }} · {{ $items->count() }}</h3>
             @foreach ($items as $item)
                 <div class="zz-ov-item">
+                    @if ($imageUrl = $item->imageUrl())
+                        <img src="{{ $imageUrl }}" alt="{{ $item->product?->name }}" class="zz-ov-thumb" loading="lazy">
+                    @else
+                        <span class="zz-ov-thumb zz-ov-thumb-none" aria-hidden="true"><x-filament::icon icon="heroicon-o-photo" class="zz-ov-i zz-ov-sm" /></span>
+                    @endif
                     <b>{{ $item->product?->name ?? __('Item') }}@if ($item->is_upsell) <span class="zz-ov-chip zz-ov-chip-ok zz-ov-tiny">{{ __('Upsell') }}</span>@endif</b>
                     <span class="zz-ov-amt">{{ $money($item->subtotal) }}</span>
                     <span class="zz-ov-sub"><span class="zz-ov-qty">{{ $item->quantity }}</span> × {{ $money($item->unit_price) }}@if (filled($item->variant_label)) · {{ $item->variant_label }}@endif @if ((int) $item->returned_quantity > 0) · {{ __('Returned') }} {{ $item->returned_quantity }}@endif</span>
@@ -245,11 +264,7 @@
             @if ($feed->isEmpty())
                 <p class="zz-ov-note">{{ __('No activity recorded yet.') }}</p>
             @else
-                <ul class="zz-ov-feed">
-                    @foreach ($feed as $entry)
-                        <li><span>{{ $entry['at']?->format('d M Y, h:i A') }}</span> — {{ $entry['text'] }}</li>
-                    @endforeach
-                </ul>
+                @include('filament.orders.activity-timeline', ['feed' => $feed])
             @endif
         </details>
     </div>

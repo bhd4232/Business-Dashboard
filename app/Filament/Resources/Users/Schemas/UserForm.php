@@ -34,6 +34,8 @@ class UserForm
                             ->email()
                             ->required()
                             ->unique(ignoreRecord: true)
+                            // A user in Trash still holds their email, so Restore never collides.
+                            ->validationMessages(['unique' => __('This is already used, possibly by an item in Trash. Use another one, or restore or permanently delete the one in Trash.')])
                             ->maxLength(255),
 
                         Select::make('role')
@@ -72,7 +74,7 @@ class UserForm
 
                                 while (
                                     array_key_exists($slug, User::ROLES) ||
-                                    UserRole::query()->where('slug', $slug)->exists()
+                                    UserRole::withTrashed()->where('slug', $slug)->exists()
                                 ) {
                                     $slug = "{$originalSlug}_{$suffix}";
                                     $suffix++;
@@ -105,7 +107,7 @@ class UserForm
                             ->rule(Password::defaults())
                             ->required(fn (string $operation): bool => $operation === 'create')
                             ->dehydrated(fn (?string $state): bool => filled($state))
-                            ->helperText('Leave blank while editing to keep the current password.'),
+                            ->infoTip(__('Leave blank while editing to keep the current password.')),
                     ]),
 
                 Section::make('Company Access')
@@ -151,7 +153,7 @@ class UserForm
                                 ->all() : [])
                             ->searchable()
                             ->preload()
-                            ->helperText('Used when staff sign in or when no company is selected.')
+                            ->infoTip(__('Used when staff sign in or when no company is selected.'))
                             ->afterStateHydrated(function (Select $component, ?User $record): void {
                                 if (! $record?->exists) {
                                     return;

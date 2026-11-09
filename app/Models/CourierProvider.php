@@ -116,4 +116,23 @@ class CourierProvider extends Model
         return (clone $query)->where('is_default', true)->first()
             ?? (($query->count() === 1) ? $query->first() : null);
     }
+
+    /**
+     * The courier's logo (owner request 2026-11-07), uploaded on the provider form and kept in settings.logo. It is shown
+     * instead of the courier's name on the Orders list and drawn on the order summary card and its PDF.
+     */
+    public function logoPath(): ?string
+    {
+        $path = $this->settings['logo'] ?? null;
+
+        return is_string($path) && $path !== '' ? $path : null;
+    }
+
+    /** Public address of the logo, or null when none is uploaded. */
+    public function logoUrl(): ?string
+    {
+        $path = $this->logoPath();
+
+        return $path ? \App\Support\CompanyMedia::filamentPublicUrl($path, $this) : null;
+    }
 }

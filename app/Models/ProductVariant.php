@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\BelongsToCompany;
 use App\Services\ResellerPricing;
+use App\Support\StorefrontListingCache;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -55,7 +56,7 @@ class ProductVariant extends Model
 
     public function product(): BelongsTo
     {
-        return $this->belongsTo(Product::class);
+        return $this->belongsTo(Product::class)->withTrashed();
     }
 
     /**
@@ -139,13 +140,15 @@ class ProductVariant extends Model
             return;
         }
 
+        $stock = (int) ProductVariant::withoutGlobalScopes()
+            ->where('product_id', $product->getKey())
+            ->where('is_active', true)
+            ->sum('stock');
+
         $product->newQueryWithoutScopes()
             ->whereKey($product->getKey())
-            ->update([
-                'stock' => ProductVariant::withoutGlobalScopes()
-                    ->where('product_id', $product->getKey())
-                    ->where('is_active', true)
-                    ->sum('stock'),
-            ]);
+            ->update(['stock' => $stock]);
+
+        StorefrontListingCache::forgetCompanyIfAvailabilityChanged($product->company_id, (int) $product->stock, $stock);
     }
 }

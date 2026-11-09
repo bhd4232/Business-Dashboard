@@ -43,7 +43,7 @@ class InvestorOnboardingService
 
         if ($nidHash !== null && (
             Investor::query()->withoutGlobalScopes()->where('company_id', $company->getKey())->where('nid_hash', $nidHash)->exists()
-            || InvestorDraft::query()->withoutGlobalScopes()->where('company_id', $company->getKey())->where('nid_hash', $nidHash)->where('source', InvestorDraft::SOURCE_PORTAL)->exists()
+            || InvestorDraft::query()->withoutGlobalScopes()->withoutTrashed()->where('company_id', $company->getKey())->where('nid_hash', $nidHash)->where('source', InvestorDraft::SOURCE_PORTAL)->exists()
         )) {
             throw ValidationException::withMessages(['data.nid_number' => __('An investor or an application with this NID / passport number already exists. Please contact the company office.')]);
         }
@@ -141,6 +141,6 @@ class InvestorOnboardingService
         }
 
         // The KYC files of a turned-down application are not kept on file.
-        $draft->documents()->each(fn (InvestmentDocument $document) => $document->delete());
+        $draft->documents()->each(fn (InvestmentDocument $document) => $document->forceDelete());
     }
 }

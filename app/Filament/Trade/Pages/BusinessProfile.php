@@ -87,11 +87,11 @@ class BusinessProfile extends Page
                     ->schema([
                         Textarea::make('registered_address')
                             ->label(__('Registered trade address'))
-                            ->helperText(__('As written on the trade licence and the import papers.'))
+                            ->infoTip(__('As written on the trade licence and the import papers.'))
                             ->rows(3),
                         Textarea::make('factory_address')
                             ->label(__('Factory / letterhead address'))
-                            ->helperText(__('Printed on the letterhead and the Delivery Challan.'))
+                            ->infoTip(__('Printed on the letterhead and the Delivery Challan.'))
                             ->rows(3),
                         TextInput::make('phone')->label(__('Phone'))->tel()->maxLength(255),
                         TextInput::make('email')->label(__('E-mail'))->email()->maxLength(255),
@@ -103,11 +103,11 @@ class BusinessProfile extends Page
                         TextInput::make('irc_number')->label(__('IRC Number'))->maxLength(255),
                         TextInput::make('bin_number')
                             ->label(__('BIN for import papers'))
-                            ->helperText(__('PI, Commercial Invoice, Packing List and the other LC papers.'))
+                            ->infoTip(__('PI, Commercial Invoice, Packing List and the other LC papers.'))
                             ->maxLength(255),
                         TextInput::make('challan_bin_number')
                             ->label(__('BIN for the Delivery Challan'))
-                            ->helperText(__('Leave empty when it is the same as the BIN for import papers.'))
+                            ->infoTip(__('Leave empty when it is the same as the BIN for import papers.'))
                             ->maxLength(255),
                     ])
                     ->columns(['default' => 1, 'md' => 2]),
@@ -121,7 +121,7 @@ class BusinessProfile extends Page
                     ])
                     ->columns(['default' => 1, 'md' => 2]),
                 Section::make(__('Bank accounts'))
-                    ->description(__('The banks your papers name: the LC opening bank, the account for customer payments.'))
+                    ->infoTip(__('The banks your papers name: the LC opening bank, the account for customer payments.'))
                     ->schema([
                         static::bankAccountsRepeater(),
                     ]),
@@ -133,7 +133,7 @@ class BusinessProfile extends Page
                     ->schema([
                         Textarea::make('challan_terms')
                             ->label(__('Text printed under the challan'))
-                            ->helperText(__('For example your disclaimer and assurance lines, in Bangla and English, as on your pad.'))
+                            ->infoTip(__('For example your disclaimer and assurance lines, in Bangla and English, as on your pad.'))
                             ->rows(5)
                             ->maxLength(2000),
                     ]),
@@ -163,7 +163,7 @@ class BusinessProfile extends Page
     {
         return FileUpload::make('letterhead_path')
             ->label(__('Letterhead image'))
-            ->helperText(__('A picture of the top of your pad. Printed at the top of the Delivery Challan and the papers.'))
+            ->infoTip(__('A picture of the top of your pad. Printed at the top of the Delivery Challan and the papers.'))
             ->image()
             ->disk(fn (): string => CompanyMedia::publicDiskName())
             ->directory(fn (?Company $record): string => CompanyMedia::publicDirectory('company', $record ?? app(CompanyContext::class)->company()))

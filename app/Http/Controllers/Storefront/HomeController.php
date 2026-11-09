@@ -11,6 +11,7 @@ use App\Models\ProductCarousel;
 use App\Models\StorefrontSlide;
 use App\Services\CompanyContext;
 use App\Support\CompanyMedia;
+use App\Support\ResellerReturningVisitor;
 use App\Support\StorefrontListingCache;
 use App\Support\StorefrontSchema;
 use App\Support\StorefrontSeo;
@@ -25,13 +26,14 @@ class HomeController extends Controller
         $company = $request->attributes->get('storefront_company');
 
         if (! $company instanceof Company) {
-            // reseller.<domain> itself is the reseller program's landing page.
+            // reseller.<domain> itself is the reseller program's landing page, for visitors who are new
+            // to it; a signed-in reseller goes to the dashboard and a returning one to the sign-in page.
             $portal = $request->attributes->get('reseller_portal_company');
 
             if ($portal instanceof Company) {
                 app(CompanyContext::class)->set($portal);
 
-                return app(ResellerGuideController::class)($request);
+                return ResellerReturningVisitor::redirectFor($request) ?? app(ResellerGuideController::class)($request);
             }
 
             // The app's own domain (e.g. app.zamzamint.com — the Filament admin
@@ -57,7 +59,7 @@ class HomeController extends Controller
         $listing = StorefrontListingCache::home($company->getKey(), fn (): array => [
             'categories' => Category::query()
                 ->where('is_active', true)
-                ->whereHas('products', fn ($query) => $query->where('is_active', true)->where('status', Product::STATUS_AVAILABLE))
+                ->whereHas('products', fn ($query) => $query->where('is_active', true)->where('status', Product::STATUS_AVAILABLE)->availableToBuy())
                 ->orderBy('name')
                 ->take(8)
                 ->get(),
@@ -65,6 +67,7 @@ class HomeController extends Controller
                 ->with('category')
                 ->where('is_active', true)
                 ->where('status', Product::STATUS_AVAILABLE)
+                ->availableToBuy()
                 ->latest()
                 ->take(23)
                 ->get(),

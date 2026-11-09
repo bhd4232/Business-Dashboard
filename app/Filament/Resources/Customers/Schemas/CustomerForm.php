@@ -55,7 +55,7 @@ class CustomerForm
                             ->default(0)
                             ->disabled()
                             ->dehydrated(false)
-                            ->helperText('Current balance is updated from confirmed, processing, and completed invoices.'),
+                            ->infoTip(__('Current balance is updated from confirmed, processing, and completed invoices.')),
                     ])
                     ->columns(2),
 

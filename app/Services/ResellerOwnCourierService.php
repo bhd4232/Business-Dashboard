@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Company;
+use App\Models\CourierBooking;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Models\OrderPayment;
@@ -57,7 +58,7 @@ class ResellerOwnCourierService
             ->first()
             ?->reseller_payment_method_ids;
 
-        return StorefrontPaymentMethod::withoutGlobalScopes()
+        return StorefrontPaymentMethod::withoutGlobalScopes()->withoutTrashed()
             ->where('company_id', $company->getKey())
             ->where('type', StorefrontPaymentMethod::TYPE_MANUAL)
             ->where('is_active', true)
@@ -160,7 +161,7 @@ class ResellerOwnCourierService
      */
     public function submitPayment(Order $order, array $payment, string $errorPrefix = 'data.'): StorefrontPayment
     {
-        abort_unless($order->reseller_own_courier, 404);
+        abort_unless($order->isResellerPrepaid(), 404);
 
         if (($payment['payment_method_id'] ?? null) === self::ONLINE) {
             return $this->startOnlinePayment($order, $errorPrefix);
@@ -396,7 +397,7 @@ class ResellerOwnCourierService
      */
     public function applyDeposit(Order $order): float
     {
-        if (! $order->reseller_own_courier || ! $order->reseller_customer_id) {
+        if (! $order->isResellerPrepaid() || ! $order->reseller_customer_id) {
             return 0.0;
         }
 
@@ -455,7 +456,7 @@ class ResellerOwnCourierService
      */
     public function refundDeposit(Order $order): float
     {
-        if (! $order->reseller_own_courier || ! $order->reseller_customer_id || $order->status !== Order::STATUS_CANCELLED) {
+        if (! $order->isResellerPrepaid() || ! $order->reseller_customer_id || $order->status !== Order::STATUS_CANCELLED) {
             return 0.0;
         }
 
@@ -470,7 +471,11 @@ class ResellerOwnCourierService
                 ->where('order_id', $order->getKey());
             $used = -(float) (clone $entries)->where('type', ResellerDepositEntry::TYPE_USED)->sum('amount');
             $returned = (float) (clone $entries)->where('type', ResellerDepositEntry::TYPE_REFUND)->sum('amount');
-            $back = round($used - $returned, 2);
+            // Money credited back out of the order (it was paid above its total, or the
+            // reseller lowered it) comes out of the money they sent first; only the rest
+            // was the deposit's own, so it is not returned a second time.
+            $fromDeposit = max(0.0, $this->creditedFrom($order) - $this->verifiedMoney($order));
+            $back = round($used - $returned - $fromDeposit, 2);
 
             if ($back <= 0) {
                 return 0.0;
@@ -500,7 +505,8 @@ class ResellerOwnCourierService
      */
     public function chargeReturn(Order $order): float
     {
-        if (! $order->reseller_customer_id || $order->status !== Order::STATUS_RETURNED) {
+        // A zero-condition order keeps its delivery charge instead (creditReturn()).
+        if (! $order->reseller_customer_id || $order->reseller_zero_condition || $order->status !== Order::STATUS_RETURNED) {
             return 0.0;
         }
 
@@ -541,6 +547,65 @@ class ResellerOwnCourierService
         });
     }
 
+    /**
+     * A returned zero-condition order (owner rule, 2026-11-08): what the
+     * reseller paid for the products comes back as credit in their deposit
+     * -- the delivery charge is kept. The credit pays their next orders and
+     * cannot be withdrawn. Safe to call again -- it credits only once.
+     * Returns the amount credited now.
+     */
+    public function creditReturn(Order $order): float
+    {
+        if (! $order->reseller_zero_condition || ! $order->reseller_customer_id || $order->status !== Order::STATUS_RETURNED) {
+            return 0.0;
+        }
+
+        return DB::transaction(function () use ($order): float {
+            if (! Customer::withoutGlobalScopes()->lockForUpdate()->find($order->reseller_customer_id)) {
+                return 0.0;
+            }
+
+            $entries = ResellerDepositEntry::withoutGlobalScopes()
+                ->where('company_id', $order->company_id)
+                ->where('order_id', $order->getKey());
+
+            if ((clone $entries)->where('type', ResellerDepositEntry::TYPE_RETURN_CREDIT)->exists()) {
+                return 0.0;
+            }
+
+            // Only money that really arrived for the order counts (payments from a
+            // deposit are included: they came out of the deposit), without what
+            // was already credited back when the order was lowered.
+            $paid = $this->verifiedAmount($order);
+            $credit = round(min($paid, (float) $order->total_amount) - (float) $order->shipping_fee, 2);
+
+            if ($credit <= 0) {
+                return 0.0;
+            }
+
+            ResellerDepositEntry::query()->create([
+                'company_id' => $order->company_id,
+                'customer_id' => $order->reseller_customer_id,
+                'order_id' => $order->getKey(),
+                'type' => ResellerDepositEntry::TYPE_RETURN_CREDIT,
+                'amount' => $credit,
+                'note' => 'Returned: order '.$order->order_number.' (delivery charge kept)',
+            ]);
+
+            return $credit;
+        });
+    }
+
+    /** What a returned zero-condition $order gave back to the reseller's deposit. */
+    public function returnCreditOf(Order $order): float
+    {
+        return round((float) ResellerDepositEntry::withoutGlobalScopes()
+            ->where('company_id', $order->company_id)
+            ->where('order_id', $order->getKey())
+            ->where('type', ResellerDepositEntry::TYPE_RETURN_CREDIT)
+            ->sum('amount'), 2);
+    }
+
     /** What a returned $order took from the reseller's deposit as the return charge. */
     public function returnChargeOf(Order $order): float
     {
@@ -563,26 +628,52 @@ class ResellerOwnCourierService
     /** Credits the part of $order's verified payments above its total that is not credited yet. */
     protected function creditOverpayment(Order $order, StorefrontPayment $payment): void
     {
-        $verified = (float) $order->resellerAdvancePayments()->where('status', StorefrontPayment::STATUS_COMPLETED)->sum('amount');
-        $credited = (float) ResellerDepositEntry::query()
-            ->where('order_id', $order->getKey())
-            ->where('type', ResellerDepositEntry::TYPE_OVERPAYMENT)
-            ->sum('amount');
-        $extra = round($verified - (float) $order->total_amount - $credited, 2);
+        $this->creditSurplus($order, $payment);
+    }
+
+    /**
+     * Credits to the reseller's deposit whatever the verified payments hold
+     * above the order's total and that is not credited yet -- money sent
+     * above the total, or what is left after the reseller lowered the order
+     * (owner rule, 2026-11-08). The credit pays their other orders and
+     * cannot be withdrawn. Safe to call again. Returns the amount credited now.
+     */
+    public function creditSurplus(Order $order, ?StorefrontPayment $payment = null, string $note = ''): float
+    {
+        $extra = round($this->verifiedAmount($order) - (float) $order->total_amount, 2);
 
         if ($extra <= 0 || ! $order->reseller_customer_id) {
-            return;
+            return 0.0;
         }
 
         ResellerDepositEntry::query()->create([
             'company_id' => $order->company_id,
             'customer_id' => $order->reseller_customer_id,
             'order_id' => $order->getKey(),
-            'storefront_payment_id' => $payment->getKey(),
+            'storefront_payment_id' => $payment?->getKey(),
             'type' => ResellerDepositEntry::TYPE_OVERPAYMENT,
             'amount' => $extra,
-            'note' => 'Paid above the total of order '.$order->order_number,
+            'note' => $note !== '' ? $note : 'Paid above the total of order '.$order->order_number,
         ]);
+
+        return $extra;
+    }
+
+    /** Verified payments that count for the order: the completed ones minus what was credited back to the deposit. */
+    public function verifiedAmount(Order $order): float
+    {
+        $completed = (float) $order->resellerAdvancePayments()->where('status', StorefrontPayment::STATUS_COMPLETED)->sum('amount');
+
+        return round($completed - $this->creditedFrom($order), 2);
+    }
+
+    /** Verified money the reseller sent (a payment from the deposit is not money sent). */
+    protected function verifiedMoney(Order $order): float
+    {
+        return round((float) $order->resellerAdvancePayments()
+            ->where('status', StorefrontPayment::STATUS_COMPLETED)
+            ->where('gateway', '!=', self::GATEWAY_DEPOSIT)
+            ->sum('amount'), 2);
     }
 
     /** What $order's verified payments put into the reseller's deposit. */
@@ -640,10 +731,16 @@ class ResellerOwnCourierService
             ->sum('amount'), 2);
     }
 
+    /** Payments waiting or verified, without what was credited back to the deposit: what the order holds. */
+    public function heldAmount(Order $order): float
+    {
+        return max(0.0, round($this->sentAmount($order) - $this->creditedFrom($order), 2));
+    }
+
     /** What the reseller still has to send for the order's current total. */
     public function outstandingAmount(Order $order): float
     {
-        return max(0.0, round((float) $order->total_amount - $this->sentAmount($order), 2));
+        return max(0.0, round((float) $order->total_amount - $this->heldAmount($order), 2));
     }
 
     /**
@@ -655,13 +752,14 @@ class ResellerOwnCourierService
     public function paymentState(Order $order): string
     {
         $payments = $order->resellerAdvancePayments;
-        $verified = round((float) $payments->where('status', StorefrontPayment::STATUS_COMPLETED)->sum('amount'), 2);
+        $credited = $this->creditedFrom($order);
+        $verified = round((float) $payments->where('status', StorefrontPayment::STATUS_COMPLETED)->sum('amount') - $credited, 2);
 
         if ($payments->isNotEmpty() && $verified >= round((float) $order->total_amount, 2)) {
             return 'verified';
         }
 
-        $sent = round((float) $payments->whereIn('status', [StorefrontPayment::STATUS_PENDING, StorefrontPayment::STATUS_COMPLETED])->sum('amount'), 2);
+        $sent = round((float) $payments->whereIn('status', [StorefrontPayment::STATUS_PENDING, StorefrontPayment::STATUS_COMPLETED])->sum('amount') - $credited, 2);
 
         // The latest one was rejected and money is still owed: the reseller
         // has to send it again, even while an earlier payment is waiting.
@@ -683,19 +781,39 @@ class ResellerOwnCourierService
     }
 
     /**
-     * The reseller may change the order from the portal until the store
-     * verifies any of the advance (owner rule, 2026-10-06) -- and never once
-     * the parcel is packed or the order is closed. Staff never change its
+     * The reseller may change a portal order until the courier is booked
+     * (owner rule, 2026-11-08), whatever the delivery method and even after
+     * the store verified a payment. An own-courier order is not booked by
+     * the store, so it stays open until the store packs the parcel. Never
+     * once the order is closed. Staff never change an own-courier order's
      * items (OrderForm).
      */
     public function canEdit(Order $order): bool
     {
+        if ($order->source !== Order::SOURCE_RESELLER_PORTAL || ! $order->reseller_customer_id) {
+            return false;
+        }
+
+        if (in_array($order->status, [Order::STATUS_CANCELLED, Order::STATUS_RETURNED, Order::STATUS_REFUNDED, Order::STATUS_COMPLETED], true)) {
+            return false;
+        }
+
         return $order->reseller_own_courier
-            && $order->reseller_parcel_packed_at === null
-            && ! in_array($order->status, [Order::STATUS_CANCELLED, Order::STATUS_RETURNED, Order::STATUS_REFUNDED, Order::STATUS_COMPLETED], true)
-            // A payment from the deposit needs no checking, so it does not lock the order.
-            && ! $order->resellerAdvancePayments->contains(fn (StorefrontPayment $payment): bool => $payment->status === StorefrontPayment::STATUS_COMPLETED
-                && $payment->gateway !== self::GATEWAY_DEPOSIT);
+            ? $order->reseller_parcel_packed_at === null
+            : ! $this->isBookedWithCourier($order);
+    }
+
+    /** The store has booked (or is booking) a courier for $order, or the parcel is already moving. */
+    public function isBookedWithCourier(Order $order): bool
+    {
+        if (! in_array($order->delivery_status, [null, '', CourierBooking::STATUS_NOT_BOOKED, CourierBooking::STATUS_CANCELLED, CourierBooking::STATUS_FAILED], true)) {
+            return true;
+        }
+
+        // The orders list eager-loads latestCourierBooking.
+        $live = $order->relationLoaded('latestCourierBooking') ? $order->latestCourierBooking : $order->latestCourierBooking()->first();
+
+        return $live !== null && ! in_array($live->status, [CourierBooking::STATUS_CANCELLED, CourierBooking::STATUS_FAILED], true);
     }
 
     /** @return array<string, string> */

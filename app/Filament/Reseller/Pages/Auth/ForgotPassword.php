@@ -15,7 +15,9 @@ use Filament\Facades\Filament;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Schema;
+use Filament\Schemas\Components\Html;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Support\HtmlString;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 
@@ -52,9 +54,19 @@ class ForgotPassword extends RequestPasswordReset
         $codeStep = fn (): bool => $this->phone !== null;
 
         return $schema->components([
+            // Step indicator: the phone first, then the code with the new password.
+            Html::make(fn (): HtmlString => new HtmlString(view('filament.reseller.auth-stepper', [
+                'steps' => [__('Phone'), __('Code and password')],
+                'current' => $this->phone === null ? 1 : 2,
+            ])->render())),
+            Html::make(fn (): HtmlString => new HtmlString(
+                '<div class="flex items-start gap-3 rounded-xl bg-info-50 p-3.5 text-sm text-info-900 dark:bg-info-500/10 dark:text-info-200" role="note" data-code-sent>'
+                .e(__('The code was sent to :phone', ['phone' => (string) $this->phone]))
+                .'</div>'
+            ))->visible($codeStep),
             TextInput::make('phone')
                 ->label(__('Phone'))
-                ->helperText(__('We will send a reset code by SMS to this number.'))
+                ->infoTip(__('We will send a reset code by SMS to this number.'))
                 ->tel()
                 ->required()
                 ->maxLength(40)
@@ -62,9 +74,12 @@ class ForgotPassword extends RequestPasswordReset
                 ->visible($phoneStep),
             TextInput::make('code')
                 ->label(__('Reset code'))
+                // info-tip:keep (live status: confirms which phone the code went to)
                 ->helperText(fn (): string => __('The 6-digit code sent by SMS to :phone. It expires in :minutes minutes.', ['phone' => (string) $this->phone, 'minutes' => CustomerAccountService::RESET_CODE_MINUTES]))
                 ->required()
                 ->maxLength(10)
+                ->inputMode('numeric')
+                ->extraInputAttributes(['class' => 'text-center text-lg tracking-[0.4em]', 'autocomplete' => 'one-time-code'])
                 ->visible($codeStep),
             TextInput::make('password')
                 ->label(__('New password'))

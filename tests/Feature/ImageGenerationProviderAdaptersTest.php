@@ -271,7 +271,8 @@ class ImageGenerationProviderAdaptersTest extends TestCase
 
         $this->assertSame($png, $result->images[0]);
         Http::assertSent(fn ($request): bool => $request->url() === 'https://openrouter.ai/api/v1/images'
-            && data_get($request->data(), 'input_references.0.url') === 'data:image/png;base64,'.base64_encode($reference));
+            && data_get($request->data(), 'input_references.0.type') === 'image_url'
+            && data_get($request->data(), 'input_references.0.image_url.url') === 'data:image/png;base64,'.base64_encode($reference));
     }
 
     /**

@@ -219,7 +219,7 @@ class SupplierOrderTest extends TestCase
         $this->actingAs($user)->get('/admin/purchasing/supplier-orders/create')->assertOk();
 
         Livewire::test(EditSupplierOrder::class, ['record' => $order->getKey()])
-            ->callAction('delete');
+            ->callAction('delete', data: ['confirmation' => $order->order_number]);
 
         $this->assertSame(0, SupplierOrder::query()->count());
         $this->assertSame(100, $product->fresh()->stock);

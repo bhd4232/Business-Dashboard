@@ -116,6 +116,7 @@
                     @endif
                 </article>
             @empty
+                {{-- info-tip:keep (empty-state message) --}}
                 <p class="text-sm text-gray-600">{{ __('No news yet. The office posts news here as the project goes on.') }}</p>
             @endforelse
         </x-filament::section>

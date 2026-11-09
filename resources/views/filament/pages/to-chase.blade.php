@@ -31,7 +31,7 @@
                     </div>
                 </div>
             </div>
-            <p class="mt-3 text-xs text-gray-500 dark:text-gray-400">{{ __('Anyone who ordered after their last sign of interest is left out. Someone you marked as contacted comes back only if they show interest again.') }}</p>
+            <p class="mt-3 text-xs"><x-info-tip :text="__('Anyone who ordered after their last sign of interest is left out. Someone you marked as contacted comes back only if they show interest again.')" /></p>
         </x-filament::section>
 
         <x-filament::section>

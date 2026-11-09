@@ -81,7 +81,7 @@ class SupplierAccountAdjustmentResource extends Resource
                 ->label(__('Note'))
                 ->rows(2)
                 ->columnSpanFull()
-                ->helperText(__('Figures kept outside the ledgers: old workbook totals or a correction. New cash, shipping or ad cost is better recorded as a supplier payment or an expense.')),
+                ->infoTip(__('Figures kept outside the ledgers: old workbook totals or a correction. New cash, shipping or ad cost is better recorded as a supplier payment or an expense.')),
         ]);
     }
 

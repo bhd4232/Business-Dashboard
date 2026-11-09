@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Vouchers\Widgets;
 use App\Filament\Concerns\GuardsWidgetRendering;
 use App\Models\FundTransfer;
 use App\Services\FundTransferService;
+use App\Support\InfoTip;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Support\Icons\Heroicon;
@@ -37,8 +38,7 @@ class FundTransfersWidget extends TableWidget
     public function table(Table $table): Table
     {
         return $table
-            ->heading('Fund Transfers')
-            ->description('Move money between company accounts without leaving the Vouchers page.')
+            ->heading(InfoTip::heading(__('Fund Transfers'), __('Move money between company accounts without leaving the Vouchers page.')))
             ->query(fn (): Builder => FundTransfer::query()
                 ->when($this->ftStatus, fn (Builder $q, string $status): Builder => $q->where('status', $status))
                 ->with(['fromAccount', 'toAccount', 'requester']))

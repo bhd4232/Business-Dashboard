@@ -41,7 +41,8 @@ class OrderSummaryCardPdfTest extends TestCase
         }
 
         $provider = CourierProvider::query()->firstOrCreate(['name' => 'Card Courier'], [
-            'driver' => 'steadfast', 'is_active' => true,
+            // A courier with no public tracking page of its own (E-Courier) and no saved template has no link; Steadfast, RedX and Pathao build theirs.
+            'driver' => $trackingTemplate ? 'steadfast' : 'ecourier', 'is_active' => true,
             'settings' => array_filter(['tracking_url' => $trackingTemplate]),
         ]);
         CourierBooking::query()->create([
@@ -165,5 +166,37 @@ class OrderSummaryCardPdfTest extends TestCase
 
         $response->assertOk()->assertHeader('Content-Type', 'application/pdf');
         $this->assertStringContainsString('/URI (https://track.example.test/t/'.self::TRACKING_CODE.')', $response->getContent());
+    }
+
+    public function test_the_button_is_called_track_your_parcel(): void
+    {
+        $rows = collect(app(OrderSummaryCardService::class)->buildForPdf($this->orderWithProducts(1))['order_rows']);
+
+        $this->assertSame('Track your Parcel', $rows->firstWhere('key', 'track_button')['label']);
+    }
+
+    public function test_the_card_and_the_pdf_keep_the_couriers_name_even_with_a_logo(): void
+    {
+        // Owner request 2026-11-07: a customer reading the card cannot tell what a logo means, so the card says the name.
+        $this->actingAs(\App\Models\User::factory()->create(['role' => 'super_admin', 'is_active' => true]));
+        $order = $this->orderWithProducts(1);
+        $provider = $order->latestCourierBooking->provider;
+
+        \Illuminate\Support\Facades\Storage::fake(\App\Support\CompanyMedia::publicDiskName());
+        $path = \App\Support\CompanyMedia::publicDirectory('couriers', $provider).'/logo.png';
+        \Illuminate\Support\Facades\Storage::disk(\App\Support\CompanyMedia::publicDiskName())->put($path, $this->blankPng(96, 96));
+        $provider->forceFill(['settings' => array_merge((array) $provider->settings, ['logo' => $path])])->save();
+
+        $card = app(OrderSummaryCardService::class)->buildForPdf($order->refresh());
+        $this->assertSame('Card Courier', collect($card['order_rows'])->firstWhere('key', 'courier')['value']);
+        $this->assertArrayNotHasKey('courier_logo', $card);
+
+        $pdf = app(OrderSummaryCardPdfService::class);
+
+        if (! $pdf->canRender()) {
+            $this->markTestSkipped('This server cannot draw the card: '.$pdf->problem());
+        }
+
+        $this->assertStringStartsWith('%PDF-1.4', (string) $pdf->render($order));
     }
 }

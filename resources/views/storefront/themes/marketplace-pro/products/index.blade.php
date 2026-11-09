@@ -21,6 +21,7 @@
 @endphp
 
 @section('content')
+    @include('storefront.partials.reseller-banner', ['storeReseller' => request()->attributes->get('storefront_reseller'), 'brandName' => request()->attributes->get('storefront_reseller')?->resellerStoreName()])
     <div class="mp-shell py-4 sm:py-6" x-data="{ filtersOpen: false }" @keydown.escape.window="filtersOpen = false">
         <nav class="mp-breadcrumb" aria-label="{{ __('Breadcrumb') }}">
             <ol>

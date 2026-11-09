@@ -1,4 +1,5 @@
 @import '../../../../vendor/filament/filament/resources/css/theme.css';
+@import '../header-menu.css';
 
 @source '../../../../app/Filament/**/*';
 @source '../../../../resources/views/filament/**/*';
@@ -3103,11 +3104,13 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
     .zz-ov-good { color: var(--ov-ok); }
     .zz-ov-badtext { color: var(--ov-bad); }
 
-    .zz-ov-item { display: grid; grid-template-columns: 1fr auto; gap: 0.125rem 0.75rem; padding: 0.75rem 0; border-top: 1px solid var(--ov-line); }
+    .zz-ov-item { display: grid; grid-template-columns: 3.25rem 1fr auto; align-items: start; gap: 0.125rem 0.75rem; padding: 0.75rem 0; border-top: 1px solid var(--ov-line); }
     .zz-ov-item:first-of-type { border-top: 0; padding-top: 0; }
     .zz-ov-item b { font-weight: 600; overflow-wrap: anywhere; min-width: 0; }
-    .zz-ov-sub { color: var(--ov-muted); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
-    .zz-ov-amt { grid-row: 1 / span 2; grid-column: 2; align-self: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .zz-ov-thumb { grid-row: 1 / span 2; grid-column: 1; width: 3.25rem; height: 3.25rem; object-fit: cover; border-radius: 0.625rem; border: 1px solid var(--ov-line); background: var(--ov-surface-2); }
+    .zz-ov-thumb-none { display: flex; align-items: center; justify-content: center; color: var(--ov-muted); }
+    .zz-ov-sub { grid-column: 2; color: var(--ov-muted); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+    .zz-ov-amt { grid-row: 1 / span 2; grid-column: 3; align-self: center; font-weight: 700; font-variant-numeric: tabular-nums; }
     .zz-ov-qty { display: inline-block; min-width: 1.375rem; text-align: center; padding: 0 0.375rem; border-radius: 0.375rem; background: var(--ov-primary-soft); color: var(--ov-primary); font-weight: 700; font-size: 0.75rem; }
     .zz-ov-note { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
 
@@ -3225,6 +3228,9 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
     .zz-od-tbl tr:last-child td { border-bottom: 0; }
     .zz-od-tbl .zz-od-n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .zz-od-tbl td b { font-weight: 600; }
+    .zz-od-prod { display: flex; align-items: center; gap: 0.75rem; }
+    .zz-od-thumb { flex: none; width: 2.75rem; height: 2.75rem; object-fit: cover; border-radius: 0.5rem; border: 1px solid var(--ov-line); background: var(--ov-surface-2); }
+    .zz-od-thumb-none { display: flex; align-items: center; justify-content: center; color: var(--ov-muted); }
     .zz-od-qty { display: inline-block; min-width: 1.375rem; text-align: center; padding: 0 0.375rem; border-radius: 0.375rem; background: var(--ov-primary-soft); color: var(--ov-primary); font-weight: 700; font-size: 0.75rem; }
     .zz-od-sum { margin-left: auto; width: min(100%, 20rem); margin-top: 0.5rem; }
 
@@ -3334,57 +3340,788 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
     opacity: 0.7;
 }
 
-/*
- * Page header menu (owner request 2026-11-04). Below 1024px a page whose header
- * has two or more buttons (resources/views/vendor/filament-panels/components/
- * header/index.blade.php) shows no buttons there: they are all in one
- * three-line menu at the right end of the title row, no background shape, only a
- * soft shadow. The page title takes the space the button row used.
- */
-.zz-header-menu {
-    display: none;
+/* Page header menu: see ../header-menu.css (shared with the reseller portal theme). */
+
+/* Purchase page (owner request 2026-11-05, design approved; markup in resources/views/filament/purchases/*.blade.php,
+   page ViewPurchase::content()). One set of blocks for every width: a header card, the main column (items, China to BD
+   costs, costs after arrival), the shipments table, the note and the side cards. On a wide screen the side cards form one
+   column that stays in view; on a phone the payment card + buttons come right under the header and document tracking /
+   trade details after the shipments (.zz-pv-ph = phone only, .zz-pv-dk = wide screen only). Colours are the panel's own
+   scales: the company colour (--primary-50..950, DynamicColorService) for the header, tiles, links and soft fills;
+   Filament's gray / success / danger / warning / info for everything else, so both themes and every company colour follow. */
+.zz-pv {
+    --pv-surface: #fff;
+    --pv-ink: var(--gray-950);
+    --pv-muted: var(--gray-600);
+    --pv-line: rgb(9 9 11 / 0.1);
+    --pv-hover: var(--gray-100);
+    --pv-hero: var(--primary-900);
+    --pv-heading: var(--primary-900);
+    --pv-link: var(--primary-700);
+    --pv-accent: var(--primary-600);
+    --pv-onaccent: #fff;
+    --pv-soft: var(--primary-50);
+    --pv-softink: var(--primary-800);
+    --pv-okfill: var(--success-700);
+    --pv-onok: #fff;
+    --pv-okbg: var(--success-50);
+    --pv-okink: var(--success-700);
+    --pv-warnbg: var(--warning-50);
+    --pv-warnink: var(--warning-800);
+    --pv-badbg: var(--danger-50);
+    --pv-badink: var(--danger-700);
+    --pv-infobg: var(--info-50);
+    --pv-infoink: var(--info-700);
+    color: var(--pv-ink);
+    min-width: 0;
 }
 
+.dark .zz-pv {
+    --pv-surface: var(--gray-900);
+    --pv-ink: var(--gray-50);
+    --pv-muted: var(--gray-400);
+    --pv-line: rgb(255 255 255 / 0.1);
+    --pv-hover: rgb(255 255 255 / 0.06);
+    --pv-heading: var(--primary-200);
+    --pv-link: var(--primary-400);
+    --pv-accent: var(--primary-500);
+    --pv-onaccent: var(--gray-950);
+    --pv-soft: color-mix(in oklab, var(--primary-500) 16%, transparent);
+    --pv-softink: var(--primary-300);
+    --pv-okfill: var(--success-500);
+    --pv-onok: var(--success-950);
+    --pv-okbg: color-mix(in oklab, var(--success-500) 16%, transparent);
+    --pv-okink: var(--success-300);
+    --pv-warnbg: color-mix(in oklab, var(--warning-500) 16%, transparent);
+    --pv-warnink: var(--warning-300);
+    --pv-badbg: color-mix(in oklab, var(--danger-500) 16%, transparent);
+    --pv-badink: var(--danger-300);
+    --pv-infobg: color-mix(in oklab, var(--info-500) 16%, transparent);
+    --pv-infoink: var(--info-300);
+}
+
+/* the page's own layout replaces the page header and the infolist */
+.fi-resource-purchases.fi-resource-view-record-page .fi-header { display: none; }
+
+.fi-grid.fi-sc:has(> .fi-grid-col > .fi-sc-component > .zz-pv-head) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.875rem;
+    align-items: start;
+}
+.fi-grid-col:has(> .fi-sc-component > .zz-pv) { grid-column: 1 / -1 !important; min-width: 0; }
+.fi-grid-col:has(> .fi-sc-component > .zz-pv-head) { order: 1; }
+.fi-grid-col:has(> .fi-sc-component > .zz-pv-sidetop) { order: 2; }
+.fi-grid-col:has(> .fi-sc-component > .zz-pv-main) { order: 3; }
+.fi-grid-col:has(> .fi-sc-component > .zz-pv-rm) { order: 4; }
+.fi-grid-col:has(> .fi-sc-component > .zz-pv-sidebot) { order: 5; }
+.fi-grid-col:has(> .fi-sc-component > .zz-pv-note) { order: 6; }
+.fi-grid-col:has(> .fi-sc-component > .zz-pv-side) { order: 7; }
+
+@media (min-width: 48rem) {
+    .zz-pv-ph, .fi-grid-col:has(> .fi-sc-component > .zz-pv-ph) { display: none !important; }
+
+    .fi-grid.fi-sc:has(> .fi-grid-col > .fi-sc-component > .zz-pv-head) {
+        grid-template-columns: minmax(0, 1fr) 22.5rem;
+        gap: 1rem;
+    }
+    .fi-grid-col:has(> .fi-sc-component > .zz-pv-head) { grid-column: 1 / -1 !important; grid-row: 1; }
+    .fi-grid-col:has(> .fi-sc-component > .zz-pv-main) { grid-column: 1 !important; grid-row: 2; }
+    .fi-grid-col:has(> .fi-sc-component > .zz-pv-rm) { grid-column: 1 !important; grid-row: 3; }
+    .fi-grid-col:has(> .fi-sc-component > .zz-pv-note) { grid-column: 1 !important; grid-row: 4; }
+    .fi-grid-col:has(> .fi-sc-component > .zz-pv-side) { grid-column: 2 !important; grid-row: 2 / span 3; position: sticky; top: 5rem; }
+}
+
+@media (max-width: 47.9375rem) {
+    .zz-pv-dk, .fi-grid-col:has(> .fi-sc-component > .zz-pv-dk) { display: none !important; }
+    .fi-resource-purchases.fi-resource-view-record-page { padding-bottom: 1rem; }
+}
+
+.zz-pv *, .zz-pv *::before, .zz-pv *::after { box-sizing: border-box; }
+.zz-pv [x-cloak] { display: none !important; }
+.zz-pv a { color: var(--pv-link); text-decoration: none; }
+.zz-pv a:hover { text-decoration: underline; }
+.zz-pv-i { width: 1.25rem; height: 1.25rem; flex: none; }
+.zz-pv-i.zz-pv-sm { width: 1rem; height: 1rem; }
+.zz-pv-i.zz-pv-xs { width: 0.8125rem; height: 0.8125rem; }
+.zz-pv-lock { opacity: 0.7; }
+.zz-pv-stack { display: grid; gap: 1rem; min-width: 0; }
+.zz-pv-muted { color: var(--pv-muted); }
+.zz-pv-small { font-size: 0.78125rem; }
+.zz-pv-strong { font-weight: 700; }
+.zz-pv-num { font-variant-numeric: tabular-nums; }
+.zz-pv-sp { flex-grow: 1; }
+.zz-pv-row2 { display: flex; justify-content: space-between; align-items: baseline; gap: 0.75rem; min-width: 0; }
+.zz-pv-row2 b { overflow-wrap: anywhere; }
+
+/* header card */
+.zz-pv-band { background: var(--pv-hero); color: #fff; border-radius: 1rem; padding: 1.125rem 1.375rem 1.25rem; display: grid; gap: 0.875rem; min-width: 0; }
+.zz-pv-band a { color: var(--primary-200); }
+.zz-pv-crumbs { display: flex; align-items: center; gap: 0.25rem; color: rgb(255 255 255 / 0.74); font-size: 0.8125rem; }
+.zz-pv-headrow { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 0.875rem; margin-top: 0.5rem; }
+.zz-pv-titleblock { min-width: 0; display: grid; gap: 0.5rem; }
+.zz-pv-titleblock h2 { margin: 0; font-size: 1.75rem; line-height: 1.15; font-weight: 700; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.zz-pv-sub { color: rgb(255 255 255 / 0.78); }
+.zz-pv-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.zz-pv-hchip { display: inline-flex; align-items: center; height: 1.75rem; padding: 0 0.75rem; border-radius: 99px; font-size: 0.78125rem; font-weight: 600; background: rgb(255 255 255 / 0.14); color: #fff; }
+.zz-pv-hchip-ok, .zz-pv-hchip-set { background: var(--success-100); color: var(--success-800); }
+.zz-pv-hchip-bad { background: var(--danger-100); color: var(--danger-800); }
+.zz-pv-hchip-warn { background: var(--warning-100); color: var(--warning-800); }
+
+.zz-pv-bar { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.5rem; }
+.zz-pv-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.4375rem; min-height: 2.375rem; padding: 0 0.875rem; border-radius: 0.625rem; border: 1px solid var(--pv-line); background: var(--pv-surface); color: var(--pv-ink); font: inherit; font-size: 0.84375rem; font-weight: 600; cursor: pointer; white-space: nowrap; text-decoration: none; }
+.zz-pv a.zz-pv-btn { color: var(--pv-ink); }
+.zz-pv a.zz-pv-pri { color: var(--pv-onaccent); }
+.zz-pv a.zz-pv-btn:hover { text-decoration: none; }
+.zz-pv-btn:hover { background: var(--pv-hover); }
+.zz-pv-btn.zz-pv-pri { background: var(--pv-accent); border-color: var(--pv-accent); color: var(--pv-onaccent); }
+.zz-pv-btn.zz-pv-pri:hover { filter: brightness(1.06); }
+.zz-pv-btn.zz-pv-ok { background: var(--pv-okfill); border-color: var(--pv-okfill); color: var(--pv-onok); }
+.zz-pv-btn.zz-pv-ok:hover { filter: brightness(1.06); }
+.zz-pv-btn.zz-pv-ico { width: 2.375rem; padding: 0; position: relative; }
+.zz-pv-btn.zz-pv-sm { min-height: 2rem; padding: 0 0.625rem; font-size: 0.8125rem; border-radius: 0.5rem; }
+.zz-pv-btn.zz-pv-ico.zz-pv-sm { width: 2rem; padding: 0; }
+.zz-pv-btn .zz-pv-lock { position: absolute; right: -0.125rem; top: -0.125rem; padding: 1px; background: var(--pv-surface); border-radius: 99px; color: var(--pv-muted); opacity: 1; }
+.zz-pv-band .zz-pv-btn { background: rgb(255 255 255 / 0.1); border-color: rgb(255 255 255 / 0.26); color: #fff; }
+.zz-pv-band .zz-pv-btn:hover { background: rgb(255 255 255 / 0.2); }
+.zz-pv-band .zz-pv-btn.zz-pv-pri { background: var(--pv-accent); border-color: var(--pv-accent); color: var(--pv-onaccent); }
+.zz-pv-band .zz-pv-btn.zz-pv-ok { background: var(--pv-okfill); border-color: var(--pv-okfill); color: var(--pv-onok); }
+.zz-pv-band a.zz-pv-btn { color: #fff; }
+.zz-pv-band a.zz-pv-btn.zz-pv-pri { color: var(--pv-onaccent); }
+.zz-pv-band .zz-pv-btn .zz-pv-lock { background: var(--pv-hero); color: rgb(255 255 255 / 0.8); }
+.zz-pv-seg { display: inline-flex; border: 1px solid rgb(255 255 255 / 0.26); border-radius: 0.625rem; background: rgb(255 255 255 / 0.08); }
+.zz-pv-band .zz-pv-seg .zz-pv-btn { border: 0; border-radius: 0; background: transparent; position: relative; }
+.zz-pv-band .zz-pv-seg .zz-pv-btn:hover { background: rgb(255 255 255 / 0.18); }
+.zz-pv-seg .zz-pv-btn:first-child { border-radius: 0.5625rem 0 0 0.5625rem; }
+.zz-pv-seg .zz-pv-btn:last-child { border-radius: 0 0.5625rem 0.5625rem 0; }
+.zz-pv-band .zz-pv-seg .zz-pv-btn + .zz-pv-btn { border-left: 1px solid rgb(255 255 255 / 0.26); }
+.zz-pv-menuwrap { position: relative; }
+.zz-pv-menu { position: absolute; right: 0; top: calc(100% + 0.375rem); z-index: 20; min-width: 15rem; background: var(--pv-surface); color: var(--pv-ink); border: 1px solid var(--pv-line); border-radius: 0.75rem; padding: 0.375rem; box-shadow: 0 12px 32px rgb(0 0 0 / 0.3); }
+.zz-pv-mi { display: flex; align-items: center; gap: 0.625rem; width: 100%; min-height: 2.375rem; padding: 0 0.75rem; border: 0; border-radius: 0.5rem; background: transparent; color: var(--pv-ink); font: inherit; font-size: 0.875rem; text-align: left; cursor: pointer; text-decoration: none; }
+.zz-pv .zz-pv-band a.zz-pv-mi, .zz-pv a.zz-pv-mi { color: var(--pv-ink); }
+.zz-pv-mi:hover { background: var(--pv-hover); text-decoration: none; }
+.zz-pv-mi.zz-pv-danger, .zz-pv a.zz-pv-mi.zz-pv-danger { color: var(--pv-badink); }
+.zz-pv-msep { height: 1px; background: var(--pv-line); margin: 0.375rem 0.25rem; }
+
+/* phone header */
+.zz-pv-ph .zz-pv-phtop { display: flex; align-items: center; gap: 0.625rem; }
+.zz-pv-phtitle { flex: 1; min-width: 0; }
+.zz-pv-phtitle span { display: block; font-size: 0.75rem; color: rgb(255 255 255 / 0.76); }
+.zz-pv-phtitle b { font-size: 0.9375rem; overflow-wrap: anywhere; }
+.zz-pv-ghost { width: 2.5rem; height: 2.5rem; display: grid; place-items: center; border: 0; border-radius: 0.75rem; background: rgb(255 255 255 / 0.12); color: #fff !important; cursor: pointer; }
+.zz-pv-band .zz-pv-ph .zz-pv-chips { margin-top: 0.75rem; gap: 0.375rem; }
+.zz-pv-band .zz-pv-ph .zz-pv-hchip { padding: 0 0.625rem; height: 1.625rem; }
+@media (max-width: 47.9375rem) {
+    .zz-pv-band { padding: 0.875rem; }
+}
+
+/* cards */
+.zz-pv-card { background: var(--pv-surface); border: 1px solid var(--pv-line); border-radius: 1rem; padding: 1.125rem 1.375rem; box-shadow: 0 1px 2px rgb(9 9 11 / 0.05); min-width: 0; }
+@media (max-width: 47.9375rem) { .zz-pv-card { padding: 0.875rem; } }
+.zz-pv-h { margin: 0 0 0.875rem; display: flex; align-items: center; gap: 0.625rem; font-size: 0.9375rem; font-weight: 700; color: var(--pv-ink); }
+.zz-pv-tile { width: 1.875rem; height: 1.875rem; border-radius: 0.5625rem; background: var(--pv-soft); color: var(--pv-softink); display: grid; place-items: center; flex: none; }
+.zz-pv-tile .zz-pv-i { width: 1.0625rem; height: 1.0625rem; }
+.zz-pv-kv > div { display: flex; justify-content: space-between; gap: 1rem; padding: 0.5625rem 0; border-top: 1px solid var(--pv-line); }
+.zz-pv-kv > div:first-child { border-top: 0; }
+.zz-pv-kv span { color: var(--pv-muted); }
+.zz-pv-kv b { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; min-width: 0; }
+.zz-pv-sum { margin: 0.5rem 0 0 auto; max-width: 24rem; }
+.zz-pv-grand { font-size: 1rem; }
+.zz-pv-grand span { color: var(--pv-ink); font-weight: 600; }
+.zz-pv-grand b { font-weight: 700; }
+.zz-pv-costgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); column-gap: 2rem; }
+.zz-pv-costgrid .zz-pv-kv > div { border-top: 1px solid var(--pv-line); }
+.zz-pv-landed { display: flex; justify-content: space-between; align-items: baseline; gap: 0.75rem; margin-top: 0.625rem; padding: 0.75rem 0.875rem; border-radius: 0.75rem; background: var(--pv-soft); }
+.zz-pv-landed span { color: var(--pv-softink); font-weight: 600; }
+.zz-pv-landed b { font-size: 1.0625rem; color: var(--pv-softink); font-variant-numeric: tabular-nums; }
+.zz-pv-landed-ink { color: var(--pv-softink); }
+.zz-pv-foot { margin: 0.625rem 0 0; }
+.zz-pv-notetext { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+
+/* items */
+.zz-pv-scroll { overflow-x: auto; }
+.zz-pv-table { width: 100%; min-width: 46rem; border-collapse: collapse; }
+.zz-pv-table th { font-size: 0.75rem; font-weight: 600; color: var(--pv-softink); background: var(--pv-soft); text-align: left; padding: 0.5625rem 0.625rem; white-space: nowrap; }
+.zz-pv-table th:first-child { border-radius: 0.5625rem 0 0 0.5625rem; }
+.zz-pv-table th:last-child { border-radius: 0 0.5625rem 0.5625rem 0; }
+.zz-pv-table td { padding: 0.8125rem 0.625rem; border-top: 1px solid var(--pv-line); vertical-align: middle; }
+.zz-pv-table tbody tr:first-child td { border-top: 0; }
+.zz-pv-table .zz-pv-n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.zz-pv-qty { display: inline-block; min-width: 2.75rem; padding: 0.125rem 0.5rem; border-radius: 99px; background: var(--pv-hover); font-weight: 700; text-align: center; }
+.zz-pv-itemlist { display: grid; }
+.zz-pv-item { display: grid; gap: 0.25rem; padding: 0.75rem 0; border-top: 1px solid var(--pv-line); }
+.zz-pv-item:first-child { border-top: 0; padding-top: 0; }
+.zz-pv-tags { display: flex; gap: 0.375rem; flex-wrap: wrap; }
+.zz-pv-chip { display: inline-flex; align-items: center; height: 1.625rem; padding: 0 0.625rem; border-radius: 99px; font-size: 0.75rem; font-weight: 600; background: var(--pv-hover); color: var(--pv-ink); }
+.zz-pv-chip-warn { background: var(--pv-warnbg); color: var(--pv-warnink); }
+
+/* payment card */
+.zz-pv-pay { background: var(--pv-soft); color: var(--pv-ink); border: 1px solid var(--pv-line); border-radius: 1rem; padding: 1.125rem 1.375rem; min-width: 0; }
+@media (max-width: 47.9375rem) { .zz-pv-pay { background: var(--pv-surface); padding: 0.875rem; } }
+.zz-pv-lbl { font-size: 0.78125rem; color: var(--pv-muted); }
+.zz-pv-paytop { align-items: baseline; }
+.zz-pv-bigtotal { font-size: 1.875rem; font-weight: 700; letter-spacing: -0.01em; margin: 0.125rem 0 0.875rem; color: var(--pv-heading); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+@media (max-width: 47.9375rem) { .zz-pv-paytop { display: none; } .zz-pv-bigtotal { font-size: 1.625rem; margin: 0 0 0.625rem; } }
+.zz-pv-meter { height: 0.5625rem; border-radius: 99px; background: color-mix(in oklab, var(--primary-500) 24%, transparent); overflow: hidden; }
+.zz-pv-meter i { display: block; height: 100%; background: var(--pv-accent); border-radius: 99px; }
+.zz-pv-two { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-top: 0.875rem; }
+.zz-pv-two b { font-size: 1.0625rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.zz-pv-good { color: var(--pv-okink); }
+.zz-pv-due { color: var(--pv-badink); }
+.zz-pv-trio { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0.5rem; }
+.zz-pv-trio .zz-pv-btn { min-height: 2.75rem; }
+
+/* supplier, documents */
+.zz-pv-cust { display: flex; align-items: center; gap: 0.75rem; }
+.zz-pv-av { width: 2.75rem; height: 2.75rem; border-radius: 50%; background: var(--pv-hero); color: #fff; display: grid; place-items: center; font-weight: 700; flex: none; }
+.zz-pv-custname { min-width: 0; }
+.zz-pv-custname a, .zz-pv-custname strong { font-weight: 600; overflow-wrap: anywhere; }
+.zz-pv-custname strong { color: var(--pv-ink); }
+.zz-pv-acts { display: flex; gap: 0.5rem; margin-top: 0.875rem; }
+@media (max-width: 47.9375rem) { .zz-pv-acts { display: grid; grid-template-columns: 1fr 1fr; } .zz-pv-acts .zz-pv-btn { min-height: 2.75rem; } }
+.zz-pv-docrow { display: flex; align-items: center; gap: 0.625rem; padding: 0.625rem 0; border-top: 1px solid var(--pv-line); }
+.zz-pv-docrow:first-child { border-top: 0; }
+.zz-pv-tag { width: 2.25rem; height: 1.75rem; border-radius: 0.5rem; background: var(--pv-hover); color: var(--pv-muted); display: grid; place-items: center; font-size: 0.75rem; font-weight: 700; flex: none; }
+.zz-pv-tag-on { background: var(--pv-soft); color: var(--pv-softink); }
+.zz-pv-docbody { flex-grow: 1; min-width: 0; overflow-wrap: anywhere; }
+.zz-pv-link { font-size: 0.8125rem; }
+
+/* shipments table (the existing relation manager, drawn as a card here) */
+.zz-pv-rm .fi-section, .zz-pv-rm .fi-ta-ctn { border-radius: 1rem; }
+.zz-pv-rm .fi-ta-header-cell { background: var(--pv-soft); color: var(--pv-softink); }
+
+/* phone actions sheet */
+.zz-pv-sheet-wrap { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; justify-content: flex-end; }
+.zz-pv-scrim { position: absolute; inset: 0; background: rgb(0 0 0 / 0.45); }
+.zz-pv-sheet { position: relative; max-height: 85vh; overflow-y: auto; background: var(--pv-surface); color: var(--pv-ink); border-radius: 1.25rem 1.25rem 0 0; padding: 0.5rem 0.5rem max(0.75rem, env(safe-area-inset-bottom, 0px)); border: 1px solid var(--pv-line); }
+.zz-pv-grab { width: 2.5rem; height: 0.25rem; border-radius: 0.25rem; background: var(--pv-line); margin: 0.25rem auto 0.5rem; }
+.zz-pv-sheet h4 { margin: 0; padding: 0.25rem 0.75rem 0.5rem; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--pv-muted); }
+.zz-pv-row { display: flex; align-items: center; gap: 0.875rem; min-height: 3.25rem; padding: 0 0.75rem; border-radius: 0.75rem; font-size: 0.9375rem; font-weight: 500; width: 100%; border: 0; background: transparent; text-align: left; color: var(--pv-ink) !important; text-decoration: none; cursor: pointer; }
+.zz-pv-row:active { background: var(--pv-hover); }
+.zz-pv-row small { display: block; color: var(--pv-muted); font-size: 0.75rem; font-weight: 400; }
+.zz-pv-ic { width: 2.125rem; height: 2.125rem; border-radius: 0.625rem; display: grid; place-items: center; background: var(--pv-hover); flex: none; }
+.zz-pv-row.zz-pv-tone-ok { color: var(--pv-okink) !important; } .zz-pv-tone-ok .zz-pv-ic { background: var(--pv-okbg); }
+.zz-pv-row.zz-pv-tone-bad { color: var(--pv-badink) !important; } .zz-pv-tone-bad .zz-pv-ic { background: var(--pv-badbg); }
+
+/* Create purchase as five steps (owner request 2026-11-05, design Option B; PurchaseWizard / CreatePurchase). The running
+   count under the item cards (.zz-pw-strip) and the Review step (.zz-pw-review) reuse the Purchase page's colour tokens
+   from .zz-pv. On a phone the wizard's Back / Next / Create row stays at the bottom of the screen. */
+.zz-pw-strip { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; padding: 0.75rem 1rem; border-radius: 0.75rem; background: var(--pv-soft); color: var(--pv-softink); font-size: 0.875rem; }
+.zz-pw-strip-total b { font-weight: 700; margin-inline-start: 0.375rem; }
+.zz-pw-strip-empty { color: var(--pv-muted); }
+
+.zz-pw-review { background: var(--pv-surface); border: 1px solid var(--pv-line); border-radius: 1rem; padding: 1.125rem 1.375rem; box-shadow: 0 1px 2px rgb(9 9 11 / 0.05); }
+.zz-pw-title { margin: 0 0 0.5rem; font-size: 1.125rem; font-weight: 700; color: var(--pv-heading); }
+.zz-pw-rows { list-style: none; margin: 0; padding: 0; }
+.zz-pw-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.75rem 0; border-bottom: 1px solid var(--pv-line); }
+.zz-pw-row-main { display: flex; flex-direction: column; gap: 0.125rem; min-width: 0; }
+.zz-pw-row-label { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--pv-muted); }
+.zz-pw-row-value { font-size: 0.9375rem; font-weight: 500; overflow-wrap: anywhere; }
+.zz-pw-ok { color: var(--pv-okink); }
+.zz-pw-warn { color: var(--pv-warnink); }
+.zz-pw-bad { color: var(--pv-badink); }
+.zz-pw-change { flex: none; border: 0; background: transparent; color: var(--pv-link); font-size: 0.875rem; font-weight: 600; padding: 0.5rem 0.25rem; cursor: pointer; }
+.zz-pw-change:hover { text-decoration: underline; }
+
+.zz-pw-sum { display: grid; gap: 0.375rem; padding-top: 0.875rem; font-size: 0.9375rem; }
+.zz-pw-sum > div { display: flex; justify-content: space-between; gap: 1rem; color: var(--pv-muted); }
+.zz-pw-sum b { color: var(--pv-ink); font-weight: 600; }
+.zz-pw-sum-total { padding-top: 0.5rem; margin-top: 0.25rem; border-top: 1px solid var(--pv-line); color: var(--pv-ink) !important; font-size: 1.125rem; }
+.zz-pw-sum-total b { font-weight: 800; }
+
+.zz-pw-paid { height: 0.5rem; border-radius: 0.5rem; background: var(--pv-hover); overflow: hidden; margin-top: 0.875rem; }
+.zz-pw-paid i { display: block; height: 100%; background: var(--pv-okfill); border-radius: inherit; }
+.zz-pw-paid-text { display: flex; justify-content: space-between; gap: 1rem; margin-top: 0.375rem; font-size: 0.8125rem; color: var(--pv-muted); }
+.zz-pw-paid-text b { color: var(--pv-ink); }
+.zz-pw-landed { margin: 0.5rem 0 0; font-size: 0.8125rem; color: var(--pv-muted); }
+.zz-pw-hint { margin: 0; font-size: 0.875rem; color: var(--pv-muted); }
+.zz-pw-hint b { color: var(--pv-ink); }
+
+@media (max-width: 47.9375rem) {
+    .zz-pw-review { padding: 0.875rem; }
+}
 @media (max-width: 1023px) {
-    .fi-header.zz-header-has-menu {
-        position: relative;
-        flex-direction: row;
-        align-items: flex-start;
-        justify-content: space-between;
-        gap: 0.5rem;
+    .zz-pw-page .fi-sc-wizard-footer {
+        position: sticky; bottom: 0; z-index: 20; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem;
+        margin-inline: -1rem; padding: 0.75rem 1rem;
+        background: var(--color-white, #fff); border-top: 1px solid rgb(9 9 11 / 0.1);
     }
-
-    .fi-header.zz-header-has-menu > :first-child {
-        min-width: 0;
-        flex: 1 1 auto;
-    }
-
-    .fi-header.zz-header-has-menu > .fi-header-actions-ctn {
-        display: none;
-    }
-
-    .fi-header.zz-header-has-menu > .zz-header-menu {
-        display: block;
-        flex: 0 0 auto;
-        margin-block: -0.25rem;
-    }
-
-    .zz-header-menu .fi-icon-btn,
-    .zz-header-menu .fi-icon-btn:hover,
-    .zz-header-menu .fi-icon-btn:focus-visible {
-        background: transparent;
-        box-shadow: none;
-    }
-
-    .zz-header-menu .fi-icon-btn svg {
-        filter: drop-shadow(0 1px 2px rgb(15 23 42 / 0.35));
-    }
-
-    .dark .zz-header-menu .fi-icon-btn svg {
-        filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.6));
-    }
-
-    .zz-header-menu .fi-dropdown-panel {
-        width: min(16rem, calc(100vw - 2rem));
-    }
+    .dark .zz-pw-page .fi-sc-wizard-footer { background: var(--gray-900); border-top-color: rgb(255 255 255 / 0.1); }
+    /* sit above the phone bottom bar (about 5rem + the safe area, see .zz-bottom-nav) */
+    body:has(.zz-bottom-nav) .zz-pw-page .fi-sc-wizard-footer { bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px)); }
 }
+
+/* Edit purchase (owner request 2026-11-05, redesign; PurchaseForm::configure() / EditPurchase). A top card with the live
+   status and totals (.zz-pe-head), a main column and a side column that stays in view on a wide screen (.zz-pe-side).
+   Reuses the Purchase page's colour tokens from .zz-pv and the summary lines of the create wizard (.zz-pw-sum). On a
+   phone the Save / Cancel row sticks to the bottom of the screen above the app's bottom bar. */
+.zz-pe-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.875rem 1.5rem; background: var(--pv-surface); border: 1px solid var(--pv-line); border-inline-start: 0.25rem solid var(--pv-accent); border-radius: 1rem; padding: 1rem 1.25rem; box-shadow: 0 1px 2px rgb(9 9 11 / 0.05); }
+.zz-pe-head-main { min-width: 0; }
+.zz-pe-head-title { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
+.zz-pe-head-title h2 { margin: 0; font-size: 1.375rem; font-weight: 800; color: var(--pv-heading); overflow-wrap: anywhere; }
+.zz-pe-head-sub { margin: 0.25rem 0 0; font-size: 0.875rem; color: var(--pv-muted); overflow-wrap: anywhere; }
+.zz-pe-chip { display: inline-flex; align-items: center; padding: 0.125rem 0.625rem; border-radius: 999px; font-size: 0.75rem; font-weight: 700; background: var(--pv-hover); color: var(--pv-ink); }
+.zz-pe-chip-ok { background: var(--pv-okbg); color: var(--pv-okink); }
+.zz-pe-chip-warn { background: var(--pv-warnbg); color: var(--pv-warnink); }
+.zz-pe-chip-bad { background: var(--pv-badbg); color: var(--pv-badink); }
+.zz-pe-head-nums { display: flex; gap: 0.5rem; margin: 0; }
+.zz-pe-head-nums > div { min-width: 6.5rem; padding: 0.5rem 0.875rem; border-radius: 0.75rem; background: var(--pv-soft); color: var(--pv-softink); }
+.zz-pe-head-nums dt { font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; opacity: 0.85; }
+.zz-pe-head-nums dd { margin: 0; font-size: 1rem; font-weight: 800; white-space: nowrap; }
+.zz-pe-head-nums .zz-pe-due { background: var(--pv-warnbg); color: var(--pv-warnink); }
+
+.zz-pe-summary { margin-top: 0.25rem; }
+.zz-pe-summary .zz-pw-sum { padding-top: 0; }
+
+/* the main and side columns: the side column stays in view while the main one scrolls */
+.fi-grid-col:has(> .fi-sc-component > .zz-pe-side) { align-self: start; min-width: 0; }
+.fi-grid-col:has(> .fi-sc-component > .zz-pe-main) { min-width: 0; }
+@media (min-width: 1024px) {
+    .fi-grid-col:has(> .fi-sc-component > .zz-pe-side) { position: sticky; top: 5rem; }
+}
+
+/* the footer Save / Cancel row is for phones only; a wide screen has Save in the page header */
+@media (min-width: 1024px) {
+    .zz-pe-footer { display: none; }
+}
+@media (max-width: 1023px) {
+    .zz-pe-footer {
+        position: sticky; bottom: 0; z-index: 20; margin-inline: -1rem; padding: 0.75rem 1rem;
+        background: var(--color-white, #fff); border-top: 1px solid rgb(9 9 11 / 0.1);
+    }
+    .dark .zz-pe-footer { background: var(--gray-900); border-top-color: rgb(255 255 255 / 0.1); }
+    body:has(.zz-bottom-nav) .zz-pe-footer { bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px)); }
+}
+@media (max-width: 47.9375rem) {
+    .zz-pe-head { padding: 0.875rem; }
+    .zz-pe-head-nums { width: 100%; }
+    .zz-pe-head-nums > div { flex: 1; min-width: 0; padding: 0.5rem 0.625rem; }
+    .zz-pe-head-nums dd { font-size: 0.9375rem; }
+}
+
+/* Customer page (owner request 2026-11-06, redesign; markup in resources/views/filament/customers/*.blade.php). Reuses the
+   colour tokens of .zz-pv and the status chips of the order form (.zz-pe-chip). */
+.zz-cv-i { width: 1.125rem; height: 1.125rem; flex: none; }
+.zz-cv-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.875rem 1.25rem; background: var(--pv-surface); border: 1px solid var(--pv-line); border-inline-start: 0.25rem solid var(--pv-accent); border-radius: 1rem; padding: 1rem 1.25rem; box-shadow: 0 1px 2px rgb(9 9 11 / 0.05); }
+.zz-cv-av { width: 3.5rem; height: 3.5rem; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--pv-soft); color: var(--pv-softink); font-size: 1.25rem; font-weight: 800; }
+.zz-cv-id { flex: 1 1 14rem; min-width: 0; }
+.zz-cv-id h2 { margin: 0; font-size: 1.375rem; font-weight: 800; color: var(--pv-heading); overflow-wrap: anywhere; }
+.zz-cv-sub { margin: 0.25rem 0 0; font-size: 0.875rem; color: var(--pv-muted); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.zz-cv-chips { display: flex; flex-wrap: wrap; gap: 0.375rem; margin-top: 0.625rem; }
+.zz-cv-acts { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.zz-cv-btn { min-height: 2.375rem; display: inline-flex; align-items: center; justify-content: center; gap: 0.4375rem; padding: 0 0.875rem; border-radius: 0.625rem; border: 1px solid var(--pv-line); background: var(--pv-surface); color: var(--pv-ink); font-size: 0.84375rem; font-weight: 600; text-decoration: none; }
+.zz-cv-btn:hover { background: var(--pv-hover); }
+.zz-cv-btn-ok { background: var(--pv-okbg); color: var(--pv-okink); border-color: transparent; }
+.zz-cv-btn-ok:hover { background: var(--pv-okbg); filter: brightness(0.97); }
+
+.zz-cv-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 1rem; }
+.zz-cv-card { background: var(--pv-surface); border: 1px solid var(--pv-line); border-radius: 1rem; padding: 1rem 1.25rem; min-width: 0; box-shadow: 0 1px 2px rgb(9 9 11 / 0.05); }
+.zz-cv-h { margin: 0 0 0.75rem; display: flex; align-items: center; gap: 0.5rem; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--pv-muted); }
+.zz-cv-kv { margin: 0; }
+.zz-cv-kv > div { display: flex; justify-content: space-between; gap: 1rem; padding: 0.5625rem 0; border-top: 1px solid var(--pv-line); }
+.zz-cv-kv > div:first-child { border-top: 0; padding-top: 0; }
+.zz-cv-kv dt { color: var(--pv-muted); flex: none; }
+.zz-cv-kv dd { margin: 0; font-weight: 600; text-align: end; min-width: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.zz-cv-due { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; }
+.zz-cv-due small { color: var(--pv-muted); font-size: 0.75rem; }
+.zz-cv-due b { font-size: 1.75rem; font-weight: 800; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; color: var(--pv-okink); }
+.zz-cv-due-owes b { color: var(--pv-badink); }
+.zz-cv-card .zz-pw-paid { margin-top: 0.75rem; }
+.zz-cv-meter-text { margin: 0.375rem 0 0.75rem; font-size: 0.8125rem; color: var(--pv-muted); }
+.zz-cv-score { display: flex; align-items: center; gap: 0.75rem; }
+.zz-cv-score b { font-size: 2.25rem; line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; }
+.zz-cv-ratios { display: grid; gap: 0.75rem; margin-top: 1rem; }
+.zz-cv-ratio > div:first-child { display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.8125rem; }
+.zz-cv-ratio span { color: var(--pv-muted); }
+.zz-cv-ratio b { font-weight: 700; font-variant-numeric: tabular-nums; }
+.zz-cv-bar { height: 0.4375rem; border-radius: 99px; background: var(--pv-hover); overflow: hidden; margin-top: 0.25rem; }
+.zz-cv-bar i { display: block; height: 100%; border-radius: inherit; }
+.zz-cv-bar-ok { background: var(--pv-okfill); }
+.zz-cv-bar-warn { background: var(--pv-warnink); }
+.zz-cv-bar-bad { background: var(--pv-badink); }
+.zz-cv-empty { margin: 0; color: var(--pv-muted); }
+.zz-cv-wrap { white-space: pre-line; }
+@media (max-width: 47.9375rem) {
+    .zz-cv-head { padding: 0.875rem; }
+    .zz-cv-acts { width: 100%; }
+    .zz-cv-acts .zz-cv-btn { flex: 1; }
+}
+
+/* Orders list (owner request 2026-11-06, design approved, matched to the Claude Design file on 2026-11-06; page ListOrders,
+   columns OrdersTable, cards resources/views/filament/orders/list-kpis.blade.php). Four small cards above the table, then
+   one white card that holds the status tabs, the search and filter buttons, the table and the pager; cells carry two lines
+   (invoice + date, customer + phone, total + what is owed, delivery + tracking), one action button per row with the rest in
+   the ⋯ menu, and below 768px every row is drawn as a card. The colours are the design's own (warm greys, amber accent),
+   set once as --ol-* on the page and given dark values for the dark theme. */
+.fi-resource-orders.fi-resource-list-records-page {
+    --ol-surface: #fff;
+    --ol-ink: #1c1917;
+    --ol-ink2: #3a362f;
+    --ol-muted: #6b665e;
+    --ol-line: #e4e2dc;
+    --ol-line2: #eceae5;
+    --ol-rowline: #f0eee9;
+    --ol-head: #fbfaf8;
+    --ol-hover: #f3f2ee;
+    --ol-chip: #eeede9;
+    --ol-chipink: #4a463f;
+    --ol-okbg: #e4f4ea;
+    --ol-okink: #14693a;
+    --ol-warnbg: #fdefd4;
+    --ol-warnink: #8a4b06;
+    --ol-badbg: #fde6e6;
+    --ol-badink: #a11d1d;
+    --ol-infobg: #e5eefc;
+    --ol-infoink: #1e4fa3;
+    --ol-sel: #fff8ee;
+    --ol-page: #f7f6f3;
+    --ol-accent: #b45309;
+    --ol-onaccent: #fff;
+    --ol-tab-on: #1c1917;
+    --ol-tab-onink: #fff;
+    --ol-tab-ink: #5b564e;
+}
+.dark .fi-resource-orders.fi-resource-list-records-page {
+    --ol-surface: var(--gray-900);
+    --ol-ink: var(--gray-50);
+    --ol-ink2: var(--gray-200);
+    --ol-muted: var(--gray-400);
+    --ol-line: rgb(255 255 255 / 0.12);
+    --ol-line2: rgb(255 255 255 / 0.09);
+    --ol-rowline: rgb(255 255 255 / 0.07);
+    --ol-head: rgb(255 255 255 / 0.03);
+    --ol-hover: rgb(255 255 255 / 0.07);
+    --ol-chip: rgb(255 255 255 / 0.09);
+    --ol-chipink: var(--gray-200);
+    --ol-okbg: color-mix(in oklab, var(--success-500) 16%, transparent);
+    --ol-okink: var(--success-300);
+    --ol-warnbg: color-mix(in oklab, var(--warning-500) 16%, transparent);
+    --ol-warnink: var(--warning-300);
+    --ol-badbg: color-mix(in oklab, var(--danger-500) 16%, transparent);
+    --ol-badink: var(--danger-300);
+    --ol-infobg: color-mix(in oklab, var(--info-500) 16%, transparent);
+    --ol-infoink: var(--info-300);
+    --ol-sel: color-mix(in oklab, var(--primary-500) 10%, transparent);
+    --ol-page: rgb(255 255 255 / 0.05);
+    --ol-accent: var(--primary-500);
+    --ol-onaccent: var(--gray-950);
+    --ol-tab-on: var(--gray-50);
+    --ol-tab-onink: var(--gray-950);
+    --ol-tab-ink: var(--gray-400);
+}
+
+/* page title and the two buttons beside it */
+/* compact header on the 8-point grid (owner request 2026-11-06): 8px above and below the title block, 4px between title and
+   line, 8px to the cards; the side padding stays Filament's 16px so the title lines up with the cards */
+.fi-resource-orders.fi-resource-list-records-page .fi-page-header-main-ctn { gap: 0.5rem; padding-block: 0 0.5rem; }
+.fi-resource-orders.fi-resource-list-records-page .fi-header { padding-block: 0.5rem; gap: 0.5rem; }
+.fi-resource-orders.fi-resource-list-records-page .fi-header-heading { font-size: 1.25rem; line-height: 1.5rem; font-weight: 700; letter-spacing: -0.01em; }
+.fi-resource-orders.fi-resource-list-records-page .fi-header-subheading { margin-top: 0.125rem; font-size: 0.8125rem; line-height: 1.125rem; color: var(--ol-muted); }
+@media (min-width: 64rem) { .fi-resource-orders.fi-resource-list-records-page .fi-header-heading { font-size: 1.375rem; line-height: 1.75rem; } }
+.fi-resource-orders.fi-resource-list-records-page .fi-header-actions-ctn .fi-btn { height: 2.5rem; border-radius: 0.625rem; padding-inline: 1rem; font-size: 0.84375rem; font-weight: 600; }
+.fi-resource-orders.fi-resource-list-records-page .fi-header-actions-ctn .fi-btn.fi-color-gray,
+.fi-resource-orders.fi-resource-list-records-page .fi-header-actions-ctn .fi-btn:not(.fi-color-primary) { background: var(--ol-surface); color: var(--ol-ink); border: 1px solid var(--ol-line); box-shadow: none; --tw-ring-shadow: 0 0 #0000; }
+.fi-resource-orders.fi-resource-list-records-page .fi-header-actions-ctn .fi-btn.fi-color-primary { background: var(--ol-accent); color: var(--ol-onaccent); border: 0; font-weight: 700; padding-inline: 1.125rem; }
+.fi-resource-orders.fi-resource-list-records-page .fi-header-actions-ctn .fi-btn.fi-color-primary:hover { filter: brightness(1.08); }
+
+/* the four cards: small, one row of four */
+.zz-ol-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+@media (min-width: 48rem) { .zz-ol-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; } .zz-ol-card-value { font-size: 1.125rem; line-height: 1.375rem; } }
+.fi-grid-col:has(> .fi-sc-component > .zz-ol-cards) { grid-column: 1 / -1 !important; min-width: 0; }
+.zz-ol-card { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.5rem; row-gap: 0; align-content: center; background: var(--ol-surface); border: 1px solid var(--ol-line); border-radius: 0.75rem; padding: 0.5rem 0.875rem 0.5625rem; min-width: 0; }
+.zz-ol-card-label { flex: 1 0 100%; font-size: 0.6875rem; line-height: 1rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ol-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.zz-ol-card-value { font-size: 1rem; line-height: 1.25rem; font-weight: 800; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; color: var(--ol-ink); white-space: nowrap; }
+.zz-ol-card-note { flex: 1 1 0; min-width: 0; font-size: 0.75rem; line-height: 1rem; color: var(--ol-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.zz-ol-card-warn .zz-ol-card-value { color: var(--ol-warnink); }
+.zz-ol-card-bad .zz-ol-card-value { color: var(--ol-badink); }
+.zz-ol-card-ok .zz-ol-card-value { color: var(--ol-okink); }
+@media (max-width: 47.999rem) { .zz-ol-card-note { display: none; } .zz-ol-card { padding: 0.5rem 0.75rem; } }
+
+/* tabs and table are one white card: the tab strip is its top, the table container its body */
+.fi-resource-orders.fi-resource-list-records-page .fi-page-content > .fi-grid { row-gap: 0.75rem; }
+.fi-resource-orders.fi-resource-list-records-page .fi-grid-col:has(> .fi-sc-component > .fi-sc-tabs) {
+    background: var(--ol-surface); border: 1px solid var(--ol-line); border-bottom: 0; border-radius: 1rem 1rem 0 0;
+    padding: 0.75rem 0.875rem 0; margin-bottom: -0.75rem; min-width: 0; position: relative; z-index: 1;
+}
+.fi-resource-orders.fi-resource-list-records-page .fi-sc-tabs { margin: 0; }
+.fi-resource-orders.fi-resource-list-records-page .fi-tabs { display: flex; gap: 0.25rem; max-width: none; margin: 0; padding: 0; background: transparent; border: 0; box-shadow: none; --tw-ring-shadow: 0 0 #0000; border-radius: 0; overflow-x: auto; justify-content: flex-start; scrollbar-width: none; }
+.fi-resource-orders.fi-resource-list-records-page .fi-tabs::-webkit-scrollbar { display: none; }
+.fi-resource-orders.fi-resource-list-records-page .fi-tabs-item { flex: none; display: inline-flex; align-items: center; gap: 0.5rem; height: 2.375rem; padding: 0 0.875rem; border-radius: 0.625rem; background: transparent; color: var(--ol-tab-ink); font-size: 0.84375rem; font-weight: 600; box-shadow: none; }
+.fi-resource-orders.fi-resource-list-records-page .fi-tabs-item:hover { background: var(--ol-hover); }
+.fi-resource-orders.fi-resource-list-records-page .fi-tabs-item .fi-tabs-item-label { color: inherit; font-weight: inherit; }
+.fi-resource-orders.fi-resource-list-records-page .fi-tabs-item.fi-active { background: var(--ol-tab-on); color: var(--ol-tab-onink); }
+.fi-resource-orders.fi-resource-list-records-page .fi-tabs-item .fi-badge { min-width: 0; padding: 1px 0.5rem; border-radius: 999px; background: var(--ol-chip); color: var(--ol-chipink); font-size: 0.75rem; font-weight: 700; box-shadow: none; --tw-ring-shadow: 0 0 #0000; }
+.fi-resource-orders.fi-resource-list-records-page .fi-tabs-item.fi-active .fi-badge { background: rgb(255 255 255 / 0.18); color: var(--ol-tab-onink); }
+.dark .fi-resource-orders.fi-resource-list-records-page .fi-tabs-item.fi-active .fi-badge { background: rgb(0 0 0 / 0.12); }
+.fi-resource-orders.fi-resource-list-records-page .fi-tabs-item .fi-badge-label { color: inherit; }
+
+.fi-resource-orders.fi-resource-list-records-page .fi-ta-ctn { background: var(--ol-surface); border: 1px solid var(--ol-line); border-top: 0; border-radius: 0 0 1rem 1rem; box-shadow: none; --tw-ring-shadow: 0 0 #0000; overflow: hidden; }
+
+/* search, the three buttons and the column picker sit in one row inside the card: the header wrappers dissolve so every
+   control becomes an item of .fi-ta-header-ctn and the order below decides where it goes */
+.fi-resource-orders.fi-resource-list-records-page .fi-ta-header-ctn { display: flex; flex-wrap: wrap; align-items: center; gap: 0.625rem; padding: 0.875rem; border-bottom: 1px solid var(--ol-line2); background: transparent; }
+.fi-resource-orders.fi-resource-list-records-page .fi-ta-header-ctn > .fi-ta-header,
+.fi-resource-orders.fi-resource-list-records-page .fi-ta-header-ctn > .fi-ta-header > .fi-ta-actions,
+.fi-resource-orders.fi-resource-list-records-page .fi-ta-header-toolbar,
+.fi-resource-orders.fi-resource-list-records-page .fi-ta-header-toolbar > .fi-ta-actions,
+.fi-resource-orders.fi-resource-list-records-page .fi-ta-header-toolbar > div:not(.fi-ta-actions) { display: contents; }
+.fi-resource-orders.fi-resource-list-records-page .fi-ta-search-field { order: 1; flex: 1 1 20rem; max-width: 26.25rem; min-width: 0; }
+.fi-resource-orders.fi-resource-list-records-page .fi-ta-search-field .fi-input-wrp { height: 2.375rem; border-radius: 0.625rem; background: var(--ol-head); box-shadow: none; border: 1px solid var(--ol-line); --tw-ring-shadow: 0 0 #0000; }
+.fi-resource-orders.fi-resource-list-records-page .fi-ta-search-field .fi-input { font-size: 0.84375rem; color: var(--ol-ink); }
+.fi-resource-orders.fi-resource-list-records-page .fi-ta-header-ctn > .fi-ta-header > .fi-ta-actions > .fi-dropdown { order: 2; }
+.fi-resource-orders.fi-resource-list-records-page .fi-ta-filters-dropdown { order: 3; }
+.fi-resource-orders.fi-resource-list-records-page .fi-ta-header-toolbar > .fi-ta-actions > .fi-dropdown { order: 4; }
+.fi-resource-orders.fi-resource-list-records-page .fi-ta-header-toolbar > .fi-ta-actions > button { order: 6; margin-left: auto; }
+.fi-resource-orders.fi-resource-list-records-page .fi-ta-col-manager-dropdown { order: 7; margin-left: auto; }
+.fi-resource-orders.fi-resource-list-records-page .fi-ta-header-ctn:has(.fi-ta-header-toolbar > .fi-ta-actions > button) .fi-ta-col-manager-dropdown { margin-left: 0; }
+.fi-resource-orders.fi-resource-list-records-page .zz-ol-quick.fi-btn { height: 2.375rem; padding: 0 0.875rem; gap: 0.5rem; border-radius: 0.625rem; background: var(--ol-surface); border: 1px solid var(--ol-line); color: var(--ol-ink2); font-size: 0.84375rem; font-weight: 600; box-shadow: none; --tw-ring-shadow: 0 0 #0000; }
+.fi-resource-orders.fi-resource-list-records-page .zz-ol-quick.fi-btn:hover { background: var(--ol-hover); }
+.fi-resource-orders.fi-resource-list-records-page .fi-ta-header-ctn .fi-icon-btn { border-radius: 0.625rem; border: 1px solid var(--ol-line); background: var(--ol-surface); color: var(--ol-ink2); width: 2.375rem; height: 2.375rem; box-shadow: none; }
+.fi-resource-orders.fi-resource-list-records-page .fi-ta-header-ctn .fi-icon-btn:hover { background: var(--ol-hover); }
+.fi-resource-orders.fi-resource-list-records-page .fi-ta-header-toolbar > .fi-ta-actions > button.fi-btn { height: 2.375rem; border-radius: 0.625rem; background: var(--ol-surface); border: 1px solid var(--ol-line); color: var(--ol-ink2); font-size: 0.84375rem; font-weight: 600; box-shadow: none; }
+
+/* table */
+.fi-resource-orders.fi-resource-list-records-page .fi-ta-table { background: transparent; }
+.fi-resource-orders.fi-resource-list-records-page .fi-ta-header-cell { text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.75rem; font-weight: 600; color: var(--ol-muted); background: var(--ol-head); padding-block: 0.6875rem; }
+.fi-resource-orders.fi-resource-list-records-page .fi-ta-header-cell .fi-ta-header-cell-label { color: inherit; font-size: inherit; font-weight: inherit; }
+.fi-resource-orders.fi-resource-list-records-page .fi-ta-header-cell:last-child { text-align: right; }
+.fi-resource-orders.fi-resource-list-records-page .fi-ta-row { background: var(--ol-surface); border-color: var(--ol-rowline); }
+.fi-resource-orders.fi-resource-list-records-page .fi-ta-row:hover { background: var(--ol-hover); }
+.fi-resource-orders.fi-resource-list-records-page .fi-ta-row.fi-selected,
+.fi-resource-orders.fi-resource-list-records-page .fi-ta-row.fi-ta-row-selected { background: var(--ol-sel); }
+.fi-resource-orders.fi-resource-list-records-page .fi-ta-cell { vertical-align: top; color: var(--ol-ink); }
+.fi-resource-orders.fi-resource-list-records-page .fi-ta-text-item { color: inherit; }
+.fi-resource-orders.fi-resource-list-records-page .fi-ta-text-item.fi-ta-text-item-description,
+.fi-resource-orders.fi-resource-list-records-page .fi-ta-text-description { color: var(--ol-muted); font-size: 0.78125rem; }
+.fi-resource-orders.fi-resource-list-records-page .fi-ta-cell-items-summary .fi-ta-text-item { color: var(--ol-ink2); font-size: 0.84375rem; line-height: 1.45; }
+.fi-resource-orders.fi-resource-list-records-page .fi-ta-cell-total-amount .fi-ta-text-item { font-weight: 800; font-size: 0.9375rem; font-variant-numeric: tabular-nums; }
+
+.zz-ol-cust { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 0.5rem; }
+.zz-ol-phone { font-variant-numeric: tabular-nums; }
+.zz-ol-copy { cursor: copy; }
+.zz-ol-copy:hover { text-decoration: underline dotted; }
+/* the courier line (name, parcel ID with its copy icon, tracking-link copy button): phone card and computer table */
+.fi-resource-orders.fi-resource-list-records-page .zz-ol-courier { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; min-width: 0; font-size: 0.75rem; color: var(--ol-ink2); }
+@media (min-width: 768px) { .fi-resource-orders.fi-resource-list-records-page .zz-ol-courier { flex-wrap: nowrap; white-space: nowrap; } }
+.fi-resource-orders.fi-resource-list-records-page .zz-ol-courier-name { font-weight: 600; }
+.fi-resource-orders.fi-resource-list-records-page .zz-ol-courier-logo { display: block; height: 1.25rem; width: auto; max-width: 4.5rem; object-fit: contain; flex: none; }
+.fi-resource-orders.fi-resource-list-records-page .zz-ol-courier-logo + .zz-ol-parcel::before { content: none; }
+/* On a phone the courier's logo, parcel ID and link button are separate items of the status row: they sit in the free space beside the two pills and wrap one by one, never as a pair. */
+@media (max-width: 767.98px) {
+    .fi-resource-orders.fi-resource-list-records-page .zz-ol-courier { display: contents; }
+    .fi-resource-orders.fi-resource-list-records-page .zz-ol-courier-name + .zz-ol-parcel::before { content: none; }
+    .fi-resource-orders.fi-resource-list-records-page .zz-ol-courier-name { font-size: 0.75rem; color: var(--ol-ink2); }
+    .fi-resource-orders.fi-resource-list-records-page .zz-ol-parcel { font-size: 0.75rem; }
+}
+.fi-resource-orders.fi-resource-list-records-page .zz-ol-courier-name + .zz-ol-parcel::before { content: "·"; margin-right: 0.25rem; color: var(--ol-ink3, var(--ol-ink2)); }
+.fi-resource-orders.fi-resource-list-records-page .zz-ol-parcel { display: inline-flex; align-items: center; gap: 0.25rem; font-variant-numeric: tabular-nums; color: var(--ol-ink); font-weight: 600; }
+.fi-resource-orders.fi-resource-list-records-page .zz-ol-copy-i { width: 0.875rem; height: 0.875rem; flex: none; opacity: 0.7; }
+.fi-resource-orders.fi-resource-list-records-page .zz-ol-linkcopy { display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 0.375rem; border: 1px solid var(--ol-line); }
+.fi-resource-orders.fi-resource-list-records-page .zz-ol-ic { display: inline-grid; place-items: center; width: 1.375rem; height: 1.375rem; border-radius: 0.375rem; background: var(--ol-chip); color: var(--ol-chipink); }
+.fi-resource-orders.fi-resource-list-records-page .zz-ol-ic:hover { filter: brightness(0.95); }
+.fi-resource-orders.fi-resource-list-records-page .zz-ol-ic.zz-ol-ic-ok { background: var(--ol-okbg); color: var(--ol-okink); }
+.fi-resource-orders.fi-resource-list-records-page .zz-ol-ic-i { width: 0.75rem; height: 0.75rem; }
+.zz-ol-due { font-weight: 600; }
+.zz-ol-due-bad { color: var(--ol-badink); }
+.zz-ol-due-ok { color: var(--ol-okink); }
+
+/* the phone-only Total / Paid / Due block, and the phone-only call / WhatsApp buttons (a computer shows neither) */
+.fi-resource-orders.fi-resource-list-records-page .zz-ol-money { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; width: 100%; background: var(--ol-page); border-radius: 0.75rem; padding: 0.625rem 0.75rem; font-variant-numeric: tabular-nums; }
+.fi-resource-orders.fi-resource-list-records-page .zz-ol-money-cell { display: grid; gap: 0.125rem; min-width: 0; }
+.fi-resource-orders.fi-resource-list-records-page .zz-ol-money-l { font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ol-muted); }
+.fi-resource-orders.fi-resource-list-records-page .zz-ol-money-v { font-size: 0.9375rem; font-weight: 800; color: var(--ol-ink); overflow-wrap: anywhere; }
+.fi-resource-orders.fi-resource-list-records-page .zz-ol-contact-act { display: none !important; }
+
+/* chips: pills in the design's colours; the status one carries a dot */
+.fi-resource-orders.fi-resource-list-records-page .fi-ta-cell-status .fi-badge,
+.fi-resource-orders.fi-resource-list-records-page .fi-ta-cell-phone-status-row .fi-badge,
+.fi-resource-orders.fi-resource-list-records-page .fi-ta-cell-delivery-status .fi-badge { display: inline-flex; align-items: center; gap: 0.375rem; padding: 0.1875rem 0.625rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; line-height: 1.1rem; white-space: nowrap; background: var(--ol-chip); color: var(--ol-chipink); box-shadow: none; --tw-ring-shadow: 0 0 #0000; border: 0; }
+.fi-resource-orders.fi-resource-list-records-page .fi-ta-cell-status .fi-badge .fi-badge-label,
+.fi-resource-orders.fi-resource-list-records-page .fi-ta-cell-phone-status-row .fi-badge .fi-badge-label,
+.fi-resource-orders.fi-resource-list-records-page .fi-ta-cell-delivery-status .fi-badge .fi-badge-label { color: inherit; font-weight: inherit; }
+.fi-resource-orders.fi-resource-list-records-page .fi-ta-cell-status .fi-badge::before,
+.fi-resource-orders.fi-resource-list-records-page .fi-ta-cell-phone-status-row .zz-ol-pill-dot::before { content: ""; width: 0.375rem; height: 0.375rem; border-radius: 50%; background: currentColor; flex: none; }
+.fi-resource-orders.fi-resource-list-records-page .fi-ta-cell .fi-badge.fi-color-success { background: var(--ol-okbg); color: var(--ol-okink); }
+.fi-resource-orders.fi-resource-list-records-page .fi-ta-cell .fi-badge.fi-color-warning { background: var(--ol-warnbg); color: var(--ol-warnink); }
+.fi-resource-orders.fi-resource-list-records-page .fi-ta-cell .fi-badge.fi-color-danger { background: var(--ol-badbg); color: var(--ol-badink); }
+.fi-resource-orders.fi-resource-list-records-page .fi-ta-cell .fi-badge.fi-color-info { background: var(--ol-infobg); color: var(--ol-infoink); }
+.fi-resource-orders.fi-resource-list-records-page .fi-ta-cell .fi-badge.fi-color-gray { background: var(--ol-chip); color: var(--ol-chipink); }
+
+/* actions: one button, then a square ⋯ button */
+.fi-resource-orders.fi-resource-list-records-page .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions { justify-content: flex-end; flex-wrap: nowrap; align-items: center; gap: 0.375rem; }
+.fi-resource-orders.fi-resource-list-records-page .zz-ol-act { height: 2.125rem; padding: 0 0.8125rem; border-radius: 0.5625rem; font-size: 0.78125rem; font-weight: 700; gap: 0.375rem; background: var(--ol-surface); color: var(--ol-ink); border: 1px solid var(--ol-line); box-shadow: none; --tw-ring-shadow: 0 0 #0000; }
+.fi-resource-orders.fi-resource-list-records-page .zz-ol-act:hover { background: var(--ol-hover); }
+.fi-resource-orders.fi-resource-list-records-page .zz-ol-act.fi-color-primary { background: var(--ol-accent); color: var(--ol-onaccent); border-color: var(--ol-accent); }
+.fi-resource-orders.fi-resource-list-records-page .zz-ol-act.fi-color-primary:hover { filter: brightness(1.08); background: var(--ol-accent); }
+.fi-resource-orders.fi-resource-list-records-page .zz-ol-act .fi-icon { display: none; }
+.fi-resource-orders.fi-resource-list-records-page .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions > * + * { margin-left: 0.375rem; }
+.fi-resource-orders.fi-resource-list-records-page .fi-ta-cell:has(> .fi-ta-actions) .fi-dropdown-trigger .fi-icon-btn { width: 2.125rem; height: 2.125rem; border-radius: 0.5625rem; border: 1px solid var(--ol-line); background: var(--ol-surface); color: var(--ol-ink2); box-shadow: none; }
+.fi-resource-orders.fi-resource-list-records-page .fi-ta-cell:has(> .fi-ta-actions) .fi-dropdown-trigger .fi-icon-btn:hover { background: var(--ol-hover); }
+
+/* pager */
+.fi-resource-orders.fi-resource-list-records-page .fi-pagination { border-top: 1px solid var(--ol-line2); padding: 0.75rem 1rem; color: var(--ol-muted); font-size: 0.8125rem; }
+.fi-resource-orders.fi-resource-list-records-page .fi-pagination-overview { color: var(--ol-muted); }
+.fi-resource-orders.fi-resource-list-records-page .fi-pagination-item-btn,
+.fi-resource-orders.fi-resource-list-records-page .fi-pagination-previous-btn,
+.fi-resource-orders.fi-resource-list-records-page .fi-pagination-next-btn { border-radius: 0.5625rem; }
+.fi-resource-orders.fi-resource-list-records-page .fi-pagination-item.fi-active .fi-pagination-item-btn { background: var(--ol-tab-on); color: var(--ol-tab-onink); font-weight: 700; }
+
+/* each row as a card on a phone */
+@media (max-width: 47.999rem) {
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-table,
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-table > tbody { display: block; width: 100%; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-table > thead { display: none; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-table > tbody { display: grid; gap: 0.75rem; padding: 0.75rem; background: transparent; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-row {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        grid-template-areas: "sel num status" "cust cust cust" "items items items" "amount amount amount" "del del del" "act act act";
+        gap: 0.5rem 0.625rem;
+        align-items: start;
+        padding: 0.875rem;
+        border: 1px solid var(--ol-line);
+        border-radius: 0.875rem;
+        background: var(--ol-surface);
+       
+    }
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-row > td { display: block; padding: 0 !important; border: 0 !important; min-width: 0; width: auto !important; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-row > td .fi-ta-col,
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-row > td .fi-ta-text,
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-row > td .fi-ta-text-item { padding: 0 !important; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-row > td:not([class*="fi-ta-cell-"]):not(.fi-ta-selection-cell):not(:has(> .fi-ta-actions)) { grid-column: 1 / -1; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-row > .fi-ta-selection-cell { grid-area: sel; padding-top: 0.125rem !important; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-row > .fi-ta-cell-order-number { grid-area: num; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-row > .fi-ta-cell-status { grid-area: status; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-row > [class~="fi-ta-cell-customer.name"] { grid-area: cust; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-row > .fi-ta-cell-items-summary { grid-area: items; color: var(--ol-ink2); }
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-row > .fi-ta-cell-total-amount { grid-area: amount; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-row > .fi-ta-cell-delivery-status { grid-area: del; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) { grid-area: act; border-top: 1px solid var(--ol-line2) !important; padding-top: 0.625rem !important; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions { justify-content: flex-start; flex-wrap: wrap; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .zz-ol-act { flex: 1 1 8rem; justify-content: center; min-height: 2.5rem; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-row > .fi-ta-cell-total-amount .fi-ta-text { align-items: flex-start; text-align: left; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-row > .fi-ta-cell-total-amount .fi-ta-text-item { font-size: 1.125rem; }
+}
+
+/* phone, as in the phone design: search and the filters button first, then the status pills, then the order cards. The
+   white card around tabs and table is dissolved so each control becomes an item of the page's own grid and can be put in order. */
+@media (max-width: 47.999rem) {
+    .fi-resource-orders.fi-resource-list-records-page .fi-page-content > .fi-grid { display: flex; flex-flow: row wrap; align-items: center; gap: 0.5rem; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-page-content > .fi-grid > .fi-grid-col:has(> .fi-sc-component > .zz-ol-cards) { order: 0; flex: 0 0 100%; margin-bottom: 0.25rem; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-grid-col:has(> .fi-sc-component > .fi-ta),
+    .fi-resource-orders.fi-resource-list-records-page .fi-sc-component:has(> .fi-ta),
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta,
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-ctn,
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-main,
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-header-ctn { display: contents; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-search-field { order: 1; flex: 1 1 0; max-width: none; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-search-field .fi-input-wrp { height: 2.75rem; border-radius: 0.75rem; background: var(--ol-surface); }
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-header-ctn > .fi-ta-header { display: none; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-col-manager-dropdown { display: none; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-filters-dropdown { order: 2; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-header-toolbar > .fi-ta-actions > .fi-dropdown { order: 3; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-header-toolbar > .fi-ta-actions > button { order: 3; margin-left: 0; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-filters-dropdown .zz-ol-quick.fi-btn,
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-header-toolbar > .fi-ta-actions > button.fi-btn { width: 2.75rem; height: 2.75rem; padding: 0; justify-content: center; font-size: 0; gap: 0; border-radius: 0.75rem; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-filters-dropdown .zz-ol-quick.fi-btn .fi-icon,
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-header-toolbar > .fi-ta-actions > button.fi-btn .fi-icon { width: 1.125rem; height: 1.125rem; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-header-toolbar > .fi-ta-actions > button.fi-btn .fi-badge { display: none; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-selection-indicator,
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-header-ctn > div:not(.fi-ta-header):not(.fi-ta-header-toolbar) { order: 5; flex: 0 0 100%; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-page-content > .fi-grid > .fi-grid-col:has(> .fi-sc-component > .fi-sc-tabs) {
+        order: 4; flex: 0 0 100%; background: transparent; border: 0; border-radius: 0; padding: 0; margin: 0; min-width: 0;
+    }
+    .fi-resource-orders.fi-resource-list-records-page .fi-tabs { gap: 0.375rem; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-tabs-item { height: 1.75rem; padding: 0 0.625rem; border-radius: 999px; border: 1px solid var(--ol-line); background: var(--ol-surface); color: var(--ol-ink2); gap: 0.25rem; font-size: 0.75rem; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-tabs-item .fi-badge { padding: 0 0.3125rem; font-size: 0.625rem; line-height: 0.875rem; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-tabs-item.fi-active { background: var(--ol-tab-on); border-color: var(--ol-tab-on); color: var(--ol-tab-onink); }
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-content-ctn { order: 6; flex: 0 0 100%; min-width: 0; background: transparent; border: 0; box-shadow: none; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-table > tbody { padding: 0.25rem 0 0.75rem; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-pagination { order: 7; flex: 0 0 100%; border: 0; padding: 0.25rem 0 5rem; }
+}
+
+@media (max-width: 47.999rem) {
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-row > .fi-ta-cell-money-summary { grid-area: amount; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-row > [class~="fi-ta-cell-customer.name"] .zz-ol-phone,
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-row > [class~="fi-ta-cell-customer.name"] .zz-ol-ic { display: none; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-row > [class~="fi-ta-cell-customer.name"] .fi-ta-text-item { font-weight: 700; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions { flex-wrap: nowrap; gap: 0.5rem; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions > * + * { margin-left: 0; }
+    .fi-resource-orders.fi-resource-list-records-page .zz-ol-contact-act { display: inline-grid !important; place-items: center; order: 0; flex: none; width: 3rem; height: 2.75rem; border-radius: 0.75rem; border: 1px solid var(--ol-line); background: var(--ol-surface); color: var(--ol-ink2); box-shadow: none; }
+    .fi-resource-orders.fi-resource-list-records-page .zz-ol-contact-act-ok { background: var(--ol-okbg); border-color: transparent; color: var(--ol-okink); }
+    .fi-resource-orders.fi-resource-list-records-page .zz-ol-contact-act .fi-icon { width: 1.125rem; height: 1.125rem; color: inherit; }
+    .fi-resource-orders.fi-resource-list-records-page .zz-ol-act { order: 1; flex: 1 1 0; min-height: 2.75rem; border-radius: 0.75rem; font-size: 0.84375rem; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-dropdown { order: 2; flex: none; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-dropdown-trigger .fi-icon-btn { width: 3rem; height: 2.75rem; border-radius: 0.75rem; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) { border-top: 0 !important; padding-top: 0 !important; }
+}
+/* order activity timeline (owner request 2026-11-07): a block per day, an icon per event, a line joining them. Uses the order
+   page's --ov-* colours; the fallbacks keep it readable where it sits outside .zz-ov / .zz-og. */
+.zz-tl { display: grid; gap: 1rem; }
+.zz-tl-day { display: grid; gap: 0.5rem; }
+.zz-tl-dayh { margin: 0; font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ov-muted, var(--gray-500)); }
+.zz-tl-list { list-style: none; margin: 0; padding: 0; }
+.zz-tl-item { position: relative; display: grid; grid-template-columns: 1.75rem minmax(0, 1fr); gap: 0.625rem; padding-bottom: 0.75rem; --tl: var(--ov-primary, var(--primary-600)); }
+.zz-tl-item:last-child { padding-bottom: 0; }
+.zz-tl-item::before { content: ""; position: absolute; left: 0.8125rem; top: 1.75rem; bottom: 0; width: 1px; background: var(--ov-line, var(--gray-200)); }
+.zz-tl-item:last-child::before { display: none; }
+.zz-tl-ok { --tl: var(--ov-ok, var(--success-600)); }
+.zz-tl-warn { --tl: var(--ov-warn, var(--warning-700)); }
+.zz-tl-bad { --tl: var(--ov-bad, var(--danger-600)); }
+.zz-tl-muted { --tl: var(--ov-muted, var(--gray-500)); }
+.zz-tl-dot { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: 50%; color: var(--tl); background: color-mix(in srgb, var(--tl) 14%, transparent); }
+.zz-tl-ic { width: 0.9375rem; height: 0.9375rem; }
+.zz-tl-body { min-width: 0; padding-top: 0.125rem; }
+.zz-tl-body p { margin: 0; font-size: 0.8125rem; line-height: 1.25rem; overflow-wrap: anywhere; }
+.zz-tl-muted .zz-tl-body p { color: var(--ov-muted, var(--gray-500)); }
+.zz-tl-body time { display: block; font-size: 0.6875rem; color: var(--ov-muted, var(--gray-500)); }
+
+/* tighter order card on a phone (owner request 2026-11-07, marked on a screenshot): smaller gaps between the lines, the
+   delivery state and its method sit at the right of the customer name, and the Total / Paid / Due box is shorter */
+@media (max-width: 47.999rem) {
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-row {
+        grid-template-columns: auto minmax(0, 1fr);
+        grid-template-areas: "sel num" "prow prow" "cust cust" "items items" "amount amount" "act act";
+        gap: 0.25rem 0.625rem;
+        padding: 0.75rem;
+    }
+    /* the four buttons of a card are one size: 40px tall, the three icon buttons 40px square */
+    .fi-resource-orders.fi-resource-list-records-page .zz-ol-contact-act,
+    .fi-resource-orders.fi-resource-list-records-page .zz-ol-act,
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-dropdown-trigger .fi-icon-btn { height: 2.5rem; min-height: 2.5rem; border-radius: 0.625rem; margin: 0; }
+    .fi-resource-orders.fi-resource-list-records-page .zz-ol-contact-act,
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-dropdown-trigger .fi-icon-btn { width: 2.5rem; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-dropdown { width: 2.5rem; height: 2.5rem; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions { align-items: center; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-dropdown-trigger { display: block; margin: 0; }
+    /* the order status, the courier status and the courier with its parcel ID are one row under the invoice and date;
+       the two badge columns of the computer table stay hidden here, the phone row below replaces them */
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-row > .fi-ta-cell-status,
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-row > .fi-ta-cell-delivery-status,
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-row > .fi-ta-cell-items-summary { display: none; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-row > .fi-ta-cell-phone-status-row { grid-area: prow; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-row > .fi-ta-cell-items-visual { grid-area: items; }
+    .fi-resource-orders.fi-resource-list-records-page .zz-ol-prow { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.375rem; }
+    .fi-resource-orders.fi-resource-list-records-page .zz-ol-pill { font-size: 0.6875rem; padding: 0.0625rem 0.5rem; }
+    .fi-resource-orders.fi-resource-list-records-page .zz-ol-items { display: grid; gap: 0.375rem; }
+    .fi-resource-orders.fi-resource-list-records-page .zz-ol-item { display: grid; grid-template-columns: 2.25rem minmax(0, 1fr) auto; align-items: center; gap: 0.5rem; }
+    .fi-resource-orders.fi-resource-list-records-page .zz-ol-item-img { width: 2.25rem; height: 2.25rem; border-radius: 0.5rem; overflow: hidden; background: var(--ol-chip); border: 1px solid var(--ol-line); }
+    .fi-resource-orders.fi-resource-list-records-page .zz-ol-item-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .fi-resource-orders.fi-resource-list-records-page .zz-ol-item-name { font-size: 0.8125rem; line-height: 1.125rem; color: var(--ol-ink); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+    .fi-resource-orders.fi-resource-list-records-page .zz-ol-item-qty { font-size: 0.8125rem; font-weight: 700; color: var(--ol-ink2); white-space: nowrap; }
+    .fi-resource-orders.fi-resource-list-records-page .zz-ol-item-more { font-size: 0.75rem; color: var(--ol-ink2); padding-left: 2.75rem; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-row > .fi-ta-cell-money-summary { margin-top: 0.25rem; }
+    .fi-resource-orders.fi-resource-list-records-page .zz-ol-money { padding: 0.375rem 0.75rem; gap: 0.25rem; border-radius: 0.625rem; }
+    .fi-resource-orders.fi-resource-list-records-page .zz-ol-money-cell { gap: 0; }
+    .fi-resource-orders.fi-resource-list-records-page .zz-ol-money-l { font-size: 0.625rem; line-height: 0.875rem; }
+    .fi-resource-orders.fi-resource-list-records-page .zz-ol-money-v { font-size: 0.875rem; line-height: 1.125rem; }
+}
+@media (max-width: 47.999rem) {
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-row > .fi-ta-cell-total-amount { display: none; }
+    .fi-resource-orders.fi-resource-list-records-page .fi-ta-row > [class~="fi-ta-cell-customer.name"] .fi-ta-text-description:not(:has(.zz-pe-chip)) { display: none; }
+}
+
+/* Order view pages: a value that copies itself when clicked (copy-value.blade.php), and the link that opens the courier's page. */
+.zz-od-kv .zz-ol-parcel, .zz-ov-kv .zz-ol-parcel { display: inline-flex; align-items: center; gap: 0.3rem; max-width: 100%; }
+.zz-od-kv .zz-ol-copy-i, .zz-ov-kv .zz-ol-copy-i { width: 0.875rem; height: 0.875rem; flex: none; opacity: 0.7; }
+.zz-od-kv .zz-ol-linkopen, .zz-ov-kv .zz-ol-linkopen { margin-left: 0.5rem; font-weight: 600; color: var(--color-primary-600, #2563eb); text-decoration: underline; text-underline-offset: 2px; }

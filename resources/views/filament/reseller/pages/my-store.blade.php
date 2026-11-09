@@ -1,21 +1,31 @@
 <x-filament-panels::page>
     @if ($storeUrl = $this->storeUrl())
-        <x-filament::section>
-            <div class="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
-                <div>
-                    <div class="text-xs text-gray-500 dark:text-gray-400">{{ __('Your store is live at:') }}</div>
-                    <div class="break-all font-medium">{{ $storeUrl }}</div>
+        @php $storeQr = $this->storeQrCode(); @endphp
+        <x-filament::section data-store-link>
+            <div class="flex flex-col gap-3">
+                <div class="flex flex-wrap items-center gap-2 text-sm">
+                    <x-filament::badge color="success" size="sm">{{ __('Live') }}</x-filament::badge>
+                    <span class="text-gray-500 dark:text-gray-400">{{ __('Your store is live at:') }}</span>
                 </div>
-                <x-filament::button
-                    tag="a"
-                    size="sm"
-                    icon="heroicon-m-arrow-top-right-on-square"
-                    :href="$storeUrl"
-                    target="_blank"
-                    rel="noopener"
-                >
-                    {{ __('Visit store') }}
-                </x-filament::button>
+                <div class="flex items-start justify-between gap-4">
+                    <div class="min-w-0 space-y-2">
+                        <div class="break-all font-semibold">{{ preg_replace('#^https?://#', '', $storeUrl) }}</div>
+                        <x-filament::button
+                            size="sm"
+                            color="gray"
+                            icon="heroicon-m-clipboard-document"
+                            x-on:click="{{ \App\Support\ClipboardCopy::alpineHandler($storeUrl, __('Copied to clipboard')) }}"
+                        >
+                            {{ __('Copy') }}
+                        </x-filament::button>
+                    </div>
+                    @if ($storeQr)
+                        <div class="shrink-0 text-center">
+                            <img src="{{ $storeQr }}" alt="{{ __('QR code of your store link') }}" class="h-24 w-24 rounded-xl bg-white p-1.5 ring-1 ring-gray-950/10" width="96" height="96">
+                        </div>
+                    @endif
+                </div>
+                <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('Scan to open your store') }}</p>
             </div>
         </x-filament::section>
     @endif
@@ -46,9 +56,11 @@
                         {{ __('Expected to be live in') }}
                         <span class="font-mono text-base font-semibold" x-text="clock"></span>
                     </div>
+                    <div class="rp-meter" x-show="left > 0" aria-hidden="true"><i x-bind:style="'width:' + Math.min(100, Math.max(4, 100 - (left / 600) * 100)) + '%'"></i></div>
                     <div x-show="left === 0" x-cloak class="text-warning-600 dark:text-warning-400">
                         {{ __('This is taking longer than usual. We keep checking automatically.') }}
                     </div>
+                    {{-- info-tip:keep (live status while the subdomain is being set up: tells the reseller nothing is needed) --}}
                     <div class="text-gray-500 dark:text-gray-400">
                         {{ __('Nothing to do on your side. Until it is ready, share your store link above; it switches to the new address on its own.') }}
                     </div>
@@ -77,8 +89,8 @@
     <form wire:submit="save" class="space-y-6">
         {{ $this->form }}
 
-        <div>
-            <x-filament::button type="submit">
+        <div class="rp-action-bar">
+            <x-filament::button type="submit" size="lg">
                 {{ __('Save changes') }}
             </x-filament::button>
         </div>

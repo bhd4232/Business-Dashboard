@@ -12,6 +12,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\StorefrontPayment;
 use App\Services\CourierService;
+use App\Services\CourierManager;
 use App\Services\OrderActivityFeedService;
 use App\Services\ResellerOwnCourierService;
 use App\Support\MoneyFormatter;
@@ -151,6 +152,9 @@ class OrderInfolist
                             ->url(fn (Order $record): ?string => PhoneLinks::whatsappUrl($record->customer?->phone))
                             ->openUrlInNewTab(),
                         TextEntry::make('order_date')->date(),
+                        TextEntry::make('reseller.name')
+                            ->label(__('Reseller'))
+                            ->visible(fn (Order $record): bool => (bool) $record->reseller_customer_id),
                         TextEntry::make('source')
                             ->badge()
                             ->formatStateUsing(fn (?string $state): string => Order::SOURCES[$state ?? Order::SOURCE_ADMIN] ?? str($state)->headline()->toString()),
@@ -176,17 +180,19 @@ class OrderInfolist
                     ])
                     ->columns(4),
 
-                Section::make(__('Reseller\'s own courier'))
+                Section::make(fn (Order $record): string => $record->reseller_zero_condition ? __('Zero condition (paid in advance)') : __('Reseller\'s own courier'))
                     ->columnSpanFull()
-                    ->visible(fn (Order $record): bool => (bool) $record->reseller_own_courier)
+                    ->visible(fn (Order $record): bool => $record->isResellerPrepaid())
                     ->schema([
                         TextEntry::make('reseller_parcel_id')
                             ->label(__('Parcel ID'))
                             ->size(TextSize::Large)
                             ->weight(FontWeight::Bold)
+                            ->visible(fn (Order $record): bool => (bool) $record->reseller_own_courier)
                             ->copyable(),
                         TextEntry::make('reseller_courier_name')
                             ->label(__('Courier name'))
+                            ->visible(fn (Order $record): bool => (bool) $record->reseller_own_courier)
                             ->placeholder('-'),
                         TextEntry::make('reseller_advance_payment')
                             ->label(__('Advance payment'))
@@ -219,7 +225,13 @@ class OrderInfolist
                             ->state(fn (Order $record): float => app(ResellerOwnCourierService::class)->outstandingAmount($record))
                             ->numeric(decimalPlaces: 2)
                             ->visible(fn (Order $record): bool => app(ResellerOwnCourierService::class)->outstandingAmount($record) > 0),
+                        TextEntry::make('reseller_return_credit')
+                            ->label(__('Credited back to the reseller\'s deposit (delivery charge kept)'))
+                            ->state(fn (Order $record): float => app(ResellerOwnCourierService::class)->returnCreditOf($record))
+                            ->numeric(decimalPlaces: 2)
+                            ->visible(fn (Order $record): bool => app(ResellerOwnCourierService::class)->returnCreditOf($record) > 0),
                         TextEntry::make('reseller_parcel_packed_at')
+                            ->visible(fn (Order $record): bool => (bool) $record->reseller_own_courier)
                             ->label(__('Packed'))
                             ->dateTime()
                             ->placeholder(__('Not yet')),
@@ -245,10 +257,23 @@ class OrderInfolist
                             ->placeholder('Not booked'),
                         TextEntry::make('latestCourierBooking.tracking_id')
                             ->label('Tracking ID')
+                            ->copyable()
                             ->placeholder('Not booked'),
                         TextEntry::make('latestCourierBooking.provider_reference')
                             ->label('Parcel ID')
+                            ->copyable()
                             ->placeholder('Not booked'),
+                        TextEntry::make('courier_tracking_link')
+                            ->label(__('Tracking link'))
+                            ->state(fn (Order $record): ?string => $record->latestCourierBooking?->provider
+                                ? rescue(fn () => app(CourierManager::class)->adapter($record->latestCourierBooking->provider)->trackingUrl($record->latestCourierBooking), null, false)
+                                : null)
+                            ->formatStateUsing(fn (?string $state): string => filled($state) ? __('Copy tracking link') : '')
+                            ->copyable()
+                            ->copyableState(fn (?string $state): ?string => $state)
+                            ->copyMessage(__('Tracking link copied'))
+                            ->visible(fn (Order $record): bool => $record->latestCourierBooking?->provider !== null
+                                && filled(rescue(fn () => app(CourierManager::class)->adapter($record->latestCourierBooking->provider)->trackingUrl($record->latestCourierBooking), null, false))),
                         TextEntry::make('latestCourierBooking.status')
                             ->label('Courier Status')
                             ->badge()
@@ -312,7 +337,7 @@ class OrderInfolist
                 // (owner request 2026-10-23); the Payments History table
                 // below is where a payment is added.
                 Section::make(__('Payment'))
-                    ->description(__('Add or change payments in the Payments History table below. The courier is asked to collect only the due amount.'))
+                    ->infoTip(__('Add or change payments in the Payments History table below. The courier is asked to collect only the due amount.'))
                     ->icon('heroicon-o-banknotes')
                     ->columnSpanFull()
                     ->schema([
@@ -335,6 +360,7 @@ class OrderInfolist
                                 TextEntry::make('product.name')
                                     ->label('Product')
                                     // Admin-only tag: nothing the customer sees shows it.
+                                    // info-tip:keep (a badge label for an upsell line, not an instruction)
                                     ->belowContent(Text::make(__('Upsell'))
                                         ->badge()
                                         ->color('success')
@@ -387,13 +413,7 @@ class OrderInfolist
                                     return '<p class="text-sm text-gray-500">No activity recorded yet.</p>';
                                 }
 
-                                $rows = $entries->map(fn (array $entry): string => sprintf(
-                                    '<li><span class="text-gray-500">%s</span> — %s</li>',
-                                    e($entry['at']?->format('d M Y, h:i A') ?? ''),
-                                    e($entry['text'])
-                                ))->implode('');
-
-                                return "<ul class=\"space-y-1 text-sm\">{$rows}</ul>";
+                                return view('filament.orders.activity-timeline', ['feed' => $entries])->render();
                             }),
                     ]),
             ]);

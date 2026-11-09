@@ -75,6 +75,7 @@ class ResellerPricing
 
         $reseller = $company->reseller_module_enabled
             ? Customer::withoutGlobalScopes()
+                ->withoutTrashed()
                 ->where('company_id', $company->getKey())
                 ->where('reseller_status', 'approved')
                 ->find($resellerId)
@@ -133,7 +134,7 @@ class ResellerPricing
         // Never below the base price, even if the tier rate or cost was
         // raised after the reseller set their price: the company's rate is
         // always covered; the reseller's margin just shrinks to zero.
-        return max($prices[(int) $product->getKey()] ?? $product->baseSellingPrice(), $base);
+        return max($prices[(int) $product->getKey()] ?? $product->resellerSuggestedPrice(), $base);
     }
 
     /**

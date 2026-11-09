@@ -19,8 +19,7 @@
         @php($candidates = $this->candidates())
 
         <x-filament::section
-            heading="Roll back to a previous version"
-            description="These are the last few deployments that finished successfully, newest first — the currently-live version is not shown, since rolling back to it would do nothing. Rolling back only changes the app's code; it never touches the database.">
+            :heading="\App\Support\InfoTip::heading('Roll back to a previous version', __('These are the last few deployments that finished successfully, newest first — the currently-live version is not shown, since rolling back to it would do nothing. Rolling back only changes the app\'s code; it never touches the database.'))">
 
             @if (empty($candidates))
                 <p style="font-size: .875rem; color: rgb(113 113 122);">No earlier finished deployment was found to roll back to yet.</p>

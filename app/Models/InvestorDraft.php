@@ -6,6 +6,7 @@ use App\Models\Concerns\BelongsToCompany;
 use App\Services\InvestorOnboardingService;
 use App\Support\InvestorIdentity;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
  * An investor read from an uploaded Excel/CSV file or pasted text, waiting
@@ -14,7 +15,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 class InvestorDraft extends Model
 {
-    use BelongsToCompany;
+    use BelongsToCompany, SoftDeletes;
 
     public const SOURCE_EXCEL = 'excel';
 

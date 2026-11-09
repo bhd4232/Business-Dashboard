@@ -66,10 +66,10 @@ class ListPurchaseReceipts extends ListRecords
                     ->disk('local')
                     ->directory('imports/supplier-workbooks')
                     ->acceptedFileTypes(['text/csv', 'text/plain', 'application/csv', 'application/vnd.ms-excel'])
-                    ->helperText(__('Two columns: the product name in the workbook and the ERP SKU. Only needed for products whose names differ.')),
+                    ->infoTip(__('Two columns: the product name in the workbook and the ERP SKU. Only needed for products whose names differ.')),
                 DatePicker::make('opening_date')
                     ->label(__('Date of the opening receipt'))
-                    ->helperText(__('Goods in the workbook without a real receive date come in on this day. Empty: the earliest date in the workbook.')),
+                    ->infoTip(__('Goods in the workbook without a real receive date come in on this day. Empty: the earliest date in the workbook.')),
                 Toggle::make('replace')
                     ->label(__('Replace an earlier import of this supplier'))
                     ->default(false),
@@ -78,7 +78,7 @@ class ListPurchaseReceipts extends ListRecords
                     ->default(false),
                 Toggle::make('preview_only')
                     ->label(__('Preview only (save nothing)'))
-                    ->helperText(__('Turn this off to save the history.'))
+                    ->infoTip(__('Turn this off to save the history.'))
                     ->default(true),
             ])
             ->action(function (array $data, SupplierWorkbookImportService $service) use ($canImport): void {

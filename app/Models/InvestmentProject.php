@@ -8,13 +8,14 @@ use App\Models\Concerns\GeneratesSequentialNumber;
 use App\Services\InvestorProjectMessageService;
 use App\Services\SmsTemplateService;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
 class InvestmentProject extends Model
 {
-    use BelongsToCompany, GeneratesSequentialNumber;
+    use BelongsToCompany, GeneratesSequentialNumber, SoftDeletes;
 
     public const DURATIONS = ['2_month' => '2 months', '6_month' => '6 months', '12_month' => '12 months', 'custom_days' => 'Custom days'];
 

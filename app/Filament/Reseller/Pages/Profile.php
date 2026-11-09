@@ -35,7 +35,7 @@ class Profile extends Page
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUserCircle;
 
-    protected static ?int $navigationSort = 8;
+    protected static ?int $navigationSort = 10;
 
     protected string $view = 'filament.reseller.pages.profile';
 
@@ -73,7 +73,7 @@ class Profile extends Page
         return $schema
             ->statePath('data')
             ->components([
-                Section::make(__('Profile'))
+                Section::make(__('Personal details'))
                     ->schema([
                         TextInput::make('name')
                             ->label(__('Name'))
@@ -84,7 +84,7 @@ class Profile extends Page
                             ->label(__('Phone'))
                             ->disabled()
                             ->dehydrated(false)
-                            ->helperText(__('You log in with this number, so it cannot be changed here.')),
+                            ->infoTip(__('You log in with this number, so it cannot be changed here.')),
 
                         TextInput::make('email')
                             ->label(__('Email'))
@@ -104,7 +104,7 @@ class Profile extends Page
                     ]),
 
                 Section::make(__('Change password'))
-                    ->description(__('Leave these empty to keep your current password.'))
+                    ->infoTip(__('Leave these empty to keep your current password.'))
                     ->schema([
                         TextInput::make('current_password')
                             ->label(__('Current password'))

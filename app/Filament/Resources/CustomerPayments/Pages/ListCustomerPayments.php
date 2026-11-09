@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\CustomerPayments\Pages;
 
 use App\Filament\Resources\CustomerPayments\CustomerPaymentResource;
+use App\Filament\Resources\Pages\TrashedRecords;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
 
@@ -12,6 +13,6 @@ class ListCustomerPayments extends ListRecords
 
     protected function getHeaderActions(): array
     {
-        return [CreateAction::make()];
+        return [CreateAction::make(), TrashedRecords::linkAction(CustomerPaymentResource::class)];
     }
 }

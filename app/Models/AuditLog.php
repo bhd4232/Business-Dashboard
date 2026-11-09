@@ -56,6 +56,7 @@ class AuditLog extends Model
 
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class);
+        // A user in Trash keeps their name on the audit log (owner decision 2026-11-06).
+        return $this->belongsTo(User::class)->withTrashed();
     }
 }

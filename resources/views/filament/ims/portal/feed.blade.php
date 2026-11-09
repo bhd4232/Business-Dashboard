@@ -59,6 +59,7 @@
         </article>
     @empty
         <x-filament::section>
+            {{-- info-tip:keep (empty-state message) --}}
             <p class="text-sm text-gray-600">{{ __('Nothing posted yet. Company news will show here.') }}</p>
         </x-filament::section>
     @endforelse

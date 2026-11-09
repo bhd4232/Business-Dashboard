@@ -201,6 +201,78 @@ class OrderManagementFeaturesTest extends TestCase
         $this->assertEquals(150, (float) $order->fresh()->paid_amount);
     }
 
+    public function test_a_deleted_payment_goes_to_the_orders_trash_and_comes_back_on_restore(): void
+    {
+        [$company] = $this->signIn();
+        $cash = $this->account($company, 'Cash', 'cash');
+        $order = $this->order($company);
+        $payment = OrderPayment::query()->create([
+            'order_id' => $order->getKey(),
+            'account_id' => $cash->getKey(),
+            'type' => OrderPayment::TYPE_PARTIAL,
+            'amount' => 150,
+            'paid_at' => now()->toDateString(),
+        ]);
+        $this->assertEquals(150, (float) $order->fresh()->paid_amount);
+
+        $name = 'Payment #'.$payment->getKey().' (150.00)';
+        $params = ['ownerRecord' => $order, 'pageClass' => EditOrder::class];
+
+        // The wrong name deletes nothing.
+        Livewire::test(PaymentsRelationManager::class, $params)
+            ->callTableAction('delete', $payment, data: ['confirmation' => 'something else'])
+            ->assertHasTableActionErrors(['confirmation']);
+        $this->assertNotSoftDeleted($payment);
+
+        // The right name moves it to Trash and the order and the account lose the payment.
+        Livewire::test(PaymentsRelationManager::class, $params)
+            ->callTableAction('delete', $payment, data: ['confirmation' => $name])
+            ->assertHasNoTableActionErrors();
+        $this->assertSoftDeleted($payment);
+        $this->assertEquals(0, (float) $order->fresh()->paid_amount);
+        $this->assertEquals(0, (float) $cash->fresh()->current_balance);
+
+        // It is not in the list, it is in the Trash, and Restore puts everything back.
+        Livewire::test(PaymentsRelationManager::class, $params)
+            ->assertCanNotSeeTableRecords([$payment])
+            ->set('showTrash', true)
+            ->assertCanSeeTableRecords([$payment])
+            ->callTableAction('restore', $payment)
+            ->assertHasNoTableActionErrors();
+        $this->assertNotSoftDeleted($payment);
+        $this->assertEquals(150, (float) $order->fresh()->paid_amount);
+        $this->assertEquals(150, (float) $cash->fresh()->current_balance);
+    }
+
+    public function test_a_trashed_payment_is_deleted_permanently_only_after_typing_its_name(): void
+    {
+        [$company] = $this->signIn();
+        $cash = $this->account($company, 'Cash', 'cash');
+        $order = $this->order($company);
+        $payment = OrderPayment::query()->create([
+            'order_id' => $order->getKey(),
+            'account_id' => $cash->getKey(),
+            'type' => OrderPayment::TYPE_PARTIAL,
+            'amount' => 150,
+            'paid_at' => now()->toDateString(),
+        ]);
+        $payment->delete();
+
+        $params = ['ownerRecord' => $order, 'pageClass' => EditOrder::class];
+
+        Livewire::test(PaymentsRelationManager::class, $params)
+            ->set('showTrash', true)
+            ->callTableAction('forceDelete', $payment, data: ['confirmation' => 'something else'])
+            ->assertHasTableActionErrors(['confirmation']);
+        $this->assertSoftDeleted($payment);
+
+        Livewire::test(PaymentsRelationManager::class, $params)
+            ->set('showTrash', true)
+            ->callTableAction('forceDelete', $payment, data: ['confirmation' => 'Payment #'.$payment->getKey().' (150.00)'])
+            ->assertHasNoTableActionErrors();
+        $this->assertModelMissing($payment);
+    }
+
     public function test_order_list_shows_call_and_whatsapp_links_under_the_phone(): void
     {
         [$company] = $this->signIn();
@@ -325,6 +397,98 @@ class OrderManagementFeaturesTest extends TestCase
         foreach (['WhatsApp', 'WeChat', 'Messenger', 'Telegram', 'Download image', 'Copy text', 'send(\'whatsapp\')', 'ZzShareBridge'] as $label) {
             $this->assertStringContainsString($label, $html);
         }
+    }
+
+    public function test_the_advance_can_be_raised_on_the_edit_page_and_lands_in_the_chosen_account(): void
+    {
+        [$company] = $this->signIn();
+        $bkash = $this->account($company, 'bKash', 'mobile_banking');
+        $order = $this->order($company);
+
+        Livewire::test(EditOrder::class, ['record' => $order->getKey()])
+            ->assertFormFieldIsVisible('paid_amount')
+            ->fillForm(['paid_amount' => 200, 'payment_account_id' => $bkash->getKey()])
+            ->call('save')
+            ->assertHasNoFormErrors()
+            ->assertFormSet(['paid_amount' => 200]);
+
+        $payment = $order->payments()->sole();
+        $this->assertEquals(200, (float) $payment->amount);
+        $this->assertSame(OrderPayment::TYPE_ADVANCE, $payment->type);
+        $this->assertSame($bkash->getKey(), $payment->account_id);
+        $this->assertEquals(200, (float) $bkash->fresh()->current_balance);
+        $this->assertEquals(200, (float) $order->fresh()->paid_amount);
+        $this->assertEquals(300, (float) $order->fresh()->due_amount);
+    }
+
+    public function test_raising_the_advance_on_the_edit_page_needs_a_payment_method(): void
+    {
+        [$company] = $this->signIn();
+        $this->account($company, 'Cash', 'cash');
+        $order = $this->order($company);
+
+        Livewire::test(EditOrder::class, ['record' => $order->getKey()])
+            ->fillForm(['paid_amount' => 200])
+            ->call('save')
+            ->assertHasFormErrors(['payment_account_id' => 'required']);
+
+        $this->assertSame(0, $order->payments()->count());
+    }
+
+    public function test_lowering_the_advance_takes_the_difference_off_the_latest_payments_and_the_account(): void
+    {
+        [$company] = $this->signIn();
+        $cash = $this->account($company, 'Cash', 'cash');
+        $order = $this->order($company);
+        $first = $order->payments()->create(['type' => 'advance', 'account_id' => $cash->getKey(), 'amount' => 100, 'paid_at' => now()->subDay()->toDateString()]);
+        $second = $order->payments()->create(['type' => 'partial', 'account_id' => $cash->getKey(), 'amount' => 150, 'paid_at' => now()->toDateString()]);
+        $this->assertEquals(250, (float) $order->fresh()->paid_amount);
+
+        // 250 -> 60: the newest payment (150) goes, the older one (100) drops to 60.
+        Livewire::test(EditOrder::class, ['record' => $order->getKey()])
+            ->fillForm(['paid_amount' => 60])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertNull(OrderPayment::query()->find($second->getKey()));
+        $this->assertEquals(60, (float) $first->fresh()->amount);
+        $this->assertEquals(60, (float) $order->fresh()->paid_amount);
+        $this->assertEquals(440, (float) $order->fresh()->due_amount);
+        $this->assertEquals(60, (float) $cash->fresh()->current_balance);
+    }
+
+    public function test_setting_the_advance_to_zero_removes_every_payment(): void
+    {
+        [$company] = $this->signIn();
+        $cash = $this->account($company, 'Cash', 'cash');
+        $order = $this->order($company);
+        $order->payments()->create(['type' => 'advance', 'account_id' => $cash->getKey(), 'amount' => 100, 'paid_at' => now()->toDateString()]);
+
+        Livewire::test(EditOrder::class, ['record' => $order->getKey()])
+            ->fillForm(['paid_amount' => 0])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame(0, $order->payments()->count());
+        $this->assertEquals(0, (float) $order->fresh()->paid_amount);
+        $this->assertEquals(500, (float) $order->fresh()->due_amount);
+        $this->assertEquals(0, (float) $cash->fresh()->current_balance);
+    }
+
+    public function test_saving_without_touching_the_advance_keeps_a_payment_added_meanwhile(): void
+    {
+        [$company] = $this->signIn();
+        $order = $this->order($company);
+
+        $page = Livewire::test(EditOrder::class, ['record' => $order->getKey()]);
+
+        // A payment added from Payments History after the page was opened; the form still holds 0.
+        $order->payments()->create(['type' => 'partial', 'amount' => 150, 'paid_at' => now()->toDateString()]);
+
+        $page->call('save')->assertHasNoFormErrors();
+
+        $this->assertEquals(150, (float) $order->fresh()->paid_amount);
+        $this->assertSame(1, $order->payments()->count());
     }
 
     /**

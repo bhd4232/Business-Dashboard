@@ -33,6 +33,7 @@ class LowStockProducts extends TableWidget
     {
         return $table
             ->heading('Low Stock Notifications')
+            // info-tip:keep (a live alert message)
             ->description(fn (): string => app(LowStockAlertService::class)->message())
             ->query(fn (): Builder => app(LowStockAlertService::class)
                 ->query()

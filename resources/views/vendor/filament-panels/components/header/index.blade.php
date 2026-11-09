@@ -20,20 +20,38 @@
      * copies of the visible top-level actions (a group stays one entry with its
      * own sub-menu, so a page whose only button is a dropdown, such as the Inbox
      * channel selector, is left alone); the real buttons stay in the page for
-     * large screens and are hidden by CSS below 1024px. A page with its own
+     * large screens and are hidden by CSS below 1024px (pinned ones stay, see
+     * resources/css/filament/header-menu.css). A page with its own
      * mobile header menu passes :collapse-on-mobile="false".
      */
     $menuActions = [];
+    $visibleCount = 0;
+    $pinnedCount = 0;
 
     if ($collapseOnMobile) {
         foreach ($actions as $menuAction) {
-            if ($menuAction->isVisible()) {
-                $menuActions[] = clone $menuAction;
+            if (! $menuAction->isVisible()) {
+                continue;
             }
+
+            $visibleCount++;
+
+            /*
+             * An action with `data-header-pinned` (Action::extraAttributes) stays a button on a phone and is not
+             * repeated in the menu (owner request 2026-11-05).
+             */
+            if (! empty($menuAction->getExtraAttributes()['data-header-pinned'])) {
+                $pinnedCount++;
+
+                continue;
+            }
+
+            $menuActions[] = clone $menuAction;
         }
     }
 
-    $hasMobileMenu = count($menuActions) >= 2;
+    $hasMobileMenu = $visibleCount >= 2 && count($menuActions) >= 1;
+    $hasPinned = $hasMobileMenu && $pinnedCount > 0;
 @endphp
 
 <header
@@ -43,6 +61,7 @@
             'fi-header-has-breadcrumbs' => $breadcrumbs,
             'fi-header-has-subheading' => filled($subheading),
             'zz-header-has-menu' => $hasMobileMenu,
+            'zz-header-has-pinned' => $hasPinned,
         ])
     }}
 >

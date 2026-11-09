@@ -84,7 +84,7 @@ class ChannelPartnerResource extends Resource
                 Textarea::make('address')->label(__('Address'))->columnSpanFull(),
             ])->columns(2),
             Section::make(__('Payment account'))
-                ->description(__('Where this partner\'s commission is sent.'))
+                ->infoTip(__('Where this partner\'s commission is sent.'))
                 ->schema([
                     Select::make('payment_method')->label(__('Payment Method'))->options(collect(ChannelPartner::PAYMENT_METHODS)->map(fn (string $label): string => __($label))->all()),
                     TextInput::make('account_number')->label(__('Account / wallet number'))->maxLength(255),

@@ -4,11 +4,12 @@ namespace App\Models;
 
 use App\Models\Concerns\BelongsToCompany;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use LogicException;
 
 class InvestorSecurityInstrument extends Model
 {
-    use BelongsToCompany;
+    use BelongsToCompany, SoftDeletes;
 
     public const CHEQUE_STATUSES = ['held_by_investor' => 'Held by investor', 'returned' => 'Returned', 'cashed' => 'Cashed'];
 

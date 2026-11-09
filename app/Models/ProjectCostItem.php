@@ -4,11 +4,12 @@ namespace App\Models;
 
 use App\Models\Concerns\BelongsToCompany;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Validation\ValidationException;
 
 class ProjectCostItem extends Model
 {
-    use BelongsToCompany;
+    use BelongsToCompany, SoftDeletes;
 
     public const CATEGORIES = ['landed_cost' => 'Landed Cost', 'local_expense' => 'Local Expense'];
 
@@ -44,6 +45,13 @@ class ProjectCostItem extends Model
             }
 
             $item->amount = round((float) $item->original_amount * (float) $item->exchange_rate, 2);
+        });
+
+        // A cost comes back from Trash only while the project's costs are not frozen.
+        static::restoring(function (self $item): void {
+            if ($project = InvestmentProject::query()->find($item->project_id)) {
+                static::refuseWhenFrozen($project);
+            }
         });
 
         static::deleting(function (self $item): void {

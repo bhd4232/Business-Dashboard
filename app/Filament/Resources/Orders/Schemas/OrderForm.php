@@ -7,6 +7,8 @@ use App\Filament\Forms\Components\CustomerTypeSelect;
 use App\Filament\Forms\Components\EmailInput;
 use App\Filament\Forms\Components\PhoneInput;
 use App\Filament\Pages\FraudChecker;
+use App\Filament\Resources\Orders\Support\OrderFormData;
+use App\Models\CourierBooking;
 use App\Models\CourierProvider;
 use App\Models\Customer;
 use App\Models\Order;
@@ -17,25 +19,29 @@ use App\Models\ProductVariant;
 use App\Services\CompanyContext;
 use App\Services\ExternalCourierFraudService;
 use App\Services\OrderAutofill\OrderAutofillService;
+use App\Services\ResellerOrderAssignmentService;
 use App\Services\ShippingFeeService;
 use App\Support\FraudCheckReport;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
-use Filament\Forms\Components\Repeater\TableColumn;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Actions;
+use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Flex;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Html;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
+use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
@@ -52,6 +58,13 @@ class OrderForm
      */
     public const TOTALS_DEBOUNCE_MS = 500;
 
+    /**
+     * The new-order and edit-order pages (owner request 2026-11-05, redesign): a header card with the live status and
+     * totals, a main column (customer, item cards, invoice details, note) and a side column that stays in view on a
+     * wide screen (totals, payment, live summary). Field names and saving rules are the same as before; only the
+     * layout changed. The Save button stays in the page header on a wide screen; on a phone the Save / Cancel row sticks
+     * to the bottom (`SummarisesOrderForm`, CSS `.zz-pe-*` in theme.css, shared with the Edit purchase page).
+     */
     public static function configure(Schema $schema): Schema
     {
         return $schema
@@ -86,441 +99,550 @@ class OrderForm
                         && app(OrderAutofillService::class)->isConfigured(app(CompanyContext::class)->company()))
                     ->columnSpanFull(),
 
-                Section::make('Invoice Details')
+                View::make('filament.orders.form-head')
+                    ->columnSpanFull(),
+
+                Grid::make(['default' => 1, 'lg' => 3])
                     ->columnSpanFull()
                     ->schema([
-                        TextInput::make('order_number')
-                            ->label('Invoice Number')
-                            ->default(fn (): string => Order::nextOrderNumber())
-                            ->required()
-                            ->unique(ignoreRecord: true)
-                            ->maxLength(255),
+                        Group::make(self::mainSections())
+                            ->columnSpan(['default' => 1, 'lg' => 2])
+                            ->extraAttributes(['class' => 'zz-pe-main']),
 
-                        Select::make('customer_id')
-                            ->label('Customer')
-                            ->relationship('customer', 'name', fn ($query) => $query->where('is_active', true))
-                            ->searchable(['name', 'phone'])
-                            ->getOptionLabelFromRecordUsing(fn (Customer $record): string => $record->phone
-                                ? "{$record->name} ({$record->phone})"
-                                : $record->name)
-                            ->createOptionForm([
-                                TextInput::make('name')
-                                    ->label('Customer Name')
-                                    ->required()
-                                    ->maxLength(255),
-
-                                PhoneInput::make(required: true),
-
-                                CustomerTypeSelect::make(),
-
-                                CustomerSourceSelect::make(),
-
-                                EmailInput::make(),
-
-                                Textarea::make('address')
-                                    ->label('Address')
-                                    ->rows(3)
-                                    ->columnSpanFull(),
-                            ])
-                            ->createOptionUsing(function (array $data): int {
-                                return Customer::query()->create([
-                                    'name' => $data['name'],
-                                    'phone' => $data['phone'],
-                                    'email' => $data['email'] ?? null,
-                                    'address' => $data['address'] ?? null,
-                                    'customer_type' => $data['customer_type'] ?? 'regular',
-                                    'customer_source' => $data['customer_source'] ?? null,
-                                    'is_active' => true,
-                                ])->getKey();
-                            })
-                            ->live()
-                            ->required()
-                            ->afterStateUpdated(function (Get $get, Set $set, $state): void {
-                                $customer = Customer::find($state);
-
-                                if ($customer) {
-                                    $set('customer_name', $customer->name);
-                                }
-
-                                self::setShippingFee($get, $set, $customer);
-                                self::runExternalCourierFraudCheck($set, $customer, bypassCache: false);
-                            }),
-
-                        Hidden::make('customer_name'),
-
-                        Flex::make([
-                            Actions::make([
-                                Action::make('checkExternalCourierFraud')
-                                    ->label(__('Courier Fraud Check'))
-                                    ->icon('heroicon-o-shield-exclamation')
-                                    ->color('warning')
-                                    ->action(function (Get $get, Set $set): void {
-                                        $customer = Customer::find($get('customer_id'));
-
-                                        if (! $customer?->phone) {
-                                            Notification::make()
-                                                ->title(__('Select a customer with a phone number first'))
-                                                ->warning()
-                                                ->send();
-
-                                            return;
-                                        }
-
-                                        self::runExternalCourierFraudCheck($set, $customer, bypassCache: true);
-                                    }),
-                            ])->grow(false),
-
-                            Html::make(function (Get $get): HtmlString {
-                                $result = $get('external_fraud_result');
-                                $customer = Customer::find($get('customer_id'));
-
-                                if (! is_array($result) || ! $customer?->phone) {
-                                    return new HtmlString('');
-                                }
-
-                                $phone = app(ExternalCourierFraudService::class)->normalizePhone($customer->phone);
-
-                                return new HtmlString(view('filament.fraud-check.compact', [
-                                    'report' => new FraudCheckReport($result, $phone, (int) (app(CompanyContext::class)->id() ?? $customer->company_id)),
-                                    'fullReportUrl' => FraudChecker::canAccess() ? FraudChecker::getUrl(['phone' => $phone], panel: 'admin') : null,
-                                    'storeData' => true,
-                                ])->render());
-                            }),
-                        ])
-                            // Stacks the button above the result (full width on
-                            // its own line) below tablet width — a button plus
-                            // a 5-column courier table never fit side by side
-                            // on a phone; still sits inline next to the button
-                            // from tablet width up ($fromBreakpoint's normal
-                            // "from-md" contract: flex-col below md, flex-row
-                            // from md up — see vendor/filament/schemas' flex.css).
-                            ->from('md')
-                            ->verticallyAlignCenter()
-                            ->columnSpanFull(),
-
-                        Hidden::make('external_fraud_result')
-                            ->dehydrated(false),
-
-                        DatePicker::make('order_date')
-                            ->label('Sale Date')
-                            ->default(now())
-                            ->required(),
-
-                        Select::make('status')
-                            ->label('Order Status')
-                            ->options(Order::STATUSES)
-                            ->default('draft')
-                            ->required()
-                            ->live()
-                            ->disabled(fn (?Order $record): bool => (bool) $record?->exists)
-                            ->helperText(fn (?Order $record): string => $record?->exists
-                                ? 'Use Change status to follow the controlled workflow.'
-                                : 'Controls invoice, stock, accounts, and sales reporting.'),
-
-                        Select::make('delivery_status')
-                            ->label('Delivery Status')
-                            ->options(Order::DELIVERY_STATUSES)
-                            ->default('not_booked')
-                            ->required()
-                            ->disabled(fn (?Order $record): bool => (bool) $record?->exists)
-                            ->helperText(fn (?Order $record): string => $record?->exists
-                                ? 'Use Change status or courier actions to update delivery progress.'
-                                : 'Controls courier progress shown on storefront tracking.'),
-
-                        Select::make('courier_provider_id')
-                            ->label('Courier')
-                            // The order's own courier stays listed when it is switched off
-                            // (such as the courier an imported Nuport parcel was made with),
-                            // or saving the order would fail on "The selected courier is invalid".
-                            ->options(fn (?Order $record): array => CourierProvider::query()
-                                ->where('company_id', app(CompanyContext::class)->id())
-                                ->where(fn ($providers) => $providers->where('is_active', true)
-                                    ->when($record?->courier_provider_id, fn ($providers, $providerId) => $providers->orWhere('id', $providerId)))
-                                ->orderBy('name')
-                                ->get()
-                                ->mapWithKeys(fn (CourierProvider $provider): array => [
-                                    $provider->getKey() => $provider->name.($provider->is_default ? ' (Default)' : ''),
-                                ])
-                                ->all())
-                            ->placeholder('None')
-                            ->native(false)
-                            ->helperText('Pre-selects which courier "Book courier" defaults to. Pre-filled from the default courier on new orders; change it anytime before booking.'),
-                    ])
-                    ->columns(2)
-                    ->collapsible()
-                    ->persistCollapsed(),
-
-                Section::make('Items')
-                    ->columnSpanFull()
-                    ->description(fn (?Order $record): ?string => $record?->reseller_own_courier
-                        ? __('The reseller sends this order with their own courier and has paid for these items in advance, so only the reseller can add or change items, from the reseller portal.')
-                        : null)
-                    ->schema([
-                        Repeater::make('items')
-                            ->relationship()
-                            // Owner rule (2026-10-06): staff never add or change
-                            // items on an own-courier order; a disabled repeater
-                            // is not saved either.
-                            ->disabled(fn (?Order $record): bool => (bool) $record?->reseller_own_courier)
-                            ->table([
-                                TableColumn::make('Product'),
-                                TableColumn::make('Variation'),
-                                TableColumn::make('Quantity'),
-                                TableColumn::make('Unit Price'),
-                                TableColumn::make('Subtotal'),
-                            ])
-                            ->schema([
-                                Select::make('product_id')
-                                    ->label('Product')
-                                    // Active products only, except the one this line already
-                                    // has: an old order's product may have been switched off
-                                    // (a Nuport import creates its missing products inactive),
-                                    // and its name must still show on the edit page.
-                                    ->relationship('product', 'name', fn ($query, ?OrderItem $record) => $query->where(
-                                        fn ($products) => $products
-                                            ->where('is_active', true)
-                                            ->when($record?->product_id, fn ($products, $productId) => $products->orWhere($products->getModel()->getQualifiedKeyName(), $productId)),
-                                    ))
-                                    ->searchable()
-                                    ->live()
-                                    ->required()
-                                    // Admin-only tag: nothing the customer sees shows it.
-                                    ->belowContent(Text::make(__('Upsell'))
-                                        ->badge()
-                                        ->color('success')
-                                        ->visible(fn (?OrderItem $record): bool => (bool) $record?->is_upsell))
-                                    ->afterStateUpdated(function (Get $get, Set $set, $state): void {
-                                        $product = Product::find($state);
-
-                                        if (! $product) {
-                                            return;
-                                        }
-
-                                        $unitPrice = $product->selling_price;
-
-                                        $set('product_variant_id', null);
-                                        $set('variant_label', null);
-                                        $set('unit_price', $unitPrice);
-                                        $set('subtotal', (int) ($get('quantity') ?? 0) * $unitPrice);
-                                        self::setOrderTotalsFromRepeater($get, $set);
-                                    }),
-
-                                Select::make('product_variant_id')
-                                    ->label('Variation')
-                                    ->options(function (Get $get): array {
-                                        $product = Product::query()->with('activeVariants')->find($get('product_id'));
-
-                                        if (! $product?->has_variants) {
-                                            return [];
-                                        }
-
-                                        return $product->activeVariants
-                                            ->mapWithKeys(fn (ProductVariant $variant): array => [
-                                                $variant->getKey() => $variant->label().' (stock: '.(int) $variant->stock.')',
-                                            ])
-                                            ->all();
-                                    })
-                                    ->visible(fn (Get $get): bool => (bool) Product::query()->whereKey($get('product_id'))->value('has_variants'))
-                                    ->required(fn (Get $get): bool => (bool) Product::query()->whereKey($get('product_id'))->value('has_variants'))
-                                    ->live()
-                                    ->afterStateUpdated(function (Get $get, Set $set, $state): void {
-                                        $variant = ProductVariant::query()->find($state);
-
-                                        if (! $variant) {
-                                            $set('variant_label', null);
-
-                                            return;
-                                        }
-
-                                        $set('variant_label', $variant->label());
-                                        $set('unit_price', $variant->effectiveSalePrice());
-                                        $set('subtotal', (int) ($get('quantity') ?? 0) * $variant->effectiveSalePrice());
-                                        self::setOrderTotalsFromRepeater($get, $set);
-                                    }),
-
-                                Hidden::make('variant_label'),
-
-                                TextInput::make('quantity')
-                                    ->integer()
-                                    ->minValue(1)
-                                    ->default(1)
-                                    ->required()
-                                    ->live(debounce: self::TOTALS_DEBOUNCE_MS)
-                                    ->afterStateUpdated(function (Get $get, Set $set): void {
-                                        self::setItemSubtotal($get, $set);
-                                        self::setOrderTotalsFromRepeater($get, $set);
-                                    }),
-
-                                TextInput::make('unit_price')
-                                    ->numeric()
-                                    ->prefix('৳')
-                                    ->minValue(0)
-                                    ->required()
-                                    ->live(debounce: self::TOTALS_DEBOUNCE_MS)
-                                    ->afterStateUpdated(function (Get $get, Set $set): void {
-                                        self::setItemSubtotal($get, $set);
-                                        self::setOrderTotalsFromRepeater($get, $set);
-                                    }),
-
-                                TextInput::make('subtotal')
-                                    ->numeric()
-                                    ->prefix('৳')
-                                    ->readOnly(),
-                            ])
-                            ->columns(4)
-                            ->defaultItems(1)
-                            // An item added after the order was created is an
-                            // upsell (owner request, 2026-10-05).
-                            ->mutateRelationshipDataBeforeCreateUsing(fn (array $data, string $operation): array => $operation === 'edit'
-                                ? [...$data, 'is_upsell' => true]
-                                : $data)
-                            ->addActionLabel('Add item')
-                            ->reorderable(false)
-                            ->live()
-                            ->afterStateUpdated(fn (Get $get, Set $set) => self::setOrderTotals($get, $set))
-                            ->columnSpanFull(),
-                    ])
-                    ->collapsible()
-                    ->persistCollapsed(),
-
-                Section::make('Totals')
-                    ->columnSpanFull()
-                    ->schema([
-                        TextInput::make('subtotal')
-                            ->numeric()
-                            ->prefix('৳')
-                            ->readOnly(),
-
-                        TextInput::make('discount')
-                            ->numeric()
-                            ->prefix('৳')
-                            ->default(0)
-                            ->minValue(0)
-                            ->required()
-                            ->live(debounce: self::TOTALS_DEBOUNCE_MS)
-                            ->afterStateUpdated(fn (Get $get, Set $set) => self::setOrderTotals($get, $set)),
-
-                        TextInput::make('vat')
-                            ->numeric()
-                            ->prefix('৳')
-                            ->default(0)
-                            ->minValue(0)
-                            ->required()
-                            ->live(debounce: self::TOTALS_DEBOUNCE_MS)
-                            ->afterStateUpdated(fn (Get $get, Set $set) => self::setOrderTotals($get, $set)),
-
-                        Hidden::make('shipping_zone'),
-
-                        TextInput::make('shipping_fee')
-                            ->label('Shipping Fee')
-                            ->numeric()
-                            ->prefix('৳')
-                            ->default(0)
-                            ->minValue(0)
-                            ->required()
-                            ->live(debounce: self::TOTALS_DEBOUNCE_MS)
-                            ->helperText(fn (Get $get): ?string => $get('shipping_zone')
-                                ? 'Auto-detected zone: '.ucfirst($get('shipping_zone')).'. Adjust if needed.'
-                                : 'Could not detect a zone from the customer address — set manually if needed.')
-                            ->afterStateUpdated(fn (Get $get, Set $set) => self::setOrderTotals($get, $set)),
-
-                        // Set when a reseller's own-courier order is placed
-                        // (per-piece packaging charge); shown only on those.
-                        TextInput::make('packaging_fee')
-                            ->label(__('Packaging charge'))
-                            ->numeric()
-                            ->prefix('৳')
-                            ->readOnly()
-                            ->dehydrated(false)
-                            ->visible(fn (Get $get): bool => (float) ($get('packaging_fee') ?? 0) > 0),
-
-                        TextInput::make('total_amount')
-                            ->label(__('Grand total'))
-                            ->helperText(__('Products − discount + VAT + shipping. This is what the customer owes in all.'))
-                            ->numeric()
-                            ->prefix('৳')
-                            ->readOnly(),
-                    ])
-                    ->columns(3)
-                    ->collapsible()
-                    ->persistCollapsed(),
-
-                // Its own section so a new person sees where the advance /
-                // payment goes (owner request 2026-10-23): it used to sit
-                // among the totals as a plain "Paid Amount".
-                Section::make(__('Payment'))
-                    ->description(__('Enter the advance or payment the customer has already paid. The courier is asked to collect only the due amount.'))
-                    ->icon('heroicon-o-banknotes')
-                    ->columnSpanFull()
-                    ->schema([
-                        TextInput::make('paid_amount')
-                            ->label(__('Advance / paid amount'))
-                            ->numeric()
-                            ->prefix('৳')
-                            ->default(0)
-                            ->minValue(0)
-                            ->required()
-                            ->live(debounce: self::TOTALS_DEBOUNCE_MS)
-                            ->afterStateUpdated(fn (Get $get, Set $set) => self::setOrderTotals($get, $set))
-                            // Once the order exists, paid_amount is derived from the
-                            // Payments History ledger (OrderPayment rows, recomputed by
-                            // Order::recalculatePaidAmount()) shown on this page and on
-                            // the order's view page — corrections go through that ledger
-                            // (add/edit/delete a payment row) instead of typing a new
-                            // total here. readOnly() alone only blocks typing though; the
-                            // field's stale value (from whenever the page was loaded)
-                            // would still be submitted and silently overwrite whatever
-                            // the ledger had just recalculated, so dehydrated(false) on
-                            // edit stops it being written back at all. Still a normal
-                            // editable + saved field at creation time, which auto-seeds
-                            // the first ledger row (see Order::booted()'s `created` hook).
-                            ->readOnly(fn (string $operation): bool => $operation === 'edit')
-                            ->dehydrated(fn (string $operation): bool => $operation !== 'edit')
-                            ->helperText(fn (string $operation): string => $operation === 'edit'
-                                ? __('To add an advance or any other payment, use the Payments History table below this form (add, edit or delete a payment there).')
-                                : __('Money received so far. Leave 0 if nothing is paid yet; you can add more payments later from the order.')),
-
-                        // Which account the customer paid into (Cash, bKash,
-                        // bank…). Not an order column: CreateOrder hands it to
-                        // the first Payments History row, which posts the money
-                        // into that account's ledger so finance updates itself.
-                        Select::make('payment_account_id')
-                            ->label(__('Payment Method'))
-                            ->options(fn (): array => OrderPayment::accountOptions())
-                            ->searchable()
-                            ->native(false)
-                            ->dehydrated(false)
-                            ->visible(fn (string $operation): bool => $operation === 'create')
-                            ->required(fn (Get $get): bool => (float) ($get('paid_amount') ?? 0) > 0 && OrderPayment::accountOptions() !== [])
-                            ->helperText(__('The account the paid amount was received into. Its balance updates automatically.')),
-
-                        TextInput::make('due_amount')
-                            ->label(__('Due amount'))
-                            ->helperText(__('Grand total minus the payment received. The courier collects this.'))
-                            ->numeric()
-                            ->prefix('৳')
-                            ->readOnly()
-                            // Always derived (from total_amount and the real, ledger-
-                            // synced paid_amount) by OrderWorkflowService::sync() right
-                            // after every save, on both create and edit -- never the
-                            // client-computed value sitting in the form when submitted,
-                            // which can be stale for the same reason paid_amount is
-                            // above.
-                            ->dehydrated(false),
-                    ])
-                    // Never collapsible: the whole point is that it is always in view.
-                    ->columns(3),
-
-                Section::make('Note')
-                    ->columnSpanFull()
-                    ->schema([
-                        Textarea::make('note')
-                            ->rows(3)
-                            ->columnSpanFull(),
-                    ])
-                    ->collapsible()
-                    ->persistCollapsed(),
+                        Group::make(self::sideSections())
+                            ->columnSpan(['default' => 1, 'lg' => 1])
+                            ->extraAttributes(['class' => 'zz-pe-side']),
+                    ]),
             ]);
+    }
+
+    /**
+     * @return array<int, Component>
+     */
+    protected static function mainSections(): array
+    {
+        return [
+            Section::make(__('Customer'))
+                ->icon('heroicon-o-user')
+                ->schema([
+                    Select::make('customer_id')
+                        ->label('Customer')
+                        ->relationship('customer', 'name', fn ($query) => $query->where('is_active', true))
+                        ->searchable(['name', 'phone'])
+                        ->getOptionLabelFromRecordUsing(fn (Customer $record): string => $record->phone
+                            ? "{$record->name} ({$record->phone})"
+                            : $record->name)
+                        ->createOptionForm([
+                            TextInput::make('name')
+                                ->label('Customer Name')
+                                ->required()
+                                ->maxLength(255),
+
+                            PhoneInput::make(required: true),
+
+                            CustomerTypeSelect::make(),
+
+                            CustomerSourceSelect::make(),
+
+                            EmailInput::make(),
+
+                            Textarea::make('address')
+                                ->label('Address')
+                                ->rows(3)
+                                ->columnSpanFull(),
+                        ])
+                        ->createOptionUsing(function (array $data): int {
+                            return Customer::query()->create([
+                                'name' => $data['name'],
+                                'phone' => $data['phone'],
+                                'email' => $data['email'] ?? null,
+                                'address' => $data['address'] ?? null,
+                                'customer_type' => $data['customer_type'] ?? 'regular',
+                                'customer_source' => $data['customer_source'] ?? null,
+                                'is_active' => true,
+                            ])->getKey();
+                        })
+                        ->live()
+                        ->required()
+                        ->afterStateUpdated(function (Get $get, Set $set, $state): void {
+                            $customer = Customer::find($state);
+
+                            if ($customer) {
+                                $set('customer_name', $customer->name);
+                            }
+
+                            self::setShippingFee($get, $set, $customer);
+                            self::runExternalCourierFraudCheck($set, $customer, bypassCache: false);
+                        }),
+
+                    Hidden::make('customer_name'),
+
+                    Flex::make([
+                        Actions::make([
+                            Action::make('checkExternalCourierFraud')
+                                ->label(__('Courier Fraud Check'))
+                                ->icon('heroicon-o-shield-exclamation')
+                                ->color('warning')
+                                ->action(function (Get $get, Set $set): void {
+                                    $customer = Customer::find($get('customer_id'));
+
+                                    if (! $customer?->phone) {
+                                        Notification::make()
+                                            ->title(__('Select a customer with a phone number first'))
+                                            ->warning()
+                                            ->send();
+
+                                        return;
+                                    }
+
+                                    self::runExternalCourierFraudCheck($set, $customer, bypassCache: true);
+                                }),
+                        ])->grow(false),
+
+                        Html::make(function (Get $get): HtmlString {
+                            $result = $get('external_fraud_result');
+                            $customer = Customer::find($get('customer_id'));
+
+                            if (! is_array($result) || ! $customer?->phone) {
+                                return new HtmlString('');
+                            }
+
+                            $phone = app(ExternalCourierFraudService::class)->normalizePhone($customer->phone);
+
+                            return new HtmlString(view('filament.fraud-check.compact', [
+                                'report' => new FraudCheckReport($result, $phone, (int) (app(CompanyContext::class)->id() ?? $customer->company_id)),
+                                'fullReportUrl' => FraudChecker::canAccess() ? FraudChecker::getUrl(['phone' => $phone], panel: 'admin') : null,
+                                'storeData' => true,
+                            ])->render());
+                        }),
+                    ])
+                        // Stacks the button above the result (full width on
+                        // its own line) below tablet width — a button plus
+                        // a 5-column courier table never fit side by side
+                        // on a phone; still sits inline next to the button
+                        // from tablet width up ($fromBreakpoint's normal
+                        // "from-md" contract: flex-col below md, flex-row
+                        // from md up — see vendor/filament/schemas' flex.css).
+                        ->from('md')
+                        ->verticallyAlignCenter()
+                        ->columnSpanFull(),
+
+                    Hidden::make('external_fraud_result')
+                        ->dehydrated(false),
+                ])
+                ->columns(1),
+
+            Section::make('Items')
+                ->icon('heroicon-o-cube')
+                ->infoTip(fn (?Order $record): ?string => $record?->reseller_own_courier
+                    ? __('The reseller sends this order with their own courier and has paid for these items in advance, so only the reseller can add or change items, from the reseller portal.')
+                    : null)
+                ->schema([
+                    Repeater::make('items')
+                        ->relationship()
+                        ->hiddenLabel()
+                        // Owner rule (2026-10-06): staff never add or change
+                        // items on an own-courier order; a disabled repeater
+                        // is not saved either.
+                        ->disabled(fn (?Order $record): bool => (bool) $record?->reseller_own_courier)
+                        ->schema([
+                            Select::make('product_id')
+                                ->label('Product')
+                                // Active products only, except the one this line already
+                                // has: an old order's product may have been switched off
+                                // (a Nuport import creates its missing products inactive),
+                                // and its name must still show on the edit page.
+                                ->relationship('product', 'name', fn ($query, ?OrderItem $record) => $query->where(
+                                    fn ($products) => $products
+                                        ->where('is_active', true)
+                                        ->when($record?->product_id, fn ($products, $productId) => $products->orWhere($products->getModel()->getQualifiedKeyName(), $productId)),
+                                ))
+                                ->searchable()
+                                ->live()
+                                ->required()
+                                ->columnSpanFull()
+                                // Admin-only tag: nothing the customer sees shows it.
+                                // info-tip:keep (a badge label for an upsell line, not an instruction)
+                                ->belowContent(Text::make(__('Upsell'))
+                                    ->badge()
+                                    ->color('success')
+                                    ->visible(fn (?OrderItem $record): bool => (bool) $record?->is_upsell))
+                                ->afterStateUpdated(function (Get $get, Set $set, $state): void {
+                                    $product = Product::find($state);
+
+                                    if (! $product) {
+                                        return;
+                                    }
+
+                                    $unitPrice = $product->selling_price;
+
+                                    $set('product_variant_id', null);
+                                    $set('variant_label', null);
+                                    $set('unit_price', $unitPrice);
+                                    $set('subtotal', (int) ($get('quantity') ?? 0) * $unitPrice);
+                                    self::setOrderTotalsFromRepeater($get, $set);
+                                }),
+
+                            Select::make('product_variant_id')
+                                ->label('Variation')
+                                ->options(function (Get $get): array {
+                                    $product = Product::query()->with('activeVariants')->find($get('product_id'));
+
+                                    if (! $product?->has_variants) {
+                                        return [];
+                                    }
+
+                                    return $product->activeVariants
+                                        ->mapWithKeys(fn (ProductVariant $variant): array => [
+                                            $variant->getKey() => $variant->label().' (stock: '.(int) $variant->stock.')',
+                                        ])
+                                        ->all();
+                                })
+                                ->columnSpanFull()
+                                ->visible(fn (Get $get): bool => (bool) Product::query()->whereKey($get('product_id'))->value('has_variants'))
+                                ->required(fn (Get $get): bool => (bool) Product::query()->whereKey($get('product_id'))->value('has_variants'))
+                                ->live()
+                                ->afterStateUpdated(function (Get $get, Set $set, $state): void {
+                                    $variant = ProductVariant::query()->find($state);
+
+                                    if (! $variant) {
+                                        $set('variant_label', null);
+
+                                        return;
+                                    }
+
+                                    $set('variant_label', $variant->label());
+                                    $set('unit_price', $variant->effectiveSalePrice());
+                                    $set('subtotal', (int) ($get('quantity') ?? 0) * $variant->effectiveSalePrice());
+                                    self::setOrderTotalsFromRepeater($get, $set);
+                                }),
+
+                            Hidden::make('variant_label'),
+
+                            TextInput::make('quantity')
+                                ->integer()
+                                ->minValue(1)
+                                ->default(1)
+                                ->required()
+                                ->live(debounce: self::TOTALS_DEBOUNCE_MS)
+                                ->afterStateUpdated(function (Get $get, Set $set): void {
+                                    self::setItemSubtotal($get, $set);
+                                    self::setOrderTotalsFromRepeater($get, $set);
+                                }),
+
+                            TextInput::make('unit_price')
+                                ->numeric()
+                                ->prefix('৳')
+                                ->minValue(0)
+                                ->required()
+                                ->live(debounce: self::TOTALS_DEBOUNCE_MS)
+                                ->afterStateUpdated(function (Get $get, Set $set): void {
+                                    self::setItemSubtotal($get, $set);
+                                    self::setOrderTotalsFromRepeater($get, $set);
+                                }),
+
+                            TextInput::make('subtotal')
+                                ->columnSpan(['default' => 2, 'sm' => 1])
+                                ->numeric()
+                                ->prefix('৳')
+                                ->readOnly(),
+                        ])
+                        // Each item is a card: the product (and its variation) on top, then quantity,
+                        // unit price and subtotal beside each other (two columns on a phone, so amounts are not cut off).
+                        ->columns(['default' => 2, 'sm' => 3])
+                        ->itemLabel(fn (array $state): string => OrderFormData::itemTitle($state['product_id'] ?? null, $state['variant_label'] ?? null))
+                        ->defaultItems(1)
+                        // An item added after the order was created is an
+                        // upsell (owner request, 2026-10-05).
+                        ->mutateRelationshipDataBeforeCreateUsing(fn (array $data, string $operation): array => $operation === 'edit'
+                            ? [...$data, 'is_upsell' => true]
+                            : $data)
+                        ->addActionLabel('Add item')
+                        ->reorderable(false)
+                        ->live()
+                        ->afterStateUpdated(fn (Get $get, Set $set) => self::setOrderTotals($get, $set))
+                        ->columnSpanFull(),
+
+                    View::make('filament.orders.form-items-strip')
+                        ->columnSpanFull(),
+                ])
+                ->columns(1),
+
+            Section::make('Invoice Details')
+                ->icon('heroicon-o-document-text')
+                ->schema([
+                    TextInput::make('order_number')
+                        ->label('Invoice Number')
+                        ->default(fn (): string => Order::nextOrderNumber())
+                        ->required()
+                        ->unique(ignoreRecord: true)
+                        ->maxLength(255),
+
+                    DatePicker::make('order_date')
+                        ->label('Sale Date')
+                        ->default(now())
+                        ->required(),
+
+                    // Owner request 2026-11-05: staff can give the order to a reseller; it then
+                    // appears in that reseller's own portal with the profit booked in their Earnings.
+                    Select::make('reseller_customer_id')
+                        ->label(__('Assign to reseller'))
+                        ->options(fn (?Order $record): array => app(ResellerOrderAssignmentService::class)->resellers()
+                            ->when($record?->reseller_customer_id, fn ($resellers, $resellerId) => $resellers->orWhere('id', $resellerId))
+                            ->orderBy('name')
+                            ->get()
+                            ->mapWithKeys(fn (Customer $reseller): array => [$reseller->getKey() => app(ResellerOrderAssignmentService::class)->label($reseller)])
+                            ->all())
+                        ->searchable()
+                        ->placeholder(__('Not assigned'))
+                        ->native(false)
+                        ->visible(fn (): bool => (bool) app(CompanyContext::class)->company()?->reseller_module_enabled)
+                        // On the edit page staff can still give the order to a reseller, move it or take it back
+                        // while it is not finished; the profit is re-booked for the new owner.
+                        ->disabled(fn (string $operation, ?Order $record): bool => $operation !== 'create'
+                            && $record?->exists
+                            && ! app(ResellerOrderAssignmentService::class)->canChangeReseller($record))
+                        ->infoTip(fn (string $operation, ?Order $record): string => match (true) {
+                            $operation === 'create' => __('The order goes to this reseller\'s dashboard, and the profit (your price minus what the reseller pays the store) is added to their earnings once it is delivered.'),
+                            $record && app(ResellerOrderAssignmentService::class)->canChangeReseller($record) => __('Changing the reseller moves this order, and its profit, to the new reseller\'s dashboard. Clear it to take the order back from the reseller.'),
+                            default => __('The reseller can no longer be changed: the order was placed from the reseller portal, or it is already delivered, cancelled or returned.'),
+                        }),
+
+                    Select::make('status')
+                        ->label('Order Status')
+                        ->options(Order::STATUSES)
+                        ->default('draft')
+                        ->required()
+                        ->live()
+                        ->disabled(fn (?Order $record): bool => (bool) $record?->exists)
+                        ->infoTip(fn (?Order $record): string => $record?->exists
+                            ? __('Use Change status to follow the controlled workflow.')
+                            : __('Controls invoice, stock, accounts, and sales reporting.')),
+
+                    // Owner request 2026-11-06: most orders go by courier, but some customers pay in advance and take an
+                    // instant rider (Pathao Parcel, Lalamove, Uber Parcel) and some collect from the office. Those need no
+                    // courier provider, no booking, no shipping fee and no COD.
+                    Select::make('delivery_method')
+                        ->label(__('How is it delivered?'))
+                        ->options(fn (): array => collect(Order::DELIVERY_METHODS)->map(fn (string $label): string => __($label))->all())
+                        ->default(Order::DELIVERY_COURIER)
+                        ->required()
+                        ->native(false)
+                        ->live()
+                        ->disabled(fn (?Order $record): bool => (bool) $record?->exists && ! $record->canChangeDeliveryMethod())
+                        ->afterStateUpdated(function (?string $state, Get $get, Set $set): void {
+                            if (($state ?? Order::DELIVERY_COURIER) === Order::DELIVERY_COURIER) {
+                                $customerId = $get('customer_id');
+                                self::setShippingFee($get, $set, filled($customerId) ? Customer::query()->find($customerId) : null);
+
+                                return;
+                            }
+
+                            $set('shipping_zone', null);
+                            $set('shipping_fee', 0);
+                            $set('courier_provider_id', null);
+                            $set('delivery_status', CourierBooking::STATUS_NOT_BOOKED);
+                            self::setOrderTotals($get, $set);
+                        })
+                        ->infoTip(fn (?Order $record): string => $record?->exists && ! $record->canChangeDeliveryMethod()
+                            ? __('The delivery method cannot change once a courier is booked or the order is handed over.')
+                            : __('Courier books a parcel as before. Instant delivery (Pathao Parcel, Lalamove, Uber Parcel) and Office pickup need no courier and no COD.')),
+
+                    Select::make('instant_service')
+                        ->label(__('Instant service'))
+                        ->options(fn (): array => collect(Order::INSTANT_SERVICES)->map(fn (string $label): string => __($label))->all())
+                        ->native(false)
+                        ->placeholder(__('Choose the service'))
+                        ->visible(fn (Get $get): bool => $get('delivery_method') === Order::DELIVERY_INSTANT)
+                        ->required(fn (Get $get): bool => $get('delivery_method') === Order::DELIVERY_INSTANT),
+
+                    TextInput::make('delivery_reference')
+                        ->label(fn (Get $get): string => $get('delivery_method') === Order::DELIVERY_PICKUP ? __('Who will collect it?') : __('Rider name / phone / tracking'))
+                        ->maxLength(191)
+                        ->visible(fn (Get $get): bool => in_array($get('delivery_method'), [Order::DELIVERY_INSTANT, Order::DELIVERY_PICKUP], true))
+                        ->infoTip(__('Optional. You can also fill this when you mark the order handed over.')),
+
+                    Select::make('delivery_status')
+                        ->visible(fn (Get $get): bool => ($get('delivery_method') ?? Order::DELIVERY_COURIER) === Order::DELIVERY_COURIER)
+                        ->label('Delivery Status')
+                        ->options(Order::DELIVERY_STATUSES)
+                        ->default('not_booked')
+                        ->required()
+                        ->disabled(fn (?Order $record): bool => (bool) $record?->exists)
+                        ->infoTip(fn (?Order $record): string => $record?->exists
+                            ? __('Use Change status or courier actions to update delivery progress.')
+                            : __('Controls courier progress shown on storefront tracking.')),
+
+                    Select::make('courier_provider_id')
+                        ->visible(fn (Get $get): bool => ($get('delivery_method') ?? Order::DELIVERY_COURIER) === Order::DELIVERY_COURIER)
+                        ->label('Courier')
+                        // The order's own courier stays listed when it is switched off
+                        // (such as the courier an imported Nuport parcel was made with),
+                        // or saving the order would fail on "The selected courier is invalid".
+                        ->options(fn (?Order $record): array => CourierProvider::query()
+                            ->where('company_id', app(CompanyContext::class)->id())
+                            ->where(fn ($providers) => $providers->where('is_active', true)
+                                ->when($record?->courier_provider_id, fn ($providers, $providerId) => $providers->orWhere('id', $providerId)))
+                            ->orderBy('name')
+                            ->get()
+                            ->mapWithKeys(fn (CourierProvider $provider): array => [
+                                $provider->getKey() => $provider->name.($provider->is_default ? ' (Default)' : ''),
+                            ])
+                            ->all())
+                        ->placeholder('None')
+                        ->native(false)
+                        ->infoTip(__('Pre-selects which courier "Book courier" defaults to. Pre-filled from the default courier on new orders; change it anytime before booking.')),
+                ])
+                ->columns(['default' => 1, 'md' => 2])
+                ->collapsible()
+                ->persistCollapsed(),
+
+            Section::make('Note')
+                ->icon('heroicon-o-pencil-square')
+                ->schema([
+                    Textarea::make('note')
+                        ->hiddenLabel()
+                        ->rows(3)
+                        ->columnSpanFull(),
+                ])
+                ->collapsible()
+                ->persistCollapsed(),
+        ];
+    }
+
+    /**
+     * @return array<int, Component>
+     */
+    protected static function sideSections(): array
+    {
+        return [
+            Section::make('Totals')
+                ->icon('heroicon-o-calculator')
+                ->schema([
+                    // Worked out by setOrderTotals() and shown in the Payment card's summary; kept as hidden
+                    // state so they are saved with the order.
+                    Hidden::make('subtotal'),
+                    Hidden::make('total_amount'),
+
+                    TextInput::make('discount')
+                        ->numeric()
+                        ->prefix('৳')
+                        ->default(0)
+                        ->minValue(0)
+                        ->required()
+                        ->live(debounce: self::TOTALS_DEBOUNCE_MS)
+                        ->afterStateUpdated(fn (Get $get, Set $set) => self::setOrderTotals($get, $set)),
+
+                    TextInput::make('vat')
+                        ->numeric()
+                        ->prefix('৳')
+                        ->default(0)
+                        ->minValue(0)
+                        ->required()
+                        ->live(debounce: self::TOTALS_DEBOUNCE_MS)
+                        ->afterStateUpdated(fn (Get $get, Set $set) => self::setOrderTotals($get, $set)),
+
+                    Hidden::make('shipping_zone'),
+
+                    TextInput::make('shipping_fee')
+                        ->label('Shipping Fee')
+                        ->columnSpanFull()
+                        ->numeric()
+                        ->prefix('৳')
+                        ->default(0)
+                        ->minValue(0)
+                        ->required()
+                        ->live(debounce: self::TOTALS_DEBOUNCE_MS)
+                        // An instant rider or a pickup carries no shipping fee (the customer pays the rider directly).
+                        ->readOnly(fn (Get $get): bool => ($get('delivery_method') ?? Order::DELIVERY_COURIER) !== Order::DELIVERY_COURIER)
+                        // info-tip:keep (a detected value)
+                        ->helperText(fn (Get $get): ?string => match (true) {
+                            ($get('delivery_method') ?? Order::DELIVERY_COURIER) !== Order::DELIVERY_COURIER => __('No shipping fee: the customer pays the rider directly, or collects from the office.'),
+                            (bool) $get('shipping_zone') => 'Auto-detected zone: '.ucfirst($get('shipping_zone')).'. Adjust if needed.',
+                            default => 'Could not detect a zone from the customer address — set manually if needed.',
+                        })
+                        ->afterStateUpdated(fn (Get $get, Set $set) => self::setOrderTotals($get, $set)),
+
+                    // Set when a reseller's own-courier order is placed
+                    // (per-piece packaging charge); shown only on those.
+                    TextInput::make('packaging_fee')
+                        ->label(__('Packaging charge'))
+                        ->columnSpanFull()
+                        ->numeric()
+                        ->prefix('৳')
+                        ->readOnly()
+                        ->dehydrated(false)
+                        ->visible(fn (Get $get): bool => (float) ($get('packaging_fee') ?? 0) > 0),
+                ])
+                ->columns(2),
+
+            // Its own section so a new person sees where the advance /
+            // payment goes (owner request 2026-10-23): it used to sit
+            // among the totals as a plain "Paid Amount".
+            Section::make(__('Payment'))
+                ->infoTip(__('Enter the advance or payment the customer has already paid. The courier is asked to collect only the due amount.'))
+                ->icon('heroicon-o-banknotes')
+                ->schema([
+                    TextInput::make('paid_amount')
+                        ->label(__('Advance / paid amount'))
+                        ->numeric()
+                        ->prefix('৳')
+                        ->default(0)
+                        ->minValue(0)
+                        ->required()
+                        ->live(debounce: self::TOTALS_DEBOUNCE_MS)
+                        ->afterStateUpdated(fn (Get $get, Set $set) => self::setOrderTotals($get, $set))
+                        // Once the order exists, paid_amount is the sum of the Payments
+                        // History ledger (OrderPayment rows, recomputed by
+                        // Order::recalculatePaidAmount()). The field can be typed on edit
+                        // too (owner request 2026-11-05), but its value is never written to
+                        // the order directly: dehydrated(false) keeps a stale copy from the
+                        // time the page was loaded from overwriting what the ledger just
+                        // recalculated, and EditOrder hands a changed value to
+                        // OrderPaidAmountService, which adds or lowers ledger rows. Still a
+                        // normal saved field at creation time, which auto-seeds the first
+                        // ledger row (see Order::booted()'s `created` hook).
+                        ->dehydrated(fn (string $operation): bool => $operation !== 'edit')
+                        ->infoTip(fn (string $operation): string => $operation === 'edit'
+                            ? __('You can change the advance here: a higher amount adds a payment, a lower amount takes the difference off the latest payments. Every payment is listed in Payments History below.')
+                            : __('Money received so far. Leave 0 if nothing is paid yet; you can add more payments later from the order.')),
+
+                    // Which account the customer paid into (Cash, bKash,
+                    // bank…). Not an order column: CreateOrder hands it to
+                    // the first Payments History row, which posts the money
+                    // into that account's ledger so finance updates itself.
+                    Select::make('payment_account_id')
+                        ->label(__('Payment Method'))
+                        ->options(fn (): array => OrderPayment::accountOptions())
+                        ->searchable()
+                        ->native(false)
+                        ->dehydrated(false)
+                        // On edit it only appears when the advance is raised: that new money needs an account.
+                        ->visible(fn (string $operation, Get $get, ?Order $record): bool => $operation === 'create'
+                            || (float) ($get('paid_amount') ?? 0) > self::ledgerTotal($record))
+                        ->required(fn (string $operation, Get $get, ?Order $record): bool => OrderPayment::accountOptions() !== []
+                            && (float) ($get('paid_amount') ?? 0) > ($operation === 'create' ? 0 : self::ledgerTotal($record)))
+                        ->infoTip(__('The account the paid amount was received into. Its balance updates automatically.')),
+
+                    // Shown in the summary below. Always derived (from total_amount and the real, ledger-
+                    // synced paid_amount) by OrderWorkflowService::sync() right after every save, on both
+                    // create and edit -- never the client-computed value sitting in the form when submitted,
+                    // which can be stale for the same reason paid_amount is above.
+                    Hidden::make('due_amount')
+                        ->dehydrated(false),
+
+                    View::make('filament.orders.form-summary')
+                        ->columnSpanFull(),
+                ])
+                // Never collapsible: the whole point is that it is always in view.
+                ->columns(1),
+        ];
+    }
+
+    /** What the order's Payments History already adds up to (0 for an order that is not saved yet). */
+    protected static function ledgerTotal(?Order $record): float
+    {
+        return $record?->exists ? (float) $record->payments()->sum('amount') : 0.0;
     }
 
     /**
@@ -652,6 +774,15 @@ class OrderForm
         $company = app(CompanyContext::class)->company();
 
         if (! $customer || ! $company) {
+            return;
+        }
+
+        // An instant rider or a pickup has no shipping fee, whoever the customer is.
+        if (($get('delivery_method') ?? Order::DELIVERY_COURIER) !== Order::DELIVERY_COURIER) {
+            $set('shipping_zone', null);
+            $set('shipping_fee', 0);
+            self::setOrderTotals($get, $set);
+
             return;
         }
 

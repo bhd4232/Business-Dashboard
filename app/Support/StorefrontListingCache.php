@@ -66,6 +66,18 @@ final class StorefrontListingCache
     }
 
     /**
+     * A product that sold out (or came back in stock) appears in / disappears from the storefront, so the cached
+     * listings are dropped — but only when the stock crossed zero, not on every sale. Stock is written with a mass
+     * update that never fires the Product `saved` hook, so the stock writers call this themselves.
+     */
+    public static function forgetCompanyIfAvailabilityChanged(?int $companyId, int $stockBefore, int $stockAfter): void
+    {
+        if (($stockBefore > 0) !== ($stockAfter > 0)) {
+            self::forgetCompany($companyId);
+        }
+    }
+
+    /**
      * Invalidate every cached home/category/listing entry for a company.
      * Call this from a model's saved/deleted hook whenever storefront-visible
      * product or category data changes.

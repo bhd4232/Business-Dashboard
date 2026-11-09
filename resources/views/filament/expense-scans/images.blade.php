@@ -31,6 +31,6 @@
                 </a>
             @endforeach
         </div>
-        <p class="text-xs text-gray-500 dark:text-gray-400">Tap a photo to open it full size.</p>
+        <p class="text-xs"><x-info-tip :text="__('Tap a photo to open it full size.')" /></p>
     @endif
 </div>

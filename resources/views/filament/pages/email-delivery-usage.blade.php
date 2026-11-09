@@ -40,8 +40,7 @@
 <div class="zz-use space-y-4" id="email-usage">
     <div class="zz-use-head">
         <div class="min-w-0">
-            <h2 class="text-base font-semibold text-gray-950 dark:text-white">{{ __('Email usage') }}</h2>
-            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ __('Counted from this company\'s Email Log: the emails sent through :provider. A mail service\'s own limits belong to its whole account, so every company that uses the same account shares them.', ['provider' => $name]) }}</p>
+            <h2 class="text-base font-semibold text-gray-950 dark:text-white">{{ __('Email usage') }} <x-info-tip :text="__('Counted from this company\'s Email Log: the emails sent through :provider. A mail service\'s own limits belong to its whole account, so every company that uses the same account shares them.', ['provider' => $name])" /></h2>
         </div>
         <div class="zz-use-seg" role="group" aria-label="{{ __('Month') }}">
             <button type="button" wire:click="showMonth(0)" aria-pressed="{{ $isCurrent ? 'true' : 'false' }}" @class(['is-on' => $isCurrent])>{{ __('This month') }}</button>
@@ -138,6 +137,7 @@
     {{-- By kind of email --}}
     <x-filament::section :heading="__('By kind of email')" :description="$usage['month']['label']">
         @if ($usage['kinds'] === [])
+            {{-- info-tip:keep (empty state) --}}
             <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('No email went through :provider in this month.', ['provider' => $name]) }}</p>
         @else
             <div class="zz-use-table" role="table" aria-label="{{ __('By kind of email') }}">
@@ -214,6 +214,7 @@
     <div>
         <x-filament::section :heading="__('Sent and delivered, week by week')">
             @if ($weeks['rows'] === [] || $totals['sent'] === 0)
+                {{-- info-tip:keep (empty state) --}}
                 <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('No email went through :provider in this month.', ['provider' => $name]) }}</p>
             @else
                 <div class="zz-use-legend">
@@ -274,6 +275,7 @@
         @endif
 
         @if ($attempts === 0)
+            {{-- info-tip:keep (empty state) --}}
             <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('No email went through :provider in this month.', ['provider' => $name]) }}</p>
         @else
             <div class="zz-use-stack" role="img" aria-label="{{ __('Of :total emails: :delivered delivered, :waiting waiting for a report, :problems bounced or spam, :failed failed to send', ['total' => number_format($attempts), 'delivered' => number_format($totals['delivered']), 'waiting' => number_format($totals['waiting']), 'problems' => number_format($totals['problems']), 'failed' => number_format($totals['failed'])]) }}">
@@ -295,7 +297,7 @@
     </x-filament::section>
 
     {{-- Cost settings --}}
-    <x-filament::section id="email-cost-settings" :heading="__('Cost settings')" :description="__(':provider sets its own prices and they can change, so these two numbers are yours to keep up to date. The cost shown is an estimate, not the provider\'s bill.', ['provider' => $name])">
+    <x-filament::section id="email-cost-settings" :heading="\App\Support\InfoTip::heading(__('Cost settings'), __(':provider sets its own prices and they can change, so these two numbers are yours to keep up to date. The cost shown is an estimate, not the provider\'s bill.', ['provider' => $name]))">
         <form wire:submit="saveCostSettings" class="space-y-4">
             <div class="zz-use-form">
                 <div>

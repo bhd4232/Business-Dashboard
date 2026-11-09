@@ -109,10 +109,10 @@ class UserManagementEscalationTest extends TestCase
         $staff = User::factory()->create(['role' => 'sales_staff', 'is_active' => true]);
 
         Livewire::test(ListUsers::class)
-            ->callTableBulkAction('delete', [$superAdmin, $staff]);
+            ->callTableBulkAction('delete', [$superAdmin, $staff], data: ['confirmation' => 'DELETE']);
 
         $this->assertModelExists($superAdmin);
-        $this->assertModelMissing($staff);
+        $this->assertSoftDeleted($staff);
     }
 
     public function test_a_user_manager_can_edit_a_normal_user_but_not_their_role(): void

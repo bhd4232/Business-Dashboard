@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Products\Pages;
 
+use App\Filament\Resources\Pages\TrashedRecords;
 use App\Filament\Resources\Products\ProductResource;
 use App\Filament\Resources\Products\Widgets\ProductStatsOverview;
 use App\Models\Product;
@@ -57,7 +58,7 @@ class ListProducts extends ListRecords
                         ->directory('imports/products')
                         ->acceptedFileTypes(['text/csv', 'text/plain', 'application/csv', 'application/vnd.ms-excel'])
                         ->required()
-                        ->helperText('Use SKU as the unique key. Existing SKUs will be updated.'),
+                        ->infoTip(__('Use SKU as the unique key. Existing SKUs will be updated.')),
                 ])
                 ->action(function (array $data, ProductCsvService $products): void {
                     abort_unless(
@@ -111,6 +112,9 @@ class ListProducts extends ListRecords
             CreateAction::make(),
         ];
 
-        return $actions;
+        return [
+            TrashedRecords::linkAction(ProductResource::class),
+            ...$actions,
+        ];
     }
 }

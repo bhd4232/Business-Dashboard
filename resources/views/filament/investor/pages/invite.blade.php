@@ -1,9 +1,8 @@
 <x-filament-panels::page>
     @php($url = $this->inviteUrl())
 
-    <x-filament::section :heading="__('Your invite link')">
+    <x-filament::section :heading="$url ? \App\Support\InfoTip::heading(__('Your invite link'), __('Send this link to someone who wants to invest. They apply with it, and the company office reviews the application.')) : __('Your invite link')">
         @if ($url)
-            <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Send this link to someone who wants to invest. They apply with it, and the company office reviews the application.') }}</p>
             <div class="mt-3 break-all rounded-lg bg-gray-50 p-3 font-mono text-sm dark:bg-white/5">{{ $url }}</div>
             <div class="mt-3 flex flex-wrap gap-2">
                 <x-filament::button size="sm" color="gray" icon="heroicon-o-clipboard"
@@ -16,6 +15,7 @@
                 </x-filament::button>
             </div>
         @else
+            {{-- info-tip:keep (status: tells the investor why there is no link) --}}
             <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Your invite link is not switched on. Please ask the company office.') }}</p>
         @endif
     </x-filament::section>

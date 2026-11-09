@@ -265,7 +265,7 @@ class ResellerPortalAccountTest extends TestCase
         $this->assertSame('01833333333', $account->account_details);
         $this->assertSame('Shop', $account->label);
 
-        Livewire::test(PayoutAccounts::class)->callTableAction('delete', $account);
+        Livewire::test(PayoutAccounts::class)->callTableAction('delete', $account, data: ['confirmation' => 'Shop']);
 
         $this->assertDatabaseMissing('reseller_payout_accounts', ['id' => $account->getKey()]);
         $this->assertSame('01711111111', $request->fresh()->account_details);
@@ -478,7 +478,7 @@ class ResellerPortalAccountTest extends TestCase
 
             $response->assertSee($expected);
 
-            foreach (['Earnings', 'Withdrawals', 'Saved payout accounts', 'My Store', 'Profile'] as $navLabel) {
+            foreach (['Earnings', 'Withdrawals', 'Payout accounts', 'My Store', 'Profile'] as $navLabel) {
                 $response->assertSee($navLabel);
             }
         }
@@ -637,6 +637,8 @@ class ResellerPortalAccountTest extends TestCase
         }
     }
 
+    // The approved redesign (2026-11-06) adds a short "Copy" button and a Share button beside the address; the old
+    // "Copy link" wording stays gone.
     public function test_my_store_has_a_visit_store_button_and_no_copy_link_button(): void
     {
         [$company, $reseller] = $this->setUpCompany('visit-store.example.test');

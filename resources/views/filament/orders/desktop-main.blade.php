@@ -5,7 +5,7 @@
 
     /** @var Order $order */
     $order = $getLivewire()->getRecord();
-    $order->loadMissing(['items.product']);
+    $order->loadMissing(['items.product', 'items.productVariant']);
 
     $money = fn ($amount): string => MoneyFormatter::currency($amount, 'BDT');
     $items = $order->items;
@@ -33,10 +33,19 @@
                 @foreach ($items as $item)
                     <tr>
                         <td>
-                            <b>{{ $item->product?->name ?? __('Item') }}</b>
-                            @if ($item->is_upsell)
-                                <span class="zz-od-chip zz-od-chip-ok zz-od-tiny">{{ __('Upsell') }}</span>
-                            @endif
+                            <div class="zz-od-prod">
+                                @if ($imageUrl = $item->imageUrl())
+                                    <img src="{{ $imageUrl }}" alt="{{ $item->product?->name }}" class="zz-od-thumb" loading="lazy">
+                                @else
+                                    <span class="zz-od-thumb zz-od-thumb-none" aria-hidden="true"><x-filament::icon icon="heroicon-o-photo" class="zz-od-i zz-od-sm" /></span>
+                                @endif
+                                <span>
+                                    <b>{{ $item->product?->name ?? __('Item') }}</b>
+                                    @if ($item->is_upsell)
+                                        <span class="zz-od-chip zz-od-chip-ok zz-od-tiny">{{ __('Upsell') }}</span>
+                                    @endif
+                                </span>
+                            </div>
                         </td>
                         <td>{{ filled($item->variant_label) ? $item->variant_label : '—' }}</td>
                         <td class="zz-od-n"><span class="zz-od-qty">{{ $item->quantity }}</span></td>

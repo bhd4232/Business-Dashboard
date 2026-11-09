@@ -17,6 +17,7 @@ use App\Filament\Reseller\Pages\PayoutAccounts;
 use App\Filament\Reseller\Pages\Products;
 use App\Filament\Reseller\Pages\Profile;
 use App\Filament\Reseller\Pages\Withdrawals;
+use App\Http\Controllers\Reseller\ResellerPortalGuideController;
 use App\Http\Controllers\SupportChatController;
 use App\Http\Middleware\ResolveCompanyFromResellerPortalDomain;
 use App\Http\Middleware\RestrictPortalHosts;
@@ -28,8 +29,10 @@ use App\Services\CompanySettingsService;
 use App\Services\DynamicColorService;
 use App\Services\ResellerOwnCourierService;
 use App\Services\SupportChat\SupportSurface;
-use App\Support\SupportChatWidget;
 use App\Support\ModuleGuard;
+use App\Support\ResellerPortalGuide;
+use App\Support\ResellerStaffPreview;
+use App\Support\SupportChatWidget;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\FontProviders\LocalFontProvider;
@@ -37,6 +40,7 @@ use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Pages\Page;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\View\PanelsRenderHook;
@@ -91,23 +95,50 @@ class ResellerPanelProvider extends PanelProvider
             ])
             ->homeUrl(Dashboard::class)
             // Support chat for signed-in resellers (19_SUPPORT_CHAT_PLAN.md); its own guide, numbers and chats.
-            ->authenticatedRoutes(fn () => SupportChatController::routes(SupportSurface::RESELLER))
+            ->authenticatedRoutes(function (): void {
+                SupportChatController::routes(SupportSurface::RESELLER);
+                ResellerPortalGuideController::routes();
+            })
             ->renderHook(PanelsRenderHook::BODY_END, fn (): View|string => SupportChatWidget::forPanel(SupportSurface::RESELLER))
             // The name at the top of the user menu opens the Profile page (owner request, 2026-10-10).
             ->userMenuItems([
                 'profile' => fn (Action $action): Action => $action->url(fn (): string => Profile::getUrl()),
             ])
+            // Bangla / English switch beside the user menu on every signed-in page (owner request, 2026-11-06).
+            ->renderHook(PanelsRenderHook::USER_MENU_BEFORE, fn (): View|string => $this->languageToggle())
             // The reseller's deposit, beside the user menu on every page (owner rule, 2026-10-06).
             ->renderHook(PanelsRenderHook::USER_MENU_BEFORE, fn (): View|string => $this->depositBadge())
+            // Large screens: the store's logo and name on top of the sidebar, the page name in the top bar (owner-approved design, 2026-11-06).
+            ->renderHook(PanelsRenderHook::SIDEBAR_NAV_START, fn (): View|string => $this->sidebarBrand())
+            ->renderHook(PanelsRenderHook::TOPBAR_LOGO_AFTER, fn (): View|string => $this->topbarTitle())
+            // The video guide (owner request 2026-11-09): the player and the first-login welcome pop-up on every page,
+            // and a Guide button in each page's header that plays that page's steps (Products draws its own header strip, so its button is in that page).
+            // Staff signed in as this reseller ("Open portal as reseller"): a strip says so, with a way out.
+            ->renderHook(PanelsRenderHook::CONTENT_START, fn (): View|string => ResellerStaffPreview::isFor(Filament::auth()->user()) ? view('filament.reseller.staff-preview-banner') : '')
+            ->renderHook(PanelsRenderHook::BODY_END, fn (): View|string => $this->guideOverlay())
+            ->renderHook(PanelsRenderHook::PAGE_HEADER_ACTIONS_AFTER, fn (): View|string => $this->guideButton('dashboard'), scopes: Dashboard::class)
+            ->renderHook(PanelsRenderHook::PAGE_HEADER_ACTIONS_AFTER, fn (): View|string => $this->guideButton('my-store'), scopes: MyStore::class)
+            ->renderHook(PanelsRenderHook::PAGE_HEADER_ACTIONS_AFTER, fn (): View|string => $this->guideButton('create-order'), scopes: CreateOrder::class)
+            ->renderHook(PanelsRenderHook::PAGE_HEADER_ACTIONS_AFTER, fn (): View|string => $this->guideButton('orders'), scopes: Orders::class)
+            ->renderHook(PanelsRenderHook::PAGE_HEADER_ACTIONS_AFTER, fn (): View|string => $this->guideButton('orders'), scopes: EditOrder::class)
+            ->renderHook(PanelsRenderHook::PAGE_HEADER_ACTIONS_AFTER, fn (): View|string => $this->guideButton('fraud'), scopes: FraudChecker::class)
+            ->renderHook(PanelsRenderHook::PAGE_HEADER_ACTIONS_AFTER, fn (): View|string => $this->guideButton('payout'), scopes: PayoutAccounts::class)
+            ->renderHook(PanelsRenderHook::PAGE_HEADER_ACTIONS_AFTER, fn (): View|string => $this->guideButton('profile'), scopes: Profile::class)
+            ->renderHook(PanelsRenderHook::PAGE_HEADER_ACTIONS_AFTER, fn (): View|string => $this->guideButton('earnings'), scopes: Earnings::class)
+            ->renderHook(PanelsRenderHook::PAGE_HEADER_ACTIONS_AFTER, fn (): View|string => $this->guideButton('withdrawals'), scopes: Withdrawals::class)
             // The tab bar at the bottom of a phone screen, for approved resellers only.
             ->renderHook(PanelsRenderHook::LAYOUT_END, fn (): View|string => $this->bottomNav())
             // Bangla / English on the sign-in and application pages (the choice made on the landing page holds here).
             ->renderHook(PanelsRenderHook::AUTH_LOGIN_FORM_BEFORE, fn (): View => view('filament.reseller.language-switch'))
             ->renderHook(PanelsRenderHook::AUTH_REGISTER_FORM_BEFORE, fn (): View => view('filament.reseller.language-switch'))
+            ->renderHook(PanelsRenderHook::AUTH_PASSWORD_RESET_REQUEST_FORM_BEFORE, fn (): View => view('filament.reseller.language-switch'))
+            ->renderHook(PanelsRenderHook::AUTH_PASSWORD_RESET_RESET_FORM_BEFORE, fn (): View => view('filament.reseller.language-switch'))
+            // Under the sign-in card: "Want to be a reseller? Become a reseller".
+            ->renderHook(PanelsRenderHook::AUTH_LOGIN_FORM_AFTER, fn (): View|string => view('filament.reseller.login-register-link'))
             // "Read the rules first" above the application form, while the guide is on.
             ->renderHook(PanelsRenderHook::AUTH_REGISTER_FORM_BEFORE, fn (): View|string => $this->guideLink())
-            // Hind Siliguri, self-hosted: @font-face lives in the portal theme, so no font URL here.
-            ->font('Hind Siliguri', provider: LocalFontProvider::class)
+            // Anek Bangla, self-hosted: @font-face lives in the portal theme, so no font URL here.
+            ->font('Anek Bangla', provider: LocalFontProvider::class)
             // The store's own colour (Storefront Settings > theme colour) instead of Filament's default amber.
             ->renderHook(PanelsRenderHook::HEAD_END, fn (): HtmlString => $this->brandColorStyle())
             ->viteTheme('resources/css/filament/reseller/theme.css')
@@ -184,14 +215,59 @@ class ResellerPanelProvider extends PanelProvider
                 return '';
             }
 
-            return view('filament.reseller.bottom-nav', ['items' => [
-                ['key' => 'dashboard', 'label' => Dashboard::getNavigationLabel(), 'icon' => 'heroicon-o-home', 'url' => Dashboard::getUrl(), 'exact' => true, 'primary' => false],
-                ['key' => 'products', 'label' => Products::getNavigationLabel(), 'icon' => 'heroicon-o-shopping-bag', 'url' => Products::getUrl(), 'exact' => false, 'primary' => false],
-                ['key' => 'create-order', 'label' => __('Create order'), 'icon' => 'heroicon-o-plus', 'url' => CreateOrder::getUrl(), 'exact' => false, 'primary' => true],
-                ['key' => 'orders', 'label' => Orders::getNavigationLabel(), 'icon' => 'heroicon-o-clipboard-document-list', 'url' => Orders::getUrl(), 'exact' => false, 'primary' => false],
-                ['key' => 'earnings', 'label' => Earnings::getNavigationLabel(), 'icon' => 'heroicon-o-banknotes', 'url' => Earnings::getUrl(), 'exact' => false, 'primary' => false],
-            ]]);
+            return view('filament.reseller.bottom-nav', ['items' => self::bottomNavItems()]);
         }, '');
+    }
+
+    /**
+     * The five tabs of the phone tab bar. Public so the video guide's screens draw the same bar.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function bottomNavItems(): array
+    {
+        return [
+            ['key' => 'dashboard', 'label' => Dashboard::getNavigationLabel(), 'icon' => 'heroicon-o-home', 'url' => Dashboard::getUrl(), 'exact' => true, 'primary' => false],
+            ['key' => 'products', 'label' => Products::getNavigationLabel(), 'icon' => 'heroicon-o-shopping-bag', 'url' => Products::getUrl(), 'exact' => false, 'primary' => false],
+            ['key' => 'create-order', 'label' => __('Create order'), 'icon' => 'heroicon-o-plus', 'url' => CreateOrder::getUrl(), 'exact' => false, 'primary' => true],
+            ['key' => 'orders', 'label' => Orders::getNavigationLabel(), 'icon' => 'heroicon-o-clipboard-document-list', 'url' => Orders::getUrl(), 'exact' => false, 'primary' => false],
+            ['key' => 'earnings', 'label' => Earnings::getNavigationLabel(), 'icon' => 'heroicon-o-banknotes', 'url' => Earnings::getUrl(), 'exact' => false, 'primary' => false, 'also' => [Withdrawals::getUrl(), PayoutAccounts::getUrl()]],
+        ];
+    }
+
+    /** Logo (or the store's initials) and name, shown above the menu on a large screen. */
+    protected function sidebarBrand(): View|string
+    {
+        return ModuleGuard::run('reseller-portal.sidebar-brand', function (): View {
+            $name = (string) app(CompanySettingsService::class)->name($this->portalCompany());
+            $initials = mb_strtoupper(mb_substr(trim($name) !== '' ? trim($name) : 'R', 0, 2));
+
+            return view('filament.reseller.shell-brand', [
+                'name' => $name,
+                'logo' => app(CompanySettingsService::class)->logoUrl($this->portalCompany()),
+                'initials' => $initials,
+            ]);
+        }, '');
+    }
+
+    /** The name of the page being shown, for the top bar. */
+    protected function topbarTitle(): View|string
+    {
+        return ModuleGuard::run('reseller-portal.topbar-title', function (): View|string {
+            $page = request()->route()?->getActionName();
+
+            if (! is_string($page) || ! is_subclass_of($page, Page::class)) {
+                return '';
+            }
+
+            return view('filament.reseller.shell-title', ['title' => (string) $page::getNavigationLabel()]);
+        }, '');
+    }
+
+    /** BN | EN in the top bar for everyone signed in, a pending applicant included. */
+    protected function languageToggle(): View|string
+    {
+        return ModuleGuard::run('reseller-portal.language-toggle', fn (): View => view('filament.reseller.language-toggle'), '');
     }
 
     /** Only approved resellers have a deposit (overpaid own-courier advances, ResellerOwnCourierService). */
@@ -207,5 +283,37 @@ class ResellerPanelProvider extends PanelProvider
             'balance' => app(ResellerOwnCourierService::class)->depositBalance($reseller),
             'currency' => app(CompanyContext::class)->company()?->currency ?: 'BDT',
         ]);
+    }
+
+    /** The Guide button in a page header: approved resellers only (the guide describes the approved portal). */
+    protected function guideButton(string $page): View|string
+    {
+        return ModuleGuard::run('reseller-portal.guide-button', function () use ($page): View|string {
+            $reseller = Filament::auth()->user();
+
+            return $reseller instanceof Customer && $reseller->isApprovedReseller()
+                ? view('filament.reseller.guide.button', ['page' => $page])
+                : '';
+        }, '');
+    }
+
+    /** The video guide player, plus the welcome pop-up until the reseller has answered it once. */
+    protected function guideOverlay(): View|string
+    {
+        return ModuleGuard::run('reseller-portal.guide-overlay', function (): View|string {
+            $reseller = Filament::auth()->user();
+
+            if (! $reseller instanceof Customer || ! $reseller->isApprovedReseller()) {
+                return '';
+            }
+
+            return view('filament.reseller.guide.overlay', [
+                'steps' => ResellerPortalGuide::steps(),
+                'showWelcome' => $reseller->reseller_guide_seen_at === null,
+                'name' => trim((string) strtok(trim((string) $reseller->name), ' ')) ?: __('Reseller'),
+                'seenUrl' => route('filament.reseller.guide-seen'),
+                'scenesUrl' => route('filament.reseller.guide-scenes'),
+            ]);
+        }, '');
     }
 }

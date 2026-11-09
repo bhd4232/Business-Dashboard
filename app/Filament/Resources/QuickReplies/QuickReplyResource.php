@@ -3,9 +3,11 @@
 namespace App\Filament\Resources\QuickReplies;
 
 use App\Filament\Clusters\Crm;
+use App\Filament\Concerns\TrashFollowsDelete;
 use App\Filament\Resources\QuickReplies\Pages\CreateQuickReply;
 use App\Filament\Resources\QuickReplies\Pages\EditQuickReply;
 use App\Filament\Resources\QuickReplies\Pages\ListQuickReplies;
+use App\Filament\Resources\QuickReplies\Pages\TrashedQuickReplies;
 use App\Models\QuickReply;
 use BackedEnum;
 use Filament\Forms\Components\Textarea;
@@ -21,6 +23,8 @@ use Filament\Tables\Table;
 
 class QuickReplyResource extends Resource
 {
+    use TrashFollowsDelete;
+
     protected static ?string $model = QuickReply::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBookmark;
@@ -43,11 +47,11 @@ class QuickReplyResource extends Resource
                     ->required()
                     ->maxLength(255)
                     ->placeholder('delivery')
-                    ->helperText('Short label shown in the Inbox insert list - not sent to the customer.'),
+                    ->infoTip(__('Short label shown in the Inbox insert list - not sent to the customer.')),
                 Textarea::make('body')
                     ->required()
                     ->rows(3)
-                    ->helperText('Inserted into the reply box exactly as written, ready to edit before sending.'),
+                    ->infoTip(__('Inserted into the reply box exactly as written, ready to edit before sending.')),
                 Toggle::make('is_active')
                     ->label('Active')
                     ->default(true),
@@ -69,6 +73,7 @@ class QuickReplyResource extends Resource
     {
         return [
             'index' => ListQuickReplies::route('/'),
+            'trash' => TrashedQuickReplies::route('/trash'),
             'create' => CreateQuickReply::route('/create'),
             'edit' => EditQuickReply::route('/{record}/edit'),
         ];

@@ -5,9 +5,11 @@ namespace App\Filament\Resources\StorefrontSlides;
 use App\Filament\Clusters\Storefront;
 use App\Filament\Concerns\OptimizesUploadedImages;
 use App\Filament\Concerns\SelectableFromMediaHub;
+use App\Filament\Concerns\TrashFollowsDelete;
 use App\Filament\Resources\StorefrontSlides\Pages\CreateStorefrontSlide;
 use App\Filament\Resources\StorefrontSlides\Pages\EditStorefrontSlide;
 use App\Filament\Resources\StorefrontSlides\Pages\ListStorefrontSlides;
+use App\Filament\Resources\StorefrontSlides\Pages\TrashedStorefrontSlides;
 use App\Models\Product;
 use App\Models\StorefrontSetting;
 use App\Models\StorefrontSlide;
@@ -40,6 +42,7 @@ class StorefrontSlideResource extends Resource
 {
     use OptimizesUploadedImages;
     use SelectableFromMediaHub;
+    use TrashFollowsDelete;
 
     protected static ?string $model = StorefrontSlide::class;
 
@@ -62,7 +65,7 @@ class StorefrontSlideResource extends Resource
                         ->rule(CompanyMedia::companyAccessRule())
                         ->required(fn (): bool => app(CompanyContext::class)->isAllCompanies())
                         ->visible(fn (): bool => app(CompanyContext::class)->isAllCompanies())
-                        ->helperText('Select the company that will own this slide.')
+                        ->infoTip(__('Select the company that will own this slide.'))
                         ->searchable()
                         ->preload()
                         ->live(),
@@ -84,7 +87,7 @@ class StorefrontSlideResource extends Resource
                                 $set('template', $site->homepageTemplate());
                             }
                         })
-                        ->helperText(__('Leave on "All sites" to show it on both the Blade storefront and the Next.js site, or pick one site to keep it off the other.')),
+                        ->infoTip(__('Leave on "All sites" to show it on both the Blade storefront and the Next.js site, or pick one site to keep it off the other.')),
                     Select::make('theme')
                         ->label('Theme')
                         ->options(StorefrontThemeRegistry::themeOptions())
@@ -92,7 +95,7 @@ class StorefrontSlideResource extends Resource
                         ->required()
                         ->live()
                         ->afterStateUpdated(fn (Set $set, ?string $state): mixed => $set('template', array_key_first(StorefrontThemeRegistry::templateOptions($state))))
-                        ->helperText('The banner is only shown when this theme is active for the company. Match it to whichever theme you are preparing artwork for.'),
+                        ->infoTip(__('The banner is only shown when this theme is active for the company. Match it to whichever theme you are preparing artwork for.')),
                     Select::make('template')
                         ->label('Homepage template')
                         ->options(fn (Get $get): array => StorefrontThemeRegistry::templateOptions($get('theme')))
@@ -104,7 +107,7 @@ class StorefrontSlideResource extends Resource
                         ->default(true),
                     FileUpload::make('image')
                         ->label('Image (desktop)')
-                        ->helperText(fn (Get $get): string => static::bannerHelperText($get('theme'), 'desktop'))
+                        ->infoTip(fn (Get $get): string => static::bannerHelperText($get('theme'), 'desktop'))
                         ->image()
                         ->maxSize(2048)
                         ->tap(static::browserImagePrecompression())
@@ -122,7 +125,7 @@ class StorefrontSlideResource extends Resource
                         ->required(),
                     FileUpload::make('image_mobile')
                         ->label('Image (mobile)')
-                        ->helperText(fn (Get $get): string => static::bannerHelperText($get('theme'), 'mobile'))
+                        ->infoTip(fn (Get $get): string => static::bannerHelperText($get('theme'), 'mobile'))
                         ->visible(fn (Get $get): bool => StorefrontThemeRegistry::bannerSpec($get('theme'))['mobile'] !== null)
                         ->image()
                         ->maxSize(2048)
@@ -138,12 +141,12 @@ class StorefrontSlideResource extends Resource
                         ->hintAction(static::selectFromMediaHubAction()),
                     Toggle::make('fit_to_frame')
                         ->label('Fit to frame (never crop the image)')
-                        ->helperText('On: the whole banner image is always shown, with a small strip of the banner background above/below if it is not the exact ratio — nothing is ever cut off. Off (default): the image fills the banner edge to edge and is cropped to fit.')
+                        ->infoTip(__('On: the whole banner image is always shown, with a small strip of the banner background above/below if it is not the exact ratio — nothing is ever cut off. Off (default): the image fills the banner edge to edge and is cropped to fit.'))
                         ->default(false),
                     TextInput::make('eyebrow')
                         ->label(__('Small label above the heading'))
                         ->maxLength(60)
-                        ->helperText(__('Optional text shown over the banner image (Next.js site). Leave all four text fields empty for a clean image banner.')),
+                        ->infoTip(__('Optional text shown over the banner image (Next.js site). Leave all four text fields empty for a clean image banner.')),
                     TextInput::make('heading')
                         ->label(__('Heading'))
                         ->maxLength(255),
@@ -153,28 +156,28 @@ class StorefrontSlideResource extends Resource
                     TextInput::make('cta_label')
                         ->label(__('Button label'))
                         ->maxLength(255)
-                        ->helperText(__('The button opens the banner link below (or the linked product).')),
+                        ->infoTip(__('The button opens the banner link below (or the linked product).')),
                     TextInput::make('cta_url')
                         ->label('Banner link (optional)')
                         ->url()
                         ->maxLength(255)
-                        ->helperText('Clicking the clean banner image opens this URL. Full URL or a relative path such as /products.'),
+                        ->infoTip(__('Clicking the clean banner image opens this URL. Full URL or a relative path such as /products.')),
                     Select::make('product_id')
                         ->label('Link to product (optional)')
-                        ->helperText('Clicking the slide image sends visitors to this product\'s page. The CTA URL above wins if both are set.')
+                        ->infoTip(__('Clicking the slide image sends visitors to this product\'s page. The CTA URL above wins if both are set.'))
                         ->searchable()
                         ->options(function (Get $get, ?StorefrontSlide $record): array {
                             $companyId = $get('company_id') ?? $record?->company_id;
 
                             return $companyId
-                                ? Product::withoutGlobalScopes()->where('company_id', $companyId)->orderBy('name')->limit(100)->pluck('name', 'id')->all()
+                                ? Product::withoutGlobalScopes()->withoutTrashed()->where('company_id', $companyId)->orderBy('name')->limit(100)->pluck('name', 'id')->all()
                                 : [];
                         })
                         ->getSearchResultsUsing(function (string $search, Get $get, ?StorefrontSlide $record) {
                             $companyId = $get('company_id') ?? $record?->company_id;
 
                             return $companyId
-                                ? Product::withoutGlobalScopes()->where('company_id', $companyId)->where('name', 'like', "%{$search}%")->limit(50)->pluck('name', 'id')
+                                ? Product::withoutGlobalScopes()->withoutTrashed()->where('company_id', $companyId)->where('name', 'like', "%{$search}%")->limit(50)->pluck('name', 'id')
                                 : [];
                         })
                         ->getOptionLabelUsing(fn ($value): ?string => Product::withoutGlobalScopes()->find($value)?->name),
@@ -183,9 +186,9 @@ class StorefrontSlideResource extends Resource
                         ->default(0)
                         ->minValue(0),
                     DateTimePicker::make('starts_at')
-                        ->helperText('Optional. Slide is hidden before this time.'),
+                        ->infoTip(__('Optional. Slide is hidden before this time.')),
                     DateTimePicker::make('ends_at')
-                        ->helperText('Optional. Slide is hidden after this time.'),
+                        ->infoTip(__('Optional. Slide is hidden after this time.')),
                 ])
                 ->columns(2),
         ]);
@@ -267,7 +270,7 @@ class StorefrontSlideResource extends Resource
     {
         $spec = StorefrontThemeRegistry::bannerSpec($theme)[$slot] ?? null;
 
-        return $spec['note'] ?? 'Not used by this theme.';
+        return __($spec['note'] ?? 'Not used by this theme.');
     }
 
     protected static function bannerAspectRatio(?string $theme, string $slot): string
@@ -310,10 +313,16 @@ class StorefrontSlideResource extends Resource
         return Auth::user()?->isSuperAdmin() ?? false;
     }
 
+    public static function canDeleteAny(): bool
+    {
+        return Auth::user()?->isSuperAdmin() ?? false;
+    }
+
     public static function getPages(): array
     {
         return [
             'index' => ListStorefrontSlides::route('/'),
+            'trash' => TrashedStorefrontSlides::route('/trash'),
             'create' => CreateStorefrontSlide::route('/create'),
             'edit' => EditStorefrontSlide::route('/{record}/edit'),
         ];

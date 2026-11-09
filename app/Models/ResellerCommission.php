@@ -30,6 +30,12 @@ class ResellerCommission extends Model
         self::STATUS_CANCELLED => 'Cancelled',
     ];
 
+    /** The status as the reseller portal words it: "Pending" (the boards), where the admin screens say "Pending delivery". */
+    public static function portalLabel(?string $status): string
+    {
+        return $status === self::STATUS_PENDING ? __('Pending') : __(self::STATUSES[$status] ?? (string) $status);
+    }
+
     protected $fillable = [
         'company_id',
         'order_id',
@@ -90,6 +96,6 @@ class ResellerCommission extends Model
 
     public function reseller(): BelongsTo
     {
-        return $this->belongsTo(Customer::class, 'customer_id');
+        return $this->belongsTo(Customer::class, 'customer_id')->withTrashed();
     }
 }

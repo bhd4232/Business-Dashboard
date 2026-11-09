@@ -99,13 +99,13 @@ class VideoProviderSettings extends Page
                     ->schema($this->providerFields())
                     ->columnSpanFull(),
                 Section::make(__('Save to Google Drive'))
-                    ->description(__('Lets staff send a copy of a finished video to a Google Drive folder. The storefront keeps playing the video from this app’s own storage.'))
+                    ->infoTip(__('Lets staff send a copy of a finished video to a Google Drive folder. The storefront keeps playing the video from this app’s own storage.'))
                     ->schema([
                         TextInput::make('drive_folder_id')
                             ->label(__('Google Drive folder ID or link'))
                             ->maxLength(500)
                             ->placeholder('https://drive.google.com/drive/folders/…')
-                            ->helperText(fn (): string => $this->driveHelperText()),
+                            ->infoTip(fn (): string => $this->driveHelperText()),
                     ])
                     ->columnSpanFull(),
             ]);
@@ -150,9 +150,9 @@ class VideoProviderSettings extends Page
             TextInput::make('model')
                 ->label('Model')
                 ->maxLength(120)
-                ->helperText(fn (Get $get): string => $get('api_format') === 'stability'
-                    ? "Not used — Stability's image-to-video endpoint has no model choice."
-                    : 'Optional. Forwarded to the endpoint if it accepts one.')
+                ->infoTip(fn (Get $get): string => $get('api_format') === 'stability'
+                    ? __("Not used — Stability's image-to-video endpoint has no model choice.")
+                    : __('Optional. Forwarded to the endpoint if it accepts one.'))
                 ->visible(fn (Get $get): bool => $get('api_format') !== 'stability'),
             TextInput::make('cost_per_video')
                 ->label('Approx. cost per video')
@@ -160,7 +160,7 @@ class VideoProviderSettings extends Page
                 ->minValue(0)
                 ->step('0.0001')
                 ->default(0)
-                ->helperText(__('Optional. Used only to estimate spend on the Video Governance usage dashboard (AI Tools → Tool Menu → Video Governance) — not billed.')),
+                ->infoTip(__('Optional. Used only to estimate spend on the Video Governance usage dashboard (AI Tools → Tool Menu → Video Governance) — not billed.')),
             TextInput::make('base_url')
                 ->label(fn (Get $get): string => $get('api_format') === 'custom' ? 'Submit URL (required)' : 'Base URL (optional)')
                 ->url()
@@ -174,7 +174,7 @@ class VideoProviderSettings extends Page
                 ->required(fn (Get $get): bool => $get('api_format') === 'custom')
                 ->visible(fn (Get $get): bool => $get('api_format') === 'custom')
                 ->placeholder('https://your-host/jobs/{job_id}')
-                ->helperText('The status-check URL for a submitted job. {job_id} is replaced with the provider\'s own job id.')
+                ->infoTip(__('The status-check URL for a submitted job. {job_id} is replaced with the provider\'s own job id.'))
                 ->columnSpanFull(),
             TextInput::make('api_key')
                 ->label('API key')
@@ -182,9 +182,9 @@ class VideoProviderSettings extends Page
                 ->revealable()
                 ->maxLength(500)
                 ->placeholder(fn (Get $get): string => $get('has_api_key') ? '••••••••' : 'sk-...')
-                ->helperText(fn (Get $get): string => $get('has_api_key')
-                    ? 'Saved and encrypted — leave blank to keep it.'
-                    : 'Stored encrypted per company.'),
+                ->infoTip(fn (Get $get): string => $get('has_api_key')
+                    ? __('Saved and encrypted — leave blank to keep it.')
+                    : __('Stored encrypted per company.')),
             Toggle::make('is_default')
                 ->label("Use as this company's default provider")
                 ->columnSpanFull(),

@@ -2,6 +2,410 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
+## 2026-11-07 (latest) - Resellers get SMS about their orders (and the approval, profit and payout messages send without wording)
+
+Owner (Bangla): "Resellers get no messages. They are supposed to. When they order, with status changes, with approval and the other brand-standard messages, they get messages."
+
+What I found in the code (live data not looked at):
+- `OrderStatusSmsService` skipped every order with `reseller_customer_id`, so a reseller who placed an order in the portal got no "placed" or status SMS, and neither did the buyer on the order.
+- The three reseller messages (approved, profit payable, payout paid) are written in Reseller Settings and **started empty; empty meant nothing was sent**. They also used `StorefrontSetting::primaryFor()` only: a main site without a working gateway silenced them even when the other site had one.
+
+What I did (worktree `zz-sms-toggle`, branch `feature/reseller-sms`, from `origin/main` v2.134.2):
+- New message group **Resellers** in Integrations → SMS Gateway → Message templates: "Order placed" and one message per stage, sent to the **reseller's phone**. The buyer on the order is still not texted. Placeholders: `:name` (reseller), `:customer`, `:order`, `:status`, `:items`, `:total`, `:due`, `:tracking`, `:company`.
+- These have **built-in English and Bangla wording**, so they work before anyone writes anything; a saved text replaces them. A masking sender ID gets Bangla (BulkSMSBD error 1012), a numeric one the site language.
+- The three Reseller Settings messages now also send built-in text when empty (shown in grey in the box) and go through the company's working gateway (`SmsTemplateService::gatewayFor`).
+- SMS Log "excluded" reason reworded; the Order status tab says a reseller's order is texted to the reseller.
+- Imports and Delivery Challan sales are still skipped. Opted-out numbers, no phone, SMS switched off and "already sent" are logged with their reason, same as customer messages.
+
+**Decision to confirm:** this reverses the earlier rule "empty wording = nothing is sent" **for resellers only** (customer order messages and investor messages are unchanged). The only way to silence one reseller message is now to switch SMS off for the site, or write a wording the owner is happy with. If the owner prefers "off until written", say so and the built-in text goes back to a suggestion.
+
+**Not done:** email and WhatsApp for reseller orders (still skipped); no message for "application received" or "application rejected"; the reseller's buyer still gets nothing; no backfill for orders already placed.
+
+**Needs Bangla review (`lang/bn.json`):** the nine built-in reseller order texts ("Dear :name, we received your order…", confirmed, being prepared, on its way, delivered, complete, cancelled, returned, refund), "Reseller name", "Customer the order is for", the Resellers tab description, the new Order status tab description, "Not sent for imported past orders or Delivery Challan sales.", the new Reseller Settings SMS section description and "Read and change it if you like, then press Save changes."
+
+Verified: Pint clean; focused tests (below in the final message). Not viewed in a browser, no real SMS sent, no live data touched.
+
+Commit status: committed on `feature/reseller-sms` (0c245e10c) and pushed; merged with origin/main (v2.135.0) and pushed to main on the owner's approval 2026-11-08 once the checks passed.
+
+## 2026-11-12 - Suggested selling price for products without variations
+
+Owner request (screenshot of Variation selling prices): single products had no way to hold a suggested price for resellers; make the same kind of list for them.
+- New `reseller_suggested_price` on `products` (migration `2026_11_12_100000...`). Empty = the product's own sale price is suggested, as before; so existing stores see no change until a price is entered.
+- New page **Resellers -> Product selling prices** (`ResellerProductPriceResource`): row input, "Set the same price", "Clear the suggested price", filters "No suggested price yet" and Category. Only active products without variations of the current company. Same permission as the variation list (view products to open, update products to edit).
+- Product form: field next to Sale Price (single products, reseller module on), with an ⓘ text.
+- Reseller portal Products, order placement and the store's reseller list now read `Product::resellerSuggestedPrice()`.
+- Needs Bangla review: 7 new keys ("Product selling prices", the two long ⓘ / heading texts, the bulk-action texts and counts).
+- Tests: `ResellerProductPriceToolTest` (7), `ResellerVariationPriceToolTest`, parity / ⓘ / isolation tests, product and reseller filters (403 passed).
+
+Commit status: **committed on claude/reseller-module-status-v9tobe; pushed to main (owner approved 2026-11-12)**.
+## 2026-11-07 (latest) - "Server is updating" page for the deploy gap
+
+Cause of the deploy-time 500: Coolify (Nixpacks) switches traffic to the new container as soon as its Healthcheck (`/health.html`, port 3000, where the app listens) passes, but `deploy:migrate` runs afterwards as the Post-deployment Command. Fix in this commit is cosmetic: `public/updating.html` + `nginx.template.conf` (`error_page ... @updating`, `fastcgi_intercept_errors on`, browsers only, others get 503). The proper cure (migrate before the container takes traffic, e.g. the Dockerfile build pack with `deploy:migrate` in `docker/entrypoint.sh`) is offered, not done. The page watches for 5 minutes (countdown shown) and polls the visitor's own address every 5 seconds with a plain GET; when the answer no longer carries the `data-updating-page` marker it does `location.replace` to that same address (checked locally with a fake server that flips from 503 to 200). Bangla text lives inside the static page (a static file cannot read `lang/*.json`), listed here as a deliberate exception to the lang-file rule. Not verified against a real nginx (none here): the directives follow the nginx docs and the existing template render test passes. Commit status: committed to the feature branch, not on `main`.
+
+## 2026-11-07 - OpenRouter image-to-image 400 fix
+
+Found while testing Image Generation on app.zamzamint.com in the browser: text-to-image completed, but any run with "Start from an image" failed with `OpenRouter rejected the request (HTTP 400): input_references.0.type expected "image_url"`. `OpenRouterImageProvider` now sends `input_references: [{type: image_url, image_url: {url: data:...}}]`. Test updated; `ImageGenerationProviderAdaptersTest` 20 passed. Verify on live after deploy by running an image-to-image with a product photo.
+
+Commit status: **committed on fix/openrouter-input-reference and pushed to main (owner approved 2026-11-07)**.
+
+## 2026-11-07 - Steadfast tracking link from the API, not guessed
+
+Owner report: `steadfast.com.bd/t/<tracking code>` is "not available"; the real page is `/tl/<token>` and must come from the API. Removed the Steadfast default; new `courier_bookings.tracking_link` (migration `2026_11_11_100000`), filled by `CourierService::trackingLinkFrom()` from the create-order answer and each status check; `AbstractCourierAdapter::trackingUrl()` order: provider template, stored link, adapter default. **Confirmed from Steadfast's API guide:** the create-order answer carries `consignment.tracking_link` (`https://steadfast.com.bd/tl/<token>`); the status and trackings endpoints carry no link. So only parcels booked from this update on get a link; older Steadfast bookings show none (the token cannot be rebuilt) unless a Tracking URL Template is set. Commit status: committed to the feature branch, not on `main`.
+
+## 2026-11-07 - Courier logo, phone status row, PDF button label
+
+Owner request (screenshot): put the courier data in the free space beside the status pills and wrap it item by item; show the courier's logo instead of its name on the Orders list (upload on the provider form; the owner then said the summary card and its PDF keep the NAME, no logo: customers cannot read a logo); the PDF button is called "Track your Parcel" and opens the courier's tracking page. Done: `settings.logo` on the provider (no migration), logo in the list line only, `display: contents` on the phone so logo / ID / link button wrap separately, label renamed, Download PDF button in the card window. Looked at in a browser (412px, 340px) and the PDF was rendered with poppler: button, logo and one link annotation present. About "the PDF is not generated properly": here it renders; before, the button was missing because the courier provider had no Tracking URL Template (now built in for Steadfast, RedX, Pathao). If it still fails on the server, the page prints "This server cannot draw the order summary card yet: ..." (needs Imagick with Pango). Commit status: committed to the feature branch, not on `main`.
+
+## 2026-11-07 - Courier tracking link with copy, without a template
+
+Owner request: add the courier's tracking link and click-to-copy. Cause of "no link": it came only from the provider's Tracking URL Template, which was empty. Steadfast, RedX and Pathao now build the public link themselves (template still wins; `{reference}` and `{phone}` added); the order page's Courier card (phone, wide, infolist) shows a Tracking link row and copyable Tracking ID / Parcel ID. On the computer's Orders list the courier name, parcel ID, copy icon and link button now stay on one line (wrapping only on a phone). Tests: `CourierTrackingLinkTest` (5). Links are the couriers' public pages as I know them (Steadfast `/t/<code>`, RedX `track-global-parcel`, Pathao `tracking?consignment_id&phone`): the owner should click one of each once; a template on the provider overrides any of them. Commit status: committed to the feature branch, not on `main`.
+
+## 2026-11-07 - Orders list phone card: status row, parcel ID, items with photos
+
+Owner request (screenshots marked): the order status, the courier status and the courier name + parcel ID (the ID the invoice prints, 9 digits for Steadfast; clicking copies it, copy icon at the right, plus a tracking-link copy button) go in one row under the invoice number and date; the customer name, each item with its photo and piece count fill the area below.
+- Decisions I took (owner said "the rest is fine" to these): parcel ID = `provider_reference` (falls back to the tracking ID when the courier gave none; a reseller's own courier shows its typed name and ID); at most three items with photos, then "+N more"; the link button copies the courier's tracking URL (provider "Tracking URL Template"), shown only when the provider has one.
+- Computer table: unchanged except the Delivery cell, which now shows "Courier, parcel ID, copy buttons"; a hidden Parcel ID column is searchable.
+- Looked at in a real browser (412px and 1440px, dark): the row fits on one line on a 412px phone and wraps cleanly when the name is long; copying the ID and the link was clicked and the copied text checked.
+- Tests: `OrderListRedesignTest` (13 passed). Three new lang keys (en + bn).
+
+Same message, second part: the courier Activity.
+- Cause found: `couriers:sync-statuses` runs every 30 minutes and `CourierService::updateStatus()` wrote a status-log line on every call, changed or not, so each open parcel gained "In Transit to In Transit" twice an hour. Webhooks did the same. Steadfast's `pending`, `hold` and the `*_approval_pending` words are all folded into our one "In Transit", so even a real change from `pending` to `hold` was invisible.
+- Fix: new `courier_bookings.provider_status` keeps the courier's own word; a check or webhook that brings the same word and the same status only stamps `last_synced_at`. A changed word (pending to hold) is a new line ("<Courier> update: hold."), a changed status is a line with the word in brackets ("... to In Transit (Steadfast: pending)."). Staff actions always write a line. The check itself still runs every 30 minutes.
+- Old orders: the Activity leaves out the repeats already stored (same word, same status, auto-written) and keeps everything else. Decision I took (owner said "the rest is fine"): hide, do not delete, so no data is lost; the migration also backfills the last known word so the first check after the update writes nothing.
+- Activity design: timeline with a block per day and an icon per event, on phone, laptop and the old infolist. Event wording is still English only (it was before); making it translatable is a separate job.
+- Tests: new `CourierActivityDedupeTest` (7), `OrderListRedesignTest` (13). Looked at the order page in a real browser on a throw-away DB with 22 seeded logs: they show as 4 courier lines. Full suite: 4102 passed, 2 skipped, 1 failed (`VideoLibraryTest` "lists only the current company's videos": a unique-constraint error in the full run, passes on its own, not in code this change touches).
+- Commit status: committed and pushed to the feature branch claude/order-management-features-nafks7; NOT on main yet (needs the owner's approval). The migration is guarded with `Schema::hasColumn`, so a re-run after a half-finished deploy cannot fail on a duplicate column.
+
+## 2026-11-07 - Orders list: compact header
+
+Owner request (phone screenshot): the page header takes too much room; make the title and the card numbers smaller and remove the extra padding, using standard (UI/UX) spacing.
+- Title 28px to 20px (22px from 1024px up), subtitle 13px, card numbers 20px to 16px (18px from 768px up). Header padding 16px to 8px above/below, 2px between title and subtitle, 8px to the cards (8-point grid); side padding stays 16px so the title lines up with the cards. Orders list only, other pages untouched.
+- The line under the title ("N orders · N are waiting for a courier booking") is removed (owner, marked on a screenshot); its two lang keys are removed too. The cards already show the waiting count.
+- Phone only (under 768px): status pills 40px to 28px tall (owner asked again on 2026-11-07: narrower and shorter), gap 8px to 6px, slightly smaller text and count badge; laptop pills unchanged.
+- Order cards on a phone (owner, marked on a screenshot, 2026-11-07): gap between lines 8px to 4px, card padding 14px to 12px, delivery state + method moved to the right of the customer name (spans the name and item rows; a long method such as "Instant delivery · Pathao Parcel" makes the item line wrap sooner), Total/Paid/Due box about 20px shorter; the four card buttons are one size (40px tall; call, WhatsApp and the menu 40px square; before: 44px icons 48px wide next to a 40px Open order). Phone only; checked at 412px.
+- Measured in a real browser on a throw-away SQLite DB, dark mode: header 97px to 61px at 412px; looked at 412px and 1440px.
+- Commit status: committed and pushed to the feature branch claude/order-management-features-nafks7; NOT on main yet (needs the owner's approval).
+
+## 2026-11-07 (latest, again 2) - Half-page reseller invoice and staff "open portal as reseller"
+
+Owner request: a reseller order does not need a full A4 invoice (half is enough); and staff need a one-click login to a reseller's account to set it up for them.
+- Invoice: `.invoice-half` (min-height half of A4) and no courier cut-slip on print and PDF for orders with a reseller. Other orders unchanged. Earlier tests that expected the slip on a reseller order were updated.
+- Staff entry (modelled on the investor portal's staff preview): button "Open portal as reseller" on the list, View and Edit pages; needs the permission to edit customers and the reseller in the staff member's company; token 60 s, one use, company-bound; banner in the portal with "Leave this account"; audit rows attributed to the staff member (`AuditLogService`); the staff sign-in does not set the "returning reseller" cookie. Unlike the investor preview it can change things (owner wants to set up for the reseller).
+- Tests: `ResellerStaffEntryTest` (6), `InvoiceDesignTest` +1. Not checked: the live site, the redirect across real hosts, the PDF in a real viewer.
+- Needs Bangla review: 6 new keys ("রিসেলার হিসেবে পোর্টাল খুলুন", "এই অ্যাকাউন্ট থেকে বের হোন", ...).
+- Commit status: committed and pushed to the feature branch claude/reseller-module-status-v9tobe; NOT on main yet (needs the owner's approval).
+
+## 2026-11-07 (latest, again) - Reseller store look: footer, banner, colour, dashboard steps
+
+Owner request: give resellers control of some store settings; the company footer must not show in a reseller's store; a default footer whose links do nothing until the reseller sets one up; the dashboard guide tells them how to set header and footer, reminds them if skipped, and marks steps green (done), yellow (started), red (not touched).
+- What resellers control now (My Store): banner, welcome text, colour, footer (about, WhatsApp, phone, Facebook), plus the name and logo that already existed. Not built yet: product order / featured, delivery charge, payment, Meta Pixel, SEO (suggested in chat).
+- Footer: `reseller-footer.blade.php` replaces the theme footer inside a reseller's store (own details, or the default with `aria-disabled` placeholders). Banner + welcome text only on page 1 of the product list, not on search or category.
+- Dashboard: 7 Get started steps with `data-state` done / partial / none; red reminder banner until header, footer and look are done, "Remind me later" = 24 h (`reseller_setup_snoozed_until`).
+- Guide: 3 new My Store steps (header, footer, banner and colour); `dash` and `store` scenes regenerated from the real pages; the Get started text now explains the colours.
+- Tests: `ResellerStoreLookTest` (7) and the dashboard checklist tests updated. Not checked: the live site, the storefront footer in a real browser, Bangla / dark mode of the new steps.
+- Needs Bangla review: the 29 new keys (e.g. "আপনার স্টোরের ফুটার সাজান", "পরে মনে করিয়ে দিন", "দোকান").
+- Decisions I took: header done = store name + logo; footer done = about text + WhatsApp or phone; look done = banner + welcome text + colour; the reminder is a banner on the dashboard (no pop-up); the company's colour stays when the reseller picks none; a reseller's colour also replaces the accent.
+- Commit status: committed and pushed to the feature branch claude/reseller-module-status-v9tobe; NOT on main yet (needs the owner's approval).
+
+## 2026-11-07 (latest, last) - No MOQ in a reseller's store
+
+Owner request: the Blade reseller store has a 12-piece MOQ, but resellers give its link to retail customers, so there it must be normal (no MOQ).
+- `Product::effectiveMoq()` is 1 while a reseller is active in the storefront (`ResellerPricing::reseller()`), so cards, product page, cart and checkout all allow 1 piece there. Main store, portal and API keep the MOQ.
+- Tests: `ResellerStorefrontTest` (1 new). Not checked: the live site.
+- Open question put to the owner: which store settings resellers should control (suggestions given in chat; nothing built yet).
+- Commit status: committed and pushed to the feature branch claude/reseller-module-status-v9tobe; NOT on main yet (needs the owner's approval).
+
+## 2026-11-07 (latest, even later) - The guide shows the portal's real screens
+
+Owner request (with a screenshot of the guide): the video must have the same UI and CSS as the dashboard; only motion shows where to tap, or resellers will not understand.
+- The drawn look-alike screens are gone. The player shows copies of the real portal pages (same classes, so the portal's own CSS draws them) in a phone-width iframe that loads the same stylesheets; dark mode and Bangla follow. The spot, tap and typing are drawn over it; the page scrolls to the lit part.
+- How the screens were made: I logged in to a throw-away portal (copy of the test database, example reseller "Karim Uddin" / "My Shop", example products Phone cover / Smart watch (two options) / Wireless earbuds), captured each page's markup in the states the steps need (switch on, row open, select mode, product list open, option list, own courier with the advance payment section, the sheets for Add payout account and Request withdrawal), removed Livewire/Alpine attributes and turned the visible texts into `__()` keys. The courier-history card is the portal's own `fraud-check.compact` partial with an example answer. The capture scripts are my dev tools (not in the repo): when a portal page changes its look, its scene file needs the same change.
+- The screens are fetched when the player first opens (`GET portal/guide-scenes`), not printed into every page; only approved resellers get them.
+- Tests: `ResellerPortalGuideTest` 12 (the steps' targets and groups exist on a real screen, the screens use the portal's classes and never the reseller's own data, the endpoint needs an approved reseller, the pages no longer embed the scenes). Checked in a real browser: every step of Products (9), Create order (14), Dashboard, My Store, Orders, Fraud Checker, Profile, Earnings (2), Payout accounts, phone width, light mode. Not checked: dark mode and Bangla in the player, the live site.
+- Needs Bangla review: none new (all texts reuse the portal's own keys).
+- Decisions I took: the Option field is a phone's own picker, so the guide shows its options as an open list; the "Photos" button is shown on (the example product has photos); the customer's name, phone and address are typed in as examples.
+- Commit status: committed on claude/reseller-module-status-v9tobe; pushed to main on the owner's approval (2026-11-07).
+
+## 2026-11-07 (later) - Create order guide in detail
+
+Owner request: a detailed video guide for how to place an order, every part 3 seconds.
+- Create order guide: 4 steps -> 14, in form order (method, own courier, zero condition, customer, courier-history check, address and note, choose product, choose option, quantity and price, more products, advance payment, extra amount, summary and Create order, order in the list) = 42 s. The overview keeps its 4 order steps (unchanged, still 45 s).
+- Screens (now the portal's real pages, see the entry above) for the phone check card, address, note, product and option lists with stock, advance payment and amount sent. Text follows the real form's own rules (stock shown and sold-out disabled, price not below the store price, extra amount to the deposit, prepaid orders wait for payment check).
+- Tests: `ResellerPortalGuideTest` 10 (1 new: the 14 steps in order, overview unchanged, scenes present). The screens were checked in a real browser (Playwright), not on the live site.
+- Needs Bangla review: the 19 new keys (e.g. "আগে টাকা পাঠান", "বেশি পাঠালে", "কাস্টমারকে যাচাই করুন").
+- Decisions I took: the sample numbers (92.0% delivered, 25 parcels, stock 12 / 40, amount sent) are examples only; the "own courier" and "zero condition" steps are page-guide only, so the overview stays short.
+- Commit status: committed on claude/reseller-module-status-v9tobe; pushed to main on the owner's approval (2026-11-07).
+
+## 2026-11-07 - Products video guide in full, every guide at 3 seconds a step
+
+Owner request: the Products page guide must explain how to arrange products in the store, how to set the price, how to download the images and how to share the product link; and the motion (about 5 s a part) must be 3 s, so the guide videos get shorter.
+- Products guide: 2 steps -> 9 (find, switch on, profit, arrange many at once, open a product, set your price, percent chips, download photos, share link). Screens for select mode and the open product (now the portal's real pages, see the entry above). The overview keeps only the switch step, so it is unchanged in content.
+- Speed: `PAGE_STEP_MS` 5000 -> 3000 and `OVERVIEW_STEP_MS` 3600 -> 3000 (the overview, 15 steps, is now 45 s instead of 54 s; the welcome pop-up still says "1 minute", which is true as "within a minute"). The animations inside a step were shortened too, otherwise the typing and the tap would not finish in 3 s.
+- Tests: `ResellerPortalGuideTest` 9 (2 new: 3-second timing in the page config, the Products steps and scenes) with the translation parity and landing tests. Checked the new scenes in a real browser (Playwright, 420 px, all 9 steps), not on the live site.
+- Needs Bangla review: the 13 new keys (the step titles and texts, e.g. "একসাথে অনেক প্রোডাক্ট সাজান", "এক ট্যাপে শতাংশ যোগ করুন").
+- Decisions I took: the sample prices on the drawn screen are examples (suggested 450, cost 340, +10 per tap like the real PRICE_STEP); the other guides keep their steps, only their speed changed; no MP4 export.
+- Commit status: committed on claude/reseller-module-status-v9tobe; pushed to main on the owner's approval (2026-11-07).
+
+## 2026-11-06 - Reseller portal front page: dashboard / sign-in / landing
+
+Owner request: a signed-in reseller who opens the portal link should go to the dashboard (not the landing page); after sign-out or an ended session, the sign-in page; a new visitor, the landing page.
+- `HomeController` (portal host branch) asks `ResellerReturningVisitor::redirectFor()`: signed in and allowed in (`canAccessPanel`) -> panel URL; else the cookie `reseller_portal_known` (set by every `customer` guard login of a pending/approved reseller, kept for a year, never removed on sign-out) -> sign-in URL; else the landing page. `/portal/guide` is always the landing page.
+- Decisions I took: a pending applicant counts as signed in (the portal already shows them the status page); a shopper's login on a shop host does not set the cookie; a browser that was signed in before this release and has no cookie yet is marked the first time it opens `/` signed in, so its later sign-out gives the sign-in page.
+- Known limit: the cookie is per browser. A reseller on a new phone, or after clearing browser data, is "new" and sees the landing page once.
+- Tests: `ResellerPortalFrontPageTest` (8) plus the reseller / portal / storefront filter (1037 passed). Not checked: the live site in a real browser. No migration, no new keys.
+- Commit status: committed on claude/reseller-module-status-v9tobe; pushed to main on the owner's approval (2026-11-07).
+
+
+
+
+## 2026-11-09 - Video guide in the reseller portal
+
+Owner request: (1) a Guide button in each feature's header that opens the motion for that feature; (2) a full motion video in the welcome pop-up, fast, within one minute, ending with "every feature has a video guide beside it".
+- Built on the approved demo: a drawn phone plays 17 steps with a lit spot, a tap and a subtitle; the overview uses 15 of them (the closing step included): 15 x 3.6 s = 54 s. Page guides = that page's steps (Dashboard 2, My Store 2, Products 2, Create order 4, Orders 1, Fraud Checker 1, Payout 1, Profile 1, Earnings 2, Withdrawals 2) at 5 s each.
+- Welcome pop-up: first sign-in of an approved reseller only; "Watch the video (1 minute)" or "Skip for now"; remembered on the account (`customers.reseller_guide_seen_at`, one new migration). Existing approved resellers were back-filled as already seen, so only new ones get the pop-up (tell me if you want everyone to see it once).
+- Decisions I took: the guide is for approved resellers only (pending applicants have no portal pages to explain); on the Dashboard the Guide button shows only its play icon on a phone (three buttons otherwise wrap); Products has no Filament header, so its Guide button is in the blue strip; sample names and amounts on the drawn screens are examples; no MP4 (the guide is in-app, bilingual and follows the portal's colours).
+- Checked in a real browser on a throw-away SQLite DB: welcome pop-up and player at 390px (light and dark, English and Bangla) and 1280px, closing step, Guide button on all 11 pages, answer remembered after reload. Not checked: real-phone touch.
+- Needs Bangla review: all 49 new keys (steps, pop-up, labels), e.g. "এখন থাক", "এক মিনিটে পুরো পোর্টাল", "দেখে নিয়ে অর্ডার করুন".
+- Commit status: committed on claude/reseller-module-status-v9tobe; pushed to main on the owner's approval (2026-11-07).
+
+## 2026-11-08 - Reseller sign-in page in dark mode
+
+Owner screenshot: on a phone the sign-in page showed a white title and white field labels on a light page, and two logos. Cause: the auth pages forced a light grey page background in every mode while a dark-mode phone gets Filament's white text; and `display:flex` on the logo box overrode Filament's hide rule for the light/dark logo pair. Fix in `portal-ui.css` only: dark background under `.dark`, one logo per mode, light sub-heading and links in dark mode. Checked in a browser at 390px in light and dark mode (static harness with the built CSS, not the live page). No new keys.
+- Second pass (owner: "check the other pages"): every portal page checked in dark mode at 390px and 1280px on a throw-away SQLite DB with the real server. Fixed white card-title rules, search/filter/date buttons, table header row, upload boxes, product picture box, Delete button, badges and notes, and low-contrast helper text. Not changed: the white search box on the blue Products banner (readable), light Profile avatar circle.
+- Commit status: committed on claude/reseller-module-status-v9tobe; pushed to main on the owner's approval (2026-11-07).
+
+## 2026-11-08 - Reseller order editing from the portal (flexible)
+
+Owner answers: (1) editing stays open until the courier is booked; (2) edits after a verified payment are allowed (higher total = send only the extra, lower total = credit to the deposit); (3) the lowered part goes to the deposit credit (usable on orders, not withdrawable).
+- Any portal order can be changed: customer details, add/remove products, any quantity, the reseller's price, and the courier/parcel ID on an own-courier order. COD and zero-condition orders: open until a courier is booked. Own-courier: open until the store packs the parcel (the store never books those).
+- COD edit works the delivery charge (new address + weight), VAT, commission and the confirmed order's stock out again; the draft/confirmed stock check only asks for the pieces added.
+- Prepaid edit: deposit pays the extra first, then a bKash/online payment for the rest; a lower total credits the verified surplus. Unverified money is credited when it is verified.
+- Decisions I took (tell me if wrong): switching a COD order to zero condition (or back) is NOT in the editor; an existing line keeps its product/option (remove and add to swap); the delivery charge of a COD order is always recalculated, so a charge staff typed by hand is replaced; the order note gets a "Changed by the reseller on ..." line.
+- Needs Bangla review: "কম মোট টাকা", "ডিপোজিটে ফেরত", "কাস্টমার ডেলিভারিতে দেবে" and the new helper texts (8 keys).
+- Browser check done on a throw-away database: desktop edit page for a COD order and a zero-condition order, line removed, "Lower total" notice and "Back to your deposit" row. Not checked: phone width (390px).
+- Tests: new `ResellerOrderEditTest` (10). Full suite green (4055 passed, 2 skipped), `npm run build` ok.
+- Commit status: committed on claude/reseller-module-status-v9tobe; pushed to main on the owner's approval (2026-11-07).
+
+## 2026-11-06 - Delivery method: instant rider and office pickup
+
+Owner (Bangla): record orders that go by an instant rider (Pathao Parcel, Lalamove, Uber Parcel) or are collected at the office, so they need no courier. Answers: an instant delivery is never COD (the customer pays the rider by bKash / bank, then the rider hands over); the rider's bill is paid by the customer, so no delivery charge accounting is needed, but there must be an option for when we pay it; when we pay in advance it is adjusted from the order value; payment complete makes the order Completed, and the order page needs a Payment complete button plus a way to add how much was paid; old orders are all courier; the date typed on an order is the order date, but the backend must log when the order was really created.
+- New field **How is it delivered?** (Courier / Instant delivery / Office pickup); instant has a service (Pathao Parcel, Lalamove, Uber Parcel, Other) and a rider / tracking note; pickup has "who collects". Instant and pickup orders: no courier provider, no courier booking, no shipping fee, no COD, not counted in "Not booked yet".
+- Order page: **Delivery** card with **Mark handed over**, **Payment complete** (full due amount, or less for a part payment) and **Delivery fee we paid** (instant only). Completed = handed over + paid in full, in either order.
+- List: method line under the delivery badge, a **Method** button and a filter.
+- `entered_at`: backend-only log of when the order was really entered (not shown anywhere, not editable). `delivery_method` itself (not any date) decides how an order is treated, so a new-style order with an old Sale Date is never mistaken for a courier order.
+- **My reading, to confirm:** "adjusted from the order value" = the fee the shop paid is saved as an order cost (Instant Delivery Cost) and shown as "Order value after the fee"; what the customer owes does not change. If the owner meant the customer should pay less, or reimburse the fee, this is a small change.
+- Not decided with the owner, left as they were: courier fraud / risk check on instant and pickup orders; a fixed list of services (not admin-managed); reports by delivery method.
+- Checked in a real browser (scratch database): the order page on a phone and a wide screen, the Orders list with the Method button, the new-order form. Not browser-checked: the edit page, Bangla text.
+- Needs Bangla review (new keys): "হস্তান্তর সম্পন্ন", "ধরন" (Method), "ইনস্ট্যান্ট ডেলিভারি খরচ", "নেওয়ার সময়", "যিনি নিয়েছেন", "চার্জ বাদে অর্ডারের মূল্য", "হস্তান্তরের অপেক্ষায়", and the longer help texts (rider fee pop-up, delivery method helper). Service names follow the owner's spelling (পাঠাও পার্সেল, লালামুভ, উবার পার্সেল).
+- Commit status: see the git log of `claude/order-management-features-nafks7`; not on `main`.
+
+## 2026-11-06 - Order page: item photos and the reseller's company
+
+Owner (Bangla, with two phone screenshots of a reseller-portal order): show the item images on the order page, and show which reseller placed the order, as a label right after "Reseller portal" with the reseller's company name.
+- Each item line has a photo on the phone and the wide layout (`OrderItem::imageUrl()`: chosen variation first, else the product image; placeholder when none).
+- A chip "Reseller: <business name>" follows the source chip on both layouts whenever the order has a reseller (`reseller_customer_id`), also for orders assigned from the admin. A reseller with no business name shows their own name.
+- Checked in a real browser (scratch database, a made-up product image): phone and wide, no console errors. Not browser-checked: a very long company name, a variation photo.
+- No new Bangla keys.
+- Commit status: committed to `claude/order-management-features-nafks7`, not on `main`.
+
+## 2026-11-08 - Reseller "Zero condition" orders
+
+Owner decisions: delivery charge is paid in advance with the product price; any active courier; on return the product money (not the delivery charge) goes to the reseller's deposit credit, usable on other orders, not withdrawable; the deposit balance is a payment source; the reseller writes their customer's price as in own-courier orders.
+- New third delivery method on Create order. Reuses the own-courier advance payment/verification/deposit flow (`isResellerPrepaid()`), the store's courier delivers, COD is 0.
+- Decision I took: the standard return charge is **not** taken on a returned zero-condition order (the kept delivery charge is the charge). Tell me if you want both.
+- (Editing a zero-condition order from the portal was added afterwards, see the entry above.) Packing action is own-courier only (staff use the normal order flow and booking).
+- Needs Bangla review: "জিরো কন্ডিশন", "অগ্রিম পেমেন্ট" wording and the 8 new keys.
+- Tests: new `ResellerZeroConditionOrderTest`.
+- Commit status: full suite green (4025 passed); committed and pushed to the feature branch claude/reseller-module-status-v9tobe.
+
+## 2026-11-06 - Follow-up: the real portal now matches the boards (desktop frame and the pages)
+
+Owner: "The desktop design did not come fully, the UI you built does not match the screenshot you gave, and other designs differ a little. It must be the same design."
+
+What I found: my first check was a static render without JavaScript, so the sidebar never showed and many differences were invisible. This time I ran the app (own throw-away SQLite file, never the demo database), signed in as a reseller, set Bangla and compared 390px and 1280px shots with the boards one by one. Changes: see the CHANGELOG bullet "Reseller portal frame and pages now match the confirmed boards".
+- Still different from a board, on purpose, please confirm:
+  - **Apply** keeps its single real form (name, phone, business, password); the board's 3-step phone + SMS code flow would need a new phone-verification backend.
+  - **Create order, own courier:** the board folds "customer and products" into a collapsed card with an Open button; the page keeps all sections open. Product lines are cards (like the board) but not collapsible; at 1280px the products card is only ~600px wide, so the lines use the board's phone layout; the 8-column table appears when the card is 832px or wider.
+  - **Numbers stay in Western digits** (৳250, 12) even in Bangla; the boards use Bangla digits. Say if you want digits converted (it needs a formatter change in many places).
+  - **My Store:** the board's "Store name" field is not on the page (the shop name is edited in Profile); upload areas keep the file picker's English "Drag & Drop" text.
+  - **Fraud checker:** the helper text says "the store's couriers" (a reseller has no couriers of their own); the board said "your connected couriers".
+  - Reset code is one large box; Fraud checker's store-history card stays hidden from resellers.
+- Changed wording (owner's board text): bn "Your price" = আপনার বিক্রয় দাম, "The store delivers" = স্টোর ডেলিভারি করবে, "Share" = শেয়ার, sender label; a profit's status now reads "Pending" / অপেক্ষমাণ in the portal (the admin screens still say "Pending delivery").
+- Withdrawals: account numbers are masked on the history cards and in the request sheet (019XX-XXX678), as on the board.
+- Tests: reseller, create/edit order, withdrawal, fraud, password reset, landing, return-charge, translation parity, module guard: 666 passed. Five old expectations were updated to the new design (Create order in the menu, "Payout accounts" title, masked number, photo-only line preview, Orders keeps the address as a hidden column). Full suite: see the commit status below.
+- Needs `npm run build` on deploy.
+
+Commit status: pending on the feature branch; not pushed to `main`.
+
+## 2026-11-06 - All reseller portal pages redesigned in the ERP style
+
+Owner: "OK, design everything, the designs are all fine now, implement them in code" (17 boards had been shown and confirmed first).
+
+What I did: every signed-in portal page except the Dashboard and Products (already done) now follows the confirmed boards: Orders (stage chips, phone cards, large-screen figures), the order sheet, Create order and Edit order (numbered sections, radio cards, quantity buttons, sticky bar, summary beside the form), Earnings (cards, chips), Withdrawals and the request sheet (saved accounts as cards), Saved payout accounts, My Store, Profile, Fraud checker, and the sign-in / apply / reset pages (language pill, reset step indicator). A shared stylesheet `portal-ui.css` carries the phone bottom sheet, radio cards, the sticky save bar and the phone card lists; details in CHANGELOG.
+- (First pass, superseded by the follow-up below.) Checked in a static render: Orders, Earnings, Withdrawals, Payout accounts, Create order, My Store, Profile and the bottom-sheet CSS. The order sheet's content was checked as a fragment and the sheet CSS on a stand-in; the real pop-ups were not opened (Alpine not loaded in that render).
+- Where the code differs from a board, on purpose, please confirm:
+  - **Apply** keeps its real two-step flow (details, then a code only when the number already belongs to a store customer). The board showed three steps (phone, code, details) and left out the name and password-confirmation fields, which the application still needs, so no stepper there.
+  - **Reset code** is one large centred box, not six separate boxes.
+  - **Fraud checker**: the board's "Your store history" card is NOT shown to resellers. The existing rule says a reseller never sees the store's own customer records; the shared page already hides it. Say if you meant the reseller's own orders for that number.
+  - **My Store** now has a short "Copy" button and a Share button (the board had them). An older test said "no Copy link button"; the new label is "Copy", and the test is kept with a comment.
+  - **Earnings, Withdraw button and the new Orders / Earnings figures** are the proposals flagged in the designs; they are in.
+  - Dates and amounts: no invented percentages (the board's "up 20% on last month" is not shown).
+- Tests: new `ResellerPortalPagesRedesignTest` (14) plus the existing reseller, create order, edit order, withdrawal, password reset, fraud checker and landing page tests. Needs Bangla review (new keys): the delivery card texts, "The money is sent to the account you choose.", "Write a new number; you can save it for next time.", "Which account should get the money", "Your profit becomes payable once the order is delivered.", "Look at the customer's delivery history before you take the order".
+- Needs `npm run build` on deploy (new stylesheet).
+
+Commit status: pending on the feature branch; not pushed to `main`.
+
+## 2026-11-06 - Anek Bangla font and a language switch on every portal page
+
+Owner: "install the Anek Bangla font; every page needs a language switch button."
+
+What I did: Anek Bangla was already in the repo (the landing page uses it), so "install" meant switching the reseller portal to it: theme `@font-face` + `->font('Anek Bangla')`. Added a BN | EN switch to the top bar of every signed-in portal page (`language-toggle.blade.php`), keeping the current page and query string; the sign-in / apply / reset pages already had one. Checked in a real browser: font loaded, switch drawn beside the deposit.
+- Tests: `ResellerPortalDashboardRedesignTest` (font check updated, new switch test), with ModuleGuard / translation parity / landing page tests: 57 passed. Full suite not run. No new strings.
+- Not changed: the admin panel and the storefront fonts. Say if you want Anek Bangla there too. The unused Hind Siliguri @font-face rules are gone from the portal; its files stay (other panels use them).
+
+Commit status: pending on the feature branch; not pushed to `main`.
+
+## 2026-11-05 - Phone header: two buttons, the rest in the menu
+
+Owner (screenshot of the reseller dashboard on a phone): the four buttons were shown and the same four were also in the three-line menu; keep two buttons, put the other two in the menu.
+
+What I did: found the cause. The page-header menu styles were only in the admin theme, so the reseller portal showed both the buttons and an unstyled menu icon. Moved those styles to `resources/css/filament/header-menu.css` (imported by both themes) and added "pinned" actions (`data-header-pinned`): they stay buttons on a phone and are not repeated in the menu. Dashboard pins Create order and Share store (My Store when there is no link); Add products and Withdraw are menu-only on a phone. Wide screens are unchanged (four buttons, no menu).
+- Side effect, on purpose: Withdrawals had the same double display. Now Request withdrawal stays a button and Saved payout accounts is in the menu. Say if you want it the other way.
+- Checked in a real browser (static render, 390px and 1280px): two buttons + menu icon on the phone, four buttons on desktop. The dropdown itself was not opened (Alpine not loaded in that render).
+- Tests: `PageHeaderMobileMenuTest` and `ResellerPortalDashboardRedesignTest` (37 passed with ModuleGuard and translation parity). Full suite not run yet. No new strings.
+
+Commit status: pending on the feature branch; not pushed to `main`.
+## 2026-11-06 - Orders list matched to the design
+
+Owner feedback (Bangla): the page does not match the design I made, it must match exactly; and the four cards are too big, they should fit in about a quarter of the screen.
+
+What I did:
+- Compared the design file with the live page, side by side, and fixed every visible difference: tabs inside the list card (dark when chosen), search + Delivery / Source / Date / More filters + column picker in one row, round chips (status with a dot), Invoice / Amount / Action headings, amber tint for ticked rows, a bordered action button and a square ⋯ button, the design's grey and green Call / WhatsApp icons, page buttons (Import, New order with a plus).
+- The four cards are now one thin row (about 60px high on a computer, a small 2 × 2 on a phone).
+- Delivery / Source / Date are new quick buttons. They set the same filters as the More filters menu. Date is a **new filter** (Today, Last 7 days, This month, Last month, on the sale date).
+- Phone, as in the phone design: search and a filters button, then the status pills, then the cards; each card has Total / Paid / Due side by side and Call + WhatsApp buttons. On a phone the Source, Date and column buttons are not shown (the filters menu still has them); Trash is an icon.
+- Differences I kept on purpose: the Import button still says "Import Orders" (a test and the phone menu rely on it); the row button says "Open order", not "Open" (the key "Open" means "on" in Bangla); the pager is Filament's own (page numbers and rows-per-page), only restyled, not "1 / 25".
+- Looked at in a real browser on a scratch database: computer (light and dark), phone, ticked rows, the Delivery menu, and the Delivery and Date buttons filtering. Not browser-checked: the Bangla text, a high-risk customer, a very long product name.
+- New Bangla key (please read): "More filters" = "আরও ফিল্টার".
+- Commit status: see the git log of `claude/order-management-features-nafks7`; not on `main`.
+
+## 2026-11-06 - Orders list redesigned
+
+Owner request: "ওকে এখন ইমপ্লিমেন্ট কর" (after the order list design was shown in Claude Design).
+
+What I did:
+- Four cards above the table (Not booked yet, In transit, Due to collect, Returned this month) and a subheading with the order count and how many wait for a courier.
+- Two-line cells: invoice + date/source, customer + phone with Call / WhatsApp (+ High risk chip), Items, total + due, status, delivery + courier/tracking. One button per row (Book courier / Track / Open order), the rest in the ⋯ menu. On a phone each row is a card.
+- Differences from the design picture: **Track** opens the courier's own tracking page, so it shows only for couriers that have one (manual bookings show **Open order**); the "Returned this month" card counts orders with status Returned dated this month; "In transit" counts Booked, Picked up, In transit and Partial delivered.
+- Status tabs, filters, bulk actions and Trash are unchanged. Hidden by default now (switch on from the column button): Phone, Tracking ID, Source, Sale date, Paid, Due, Risk, Risk review. They stay searchable.
+- Looked at in a real browser on a scratch database: computer and phone widths, light and dark. Not browser-checked: the Bangla text, a high-risk customer, a very long product name.
+- New Bangla keys (please read): "Not booked yet", "In transit", "Due to collect", "Returned this month", "Orders ready for a courier", "Parcels with a courier now", "Across :count open orders", ":amount in goods", ":orders orders · :waiting are waiting for a courier booking", "+:count more", "Due :amount", "High risk", "High delivery risk", "Open order", "Click to copy".
+- Commit status: see the git log of `claude/order-management-features-nafks7`; not on `main`.
+
+## 2026-11-06 - Customer page redesigned
+
+Owner request: "কাস্টমার ভিউ পেজটা তো রি ডিসাইন করতে হবে।"
+
+What I did:
+- Top card with initials, name, phone, "customer since", last order, chips (Active, type, source, risk level) and Call / WhatsApp / Email buttons. Then the four money cards, then Contact, Balance and Customer Success & Risk Score cards, then Order History as before. Numbers are unchanged (same `CustomerOrderSummaryService`).
+- The money cards moved from the page header into the page body (so the head card can sit above them); the widget itself is untouched and its test still passes.
+- Looked at in a real browser on a scratch database: computer and phone widths, light and dark. Not browser-checked: the Bangla text, and a customer with no phone / email.
+- New Bangla keys (please read): "Customer since :date", "Last order :date", ":percent% of the goods taken is paid", "Not evaluated", "Opening Balance", "Success Ratio", "Return Ratio", "Cancel Ratio", "Last Evaluated", "Customer Success & Risk Score".
+- Commit status: committed to `claude/order-management-features-nafks7`, not on `main`.
+
+## 2026-11-05 - Create order and Edit order pages redesigned
+
+Owner request: "অর্ডার তৈরির পেজ এবং অর্ডার এডিট পেজ কে রি ডিজাইন করে আমাকে দেখাও".
+
+What I did:
+- Same layout as the redesigned Edit purchase page: top card (invoice number, status, customer, date, live Total / Paid / Due), main column (Customer, Items as cards, Invoice Details, Note), side column that stays in view (Totals, Payment with a live summary and paid share). On a phone the items stack and the Save / Cancel row sticks above the bottom bar.
+- Nothing about saving changed (field names, totals, stock, advance-edit rules). `OrderFormTest` now finds its sections inside the columns; new `OrderFormRedesignTest`.
+- Looked at in a real browser on a scratch database: computer and phone widths, light and dark, create and edit. Not browser-checked: an order with variations, a reseller own-courier order, and the Bangla text.
+- New Bangla keys (please read): "New order", "No customer chosen yet", "Pick a product above to start the order.", "Shipping Fee".
+- Commit status: committed to `claude/order-management-features-nafks7`, not on `main`.
+
+## 2026-11-05 - Reseller dashboard laid out like the ERP dashboard
+
+Owner: "arrange the reseller dashboard the same way as the ERP dashboard" (asked which part; chose the ERP layout and style). The banner and shortcut tiles are replaced by header buttons (Create order, Add products, Withdraw, Share store) and a Filament stats widget `ResellerOverview` (8 cards: balances, waiting for delivery, this month's orders / sales / profit with last-month change and a trend line); the chart, order pipeline, best sellers, recent orders and store link are Filament section cards. Same data and rules. Static screenshot checked at 390px and 1280px (no Chart.js/Alpine in that render, so the chart areas were blank there); the real page was not opened in a browser. Needs `npm run build`. Commit status: see the latest commit on `claude/reseller-module-status-v9tobe`.
+
+## 2026-11-05 - Advance / paid amount editable on the order edit page
+
+Owner request: "কোন অর্ডার তৈরির পর এডিট পেজ থেকে অগ্রিম পেমেন্ট ফিল্ড এডিট করা যেতে হবে।"
+
+What I did:
+- The field was locked on purpose: an order's paid amount is the sum of its Payments History rows, which also post into the money accounts. So typing a number can not just overwrite it. Now the edit page turns the typed amount into ledger changes: higher → a new payment for the difference (Payment Method / account picked right there, required), lower → the difference is taken off the newest payments (a payment reaching 0 is deleted). Accounts, due amount and the customer's balance follow.
+- Left alone → nothing happens (a page opened before a payment was added elsewhere does not undo it; the old regression test still passes).
+- Decision for you: lowering deletes or shrinks existing payment rows, newest first. If you would rather keep every payment row and only add, say so.
+- Tests: 5 new in `OrderManagementFeaturesTest`. Needs Bangla review (new keys): the edit helper text, "পেমেন্ট হিস্ট্রিতে :amount টাকার পেমেন্ট যোগ হয়েছে", "পেমেন্ট হিস্ট্রি :amount টাকা কমানো হয়েছে".
+
+Full suite: 3990 passed, 2 skipped (before merging main). Commit status: on the feature branch; merged to `main` on the owner's request.
+
+## 2026-11-05 - Hide out-of-stock products
+
+Owner request: "যে প্রোডাক্ট স্টক আউট সেটা রিসেলার এবং স্টোরফ্রন্টে শো করবে না হাইড হয়ে থাকবে।"
+
+What I did:
+- New `Product::availableToBuy()` scope (stock above 0, or a pre-order product). Used on the shop page, home page, product page and related row, carousels, sitemap, Next.js API feed, a reseller's store, the portal Products & pricing list and the Create order product list.
+- Stock writes use a mass update, so the shop page's 10-minute cache would have kept a sold-out product on screen. The cache is now cleared when a product's stock goes from above zero to zero (or back), not on every sale.
+- Decisions I made, tell me if you want them different: a pre-order product stays visible at zero stock (same as the existing "In stock" filter); a sold-out product's own link now shows "not found" (also for Google, until restocked); carts that already hold the product are untouched; the reseller's picks are kept and reappear after restock.
+- Tests: `OutOfStockHiddenTest` (11, checked they fail with the scope switched off). Four older tests expected a sold-out product to be shown with an "Out of stock" label; changed to the new rule.
+- No new text, so no new Bangla keys.
+
+Full suite: 3985 passed, 2 skipped. Commit status: committed on the feature branch `claude/order-management-features-nafks7` only; not on `main`.
+
+## 2026-11-05 - Edit purchase redesign
+
+Owner request: "পারচেজ এডিট পেজটাও রিডিজাইন কর" (no separate design round; I followed the Create wizard's look).
+
+What I did:
+- `PurchaseForm::configure()` now draws: a top card (number, status, supplier, date, live Total / Paid / Due), a main column (Supplier and date, Items as cards with the Create page's product search box, China to BD costs, Costs After Arrival, Trade Documents and Document Tracking folded, Note) and a side column (Status buttons, Update product cost price, Discount / VAT / Paid, live summary) that stays in view on a wide screen.
+- Phone: one column, Save / Cancel sticks to the bottom above the app's bottom bar (desktop keeps Save in the page header).
+- The item-card and search builders moved from `PurchaseWizard` into `PurchaseForm` and are shared. `wizardSummary()` became `formSummary()` (trait `SummarisesPurchaseForm`).
+- Same fields and saving rules. Difference to know: the product of an existing line is not a drop-down any more; remove the line and add the other product. Allocated / landed cost per item sit under "More details".
+- Looked at in a real browser: 1440px light and dark (sticky side column), 390px (top card, sticky Save row). Not looked at: a received or cancelled purchase in a browser (tests cover saving), Bangla layout.
+- Needs Bangla review (new keys): "সাপ্লায়ার ও তারিখ", "ল্যান্ডেড ইউনিট খরচ", the Status help text.
+- Tests: `PurchaseEditPageTest` (8); the old edit-page test in `PurchaseCreateWizardTest` was replaced.
+
+Full suite: 3974 passed, 2 skipped. Commit status: committed on the feature branch `claude/order-management-features-nafks7` only; not on `main`.
+
+## 2026-11-05 - ERP order: assign to a reseller
+
+Owner: "when placing an order in the ERP dashboard there must be an option to assign a reseller; it is added to that reseller's account and they see it from their own dashboard". The Create order form has **Assign to reseller** (approved resellers of the company; only when `reseller_module_enabled`). After the items are saved, `ResellerOrderAssignmentService::stampBasePrices()` freezes each line's base price (wholesale rate + the company's reseller cost per unit, or the variation's price + it) and books the commission, so the order shows in the reseller's portal Orders and their Earnings (pending, payable on delivery). Profit = (order unit price - base price) x quantity; lines with no wholesale rate earn nothing. 11 tests (`OrderAssignToResellerTest`).
+- **Business rules I assumed, please confirm:** (1) the profit rule is the portal's, and the unit price typed on the ERP order is what the reseller's customer pays; (2) the reseller can also be set, changed or cleared on the Edit page (owner request 2026-11-05, "rider" read as reseller) while the order is not delivered/cancelled/returned and was not placed from the reseller portal; an item added later is priced then, existing items keep their base price; (3) no SMS goes to the reseller when an order is assigned; (4) everything else on a reseller order follows the portal's rules: invoice in the reseller's store name, a return takes the company's return charge from the reseller's deposit.
+- Commit status: feature branch only, not on main.
+
+## 2026-11-05 - Create purchase in five steps
+
+Owner picked Option B (steps) for the Create purchase page, desktop and phone ("দুইটারই অপশন b হইছে। সেটা বানাও").
+
+What I did:
+- `CreatePurchase` is a Filament wizard: Supplier, Items, Costs, Trade documents (optional), Review (`PurchaseWizard`, `PurchaseWizardData`). Items are added with a product search box (+ creates a product); item cards show quantity, unit cost, subtotal and a folded "More details".
+- Header: Save as draft (any step). Last step: Create & add another + Create purchase. Proposals from the design that I built: confirm before creating as Received (says the pieces), confirm on Cancel only when something was typed, Cancelled hidden on a new purchase, Create & add another.
+- `PurchaseForm` was split into shared builders; the Edit page is unchanged (tests pass).
+- Looked at in a real browser: 1440px (steps 1-5) and 390px (items, review, sticky bottom row above the app's bottom bar). Not looked at: dark theme, Received confirm pop-up and Create & add another in a browser (covered by tests).
+- Known limit: Save as draft needs a supplier and at least one product (same rules as Create); from an early step the error names the steps to finish. A step cannot be jumped forward to by the step header (Filament rule), only back.
+- Needs Bangla review (new keys): "কার কাছ থেকে কিনছেন", "দেখে নিন ও তৈরি করুন", "খসড়া হিসেবে সেভ করুন", "তৈরি করুন ও গ্রহণ করুন", "তৈরি করে আরেকটি যোগ করুন", "সেভ না করে বের হবেন?", ":count টি প্রোডাক্ট", "ডকুমেন্ট নম্বর" (Document Tracking).
+- Tests: `PurchaseCreateWizardTest` (16).
+
+Commit status: committed on the feature branch only; not on `main`.
+
+## 2026-11-05 - Purchase page redesign
+
+Owner approved the Purchase design on the canvas ("ডিজাইন ঠিক আছে, কোডে বানাও").
+
+What I did:
+- `ViewPurchase::content()` draws the new page (header card + one action row, items, China to BD costs, costs after arrival, shipments table, note last, sticky side column; phone: payment + Documents / Edit / Received buttons under the header, ⋯ sheet). One set of blocks, CSS picks phone or wide (`.zz-pv-*`). Colours: company colour ladder + Filament scales, light and dark.
+- New actions Mark as received and Cancel purchase (draft only, with confirmation); both go through the normal save, so stock and supplier balance follow the existing rules. The pop-up counts only sellable pieces.
+- Shipments table (existing relation manager) is now editable on the View page for a draft.
+- Differences from the canvas: the Items total adds a "China to BD costs" line (the real total includes it; the canvas numbers did not); the shipments card is the existing table, not a custom card; empty Trade-detail rows and an empty Note / Costs after arrival are hidden.
+- Browser check: 1440px light + dark, menu and pop-up, 390px with the sheet. Not checked: a received or cancelled purchase in a browser (covered by tests), RTL/very long supplier names.
+- Needs Bangla review: "ল্যান্ডেড", "বণ্টিত খরচ", "কাগজপত্রের তথ্য", "ট্রেড ডকুমেন্ট", "পাওয়া গেছে হিসেবে চিহ্নিত করুন".
+- Tests: `PurchaseViewPageTest` (11).
+
+Full suite: 3877 passed, 2 skipped. Commit status: committed on the feature branch only; not on `main`.
+
+## 2026-11-04 - Order page on a computer
+## 2026-11-05 (latest) - Email inbox: phone full-screen mode
 ## 2026-11-05 (latest) - Email inbox: import the old Hostinger mailboxes over IMAP
 
 Owner request: three mailboxes, each separately, with Sent. Settings page → **Import mail** (address, password, server `imap.hostinger.com`, port 993). Details and limits are in `docs/email-inbox-setup.md` ("Importing the old mailboxes"). Decisions I took: only Inbox and Sent are read; the old server is never changed; the password is kept encrypted only while it runs; the same mail is never copied twice. **Not tried against the real Hostinger server** (the build environment cannot reach it): the first real import should be one small mailbox. A reply from Sent can show as its own conversation if the mail it answers is not in the same import. Needs the queue worker to be running. New migration `2026_11_07_100000`. Needs Bangla review: the 26 new texts (the Import card and button).
@@ -105,6 +509,15 @@ Commit status: committed on the feature branch only; not on `main`.
 ## 2026-11-03 - Groq quick-setup: gpt-oss-120b as the default, only models Groq lists
 
 ## 2026-11-04 (latest) - Reseller Create order: sold-out products blocked, quantity warning
+
+## 2026-11-05 (latest) - Reseller Products: rebuilt to match design C
+
+- Owner feedback on the live phone screenshot: "no similarity with your design". The Filament table layout (first version, already on main) could not give the strip with counts, chips, stepper and live profit, so `Reseller\Pages\Products` is now a plain Livewire page with its own Blade view (see CHANGELOG Technical Notes for the state, methods and actions). Search by name or SKU, three count filters, category filter, Show more (20 at a time), Select mode with the three bulk actions, row open-in-place with stepper / % chips / live profit / WhatsApp, Copy link, Photos, Details, Remove.
+- Same pricing rules as before (floor = wholesale base, variation prices, bulk percent). Details slide-over and variation modal are Filament page actions fed `product` as an argument.
+- Tests: `ResellerPortalProductsTest` rewritten (22 pass). Rendered as static HTML at 390px and 1280px with the real theme CSS and checked against the design; the live behaviour (taps, Livewire round trips, modals) was not run in a browser.
+- Commit status: feature branch `claude/reseller-module-status-v9tobe` only; main moves on the owner's approval.
+
+## 2026-11-04 - Reseller Create order: sold-out products blocked, quantity warning
 
 Owner: a reseller could not order, probably because of stock; "block sold-out products and show a warning". `CreateOrder` greys out products/options with no stock ("Out of stock"), pre-order products stay allowed, and a red "Only N in stock." shows when the quantity is above stock. New bilingual key. 18 tests in `ResellerPortalCreateOrderTest` pass. The real cause of that reseller's problem is not confirmed; I asked for the message/screenshot. Commit status: on the feature branch, not on `main`.
 
@@ -600,6 +1013,431 @@ Verification (2026-11-01, plain `php artisan test`, in a worktree of `origin/mai
 
 Commit status: committed on `fix/woocommerce-description-repair`, merged into `main` on the owner's approval ("মেইনে মারজ করে দেও") and pushed to `origin/main` on the owner's approval ("হ্যাঁ, পুশ করো"). Nothing is run on the live products yet: deploy, then dry run on the server, then `--apply`. Files: `app/Support/WooCommerceDescription.php`, `app/Services/WooCommerceImportService.php`, `tests/Feature/WooCommerceImportTest.php`, `CHANGELOG.md`, `UPDATE_NOTES.md`, `PROJECT_GUIDE.md` (changed); `app/Services/WooCommerceDescriptionRepairService.php`, `app/Console/Commands/RepairWooCommerceDescriptions.php`, `tests/Feature/WooCommerceDescriptionDecideTest.php`, `tests/Feature/WooCommerceDescriptionRepairTest.php` (new).
 
+## 2026-11-07 (latest) - `origin/main` merged into this branch (owner: "মেইনে মার্জ কর")
+
+`main` was 153 commits ahead (28 conflicting files). Merged with a normal merge commit, no rebase, no force; every conflict was resolved by hand keeping both sides (CHANGELOG, UPDATE_NOTES, both lang files and the code-map files keep both entries; where `main` redesigned a page — Purchase form and wizard, Order form, reseller Create / Edit order, Withdrawals, Email delivery usage, Reports — `main`'s layout was taken and this branch's ⓘ, Trash and `info-tip:keep` changes were put back on it).
+- **Rules re-applied to what `main` brought in:** ~55 `helperText()` / `description()` texts moved into `->infoTip(__())`, 13 Section descriptions into `InfoTip::heading`, 6 Blade paragraphs into `<x-info-tip>`, 18 marked `info-tip:keep` (step subtitles, empty states, warnings, mock-ups); the Products list got the Trash button back; purchase numbers keep the "in Trash" message; the six new email tables that name a user (`email_messages`, `email_threads`, `email_rules`, `email_imports`, `email_ai_runs`) are in `UserTrashService::RECORD_COLUMNS`; 1 new key (favicon of the ERP) in both lang files. **Needs Bangla review:** "Small square icon shown in the browser tab of the ERP…".
+- **Tests changed because `main` changed the pages:** email pages moved to `/admin/crm/…`; delete tests of supplier orders and purchase receipts pass the typed name; the SMS Templates page no longer exists, so its text is checked on Integrations; a few texts that `main` removed (Grand total / Due amount helper, reseller "Payment is cash on delivery", purchase status on the create wizard) are no longer expected. `composer install` was needed for `zbateson/mail-mime-parser`.
+- **Open for the owner:** the supplier models `main` added (supplier orders, purchase receipts, supplier payments, supplier account adjustments) are not in Trash yet (a delete there asks for the name, then deletes at once); and the ⓘ audit's "dynamic" and "blocks" lists have new entries from `main` that nobody has classified yet.
+- Commit status: merge committed locally; pushed after the full suite is green.
+
+## 2026-11-07 - Agent rules: never force a merge or a push
+
+Owner request after finding that `main` was 153 commits ahead of this branch (28 conflicting files if merged): `CLAUDE.md` Commit policy now has a strict "NEVER force a merge or a push" block — forbidden commands (force / force-with-lease / `+` refspec / reset-and-push / rebase or amend of pushed commits / `-X ours|theirs`), what to do on a rejected push (stop, merge normally), the six-step way to put work on `main` (merge `origin/main` into the branch, resolve by hand keeping both sides, re-apply the rules, full suite, then a fast-forward push), the `merge-base --is-ancestor` check before every push to `main`, ask the owner on an unsure conflict, and report at once if work may have been lost. Documentation only: no CHANGELOG entry (agent instruction files are exempt), suite not re-run. Nothing was pushed to `main`; the merge of `main` into this branch is still waiting for the owner's go-ahead.
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr`.
+
+## 2026-11-07 - Agent rules: `CLAUDE.md` is the single source
+
+Owner request: all rules live in `CLAUDE.md`; `AGENTS.md` only tells an agent it must read `CLAUDE.md`. Moved into `CLAUDE.md` the rules that existed only in `AGENTS.md`: Filament default UI only (new "Admin UI" section), update `PROJECT_GUIDE.md` when a module changes, ask about additional changes before pushing to `main`, the `Unreleased` CHANGELOG sections and the no-recursive-entry exemption for docs-only edits, and the "keep an update ready" note format. `AGENTS.md` is now a five-line mandatory pointer. Documentation only: no code, tests or lang keys touched, so no CHANGELOG entry (agent instruction files are exempt) and the full suite was not re-run.
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr`.
+
+## 2026-11-07 - ⓘ Phase 5.2: the 40 text blocks
+
+Owner answer: take the 40 text blocks one by one into the ⓘ ("কর" after the question). `InfoTip::note()` is new (a lone full-width ⓘ). **31 moved** (Email Templates 4, SMS Templates 4, Integrations 14, Courier provider 1, Storefront Settings 3, Next.js design 3, Investor Requests 2), copied word for word. **9 stay visible** with `info-tip:keep`: invalid-invite and sign-up-without-invite messages, no-company message in the media picker, "No payout is ready for a batch", "Upsell" badges ×2, the offer type with nothing to configure, the Messages pointer of Investor Portal Settings. Say if any of the 9 should go into an ⓘ too.
+- **Keys:** 13 new in both lang files (the Integrations / Storefront texts had no key). **Needs Bangla review:** all 13: the Meta tab notes, the payment-gateway warning, the Website API note, the WooCommerce webhook note and "Save credentials here…", the AI tools note, the Checkout & Delivery and Hero Slides pointers.
+- **Checked:** `TextBlocksInfoTipTest`, `InfoTip`, `TranslationParity` and the touched pages' tests; looked at Email Templates and Integrations in English and Bangla at 1366 px and 360 px (hover shows the text).
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr`; full suite 3753 passed, 6 skipped, 0 failed.
+
+## 2026-11-07 - Trash plan T8: exchange rates to Trash, `content.delete` for the knowledge base and articles
+
+Owner answers (AskUserQuestion, Bangla): the "under that test" reading is right (customer / supplier and their orders, purchases, challans; not expenses); exchange rates go to Trash; the knowledge base and articles get a separate delete permission; the 40 text blocks go into the ⓘ one by one (next task, not in this commit).
+- **Exchange rates:** `SoftDeletes` + `TrashedExchangeRates` (migration `2026_11_07_110000_add_soft_deletes_to_exchange_rates_table`). `rateOn()` ignores rows in Trash; the form's unique message now says "possibly in Trash".
+- **`content.delete`:** `User::canDeleteContentRecords()`, a `Gate::before` rule for `KnowledgeDocument` and `DocumentationArticle` (delete, restore, forceDelete and the *Any forms), `canDelete()` / `canDeleteAny()` on both resources use it. Opening and editing keep the old rules. Super Admin only among built-in roles. Existing Settings managers and managers lose the Delete button until a Super Admin ticks it for them: say so to the users concerned.
+- **Keys:** 1 new, 1 removed. **Needs Bangla review:** "A rate for this currency and day is already on file, possibly in Trash. …". The permission label is an English constant like the others.
+- **Tests:** `ExchangeRateTrashTest` (4), `SystemContentTrashTest` (permission case); the related suites (exchange rate, knowledge base, documentation, CRM Trash) pass.
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr`; full suite 3749 passed, 6 skipped, 0 failed.
+
+## 2026-11-07 - Trash plan T6c/T6d: the owner's answers on payments, opening balance and IMS
+
+Owner answers (AskUserQuestion, Bangla): (1) a payment is not deleted — a payment made for a product, an expense or a supplier payment stays; for testing there is a "test" option, and a test payment is deleted only after what was made under it (product, supplier, expense) is deleted first; (2) an account with an opening balance can be deleted; (3) IMS: "Trash for everything"; (4) the 8 R2 help modals stay as modals.
+- **Payments:** `LinkedRecordsGuard::refusal($record, $testDelete)` — without the test switch a payment is refused ("A payment is a transaction…"); with it, refused until the party (customer / supplier) is in Trash and has no live orders, purchases or delivery challans. A voucher-booked payment is refused either way. The switch is `GuardedDelete::bulkAction(testOption: true)` on both payment lists. **My reading of "under that test"** (please confirm): the payment's own customer or supplier and their orders / purchases / challans; expenses carry no customer or supplier, so they are not part of it.
+- **Opening balance:** no longer a link (`'Opening balance'` key removed).
+- **IMS Trash:** `SoftDeletes` on `InvestmentProject`, `Investment`, `ProjectMilestone`, `ProjectCostItem`, `InvestmentDocument`, `InvestorSecurityInstrument`, `InvestmentWitness`, `InvestorGroupMember`, `InvestorDraft`, `ProjectReport` (migration `2026_11_07_100000`). Trash pages for projects, drafts (admin) and reports (Office); `HasTrashView` on the seven relation managers. Restore guards: cost (frozen project), investment (project has a settlement), group member (group no longer open). A confirmed draft, and a rejected portal application with its files, are `forceDelete()`d (used up, not "deleted by a user"). `Gate::before` answers delete / restore / force delete of `ProjectMilestone` (investments manage) and `ProjectReport` (`ims.updates.manage`).
+- **Left as is:** exchange rates stay a permanent delete (a cost keeps the rate it was entered with) — say if they should go to Trash too. The 8 R2 help modals in `CloudStorageSettings` stay.
+- **Keys:** 11 new, 2 removed, in both lang files. **Needs Bangla review:** "A payment is a transaction, so it cannot be deleted…", "A test payment can be deleted only after…", "These are test payments" and its ⓘ text, the payment bulk-delete description, "Delivery Challans", "Cheque", "Security instrument", "Member", "A member cannot be restored once the group has run.", "An investment cannot be restored once its project has a settlement.".
+- **Tests:** `FinanceTrashTest` (14, payments now through the test switch), `ImsTrashTest` (8).
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr`; full suite 3743 passed, 6 skipped, 1 failed (`ModuleGuardTest`: `InvestorDraftResource` declared its two traits on one `use` line; split, and the guard, IMS, finance, ⓘ and translation tests re-run green).
+
+## 2026-11-06 - Trash plan T6: records other modules or the books rely on
+
+Owner rule (message after the T7b-2 report): deleting anything directly linked to another module or to the transaction accounts must show a warning, or the accounts and reports go wrong. Taken as the go-ahead for T6.
+- **Shared guard:** `LinkedRecordsGuard::LINKS` (Account, ExpenseCategory, Investment, InvestmentProject) lists the tables and columns that point at a record; extras for pointers that are not foreign keys (a voucher's `resulting_model`, an investment's `voucher_id`, its project's settlement, an account's opening balance). `GuardedDelete::bulkAction()` / `guard()` wrap the Filament delete actions: a linked record is refused with "Not deleted" and the table names, the rest of a bulk selection goes. A test compares the lists with the real foreign keys (`NOT_LINKS` holds the two IMS paper tables on purpose).
+- **Finance:** `Account`, `ExpenseCategory`, `CustomerPayment`, `SupplierPayment` use `SoftDeletes` (migration `2026_11_06_130000`) with Trash pages. Payments go to Trash with the ledger row removed and the customer / supplier balance re-synced (existing `deleted` hooks); Restore runs `saved` again; the over-payment check no longer counts the payment's own amount when it comes back from Trash. A payment booked by a voucher is refused.
+- **IMS:** guard only, no Trash. Investment project (bulk) and the project's Investments row Delete. Group members, milestones, documents, witnesses, security instruments, drafts, reports, exchange rates are unchanged.
+- **Left as is on purpose:** the check is in the screens, not the model, because `CompanyDeletionService` and `TradeTestDataCleanupService` delete accounts, categories and payments in bulk.
+- **Open questions for the owner** (plan section 9): should a payment be refused altogether instead of Trash-with-reversal? Is an opening balance a link? Do IMS rows need a Trash too?
+- **Keys:** 4 new in both lang files. **Needs Bangla review:** the linked-record warning, ":count records moved to trash", ":count records deleted", "Opening balance" (an existing word, check it fits), the payment bulk-delete text.
+- **Tests:** `FinanceTrashTest` (14).
+- **Also fixed:** `CompanyDeletionService` force-deletes the system accounts (a soft delete left them and blocked the company delete); `TradeTestDataCleanupService` force-deletes payments and categories.
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr`; full suite 3736 passed, 6 skipped.
+
+## 2026-11-06 - Trash plan T7b-2: users, and roles with users
+
+Owner answered the four questions: a user with any record cannot go to Trash (warning); a role with users assigned cannot be deleted; the audit log shows users in Trash.
+- **Users:** `User` uses `SoftDeletes` (migration `2026_11_06_120000`), `TrashedUsers` page, "Move to trash" on the Edit page and in the bulk menu, "Trash (n)" link. `UserTrashService` refuses yourself, the last active Super Admin, and any user named in one of its 50 record tables (list + `NOT_RECORDS`; a test compares both with the real foreign keys). The user form's email rule says "possibly by an item in Trash". `AuditLog::user()` uses `withTrashed()`.
+- **Sign-in:** the soft-delete scope hides the user from the guard, so a user in Trash cannot sign in (tested with `attempt` and `loginUsingId`). The admin login page's own lookup (`AdminLogin`, for throttling) still finds the email and then fails like a wrong password.
+- **Roles:** `UserRole::deleteRefusal()` (users in Trash count) is used by the Edit page, the bulk delete and a `deleting` hook. The old T7b-1 behaviour "users of a trashed role lose its permissions" can no longer happen through the screens.
+- **Not done on purpose:** no `withTrashed()` on the 60 user relations (a user with records never reaches Trash, so no name goes missing and the pickers stay clean).
+- **Keys:** 7 new keys in both lang files. **Needs Bangla review:** these 7 translations.
+- **Tests:** `UserTrashTest` (7), `UserRoleTrashTest` (4).
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr`; full suite 3722 passed, 6 skipped. Browser (English 1366 px, Bangla 360 px): Users and Roles lists and their Trash pages load, no horizontal scroll, the ⓘ box inside the screen.
+
+## 2026-11-06 - Trash plan T7b-1: user roles
+
+Owner said "পরবর্তি কাজ কর" after T7a. Roles are built; users are not, because a user in Trash touches sign-in and security, so the map and four questions (U-A to U-D) are in the plan, section 8.
+- **Role:** `UserRole` uses `SoftDeletes`, Trash page `TrashedUserRoles`, `TrashFollowsDelete`, `canDelete()` / `canDeleteAny()` = Super Admin (`canChangePermissions`). A role in Trash gives its users no permissions and is not offered in the user form; Restore brings it back. The slug is held (role form rule and the inline "Create role" check count Trash).
+- **My default, shown as question U-C:** deleting a role that users hold is still allowed (as before), now with Restore. A block would be a small change.
+- **Keys:** none new. **Tests:** `UserRoleTrashTest` (3).
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr`; full suite 3714 passed, 6 skipped.
+
+## 2026-11-06 - Trash plan T7a: system content
+
+Owner said "ওকে পরবর্তী কাজ কর" after the ⓘ Phase 5 report. T6 (finance / IMS money records) still needs the owner's decisions, so the system group was started with the four content models that move no money.
+- **Models:** `DocumentationArticle`, `KnowledgeDocument`, `MetaAdAccount`, `AgreementTemplate` use `SoftDeletes` (migration `2026_11_06_100000`). Trash page and "Trash (n)" button on each list; `TrashFollowsDelete`, `canDeleteAny()` added where `canDelete()` is stricter.
+- **Leaks closed:** `meta-ads:sync` skips an account in Trash; the account relations of campaigns, audiences and AI proposals use `withTrashed()` so history keeps the name; `KnowledgeDocument` clears the passage cache on `restored` too; a restored default Meta account never makes a second default; the article slug form says "possibly by an item in Trash".
+- **Left as it was:** a published agreement can never be deleted; `Company` stays a guarded permanent delete; the Meta ad account is deleted from the list (bulk, word `DELETE`), it has no Delete button on its Edit page.
+- **Not decided by me:** the knowledge base and articles have no module in `User::MODEL_MODULES`, so Trash follows exactly who could delete before (CRM manage / Settings). If the owner wants a delete permission of their own, it is a small follow-up like `crm.delete`.
+- **Keys:** none new. **Tests:** `SystemContentTrashTest` (14).
+- **Next:** T7b (roles, users). T6 waits for the owner.
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr`; full suite 3711 passed, 6 skipped. Browser (English 1366 px, Bangla 360 px): Trash pages of articles and Meta accounts load, no horizontal scroll, the ⓘ box inside the screen.
+
+## 2026-11-05 - ⓘ icon, Phase 5: clean-up
+
+Owner said "কর" after the Phase 4g report, which proposed Phase 5.
+- **5.1 dynamic items (54):** 38 instruction closures converted to `->infoTip(fn …)` (plain strings wrapped in `__()`; the two texts built with a constant got a `:url` / `:max` placeholder: "Leave blank for live. Sandbox: :url", "Up to :max photos…"). Kept visible with a marker: live counts, computed amounts, the selected report's description, the state of a purchase, alert-service messages, and 8 Blade section descriptions with live data.
+- **5.2 old helpers:** the only one left is `CloudStorageSettings::fieldHelpAction()` (8 R2 help modals with step lists and a link to Cloudflare's guide). Not converted: an ⓘ cannot carry the link. **Owner decision needed.**
+- **5.3 strict guard:** baseline file and `--write-baseline` removed; `InfoTipGuardTest` fails on any plain instruction text. I added one to check; it failed, then removed it.
+- **5.4 docs:** `CLAUDE.md`, `PROJECT_GUIDE.md`, `docs/info-icon-instructions-plan.md`, `docs/codebase-map/core-platform.md`.
+- **Not done (open):** the 40 text-block items (`Text::make` / `Placeholder::content`; 35 in the ERP, 5 in the IMS and Investor portals): intro paragraphs of tabs (Integrations, Email and SMS templates) and conditional notes in modals. A tab has no ⓘ yet, so each needs a design decision. They are not counted by the guard.
+- **Keys:** 33 new keys in both lang files. **Needs Bangla review:** all 33 Bangla translations.
+- **Tests:** three existing InfoTip tests extended (stock movement notes, order status and payment notes, the product stock note).
+- **Browser** (Playwright; English at 1366 px, Bangla at 360 px): stock movement, order and courier provider create screens: 0 grey lines, no horizontal scroll, the ⓘ box inside the screen.
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr`; full suite 3697 passed, 6 skipped.
+
+## 2026-11-05 - ⓘ icon, Phase 4g: Blade pages and widgets
+
+Owner said "পরবর্তি কাজ কর" after the Phase 4f report, which proposed 4g next.
+- **Sorted (60):** 12 converted, 48 kept visible on purpose.
+- **Converted (12):** AI Inbox report (the first-reply note is now on the "Average first reply" column heading), Amazon SES usage (on its "2. Email usage" heading), Courier Merchant Dashboard ("Click a card…", on the heading), Integrations (both notes, on their headings), Release Notes (the Release History note is part of the "Installed version" section heading through `InfoTip::heading()`), SMS dashboard (2 notes), supplier report footnote, To Chase footnote, the expense photo hint, and `AttachedVideoPreview` (`helperText` → `infoTip`). Where a note had no heading to sit on (SMS, supplier report, To Chase, photo hint), the ⓘ takes the place of the grey line.
+- **Kept (48), each with `{{-- info-tip:keep (reason) --}}`:** empty states ("No generations yet…", "No email went through Amazon SES…"), statuses ("Everything is ready…", "Off. Needs this site to be reachable…"), the "Select a single company from the switcher above…" prompts, which are the only content of their section, permission notices, and the two "save unfinished work before upgrading" warnings. If you want any of these in an ⓘ too, say which.
+- **Keys:** 4 new keys in both lang files (the rest were already in `__()`). **Needs Bangla review:** these 4.
+- **Tests:** `BladePagesInfoTipTest` (courier merchant dashboard, To Chase, Integrations, SMS dashboard; AI inbox report, supplier report, release notes and Amazon SES only check that the page still renders). The AI inbox report note, the release note and the SMS balance note appear only with data, so they are not asserted.
+- **Browser** (Playwright; English at 1366 px, Bangla at 360 px): Integrations, SMS dashboard, Courier Merchant Dashboard, To Chase, Amazon SES: no horizontal scroll, the ⓘ box inside the screen. Amazon SES shows 2 grey lines, which are kept statuses.
+- **Baseline** 60 → 0 texts. **The audit now counts 0 for the ERP** (the plan's "Done when"). Phase 5 (clean-up) is next.
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr`; full suite 3697 passed, 6 skipped.
+
+## 2026-11-05 - ⓘ icon, Phase 4f: CRM, ads, AI, company
+
+Owner said "পরবর্তি কাজ কর" after the Phase 4e report, which proposed 4f next.
+- **Converted (55):** `MetaAdAccountResource` (the five `hintIcon()->hintIconTooltip()` pairs and 9 grey lines), `BroadcastForm` 7, `ConversationChannelResource` 7, `QuickReplyResource` 2, `CompanyFaqResource` 2, `KnowledgeDocumentResource` 3, `CompanyResource` 11, `UserForm` 2, `DocumentationArticleResource` 6. No text was reworded.
+- **Combined on purpose:** App Secret, Access Token and Facebook Page ID had an old tooltip and a grey line. The ⓘ now shows the tooltip, then the line, each word for word (a closure, because the "never shown again once saved" part depends on whether the account exists).
+- **Currency text of Companies:** the old key had "BDT (৳)"; the guard needs an English key without ৳, so the key is "Currency code, for example BDT (Tk)." (same as Phase 4a); the Bangla value keeps ৳.
+- **Keys:** 39 new keys in both lang files. **Needs Bangla review:** all 39 Bangla translations (the Meta setup instructions and the Conversation Channel setup steps most of all).
+- **Tests:** `CrmAdsCompanyInfoTipTest` (9 create screens). Texts shown only for a given state (Broadcast audience filters and WhatsApp template, the WABA ID, the icon field of an article category, the edit-time "never shown again" part) are covered by the baseline only.
+- **Browser** (Playwright; English at 1366 px, Bangla at 360 px): Meta Ad Account, Conversation Channel, Company, Broadcast and User create screens: 0 grey lines, no horizontal scroll, the ⓘ box inside the screen.
+- **Baseline** 115 → 60 texts (33 files). What is left is the Blade pages and widgets (4g).
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr`; full suite 3689 passed, 6 skipped.
+
+## 2026-11-05 - ⓘ icon, Phase 4e: Accounts and finance
+
+Owner said "পরবর্তি কাজ কর" after the Phase 4d report, which proposed 4e next.
+- **Converted (11):** `ExpenseScanForm` 5, `ExpenseInfolist` 1, `CustomerPaymentForm` 1, `FundSourceResource` 2, `PayoutProofAction` 1, and the Fund Transfers table of the Vouchers page (`FundTransfersWidget`). A table has no `->infoTip()`, so its heading is `InfoTip::heading(__('Fund Transfers'), __('…'))`; "Fund Transfers" is a new key. The audit found 11, not the ~15 the plan estimated.
+- **Keys:** 7 new keys in both lang files. **Needs Bangla review:** all 7 Bangla translations.
+- **Tests:** `FinanceInfoTipTest` (new expense scan, new customer payment, the Vouchers list). The Smart Scan review screen, the Expense view, Fund Sources and the payout proof dialog are covered by the baseline only. The test found a mistake on the way: a first version called `->infoTip()` on a Table, which does not exist.
+- **Browser** (Playwright; English at 1366 px, Bangla at 360 px): the same three screens: 0 grey lines, no horizontal scroll, the ⓘ box inside the screen.
+- **Baseline** 126 → 115 texts (42 files).
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr`; full suite 3680 passed, 6 skipped.
+
+## 2026-11-05 - ⓘ icon, Phase 4d: Catalog, inventory, purchasing
+
+Owner said "পরবর্তি কাজ কর" after the Phase 4c report, which proposed 4d next.
+- **Converted (39):** `ProductForm` 14, `ListProducts` (import) 1, `PurchaseForm` 11, `ListPurchases` (import) 3, `SupplierForm` 3, `ListSuppliers` (import) 1, `StockPoolResource` 3, `BulkLinkStockPools` 1, `StockMovementForm` 1 (the damage-source field), `MediaResource` 1. No text was reworded.
+- **Not converted (left for 4g):** the closure `helperText` on the stock movement note ("Required when stock is manually adjusted." etc.) and other dynamic items.
+- **Keys:** 20 new keys in both lang files; 19 texts were already in `__()`. **Needs Bangla review:** all 20 Bangla translations.
+- **Tests:** `CatalogPurchasingInfoTipTest` (product, purchase, supplier, stock pool create screens and Bulk link). The damage-source field (shown only for type Damage), the variation fields (shown only when "has variations" is on), the import dialogs and the media upload are covered by the baseline only.
+- **Browser** (Playwright; English at 1366 px, Bangla at 360 px): product, purchase, supplier and stock pool create screens: 0 grey lines, no horizontal scroll, the ⓘ box 350 px inside the screen.
+- **Baseline** 165 → 126 texts (48 files).
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr`; full suite 3677 passed, 6 skipped.
+
+## 2026-11-05 - ⓘ icon, Phase 4c: Sales, orders, couriers
+
+Owner said "পরবর্তি কাজ কর" after the Phase 4b report, which proposed 4c next.
+- **Converted (42):** `Orders` (`OrderForm` 5, `OrdersTable` 8 incl. the bulk and single "Book courier" dialogs, `ListOrders` 5 = the Nuport import, `ViewOrder` 2, `PaymentsRelationManager`, `OrderInfolist`, `ChangeOrderWorkflowAction`), `CourierProviderResource` 12, `CourierBookingResource`, `CustomerBlacklistResource`, `ListCustomers` (import), `CustomerForm`, `QuotationForm`, `LeadForm`, and the `CustomerRiskAlerts` widget (table heading + ⓘ through `InfoTip::heading()`).
+- **Kept visible:** the "Sold :sold, already checked :back, still to check :left." line of `PutReturnedGoodsBackInStockAction` (live counts; marked `info-tip:keep`).
+- **Keys:** 30 new keys in both lang files. **Needs Bangla review:** all 30 Bangla translations.
+- **Tests:** `SalesCouriersInfoTipTest` (courier provider, blacklist, lead, quotation, customer, order create screens). The provider-type-specific courier fields, the order dialogs and the Nuport import are covered by the baseline only.
+- **Browser** (Playwright; English at 1366 px, Bangla at 360 px): the same six screens: 0 grey lines, no horizontal scroll, the ⓘ box inside the screen.
+- **Baseline** 208 → 165 texts (58 files).
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr`; full suite 3672 passed, 6 skipped.
+
+## 2026-11-05 - ⓘ icon, Phase 4b: Storefront cluster
+
+Owner said "পরবর্তি কাজ কর" after the Phase 4a follow-up report, which proposed 4b next.
+- **Converted (166):** `StorefrontSettingResource` (all eleven sections; 91 + theme description), `NextjsDesignSections` (26), `StorefrontSlideResource` (10) and `ListStorefrontSlides` (2, the pagination toggles in the Hero Slides settings modal), `StorefrontPageResource` (7), `StorefrontPaymentMethodResource` (4 + 1 closure), `ProductCarouselResource` (8), `OfferForm` (10 + 1 closure), `CategoryForm` (3). Section descriptions (`->description()` on a Section) became `->infoTip()` too.
+- **Closures:** the theme description (`StorefrontThemeRegistry::themeDescription()`), the slide banner-size note (`bannerHelperText()`), the offer slug note and the online-gateway note of a payment method. The registry strings stay English in the registry and go through `__()` where they are shown, so the API output is not changed. The 8 registry strings are keys in both lang files.
+- **Words copied exactly.** Nothing shortened or reworded. Some texts were already in `__()` (52 of them): they only changed the method.
+- **Keys:** 116 new keys in both lang files (106 + 10). **Needs Bangla review:** all 116 Bangla translations.
+- **Tests:** `StorefrontClusterInfoTipTest` (6 create screens + 8 Storefront Settings sections of a Blade row). About 33 of the new texts are not rendered on a plain create or edit screen (the company picker when there is only one company, Marketplace Pro and Noor Solar template fields, the Next.js sections, the pagination modal of Hero Slides, fields shown only for a given state); the baseline covers them.
+- **Browser** (Playwright; English at 1366 px, Bangla at 360 px): Storefront Settings (Publishing, Design System, Checkout), Hero Slides, Product Carousels and Offers: 0 grey lines, no horizontal scroll, the ⓘ box 350 px inside the screen.
+- **Baseline** 369 → 208 texts (74 files). The rest is outside the Storefront cluster (batches 4c–4g).
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr`; full suite 3666 passed, 6 skipped.
+
+## 2026-11-05 - ⓘ icon, Phase 4a follow-up: Blade section descriptions
+
+Owner said "পরবর্তি কাজ কর" after the Phase 4a report, which named the audit gap as the next step.
+- **Audit:** `InfoTipAudit` now counts `description=` / `:description=` on `<x-filament::section>` in Blade views. It reads the whole opening tag (also over several lines, a quoted value may hold `>`); a literal (plain text or `__('…')`) is a static instruction, an expression is dynamic; the keep marker works on the same line or up to two lines above. `InfoTipAuditTest` covers it.
+- **Converted at once (39):** Investor portal KYC and Nominees (the Phase 3 gap; Nominees has no title, so `<x-info-tip>` sits above the form), and 37 ERP ones: R2 Backups 4, Amazon SES 4, Push Notification 4, Login Security 2, Connect WhatsApp Business App 2, Agent Desk 2, Release Notes 4, Reports 2, Image / Video Provider Settings, Governance and Generation, Customer Risk, App Versions, Coolify, WhatsApp Web login, Inbox 1, Amazon SES usage 1. A section's description became `:heading="\App\Support\InfoTip::heading(title, __(text))"`.
+- **Kept visible:** Amazon SES usage month label and free-limit line (live values), the version number of each agreement (row data; marker added), inbox row data and empty-state messages, the release-notes empty-state line.
+- **Tests:** `AdminSettingsPagesInfoTipTest` now 18 pages, `ImsInfoTipTest` (Nominees). The KYC section only shows when the investor may send documents, so it is covered by the baseline only.
+- **Browser** (Playwright, 1366 px English; 360 px Bangla): Image / Video Provider Settings, Reports, Customer Risk, Agent Desk, Push Notification, R2 Backups: 0 grey lines, no horizontal scroll, tooltip 350 px.
+- Baseline unchanged at 369 (the newly counted texts were converted). 20 new keys in both lang files.
+- **Needs Bangla review:** the 20 new Bangla translations (13 for the ERP Blade pages that had plain English text, 7 for Coolify, Push Notification and Connect WhatsApp).
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr`; full suite 3652 passed, 6 skipped.
+
+## 2026-11-05 - ⓘ icon, Phase 4a: ERP admin settings and tool pages
+
+Owner said "ফেজ ৪a শুরু করো" (Phase 4.0, the language switch, was committed as `273a69c`).
+- **Converted:** 128 static texts in 21 `app/Filament/Pages` files (Integrations 64; Backups 8; Company Settings 8; Cloud Storage 7; R2 Backups 5; Product Setup 4; Amazon SES, Create Meta Ad Campaign, Order WhatsApp Card, Prompt Enhancer, Video Generation, Video Provider Settings 3 each; and 2 or 1 in the rest). Converted by script from the audit list (`->helperText(X)` / Section `->description(X)` → `->infoTip(__(X))`), 3 double-quoted ones by hand.
+- **Bangla typed in PHP:** one (Integrations, AI instructions editor). The Bangla value in `lang/bn.json` is the original word for word; the English key is my translation.
+- **"৳" in an English key:** "Currency code, for example BDT (৳)." became "…BDT (Tk)." (Company Settings, Product Setup); the Bangla keeps ৳. `CompanyResource` still has the old plain text (batch 4f) and will share the new key.
+- **Tests:** `AdminSettingsPagesInfoTipTest` (10 pages; texts in an ⓘ, none printed). Six texts on fields that do not render in a test database (Drive folder, R2 bucket, provider cost fields, Meta events window, ad budget) are covered by the baseline only.
+- **Browser** (Playwright, 1366 px English and Bangla; 360 px English and Bangla; hover and tap): Integrations (29 icons), Company Settings (8), Cloud Storage (17), Backups (6), Product Setup (4): 0 grey lines, no horizontal scroll, tooltips 350 px and inside a 360 px screen. Image Provider Settings and R2 Backups still show grey lines: those are `<x-filament::section description>` in Blade views.
+- **Audit gap found:** `InfoTipAudit` does not count `description=` / `:description=` on `<x-filament::section>` in Blade (24 uses in 11 files, among them `resources/views/filament/ims/portal/kyc.blade.php` and `nominees.blade.php` of the Investor portal, which Phase 3 missed). Plan: teach the audit to count them (it adds to the baseline), convert the two Investor ones first, the rest in Phase 4g.
+- Baseline 497 → 369 (all in the ERP admin).
+- **Needs Bangla review:** 79 new Bangla translations written by me (the Settings / Integrations / Backups / R2 / Cloud storage / AI tools texts, listed in `lang/bn.json` by their English keys added in this commit).
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr`; full suite 3643 passed, 6 skipped, 0 failed.
+
+## 2026-11-05 - ⓘ icon, Phase 4.0: ERP admin language switch
+
+Owner said "পরবর্তি কাজ কর" after the Phase 3 report, which named 4.0 as the next step.
+- **Switch:** user menu item "Switch to Bangla" / "Switch to English" (`AdminPanelProvider`), `GET /admin/language/{locale}` (`AdminLocaleController`, returns to the same page), `SetAdminLocale` (session `admin_locale`; English when nothing is chosen) in the panel middleware after `AuthenticateSession` and in `persistentMiddleware` so Livewire requests keep the language. Per-user saved preference (a `users.locale` column) is not built; the choice lasts for the browser session like the other panels.
+- **Not done:** no switch on the sign-in page (only in the user menu); the sign-in page stays English.
+- **Tests:** `AdminLanguageSwitchTest` (English default, the redirect and session, Bangla after the switch, unknown language 404).
+- **Browser** (Playwright, 1366 px): the menu shows "Switch to Bangla"; clicking it reloads the same page with `<html lang="bn">`; the menu then shows "Switch to English"; a Livewire table search keeps the Bangla text.
+- **Needs Bangla review:** "Switch to Bangla" → "বাংলায় দেখুন"; "Switch to English" is left in English on purpose so it can be found when the page is in Bangla.
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr`; full suite 3632 passed, 6 skipped, 1 failed (`CourierStatusFlowAuditTest` webhook-log count, unrelated; passes alone twice, a timing flake).
+
+## 2026-11-04 - ⓘ icon, Phase 3: IMS Office, Investor portal, admin Investments cluster
+
+Owner said "ফেজ ৩ শুরু করো" (the Phase 1 and Phase 2 phone looks are still not approved).
+- **IMS Office:** ImsSettings 3 (the domain note now sits on its section), JoinWithInvite 2. **Investor portal:** ForgotPassword 2, Register 1, Profile 1, Requests 2 (one is a closure), invite page (moved to the section heading ⓘ), statement note (ⓘ in place of the grey line).
+- **Admin Investments cluster:** 38 texts converted by line (Investor Portal Settings 6, Agreement templates 1, Channel partners 1, Project form + view 2 + the Profit split note, Investor groups 9, Investors 8, Investor drafts 8, Settlements, Payout batches 1, Investments / Members / Withdrawal notices relation managers) plus 20 `fieldHelp()` buttons on the project form (a click-only pop-up) replaced by `->infoTip()`; `fieldHelp()` deleted.
+- **Bangla typed in PHP moved to `lang/bn.json`** (21 texts): the English text is my translation and the key; the Bangla value is the owner's original text, word for word, so the Bangla panels read the same as before. Placeholders `:cost :net :items` added where a live value was glued to a Bangla sentence.
+- **Kept visible (`info-tip:keep`):** live values (settlement revenue/direct cost/net, investor pool for the manual profit, exchange rate on file, payout total), the list of cost items without proof, the contribution note, empty-list messages, status messages (reset/sign-in code sent, invite link not valid or not switched on, staff preview cannot change a password), the Messages section pointer on Investor Portal Settings.
+- **Tests:** `InvestmentsAdminInfoTipTest` (4 admin screens, also asserts no "Help for" button), `ImsInfoTipTest` (office settings; investor profile and statement). A mutation (helperText put back) made the admin test fail.
+- Baseline 570 → 497 (438 PHP + 59 Blade); every remaining text is in the ERP admin.
+- **Needs Bangla review:** 3 new Bangla translations written by me (`The three shares must total exactly 100%…`, `Effective date is automatically set to 60 days after this.`, `Leave blank if this is a general exit notice…`); and 21 English translations of the owner's Bangla texts (the English side is new text: owner to read).
+- **Decision for the owner:** the ERP admin has no language switch until Phase 4.0, so until then the project-form help that used to open in Bangla now reads in **English** (the Bangla appears once the switch exists). If the owner prefers Bangla first, the answer is to build Phase 4.0 next.
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr`; full suite 3628 passed, 6 skipped, 1 failed (an old assertion looking for the removed "Help for" buttons, rewritten; `InvestmentSettlementTest` then 68 passed).
+
+## 2026-11-04 - ⓘ icon, Phase 2: Reseller portal and the admin's Resellers cluster
+
+Owner said "ফেজ ২ শুরু করো" (after the Phase 1 report; the plan asked for an "approved" on the phone look first, the owner chose to start; the Phase 1 look is still open).
+- **Audit extended to Blade** (`InfoTipAudit::scanBladeSource()`, wired into `scanPaths`, the script and `InfoTipGuardTest`): grey one-sentence lines in `resources/views/filament`. Baseline 539 → 570 = 498 PHP + 72 Blade (the 72 are ERP, IMS and Investor views, for later phases). Four new `InfoTipAuditTest` cases.
+- **Reseller portal:** 15 PHP texts and 3 Blade paragraphs moved into an ⓘ (My Store 6, Profile 2, New order 4, Edit order 2, Forgot password 1; product details 2, Saved payout accounts → the page heading). Texts unchanged, no new keys.
+- **Admin Resellers cluster:** Reseller Settings 22, Reseller Levels 3, Reseller form 2 (one text had no `__()`; new key in both lang files), Reseller sales report (heading ⓘ).
+- **Kept visible on purpose (`info-tip:keep`):** live values and money the reseller must read (lowest allowed price, what the reseller pays and the suggested price, available balance, the exact extra amount, payment instructions), the code-sent lines of Forgot password and Apply, the pending-application message, the best-sellers caption, the DNS set-up status, the "Words you can use" list under each SMS box, the guide-page link, the deposit balance on the manual-deposit form.
+- **Fix found by the browser check:** the ⓘ next to a page title dropped under the title (Filament's icon button is a block-level box). `<x-info-tip>` now wraps it in an inline box.
+- **Tests:** `ResellerInfoTipTest` (4 portal screens), `ResellerAdminInfoTipTest` (3 admin screens), shared `tests/Concerns/AssertsInfoTips.php` (plain string search; the first version used a regex that hung on the 600 KB admin page). 3 mutation checks (a `helperText` / `description` put back made each fail). `InfoTip|TranslationParity` tests: 39 passed.
+- **Browser** (Playwright, 1366 and 360 px; English and Bangla for the portal, English for the admin, which has no language switch yet): no grey instruction lines, no horizontal scroll, every tooltip 350 px wide and inside the screen, hover and tap work; the heading ⓘ sits right after the title.
+- **Needs Bangla review:** "The public store is reachable at {your-domain}/store/{slug}. Unique per company. Leave blank to auto-generate on approval." (new key in `lang/bn.json`).
+- **Decisions for the owner to change:** (1) the MyStore slug and subdomain texts end with "links you already shared will stop working": moved whole into the ⓘ; (2) the "Words you can use" line stays visible; (3) the Reseller Levels texts and the Edit order texts are not browser-checked, only covered by the baseline.
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr`; full suite 3623 passed, 6 skipped, 0 failed.
+
+## 2026-11-04 - ⓘ icon, Phase 1: Trade portal
+
+Owner said "ওকে প্রশ্ন করো" and answered the five plan questions (all as recommended; recorded in section 8 of `docs/info-icon-instructions-plan.md`). Then converted the Trade portal:
+- 21 `->helperText()` / Section `->description()` calls in 9 files became `->infoTip()` (BusinessProfile 7, CashBook 1, DeliveryChallanResource 4, GoodsInResource 1, LcFileResource 6, LandedCost 1, ViewLcFile 1, MoneyAccountResource 1). The texts are unchanged and already had Bangla in `lang/bn.json`; no new keys.
+- **Kept visible:** `DueResource` "No cash or bank account yet…" (an empty-list callout, `info-tip:keep`). The plan listed it as "one conditional text to convert"; I judged it a callout the owner needs to see when the list is empty. Say so if it should move.
+- `tests/Feature/TradeInfoTipTest.php`: for 6 screens, each text is inside an `x-tooltip` icon and is not printed as a visible line (3 mutations: a helperText put back made it fail). The two texts inside modals (Landed Cost rate, serial numbers) and the Cash Book "What for" field are covered by the audit baseline only.
+- Baseline 561 → 539 texts. `InfoTip|TranslationParity|Trade` tests: 99 passed.
+- Browser (Playwright, English and Bangla, 1366 and 360 px, hover and tap): 17 icons on the three screens checked, no grey lines, no horizontal scroll, the longest tooltip is 350 px wide and fits inside 360 px, a collapsible section does not collapse when its icon is tapped. The Trade portal ignores the dark colour scheme.
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr`; full suite 3612 passed, 6 skipped, 0 failed.
+- Look to decide: on a Section the icon sits at the far end of the heading row (not next to the title); on a field it sits at the far end of the label row (Filament's hint position, same as Meta Ad Accounts).
+
+## 2026-11-03 - Product to Trash (T5b)
+
+Owner answers (question dialog): a product with order/purchase history goes to Trash **with its orders, purchases, payments and advances**; more than 2 orders blocks it with a warning; a **required reason**, and "Test product" lifts the block; Next.js is told; SKU stays reserved; restore brings everything back together; an order with money received or shipped blocks the product. Built: migration `2026_11_03_110000_add_soft_deletes_to_products` (`deleted_at`, `trash_reason`, `trash_note`, `trash_cascade`), `ProductTrashService`, `Product` hooks, `TrashedProducts`, Products bulk "Move to trash" and Edit-page action with reason fields, `withTrashed()` on the history relations, `deleted_at IS NULL` in the stock value and the top-products report, `withoutTrashed()` in the pickers, SKU-in-Trash messages in CSV/Woo/order API/form, `dispatchProductRemoved`. `ProductTrashTest` (19). **My choices to confirm:** orders are counted as distinct live orders (any status), purchases have no limit; "Test product" lifts both the count limit and the money/shipping block, but not returned/refunded orders or a pool source; a missing reason blocks only when the product has orders or purchases; completed orders count as "delivered". Needs Bangla review: the 11 new keys. Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr`; full suite 3606 passed, 6 skipped, 0 failed; 8 mutation checks; browser check (English, 1366 and 360 px; the ERP admin has no Bangla switch yet).
+
+## 2026-11-03 - T5b mapped: Product to Trash (docs only)
+
+Owner: keep the ⓘ icon work in the same queue, to start after the delete/Trash phases (task list; plan `docs/info-icon-instructions-plan.md`, its 5 questions still to ask). Wrote section 7 of `docs/delete-and-trash-plan.md`: what a product delete does today, the design, 10 things to handle, questions A-C. No code changed. Commit status: docs only, pushed to the feature branch.
+
+## 2026-11-03 - Bulk delete asks for the word DELETE (plan question 1)
+
+Owner answered the open plan questions: 1 = the word `DELETE` (changed: `TypeToConfirmDelete::BULK_WORD`, `matchesNumber()` removed, `countFields()` takes no count), 2 and 5 = as they are, 3 = do T5b (products) first, T6/T7 later. Tests that confirmed a bulk delete with a count now pass `DELETE`. Bilingual: 3 values reworded in `lang/en.json` and `lang/bn.json` (same keys renamed) - Needs Bangla review: "নিশ্চিত করতে শব্দটি লিখুন". Commit status: see below.
+
+## 2026-11-03 - Trash for purchases and shared stock pools (T5a); owner's answers on questions 4 and 6
+
+Owner (Bangla, answered in the question dialog): Managers do not get `crm.delete` by default; "start T5"; no bulk delete of stock movements (question 6); Trash keeps things as it does (question 4). T5 is split like T4: **T5a (this one): purchases and stock pools**, T5b: products.
+
+What I did:
+- **A purchase in Trash does what a deleted one did, and Restore undoes it:** stock movements gone (goods leave stock), amount out of the supplier's balance, lines and LC file hidden (global scope `purchaseNotInTrash`), out of reports, shipment values and voucher funding. Its number stays reserved. A save while it is in Trash (a voucher changing the paid amount) leaves its stored totals alone and does not bring the goods back.
+- **A stock pool in Trash is empty and remembers its products** (`stock_pools.member_product_ids`); Restore links them again, unless the source product is gone or in another pool (then Restore says so and the pool stays in Trash). A member that joined another pool meanwhile is left where it is.
+- **Stock movements: the bulk delete is gone** (the list is read-only apart from edit/view).
+- **A bug that was already there:** a product leaving a pool was only re-computed when you were working in its own company (the stock query was company-scoped), so a retail product kept the pool's total. Fixed (by product id) because Trash and Restore depend on it.
+- Docs: CHANGELOG, plan (T5a built; questions 4 and 6 answered), code map (catalog-inventory), the plan's model count (25).
+
+**Decisions I made, for the owner to change:**
+- **Shipments stay a permanent delete** (they carry no stock or money; the plan lists only Purchase and StockPool for T5). A shipment of a purchase in Trash stays on its list and keeps the link.
+- **A purchase with paid vouchers can go to Trash** exactly as it could be deleted before (its vouchers stay, and no longer fund it). I did not add a block.
+- **Restore of a purchase is never refused** (it only adds stock and balance back), unlike an order's.
+
+**Needs Bangla review (1 new key):** "This pool cannot be restored: its source product was deleted or is now in another stock pool."
+
+**Verified (run, not read):** the full suite on PHP 8.4: 3588 passed, 6 skipped, 0 failed; `PurchaseTrashTest` 13 passed; nine mutation checks each failed a test (one hook turned out redundant and was removed); the purchase and stock-pool tests, the multi-company, parity and ⓘ-guard tests passed; browser check (Chromium) of the Purchases list, bulk-delete modal, Trash page and Restore, and the Stock Pools Delete modal, Trash and Restore, in English and Bangla at 1366 px and 360 px with no sideways page scroll. **Not looked at by eye:** the Bangla purchase bulk-delete menu click-through (the English one and the unit test cover the same modal).
+
+**Still waiting for the owner:** plan questions 1, 2, 3, 5 and the five ⓘ questions; the go-ahead for T5b (products).
+
+Commit status: committed on `claude/upbeat-franklin-hy6fhr`, pushed to that branch. Not on `main`.
+
+## 2026-11-03 - Owner's answers on the Trash questions; a delete permission for leads and quotations
+
+Owner (Bangla): "7 এবং 8 ঠিক আছে। 11 এইভাবেই থাকুক। কিন্তু 12 তে পারমিশন লাগবে।" (7 and 8 are fine; 11 stays as it is; 12 needs a permission.)
+
+**Reading of the numbers.** `docs/delete-and-trash-plan.md` section 5 has questions 1–10 only. I read "7" and "8" as the plan's 7 and 8 (the T4a customer / supplier behaviour), "11" as question 9 (the QR channel in Trash: "keep it as it is") and "12" as question 10 (leads and quotations: "a permission is needed"). Question 10 is the only one about permission, which is why I am fairly sure. If the owner meant something else, this is the place to correct it.
+
+What I did:
+- **Questions 7, 8, 9 recorded as answered** in the plan; `docs/whatsapp-web-rules.md` rule 1 now says a QR channel in Trash keeps everything saved and stops archiving until it is restored (messages arriving meanwhile are not saved). No code changed for these three: the behaviour is what was already built.
+- **New permission `crm.delete`** ("CRM: Delete Leads, Quotations and Follow-up Activities (move to Trash, Restore and Delete Permanently)"): Delete, the Trash page and button, Restore and Delete permanently for `Lead`, `Quotation` and `LeadActivity`. Super Admin has it; Manager and Sales Staff do not (they keep `crm.view` / `crm.manage`), so they lose the Delete button until a Super Admin ticks it for a role or a user. I followed the `voucher.delete` precedent (a dedicated permission, in no role by default) rather than giving it to Managers; this is a one-line change in `User::ROLE_PERMISSIONS['manager']` if the owner wants Managers to keep it.
+- **Where the rule lives:** `Gate::before` in `AppServiceProvider`. My first try, `canDelete()` on the two Resources, did not hide the Delete button (Filament asks the Gate for the Delete action, not the Resource), which the new test caught; so the rule is in one place instead. `CLAUDE.md` and `PROJECT_GUIDE.md` now say so for the next model.
+- Code map (crm-messaging), CHANGELOG (Added, Changed, Technical Notes).
+
+**Verified (run, not read):** `CrmTrashTest` 24 passed (3 new), three mutation checks each failed a test, and 153 tests across the permission, role, parity, ⓘ-guard and multi-company suites passed, and the full suite on PHP 8.4: 3575 passed, 6 skipped, 0 failed (the flaky `MediaHubTest` from last time passed).
+
+**Needs Bangla review:** none (the permission label is English like all the permission labels).
+
+**Still waiting for the owner:** plan questions 1–6 and the five ⓘ questions; the go-ahead for T5 (products, stock pools, purchases).
+
+Commit status: committed on `claude/upbeat-franklin-hy6fhr`, pushed to that branch. Not on `main`.
+
+## 2026-11-02 - Trash for leads, quotations, chat channels and reseller levels (T4b)
+
+Owner (Bangla): "পরের ধাপের কাজ করে" (the next phase after T4a: T4b of `docs/delete-and-trash-plan.md`).
+
+What I did:
+- **Four models now go to Trash when deleted, plus a lead's activities.** Migration `2026_11_02_100000_add_soft_deletes_to_crm_and_reseller_level_tables`; `SoftDeletes` on `Lead`, `LeadActivity`, `Quotation`, `ConversationChannel`, `ResellerLevel`; a Trash page and "Trash (n)" button for Leads, Quotations, Chat Channels and Reseller levels; the lead's Follow-up Activities have a Trash button inside the lead (`HasTrashView`). Unique indexes are untouched, so a row in Trash keeps its Phone Number ID / website reference / level name.
+- **A chat channel in Trash receives nothing and sends nothing.** About 25 places find a channel with `withoutGlobalScopes()` (Meta webhook verify and routing, the WhatsApp-Web bridge webhook, seven jobs, pickers, the order WhatsApp card, storefront notifications, broadcasts): all now add `->withoutTrashed()`, and a test scans the code so a new one cannot be forgotten. The channel's conversations and messages stay (the archive is untouched) and a chat opened on it cannot send. Reconnecting the same number through Embedded Signup restores the channel.
+- **A lead in Trash:** no broadcast, no follow-up reminder, off the Needs attention list and badge (the old foreign-key cascade used to remove that item; a global scope on `AttentionItem` does it now). An opt-out it carries still holds. The website's retry of a lead that is in Trash returns that lead (the `(company, reference)` index is unique, so a second insert would have failed). A quotation whose lead is in Trash cannot be turned into an order until the lead is restored, with a message that says so.
+- **A quotation in Trash has no public link** (found while checking: the customer link used `withoutGlobalScopes()`), the nightly expiry job leaves it as it was, and its number is never given out again.
+- **A reseller level in Trash stops applying** (its resellers fall back to the company's return charge and minimum withdrawal, as when a deleted level vanished) and applies again on Restore; its name stays reserved ("possibly by an item in Trash").
+- **A bug that was already there, found in the browser:** deleting a reseller level that no reseller has returned a server error, because its Delete modal text came from a function declared to return text that returned nothing. Fixed, with a test; the modal now also says the level goes to Trash.
+- **Two old tests changed** because a delete is now a Trash: the reseller-level delete test and the WhatsApp-Web "deleting the channel never deletes the archive" test (it now also covers the permanent delete, after which the chats keep existing with no channel).
+- Docs: CHANGELOG, plan (T4b built, questions 9 and 10), codebase map (crm-messaging, sales-orders-couriers, reseller, core-platform), `CLAUDE.md` / `PROJECT_GUIDE.md` (the rule now names webhooks, jobs and public pages, not only lists).
+
+**New owner questions (not decided by me):**
+9. **A WhatsApp-Web (QR) channel in Trash:** today it stops archiving (the bridge's webhook gets "not found", exactly as after a hard delete). `docs/whatsapp-web-rules.md` says the archive is permanent and the webhook code says "no customer message is ever lost". Should a QR channel in Trash **keep archiving** until it is deleted permanently, or should Trash be refused for a QR channel (log out from WhatsApp Web Login instead)?
+10. **Who may delete a lead or a quotation:** they have no delete permission of their own, so anyone who can open the CRM screens can delete (and now restore) them, as before. Keep that, or add a "CRM: delete" permission?
+
+**Needs Bangla review (2 new keys):** "A chat channel with this Phone Number ID / Page ID already exists (possibly under another company, or in Trash)." and "The lead of this quotation is in Trash. Restore the lead first, or choose a customer for the quotation.".
+
+**Verified (run, not read):** the full suite on PHP 8.4: 3571 passed, 6 skipped, 1 failed — `MediaHubTest` "media belonging to another company cannot be selected" hit a random duplicate `companies.invoice_prefix` in its own fixture (not related to this change; it passed 3 times in a row when rerun alone). `CrmTrashTest` 21 passed. Each guard checked by removing it and watching its test fail (14 mutations: webhook routing and verify, bridge webhook, attention scope, broadcast, reminders, website retry, qualification, quotation conversion, public quotation link, expiry job, Embedded Signup restore, level in Trash, opt-out). Browser (Chromium, throwaway database, English and Bangla, 1366 px and 360 px): the Delete modal on a lead (edit page), a reseller level (row) and a chat channel shows the name with its copy button, a wrong name is refused, the right name moves it to Trash; "Trash (n)" appears in the four list headers; the Trash pages list the rows and Restore works for leads and levels; the lead's activities Trash works; no sideways page scroll at 360 px.
+
+**Known, not mine:** the lead's relation-manager tab titles and "Add activity" are not translated; the Trash tables scroll sideways inside their card at 1366 px (same as the live lists). Not looked at by eye: the quotation and channel Restore buttons (covered by tests) and the ⓘ hover.
+
+Commit status: committed on `claude/upbeat-franklin-hy6fhr`, pushed to that branch. Not on `main`.
+
+## 2026-11-01 - Trash for customers, resellers and suppliers (T4a)
+
+Owner (Bangla): "T4 শুরু করো" (phase T4 of `docs/delete-and-trash-plan.md`). T4 is big and touches money, so I split it in two commits: **T4a (this one): customers, resellers, suppliers** — the records that carry balances — and **T4b: leads, quotations, conversation channels, reseller levels** (still to do; channels need every webhook and job to skip a channel in Trash).
+
+What I did:
+- **Customers, resellers (same table) and suppliers now go to Trash.** Migration `2026_11_01_130000_add_soft_deletes_to_customers_and_suppliers`; `SoftDeletes` on both models; a Trash page and "Trash (n)" button for Customers, Resellers and Suppliers; Restore / Delete permanently follow `canDelete()`.
+- **Money is not touched while a person is in Trash.** Orders, payments, vouchers, purchases and the reseller money rows (deposits, profits, withdrawals) stay and keep the name (30 relations got `->withTrashed()`); a payment taken meanwhile still moves the balance; Restore brings the person back as they were. The order and purchase edit forms still show a customer / supplier in Trash (tested).
+- **A customer in Trash cannot sign in** (storefront login, API token, reseller portal), and a **reseller in Trash serves no store and gets no certificate**; their slug, subdomain and domain stay reserved.
+- **My default from last time (owner took it by saying go): a customer in Trash keeps their phone.** In practice: an order (storefront, Next.js API, WooCommerce, chat order), a lead conversion or a CSV / Nuport import row for that number **restores the customer** instead of adding a second one (`RestoresFromTrashWhenTheyReturn`, `matchOrRestore`). A live customer with the same number always wins. A storefront **sign-up** makes a fresh account (a customer in Trash has none); then Restore of the old record is **refused** with a message while the number is in use. Suppliers in Trash come back the same way through the supplier CSV import.
+- **Raw leaks closed:** `AccountBalanceService::customerDue` is a raw table query (no Trash filter): fixed. Certificates (`TlsAskController`), reseller custom domains, the reseller session and broadcast audiences now skip customers in Trash.
+- **Dues figures leave customers in Trash out** (same as when a deleted customer disappeared). This is the one money-visible effect; see the question below.
+- **A T1 test of mine** (`DeleteTypeNameAndTrashTest`) asserted that Customer has no Trash. It now uses `StockMovement`.
+- Docs: CHANGELOG, plan (T4a built, T4b open, new questions 7 and 8), codebase map (sales-orders-couriers, reseller, catalog-inventory, core-platform, crm-messaging), CLAUDE.md / PROJECT_GUIDE.md (the `matchOrRestore` rule).
+
+**New owner questions (not decided by me):**
+7. Should a customer or supplier with an **unpaid balance** be blocked from Trash, or stay counted in the dues reports while in Trash? Today (as before with a hard delete) their balance drops out of the totals.
+8. When a customer in Trash **orders again**, they are restored at once. Is that right, or should such an order be refused / flagged for staff?
+
+**Needs Bangla review (1 new key):** "A customer with this phone number already exists, so this one cannot be restored. …".
+
+**Verified (run, not read):** `PeopleTrashTest` (18), each fix checked by removing it and watching its test fail (6 mutations); the existing customer / supplier / CSV / lead / chat-order / broadcast tests; the full suite on PHP 8.4: 3547 passed, 6 skipped, 0 failed. Browser (Chromium, throwaway database, English and Bangla, 1366 px and 360 px): the bulk Delete modal asks for the number, a wrong number is refused, the right one moves the rows to Trash, the "Trash (n)" button and the Customers / Suppliers Trash pages work, no sideways scroll at 360 px. **Not looked at in the browser:** the Resellers Trash page by eye (it loads at 360 px; tests cover it), the ⓘ hover.
+
+**Known, not mine:** the Trash page's wide table scrolls sideways inside its card at 1366 px (the live Customers list does the same), so Restore sits at the far right. Model labels such as "Customers" / "supplier" are untranslated in the modal heading and the "New …" button (the resources have no translated model label).
+
+Commit status: committed on `claude/upbeat-franklin-hy6fhr`, pushed to that branch. Not on `main`.
+
+## 2026-11-01 - Trash for catalog and storefront content (T3)
+
+Owner (Bangla): "পরের ধাপ T3 কর" (phase T3 of `docs/delete-and-trash-plan.md`). I took the two defaults I had proposed: Courier Providers stay out, and a row in Trash keeps its slug / name.
+
+What I did:
+- **Nine models now go to Trash when deleted:** categories, offers / collections, product carousels, product reviews, hero slides, custom pages, checkout payment methods, FAQs, quick replies. Migration `2026_11_01_120000_add_soft_deletes_to_catalog_and_storefront_tables` (a `deleted_at` column each; unique indexes untouched). Each resource has a Trash page and a "Trash (n)" button; Restore and Delete permanently (name typed again). New trait `TrashFollowsDelete` makes the Trash permissions follow `canDelete()` / `canDeleteAny()` (Expenses now uses it too).
+- **Places where a row in Trash would have leaked or collided, fixed:** Inbox quick replies, reseller payment methods, menu / footer pickers (pages, categories), the slide checklist (`->withoutTrashed()`); category slug generators, the product CSV import and the duplicate-review checks (`withTrashed()`); the "one Cash on Delivery per company" check still counts a trashed one and now says so; old orders still show a trashed payment method's name; the reseller-only payment-method list in Reseller Settings removes a row for good (it is an editor list, not a Delete button).
+- **Left out on purpose:** Courier Providers (a wrong delete can break bookings), Media (it deletes the file), Storefront Settings (a site row, waits for the owner).
+- **A bug of mine from T1, found now that PHP 8.4 runs here:** `OrderTrashWorkflowTest` passed the confirmation in a way Filament's test macro does not accept. Fixed.
+- Trash page title is now title case ("Categories trash") and its breadcrumb says "Trash" instead of "List" (found in the browser).
+- Rule in `CLAUDE.md`, `PROJECT_GUIDE.md`, the plan, three codebase-map files (and `Last checked`), CHANGELOG.
+
+**Needs Bangla review (4 new keys):** "This is already used, possibly by an item in Trash. …", "This company already has a payment method of this type, and it is in Trash. …", "This company already has a payment method of this type. Edit the existing one …", and "Trash". Plus the 2 from T2 ("Back to the list", the payment Delete description).
+
+**Environment:** the session's setup script still fails (`add-apt-repository` needs `/usr/bin/python3.12`, the default is 3.13). I could not change the environment from here, so I installed PHP 8.4 and ran `npm ci && npm run build` by hand in this container. A new session starts without them until the script is fixed.
+
+**Verified (run, not read):** the full suite on PHP 8.4: 3529 passed, 6 skipped, 0 failed (the suite ran before two small last edits: the Trash page title and the "Trash" key; the 123 tests that touch them were re-run and pass). `CatalogTrashTest` (24); the Inbox and reseller cases were checked by removing the fix and watching them fail. Pint clean on the changed files except `PurchaseForm.php`, which already had style issues (only one line of it is mine). The migration ran on a throwaway SQLite database. **In a real browser (Chromium, throwaway database, English and Bangla, 1366 px and 360 px):** Categories list with "Trash (n)", the Delete modal with the copyable name badge (a Bangla name too), a wrong name refused with the error, the right name moving it to Trash, the Trash page, Restore with its confirmation. **Not looked at:** the other eight resources' Trash pages by eye (they share the same page class, and each has a test), hover on the ⓘ, a MySQL 8.4 run of the migration (the branch's CI does that).
+
+**Small known thing, not mine:** the Delete modal heading says "category মুছে ফেলুন" because the Category resource has no translated model label; other resources are the same. It is a separate small fix if you want it.
+
+Commit status: committed on `claude/upbeat-franklin-hy6fhr`, pushed to that branch. Not on `main`.
+
+## 2026-11-01 - Trash for order payments (T2)
+
+Owner (Bangla): "T2 শুরু করো" (phase T2 of `docs/delete-and-trash-plan.md`: Trash for the models that were already soft-deleted).
+
+What I did:
+- **Order payments**: the Payments History table on the order's Edit page has a "Trash (n)" button (new trait `HasTrashView`, reusable for any table inside a record). Delete asks for `Payment #12 (150.00)`, the payment goes to that Trash, the order's paid / due amounts and the account balance update; Restore brings them back; Delete permanently asks for the name again.
+- **Feed comments and investor nominees: no Trash, on purpose.** Reading the code: no Delete button reaches either. A comment is deleted by its own writer in the Investor portal (the office only *hides* comments), so an office Restore would undo the writer's choice. The nominees of an investor are replaced as a whole list (the old rows are kept as history), and restoring one would break the "shares add up to 100%" rule. The plan says so; if the owner wants the office to *see* these (read-only), that is a separate small feature.
+- Plan, `CLAUDE.md`, `PROJECT_GUIDE.md` and the codebase map updated.
+
+**Needs Bangla review:** the 2 new keys ("Back to the list" and the payment Delete description).
+
+**Update (T3): the two new `OrderManagementFeaturesTest` cases and the whole suite were run on PHP 8.4 in T3 and pass.** Original note: **Verified:** `php -l` and Pint on the changed files; `TranslationParityTest` run and passing. **Not run:** the two new `OrderManagementFeaturesTest` cases and the rest of the suite (PHP 8.3 here, the project needs 8.4), and no browser look. The first thing to check by eye: the "Trash" button on an order's Payments History and that the paid amount on the Edit page refreshes after Restore.
+
+Commit status: committed on `claude/upbeat-franklin-hy6fhr`, pushed to that branch. Not on `main`.
+
+## 2026-11-01 - Delete asks for the name, then Trash (T1)
+
+Owner (Bangla): when Delete is pressed, the record's name must be offered for copying into a field, so the warning is stronger before deleting; after Confirm the record goes to the Trash page, where it can be restored or deleted permanently.
+
+What I did (phase T1; plan `docs/delete-and-trash-plan.md`):
+- **Name prompt on every Filament delete**, in all five panels, from one place (`App\Support\TypeToConfirmDelete`, wired in `AppServiceProvider`): a copyable red name badge and an input; Delete works only on an exact match. Bulk delete asks for the number of selected rows (my choice: the owner only described a single record, but a bulk delete would otherwise bypass the check).
+- **Generic Trash page** (`TrashedRecords`) with Restore and Delete permanently (name asked again), used first for **Expenses** (soft-deleted before, with no way back) and **Office → Feed**. Voucher and Order trash kept their own services; the voucher "Move to trash" / "Delete permanently" now ask for the voucher number, each trashed order can be deleted permanently (invoice number), and "delete all trashed orders" asks for their count.
+- **Honest modal text:** "moved to Trash" only where a Trash page exists, "deleted permanently, cannot be restored" for the many records that are still hard-deleted.
+- **Rule** for every future piece of work in `CLAUDE.md` ("Delete = type the name, then Trash"), `AGENTS.md` and `PROJECT_GUIDE.md`.
+- Nine existing tests that press Delete now pass `data: ['confirmation' => …]`.
+
+**Not done on purpose:** converting the rest of the models to Trash (products, customers, suppliers, …). Each needs `deleted_at`, unique-index decisions, reports and, for money / stock records, a reverse and restore effect, so it goes in phases T2–T7 after the owner answers the six questions in the plan (section 5). Decisions I made that the owner may change: exact (case-sensitive) match; the copy button copies but does not fill the input; Expenses Trash is Super Admin only (same as their Delete); Media, logs and crash reports are proposed to stay permanent.
+
+**Needs Bangla review:** the 22 new keys (the modal check, Trash page and order messages), for wording.
+
+**Verified:** `php -l` and Pint on every changed PHP file; `TypeToConfirmDeleteTest` (10) and `TranslationParityTest` (2) **run and passing**. **Not run:** `DeleteTypeNameAndTrashTest` (5), the nine edited Feature tests, the full suite, `npm run build`, and any browser look at the modal or the Trash pages — this computer has PHP 8.3 and the project needs 8.4, so the app cannot boot here (see the previous entry). CI on the branch decides. The first thing to check by eye: the delete modal on a row (badge with copy icon, the ⓘ next to the input label) and the "Trash (n)" button on Expenses.
+
+Commit status: committed on `claude/upbeat-franklin-hy6fhr`, pushed to that branch. Not on `main`.
+
+## 2026-11-01 - Instruction text in an ⓘ icon: plan, agent rule, foundation (Phase 0)
+
+Owner (Bangla), item 14: every title and subtitle in the ERP has instruction comments under it, some very long; they must go inside an ⓘ icon that shows the text on hover, like the fields of Ads → Meta Ad Accounts; in Bangla and English, in the ERP, IMS, Reseller dashboard and Trade dashboard; arrange the work in phases step by step so there are no mistakes; and the agent rules must say that every next new piece of work writes its instruction comments inside the ⓘ icon, for the whole system.
+
+What I did (Phase 0 only; **no existing screen was changed**):
+- **Agent rule** in `CLAUDE.md` ("Instruction text goes in an ⓘ icon") and `AGENTS.md`, plus a how-to in `PROJECT_GUIDE.md` section 9.
+- **Plan** `docs/info-icon-instructions-plan.md`: real numbers from the code (561 plain texts in 127 files: Trade 22, Reseller 13, IMS Office 4, Investor 5, ERP admin 517; plus ~390 grey lines in Blade views, counted in Phase 2), where the ⓘ goes for each kind of text, what stays visible, Phases 1–5 (Trade pilot → Reseller → IMS → ERP in batches → clean-up and lock), the file-by-file conversion procedure, risks and five questions for the owner.
+- **Helper** `App\Support\InfoTip`: `->infoTip(__('…'))` on fields, infolist entries and sections; `InfoTip::heading()` for page headings; `<x-info-tip>` for Blade. Built on Filament 5's own hint icon / `Icon` component after reading its source (the section macro keeps `headerActions()` because Filament passes those through `afterHeader`).
+- **Mistake-proofing:** `php scripts/info-tip-audit.php` (what is left, per panel and file) and `tests/Unit/InfoTipGuardTest.php` (a file may never get more plain instruction text than `tests/Fixtures/info-tip-baseline.json`; an `->infoTip()` must be inside `__()`).
+
+**Decisions I made** (change them if the owner wants otherwise; the plan lists them as questions): "Trade Dashboard" = the Trade portal `/trade`; the Investor portal and the admin Investments screens are part of "IMS"; warnings that protect data and modal confirmations / empty-table messages stay visible for now; the ERP admin has **no language switch** (Trade, Reseller, IMS Office and Investor do), so a Bangla ⓘ in the ERP needs Phase 4.0 (the optional admin language switch of the i18n plan) first.
+
+**Needs Bangla review:** none (no new visible string; the tooltip text is its own accessible label).
+
+**Verified:** `php -l` on every new PHP file; `InfoTipAuditTest` (10) and `InfoTipGuardTest` (3) **run and passing** (13 tests, 47 assertions, standalone PHPUnit — they need only PHP); the guard was also shown to fail when a plain `helperText` or an `->infoTip()` without `__()` is added. **Not run:** `tests/Feature/InfoTipTest.php` (7 cases for the Filament and Blade helpers), the full `php artisan test` and `npm run build` — this computer has PHP 8.3 and the project needs 8.4 (Symfony 8 does not parse), so the app cannot boot here; CI on the branch decides. The environment's setup script fails at `add-apt-repository` (`apt_pkg` missing under the Python 3.13 that `python3` now points to) so PHP 8.4 / `ext-imagick` were never installed. Not looked at in a browser either (no app): that is the Phase 1 gate.
+
+**Next:** the owner answers the five questions in the plan (section 8); then Phase 1 (Trade portal, 22 texts) with screenshots for approval.
+
+Commit status: committed on `claude/upbeat-franklin-hy6fhr`, pushed to that branch. Not on `main`.
 
 ## 2026-10-25 - Start the investor groups again (undo command, G-codes on backfilled projects)
 

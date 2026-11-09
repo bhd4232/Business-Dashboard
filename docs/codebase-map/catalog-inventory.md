@@ -1,5 +1,6 @@
 # Catalog & Inventory
-> Last checked: 2026-10-25, branch `feature/trade-portal-landed-cost` (Trade Portal landed cost and machine serials)
+> Last checked: 2026-11-05, branch `claude/order-management-features-nafks7` (Purchase view page, Create purchase wizard, Edit purchase redesign, out-of-stock products hidden from the storefront and resellers)
+> Last checked: 2026-11-03, branch `claude/upbeat-franklin-hy6fhr` (T5b: `Product` is soft-deleted; `ProductTrashService` moves its orders and purchases to Trash with it, `TrashedProducts` page; T5a: purchases and stock pools are soft-deleted; `PurchaseItem` and `LcFile` hide the rows of a purchase in Trash; `StockPoolMembership`; `StockMovementService::syncProductStock` works by product id; the stock movements list has no bulk delete); before it: 2026-11-01 (T4a: suppliers soft-deleted; delete = Trash, phase T3: soft deletes on this module's catalog / storefront / CRM rows); before it: 2026-10-25, branch `feature/trade-portal-landed-cost` (Trade Portal landed cost and machine serials)
 
 ## What it does
 The Catalog & Inventory module manages products, variants, categories, digital media assets, and stock lifecycle across warehouses and companies. It implements an immutable stock movement ledger where on-hand quantities are strictly computed from transactional movements (opening, purchase, sale, return, damage, adjustment, and internal transfers). It provides multi-company physical inventory sharing through Stock Pools, allowing different companies to sell from the same physical stock without inventory drift. For purchasing and supply chain operations, it tracks suppliers, import purchase orders with detailed China-to-BD landed costs, shipping containers, and customs tracking. Additionally, it provides batch operations for bulk stock updates, product setup onboarding, and CSV import/export capabilities.
@@ -21,18 +22,21 @@ The Catalog & Inventory module manages products, variants, categories, digital m
 | --- | --- |
 | `app/Models/Product.php` | Product entity with pricing tiers, MOQ, preorder settings, and company scoping. |
 | `app/Models/ProductVariant.php` | Product variant entity storing distinct SKUs, attribute sets, and variant-level stock. |
-| `app/Models/Category.php` | Hierarchical product taxonomy with company-scoped slugs and icons. |
+| `app/Models/Category.php` | Hierarchical product taxonomy with company-scoped slugs and icons. Soft-deleted (T3): a category in Trash keeps its slug and its products keep their link. |
 | `app/Models/Media.php` | Central media library records tracking uploaded image files, hashes, and mime types. |
 | `app/Models/StockMovement.php` | Transactional inventory movement record (sale, return, damage, transfer, adjustment). |
-| `app/Models/StockPool.php` | Shared stock group linking products across companies to a physical source product. |
-| `app/Models/Purchase.php` | Supplier purchase orders with China-to-BD landed freight and duty cost fields. |
-| `app/Models/PurchaseItem.php` | Line items associated with a purchase order, tracking unit costs and quantities. |
+| `app/Models/StockPool.php` | Shared stock group linking products across companies to a physical source product. Soft-deleted (T5a): a pool in Trash is empty (its products went back to their own ledgers) and remembers them in `member_product_ids`; Restore links them again, unless the source product is gone or in another pool. |
+| `app/Services/ProductTrashService.php` | Product to Trash (plan T5b): `blockers()` (more than 2 orders, money received or shipped/completed orders, returned/refunded orders, pool source; reason "Test product" lifts the first two), `moveToTrash()` trashes the product's orders and purchases and leaves its pool, `restoreFromTrash()` brings back exactly those (`products.trash_cascade`), `tryMoveToTrash()` for screens. |
+| `app/Filament/Resources/Products/Pages/TrashedProducts.php` | Trash page of products. |
+| `app/Services/StockPoolMembership.php` | Who is in a pool: `sync()` (the resource's old `syncMembers`), `release()` (pool to Trash), `assertCanRestore()` / `restoreMembers()` (Restore). |
+| `app/Models/Purchase.php` | Supplier purchase orders with China-to-BD landed freight and duty cost fields. Soft-deleted (T5a): in Trash its stock movements are gone and its amount is out of the supplier's balance (the `deleted` hook, as a delete always did); Restore works both out again (restoring saves the model); its number stays reserved; a save while in Trash leaves the stored totals alone (`PurchaseWorkflowService::sync`). Trash page `Pages/TrashedPurchases.php`; needs `purchasing.delete`. |
+| `app/Models/PurchaseItem.php` | Line items associated with a purchase order, tracking unit costs and quantities. A global scope `purchaseNotInTrash` hides the lines of a purchase in Trash (`LcFile` has the same scope); queries that use raw tables or joins (`AccountBalanceService::newShipmentValue`, `ReportService::topSuppliers`, `ProjectFinancials`) add `deleted_at IS NULL` themselves. |
 | `app/Models/Container.php` | Shipping container tracking departure, arrival, and shipping line status. |
-| `app/Models/Shipment.php` | Logistics shipment linking purchases to containers and transport modes. |
-| `app/Models/Supplier.php` | Vendor records tracking balances, purchase history, and payment ledgers. |
+| `app/Models/Shipment.php` | Logistics shipment linking purchases to containers and transport modes. Stays on its list when its purchase is in Trash (`purchase()` is `withTrashed()`); shipments themselves are still deleted for good. |
+| `app/Models/Supplier.php` | Vendor records tracking balances, purchase history, and payment ledgers. Soft-deleted (T4a, Trash page): purchases and payments keep pointing at a supplier in Trash (`->withTrashed()`), its balance still re-syncs, and the supplier CSV import restores a match from Trash. |
 | `app/Models/SupplierPayment.php` | Financial payment vouchers issued to suppliers against purchases. |
-| `app/Models/ProductCarousel.php` | Curated product groupings displayed in storefront slider carousels. |
-| `app/Models/ProductReview.php` | Customer product reviews with approval statuses and ratings. |
+| `app/Models/ProductCarousel.php` | Curated product groupings displayed in storefront slider carousels. Soft-deleted (T3). |
+| `app/Models/ProductReview.php` | Customer product reviews with approval statuses and ratings. Soft-deleted (T3): a review in Trash still counts as "already reviewed" (unique customer + product + order). |
 
 ### Services
 | Path | What it does |
@@ -64,12 +68,15 @@ The Catalog & Inventory module manages products, variants, categories, digital m
 | `app/Filament/Resources/Products/Pages/ViewProduct.php` | Infolist page displaying product specifications and stock summaries. |
 | `app/Filament/Resources/Products/Pages/BulkUpdateStock.php` | Bulk inventory update tool allowing rapid tabular stock level adjustments. |
 | `app/Filament/Resources/Products/Widgets/ProductStatsOverview.php` | Dashboard widget showing total catalog count, out-of-stock items, and low-stock counts. |
-| `app/Filament/Resources/Categories/CategoryResource.php` | Category taxonomy management with hierarchy and icon selection. |
+| `app/Filament/Resources/Categories/CategoryResource.php` | Category taxonomy management with hierarchy and icon selection. Has a Trash page (`Pages/TrashedCategories.php`, T3). |
 | `app/Filament/Resources/StockMovements/StockMovementResource.php` | Stock movement ledger resource for manual adjustments and historical audit. |
 | `app/Filament/Resources/StockPools/StockPoolResource.php` | Resource for creating and managing cross-company shared inventory pools. |
 | `app/Filament/Resources/StockPools/Pages/BulkLinkStockPools.php` | Tool for rapidly linking corresponding products into stock pools. |
 | `app/Filament/Resources/Media/MediaResource.php` | Central Media Hub resource for asset browsing, tags, and reuse. |
 | `app/Filament/Resources/Purchases/PurchaseResource.php` | Purchase order management, landed cost entry, and receipt workflows. |
+| `app/Filament/Resources/Purchases/Pages/CreatePurchase.php` | Create purchase as five steps (owner request 2026-11-05): `HasWizard` with `Schemas/PurchaseWizard::steps()` (Supplier, Items with a product search box, Costs, Trade documents, Review). Header Save as draft; last step Create & add another / Create purchase (confirm when Received); Cancel confirms only when something was typed. Numbers for the Review step and item cards come from `Purchases/Support/PurchaseWizardData`; views `resources/views/filament/purchases/wizard-*.blade.php`. The Edit page uses `PurchaseForm` (two-column layout), whose builders (supplier, product search, item cards, costs) the wizard shares. |
+| `app/Filament/Resources/Purchases/Pages/EditPurchase.php` | Edit purchase (redesign 2026-11-05): layout in `Schemas/PurchaseForm::configure()` (top card `edit-head`, main column, sticky side column with Status / Payment / `edit-summary`); header Save + Generate PI/CI/PL/View, phone-only footer Save/Cancel (`zz-pe-footer`). `Pages/Concerns/SummarisesPurchaseForm::formSummary()` feeds the views. |
+| `app/Filament/Resources/Purchases/Pages/ViewPurchase.php` | The Purchase view page (owner request 2026-11-05): `content()` draws header card, main column, shipments table, note and side cards from `resources/views/filament/purchases/{head,main,side,note}.blade.php` (`.zz-pv-*` in `theme.css`; one set of blocks, phone vs wide by CSS); header actions Generate PI/CI/PL, Edit, `markReceived` and `cancelPurchase` (draft only, same effect as changing Status in the edit form). Numbers come from `Purchases/Support/PurchaseViewData`. The shipments relation manager is editable on this page for a draft (`isReadOnly()` = status is not draft) and listens for `zz-purchase-add-shipment` from the phone sheet. |
 | `app/Filament/Resources/Suppliers/SupplierResource.php` | Supplier profile management, phone, address, and balance ledgers. |
 | `app/Filament/Resources/SupplierPayments/SupplierPaymentResource.php` | Records payment disbursements made to suppliers. |
 | `app/Filament/Resources/Containers/ContainerResource.php` | Shipping container registry tracking tracking numbers and arrival dates. |
@@ -124,6 +131,7 @@ The Catalog & Inventory module manages products, variants, categories, digital m
 | `tests/Feature/ProductCsvTest.php` | Tests CSV import/export parsing and validation rules. |
 | `tests/Feature/ProductStockCsvTest.php` | Tests CSV-based bulk stock adjustment workflows. |
 | `tests/Feature/ProductVariantTest.php` | Tests variant generation, SKUs, and attribute matrices. |
+| `tests/Feature/PurchaseCreateWizardTest.php` | The five-step Create purchase page: search-to-add, totals, Save as draft, Received confirm, Create & add another, Cancel, Review lines. |
 | `tests/Feature/PurchaseTest.php` | Tests purchase creation, cost field calculations, and receipt status changes. |
 | `tests/Feature/SupplierCsvTest.php` | Tests supplier CSV import and sample template downloads. |
 | `tests/Feature/SupplierReportTest.php` | Tests supplier balance aggregation and PDF statement generation. |
@@ -146,7 +154,7 @@ The Catalog & Inventory module manages products, variants, categories, digital m
 ## Data
 - `products`: Product catalog table. Key columns: `id`, `company_id`, `stock_pool_id`, `name`, `slug`, `sku`, `price`, `sale_price`, `cost_price`, `stock`, `reorder_level`, `moq`, `has_variants`, `is_active`, `category_id`, `barcode`, `unit`, `brand`, `vat_rate`, `status`, `gallery_images` (JSON), `variant_attributes` (JSON), `tier_prices` (JSON), `is_preorder`, `preorder_advance_percent`, `weight_kg`, `video_path`, `created_at`, `updated_at`.
 - `product_variants`: Variant SKU table. Key columns: `id`, `company_id`, `product_id`, `sku`, `options` (JSON), `cost_price`, `sale_price`, `stock`, `images` (JSON), `is_active`, `sort_order`, `weight_kg`, `reseller_suggested_price`, `created_at`, `updated_at`.
-- `categories`: Category taxonomy. Key columns: `id`, `company_id`, `name`, `slug`, `description`, `is_active`, `image`, `icon`, `tagline`, `created_at`, `updated_at`.
+- `categories`: Category taxonomy. Key columns: `id`, `company_id`, `name`, `slug`, `description`, `is_active`, `image`, `icon`, `tagline`, `created_at`, `updated_at`, `deleted_at` (T3).
 - `media`: Centralized media library. Key columns: `id`, `company_id`, `path`, `original_filename`, `mime_type`, `size`, `uploaded_by`, `created_at`, `updated_at`.
 - `stock_movements`: Immutable inventory movement ledger. Key columns: `id`, `company_id`, `product_id`, `product_variant_id`, `type`, `quantity`, `reference_type`, `reference_id`, `note`, `reason`, `damage_source`, `created_at`, `updated_at`.
 - `stock_pools`: Cross-tenant inventory pool. Key columns: `id`, `source_product_id`, `created_at`, `updated_at`.
@@ -179,3 +187,5 @@ The Catalog & Inventory module manages products, variants, categories, digital m
 - `docs/import-export.md` — Guide for CSV import and export templates for products and suppliers.
 - `01_INVESTOR_MUDARABAH_MODULE_PLAN.md` — Explains landed cost structures and purchase-linked investor capital.
 - `07_OFFERS_COMBO_LANDING_PAGE_PLAN.md` — Specifications for product bundle pricing and promotional reviews.
+
+- **Out-of-stock rule (2026-11-05):** `Product::scopeAvailableToBuy()` (`stock > 0` or `is_preorder`) hides sold-out products from the Blade storefront, the Next.js feed (`StorefrontCatalogService::visibleProducts()`), reseller stores and the reseller portal. `StorefrontListingCache::forgetCompanyIfAvailabilityChanged()` runs from `StockMovementService::syncProductStock()` and `ProductVariant::syncProductStock()` when stock crosses zero.

@@ -28,6 +28,9 @@ class ResellerDepositEntry extends Model
 
     public const TYPE_ADJUSTMENT = 'adjustment';
 
+    /** Credit for a returned zero-condition order: the products' money, delivery charge kept (owner rule 2026-11-08). */
+    public const TYPE_RETURN_CREDIT = 'return_credit';
+
     /** The charge taken from the deposit when a reseller's order is returned (owner rule 2026-10-14). */
     public const TYPE_RETURN_CHARGE = 'return_charge';
 
@@ -38,6 +41,7 @@ class ResellerDepositEntry extends Model
         self::TYPE_REFUND => 'Returned (order cancelled)',
         self::TYPE_ADJUSTMENT => 'Adjusted by staff',
         self::TYPE_RETURN_CHARGE => 'Return charge (order returned)',
+        self::TYPE_RETURN_CREDIT => 'Credit for a returned zero-condition order',
     ];
 
     protected $fillable = [
@@ -60,7 +64,7 @@ class ResellerDepositEntry extends Model
 
     public function reseller(): BelongsTo
     {
-        return $this->belongsTo(Customer::class, 'customer_id');
+        return $this->belongsTo(Customer::class, 'customer_id')->withTrashed();
     }
 
     public function order(): BelongsTo
