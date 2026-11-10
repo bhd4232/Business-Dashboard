@@ -27,7 +27,7 @@ class ListSupplierImports extends ListRecords
                 ->icon('heroicon-o-arrow-down-tray')
                 ->color('gray')
                 ->url(route('admin.supplier-import.extension'))
-                ->openUrlInNewTab(false),
+                ->openUrlInNewTab(),
             $this->refreshAction(),
         ];
     }

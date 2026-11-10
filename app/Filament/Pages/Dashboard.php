@@ -21,7 +21,7 @@ class Dashboard extends BaseDashboard
                 ->color('gray')
                 ->visible(fn (): bool => SupplierImportResource::canViewAny())
                 ->url(route('admin.supplier-import.extension'))
-                ->openUrlInNewTab(false),
+                ->openUrlInNewTab(),
         ];
     }
 }

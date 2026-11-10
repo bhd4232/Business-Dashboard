@@ -48,7 +48,9 @@ class SupplierImportExtensionDownloadController extends Controller
             readfile($temp);
             @unlink($temp);
         }, 'zamzam-purchase-import-extension.zip', [
-            'Content-Type' => 'application/zip',
+            'Content-Type' => 'application/octet-stream',
+            'Content-Disposition' => 'attachment; filename="zamzam-purchase-import-extension.zip"',
+            'X-Content-Type-Options' => 'nosniff',
             'Cache-Control' => 'no-store',
         ]);
     }
