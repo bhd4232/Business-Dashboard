@@ -31,10 +31,10 @@ Verification:
 - Focused PHP: `WarehouseTest` 7, `WarehouseStockTest` 9, `MultiCompanyIsolationTest` 7, `PurchaseViewPageTest` 10, `PurchaseEditPageTest` 8, `PurchaseCreateWizardTest` 15, `PurchaseTest` 8, `PurchaseTrashTest` 13, `PurchaseReceiptStockTest` 8, `StockMovementTest` 8, `ProductStockFormTest` 2, `OrderStockShortageTest` 11, `OrderReturnedStockTest` 14, `OrderFormTest` 7, `SalesOrderTest` 5, `OrderStatusWorkflowTest` 5, `OrderManagementFeaturesTest` 19, `OrderLedgersTest` 8 — all pass.
 - `php artisan test --filter=TranslationParityTest` passes (identical keys/placeholders); `InfoTipGuardTest` + `InfoTipAuditTest` pass.
 - `npm run build` succeeded after the purchase timeline CSS.
-- CI run `42756922565` on the first two commits: 4458 passed, 3 failed — all expectations, not product failures. `AdminNavigationClustersTest` now expects the new **Warehouses** child, `UserTrashService` counts `purchase_status_transitions.changed_by` as an audit record, and the branch's `v2.136.0` changelog/config from `main` was merged back in (my local base predated that release). The merged `lang`/`theme` files keep `main`'s email keys/styles plus this branch's additions.
-- Full-suite chunking still needed before the branch is proposed for `main`; the sandbox `qroot` crashes on a single full run.
+- CI run `42760099307` on the merged branch: **success** (4458+ tests, Node, Vite build); the MySQL migration workflow also passed on the same ref. Earlier run `42756922565` had only the three expectation failures described above.
+- Full-suite chunking was done through the CI run; the sandbox `qroot` still crashes on a single local full run.
 
-Commit status: pushed to `feature/warehouse-master` through the GitHub Git Data API — `30219d2` (warehouse + purchase flow), `402bfab` (stock transfers) and the CI-fix merge commit; CI is being re-run. `main` is untouched; no APK rebuild is needed. The next phase is the Alibaba/1688 purchase-link import, browser extension pairing and Upcoming/pre-order products.
+Commit status: pushed to `feature/warehouse-master` through the GitHub Git Data API — `30219d2` (warehouse + purchase flow), `402bfab` (stock transfers), `07c549c` (docs) and `b720896` (merge of `main`'s v2.136.0 changelog/lang/theme + CI expectations). CI run `42760099307` and the MySQL workflow are green. `main` is untouched; no APK rebuild is needed. The next phase is the Alibaba/1688 purchase-link import, browser extension pairing and Upcoming/pre-order products.
 
 ## 2026-11-09 (previous) - Notification taps stay in the app; alerts and the bell are company-scoped
 
