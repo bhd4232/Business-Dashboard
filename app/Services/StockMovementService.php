@@ -180,6 +180,21 @@ class StockMovementService
      */
     public function stockForProductInWarehouse(int $productId, int $warehouseId): int
     {
+        $product = Product::query()->withoutGlobalScopes()->find($productId);
+
+        if ($product?->has_variants) {
+            return (int) ProductVariantWarehouseStock::query()
+                ->withoutGlobalScopes()
+                ->where('warehouse_id', $warehouseId)
+                ->whereIn(
+                    'product_variant_id',
+                    ProductVariant::query()->withoutGlobalScopes()
+                        ->where('product_id', $productId)
+                        ->select('id'),
+                )
+                ->sum('stock');
+        }
+
         $query = $this->ledgerQueryFor($productId);
 
         if (! $this->poolMemberIds($productId)) {

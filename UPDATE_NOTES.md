@@ -2,6 +2,10 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
+## 2026-11-10 (latest) - Stock by warehouse report
+
+**Inventory → Stock by warehouse** lists every product with the quantity in the selected warehouse and the company-wide total stock. The warehouse filter defaults to the default warehouse; name/SKU search and status badges are included. Simple products use `StockMovementService::stockForProductInWarehouse()` (warehouse-filtered ledger); variable products use `product_variant_warehouse_stocks`. The page is read-only and needs `inventory.view`. Test: `WarehouseStockTest` (10). No migration, no APK rebuild.
+
 ## 2026-11-15 - Extra shipments (missing item / bag / gift) with proof
 
 Owner request, answers: the record lives under the main order (no separate list); a delivery charge we pay is a cost, and on a reseller's order it comes out of the reseller's balance; at least one photo or video is required and the reseller records on their own order; a product picked from the list leaves stock. See CHANGELOG for the full description. Decisions I took that the owner can change: (1) the reseller's balance charge is a deposit-ledger entry that may take the deposit below zero (same as the return charge), not a split of deposit then earnings; (2) a reseller records only on orders they send themselves (own courier / zero condition) and never takes stock or a balance charge from their own entry; (3) a charge the customer paid is recorded only, not added to the order's payments; (4) owner correction: a record can be edited until the order is delivered (`OrderExtraShipmentService::update()` undoes and redoes stock, cost and balance; `OrderExtraShipment::isEditable()`), never deleted. Reseller edits through the "Change extra shipment" button. Needs Bangla review: all the new keys listed in `lang/bn.json` under "Extra shipments". Tests: `OrderExtraShipmentTest` (7), `ResellerPortalPagesRedesignTest` (+1).

@@ -6789,5 +6789,8 @@
     "Which one?": "Which one?",
     "The order is already delivered, so this record can no longer be changed.": "The order is already delivered, so this record can no longer be changed.",
     "Download extension": "Download extension",
-    "Download extension (.zip)": "Download extension (.zip)"
+    "Download extension (.zip)": "Download extension (.zip)",
+    "Stock by warehouse": "Stock by warehouse",
+    "Stock in :warehouse": "Stock in :warehouse",
+    "Total stock": "Total stock"
 }

@@ -1,5 +1,15 @@
 ## [Unreleased]
 
+**Release type:** Minor Feature Update
+
+### Added
+
+- **Stock by warehouse report.** Owner request 2026-11-10. **Inventory → Stock by warehouse** shows every product with the quantity in the selected warehouse and its company-wide total stock, searchable by name/SKU and filtered by warehouse. Simple products read the stock ledger for that warehouse; variations read their per-warehouse counters. The page is read-only and defaults to the company's default warehouse.
+
+### Technical Notes
+
+- New `App\Filament\Pages\WarehouseStockReport` (Inventory cluster, `inventory.view`, custom view `filament.pages.warehouse-stock-report`) and `StockMovementService::stockForProductInWarehouse()` now handles variable products through `product_variant_warehouse_stocks`. Tests: `WarehouseStockTest` (10). No migration, no new asset build.
+
 ## [2.139.0] - 2026-11-10
 
 **Release type:** Minor Feature Update

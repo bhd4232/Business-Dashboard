@@ -6789,5 +6789,8 @@
     "Which one?": "কোনটি?",
     "The order is already delivered, so this record can no longer be changed.": "অর্ডার ডেলিভারি হয়ে গেছে, তাই এই রেকর্ড আর পরিবর্তন করা যাবে না।",
     "Download extension": "এক্সটেনশন ডাউনলোড করুন",
-    "Download extension (.zip)": "এক্সটেনশন ডাউনলোড করুন (.zip)"
+    "Download extension (.zip)": "এক্সটেনশন ডাউনলোড করুন (.zip)",
+    "Stock by warehouse": "ওয়্যারহাউস অনুযায়ী স্টক",
+    "Stock in :warehouse": ":warehouse-এ স্টক",
+    "Total stock": "মোট স্টক"
 }

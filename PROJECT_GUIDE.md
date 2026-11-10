@@ -861,6 +861,7 @@ storage/                            Runtime storage, logs, uploads
 - Products
 - Stock Movements
 - Warehouses (physical stock locations; one default per company, seeded as **Main Warehouse**)
+- Stock by Warehouse (read-only: on-hand in the selected warehouse + company total)
 
 Products support:
 
