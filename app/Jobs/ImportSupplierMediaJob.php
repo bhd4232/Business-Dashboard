@@ -76,7 +76,7 @@ class ImportSupplierMediaJob implements ShouldQueue
                 continue;
             }
 
-            $response = rescue(fn () => Http::withHeaders($this->headers())->timeout(25)->get($this->normalize($url)), null, false);
+            $response = rescue(fn () => Http::withHeaders($this->headers())->withoutRedirecting()->timeout(25)->get($this->normalize($url)), null, false);
 
             if (! $response || ! $response->successful() || strlen($response->body()) > 10 * 1024 * 1024) {
                 continue;
@@ -120,7 +120,7 @@ class ImportSupplierMediaJob implements ShouldQueue
                 continue;
             }
 
-            $response = rescue(fn () => Http::withHeaders($this->headers())->timeout(60)->get($this->normalize($url)), null, false);
+            $response = rescue(fn () => Http::withHeaders($this->headers())->withoutRedirecting()->timeout(60)->get($this->normalize($url)), null, false);
 
             if (! $response || ! $response->successful() || strlen($response->body()) > 120 * 1024 * 1024) {
                 continue;
