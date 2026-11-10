@@ -301,6 +301,97 @@ class ResellerOrderEditTest extends TestCase
         $this->assertSame(690.0, $service->depositBalance($this->reseller));
     }
 
+    public function test_a_store_delivered_order_changes_to_an_own_courier_order_paid_in_advance(): void
+    {
+        $ring = $this->pickProduct('Ring', tier: 300, stock: 20, price: 450);
+        $order = $this->placeStoreOrder([['product_id' => $ring->getKey(), 'quantity' => 2, 'price' => 450]]);
+        $line = $order->items()->sole();
+        $this->assertSame(450.0, (float) $line->unit_price);
+        $this->assertNotNull($order->resellerCommission);
+
+        $lines = [['item_id' => $line->getKey(), 'quantity' => 2, 'price' => 450]];
+        // Paid in advance needs the parcel ID and the payment.
+        $errors = $this->errorsFor(fn () => $this->edit($order, $lines, method: 'own'));
+        $this->assertArrayHasKey('data.parcel_id', $errors);
+
+        $this->edit($order, $lines, courier: ['courier_name' => 'Pathao', 'parcel_id' => 'PT-1'], payment: $this->payment('TRX-OWN'), method: 'own');
+
+        $order = $order->fresh()->load('resellerAdvancePayments');
+        $line = $line->fresh();
+        $this->assertTrue((bool) $order->reseller_own_courier);
+        $this->assertFalse((bool) $order->reseller_zero_condition);
+        $this->assertSame('PT-1', $order->reseller_parcel_id);
+        // The reseller now pays the store price; 450 stays as their customer's price; there is no commission.
+        $this->assertSame(310.0, (float) $line->unit_price);
+        $this->assertNull($line->reseller_base_price);
+        $this->assertSame(450.0, (float) $line->reseller_retail_price);
+        $this->assertNull($order->resellerCommission()->first());
+        $this->assertSame(1, $order->resellerAdvancePayments->count());
+        $this->assertSame((float) $order->total_amount, (float) $order->resellerAdvancePayments->first()->amount);
+
+        // Own courier -> zero condition: the money already sent stays; only the delivery side changes.
+        $this->edit($order, [['item_id' => $line->getKey(), 'quantity' => 2, 'price' => 450]], method: 'zero', payment: $this->payment('TRX-ZERO'));
+        $order = $order->fresh();
+        $this->assertFalse((bool) $order->reseller_own_courier);
+        $this->assertTrue((bool) $order->reseller_zero_condition);
+        $this->assertNull($order->reseller_parcel_id);
+    }
+
+    public function test_a_zero_condition_order_goes_back_to_store_delivery_while_no_money_reached_the_store(): void
+    {
+        $ring = $this->pickProduct('Ring', tier: 300, stock: 20, price: 450);
+        $service = app(ResellerOwnCourierService::class);
+        $order = $this->placeZero([['product_id' => $ring->getKey(), 'quantity' => 2, 'price' => 900]]);
+        $line = $order->items()->sole();
+        $this->assertNull($order->resellerCommission()->first());
+
+        $this->edit($order, [['item_id' => $line->getKey(), 'quantity' => 2, 'price' => 900]], method: 'store');
+
+        $order = $order->fresh()->load('resellerAdvancePayments');
+        $line = $line->fresh();
+        $this->assertFalse($order->isResellerPrepaid());
+        // The customer's price is the selling price again, over the base price; the commission is back.
+        $this->assertSame(900.0, (float) $line->unit_price);
+        $this->assertSame(310.0, (float) $line->reseller_base_price);
+        $this->assertNull($line->reseller_retail_price);
+        $this->assertSame(1180.0, (float) $order->resellerCommission()->first()->amount);
+        // The payment that was only waiting is closed; nothing is owed on a cash-on-delivery order.
+        $this->assertSame([\App\Models\StorefrontPayment::STATUS_FAILED], $order->resellerAdvancePayments->pluck('status')->all());
+        $this->assertSame(0.0, $service->verifiedAmount($order));
+    }
+
+    public function test_an_order_whose_payment_reached_the_store_cannot_go_back_to_store_delivery(): void
+    {
+        $ring = $this->pickProduct('Ring', tier: 300, stock: 20, price: 450);
+        $service = app(ResellerOwnCourierService::class);
+        $order = $this->placeZero([['product_id' => $ring->getKey(), 'quantity' => 1, 'price' => 900]]);
+        $service->verifyPayment($order->resellerAdvancePayment);
+        $line = $order->items()->sole();
+
+        $errors = $this->errorsFor(fn () => $this->edit($order, [['item_id' => $line->getKey(), 'quantity' => 1, 'price' => 900]], method: 'store'));
+
+        $this->assertSame(['data.delivery_method'], array_keys($errors));
+        $this->assertTrue($order->fresh()->reseller_zero_condition);
+    }
+
+    public function test_the_edit_page_offers_the_delivery_method_and_saves_a_change(): void
+    {
+        $ring = $this->pickProduct('Ring', tier: 300, stock: 20, price: 450);
+        $order = $this->placeStoreOrder([['product_id' => $ring->getKey(), 'quantity' => 1, 'price' => 500]]);
+        $this->asPortal();
+
+        $page = Livewire::test(EditOrderPage::class, ['record' => $order->getKey()])
+            ->assertFormSet(['delivery_method' => 'store'])
+            ->assertSee('My own courier')
+            ->fillForm(['delivery_method' => 'own', 'courier_name' => 'Pathao', 'parcel_id' => 'PT-77',
+                'payment_method_id' => $this->bkash->getKey(), 'sender' => '01999999999', 'transaction_id' => 'TRX-PAGE'])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertTrue((bool) $order->fresh()->reseller_own_courier);
+        $this->assertSame('PT-77', $order->fresh()->reseller_parcel_id);
+    }
+
     public function test_the_portal_edit_page_changes_a_store_delivered_order(): void
     {
         $ring = $this->pickProduct('Ring', tier: 300, stock: 20, price: 450);
@@ -390,7 +481,7 @@ class ResellerOrderEditTest extends TestCase
      * @param  array<string, mixed>  $courier
      * @param  array<string, mixed>  $payment
      */
-    protected function edit(Order $order, array $lines, ?array $buyer = null, array $courier = [], array $payment = []): Order
+    protected function edit(Order $order, array $lines, ?array $buyer = null, array $courier = [], array $payment = [], ?string $method = null): Order
     {
         return app(ResellerOrderPlacementService::class)->updateOrder(
             $this->reseller,
@@ -399,6 +490,7 @@ class ResellerOrderEditTest extends TestCase
             $lines,
             $courier,
             $payment,
+            $method,
         );
     }
 

@@ -2,6 +2,10 @@
 
 ### Added
 
+- **Reseller can change the delivery method of an order.** Owner request 2026-11-10. The portal's Change order page now has the same **Delivery method** choice as New order (the store delivers / my own courier / zero condition). Store delivery -> paid in advance: the order is priced at the store price, the commission goes, and the reseller pays the full amount (deposit first, then the rest). Own courier <-> zero condition: the money already sent stays. Paid in advance -> store delivery: the order becomes cash on delivery at the reseller's customer price, the commission is back, waiting payments are closed and what the deposit paid returns to the deposit. Once real money reached a store account the order cannot go back to store delivery (the books are not rewound from here).
+
+### Added
+
 - **Reseller portal: copy the courier tracking link.** Owner request 2026-11-08. The Orders list (phone card and desktop Parcel ID column) and the order sheet now have a **Copy tracking link** button next to the parcel ID, for orders booked by the store's courier. It copies the link the courier gave for the parcel (Steadfast's `/tl/...`). An older booking that has no saved link shows no button.
 
 ### Technical Notes

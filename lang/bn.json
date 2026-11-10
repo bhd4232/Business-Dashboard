@@ -5109,7 +5109,7 @@
     "SMS is switched off. Switch it on in Integrations → SMS Gateway.": "SMS বন্ধ আছে। ইন্টিগ্রেশন → SMS Gateway থেকে চালু করুন।",
     "Favicon": "ফেভিকন",
     "Small square icon shown in the browser tab. Recommended: 64x64px or larger square PNG/ICO/SVG. If empty, the browser default is used.": "ব্রাউজারের ট্যাবে দেখানো ছোট চৌকো আইকন। প্রস্তাবিত: ৬৪x৬৪ পিক্সেল বা বড় চৌকো PNG/ICO/SVG। খালি থাকলে ব্রাউজারের ডিফল্ট আইকন দেখাবে।",
-    "Small square icon shown in the browser tab of the ERP. Recommended: 64x64px or larger square PNG.": "ERP-এর ব্রাউজার ট্যাবে দেখানো ছোট চৌকো আইকন। প্রস্তাবিত: ৬৪x৬৪ পিক্সেল বা বড় চৌকো PNG।",
+    "Small square icon shown in the browser tab of the ERP. Recommended: 64x64px or larger square PNG.": "ERP-এর ব্রাউজার ট্যাবে দেখানো ছোট চৌকো আইকন। সুপারিশ: ৬৪x৬৪ পিক্সেল বা তার চেয়ে বড় চৌকো PNG।",
     "Browse our full collection by category": "আমাদের সব পণ্য ক্যাটেগরি অনুযায়ী দেখুন",
     "Featured products": "বাছাই করা পণ্য",
     "Explore more products": "আরও পণ্য দেখুন",
@@ -6628,5 +6628,5 @@
     "Tracking link": "ট্র্যাকিং লিংক",
     "Courier logo": "কুরিয়ারের লোগো",
     "Shown instead of the courier's name on the Orders list. The order summary card and its PDF always say the courier's name, because a customer cannot tell what a logo means. A small square or wide logo on a transparent or white background works best.": "অর্ডার লিস্টে কুরিয়ারের নামের জায়গায় এটি দেখানো হয়। অর্ডার সামারি কার্ড ও তার PDF-এ সবসময় কুরিয়ারের নাম থাকে, কারণ কাস্টমার লোগো দেখে কিছু বুঝবে না। স্বচ্ছ বা সাদা ব্যাকগ্রাউন্ডের ছোট চৌকো বা চওড়া লোগো সবচেয়ে ভালো।",
-    "Small square icon shown in the browser tab of the ERP. Recommended: 64x64px or larger square PNG.": "ERP-এর ব্রাউজার ট্যাবে দেখানো ছোট চৌকো আইকন। সুপারিশ: ৬৪x৬৪ পিক্সেল বা তার চেয়ে বড় চৌকো PNG।"
+    "The store has already received your payment for this order, so it cannot go back to store delivery. Contact the store.": "স্টোর এই অর্ডারের জন্য আপনার পেমেন্ট ইতিমধ্যে পেয়েছে, তাই এটি আর স্টোর ডেলিভারিতে ফেরানো যাবে না। স্টোরের সাথে যোগাযোগ করুন।"
 }
