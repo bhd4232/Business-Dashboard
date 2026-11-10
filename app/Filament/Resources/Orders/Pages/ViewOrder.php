@@ -415,6 +415,13 @@ class ViewOrder extends ViewRecord
                 ->label('Tracking ID')
                 ->infoTip(__('Leave blank to auto-generate a manual tracking ID.'))
                 ->maxLength(255),
+            TextInput::make('parcel_id')
+                ->label(__('Parcel ID'))
+                ->maxLength(255),
+            TextInput::make('tracking_link')
+                ->label(__('Tracking link'))
+                ->url()
+                ->maxLength(1000),
             // Prefilled by the action's ->fillForm() from
             // CourierService::bookingFormDefaults() — the single source of
             // truth for recipient + COD defaults.

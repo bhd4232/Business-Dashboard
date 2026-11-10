@@ -229,7 +229,7 @@ class CourierService
             ]);
         }
 
-        $status = filled($data['tracking_id'] ?? null)
+        $status = filled($data['tracking_id'] ?? null) || filled($data['parcel_id'] ?? null)
             ? CourierBooking::STATUS_BOOKED
             : CourierBooking::STATUS_BOOKING_PENDING;
 
@@ -237,7 +237,9 @@ class CourierService
             'company_id' => $order->company_id,
             'courier_provider_id' => $provider->getKey(),
             'order_id' => $order->getKey(),
-            'tracking_id' => $data['tracking_id'] ?? $this->manualTrackingId($order),
+            'tracking_id' => filled($data['tracking_id'] ?? null) ? $data['tracking_id'] : $this->manualTrackingId($order),
+            'provider_reference' => filled($data['parcel_id'] ?? null) ? $data['parcel_id'] : null,
+            'tracking_link' => filled($data['tracking_link'] ?? null) ? $data['tracking_link'] : null,
             'recipient_name' => $data['recipient_name'] ?? $order->customer_name ?? $order->customer?->name ?? 'Customer',
             'recipient_phone' => $data['recipient_phone'] ?? $order->customer?->phone,
             'recipient_address' => $data['recipient_address'] ?? $order->customer?->address,
@@ -252,6 +254,84 @@ class CourierService
         $this->applyMargin($booking, $order, $provider);
 
         return $booking;
+    }
+
+    /**
+     * Staff entered the parcel at the courier's own site/app and now record it here (owner request 2026-11-10):
+     * the courier's Parcel ID, Tracking ID and tracking link are saved on the order's manual booking. With no
+     * booking yet one is created; a booking made through a courier API (Steadfast...) is never overwritten.
+     * Blank fields leave the saved value alone only when nothing at all was typed (then nothing is created).
+     *
+     * @param  array{courier_provider_id?: mixed, parcel_id?: ?string, tracking_id?: ?string, tracking_link?: ?string}  $data
+     */
+    public function recordManualParcel(Order $order, array $data): ?CourierBooking
+    {
+        $order->loadMissing('latestCourierBooking.provider');
+        $booking = $order->latestCourierBooking;
+
+        if ($booking && $booking->provider?->driver !== CourierProvider::DRIVER_MANUAL) {
+            return null;
+        }
+
+        $parcel = trim((string) ($data['parcel_id'] ?? ''));
+        $tracking = trim((string) ($data['tracking_id'] ?? ''));
+        $link = trim((string) ($data['tracking_link'] ?? ''));
+
+        if (! $booking) {
+            if ($parcel === '' && $tracking === '' && $link === '') {
+                return null;
+            }
+
+            return $this->createManualBooking($order, [
+                'courier_provider_id' => $data['courier_provider_id'] ?? null,
+                'parcel_id' => $parcel,
+                'tracking_id' => $tracking,
+                'tracking_link' => $link,
+                'note' => 'Parcel entered by hand at the courier and recorded on the order.',
+            ]);
+        }
+
+        $changes = [
+            'provider_reference' => $parcel !== '' ? $parcel : null,
+            'tracking_link' => $link !== '' ? $link : null,
+        ];
+
+        if ($tracking !== '') {
+            $changes['tracking_id'] = $tracking;
+        }
+
+        if (filled($data['courier_provider_id'] ?? null)) {
+            $chosen = CourierProvider::query()
+                ->whereKey($data['courier_provider_id'])
+                ->where('company_id', $order->company_id)
+                ->where('driver', CourierProvider::DRIVER_MANUAL)
+                ->first();
+
+            if ($chosen) {
+                $changes['courier_provider_id'] = $chosen->getKey();
+            }
+        }
+
+        $booking->fill($changes);
+
+        if (! $booking->isDirty()) {
+            return $booking;
+        }
+
+        $from = $booking->status;
+
+        if ($booking->status === CourierBooking::STATUS_BOOKING_PENDING && ($parcel !== '' || $tracking !== '')) {
+            $booking->status = CourierBooking::STATUS_BOOKED;
+        }
+
+        $booking->save();
+
+        if ($from !== $booking->status) {
+            $this->logStatus($booking, $from, $booking->status, 'Parcel details recorded by hand.');
+            $this->syncOrderDeliveryStatus($order, $booking->status, 'Parcel details recorded by hand.');
+        }
+
+        return $booking->refresh();
     }
 
     public function createSteadfastBooking(Order $order, CourierProvider $provider, array $data = []): CourierBooking

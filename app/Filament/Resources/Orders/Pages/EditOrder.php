@@ -9,6 +9,7 @@ use App\Filament\Resources\Orders\Pages\Concerns\HandlesStockShortages;
 use App\Filament\Resources\Orders\Pages\Concerns\ReportsStockErrors;
 use App\Filament\Resources\Orders\Pages\Concerns\SummarisesOrderForm;
 use App\Filament\Resources\Orders\Schemas\OrderInfolist;
+use App\Models\CourierProvider;
 use App\Services\CourierService;
 use App\Services\OrderPaidAmountService;
 use App\Services\ResellerOrderAssignmentService;
@@ -16,6 +17,7 @@ use Filament\Actions\DeleteAction;
 use Filament\Actions\ViewAction;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\On;
 
 class EditOrder extends EditRecord
@@ -35,6 +37,21 @@ class EditOrder extends EditRecord
      * typed by staff; an untouched, possibly stale copy must never undo a payment added from Payments History meanwhile.
      */
     public float $loadedPaidAmount = 0.0;
+
+    /** Puts the parcel recorded by hand on the form (the fields are not columns of the order). */
+    protected function mutateFormDataBeforeFill(array $data): array
+    {
+        $booking = $this->getRecord()->latestCourierBooking;
+
+        if ($booking?->provider?->driver === CourierProvider::DRIVER_MANUAL) {
+            $data['manual_courier_provider_id'] = $booking->courier_provider_id;
+            $data['manual_parcel_id'] = $booking->provider_reference;
+            $data['manual_tracking_id'] = $booking->tracking_id;
+            $data['manual_tracking_link'] = $booking->tracking_link;
+        }
+
+        return $data;
+    }
 
     protected function afterFill(): void
     {
@@ -66,6 +83,7 @@ class EditOrder extends EditRecord
     protected function afterSave(): void
     {
         $this->applyAdvanceChange();
+        $this->recordManualParcel();
         // Staff can give the order to a reseller, move it to another or take it back (owner request 2026-11-05).
         app(ResellerOrderAssignmentService::class)->applyEdit($this->record, $this->resellerBeforeSave);
 
@@ -115,6 +133,25 @@ class EditOrder extends EditRecord
                     ? __('Payment of :amount added to Payments History', ['amount' => number_format($change, 2)])
                     : __('Payments History lowered by :amount', ['amount' => number_format(abs($change), 2)]))
                 ->send();
+        }
+    }
+
+    /** Saves the Parcel ID / Tracking ID / tracking link staff typed for a parcel booked by hand at the courier. */
+    protected function recordManualParcel(): void
+    {
+        if (! array_key_exists('manual_parcel_id', $this->data ?? [])) {
+            return;
+        }
+
+        try {
+            app(CourierService::class)->recordManualParcel($this->record, [
+                'courier_provider_id' => $this->data['manual_courier_provider_id'] ?? null,
+                'parcel_id' => $this->data['manual_parcel_id'] ?? null,
+                'tracking_id' => $this->data['manual_tracking_id'] ?? null,
+                'tracking_link' => $this->data['manual_tracking_link'] ?? null,
+            ]);
+        } catch (ValidationException $exception) {
+            Notification::make()->danger()->title(__('The parcel details were not saved'))->body(collect($exception->errors())->flatten()->implode(' '))->send();
         }
     }
 

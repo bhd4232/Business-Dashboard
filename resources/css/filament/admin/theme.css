@@ -3899,6 +3899,12 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
 .zz-ol-cust { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 0.5rem; }
 .zz-ol-phone { font-variant-numeric: tabular-nums; }
 .zz-ol-copy { cursor: copy; }
+/* Customer address (owner request 2026-11-10): its own line, copied on click, a long address wraps instead of widening the table. */
+.zz-ol-custbox { display: block; min-width: 0; }
+.zz-ol-addr { display: block; max-width: 18rem; margin-top: 0.125rem; font-size: 0.75rem; line-height: 1.25rem; white-space: normal; overflow-wrap: anywhere; }
+.zz-addr-row { display: flex; flex-wrap: wrap; gap: 0.25rem 0.5rem; align-items: baseline; font-size: 0.875rem; line-height: 1.25rem; }
+.zz-addr-label { font-weight: 600; flex: none; }
+.zz-addr-text { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
 .zz-ol-copy:hover { text-decoration: underline dotted; }
 /* the courier line (name, parcel ID with its copy icon, tracking-link copy button): phone card and computer table */
 .fi-resource-orders.fi-resource-list-records-page .zz-ol-courier { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; min-width: 0; font-size: 0.75rem; color: var(--ol-ink2); }
@@ -4041,6 +4047,7 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
 }
 
 @media (max-width: 47.999rem) {
+    .fi-resource-orders.fi-resource-list-records-page .zz-ol-addr { display: none; }
     .fi-resource-orders.fi-resource-list-records-page .fi-ta-row > .fi-ta-cell-money-summary { grid-area: amount; }
     .fi-resource-orders.fi-resource-list-records-page .fi-ta-row > [class~="fi-ta-cell-customer.name"] .zz-ol-phone,
     .fi-resource-orders.fi-resource-list-records-page .fi-ta-row > [class~="fi-ta-cell-customer.name"] .zz-ol-ic { display: none; }

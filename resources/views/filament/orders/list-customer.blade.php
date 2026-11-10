@@ -1,4 +1,5 @@
 {{-- Orders list, under the customer's name: the phone with the call / WhatsApp shortcuts, and a warning when the courier-risk check found trouble. --}}
+<span class="zz-ol-custbox">
 <span class="zz-pv zz-ol-cust">
     @if ($phone)
         <span class="zz-ol-phone">@include('filament.orders.list-copy', ['text' => $phone])</span>
@@ -16,4 +17,9 @@
     @if ($highRisk)
         <span class="zz-pe-chip zz-pe-chip-bad" title="{{ __('High delivery risk') }}">{{ __('High risk') }}</span>
     @endif
+</span>
+@if (filled($address ?? null))
+    {{-- The customer's address under the phone: copied when clicked, wraps when long (owner request 2026-11-10). --}}
+    <span class="zz-ol-addr">@include('filament.orders.list-copy', ['text' => $address])</span>
+@endif
 </span>
