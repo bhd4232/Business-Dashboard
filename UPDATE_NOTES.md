@@ -33,7 +33,7 @@ Verification:
 - `npm run build` succeeded after the purchase timeline CSS.
 - Full-suite chunking still needed before the branch is proposed for `main`; the sandbox `qroot` crashes on a single full run.
 
-Commit status: pending; local branch `feature/warehouse-master` (based on the width/notification work). To be pushed through the GitHub Git Data API because the sandbox git transport crashes under qroot.
+Commit status: pushed to `feature/warehouse-master` through the GitHub Git Data API — `30219d2` (warehouse + purchase flow) and `402bfab` (stock transfers); CI and MySQL-migration runs are in progress. `main` is untouched; no APK rebuild is needed. The next phase is the Alibaba/1688 purchase-link import, browser extension pairing and Upcoming/pre-order products.
 
 ## 2026-11-09 (previous) - Notification taps stay in the app; alerts and the bell are company-scoped
 
