@@ -2,6 +2,10 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
+## 2026-11-10 (latest) - Supplier import: one-click extension download
+
+The **Supplier import** page and its pairing modal now have a **Download extension (.zip)** button. It builds `browser-extension/` on demand (`SupplierImportExtensionDownloadController`, route `admin.supplier-import.extension`) and streams `zamzam-purchase-import-extension.zip`; only staff who may view purchases can download it. Test: `SupplierImportTest::test_the_extension_zip_can_be_downloaded_from_the_admin`. No migration, no APK rebuild.
+
 ## 2026-11-10 - Reseller: change the delivery method on Edit order
 
 Owner request. `ResellerOrderPlacementService::updateOrder()` / `quoteEdit()` take a `$method` (store, own, zero); `planEdit()` converts each kept line (store price <-> customer price, base price kept or cleared); `ResellerOwnCourierService::releaseAdvance()` / `hasVerifiedMoney()` handle the way back to store delivery. `EditOrder` shows the Delivery method radio. Owner rules chosen: pay the full amount when going to advance payment (deposit first); own <-> zero allowed. **Decision for the owner:** a prepaid order whose payment was verified into a store account cannot go back to store delivery, because that would mean deleting the order payment and its account ledger entry; say if you want a refund/reversal flow instead. Needs Bangla review: the one new error text. Tests: `ResellerOrderEditTest` (+4). Full suite 4426 passed, 2 skipped, 0 failed. Committed and pushed to the feature branch only.

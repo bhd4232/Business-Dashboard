@@ -6752,5 +6752,7 @@
     "The reseller's balance is not enough: :need needed, :have available (deposit and earnings together).": "The reseller's balance is not enough: :need needed, :have available (deposit and earnings together).",
     "Payment voucher": "Payment voucher",
     "Total taken from your balance": "Total taken from your balance",
-    "This order was paid from your balance by the store.": "This order was paid from your balance by the store."
+    "This order was paid from your balance by the store.": "This order was paid from your balance by the store.",
+    "Download extension": "Download extension",
+    "Download extension (.zip)": "Download extension (.zip)"
 }

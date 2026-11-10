@@ -11,6 +11,10 @@
         <code class="mt-1 block rounded-lg bg-gray-100 px-3 py-2 text-xs break-all dark:bg-white/5">{{ $server }}</code>
     </div>
 
+    <x-filament::button tag="a" :href="route('admin.supplier-import.extension')" icon="heroicon-o-arrow-down-tray" color="gray" class="w-full">
+        {{ __('Download extension (.zip)') }}
+    </x-filament::button>
+
     <ol class="list-decimal space-y-2 pl-5">
         <li>{{ __('Install the Alibaba / 1688 extension in Chrome, Edge or Firefox.') }}</li>
         <li>{{ __('Open the extension, paste this server address and the six-digit code, then press Pair.') }}</li>

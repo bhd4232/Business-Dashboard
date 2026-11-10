@@ -205,6 +205,17 @@ class SupplierImportTest extends TestCase
             ->assertOk();
     }
 
+    public function test_the_extension_zip_can_be_downloaded_from_the_admin(): void
+    {
+        $admin = User::factory()->create(['role' => 'super_admin', 'is_active' => true]);
+
+        $response = $this->actingAs($admin)->get(route('admin.supplier-import.extension'));
+
+        $response->assertOk();
+        $this->assertStringContainsString('application/zip', (string) $response->headers->get('content-type'));
+        $this->assertStringContainsString('zamzam-purchase-import-extension.zip', (string) $response->headers->get('content-disposition'));
+    }
+
     private function capture(): SupplierImport
     {
         return SupplierImport::query()->create([

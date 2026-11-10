@@ -6752,5 +6752,7 @@
     "The reseller's balance is not enough: :need needed, :have available (deposit and earnings together).": "রিসেলারের ব্যালেন্স যথেষ্ট নয়: দরকার :need, আছে :have (ডিপোজিট ও আয় মিলিয়ে)।",
     "Payment voucher": "পেমেন্ট ভাউচার",
     "Total taken from your balance": "আপনার ব্যালেন্স থেকে মোট কাটা",
-    "This order was paid from your balance by the store.": "এই অর্ডারের টাকা স্টোর আপনার ব্যালেন্স থেকে কেটে নিয়েছে।"
+    "This order was paid from your balance by the store.": "এই অর্ডারের টাকা স্টোর আপনার ব্যালেন্স থেকে কেটে নিয়েছে।",
+    "Download extension": "এক্সটেনশন ডাউনলোড করুন",
+    "Download extension (.zip)": "এক্সটেনশন ডাউনলোড করুন (.zip)"
 }
