@@ -3,7 +3,16 @@
 namespace App\Filament\Reseller\Pages;
 
 use App\Filament\Reseller\Concerns\LoadsMoreRecords;
+use App\Models\Company;
 use App\Models\Customer;
+use App\Models\OrderExtraShipment;
+use App\Services\CompanyStorageService;
+use App\Services\OrderExtraShipmentService;
+use App\Support\CompanyMedia;
+use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Textarea;
+use Illuminate\Validation\ValidationException;
 use App\Models\Order;
 use App\Models\ResellerCommission;
 use App\Services\CourierManager;
@@ -390,6 +399,81 @@ class Orders extends Page implements HasTable
                         Notification::make()->title(__('Payment sent. The store will check it.'))->success()->send();
                     }),
 
+                // Something the reseller sends to the customer afterwards -- a missing item, a bag, a gift -- with proof
+                // (owner request 2026-11-15). Only on orders the reseller sends themselves.
+                Action::make('extraShipment')
+                    ->label(__('Extra shipment'))
+                    ->icon(Heroicon::OutlinedGiftTop)
+                    ->button()
+                    ->color('gray')
+                    ->size(Size::Small)
+                    ->visible(fn (Order $record): bool => $record->isResellerPrepaid() && $record->status !== Order::STATUS_CANCELLED)
+                    ->modalHeading(fn (Order $record): string => __('Extra shipment').' · #'.$record->order_number)
+                    ->modalWidth('2xl')
+                    ->schema([
+                        Select::make('reason')
+                            ->label(__('Why is this being sent?'))
+                            ->options(collect(OrderExtraShipment::REASONS)->map(fn (string $label): string => __($label))->all())
+                            ->required()
+                            ->native(false),
+                        Repeater::make('items')
+                            ->label(__('What is being sent'))
+                            ->schema([
+                                TextInput::make('name')->label(__('Name'))->required()->maxLength(255),
+                                TextInput::make('quantity')->label(__('Quantity'))->numeric()->integer()->minValue(1)->default(1)->required(),
+                            ])
+                            ->columns(2)
+                            ->minItems(1)
+                            ->defaultItems(1),
+                        Select::make('charge_paid_by')
+                            ->label(__('Delivery charge'))
+                            ->options([
+                                OrderExtraShipment::PAID_BY_NONE => __(OrderExtraShipment::PAID_BY['none']),
+                                OrderExtraShipment::PAID_BY_CUSTOMER => __(OrderExtraShipment::PAID_BY['customer']),
+                                OrderExtraShipment::PAID_BY_RESELLER => __(OrderExtraShipment::PAID_BY['reseller']),
+                            ])
+                            ->default(OrderExtraShipment::PAID_BY_NONE)
+                            ->required()
+                            ->native(false)
+                            ->live(),
+                        TextInput::make('delivery_charge')
+                            ->label(__('Charge amount'))
+                            ->numeric()
+                            ->prefix('৳')
+                            ->minValue(0)
+                            ->visible(fn (Get $get): bool => $get('charge_paid_by') !== OrderExtraShipment::PAID_BY_NONE)
+                            ->required(fn (Get $get): bool => $get('charge_paid_by') !== OrderExtraShipment::PAID_BY_NONE),
+                        DatePicker::make('sent_on')->label(__('Sent on'))->default(now())->required(),
+                        TextInput::make('courier_name')->label(__('Courier'))->maxLength(255),
+                        TextInput::make('tracking_id')->label(__('Tracking ID'))->maxLength(255),
+                        TextInput::make('tracking_link')->label(__('Tracking link'))->url()->maxLength(1000),
+                        FileUpload::make('proofs')
+                            ->label(__('Proof (photo or video)'))
+                            ->infoTip(__('At least one photo or video is required, for example the parcel being packed or the handover receipt.'))
+                            ->multiple()
+                            ->required()
+                            ->minFiles(1)
+                            ->maxFiles(8)
+                            ->maxSize(51200)
+                            ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp', 'video/mp4', 'video/quicktime', 'video/webm'])
+                            ->disk(fn (): string => CompanyMedia::publicDiskName())
+                            ->directory(fn (): string => app(CompanyStorageService::class)->publicDirectory(Company::query()->findOrFail($this->reseller()->company_id), 'extra-shipment-proofs'))
+                            ->fetchFileInformation(false)
+                            ->getUploadedFileUsing(CompanyMedia::publicFileMetadataCallback()),
+                        Textarea::make('note')->label(__('Note'))->rows(2),
+                    ])
+                    ->action(function (Order $record, array $data): void {
+                        try {
+                            app(OrderExtraShipmentService::class)->record($record, $data, null, $this->reseller());
+                        } catch (ValidationException $exception) {
+                            Notification::make()->danger()->title(__('Could not save'))->body(collect($exception->errors())->flatten()->implode(' '))->send();
+
+                            return;
+                        }
+
+                        Notification::make()->success()->title(__('Extra shipment recorded'))->send();
+                    }),
+
                 Action::make('view')
                     ->label(__('View'))
                     ->icon(Heroicon::OutlinedEye)
@@ -398,7 +482,7 @@ class Orders extends Page implements HasTable
                     ->size(Size::Small)
                     ->modalHeading(fn (Order $record): string => '#'.$record->order_number)
                     ->modalContent(fn (Order $record) => view('filament.reseller.pages.partials.order-detail', [
-                        'order' => $record->load(['items.product', 'customer', 'latestCourierBooking.provider', 'statusTransitions' => fn ($q) => $q->orderBy('created_at'), 'resellerCommission', 'resellerAdvancePayments.paymentMethod']),
+                        'order' => $record->load(['items.product', 'customer', 'latestCourierBooking.provider', 'statusTransitions' => fn ($q) => $q->orderBy('created_at'), 'resellerCommission', 'resellerAdvancePayments.paymentMethod', 'extraShipments.items']),
                         'currency' => $currency,
                     ]))
                     ->modalWidth('2xl')

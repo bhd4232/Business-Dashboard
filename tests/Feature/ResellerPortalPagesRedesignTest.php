@@ -105,6 +105,37 @@ class ResellerPortalPagesRedesignTest extends TestCase
         $this->assertNull(Orders::courierFor($this->makeOrder($company, $reseller, 'RS-311', Order::STATUS_CONFIRMED, null, '2026-11-05', 100, 0)));
     }
 
+    public function test_a_reseller_records_an_extra_shipment_with_proof_and_sees_it_in_the_order_sheet(): void
+    {
+        [$company, $reseller] = $this->setUpCompany('orders-extra.example.test');
+        $own = $this->makeOrder($company, $reseller, 'RS-330', Order::STATUS_CONFIRMED, null, '2026-11-05', 950, 0);
+        $own->forceFill(['reseller_own_courier' => true])->save();
+        $store = $this->makeOrder($company, $reseller, 'RS-331', Order::STATUS_CONFIRMED, null, '2026-11-05', 950, 0);
+        $this->asPortal($company, $reseller);
+
+        $page = Livewire::test(Orders::class)
+            ->assertTableActionVisible('extraShipment', $own)
+            ->assertTableActionHidden('extraShipment', $store);
+
+        $page->callTableAction('extraShipment', $own, data: [
+            'reason' => 'accessory',
+            'items' => [['name' => 'Gift bag', 'quantity' => 1]],
+            'charge_paid_by' => 'reseller',
+            'delivery_charge' => 60,
+            'sent_on' => '2026-11-15',
+            'proofs' => [$company->storageRoot().'/public/extra-shipment-proofs/pack.mp4'],
+        ])->assertHasNoTableActionErrors();
+
+        $shipment = $own->extraShipments()->first();
+        $this->assertSame('1 × Gift bag', $shipment->itemsText());
+        $this->assertSame($reseller->id, (int) $shipment->recorded_by_customer_id);
+        $this->assertEquals(0, $shipment->reseller_charged);
+
+        $sheet = view('filament.reseller.pages.partials.order-detail', ['order' => $own->fresh(['items.product', 'customer', 'latestCourierBooking.provider', 'statusTransitions', 'resellerCommission', 'resellerAdvancePayments.paymentMethod', 'extraShipments.items']), 'currency' => 'BDT'])->render();
+        $this->assertStringContainsString('1 × Gift bag', $sheet);
+        $this->assertStringContainsString('<video', $sheet);
+    }
+
     public function test_the_tracking_link_can_be_copied_in_the_order_list_and_the_order_sheet(): void
     {
         [$company, $reseller] = $this->setUpCompany('orders-copy-link.example.test');

@@ -520,6 +520,12 @@ class Order extends Model
         return $this->hasMany(OrderCost::class);
     }
 
+    /** Things sent to the customer after the order: a missing item, a bag, a gift (see OrderExtraShipment). */
+    public function extraShipments(): HasMany
+    {
+        return $this->hasMany(OrderExtraShipment::class)->orderByDesc('sent_on')->orderByDesc('id');
+    }
+
     public function storefrontPayments(): HasMany
     {
         return $this->hasMany(StorefrontPayment::class);

@@ -71,6 +71,7 @@ class UserTrashService
         'media' => ['uploaded_by'],
         'meta_ad_campaigns' => ['created_by_user_id'],
         'meta_audiences' => ['created_by_user_id'],
+        'order_extra_shipments' => ['recorded_by'],
         'order_payments' => ['received_by'],
         'order_status_transitions' => ['changed_by'],
         'purchase_status_transitions' => ['changed_by'],

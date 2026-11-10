@@ -34,6 +34,9 @@ class ResellerDepositEntry extends Model
     /** The charge taken from the deposit when a reseller's order is returned (owner rule 2026-10-14). */
     public const TYPE_RETURN_CHARGE = 'return_charge';
 
+    /** The delivery charge the store paid to send something extra on the reseller's order (owner rule 2026-11-15). */
+    public const TYPE_EXTRA_SHIPMENT = 'extra_shipment';
+
     /** Shown in the admin deposit list; run through __() where displayed. */
     public const TYPES = [
         self::TYPE_OVERPAYMENT => 'Sent above an order total',
@@ -41,6 +44,7 @@ class ResellerDepositEntry extends Model
         self::TYPE_REFUND => 'Returned (order cancelled)',
         self::TYPE_ADJUSTMENT => 'Adjusted by staff',
         self::TYPE_RETURN_CHARGE => 'Return charge (order returned)',
+        self::TYPE_EXTRA_SHIPMENT => 'Delivery charge of an extra shipment',
         self::TYPE_RETURN_CREDIT => 'Credit for a returned zero-condition order',
     ];
 

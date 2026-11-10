@@ -201,3 +201,5 @@ The Reseller Program & Portal module enables wholesale multi-vendor dropshipping
 ## Related docs
 - `13_RESELLER_PORTAL_PLAN.md` — Original architecture specification for the standalone reseller portal.
 - `docs/reseller-subdomain-setup.md` — DNS configuration guide for subdomains and custom domains.
+
+- **Extra shipments (2026-11-15):** a reseller records something sent to the customer afterwards (missing item, bag, gift) with photo/video proof on an own-courier / zero-condition order — `Orders` action `extraShipment` → `OrderExtraShipmentService::record()`; the order sheet lists them (`order-detail.blade.php`, `filament/orders/extra-shipment-proofs`). A delivery charge the store pays on a reseller's order is a `ResellerDepositEntry::TYPE_EXTRA_SHIPMENT` debit.

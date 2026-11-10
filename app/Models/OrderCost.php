@@ -30,7 +30,11 @@ class OrderCost extends Model
     /** The rider fee the shop paid for an instant delivery (Pathao Parcel, Lalamove, Uber Parcel...). */
     public const HEAD_INSTANT_DELIVERY = 'instant_delivery';
 
+    /** The delivery charge the shop paid to send something extra to the customer (OrderExtraShipment). */
+    public const HEAD_EXTRA_SHIPMENT = 'extra_shipment';
+
     public const HEADS = [
+        self::HEAD_EXTRA_SHIPMENT => 'Extra Shipment Delivery Cost',
         self::HEAD_PURCHASE => 'Purchase Cost',
         self::HEAD_COURIER_DELIVERY => 'Courier Delivery Cost',
         self::HEAD_COD => 'COD Cost',
