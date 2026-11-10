@@ -404,7 +404,7 @@ class ResellerPortalProductsTest extends TestCase
             'slug' => Str::slug($domain),
             'domain' => $domain,
             'domain_verified' => true,
-            'invoice_prefix' => strtoupper(Str::random(4)),
+            'invoice_prefix' => strtoupper(Str::random(8)),
             'currency' => 'BDT',
             'timezone' => 'Asia/Dhaka',
             'is_active' => true,

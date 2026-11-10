@@ -5,6 +5,37 @@
 
 <div class="zz-pv-stack">
     <section class="zz-pv-card">
+        <h3 class="zz-pv-h"><span class="zz-pv-tile"><x-filament::icon icon="heroicon-o-map" class="zz-pv-i" /></span>{{ __('Import progress') }}<span class="zz-pv-sp"></span><span class="zz-pv-muted zz-pv-small">{{ __(':warehouse warehouse', ['warehouse' => $d['warehouse'] ?? '—']) }}</span></h3>
+
+        <ol class="zz-pv-flow">
+            @foreach ($d['flow'] as $step)
+                <li class="zz-pv-step zz-pv-step-{{ $step['state'] }}">
+                    <span class="zz-pv-stepdot" aria-hidden="true"></span>
+                    <span>{{ $step['label'] }}</span>
+                </li>
+            @endforeach
+        </ol>
+
+        @if ($d['history'] !== [])
+            <details class="zz-pv-history">
+                <summary>{{ __('Status history') }}</summary>
+                <div class="zz-pv-kv">
+                    @foreach ($d['history'] as $entry)
+                        <div>
+                            <span>
+                                {{ $entry['to'] }}
+                                @if ($entry['by'])<span class="zz-pv-muted zz-pv-small"> · {{ $entry['by'] }}</span>@endif
+                                @if ($entry['note'])<span class="zz-pv-muted zz-pv-small"> · {{ $entry['note'] }}</span>@endif
+                            </span>
+                            <b class="zz-pv-muted zz-pv-small">{{ $entry['when'] }}</b>
+                        </div>
+                    @endforeach
+                </div>
+            </details>
+        @endif
+    </section>
+
+    <section class="zz-pv-card">
         <h3 class="zz-pv-h"><span class="zz-pv-tile"><x-filament::icon icon="heroicon-o-shopping-bag" class="zz-pv-i" /></span>{{ __('Items') }} &middot; {{ $d['itemCount'] }}</h3>
 
         {{-- wide screen: table --}}

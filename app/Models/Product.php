@@ -50,6 +50,8 @@ class Product extends Model
         'pcs_per_carton',
         'weight_kg',
         'brand',
+        'supplier_url',
+        'awaiting_purchase_id',
         'cost_price',
         'sale_price',
         'reseller_suggested_price',
@@ -84,6 +86,7 @@ class Product extends Model
         'tier_prices' => 'array',
         'is_preorder' => 'boolean',
         'preorder_advance_percent' => 'integer',
+        'awaiting_purchase_id' => 'integer',
         'gallery_images' => 'array',
         'variant_attributes' => 'array',
         'has_variants' => 'boolean',
@@ -144,6 +147,11 @@ class Product extends Model
     public function variants()
     {
         return $this->hasMany(ProductVariant::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    public function videos()
+    {
+        return $this->hasMany(ProductVideo::class)->orderBy('sort_order')->orderBy('id');
     }
 
     public function reviews()
@@ -400,6 +408,7 @@ class Product extends Model
         ?int $referenceId = null,
         ?string $reason = null,
         ?string $note = null,
+        ?int $warehouseId = null,
     ): void {
         $this->refresh();
 
@@ -409,9 +418,12 @@ class Product extends Model
             return;
         }
 
+        $warehouseId ??= Warehouse::defaultIdForCompany((int) $this->company_id);
+
         if ($currentStock === 0 && $targetStock > 0 && ! $this->stockMovements()->exists()) {
             StockMovement::query()->create([
                 'product_id' => $this->getKey(),
+                'warehouse_id' => $warehouseId,
                 'type' => 'opening',
                 'quantity' => $targetStock,
                 'reference_type' => $referenceType ?? self::class,
@@ -425,6 +437,7 @@ class Product extends Model
 
         StockMovement::query()->create([
             'product_id' => $this->getKey(),
+            'warehouse_id' => $warehouseId,
             'type' => 'adjustment',
             'quantity' => $targetStock - $currentStock,
             'reference_type' => $referenceType ?? self::class,

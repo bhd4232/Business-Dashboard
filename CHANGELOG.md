@@ -1,5 +1,36 @@
 ## [Unreleased]
 
+## [2.139.0] - 2026-11-10
+
+**Release type:** Minor Feature Update
+
+### Added
+
+- **Reseller can change the delivery method of an order.** Owner request 2026-11-10. The portal's Change order page now has the same **Delivery method** choice as New order (the store delivers / my own courier / zero condition). Store delivery -> paid in advance: the order is priced at the store price, the commission goes, and the reseller pays the full amount (deposit first, then the rest). Own courier <-> zero condition: the money already sent stays. Paid in advance -> store delivery: the order becomes cash on delivery at the reseller's customer price, the commission is back, waiting payments are closed and what the deposit paid returns to the deposit. Once real money reached a store account the order cannot go back to store delivery (the books are not rewound from here).
+- **Reseller portal: copy the courier tracking link.** Owner request 2026-11-08. The Orders list (phone card and desktop Parcel ID column) and the order sheet now have a **Copy tracking link** button next to the parcel ID, for orders booked by the store's courier. It copies the link the courier gave for the parcel (Steadfast's `/tl/...`). An older booking that has no saved link shows no button.
+
+### Technical Notes
+
+- New views `filament/reseller/partials/copy-tracking-link.blade.php` and `filament/reseller/columns/order-parcel.blade.php`; `order-card-parcel` and `order-detail` read `Orders::courierFor()`; the list loads `latestCourierBooking.provider`. Test: `ResellerPortalPagesRedesignTest::test_the_tracking_link_can_be_copied_in_the_order_list_and_the_order_sheet`.
+## [2.138.0] - 2026-11-10
+
+**Release type:** Minor Feature Update
+
+### Added
+
+- **Alibaba and 1688 product pages can be captured into a purchase from a browser extension.** Owner request 2026-11-10. The entry point is **Purchases → New purchase → Import from supplier link**: press **Pair browser extension** to get a one-time six-digit code, enter it in the Chrome/Edge/Firefox extension, open an Alibaba or 1688 product page (the browser-translated 1688 page is supported) and press **Capture this page**. The ERP never scrapes the marketplace; the extension sends the page the user is already viewing. **Review & import** asks for the product name, cost price (marketplace price), selling price (set manually), quantity, pre-order advance %, supplier and warehouse. It creates a **Draft purchase** and an **Upcoming / pre-order** product with the source URL, variants and pre-order advance; the product becomes normal and available only when that purchase is **Received** with stock. Images and every captured video are downloaded in the background from allow-listed Alibaba/1688 media hosts; videos are compressed with FFmpeg when installed. The extension source and install steps are in `browser-extension/`.
+- **A company can keep stock in several warehouses, not one.** Owner request 2026-11-10. New **Inventory → Warehouses** master: name, code, address, contact, active flag and exactly one default. Every existing company starts with a **Main Warehouse** (all existing stock history, purchases and orders are backfilled there), and new purchases, orders and manual stock entries preselect the default. Each stock movement now records its warehouse; a sale or damage is checked against that warehouse only, so stock in another warehouse cannot cover it. Variations keep their company-wide total but split it across warehouses. **Stock Movement → Transfer stock** moves pieces between warehouses as a balanced pair of ledger entries. A warehouse used by purchases, orders or stock history (and the default warehouse) cannot be deleted. New pages/pickers are `app/Models/Warehouse.php`, `app/Filament/Resources/Warehouses/`, `product_variant_warehouse_stocks`.
+- **Purchases now follow the real China-to-warehouse journey in eight steps.** Owner request 2026-11-10. The View Purchase page shows **China purchased → Factory pickup → China port shipped → Chittagong arrived → Chittagong unload / truck loading → On the way to warehouse → Warehouse unloaded → Received**, with **Move to :status** advancing one step at a time, an optional note and a status history. Steps cannot be skipped, and stock is booked only on **Received**, into the purchase's chosen warehouse. The old "Mark as received" jump is gone; Draft and Cancelled stay outside the eight steps.
+- **Purchases and orders now choose their destination/fulfilment warehouse.** The purchase form and wizard pick the warehouse the goods are unloaded into; the order form picks the warehouse the sale takes stock from, defaulting to the company default. The purchase page, purchase list, order list and order view show the chosen warehouse. The old "Narayanganj" wording is not used anywhere in the purchase flow — only **warehouse**.
+
+### Technical Notes
+
+- **Warehouse backend:** migrations `2026_11_14_100000_create_warehouses_table` (warehouses + Main Warehouse backfill), `2026_11_14_110000_add_warehouse_id_to_stock_and_documents` (`stock_movements`, `purchases`, `orders`; backfilled to each company's Main), `2026_11_14_120000_create_product_variant_warehouse_stocks_table` (variant split, existing variant stock to Main) and `2026_11_14_130000_create_purchase_status_transitions_table`. `Warehouse` (`defaultForCompany()`, `ensureMainFor()`), `ProductVariantWarehouseStock`, `PurchaseStatusTransition`; `StockMovementService::stockForProductInWarehouse()` and warehouse-scoped validation; `WarehouseTransferService`; `Purchase::FLOW` / `TRANSITIONS` / `nextStatus()`; `PurchaseWorkflowService::transition()`. Tests: `WarehouseTest` (7), `WarehouseStockTest` (7), updated `PurchaseViewPageTest`, `PurchaseEditPageTest`, `PurchaseCreateWizardTest`, `MultiCompanyIsolationTest`. No APK rebuild; run `npm run build` for the purchase timeline CSS.
+- **Supplier import backend:** migrations `2026_11_14_140000_create_supplier_import_tables` (`supplier_import_tokens`, `supplier_imports`) and `2026_11_14_150000_add_supplier_import_fields_to_products` (`products.supplier_url`, `products.awaiting_purchase_id`, `product_videos`). Models `SupplierImportToken` (one-time HMAC pairing code → SHA-256 token), `SupplierImport`, `ProductVideo`; middleware `AuthenticateSupplierImportToken`; routes `POST /api/v1/purchase-import/pair|items` (no company API key; token sets `CompanyContext`); `SupplierImportService`; `ImportSupplierMediaJob` (allow-listed hosts, 10 MB images, 120 MB videos, FFmpeg 1280px H.264 CRF 28, original kept when FFmpeg is missing). Hidden `SupplierImports` resource opened from `CreatePurchase`; pairing modal `filament.supplier-import.pairing`. Extension `browser-extension/` (MV3 Chrome/Edge, Firefox manifest); contract `docs/api/purchase-import-api.md`. Tests: `SupplierImportTest` (7). No APK rebuild.
+## [2.137.0] - 2026-11-10
+
+**Release type:** Minor Feature Update
+
 ### Added
 
 - **One Email inbox Worker can serve several mailboxes, each with its own copy address.** A new Worker variable `ROUTES` (JSON, one entry per receiving address: the mailbox's own forwarding address, and optionally its own `copy` and `fallback`) picks the mailbox by the address a mail was sent to; addresses not listed keep using `INBOX_URL`, `COPY_TO` and `FALLBACK`. The Worker logs when a copy is forwarded. Documented in `docs/email-inbox-setup.md`.
@@ -7,7 +38,6 @@
 ### Added
 
 - **Email inbox Worker can send a copy of every mail to a Gmail as well.** A new optional Worker variable `COPY_TO` (a verified Email Routing address) gets a copy of each message while the ERP still receives it, so one Worker feeds both the ERP inbox and a personal mailbox. A failed copy is logged and never stops the ERP from getting the mail; `FALLBACK` keeps its job (only when the ERP cannot take the mail). Documented in `docs/email-inbox-setup.md`.
-
 ## [2.136.0] - 2026-11-09
 
 **Release type:** Minor Feature Update

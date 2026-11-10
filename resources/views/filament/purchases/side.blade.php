@@ -37,9 +37,9 @@
                     <x-filament::icon icon="heroicon-o-pencil-square" class="zz-pv-i zz-pv-sm" />{{ __('Edit') }}
                 </a>
             @endif
-            @if ($d['isDraft'] && $canEdit)
-                <button type="button" wire:click="mountAction('markReceived')" class="zz-pv-btn zz-pv-ok">
-                    <x-filament::icon icon="heroicon-o-check" class="zz-pv-i zz-pv-sm" />{{ __('Received') }}
+            @if ($d['canAdvance'] && $canEdit)
+                <button type="button" wire:click="mountAction('advanceStatus')" class="zz-pv-btn zz-pv-ok">
+                    <x-filament::icon icon="heroicon-o-arrow-right-circle" class="zz-pv-i zz-pv-sm" />{{ $d['nextStatusLabel'] }}
                 </button>
             @endif
         </div>

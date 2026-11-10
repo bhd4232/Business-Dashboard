@@ -3,6 +3,8 @@
 namespace App\Filament\Resources\StockMovements\Schemas;
 
 use App\Models\StockMovement;
+use App\Models\Warehouse;
+use App\Services\CompanyContext;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -20,6 +22,15 @@ class StockMovementForm
                 Section::make('Movement Details')
                     ->columnSpanFull()
                     ->schema([
+                        Select::make('warehouse_id')
+                            ->label(__('Warehouse'))
+                            ->relationship('warehouse', 'name')
+                            ->default(fn (): ?int => Warehouse::defaultIdForCompany(app(CompanyContext::class)->id()))
+                            ->searchable()
+                            ->preload()
+                            ->required()
+                            ->infoTip(__('The physical place where this stock sits. A sale or damage takes the pieces from this warehouse only.')),
+
                         Select::make('product_id')
                             ->label('Product')
                             ->relationship('product', 'name')

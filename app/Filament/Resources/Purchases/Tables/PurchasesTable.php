@@ -89,11 +89,16 @@ class PurchasesTable
 
                 TextColumn::make('status')
                     ->badge()
+                    ->formatStateUsing(fn (string $state): string => __(Purchase::STATUSES[$state] ?? str($state)->headline()->toString()))
                     ->color(fn (string $state): string => match ($state) {
                         'received' => 'success',
                         'cancelled' => 'danger',
                         default => 'gray',
                     }),
+
+                TextColumn::make('warehouse.name')
+                    ->label(__('Warehouse'))
+                    ->toggleable(),
 
                 TextColumn::make('created_at')
                     ->dateTime()
@@ -102,11 +107,16 @@ class PurchasesTable
             ])
             ->filters([
                 SelectFilter::make('status')
-                    ->options(Purchase::STATUSES),
+                    ->options(array_map(fn (string $label): string => __($label), Purchase::STATUSES)),
 
                 SelectFilter::make('supplier_id')
                     ->label('Supplier')
                     ->relationship('supplier', 'name')
+                    ->searchable(),
+
+                SelectFilter::make('warehouse_id')
+                    ->label(__('Warehouse'))
+                    ->relationship('warehouse', 'name')
                     ->searchable(),
             ])
             ->recordActions([

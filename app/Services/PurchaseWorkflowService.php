@@ -2,14 +2,52 @@
 
 namespace App\Services;
 
+use App\Models\Product;
 use App\Models\Purchase;
 use App\Models\PurchaseItem;
 use App\Models\StockMovement;
 use App\Models\Supplier;
+use App\Models\Warehouse;
 use Illuminate\Support\Collection;
+use Illuminate\Validation\ValidationException;
 
 class PurchaseWorkflowService
 {
+    /**
+     * Move a purchase one step along the eight-step import flow (or cancel
+     * it). The Purchase model records the history row; only Received books
+     * stock, through sync().
+     */
+    public function transition(Purchase $purchase, string $status, ?string $note = null): void
+    {
+        if (! array_key_exists($status, Purchase::STATUSES)) {
+            throw ValidationException::withMessages([
+                'status' => __('Please select a valid purchase status.'),
+            ]);
+        }
+
+        if (! $purchase->canTransitionTo($status)) {
+            throw ValidationException::withMessages([
+                'status' => __('A purchase cannot move from :from to :to.', [
+                    'from' => __(Purchase::STATUSES[$purchase->status] ?? $purchase->status),
+                    'to' => __(Purchase::STATUSES[$status] ?? $status),
+                ]),
+            ]);
+        }
+
+        if ($status === Purchase::STATUS_RECEIVED && $purchase->items()->doesntExist()) {
+            throw ValidationException::withMessages([
+                'status' => __('Add at least one item before receiving the purchase.'),
+            ]);
+        }
+
+        $purchase->warehouse_id ??= Warehouse::defaultIdForCompany((int) $purchase->company_id);
+
+        $purchase->statusTransitionNote = $note;
+        $purchase->statusTransitionSource = 'workflow';
+        $purchase->update(['status' => $status]);
+    }
+
     public function sync(Purchase $purchase): void
     {
         if (! $purchase->exists) {
@@ -135,6 +173,9 @@ class PurchaseWorkflowService
             ->map(fn ($productItems): int => $productItems->sum(fn (PurchaseItem $item): int => $item->sellableQuantity()))
             ->filter(fn (int $quantity): bool => $quantity > 0);
 
+        $warehouseId = $purchase->warehouse_id
+            ?: Warehouse::defaultIdForCompany((int) $purchase->company_id);
+
         foreach ($quantitiesByProduct as $productId => $quantity) {
             StockMovement::query()->updateOrCreate(
                 [
@@ -145,6 +186,7 @@ class PurchaseWorkflowService
                 ],
                 [
                     'company_id' => $purchase->company_id,
+                    'warehouse_id' => $warehouseId,
                     'quantity' => $quantity,
                     'note' => "Purchase {$purchase->purchase_number}",
                 ],
@@ -165,5 +207,26 @@ class PurchaseWorkflowService
                 $item->product?->update(['cost_price' => $item->landed_unit_cost ?: $item->unit_cost]);
             });
         }
+
+        // A product imported from a supplier link is Upcoming/pre-order until
+        // its purchase arrives. Once received stock exists it becomes a normal
+        // available product; a still-empty one waits for another receipt.
+        Product::query()
+            ->withoutGlobalScopes()
+            ->where('company_id', $purchase->company_id)
+            ->where('awaiting_purchase_id', $purchase->getKey())
+            ->get()
+            ->each(function (Product $product): void {
+                if ((int) $product->stock <= 0) {
+                    return;
+                }
+
+                $product->forceFill([
+                    'status' => Product::STATUS_AVAILABLE,
+                    'is_preorder' => false,
+                    'is_active' => true,
+                    'awaiting_purchase_id' => null,
+                ])->saveQuietly();
+            });
     }
 }

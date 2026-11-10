@@ -9,6 +9,7 @@ use App\Models\Purchase;
 use App\Models\Supplier;
 use App\Models\User;
 use App\Services\CompanyContext;
+use App\Services\PurchaseWorkflowService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -116,12 +117,15 @@ class PurchaseEditPageTest extends TestCase
         $this->assertEquals(8750, $this->purchase->refresh()->total_amount);
     }
 
-    public function test_marking_it_received_from_the_status_buttons_adds_the_stock(): void
+    public function test_receiving_after_saving_the_edit_page_adds_the_stock(): void
     {
         $this->edit()
-            ->set('data.status', 'received')
             ->call('save')
             ->assertHasNoFormErrors();
+
+        $this->purchase->update(['status' => Purchase::STATUS_WAREHOUSE_UNLOADED]);
+        app(PurchaseWorkflowService::class)
+            ->transition($this->purchase->refresh(), Purchase::STATUS_RECEIVED);
 
         $this->assertSame('received', $this->purchase->refresh()->status);
         $this->assertSame(10, (int) $this->kettle->refresh()->stock);

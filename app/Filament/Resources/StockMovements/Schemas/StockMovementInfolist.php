@@ -17,6 +17,9 @@ class StockMovementInfolist
                 Section::make('Movement Details')
                     ->columnSpanFull()
                     ->schema([
+                        TextEntry::make('warehouse.name')
+                            ->label(__('Warehouse')),
+
                         TextEntry::make('product.name')
                             ->label('Product'),
 

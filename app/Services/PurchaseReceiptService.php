@@ -7,6 +7,7 @@ use App\Models\ProductVariant;
 use App\Models\PurchaseReceipt;
 use App\Models\PurchaseReceiptItem;
 use App\Models\StockMovement;
+use App\Models\Warehouse;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -165,6 +166,7 @@ class PurchaseReceiptService
 
         $movement->fill([
             'company_id' => $item->company_id,
+            'warehouse_id' => Warehouse::defaultIdForCompany((int) $item->company_id),
             'product_id' => $item->product_id,
             'product_variant_id' => $item->product_variant_id,
             'quantity' => $quantity,

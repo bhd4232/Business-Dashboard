@@ -659,6 +659,47 @@ class ResellerOwnCourierService
         return $extra;
     }
 
+    /** True when real money (not the deposit) was verified for the order: it reached a store account. */
+    public function hasVerifiedMoney(Order $order): bool
+    {
+        return $this->verifiedMoney($order) > 0;
+    }
+
+    /**
+     * The order goes back to store delivery, so what it holds is released (owner rule, 2026-11-10): payments still
+     * waiting are closed, what the deposit paid returns to the deposit, and the deposit's entries in the order's
+     * Payments History go. Only called when no real money was verified (see hasVerifiedMoney()). Returns the
+     * amount that went back to the deposit.
+     */
+    public function releaseAdvance(Order $order): float
+    {
+        $order->resellerAdvancePayments()
+            ->where('status', StorefrontPayment::STATUS_PENDING)
+            ->update(['status' => StorefrontPayment::STATUS_FAILED]);
+        $back = max(0.0, $this->verifiedAmount($order));
+
+        if ($back > 0 && $order->reseller_customer_id) {
+            ResellerDepositEntry::query()->create([
+                'company_id' => $order->company_id,
+                'customer_id' => $order->reseller_customer_id,
+                'order_id' => $order->getKey(),
+                'type' => ResellerDepositEntry::TYPE_OVERPAYMENT,
+                'amount' => $back,
+                'note' => 'Returned: order '.$order->order_number.' changed to store delivery',
+            ]);
+        }
+
+        OrderPayment::query()
+            ->where('order_id', $order->getKey())
+            ->where('note', 'like', 'Paid from the reseller%')
+            ->get()
+            ->each
+            ->delete();
+        $order->unsetRelation('resellerAdvancePayments');
+
+        return $back;
+    }
+
     /** Verified payments that count for the order: the completed ones minus what was credited back to the deposit. */
     public function verifiedAmount(Order $order): float
     {
