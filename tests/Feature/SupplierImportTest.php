@@ -213,7 +213,7 @@ class SupplierImportTest extends TestCase
         $response = $this->actingAs($admin)->get(route('admin.supplier-import.extension'));
 
         $response->assertOk();
-        $this->assertStringContainsString('application/zip', (string) $response->headers->get('content-type'));
+        $this->assertStringContainsString('application/octet-stream', (string) $response->headers->get('content-type'));
         $this->assertStringContainsString('zamzam-purchase-import-extension.zip', (string) $response->headers->get('content-disposition'));
     }
 
