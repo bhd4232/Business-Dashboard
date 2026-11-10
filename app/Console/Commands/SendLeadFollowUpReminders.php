@@ -48,7 +48,7 @@ class SendLeadFollowUpReminders extends Command
                 'lead_follow_up_due',
                 'Follow-up due: '.$lead->name,
                 $lead->interest ? "Interest: {$lead->interest}" : 'A follow-up is due for this lead.',
-                ['lead_id' => (string) $lead->getKey()],
+                ['lead_id' => (string) $lead->getKey(), 'company_id' => (string) $lead->company_id],
                 LeadResource::getUrl('edit', ['record' => $lead]),
                 'Open lead',
             );

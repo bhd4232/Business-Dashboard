@@ -7,7 +7,10 @@ use App\Models\PushDevice;
 use App\Models\User;
 use App\Notifications\BusinessAlert;
 use App\Support\FirebasePushResult;
+use App\Support\NotificationActionUrl;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -19,11 +22,12 @@ use Throwable;
  * FirebaseHttpV1Sender.
  *
  * Two entry points, matching the owner's explicit rules:
- * - notifyCompany(): strictly scoped to one company's active users, further
- *   gated by a permission (e.g. `notifications.orders`) so a user without
- *   that permission never receives the alert -- this is the only path that
- *   ever resolves recipients from a Company, so cross-company leakage is
- *   structurally impossible here (no query ever spans multiple companies).
+ * - notifyCompany(): scoped to one company's users, further gated by a
+ *   permission (e.g. `notifications.orders`) so a user without that
+ *   permission never receives the alert. Super admins are included even
+ *   when they have no companies pivot row, because they can open every
+ *   company by definition; without this the owner only ever received the
+ *   one company they happened to be attached to.
  * - notifySuperAdmins(): global, unconditional for every active
  *   `role = 'super_admin'` user (e.g. "a new company was created") -- no
  *   permission check, since only super admins should ever see this class
@@ -49,8 +53,12 @@ class BusinessNotificationService
         ?string $actionLabel = null,
     ): void {
         $recipients = User::query()
-            ->whereHas('companies', fn ($query) => $query->whereKey($company->getKey()))
             ->where('is_active', true)
+            ->where(function (Builder $query) use ($company): void {
+                $query
+                    ->whereHas('companies', fn (Builder $query) => $query->whereKey($company->getKey()))
+                    ->orWhere('role', 'super_admin');
+            })
             ->get()
             ->filter(fn (User $user): bool => $user->hasPermission($permission))
             ->values();
@@ -105,6 +113,17 @@ class BusinessNotificationService
             return;
         }
 
+        // Queue/command callers run outside a web request, so they pass
+        // company_id explicitly. For the remaining callers the current
+        // company is the correct owner of the alert.
+        if (! array_key_exists('company_id', $data)) {
+            $companyId = app(CompanyContext::class)->id();
+
+            if ($companyId !== null) {
+                $data['company_id'] = (string) $companyId;
+            }
+        }
+
         $this->dispatch(new Collection([$user]), $alertKind, $title, $body, $data, $actionUrl, $actionLabel);
     }
 
@@ -122,6 +141,10 @@ class BusinessNotificationService
         ?string $actionLabel,
     ): void {
         $firebaseReady = $this->firebase->isConfigured();
+
+        // Store and send only the host-independent path. Absolute URLs are
+        // what made Capacitor open the system browser.
+        $actionUrl = NotificationActionUrl::relative($actionUrl);
 
         foreach ($recipients as $user) {
             $user->notify(new BusinessAlert($alertKind, $title, $body, $data, $actionUrl, $actionLabel));
@@ -153,8 +176,15 @@ class BusinessNotificationService
             ...$data,
         ];
 
-        if (filled($actionUrl)) {
-            $payload['action_url'] = $actionUrl;
+        try {
+            $pushActionUrl = $this->pushActionUrl($data, $actionUrl, (string) $device->platform);
+        } catch (Throwable) {
+            // A missing/invalid APP_KEY must never stop the alert itself.
+            $pushActionUrl = $actionUrl;
+        }
+
+        if (filled($pushActionUrl)) {
+            $payload['action_url'] = $pushActionUrl;
         }
 
         try {
@@ -197,5 +227,48 @@ class BusinessNotificationService
                 'error_code' => $result->errorCode,
             ]);
         }
+    }
+
+    /**
+     * Android keeps the relative path so the Capacitor WebView resolves it
+     * on app.zamzamint.com and never hands it to the system browser.
+     *
+     * When the alert belongs to a company, tapping it first switches that
+     * app/browser session to the company before opening the record; without
+     * this an order from company B opened while the session was on company
+     * A would 404 against CompanyScope.
+     *
+     * Web push gets the canonical admin origin, because its service worker
+     * may have been registered on a storefront host.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    protected function pushActionUrl(array $data, ?string $actionUrl, string $platform): ?string
+    {
+        $path = NotificationActionUrl::relative($actionUrl);
+
+        if (blank($path)) {
+            return null;
+        }
+
+        if (! str_starts_with($path, '/admin')) {
+            return $path;
+        }
+
+        $companyId = $data['company_id'] ?? null;
+
+        if (is_numeric($companyId)) {
+            $token = Crypt::encryptString(json_encode([
+                'company' => (int) $companyId,
+                'to' => $path,
+                'expires_at' => now()->addDays(30)->timestamp,
+            ]));
+
+            $path = '/admin/notifications/open?token='.urlencode($token);
+        }
+
+        return $platform === 'web'
+            ? NotificationActionUrl::forWeb($path)
+            : $path;
     }
 }

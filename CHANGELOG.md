@@ -4,14 +4,23 @@
 
 - **Email inbox Worker can send a copy of every mail to a Gmail as well.** A new optional Worker variable `COPY_TO` (a verified Email Routing address) gets a copy of each message while the ERP still receives it, so one Worker feeds both the ERP inbox and a personal mailbox. A failed copy is logged and never stops the ERP from getting the mail; `FALLBACK` keeps its job (only when the ERP cannot take the mail). Documented in `docs/email-inbox-setup.md`.
 
+## [2.136.0] - 2026-11-09
+
 **Release type:** Minor Feature Update
 
 ### Added
 
 - **A reseller now gets an SMS about the orders they place.** Owner report 2026-11-07: resellers received no messages. When a reseller's order is created, and each time it reaches Confirmed, Processing, Shipping, Delivered, Completed, Cancelled, Returned or Refunded, the **reseller** is texted (the customer on the order is the reseller's own buyer and is still not texted). The messages have built-in wording in English and Bangla, so they work at once; the owner can replace any of them in **Integrations → SMS Gateway → Message templates → Resellers** (new tab, with the character / SMS-part counter and the BulkSMSBD checks).
 
+### Fixed
+
+- **A push notification now opens inside the Android app instead of a browser 404.** The action link was absolute and used the host of whoever created the order (a storefront or reseller domain); the Capacitor WebView is pinned to `app.zamzamint.com`, so Capacitor handed every other host to the system browser, and that host's `/admin` is a different app or does not exist. Notification links are now kept as host-independent `/admin` paths, and a tap from another company first switches the session to that company before opening the record. Old notifications in the tray/bell are normalised too. (The installed APK needs no rebuild for this.)
+- **A super admin now receives the alerts of every company, not only the one their user is attached to.** The recipients of a company alert required a `companies` pivot row, so the owner got only ZamZam International; super admins are now included (they can open every company anyway). A regular user still receives only the companies they belong to.
+- **The notification bell, unread badge, mobile notifications menu and “mark all as read”/clear are company-scoped.** Notifications had no company owner at the database level, so switching companies still showed every company's alerts. Each notification now stores an indexed `company_id`; the bell shows the current company plus system-wide notices (app updates, release notes, deploy errors), and “All companies” still shows everything.
+
 ### Changed
 
+- **The Android app opens the admin panel at 90% zoom by default.** The Filament layout is dense at 100% on a phone; the app's WebView now starts at 90% so cards, tables and form fields have breathing room. A normal mobile browser keeps its own 100% viewport. No APK rebuild is needed: the app loads the admin panel remotely.
 - **The approved, profit payable and withdrawal paid SMS to a reseller now send built-in text when their box in Reseller Settings is empty.** Before, an empty box meant nothing was sent, and every box started empty, so resellers got nothing. The built-in text shows in grey in each box; writing a text replaces it. To stop SMS for a site, switch SMS off in Integrations → SMS Gateway.
 - **The reseller messages use the company's working SMS gateway**, the same choice as order and project messages, instead of only the main site's row, so a main site without a gateway no longer silences them. The text is cleaned for BulkSMSBD (no single quotation mark) like every other message.
 - **A masking sender ID gets the Bangla built-in text** (BulkSMSBD sends masking SMS only in Bangla, error 1012); a numeric sender ID gets the site's language.
@@ -22,7 +31,8 @@
 - `SmsTemplateService` has a new group `reseller` (`reseller.order.placed`, `reseller.order.<stage>`) with built-in text (`BUILT_IN_RESELLER_ORDER*`, translated through `__()`), `builtIn()`, `hasWording()`, `languageFor()` / `languageForSender()`, and `render()` takes an optional language. `OrderStatusSmsService` no longer skips orders with `reseller_customer_id`: `recipient()` picks the reseller's phone and name and `keyFor()` the reseller's template; imports and Delivery Challan sales are still skipped. `ResellerNotificationService::notify()` always queues and `send()` falls back to the built-in text.
 - No migration: templates use the existing `sms_templates` table. Email and WhatsApp for reseller orders are unchanged (still skipped).
 - Tests: new `ResellerOrderSmsTest` (7), `ResellerNotificationsTest` and `SmsTemplatesTest` updated for the new rule. 12 new bilingual keys, 4 reworded (old wording removed).
-
+- `App\Providers\Filament\AdminPanelProvider` HEAD_END render hook detects the Android WebView's `; wv` user-agent and adds `html { zoom: 0.9; width: 100%; }`; normal browsers are untouched. Test: `AppWebViewZoomTest` (2). No APK rebuild or migration.
+- Migration `2026_11_13_100000_add_company_id_to_notifications_table` (nullable indexed `notifications.company_id`; backfills it from `company_id` / `alert_data.company_id` / `viewData.company_id`, and rewrites old absolute bell action URLs to their `/admin` path). New `App\Models\DatabaseNotification` (global `company` scope; `company_id` copied from the payload on create) and `User::notifications()` now uses it. New `App\Support\NotificationActionUrl`, `App\Http\Controllers\Admin\NotificationOpenController` (route `admin.notifications.open`), company-switching push links, and super-admin inclusion in `BusinessNotificationService::notifyCompany()`. Legacy `/admin/companies/{id}` and `/admin/email` links redirect. Web push is disabled on phone browsers and any existing phone web token is revoked, so only the APK notifies on a phone. Tests: `NotificationCompanyScopeTest`, `NotificationOpenTest`, the new super-admin case in `BusinessNotificationServiceTest`, and Node cases for foreign hosts/mobile web push. No new user-visible strings.
 ## [2.135.0] - 2026-11-07
 
 **Release type:** Minor Feature Update

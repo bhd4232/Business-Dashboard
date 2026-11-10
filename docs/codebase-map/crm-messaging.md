@@ -1,5 +1,6 @@
 # CRM & Omnichannel Messaging
 > Last checked: 2026-11-05 (Email inbox step 13: the AI answering mail by itself, `EmailAutoReplier`, `AutoReplyEmailJob`; step 11: Suggest reply, `EmailReplySuggester`; CRM → Emails: the email pages are one collapsible row of the CRM menu, `InEmailsMenu`, `NavigationCluster` submenus, old Settings addresses redirect; 2026-11-03: Email inbox Phase 2 step 10: Rules and address suggestions; step 9: Send later; step 8: Snooze and the Trash that empties itself; steps 2-6: the Email page (folders, list, conversation, labels, search, compose window, customer panel, assignee and status) and CRM -> Emails -> Email inbox settings, writing and sending mail with undo send, `email:send-due`; mailboxes, conversations and messages tables, the inbound webhook for the Cloudflare Email Routing Worker, MIME parsing, HTML cleaning, threading and customer matching; CRM → Emails → Email delivery works for any mail service; plan in `docs/email-inbox-plan.md`; earlier: Email Templates, SMS Dashboard, OTPs live 3 minutes at most; 2026-11-03: Order Form AI Fill (a service that reads a pasted customer message for the new-order form, its Integrations tab, the AI client sending no empty tools list, the Groq quick-setup model list))
+> Last checked: 2026-11-09, branch `feature/company-notifications` (notification taps stay in the APK: host-independent admin paths + company-switching open route; super admins receive every company's alerts; the bell/badge/mobile menu are company-scoped by the new `notifications.company_id` and `App\Models\DatabaseNotification`; old bell URLs normalised; phone browsers no longer register web push)
 > Last checked: 2026-11-06, branch `claude/upbeat-franklin-hy6fhr` (T7a: knowledge documents are soft-deleted); before it: 2026-11-03, branch `claude/upbeat-franklin-hy6fhr` (new permission `crm.delete`: deleting, restoring and permanently deleting a lead, quotation or lead activity, and using their Trash, is checked in `Gate::before` in `AppServiceProvider`; Super Admin only unless a role is given it); before it: 2026-11-02 (T4b: leads, lead activities and chat channels are soft-deleted, every channel lookup that strips global scopes skips Trash, `AttentionItem` hides items of leads in Trash); before it: 2026-11-01, branch `claude/upbeat-franklin-hy6fhr` (T4a: `BroadcastService` skips customers in Trash and `LeadConversionService` restores a customer in Trash with the lead's phone; delete = Trash, phase T3: soft deletes on this module's catalog / storefront / CRM rows); before it: 2026-10-24 (Amazon SES page: email usage section, counted from the Email Log, with cost settings; Email Templates added: order emails, code/reset and IMS emails in a branded layout, the owner's own templates; SMS Dashboard added; gateway URL is built from the API key and sender ID boxes; a site with a broken gateway sends through the other working site; OTPs live 3 minutes at most)
 
 ## What it does
@@ -39,6 +40,7 @@ The CRM & Omnichannel Messaging module manages sales leads, customer inquiries, 
 | `app/Models/BroadcastRecipient.php` | Individual recipient delivery status tracker for a broadcast campaign. |
 | `app/Models/QuickReply.php` | Pre-saved response shortcuts for common customer inquiries. Soft-deleted (T3): the Inbox does not offer a quick reply that is in Trash. |
 | `app/Models/PushDevice.php` | Browser and mobile device FCM registration tokens for web push alerts. |
+| `app/Models/DatabaseNotification.php` | Laravel's notifications row with an indexed `company_id` and a `company` global scope: the bell, unread badge, mobile menu item, mark-all-read and clear show the active company plus system-wide (`company_id = null`) rows; "All companies" shows all. `company_id` is copied from the payload on create. |
 
 ### Services
 | Path | What it does |
@@ -95,6 +97,8 @@ The CRM & Omnichannel Messaging module manages sales leads, customer inquiries, 
 | `app/Services/EmailLogService.php` | Writes the email log and turns a mail server's error text into a plain reason (wrong login, unverified address, limit, unreachable). |
 | `app/Services/TelegramComplaintService.php` | Posts urgent customer complaints to private internal Telegram staff groups. |
 | `app/Services/FirebaseHttpV1Sender.php` | Dispatches push notifications via Firebase Cloud Messaging (FCM) HTTP v1 API. |
+| `app/Services/BusinessNotificationService.php` | Business alerts (orders, order status, staff, company events) to permitted users + super admins; stores a company-owned bell row and sends an APK push whose link is a host-independent `/admin` path (company-switching `/admin/notifications/open?token=...`). `notifyUser()` fills the company from context when the caller did not. |
+| `app/Support/NotificationActionUrl.php` | Keeps notification links as `/admin` paths (strips a storefront/reseller host) and builds the absolute admin-origin URL for web push. |
 
 ### Filament Clusters, Resources & Pages
 | Path | What it does |
@@ -150,7 +154,8 @@ The CRM & Omnichannel Messaging module manages sales leads, customer inquiries, 
 | `app/Http/Controllers/WhatsAppWebWebhookController.php` | Ingests message and sync events pushed by the local `whatsapp-bridge` service. |
 | `app/Http/Controllers/Admin/ConversationMediaController.php` | Securely serves downloaded voice notes, images, and documents to admin users. |
 | `app/Http/Controllers/Admin/PushDeviceController.php` | Registers and revokes browser FCM device tokens. |
-| `app/Http/Controllers/FirebaseServiceWorkerController.php` | Serves dynamic JavaScript service worker for Firebase background push notifications. |
+| `app/Http/Controllers/Admin/NotificationOpenController.php` | `GET admin/notifications/open?token=...`: decrypts the push link, checks the user can open that company, switches the session (and remembered company), then redirects to the stored `/admin` record. |
+| `app/Http/Controllers/FirebaseServiceWorkerController.php` | Serves dynamic JavaScript service worker for Firebase background push notifications; passes the canonical admin origin and normalises the click target. |
 
 ### Jobs, Commands & Schedule
 | Path | What it does |
@@ -225,6 +230,7 @@ The CRM & Omnichannel Messaging module manages sales leads, customer inquiries, 
   - `GET|HEAD admin/conversation-messages/{message}/media` (name `conversation-messages.media`) -> `App\Http\Controllers\Admin\ConversationMediaController`
   - `POST admin/push-devices` (name `admin.push-devices.store`) -> `App\Http\Controllers\Admin\PushDeviceController@store`
   - `DELETE admin/push-devices` (name `admin.push-devices.destroy`) -> `App\Http\Controllers\Admin\PushDeviceController@destroy`
+  - `GET|HEAD admin/notifications/open` (name `admin.notifications.open`) -> `App\Http\Controllers\Admin\NotificationOpenController`
   - `GET|HEAD firebase-messaging-sw.js` (name `firebase-messaging-sw`) -> `App\Http\Controllers\FirebaseServiceWorkerController`
 
 ## Data

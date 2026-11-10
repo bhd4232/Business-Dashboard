@@ -326,7 +326,10 @@ class EmailInboxSettingsPageTest extends TestCase
         app(InboundEmailService::class)->receive($this->mailbox, $reply);
 
         $this->assertSame(1, $agent->notifications()->count(), 'A conversation given to someone alerts only them.');
-        $this->assertSame(1, $this->user->notifications()->count());
+        // The first, unassigned message alerts the shared inbox (which
+        // includes a super admin); the reply is then assigned to this same
+        // super admin, so they have two alerts, not one.
+        $this->assertSame(2, $this->user->notifications()->count());
     }
 
     public function test_no_alert_when_the_mailbox_has_alerts_switched_off(): void

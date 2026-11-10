@@ -43,7 +43,9 @@ class SendOwnerDigest extends ImsCompanyCommand
         $sent = 0;
 
         foreach ($this->recipients($company) as $user) {
-            Notification::make()->title(__('What to do today'))->body(implode("\n", $lines))->sendToDatabase($user);
+            Notification::make()->title(__('What to do today'))->body(implode("\n", $lines))
+                ->viewData(['company_id' => $company->getKey()])
+                ->sendToDatabase($user);
 
             if ($setting !== null && filled($user->email)) {
                 app(StorefrontNotificationService::class)->sendMailable($setting, (string) $user->email, new ImsMessage($company->name, __('What to do today'), $lines, $officeUrl), EmailLog::KIND_OWNER_DIGEST);

@@ -174,6 +174,7 @@ class ProposalService
             ->each(fn (User $user) => Notification::make()
                 ->title(__(':count profit proposals are waiting', ['count' => ImsNumbers::count($count)]))
                 ->body(__('A cycle has ended. Open the IMS office to check the figures and decide.'))
+                ->viewData(['company_id' => $company->getKey()])
                 ->sendToDatabase($user));
     }
 }
