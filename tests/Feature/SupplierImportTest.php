@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Pages\Dashboard;
 use App\Filament\Resources\SupplierImports\SupplierImportResource;
 use App\Jobs\ImportSupplierMediaJob;
 use App\Models\Company;
@@ -203,6 +204,28 @@ class SupplierImportTest extends TestCase
             ->withSession(['current_company_id' => $this->company->getKey()])
             ->get(SupplierImportResource::getUrl('index'))
             ->assertOk();
+    }
+
+    public function test_the_extension_zip_can_be_downloaded_from_the_admin(): void
+    {
+        $admin = User::factory()->create(['role' => 'super_admin', 'is_active' => true]);
+
+        $response = $this->actingAs($admin)->get(route('admin.supplier-import.extension'));
+
+        $response->assertOk();
+        $this->assertStringContainsString('application/zip', (string) $response->headers->get('content-type'));
+        $this->assertStringContainsString('zamzam-purchase-import-extension.zip', (string) $response->headers->get('content-disposition'));
+    }
+
+    public function test_the_admin_dashboard_has_the_extension_download_button(): void
+    {
+        $admin = User::factory()->create(['role' => 'super_admin', 'is_active' => true]);
+
+        $this->actingAs($admin)
+            ->withSession(['current_company_id' => $this->company->getKey()])
+            ->get(Dashboard::getUrl())
+            ->assertOk()
+            ->assertSee('Download extension');
     }
 
     private function capture(): SupplierImport

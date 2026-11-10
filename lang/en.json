@@ -6787,5 +6787,7 @@
     "Change extra shipment": "Change extra shipment",
     "Extra shipment changed": "Extra shipment changed",
     "Which one?": "Which one?",
-    "The order is already delivered, so this record can no longer be changed.": "The order is already delivered, so this record can no longer be changed."
+    "The order is already delivered, so this record can no longer be changed.": "The order is already delivered, so this record can no longer be changed.",
+    "Download extension": "Download extension",
+    "Download extension (.zip)": "Download extension (.zip)"
 }

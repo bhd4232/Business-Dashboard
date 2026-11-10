@@ -6787,5 +6787,7 @@
     "Change extra shipment": "অতিরিক্ত শিপমেন্ট পরিবর্তন করুন",
     "Extra shipment changed": "অতিরিক্ত শিপমেন্ট পরিবর্তন হয়েছে",
     "Which one?": "কোনটি?",
-    "The order is already delivered, so this record can no longer be changed.": "অর্ডার ডেলিভারি হয়ে গেছে, তাই এই রেকর্ড আর পরিবর্তন করা যাবে না।"
+    "The order is already delivered, so this record can no longer be changed.": "অর্ডার ডেলিভারি হয়ে গেছে, তাই এই রেকর্ড আর পরিবর্তন করা যাবে না।",
+    "Download extension": "এক্সটেনশন ডাউনলোড করুন",
+    "Download extension (.zip)": "এক্সটেনশন ডাউনলোড করুন (.zip)"
 }

@@ -25,6 +25,7 @@ use App\Http\Controllers\Admin\ReportPrintController;
 use App\Http\Controllers\Admin\ReportXlsxController;
 use App\Http\Controllers\Admin\ResellerPortalOpenController;
 use App\Http\Controllers\Admin\SupplierCsvController;
+use App\Http\Controllers\Admin\SupplierImportExtensionDownloadController;
 use App\Http\Controllers\Admin\SupplierReportPdfController;
 use App\Http\Controllers\Admin\VoucherAttachmentDownloadController;
 use App\Http\Controllers\Admin\VoucherReceiptController;
@@ -730,6 +731,9 @@ Route::middleware('auth')
 Route::middleware('auth')->group(function (): void {
     Route::get('/admin/notifications/open', NotificationOpenController::class)
         ->name('admin.notifications.open');
+
+    Route::get('/admin/purchasing/supplier-import/extension.zip', SupplierImportExtensionDownloadController::class)
+        ->name('admin.supplier-import.extension');
 
     Route::post('/admin/push-devices', [PushDeviceController::class, 'store'])
         ->middleware('throttle:12,1')
