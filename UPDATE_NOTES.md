@@ -4,7 +4,7 @@ This file is a working update log for changes that may become commits. Use it to
 
 ## 2026-11-10 (latest) - Supplier import: one-click extension download
 
-The **Supplier import** page and its pairing modal now have a **Download extension (.zip)** button. It builds `browser-extension/` on demand (`SupplierImportExtensionDownloadController`, route `admin.supplier-import.extension`) and streams `zamzam-purchase-import-extension.zip`; only staff who may view purchases can download it. Test: `SupplierImportTest::test_the_extension_zip_can_be_downloaded_from_the_admin`. No migration, no APK rebuild.
+The **Supplier import** page and its pairing modal now have a **Download extension (.zip)** button. The same button is also in the admin **Dashboard** header, so staff do not have to open Supplier import first. It builds `browser-extension/` on demand (`SupplierImportExtensionDownloadController`, route `admin.supplier-import.extension`) and streams `zamzam-purchase-import-extension.zip`; only staff who may view purchases can download it. Test: `SupplierImportTest::test_the_extension_zip_can_be_downloaded_from_the_admin`. No migration, no APK rebuild.
 
 ## 2026-11-10 (manual courier) - Record a parcel entered by hand; customer address copy
 
