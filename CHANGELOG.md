@@ -1,9 +1,12 @@
 ## [Unreleased]
 
+## [2.137.0] - 2026-11-10
+
+**Release type:** Minor Feature Update
+
 ### Added
 
 - **Email inbox Worker can send a copy of every mail to a Gmail as well.** A new optional Worker variable `COPY_TO` (a verified Email Routing address) gets a copy of each message while the ERP still receives it, so one Worker feeds both the ERP inbox and a personal mailbox. A failed copy is logged and never stops the ERP from getting the mail; `FALLBACK` keeps its job (only when the ERP cannot take the mail). Documented in `docs/email-inbox-setup.md`.
-
 ## [2.136.0] - 2026-11-09
 
 **Release type:** Minor Feature Update
