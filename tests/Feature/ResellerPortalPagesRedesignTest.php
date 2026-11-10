@@ -131,8 +131,19 @@ class ResellerPortalPagesRedesignTest extends TestCase
         $this->assertSame($reseller->id, (int) $shipment->recorded_by_customer_id);
         $this->assertEquals(0, $shipment->reseller_charged);
 
+        $page->assertTableActionVisible('editExtraShipment', $own)
+            ->callTableAction('editExtraShipment', $own, data: [
+                'shipment_id' => $shipment->id,
+                'reason' => 'gift',
+                'items' => [['name' => 'Gift box', 'quantity' => 2]],
+                'charge_paid_by' => 'none',
+                'sent_on' => '2026-11-15',
+                'proofs' => [$company->storageRoot().'/public/extra-shipment-proofs/pack.mp4'],
+            ])->assertHasNoTableActionErrors();
+        $this->assertSame('2 × Gift box', $shipment->fresh('items')->itemsText());
+
         $sheet = view('filament.reseller.pages.partials.order-detail', ['order' => $own->fresh(['items.product', 'customer', 'latestCourierBooking.provider', 'statusTransitions', 'resellerCommission', 'resellerAdvancePayments.paymentMethod', 'extraShipments.items']), 'currency' => 'BDT'])->render();
-        $this->assertStringContainsString('1 × Gift bag', $sheet);
+        $this->assertStringContainsString('2 × Gift box', $sheet);
         $this->assertStringContainsString('<video', $sheet);
     }
 

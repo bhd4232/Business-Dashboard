@@ -6783,5 +6783,9 @@
     "The reseller paid the delivery charge": "রিসেলার ডেলিভারি চার্জ দিয়েছে",
     "No delivery charge": "ডেলিভারি চার্জ নেই",
     "Extra Shipment Delivery Cost": "অতিরিক্ত শিপমেন্টের ডেলিভারি খরচ",
-    "Delivery charge of an extra shipment": "অতিরিক্ত শিপমেন্টের ডেলিভারি চার্জ"
+    "Delivery charge of an extra shipment": "অতিরিক্ত শিপমেন্টের ডেলিভারি চার্জ",
+    "Change extra shipment": "অতিরিক্ত শিপমেন্ট পরিবর্তন করুন",
+    "Extra shipment changed": "অতিরিক্ত শিপমেন্ট পরিবর্তন হয়েছে",
+    "Which one?": "কোনটি?",
+    "The order is already delivered, so this record can no longer be changed.": "অর্ডার ডেলিভারি হয়ে গেছে, তাই এই রেকর্ড আর পরিবর্তন করা যাবে না।"
 }

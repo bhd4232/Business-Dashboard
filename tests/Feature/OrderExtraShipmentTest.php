@@ -166,6 +166,50 @@ class OrderExtraShipmentTest extends TestCase
         $this->assertSame(['video', 'image'], array_column($shipment->proofs, 'type'));
     }
 
+    public function test_a_record_can_be_changed_before_delivery_and_its_stock_cost_and_balance_follow(): void
+    {
+        $order = $this->order();
+        $service = app(OrderExtraShipmentService::class);
+        $shipment = $service->record($order, $this->data(['charge_paid_by' => OrderExtraShipment::PAID_BY_SHOP, 'delivery_charge' => 100]), $this->staff);
+        $stock = fn () => StockMovement::query()->where('product_id', $this->bag->id)->get()->sum(fn ($m) => $m->type === 'opening' ? $m->quantity : -$m->quantity);
+        $this->assertEquals(8, $stock());
+
+        $service->update($shipment, $this->data([
+            'items' => [['product_id' => $this->bag->id, 'name' => '', 'quantity' => 3]],
+            'charge_paid_by' => OrderExtraShipment::PAID_BY_SHOP, 'delivery_charge' => 60,
+        ]), $this->staff);
+
+        $this->assertEquals(7, $stock());
+        $this->assertSame(1, $order->costs()->count());
+        $this->assertEquals(60, $order->costs()->first()->amount);
+        $this->assertSame('3 × Carry Bag', $shipment->fresh('items')->itemsText());
+
+        $service->update($shipment->fresh(), $this->data(['charge_paid_by' => OrderExtraShipment::PAID_BY_CUSTOMER, 'delivery_charge' => 60]), $this->staff);
+        $this->assertSame(0, $order->costs()->count());
+        $this->assertEquals(8, $stock());
+    }
+
+    public function test_changing_a_reseller_orders_record_corrects_the_balance_and_a_delivered_order_is_locked(): void
+    {
+        $reseller = Customer::query()->create([
+            'name' => 'Rina', 'phone' => '01911111111', 'reseller_status' => 'approved', 'reseller_slug' => 'rina',
+            'business_name' => 'Rina Shop', 'is_active' => true, 'opening_balance' => 0,
+        ]);
+        $order = $this->order(['reseller_customer_id' => $reseller->id]);
+        $service = app(OrderExtraShipmentService::class);
+        $balance = app(ResellerOwnCourierService::class);
+        $shipment = $service->record($order, $this->data(['charge_paid_by' => OrderExtraShipment::PAID_BY_SHOP, 'delivery_charge' => 120]), $this->staff);
+        $this->assertEquals(-120, $balance->depositBalance($reseller));
+
+        $service->update($shipment, $this->data(['charge_paid_by' => OrderExtraShipment::PAID_BY_SHOP, 'delivery_charge' => 70]), $this->staff);
+        $this->assertEquals(-70, $balance->depositBalance($reseller));
+
+        $order->forceFill(['status' => Order::STATUS_COMPLETED])->saveQuietly();
+        $this->assertFalse($shipment->fresh('order')->isEditable());
+        $this->expectException(ValidationException::class);
+        $service->update($shipment->fresh(), $this->data(), $this->staff);
+    }
+
     public function test_the_order_page_lists_the_extra_shipments(): void
     {
         $order = $this->order();

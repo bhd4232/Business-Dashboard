@@ -48,7 +48,7 @@ class OrderExtraShipment extends Model
 
     protected $fillable = [
         'company_id', 'order_id', 'reason', 'charge_paid_by', 'delivery_charge', 'courier_name', 'tracking_id',
-        'tracking_link', 'sent_on', 'note', 'proofs', 'reseller_charged', 'order_cost_id', 'recorded_by',
+        'tracking_link', 'sent_on', 'note', 'proofs', 'reseller_charged', 'order_cost_id', 'reseller_deposit_entry_id', 'recorded_by',
         'recorded_by_customer_id',
     ];
 
@@ -58,6 +58,16 @@ class OrderExtraShipment extends Model
         'sent_on' => 'date',
         'proofs' => 'array',
     ];
+
+    /** Open until the order is delivered (owner rule 2026-11-15): after that the record is fixed. */
+    public function isEditable(): bool
+    {
+        $order = $this->order;
+
+        return $order !== null && ! in_array($order->workflowStage(), [
+            Order::STAGE_DELIVERED, Order::STAGE_COMPLETED, Order::STAGE_CANCELLED, Order::STAGE_RETURNED, Order::STAGE_REFUNDED,
+        ], true);
+    }
 
     public function order(): BelongsTo
     {

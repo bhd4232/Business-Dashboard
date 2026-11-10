@@ -10,6 +10,7 @@ use App\Services\OrderExtraShipmentService;
 use App\Support\CompanyMedia;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
+use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
@@ -25,7 +26,7 @@ use Illuminate\Contracts\View\View;
 
 /**
  * Things sent to the customer after the order -- a missing item, a bag, a gift -- with the delivery charge, who paid
- * it, and photo / video proof (owner request 2026-11-15). Records are kept as they were written: no edit, no delete.
+ * it, and photo / video proof (owner request 2026-11-15). A record can be changed until the order is delivered (the stock, cost and reseller charge follow); it is never deleted.
  */
 class ExtraShipmentsRelationManager extends RelationManager
 {
@@ -133,6 +134,19 @@ class ExtraShipmentsRelationManager extends RelationManager
                     }),
             ])
             ->recordActions([
+                EditAction::make()
+                    ->visible(fn (OrderExtraShipment $record): bool => $record->isEditable())
+                    ->mutateRecordDataUsing(function (array $data, OrderExtraShipment $record): array {
+                        $data['items'] = $record->items->map(fn ($item): array => [
+                            'product_id' => $item->product_id,
+                            'name' => $item->name,
+                            'quantity' => $item->quantity,
+                        ])->all();
+                        $data['proofs'] = collect($record->proofs ?? [])->pluck('path')->all();
+
+                        return $data;
+                    })
+                    ->using(fn (OrderExtraShipment $record, array $data) => app(OrderExtraShipmentService::class)->update($record, $data, auth()->user())),
                 Action::make('proof')
                     ->label(__('See proof'))
                     ->icon('heroicon-o-photo')

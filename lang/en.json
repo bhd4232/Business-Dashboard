@@ -6783,5 +6783,9 @@
     "The reseller paid the delivery charge": "The reseller paid the delivery charge",
     "No delivery charge": "No delivery charge",
     "Extra Shipment Delivery Cost": "Extra Shipment Delivery Cost",
-    "Delivery charge of an extra shipment": "Delivery charge of an extra shipment"
+    "Delivery charge of an extra shipment": "Delivery charge of an extra shipment",
+    "Change extra shipment": "Change extra shipment",
+    "Extra shipment changed": "Extra shipment changed",
+    "Which one?": "Which one?",
+    "The order is already delivered, so this record can no longer be changed.": "The order is already delivered, so this record can no longer be changed."
 }

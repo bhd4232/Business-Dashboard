@@ -23,6 +23,7 @@ return new class extends Migration
             $table->json('proofs')->nullable();
             $table->decimal('reseller_charged', 12, 2)->default(0);
             $table->foreignId('order_cost_id')->nullable()->constrained('order_costs')->nullOnDelete();
+            $table->foreignId('reseller_deposit_entry_id')->nullable()->constrained('reseller_deposit_entries', indexName: 'oes_deposit_entry_fk')->nullOnDelete();
             $table->foreignId('recorded_by')->nullable()->constrained('users')->nullOnDelete();
             $table->foreignId('recorded_by_customer_id')->nullable()->constrained('customers')->nullOnDelete();
             $table->timestamps();
