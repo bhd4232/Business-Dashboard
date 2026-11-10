@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### Fixed
+
+- **Email inbox Worker's "The ERP answered 404" now names the mailbox it used.** The log line shows the path `/webhooks/email/<mailbox number>/******` and the last four letters of the token, so a wrong mailbox number or a stale token (after **New token**) can be found without exposing the token.
+
 ## [2.139.0] - 2026-11-10
 
 **Release type:** Minor Feature Update

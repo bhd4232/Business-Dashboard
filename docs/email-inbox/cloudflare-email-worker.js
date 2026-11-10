@@ -45,7 +45,7 @@ export default {
       }
 
       const detail = (await response.text().catch(() => "")).slice(0, 300);
-      throw new Error("The ERP answered " + response.status + " " + detail);
+      throw new Error("The ERP answered " + response.status + " for " + describe(target.url) + " " + detail);
     } catch (error) {
       // The sender only ever sees "Temporary problem"; the real cause is written to the Worker's logs (Workers & Pages -> the Worker -> Logs).
       console.error("ERP email inbox: " + (error && error.message ? error.message : String(error)));
@@ -106,6 +106,16 @@ async function rescue(message, target, reason) {
 
   // Without a fallback address the sender is told the message did not arrive, instead of it being lost quietly.
   message.setReject(reason);
+}
+
+// Which address was used, with the secret token hidden, so a wrong mailbox number or a stale token can be told apart in the log.
+function describe(url) {
+  try {
+    const parts = new URL(url).pathname.split("/").filter(Boolean);
+    return parts.length >= 4 ? "/" + parts.slice(0, 3).join("/") + "/" + "*".repeat(6) + " (token ends " + parts[3].slice(-4) + ")" : new URL(url).pathname;
+  } catch (error) {
+    return "an invalid address";
+  }
 }
 
 // POST the message and follow redirects by hand: an automatic redirect turns the POST into a GET and the mail is lost.

@@ -12686,3 +12686,7 @@ Worker forwards a copy of every mail to COPY_TO besides the ERP. JS + docs only.
 ## Worker ROUTES (2026-11-10)
 
 One Worker, many mailboxes: ROUTES JSON maps each receiving address to its ERP URL, copy and fallback. JS + docs only; not run against real Cloudflare. Commit status: pushed to branch ccr-3799b463-p4pv7n.
+
+## Worker 404 log names the mailbox (2026-11-10)
+
+JS + changelog only. Commit status: pushed to branch ccr-3799b463-p4pv7n.
