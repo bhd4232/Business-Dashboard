@@ -1,37 +1,46 @@
 // Cloudflare Email Worker for the ERP's Email inbox (docs/email-inbox-setup.md).
 // It hands every message Email Routing receives to the ERP, which reads and files it.
 //
-// Variables of the Worker (Settings -> Variables and Secrets):
-//   INBOX_URL  (secret)   the forwarding address of the mailbox, copied from the ERP (Settings -> Email)
-//   FALLBACK   (optional) a verified Email Routing address (for example a Gmail) that gets the message
-//                         whenever the ERP cannot take it, so no mail is ever lost
-//   COPY_TO    (optional) a verified Email Routing address (for example a Gmail) that gets a copy of EVERY
-//                         message, as well as the ERP. A failed copy never stops the ERP from getting the mail.
+// One Worker can serve many mailboxes. Variables of the Worker (Settings -> Variables and Secrets):
 //
+//   ROUTES     (secret, optional) JSON: one entry per receiving address, each with the mailbox's own forwarding address
+//              copied from the ERP (Settings -> Email) and, if wanted, its own copy / fallback address:
+//                {
+//                  "admin@noorsolaren.com":   { "url": "https://.../webhooks/email/1/TOKEN1", "copy": "me@gmail.com" },
+//                  "sales@noorsolaren.com":   { "url": "https://.../webhooks/email/2/TOKEN2", "copy": "sales@gmail.com", "fallback": "me@gmail.com" }
+//                }
+//   INBOX_URL  (secret)   the forwarding address of ONE mailbox, used for every address that is not in ROUTES
+//   COPY_TO    (optional) a verified Email Routing address that gets a copy of EVERY message that has no "copy" of its own
+//   FALLBACK   (optional) a verified Email Routing address that gets the message whenever the ERP cannot take it,
+//                         so no mail is ever lost (an entry's own "fallback" wins)
+//
+// Addresses in "copy" and "fallback" must be Verified in Email Routing -> Destination addresses.
 // No npm packages: this file can be pasted into the Cloudflare dashboard's Worker editor as it is.
 
 const MAX_BYTES = 15 * 1024 * 1024; // the ERP takes messages up to 15 MB
 
 export default {
   async email(message, env, ctx) {
+    const target = targetFor(message, env);
+
     // Too big for the ERP: keep it safe in the fallback mailbox, else tell the sender.
     if (message.rawSize > MAX_BYTES) {
-      await rescue(message, env, "Message too large");
+      await rescue(message, target, "Message too large");
       return;
     }
 
     try {
-      if (!env.INBOX_URL) {
-        throw new Error("INBOX_URL is not set in this Worker's Variables and Secrets");
+      if (!target.url) {
+        throw new Error("No forwarding address for " + message.to + ": add it to ROUTES or set INBOX_URL in this Worker's Variables and Secrets");
       }
 
       const raw = await new Response(message.raw).arrayBuffer();
       // Log how big the message is and how much was handed over: a message that arrives without its text or files shows a smaller second number.
-      console.log("ERP email inbox: message " + message.rawSize + " bytes, sending " + raw.byteLength + " bytes");
-      const response = await post(env.INBOX_URL, raw, message.from);
+      console.log("ERP email inbox: " + message.to + " message " + message.rawSize + " bytes, sending " + raw.byteLength + " bytes");
+      const response = await post(target.url, raw, message.from);
 
       if (response.ok) {
-        await copy(message, env);
+        await copy(message, target);
         return;
       }
 
@@ -40,31 +49,58 @@ export default {
     } catch (error) {
       // The sender only ever sees "Temporary problem"; the real cause is written to the Worker's logs (Workers & Pages -> the Worker -> Logs).
       console.error("ERP email inbox: " + (error && error.message ? error.message : String(error)));
-      await rescue(message, env, "Temporary problem, please try again later");
+      await rescue(message, target, "Temporary problem, please try again later");
 
-      if (env.COPY_TO && env.COPY_TO !== env.FALLBACK) {
-        await copy(message, env);
+      if (target.copy && target.copy !== target.fallback) {
+        await copy(message, target);
       }
     }
   },
 };
 
+// The ERP address, copy address and fallback address for the address the message was sent to.
+function targetFor(message, env) {
+  let routes = {};
+
+  if (env.ROUTES) {
+    try {
+      routes = JSON.parse(env.ROUTES);
+    } catch (error) {
+      console.error("ERP email inbox: ROUTES is not valid JSON: " + error.message);
+    }
+  }
+
+  const own = {};
+  for (const [address, entry] of Object.entries(routes)) {
+    own[address.trim().toLowerCase()] = entry || {};
+  }
+
+  const entry = own[String(message.to || "").trim().toLowerCase()] || {};
+
+  return {
+    url: entry.url || env.INBOX_URL,
+    copy: entry.copy || env.COPY_TO,
+    fallback: entry.fallback || env.FALLBACK,
+  };
+}
+
 // An extra copy for a person's own mailbox. It never decides whether the ERP got the mail.
-async function copy(message, env) {
-  if (!env.COPY_TO) {
+async function copy(message, target) {
+  if (!target.copy) {
     return;
   }
 
   try {
-    await message.forward(env.COPY_TO);
+    await message.forward(target.copy);
+    console.log("ERP email inbox: a copy was forwarded to " + target.copy);
   } catch (error) {
-    console.error("ERP email inbox: the copy to COPY_TO failed: " + (error && error.message ? error.message : String(error)));
+    console.error("ERP email inbox: the copy to " + target.copy + " failed: " + (error && error.message ? error.message : String(error)));
   }
 }
 
-async function rescue(message, env, reason) {
-  if (env.FALLBACK) {
-    await message.forward(env.FALLBACK);
+async function rescue(message, target, reason) {
+  if (target.fallback) {
+    await message.forward(target.fallback);
     return;
   }
 
@@ -88,12 +124,12 @@ async function post(url, raw, from) {
     const location = response.headers.get("Location");
     if (response.status >= 300 && response.status < 400 && location) {
       url = new URL(location, url).toString();
-      console.error("ERP email inbox: redirected (" + response.status + ") to " + new URL(url).origin + " - update INBOX_URL to this address");
+      console.error("ERP email inbox: redirected (" + response.status + ") to " + new URL(url).origin + " - update the forwarding address to this one");
       continue;
     }
 
     return response;
   }
 
-  throw new Error("Too many redirects from INBOX_URL");
+  throw new Error("Too many redirects from the forwarding address");
 }
