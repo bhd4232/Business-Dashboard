@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+## [2.140.0] - 2026-11-10
+
 **Release type:** Minor Feature Update
 
 ### Added
@@ -9,7 +11,6 @@
 ### Technical Notes
 
 - New `App\Filament\Pages\WarehouseStockReport` (Inventory cluster, `inventory.view`, custom view `filament.pages.warehouse-stock-report`) and `StockMovementService::stockForProductInWarehouse()` now handles variable products through `product_variant_warehouse_stocks`. Tests: `WarehouseStockTest` (10). No migration, no new asset build.
-
 ## [2.139.0] - 2026-11-10
 
 **Release type:** Minor Feature Update
