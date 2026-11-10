@@ -5,6 +5,8 @@
 //   INBOX_URL  (secret)   the forwarding address of the mailbox, copied from the ERP (Settings -> Email)
 //   FALLBACK   (optional) a verified Email Routing address (for example a Gmail) that gets the message
 //                         whenever the ERP cannot take it, so no mail is ever lost
+//   COPY_TO    (optional) a verified Email Routing address (for example a Gmail) that gets a copy of EVERY
+//                         message, as well as the ERP. A failed copy never stops the ERP from getting the mail.
 //
 // No npm packages: this file can be pasted into the Cloudflare dashboard's Worker editor as it is.
 
@@ -29,6 +31,7 @@ export default {
       const response = await post(env.INBOX_URL, raw, message.from);
 
       if (response.ok) {
+        await copy(message, env);
         return;
       }
 
@@ -38,9 +41,26 @@ export default {
       // The sender only ever sees "Temporary problem"; the real cause is written to the Worker's logs (Workers & Pages -> the Worker -> Logs).
       console.error("ERP email inbox: " + (error && error.message ? error.message : String(error)));
       await rescue(message, env, "Temporary problem, please try again later");
+
+      if (env.COPY_TO && env.COPY_TO !== env.FALLBACK) {
+        await copy(message, env);
+      }
     }
   },
 };
+
+// An extra copy for a person's own mailbox. It never decides whether the ERP got the mail.
+async function copy(message, env) {
+  if (!env.COPY_TO) {
+    return;
+  }
+
+  try {
+    await message.forward(env.COPY_TO);
+  } catch (error) {
+    console.error("ERP email inbox: the copy to COPY_TO failed: " + (error && error.message ? error.message : String(error)));
+  }
+}
 
 async function rescue(message, env, reason) {
   if (env.FALLBACK) {
