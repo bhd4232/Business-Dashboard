@@ -45,6 +45,8 @@ sender --> Cloudflare Email Routing --> Email Worker --POST raw message--> ERP  
    account. The mail appears in **CRM → Email** within a few seconds, and the status on the Connection card changes from
    "Waiting for the first email" to "Receiving, last mail …".
 
+`COPY_TO` (optional, a **Text** variable, a verified Email Routing address such as a Gmail): every message goes to the ERP **and** a copy goes to this address, so one Worker serves both the ERP inbox and a Gmail. It is separate from `FALLBACK`, which is only used when the ERP cannot take the mail (the same address may be used for both).
+
 Without `FALLBACK` the Worker tells the sender the message did not arrive when the ERP is down, instead of losing
 it quietly. With it, the message lands in the fallback mailbox and nobody is told anything went wrong.
 

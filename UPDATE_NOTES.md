@@ -12557,3 +12557,7 @@ Inline-marked files not referenced by cid: in the text now appear in the file li
 ## Email dark mode box (2026-11-09)
 
 Plain mail follows dark colours; empty mail shows a grey hint. Needs Bangla review: "এই মেইলে কোনো লেখা নেই।". Commit status: pushed to branch ccr-3799b463-p4pv7n.
+
+## Worker COPY_TO (2026-11-10)
+
+Worker forwards a copy of every mail to COPY_TO besides the ERP. JS + docs only. Commit status: pushed to branch ccr-3799b463-p4pv7n.
