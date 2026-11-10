@@ -33,10 +33,10 @@ Verification:
 - `PurchaseCreateWizardTest` 15, `PurchaseViewPageTest` 10, `WarehouseStockTest` 9, `MultiCompanyIsolationTest` 7, `UserTrashTest` 7, `TranslationParityTest`, `InfoTipGuardTest` — pass.
 - `node --check` on the three extension scripts and JSON validation of both manifests pass.
 - Not yet exercised against live Alibaba/1688 pages: extraction is best-effort and the owner must capture one real page in each site. FFmpeg compression was not run in this sandbox if the binary is unavailable; the job keeps the original then.
-- Full CI run `42767574352`: 4467 passed, 1 unrelated flake (`ResellerPortalProductsTest` generated the 4-letter invoice prefix `MAIN`, colliding with the companies-table default). The test now uses an 8-letter prefix; no product code changed. Re-running CI.
-- Full CI and `npm run build` still to run after this commit.
+- CI run `42767574352`: 4467 passed, 1 unrelated flake (`ResellerPortalProductsTest` generated the 4-letter invoice prefix `MAIN`, colliding with the companies-table default). The test now uses an 8-letter prefix; no product code changed.
+- CI run `42770622762` on the final branch: **success** (tests + Android debug build; the MySQL migration workflow also succeeded on the same ref).
 
-Commit status: pending commit/push on `feature/warehouse-master`.
+Commit status: pushed to `feature/warehouse-master` through the GitHub Git Data API — `0b0e447` (supplier import), `62b704a` (no media redirects outside the allow-list) and `a70ca11` (CI flake fix). CI run `42770622762` and the MySQL workflow are green; `main` is untouched and no APK rebuild is needed.
 
 ## 2026-11-10 (warehouse and purchase flow) - Multi-warehouse stock and the eight-step purchase journey
 
