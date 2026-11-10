@@ -36,7 +36,7 @@ Verification:
 - CI run `42767574352`: 4467 passed, 1 unrelated flake (`ResellerPortalProductsTest` generated the 4-letter invoice prefix `MAIN`, colliding with the companies-table default). The test now uses an 8-letter prefix; no product code changed.
 - CI run `42770622762` on the final branch: **success** (tests + Android debug build; the MySQL migration workflow also succeeded on the same ref).
 
-Commit status: pushed to `feature/warehouse-master` through the GitHub Git Data API — `0b0e447` (supplier import), `62b704a` (no media redirects outside the allow-list) and `a70ca11` (CI flake fix). CI run `42770622762` and the MySQL workflow are green; `main` is untouched and no APK rebuild is needed.
+Commit status: merged to `main` (owner approval 2026-11-10) at `b4dfab8` after merging `main`’s `v2.137.0` release commit; full CI run `42800116226` was green and `ReleaseNotesTest` passed after the release merge. No APK rebuild needed.
 
 ## 2026-11-10 (warehouse and purchase flow) - Multi-warehouse stock and the eight-step purchase journey
 
