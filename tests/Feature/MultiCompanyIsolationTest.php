@@ -104,6 +104,7 @@ use App\Models\Product;
 use App\Models\ProductCarousel;
 use App\Models\ProductReview;
 use App\Models\ProductVariantWarehouseStock;
+use App\Models\ProductVideo;
 use App\Models\ProfitProposal;
 use App\Models\ProjectCostItem;
 use App\Models\ProjectMilestone;
@@ -142,6 +143,8 @@ use App\Models\StorefrontSetting;
 use App\Models\StorefrontSlide;
 use App\Models\Supplier;
 use App\Models\SupplierAccountAdjustment;
+use App\Models\SupplierImport;
+use App\Models\SupplierImportToken;
 use App\Models\SupplierOrder;
 use App\Models\SupplierOrderItem;
 use App\Models\SupplierPayment;
@@ -174,8 +177,8 @@ class MultiCompanyIsolationTest extends TestCase
             CustomerRiskProfile::class, CustomerRiskEvent::class, CustomerRiskReview::class, FraudCheck::class,
             Order::class, OrderItem::class, OrderPayment::class, OrderCost::class,
             DeliveryChallan::class, DeliveryChallanItem::class, LcFile::class, LandedCostLine::class, MachineSerial::class,
-            Product::class, Warehouse::class, ProductVariantWarehouseStock::class, Purchase::class, PurchaseItem::class, PurchaseReceipt::class, PurchaseReceiptItem::class,
-            PurchaseStatusTransition::class,
+            Product::class, Warehouse::class, ProductVariantWarehouseStock::class, ProductVideo::class, Purchase::class, PurchaseItem::class, PurchaseReceipt::class, PurchaseReceiptItem::class,
+            PurchaseStatusTransition::class, SupplierImport::class, SupplierImportToken::class,
             SupplierOrder::class, SupplierOrderItem::class, SupplierAccountAdjustment::class,
             StockMovement::class, Supplier::class, SupplierPayment::class, TransactionLedger::class,
             Container::class, Shipment::class, StorefrontPage::class, StorefrontSetting::class,

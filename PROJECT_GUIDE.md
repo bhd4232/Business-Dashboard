@@ -918,6 +918,18 @@ Purchase behavior:
 - Supplier balance is synced from received purchase due minus supplier payments.
 - Order forms also choose a **Fulfillment warehouse** (default preselected); a sale takes stock from that warehouse only.
 
+### Alibaba / 1688 Supplier Import
+
+Owner request 2026-11-10. **Purchases → New purchase → Import from supplier link** opens the hidden **Supplier imports** page.
+
+- **Pairing:** press **Pair browser extension** and enter the six-digit code in the Chrome/Edge/Firefox extension (`browser-extension/`). The code is one-time and expires in 10 minutes; only hashes are stored (`supplier_import_tokens`). The server URL is shown in the modal.
+- **Capture:** the extension reads the Alibaba/1688 page the user has open (the 1688 browser-translated DOM is fine) and posts title, description, price, images, videos and best-effort variants to `POST /api/v1/purchase-import/items`. There is **no server-side scraping**.
+- **Review:** the page polls every 15 seconds. **Review & import** asks for product name, cost price, selling price (manual; marketplace price fills the cost), quantity, pre-order advance %, supplier and warehouse.
+- **Result:** a **Draft purchase** plus a product with `status = coming_soon`, `is_preorder = true`, the chosen advance %, and `awaiting_purchase_id = purchase`. The product is visible as Upcoming/pre-order on the storefront.
+- **Media:** `ImportSupplierMediaJob` downloads only allow-listed Alibaba/1688 media hosts into company media. Every captured video is kept (first one also in `products.video_path`), compressed with FFmpeg (1280 px, H.264 CRF 28) when FFmpeg is installed; otherwise the original is kept.
+- **On receipt:** the eight-step purchase flow books stock. Only when **Received** and stock > 0 does `PurchaseWorkflowService` turn the product to `available`, `is_preorder = false`.
+- Extension install/use: `browser-extension/README.md`. Server contract: `docs/api/purchase-import-api.md`.
+
 ### China to BD Purchase Costing
 
 The app includes dedicated China-to-Bangladesh wholesale purchase cost fields on the Purchase form.

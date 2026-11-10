@@ -2,7 +2,42 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-10 (latest) - Multi-warehouse stock and the eight-step purchase journey
+## 2026-11-10 (latest) - Alibaba / 1688 supplier import, Upcoming/pre-order products and media
+
+Owner request: the purchase create page is the entry point for supplier-link import; imported products show on the website as **Upcoming** and can be pre-ordered; fields come from the link (name, description, images, variants, probable price); first sites Alibaba + 1688; anti-bot by a Chrome/Edge/Firefox extension, not server scraping; all images and all videos (videos compressed); MOQ price fills `cost_price`, `sale_price` is set in the review panel; 1688 uses the browser-translated DOM; extension auth by pairing code; pre-order advance % per product; auto-available when the purchase is received with stock.
+
+What I added:
+- Two migrations: `supplier_import_tokens` + `supplier_imports`; and `products.supplier_url` / `products.awaiting_purchase_id` + `product_videos`.
+- One-time pairing: a six-digit code (10 minutes) shown from **Purchases → New purchase → Import from supplier link → Pair browser extension**; exchange for a 64-character token. Only HMAC/SHA-256 hashes are stored.
+- `POST /api/v1/purchase-import/pair` and `POST /api/v1/purchase-import/items`; the token middleware sets `CompanyContext`, so every capture is company-scoped. Only `alibaba.com` / `1688.com` pages are accepted.
+- Hidden `SupplierImports` resource: 15-second polling, pairing modal, **Review & import** form (name, cost, selling price, quantity, advance %, supplier, warehouse), discard. The Create Purchase header links to it.
+- `SupplierImportService` creates a Draft purchase + a product with `status=coming_soon`, `is_preorder=true`, the advance %, `supplier_url`, variants and `awaiting_purchase_id`. Only when that purchase reaches **Received** with stock does `PurchaseWorkflowService` make it available/pre-order off.
+- `ImportSupplierMediaJob` downloads images and videos from allow-listed Alibaba/1688 hosts into company media. All captured videos are kept (`product_videos`; first also `products.video_path`), compressed with FFmpeg (`scale='min(1280,iw)'`, H.264 CRF 28) when available.
+- `browser-extension/` MV3 extension for Chrome/Edge (and `manifest.firefox.json`): popup pairing + capture, content script reads title/description/price/MOQ/images/videos/best-effort variants from the page the owner has open. No AI, no server scraping.
+- API contract `docs/api/purchase-import-api.md`; install/use `browser-extension/README.md`.
+
+Important changed/added files:
+- `app/Models/SupplierImport.php`, `SupplierImportToken.php`, `ProductVideo.php` (new)
+- `app/Http/Middleware/AuthenticateSupplierImportToken.php`, `app/Http/Controllers/Api/V1/SupplierImportPairController.php`, `SupplierImportController.php` (new)
+- `app/Services/SupplierImportService.php`, `app/Jobs/ImportSupplierMediaJob.php` (new)
+- `app/Filament/Resources/SupplierImports/` (new hidden resource)
+- `app/Filament/Resources/Purchases/Pages/CreatePurchase.php` (entry action), `app/Services/PurchaseWorkflowService.php` (available on receive)
+- `app/Models/Product.php` (`supplier_url`, `awaiting_purchase_id`, `videos()`), `app/Services/UserTrashService.php`
+- `database/migrations/2026_11_14_140000_*.php`, `2026_11_14_150000_*.php`
+- `browser-extension/` (manifest, background, content, popup, Firefox manifest, README)
+- `tests/Feature/SupplierImportTest.php` (7), `MultiCompanyIsolationTest`
+- `CHANGELOG.md`, `PROJECT_GUIDE.md`, `docs/codebase-map/catalog-inventory.md`, `docs/api/purchase-import-api.md`
+
+Verification:
+- `SupplierImportTest` 7 passed (pairing, unauthorized, foreign domain, Upcoming + Draft purchase, Received → available, image download, review page).
+- `PurchaseCreateWizardTest` 15, `PurchaseViewPageTest` 10, `WarehouseStockTest` 9, `MultiCompanyIsolationTest` 7, `UserTrashTest` 7, `TranslationParityTest`, `InfoTipGuardTest` — pass.
+- `node --check` on the three extension scripts and JSON validation of both manifests pass.
+- Not yet exercised against live Alibaba/1688 pages: extraction is best-effort and the owner must capture one real page in each site. FFmpeg compression was not run in this sandbox if the binary is unavailable; the job keeps the original then.
+- Full CI and `npm run build` still to run after this commit.
+
+Commit status: pending commit/push on `feature/warehouse-master`.
+
+## 2026-11-10 (warehouse and purchase flow) - Multi-warehouse stock and the eight-step purchase journey
 
 Owner request (Bangla): each company can have several warehouses; stock must be tracked per warehouse (not only a destination); existing stock/purchases/orders go to **Main Warehouse**; a purchase must choose the warehouse it is unloaded into; an order must choose its fulfilment warehouse (with a default); the purchase status flow is the eight China → Chittagong → warehouse steps and **Narayanganj is removed**.
 

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Product;
 use App\Models\Purchase;
 use App\Models\PurchaseItem;
 use App\Models\StockMovement;
@@ -206,5 +207,26 @@ class PurchaseWorkflowService
                 $item->product?->update(['cost_price' => $item->landed_unit_cost ?: $item->unit_cost]);
             });
         }
+
+        // A product imported from a supplier link is Upcoming/pre-order until
+        // its purchase arrives. Once received stock exists it becomes a normal
+        // available product; a still-empty one waits for another receipt.
+        Product::query()
+            ->withoutGlobalScopes()
+            ->where('company_id', $purchase->company_id)
+            ->where('awaiting_purchase_id', $purchase->getKey())
+            ->get()
+            ->each(function (Product $product): void {
+                if ((int) $product->stock <= 0) {
+                    return;
+                }
+
+                $product->forceFill([
+                    'status' => Product::STATUS_AVAILABLE,
+                    'is_preorder' => false,
+                    'is_active' => true,
+                    'awaiting_purchase_id' => null,
+                ])->saveQuietly();
+            });
     }
 }

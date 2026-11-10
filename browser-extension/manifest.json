@@ -1,0 +1,28 @@
+{
+  "manifest_version": 3,
+  "name": "ZamZam Purchase Import",
+  "version": "1.0.0",
+  "description": "Captures Alibaba and 1688 product pages for the ERP purchase import.",
+  "permissions": ["storage", "tabs", "activeTab", "scripting"],
+  "host_permissions": [
+    "https://app.zamzamint.com/*",
+    "https://*.alibaba.com/*",
+    "https://*.1688.com/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*"
+  ],
+  "action": {
+    "default_title": "ZamZam Purchase Import",
+    "default_popup": "popup.html"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://*.alibaba.com/*", "https://*.1688.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
