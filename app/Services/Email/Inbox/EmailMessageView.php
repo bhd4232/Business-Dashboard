@@ -60,8 +60,15 @@ class EmailMessageView
             .'<base target="_blank">'
             .'<style>html{color-scheme:light}body{margin:0;padding:2px 0;background:#fff;color:#1b1b1a;font:14px/1.55 system-ui,-apple-system,"Segoe UI","Noto Sans Bengali",sans-serif;overflow-wrap:anywhere}'
             .'img{max-width:100%;height:auto}table{max-width:100%}a{color:#1f5fb0}'
-            .'blockquote{margin:.5em 0 .5em .4em;padding-left:.9em;border-left:3px solid #d4d3cc;color:#52514e}</style>'
-            .'</head><body>'.$body.'</body></html>';
+            .'blockquote{margin:.5em 0 .5em .4em;padding-left:.9em;border-left:3px solid #d4d3cc;color:#52514e}'
+            .'html.zz-dark{color-scheme:dark}html.zz-dark body{background:transparent;color:#f0efec}html.zz-dark a{color:#8ab4f8}html.zz-dark blockquote{border-left-color:rgba(255,255,255,.25);color:#c3c2b7}</style>'
+            .'</head><body'.($this->isPlain($body) ? ' data-plain="1"' : '').'>'.$body.'</body></html>';
+    }
+
+    /** Mail with no colours, tables or pictures of its own (most person-to-person mail): safe to show on the dark page's colours instead of a white box. */
+    protected function isPlain(string $html): bool
+    {
+        return preg_match('~(?:color|background|bgcolor)\s*[:=]|<(?:table|img|font)\b~i', $html) !== 1;
     }
 
     /** `src="cid:..."` becomes the picture itself when it came with the mail; a picture that did not stays as it is (and shows nothing). */

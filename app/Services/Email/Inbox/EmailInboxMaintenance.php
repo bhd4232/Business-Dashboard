@@ -87,7 +87,7 @@ class EmailInboxMaintenance
             $notifications = app(BusinessNotificationService::class);
 
             if ($user !== null) {
-                $notifications->notifyUser($user, 'email.snooze_due', __('Snoozed email is back'), $body, ['thread_id' => (string) $thread->getKey()], $url, __('Open email'));
+                $notifications->notifyUser($user, 'email.snooze_due', __('Snoozed email is back'), $body, ['thread_id' => (string) $thread->getKey(), 'company_id' => (string) $thread->company_id], $url, __('Open email'));
             } else {
                 $notifications->notifyCompany($company, 'email.snooze_due', 'crm.manage', __('Snoozed email is back'), $body, ['thread_id' => (string) $thread->getKey()], $url, __('Open email'));
             }

@@ -145,9 +145,20 @@ class AdminPanelProvider extends PanelProvider
 
                     $declarations = implode('; ', app(DynamicColorService::class)->cssVariables($hex));
 
-                    return new HtmlString(
-                        '<style>:root { '.e($declarations).'; }</style>'
-                    );
+                    $html = '<style>:root { '.e($declarations).'; }</style>';
+
+                    // The Android app runs the admin panel in a WebView, and
+                    // the dense Filament layout is cramped at 100% on a phone.
+                    // Default the app to 90% zoom, but keep the page width at
+                    // exactly 100% of the screen (a wider root pushed content
+                    // outside the screen). A normal mobile browser does not
+                    // carry the WebView "; wv)" marker, so it keeps the page's
+                    // own 100% viewport.
+                    if (preg_match('/;\s*wv\b/i', (string) request()->userAgent()) === 1) {
+                        $html .= '<style id="zz-app-webview-zoom">html { zoom: 0.9; width: 100%; }</style>';
+                    }
+
+                    return new HtmlString($html);
                 },
             )
             ->renderHook(

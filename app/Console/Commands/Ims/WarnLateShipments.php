@@ -51,6 +51,7 @@ class WarnLateShipments extends ImsCompanyCommand
                     ->title(__('A shipment is late'))
                     ->body(__('It was expected on :date and has not arrived. Tell the project\'s investors with an update.', ['date' => $shipment->estimated_arrival?->toDateString()]))
                     ->warning()
+                    ->viewData(['company_id' => $company->getKey()])
                     ->sendToDatabase($user);
             }
 

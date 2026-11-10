@@ -297,7 +297,7 @@ class GenerateVideoJob implements ShouldQueue
             $success
                 ? 'Your video is ready in the Video Generation tool.'
                 : ($record->error_message ?: 'The video could not be generated.'),
-            ['generated_video_id' => (string) $record->getKey()],
+            ['generated_video_id' => (string) $record->getKey(), 'company_id' => (string) $record->company_id],
             $url,
             $url ? 'Open Video Generation' : null,
         );

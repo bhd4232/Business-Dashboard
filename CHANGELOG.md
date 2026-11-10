@@ -3,15 +3,48 @@
 ### Added
 
 - **Reseller can change the delivery method of an order.** Owner request 2026-11-10. The portal's Change order page now has the same **Delivery method** choice as New order (the store delivers / my own courier / zero condition). Store delivery -> paid in advance: the order is priced at the store price, the commission goes, and the reseller pays the full amount (deposit first, then the rest). Own courier <-> zero condition: the money already sent stays. Paid in advance -> store delivery: the order becomes cash on delivery at the reseller's customer price, the commission is back, waiting payments are closed and what the deposit paid returns to the deposit. Once real money reached a store account the order cannot go back to store delivery (the books are not rewound from here).
-
-### Added
-
 - **Reseller portal: copy the courier tracking link.** Owner request 2026-11-08. The Orders list (phone card and desktop Parcel ID column) and the order sheet now have a **Copy tracking link** button next to the parcel ID, for orders booked by the store's courier. It copies the link the courier gave for the parcel (Steadfast's `/tl/...`). An older booking that has no saved link shows no button.
 
 ### Technical Notes
 
 - New views `filament/reseller/partials/copy-tracking-link.blade.php` and `filament/reseller/columns/order-parcel.blade.php`; `order-card-parcel` and `order-detail` read `Orders::courierFor()`; the list loads `latestCourierBooking.provider`. Test: `ResellerPortalPagesRedesignTest::test_the_tracking_link_can_be_copied_in_the_order_list_and_the_order_sheet`.
 
+## [2.137.0] - 2026-11-10
+
+**Release type:** Minor Feature Update
+
+### Added
+
+- **Email inbox Worker can send a copy of every mail to a Gmail as well.** A new optional Worker variable `COPY_TO` (a verified Email Routing address) gets a copy of each message while the ERP still receives it, so one Worker feeds both the ERP inbox and a personal mailbox. A failed copy is logged and never stops the ERP from getting the mail; `FALLBACK` keeps its job (only when the ERP cannot take the mail). Documented in `docs/email-inbox-setup.md`.
+## [2.136.0] - 2026-11-09
+
+**Release type:** Minor Feature Update
+
+### Added
+
+- **A reseller now gets an SMS about the orders they place.** Owner report 2026-11-07: resellers received no messages. When a reseller's order is created, and each time it reaches Confirmed, Processing, Shipping, Delivered, Completed, Cancelled, Returned or Refunded, the **reseller** is texted (the customer on the order is the reseller's own buyer and is still not texted). The messages have built-in wording in English and Bangla, so they work at once; the owner can replace any of them in **Integrations → SMS Gateway → Message templates → Resellers** (new tab, with the character / SMS-part counter and the BulkSMSBD checks).
+
+### Fixed
+
+- **A push notification now opens inside the Android app instead of a browser 404.** The action link was absolute and used the host of whoever created the order (a storefront or reseller domain); the Capacitor WebView is pinned to `app.zamzamint.com`, so Capacitor handed every other host to the system browser, and that host's `/admin` is a different app or does not exist. Notification links are now kept as host-independent `/admin` paths, and a tap from another company first switches the session to that company before opening the record. Old notifications in the tray/bell are normalised too. (The installed APK needs no rebuild for this.)
+- **A super admin now receives the alerts of every company, not only the one their user is attached to.** The recipients of a company alert required a `companies` pivot row, so the owner got only ZamZam International; super admins are now included (they can open every company anyway). A regular user still receives only the companies they belong to.
+- **The notification bell, unread badge, mobile notifications menu and “mark all as read”/clear are company-scoped.** Notifications had no company owner at the database level, so switching companies still showed every company's alerts. Each notification now stores an indexed `company_id`; the bell shows the current company plus system-wide notices (app updates, release notes, deploy errors), and “All companies” still shows everything.
+
+### Changed
+
+- **The Android app opens the admin panel at 90% zoom by default.** The Filament layout is dense at 100% on a phone; the app's WebView now starts at 90% so cards, tables and form fields have breathing room. A normal mobile browser keeps its own 100% viewport. No APK rebuild is needed: the app loads the admin panel remotely.
+- **The approved, profit payable and withdrawal paid SMS to a reseller now send built-in text when their box in Reseller Settings is empty.** Before, an empty box meant nothing was sent, and every box started empty, so resellers got nothing. The built-in text shows in grey in each box; writing a text replaces it. To stop SMS for a site, switch SMS off in Integrations → SMS Gateway.
+- **The reseller messages use the company's working SMS gateway**, the same choice as order and project messages, instead of only the main site's row, so a main site without a gateway no longer silences them. The text is cleaned for BulkSMSBD (no single quotation mark) like every other message.
+- **A masking sender ID gets the Bangla built-in text** (BulkSMSBD sends masking SMS only in Bangla, error 1012); a numeric sender ID gets the site's language.
+- The SMS Log reason "Not sent for imported past orders or reseller store orders" now reads "…or Delivery Challan sales", and the Order status tab says a reseller's order is texted to the reseller instead.
+
+### Technical Notes
+
+- `SmsTemplateService` has a new group `reseller` (`reseller.order.placed`, `reseller.order.<stage>`) with built-in text (`BUILT_IN_RESELLER_ORDER*`, translated through `__()`), `builtIn()`, `hasWording()`, `languageFor()` / `languageForSender()`, and `render()` takes an optional language. `OrderStatusSmsService` no longer skips orders with `reseller_customer_id`: `recipient()` picks the reseller's phone and name and `keyFor()` the reseller's template; imports and Delivery Challan sales are still skipped. `ResellerNotificationService::notify()` always queues and `send()` falls back to the built-in text.
+- No migration: templates use the existing `sms_templates` table. Email and WhatsApp for reseller orders are unchanged (still skipped).
+- Tests: new `ResellerOrderSmsTest` (7), `ResellerNotificationsTest` and `SmsTemplatesTest` updated for the new rule. 12 new bilingual keys, 4 reworded (old wording removed).
+- `App\Providers\Filament\AdminPanelProvider` HEAD_END render hook detects the Android WebView's `; wv` user-agent and adds `html { zoom: 0.9; width: 100%; }`; normal browsers are untouched. Test: `AppWebViewZoomTest` (2). No APK rebuild or migration.
+- Migration `2026_11_13_100000_add_company_id_to_notifications_table` (nullable indexed `notifications.company_id`; backfills it from `company_id` / `alert_data.company_id` / `viewData.company_id`, and rewrites old absolute bell action URLs to their `/admin` path). New `App\Models\DatabaseNotification` (global `company` scope; `company_id` copied from the payload on create) and `User::notifications()` now uses it. New `App\Support\NotificationActionUrl`, `App\Http\Controllers\Admin\NotificationOpenController` (route `admin.notifications.open`), company-switching push links, and super-admin inclusion in `BusinessNotificationService::notifyCompany()`. Legacy `/admin/companies/{id}` and `/admin/email` links redirect. Web push is disabled on phone browsers and any existing phone web token is revoked, so only the APK notifies on a phone. Tests: `NotificationCompanyScopeTest`, `NotificationOpenTest`, the new super-admin case in `BusinessNotificationServiceTest`, and Node cases for foreign hosts/mobile web push. No new user-visible strings.
 ## [2.135.0] - 2026-11-07
 
 **Release type:** Minor Feature Update
@@ -21,6 +54,7 @@
 - **A reseller decorates their own store.** Owner request 2026-11-07. On My Store a reseller now sets the store's **banner** and **welcome text** (shown above the product list), their own **colour** (buttons and links), and a **footer**: about text, WhatsApp, phone and Facebook page. Their store shows only the reseller's own footer, never the company's address, phone or "Our other brands". A reseller who has not filled the footer in gets a plain default footer whose links do nothing, so no visitor is sent anywhere by a footer nobody set up.
 - **Store set-up steps on the dashboard.** The Get started list now has the store header (name + logo), footer and look next to the other steps (7 in all). Each step is green (done), yellow (started) or red (not touched), and a red banner reminds the reseller every day until header, footer and look are done; "Remind me later" hides it for 24 hours.
 - **Guide steps** on the My Store video guide for the header, the footer and the banner / colour.
+- **Suggested selling price for products without variations.** Owner request 2026-11-12. New page **Resellers → Product selling prices**, the same quick list as Variation selling prices: type the suggested price in the row, tick several products to give them the same price, or clear it; a filter shows which products still have none. The price can also be set on the product form (Suggested selling price for resellers, single products only). A product with no suggested price keeps suggesting its own sale price, so nothing changes for existing stores until a price is entered.
 - **Half-page invoice for reseller orders.** Owner request 2026-11-07. A reseller order's invoice (print and PDF) is half an A4 sheet and has no courier cut-slip. Other orders are unchanged.
 - **"Open portal as reseller" for staff.** On the Resellers list, View and Edit pages a staff member who may edit customers opens the reseller portal in a new tab, signed in as that reseller, to set things up for them. A one-time 60-second token carries the sign-in across hosts; a strip in the portal says who is inside and has "Leave this account". Everything staff do there is recorded in the audit log under their own name, and it does not count as the reseller signing in.
 
@@ -30,6 +64,7 @@
 
 ### Technical Notes
 
+- Migration `2026_11_12_100000_add_reseller_suggested_price_to_products_table` (nullable `products.reseller_suggested_price`). `Product::resellerSuggestedPrice()` (price, else `baseSellingPrice()`) replaces `baseSellingPrice()` in `ResellerPricing::priceFor()`, `ResellerOrderPlacementService::suggestedPrice()`, the portal Products page and the store's reseller product list. New `ResellerProductPriceResource` (auto-discovered, cluster Resellers). Test: `ResellerProductPriceToolTest` (7). 7 new lang keys (en + bn).
 - - `Product::effectiveMoq()` returns 1 while `ResellerPricing` has an active reseller (the same context that already hides wholesale tiers). Test: `ResellerStorefrontTest`. No migration, no new text.
 - `ResellerStaffEntryService` / `ResellerStaffPreview` / `ResellerPortalOpenController` / `ResellerStaffEntryController` (routes `reseller.portal-open`, `reseller.portal.staff-entry`); `.invoice-half` in `orders/partials/invoice-styles`. Tests: `ResellerStaffEntryTest` (6), `InvoiceDesignTest` (1 new).
 - Migration `2026_11_10_100000_add_store_look_fields_to_customers_table` (8 nullable columns on `customers`). `App\Support\ResellerStoreSetup` holds the none / partial / done rules and the snooze. Storefront: `storefront/partials/reseller-footer.blade.php`, `reseller-banner.blade.php`, colour override in `storefront/layout.blade.php`. Tests: `ResellerStoreLookTest` (7). 29 new lang keys (see UPDATE_NOTES for Bangla review). Run `npm run build` on deploy.
@@ -251,6 +286,14 @@
 - `CreatePurchase` now uses Filament's `HasWizard` with the steps of `Purchases\Schemas\PurchaseWizard` (extends `PurchaseForm`, which gained shared builders `supplierField()`, `productCreateForm()`, `createProduct()`, `tradeDocumentFields()`, `documentNumberFields()`, `customCostsRepeater()`, `productCostsRepeater()` — the edit form is unchanged and uses them too). The search box (`product_search`, not saved, `actionSchemaModel(Product::class)` so the create-product pop-up works) appends an item row; totals still come from `PurchaseForm::setPurchaseTotals()`; `subtotal`, `total_amount`, `due_amount` are hidden state on the Review step. `Purchases/Support/PurchaseWizardData` builds the Review / items-strip numbers from the raw form state, the item card titles, the "leave without saving?" test and the step names for Save-as-draft errors. The page registers its form actions in `cacheInteractsWithHeaderActions()` so Create / Create & add another / Cancel can open their pop-ups, and their actions are closures (a string action cannot run after a confirmation). Views `filament/purchases/wizard-{items,review,status-hint}.blade.php`, CSS `.zz-pw-*` in `theme.css` (page class `zz-pw-page`). 39 new keys (en + bn). Test `PurchaseCreateWizardTest` (16).
 - `PurchaseForm::configure()` (edit page only now) is a header `View` (`edit-head.blade.php`) plus a `Grid` of two `Group`s (`zz-pe-main`, `zz-pe-side`); the product search box and the item-card repeater moved from `PurchaseWizard` into `PurchaseForm` (`productSearchField()`, `itemCardsRepeater(withLandedCost)`, `itemDetailFields()`, `searchProducts()`, `addProductRow()`), so Create and Edit share them. `Pages/Concerns/SummarisesPurchaseForm::formSummary()` (was `CreatePurchase::wizardSummary()`) feeds the views from the page's form state; `PurchaseWizardData::summary()` gained `dueRaw`, and `PurchaseWizardData::forForm()` lets the same views work in the bottom bar's quick-add pop-up, which has no `formSummary()`. `EditPurchase` adds the page class `zz-pe-page` and a footer Save / Cancel row (`zz-pe-footer`, shown below 1024px only). Totals fields are now Hidden state (as in the wizard) with the numbers drawn by `edit-summary.blade.php`. New keys: `Supplier and date`, `Allocated Cost`, `Landed Unit Cost` and the status help text (en + bn). Tests: `PurchaseEditPageTest` (8).
 - `Reseller\Pages\CreateOrder`: `disableOptionWhen` on the product and option selects, a quantity `hint` with danger colour. New key `Only :count in stock.` (en + bn). Test `test_a_sold_out_product_cannot_be_picked_and_a_big_quantity_shows_a_warning`. No migration, no asset build.
+
+### Fixed
+
+- **Email inbox: dark mode no longer shows a white box for plain mail.** A message with no colours, tables or pictures of its own (most person-to-person mail) is now drawn on the page's dark colours with light text; designed newsletters keep their own white background so they stay readable. A message with no text at all shows a grey line, "This message has no text.", instead of an empty white box. (New string in `lang/en.json` and `lang/bn.json`.)
+- **Email inbox: a file marked "inline" by the sender is no longer hidden.** A mail whose picture or file was sent as "inline" but not used in the text (common from Gmail on a phone) showed no file at all. Such a file now appears in the message's file list; a picture the text really shows (`cid:`) still appears inside the text only.
+- **Email inbox Worker logs the size of each message** (what Cloudflare received and what it handed to the ERP), to find out why a test mail arrived without its text and file. The ERP side was checked with a Gmail-style PDF mail and keeps both.
+- **Email inbox Worker no longer loses a mail when the ERP address redirects.** The Cloudflare Worker (`docs/email-inbox/cloudflare-email-worker.js`) followed a redirect (http to https, www) automatically, which turns the POST into a GET so the mail never arrived and the sender saw "Temporary problem". It now follows up to 4 redirects by hand, keeps the POST and the message, and logs the address it was sent to so `INBOX_URL` can be corrected. The ERP side is unchanged.
+
 ## [2.126.0] - 2026-11-05
 
 **Release type:** Minor Feature Update

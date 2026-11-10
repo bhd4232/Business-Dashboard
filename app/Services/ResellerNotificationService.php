@@ -9,6 +9,7 @@ use App\Models\ResellerCommission;
 use App\Models\ResellerPayoutRequest;
 use App\Models\StorefrontSetting;
 use App\Services\Crm\ContactSuppressionService;
+use App\Support\BulkSmsBdPolicy;
 use App\Support\MoneyFormatter;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -17,13 +18,16 @@ use Throwable;
 /**
  * SMS to a reseller at three moments (owner request 2026-10-16): their
  * application is approved, a profit becomes payable (the order was delivered),
- * and a withdrawal is paid. The wording is the owner's: each message is written
- * in Reseller Settings and starts empty, and while a message is empty nothing
- * is sent for that moment. Sending goes through the company's SMS gateway
- * (Settings → Integrations) and runs on the queue, so a slow gateway never
- * holds up an order, a courier webhook or a payment. Numbers on the opt-out
- * list are skipped, a message is never sent twice for the same profit or
- * withdrawal, and one failed send never stops anything else.
+ * and a withdrawal is paid. The wording is the owner's: each message can be
+ * written in Reseller Settings. Left empty it sends the built-in text (owner
+ * request 2026-11-07: resellers are supposed to receive these, and nothing
+ * reached them while every box started empty). Sending goes through the
+ * company's working SMS gateway (Settings → Integrations) and runs on the
+ * queue, so a slow gateway never holds up an order, a courier webhook or a
+ * payment. Numbers on the opt-out list are skipped, a message is never sent
+ * twice for the same profit or withdrawal, and one failed send never stops
+ * anything else. The messages about the orders a reseller placed are sent by
+ * OrderStatusSmsService.
  */
 class ResellerNotificationService
 {
@@ -44,6 +48,7 @@ class ResellerNotificationService
         protected StorefrontNotificationService $notifications,
         protected ContactSuppressionService $suppression,
         protected ResellerCommissionService $commissions,
+        protected SmsTemplateService $templates,
     ) {}
 
     /** @return array<string, list<string>> the words a message may contain, per moment */
@@ -56,18 +61,21 @@ class ResellerNotificationService
         ];
     }
 
-    /** Wording a company can load as a starting point; it is only a draft until the owner saves it. */
-    public static function suggestedWording(string $event): string
+    /**
+     * The built-in text of a message: what is sent while the owner has written nothing, and what the settings page
+     * loads as a starting point. $language is the language of the text (a masking sender ID needs Bangla).
+     */
+    public static function suggestedWording(string $event, ?string $language = null): string
     {
         return match ($event) {
-            self::EVENT_APPROVED => __('Hello :name, your reseller application is approved. Log in here: :portal Your store: :store_link'),
-            self::EVENT_PROFIT_PAYABLE => __('Hello :name, order :order is delivered and your profit :profit is now payable. You can withdraw up to :balance.'),
-            self::EVENT_PAYOUT_PAID => __('Hello :name, :amount was paid to you. Reference: :reference.'),
+            self::EVENT_APPROVED => __('Hello :name, your reseller application is approved. Log in here: :portal Your store: :store_link', [], $language),
+            self::EVENT_PROFIT_PAYABLE => __('Hello :name, order :order is delivered and your profit :profit is now payable. You can withdraw up to :balance.', [], $language),
+            self::EVENT_PAYOUT_PAID => __('Hello :name, :amount was paid to you. Reference: :reference.', [], $language),
             default => '',
         };
     }
 
-    /** The company's wording for a moment; an empty string means that message is switched off. */
+    /** The wording the company wrote for a moment; an empty string means the built-in text is sent. */
     public function wording(?int $companyId, string $event): string
     {
         $column = self::COLUMNS[$event] ?? null;
@@ -80,7 +88,7 @@ class ResellerNotificationService
     }
 
     /**
-     * Queues the SMS when the company has written wording for this moment.
+     * Queues the SMS (the company's wording, or the built-in text when it wrote none).
      * Never throws: a messaging problem must not undo the save that caused it.
      *
      * @param  string|null  $once  when given, the same key is never sent twice
@@ -88,10 +96,6 @@ class ResellerNotificationService
     public function notify(string $event, Customer $reseller, ?int $subjectId = null, ?string $once = null): void
     {
         try {
-            if ($this->wording((int) $reseller->company_id, $event) === '') {
-                return;
-            }
-
             SendResellerNotificationJob::dispatch((int) $reseller->company_id, $event, (int) $reseller->getKey(), $subjectId, $once)
                 ->afterCommit();
         } catch (Throwable $exception) {
@@ -104,16 +108,22 @@ class ResellerNotificationService
     {
         $company = Company::query()->find($companyId);
         $reseller = Customer::query()->find($resellerId);
-        $wording = $this->wording($companyId, $event);
         $phone = trim((string) $reseller?->phone);
 
-        if (! $company || ! $reseller || $wording === '' || $phone === '') {
+        if (! $company || ! $reseller || $phone === '') {
             return false;
         }
 
-        $setting = StorefrontSetting::primaryFor($companyId);
+        // The site whose gateway works (the main site's first), like every other message of the company.
+        $setting = $this->templates->gatewayFor($companyId);
 
         if ($setting === null || ! $this->notifications->smsConfigured($setting) || $this->suppression->suppressed($companyId, $phone)) {
+            return false;
+        }
+
+        $wording = $this->wording($companyId, $event) ?: self::suggestedWording($event, $this->templates->languageFor($setting));
+
+        if ($wording === '') {
             return false;
         }
 
@@ -129,7 +139,7 @@ class ResellerNotificationService
             return false;
         }
 
-        $sent = $this->notifications->sendSms($setting, $phone, strtr($wording, $variables));
+        $sent = $this->notifications->sendSms($setting, $phone, BulkSmsBdPolicy::clean(strtr($wording, $variables)));
 
         if (! $sent) {
             // Not sent, so a later try for the same profit or withdrawal may still go out.

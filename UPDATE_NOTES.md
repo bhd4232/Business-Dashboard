@@ -10,6 +10,84 @@ Owner request. `ResellerOrderPlacementService::updateOrder()` / `quoteEdit()` ta
 
 Owner request: the reseller Orders list and order sheet need a copy-tracking-link option. Added a copy button (`filament/reseller/partials/copy-tracking-link.blade.php`) to the phone card, a new desktop Parcel ID column view (`columns/order-parcel.blade.php`) and the order sheet's courier card. Orders booked before the link was stored (before 2026-11-07) have no link, so no button. Verification: `ResellerPortalPagesRedesignTest` 15 passed; full suite 4422 passed, 2 skipped, 0 failed. Commit status: committed and pushed to the feature branch only; `main` waits for the owner.
 
+## 2026-11-09 (latest) - Notification taps stay in the app; alerts and the bell are company-scoped
+
+Owner reports (Bangla): tapping an order or other push notification opens a **browser 404** instead of the app (the notification shows the app's own logo, so it is the APK, not Chrome); and only **ZamZam International** notifications arrive although other companies' orders exist and their notifications are enabled. The in-app notification sidebar also mixes every company no matter which company is selected; the owner wants it company-wise so it does not become garbage.
+
+What I found:
+- `Filament Resource/Page::getUrl()` is absolute and uses the host of the request that created the alert. An order placed on `offer.zamzamint.com` / a reseller host produced `https://that-host/admin/...`. The APK is a Capacitor WebView pinned to `app.zamzamint.com`; Capacitor opens every other host with `Intent.ACTION_VIEW` in the system browser, and that host's `/admin` is a different app or a 404.
+- `BusinessNotificationService::notifyCompany()` required a `companies` pivot row. A super admin who can open every company but is attached only to ZamZam International therefore received no other company's alerts (bell or push).
+- The `notifications` table had no company owner. Filament's bell queries `$user->notifications()` directly, so every company's rows were shown; `BusinessAlert` kept `company_id` only inside `alert_data`.
+- Old notification rows also still contain `/admin/email` (now `/admin/crm/email`) and `/admin/companies/{id}` (now `/admin/company-management/companies/{id}`), which no route answers.
+
+What I changed:
+- `App\Support\NotificationActionUrl` keeps only the `/admin` path (+query) for stored/pushed links, and gives web push the canonical `ADMIN_APP_HOST` origin. `BusinessNotificationService` normalises every action URL; Android gets the relative path, web push the absolute admin origin.
+- Company alerts get a company-switching open link (`/admin/notifications/open?token=...`, encrypted company + `to` + 30-day expiry). `NotificationOpenController` checks the user can access the company, sets `current_company_id` + `current_company_selection_explicit`, remembers it, then redirects to the record. Tapping a company-B push while the app is on company A no longer 404s.
+- `BusinessNotificationService::notifyCompany()` now also selects active `role = super_admin` users (permission still checked; super admins have `*`). Regular users remain pivot-scoped.
+- Migration `2026_11_13_100000_add_company_id_to_notifications_table` adds nullable indexed `notifications.company_id`, backfills it from `company_id` / `alert_data.company_id` / `viewData.company_id`, and rewrites old absolute bell `actions[].url` values to their `/admin` path. New `App\Models\DatabaseNotification` has a `company` global scope (active company + null system rows; none = system only; all/cleared = every company) and copies `company_id` from the payload on create. `User::notifications()` now uses that model, so the bell, unread badge, mobile notifications menu, mark-all-read and clear are all scoped together.
+- `BusinessAlert` stores `company_id` at the top level. `notifyUser()` falls back to the current `CompanyContext`; email/lead/AI job callers now pass their record's `company_id`. Courier alerts and the IMS office notifications pass it through `viewData(['company_id' => ...])`.
+- `resources/js/push-notifications.js` keeps only the admin path/search/hash on a tap (strips a foreign host; ignores non-admin URLs). The Firebase service worker does the same against the canonical admin origin, takes over immediately (`skipWaiting`/`claim`), and only focuses same-origin clients. Phone browsers no longer register web push and their old web token is deleted, so a phone only gets APK notifications.
+- Legacy redirects: `/admin/companies/{id}` -> `/admin/company-management/companies/{id}`, `/admin/email` -> `/admin/crm/email`, `/admin/email-inbox` -> `/admin/crm/email-inbox`. `AppUpdatePushService` also gives web tokens the absolute admin URL.
+- The Android app's WebView now gets `html { zoom: 0.9; width: 100%; }` from the panel's HEAD_END hook when its user-agent contains `; wv`; a normal mobile browser keeps 100%. No APK rebuild.
+- Follow-up from the owner in the app: the first 90% style also set the root to `width: 111.1111%`, which pushed content outside the phone screen. The style is now exactly `html { zoom: 0.9; width: 100%; }` so the page keeps the screen's 100% width and only the zoom changes.
+
+Important changed/added files:
+- `app/Support/NotificationActionUrl.php`, `app/Models/DatabaseNotification.php`, `app/Http/Controllers/Admin/NotificationOpenController.php` (all new)
+- `app/Providers/Filament/AdminPanelProvider.php` (Android WebView 90% zoom style)
+- `app/Services/BusinessNotificationService.php`, `app/Notifications/BusinessAlert.php`, `app/Models/User.php`, `app/Services/AppUpdatePushService.php`, `app/Services/CourierAlertService.php`
+- `app/Http/Controllers/Admin/LegacyAdminClusterRedirectController.php`, `routes/web.php`
+- `resources/js/push-notifications.js`, `resources/js/web-push.js`, `resources/views/firebase-messaging-sw.blade.php`, `app/Http/Controllers/FirebaseServiceWorkerController.php`
+- Email/lead/AI job `notifyUser()` callers, IMS digest/late-shipment/proposal notifications
+- `database/migrations/2026_11_13_100000_add_company_id_to_notifications_table.php`
+- `tests/Feature/BusinessNotificationServiceTest.php`, `tests/Feature/NotificationCompanyScopeTest.php` (new), `tests/Feature/NotificationOpenTest.php` (new), `tests/Feature/AdminNavigationClustersTest.php`, `tests/Feature/AppWebViewZoomTest.php` (new), `tests/Node/push-notifications.test.mjs`, `tests/Node/web-push.test.mjs`
+- `CHANGELOG.md`, `UPDATE_NOTES.md`, `docs/codebase-map/crm-messaging.md`, `PROJECT_GUIDE.md`
+
+Verification:
+- Environment installed in this sandbox: PHP 8.4.27 + gd/imagick/pdo_sqlite/intl/zip/bcmath/exif/curl, Composer 2.11.1, `vendor/` 238 MB, Node 22.23.2, npm 10.9.8, `node_modules/` 303 MB. `npm run build` succeeded (Vite manifest generated).
+- Node: `test:push-notifications` 17/17, `test:web-push` 6/6, `test:app-updater` 9/9, `test:deployment-metadata` 5/5.
+- PHP focused: `NotificationCompanyScopeTest` 2, `NotificationOpenTest` 3, `BusinessNotificationServiceTest` 10, `AdminNavigationClustersTest` 15, `AppUpdatePushTest` 8, `EmailsMenuTest` 7, `AppUpgradeTest` 12, `DeploymentErrorReporterTest` 4, `AppWebViewZoomTest` 2 — all pass. `php artisan test --filter=Notification` = 58 passed.
+- Full `php artisan test` was attempted; the sandbox's `qroot` runtime crashed mid-run (`double free`, not a PHPUnit failure) around test 677, so it is being re-run in Unit/Feature chunks. A live APK tap is still for the owner to check.
+- No new user-visible strings, so no `lang/en.json` / `lang/bn.json` entries. No APK rebuild is needed for the link/company/zoom fixes (the APK loads the remote admin panel); `npm run build` is needed for the JS changes.
+- CI run `42612759128` (workflow_dispatch on the feature branch) ran the full suite: 4441 passed, 4 failed. All four were test expectations: the courier and email tests counted the new-order alerts a super admin now receives, and `ResellerAdminInfoTipTest` still expected the old "empty means not sent" reseller SMS wording (main's built-in-text change). The tests now scope to the courier alert / expect two super-admin inbox alerts / use the current info-tip sentence. Re-running CI after the fix.
+
+Commit status: committed and pushed to `feature/company-notifications` (first commit `cead73b`; the sandbox's `git` transport crashes under qroot, so the branch was written through the GitHub Git Data API). `main` is untouched.
+
+## 2026-11-07 - Resellers get SMS about their orders (and the approval, profit and payout messages send without wording)
+
+Owner (Bangla): "Resellers get no messages. They are supposed to. When they order, with status changes, with approval and the other brand-standard messages, they get messages."
+
+What I found in the code (live data not looked at):
+- `OrderStatusSmsService` skipped every order with `reseller_customer_id`, so a reseller who placed an order in the portal got no "placed" or status SMS, and neither did the buyer on the order.
+- The three reseller messages (approved, profit payable, payout paid) are written in Reseller Settings and **started empty; empty meant nothing was sent**. They also used `StorefrontSetting::primaryFor()` only: a main site without a working gateway silenced them even when the other site had one.
+
+What I did (worktree `zz-sms-toggle`, branch `feature/reseller-sms`, from `origin/main` v2.134.2):
+- New message group **Resellers** in Integrations → SMS Gateway → Message templates: "Order placed" and one message per stage, sent to the **reseller's phone**. The buyer on the order is still not texted. Placeholders: `:name` (reseller), `:customer`, `:order`, `:status`, `:items`, `:total`, `:due`, `:tracking`, `:company`.
+- These have **built-in English and Bangla wording**, so they work before anyone writes anything; a saved text replaces them. A masking sender ID gets Bangla (BulkSMSBD error 1012), a numeric one the site language.
+- The three Reseller Settings messages now also send built-in text when empty (shown in grey in the box) and go through the company's working gateway (`SmsTemplateService::gatewayFor`).
+- SMS Log "excluded" reason reworded; the Order status tab says a reseller's order is texted to the reseller.
+- Imports and Delivery Challan sales are still skipped. Opted-out numbers, no phone, SMS switched off and "already sent" are logged with their reason, same as customer messages.
+
+**Decision to confirm:** this reverses the earlier rule "empty wording = nothing is sent" **for resellers only** (customer order messages and investor messages are unchanged). The only way to silence one reseller message is now to switch SMS off for the site, or write a wording the owner is happy with. If the owner prefers "off until written", say so and the built-in text goes back to a suggestion.
+
+**Not done:** email and WhatsApp for reseller orders (still skipped); no message for "application received" or "application rejected"; the reseller's buyer still gets nothing; no backfill for orders already placed.
+
+**Needs Bangla review (`lang/bn.json`):** the nine built-in reseller order texts ("Dear :name, we received your order…", confirmed, being prepared, on its way, delivered, complete, cancelled, returned, refund), "Reseller name", "Customer the order is for", the Resellers tab description, the new Order status tab description, "Not sent for imported past orders or Delivery Challan sales.", the new Reseller Settings SMS section description and "Read and change it if you like, then press Save changes."
+
+Verified: Pint clean; focused tests (below in the final message). Not viewed in a browser, no real SMS sent, no live data touched.
+
+Commit status: committed on `feature/reseller-sms` (0c245e10c) and pushed; merged with origin/main (v2.135.0) and pushed to main on the owner's approval 2026-11-08 once the checks passed.
+
+## 2026-11-12 - Suggested selling price for products without variations
+
+Owner request (screenshot of Variation selling prices): single products had no way to hold a suggested price for resellers; make the same kind of list for them.
+- New `reseller_suggested_price` on `products` (migration `2026_11_12_100000...`). Empty = the product's own sale price is suggested, as before; so existing stores see no change until a price is entered.
+- New page **Resellers -> Product selling prices** (`ResellerProductPriceResource`): row input, "Set the same price", "Clear the suggested price", filters "No suggested price yet" and Category. Only active products without variations of the current company. Same permission as the variation list (view products to open, update products to edit).
+- Product form: field next to Sale Price (single products, reseller module on), with an ⓘ text.
+- Reseller portal Products, order placement and the store's reseller list now read `Product::resellerSuggestedPrice()`.
+- Needs Bangla review: 7 new keys ("Product selling prices", the two long ⓘ / heading texts, the bulk-action texts and counts).
+- Tests: `ResellerProductPriceToolTest` (7), `ResellerVariationPriceToolTest`, parity / ⓘ / isolation tests, product and reseller filters (403 passed).
+
+Commit status: **committed on claude/reseller-module-status-v9tobe; pushed to main (owner approved 2026-11-12)**.
 ## 2026-11-07 (latest) - "Server is updating" page for the deploy gap
 
 Cause of the deploy-time 500: Coolify (Nixpacks) switches traffic to the new container as soon as its Healthcheck (`/health.html`, port 3000, where the app listens) passes, but `deploy:migrate` runs afterwards as the Post-deployment Command. Fix in this commit is cosmetic: `public/updating.html` + `nginx.template.conf` (`error_page ... @updating`, `fastcgi_intercept_errors on`, browsers only, others get 503). The proper cure (migrate before the container takes traffic, e.g. the Dockerfile build pack with `deploy:migrate` in `docker/entrypoint.sh`) is offered, not done. The page watches for 5 minutes (countdown shown) and polls the visitor's own address every 5 seconds with a plain GET; when the answer no longer carries the `data-updating-page` marker it does `location.replace` to that same address (checked locally with a fake server that flips from 503 to 200). Bangla text lives inside the static page (a static file cannot read `lang/*.json`), listed here as a deliberate exception to the lang-file rule. Not verified against a real nginx (none here): the directives follow the nginx docs and the existing template render test passes. Commit status: committed to the feature branch, not on `main`.
@@ -20,11 +98,11 @@ Found while testing Image Generation on app.zamzamint.com in the browser: text-t
 
 Commit status: **committed on fix/openrouter-input-reference and pushed to main (owner approved 2026-11-07)**.
 
-## 2026-11-07 (latest) - Steadfast tracking link from the API, not guessed
+## 2026-11-07 - Steadfast tracking link from the API, not guessed
 
 Owner report: `steadfast.com.bd/t/<tracking code>` is "not available"; the real page is `/tl/<token>` and must come from the API. Removed the Steadfast default; new `courier_bookings.tracking_link` (migration `2026_11_11_100000`), filled by `CourierService::trackingLinkFrom()` from the create-order answer and each status check; `AbstractCourierAdapter::trackingUrl()` order: provider template, stored link, adapter default. **Confirmed from Steadfast's API guide:** the create-order answer carries `consignment.tracking_link` (`https://steadfast.com.bd/tl/<token>`); the status and trackings endpoints carry no link. So only parcels booked from this update on get a link; older Steadfast bookings show none (the token cannot be rebuilt) unless a Tracking URL Template is set. Commit status: committed to the feature branch, not on `main`.
 
-## 2026-11-07 (latest) - Courier logo, phone status row, PDF button label
+## 2026-11-07 - Courier logo, phone status row, PDF button label
 
 Owner request (screenshot): put the courier data in the free space beside the status pills and wrap it item by item; show the courier's logo instead of its name on the Orders list (upload on the provider form; the owner then said the summary card and its PDF keep the NAME, no logo: customers cannot read a logo); the PDF button is called "Track your Parcel" and opens the courier's tracking page. Done: `settings.logo` on the provider (no migration), logo in the list line only, `display: contents` on the phone so logo / ID / link button wrap separately, label renamed, Download PDF button in the card window. Looked at in a browser (412px, 340px) and the PDF was rendered with poppler: button, logo and one link annotation present. About "the PDF is not generated properly": here it renders; before, the button was missing because the courier provider had no Tracking URL Template (now built in for Steadfast, RedX, Pathao). If it still fails on the server, the page prints "This server cannot draw the order summary card yet: ..." (needs Imagick with Pango). Commit status: committed to the feature branch, not on `main`.
 
@@ -12517,3 +12595,19 @@ Verification:
 Commit status:
 
 - Not committed. Commit and push require explicit user approval.
+
+## Email Worker redirect fix (2026-11-09)
+
+Worker keeps POST across redirects and logs the redirect target. ERP unchanged. Docs-only JS file, no tests affected. Commit status: pushed to branch ccr-3799b463-p4pv7n.
+
+## Inline file visible (2026-11-09)
+
+Inline-marked files not referenced by cid: in the text now appear in the file list. Email tests pass. Commit status: pushed to branch ccr-3799b463-p4pv7n.
+
+## Email dark mode box (2026-11-09)
+
+Plain mail follows dark colours; empty mail shows a grey hint. Needs Bangla review: "এই মেইলে কোনো লেখা নেই।". Commit status: pushed to branch ccr-3799b463-p4pv7n.
+
+## Worker COPY_TO (2026-11-10)
+
+Worker forwards a copy of every mail to COPY_TO besides the ERP. JS + docs only. Commit status: pushed to branch ccr-3799b463-p4pv7n.
