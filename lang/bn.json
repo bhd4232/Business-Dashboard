@@ -6647,6 +6647,7 @@
     "The selected products go back to suggesting their own sale price to resellers.": "নির্বাচিত পণ্যগুলো আবার রিসেলারদের কাছে নিজের সেল প্রাইসই সাজেস্ট করবে।",
     ":count products now have this suggested price.": ":count টি পণ্যের এখন এই সাজেস্টেড দাম আছে।",
     ":count products no longer have a suggested price.": ":count টি পণ্যের আর সাজেস্টেড দাম নেই।",
+    "This message has no text.": "এই মেইলে কোনো লেখা নেই।",
     "Warehouses": "ওয়্যারহাউস",
     "Warehouse": "ওয়্যারহাউস",
     "Warehouse details": "ওয়্যারহাউসের বিবরণ",

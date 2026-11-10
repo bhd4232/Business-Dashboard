@@ -73,6 +73,7 @@ class UserTrashService
         'meta_audiences' => ['created_by_user_id'],
         'order_payments' => ['received_by'],
         'order_status_transitions' => ['changed_by'],
+        'purchase_status_transitions' => ['changed_by'],
         'payout_batches' => ['cancelled_by', 'completed_by', 'approved_by', 'created_by'],
         'profit_proposals' => ['decided_by'],
         'project_reports' => ['created_by', 'published_by'],

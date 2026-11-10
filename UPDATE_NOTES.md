@@ -31,9 +31,10 @@ Verification:
 - Focused PHP: `WarehouseTest` 7, `WarehouseStockTest` 9, `MultiCompanyIsolationTest` 7, `PurchaseViewPageTest` 10, `PurchaseEditPageTest` 8, `PurchaseCreateWizardTest` 15, `PurchaseTest` 8, `PurchaseTrashTest` 13, `PurchaseReceiptStockTest` 8, `StockMovementTest` 8, `ProductStockFormTest` 2, `OrderStockShortageTest` 11, `OrderReturnedStockTest` 14, `OrderFormTest` 7, `SalesOrderTest` 5, `OrderStatusWorkflowTest` 5, `OrderManagementFeaturesTest` 19, `OrderLedgersTest` 8 — all pass.
 - `php artisan test --filter=TranslationParityTest` passes (identical keys/placeholders); `InfoTipGuardTest` + `InfoTipAuditTest` pass.
 - `npm run build` succeeded after the purchase timeline CSS.
+- CI run `42756922565` on the first two commits: 4458 passed, 3 failed — all expectations, not product failures. `AdminNavigationClustersTest` now expects the new **Warehouses** child, `UserTrashService` counts `purchase_status_transitions.changed_by` as an audit record, and the branch's `v2.136.0` changelog/config from `main` was merged back in (my local base predated that release). The merged `lang`/`theme` files keep `main`'s email keys/styles plus this branch's additions.
 - Full-suite chunking still needed before the branch is proposed for `main`; the sandbox `qroot` crashes on a single full run.
 
-Commit status: pushed to `feature/warehouse-master` through the GitHub Git Data API — `30219d2` (warehouse + purchase flow) and `402bfab` (stock transfers); CI and MySQL-migration runs are in progress. `main` is untouched; no APK rebuild is needed. The next phase is the Alibaba/1688 purchase-link import, browser extension pairing and Upcoming/pre-order products.
+Commit status: pushed to `feature/warehouse-master` through the GitHub Git Data API — `30219d2` (warehouse + purchase flow), `402bfab` (stock transfers) and the CI-fix merge commit; CI is being re-run. `main` is untouched; no APK rebuild is needed. The next phase is the Alibaba/1688 purchase-link import, browser extension pairing and Upcoming/pre-order products.
 
 ## 2026-11-09 (previous) - Notification taps stay in the app; alerts and the bell are company-scoped
 
@@ -54,6 +55,7 @@ What I changed:
 - `resources/js/push-notifications.js` keeps only the admin path/search/hash on a tap (strips a foreign host; ignores non-admin URLs). The Firebase service worker does the same against the canonical admin origin, takes over immediately (`skipWaiting`/`claim`), and only focuses same-origin clients. Phone browsers no longer register web push and their old web token is deleted, so a phone only gets APK notifications.
 - Legacy redirects: `/admin/companies/{id}` -> `/admin/company-management/companies/{id}`, `/admin/email` -> `/admin/crm/email`, `/admin/email-inbox` -> `/admin/crm/email-inbox`. `AppUpdatePushService` also gives web tokens the absolute admin URL.
 - The Android app's WebView now gets `html { zoom: 0.9; width: 100%; }` from the panel's HEAD_END hook when its user-agent contains `; wv`; a normal mobile browser keeps 100%. No APK rebuild.
+- Follow-up from the owner in the app: the first 90% style also set the root to `width: 111.1111%`, which pushed content outside the phone screen. The style is now exactly `html { zoom: 0.9; width: 100%; }` so the page keeps the screen's 100% width and only the zoom changes.
 
 Important changed/added files:
 - `app/Support/NotificationActionUrl.php`, `app/Models/DatabaseNotification.php`, `app/Http/Controllers/Admin/NotificationOpenController.php` (all new)
@@ -12619,3 +12621,15 @@ Verification:
 Commit status:
 
 - Not committed. Commit and push require explicit user approval.
+
+## Email Worker redirect fix (2026-11-09)
+
+Worker keeps POST across redirects and logs the redirect target. ERP unchanged. Docs-only JS file, no tests affected. Commit status: pushed to branch ccr-3799b463-p4pv7n.
+
+## Inline file visible (2026-11-09)
+
+Inline-marked files not referenced by cid: in the text now appear in the file list. Email tests pass. Commit status: pushed to branch ccr-3799b463-p4pv7n.
+
+## Email dark mode box (2026-11-09)
+
+Plain mail follows dark colours; empty mail shows a grey hint. Needs Bangla review: "এই মেইলে কোনো লেখা নেই।". Commit status: pushed to branch ccr-3799b463-p4pv7n.
