@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [2.139.0] - 2026-11-10
+
+**Release type:** Minor Feature Update
+
 ### Added
 
 - **Reseller can change the delivery method of an order.** Owner request 2026-11-10. The portal's Change order page now has the same **Delivery method** choice as New order (the store delivers / my own courier / zero condition). Store delivery -> paid in advance: the order is priced at the store price, the commission goes, and the reseller pays the full amount (deposit first, then the rest). Own courier <-> zero condition: the money already sent stays. Paid in advance -> store delivery: the order becomes cash on delivery at the reseller's customer price, the commission is back, waiting payments are closed and what the deposit paid returns to the deposit. Once real money reached a store account the order cannot go back to store delivery (the books are not rewound from here).
@@ -8,7 +12,6 @@
 ### Technical Notes
 
 - New views `filament/reseller/partials/copy-tracking-link.blade.php` and `filament/reseller/columns/order-parcel.blade.php`; `order-card-parcel` and `order-detail` read `Orders::courierFor()`; the list loads `latestCourierBooking.provider`. Test: `ResellerPortalPagesRedesignTest::test_the_tracking_link_can_be_copied_in_the_order_list_and_the_order_sheet`.
-
 ## [2.138.0] - 2026-11-10
 
 **Release type:** Minor Feature Update
