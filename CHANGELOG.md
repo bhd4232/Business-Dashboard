@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+## [2.138.0] - 2026-11-10
+
 **Release type:** Minor Feature Update
 
 ### Added
@@ -13,7 +15,6 @@
 
 - **Warehouse backend:** migrations `2026_11_14_100000_create_warehouses_table` (warehouses + Main Warehouse backfill), `2026_11_14_110000_add_warehouse_id_to_stock_and_documents` (`stock_movements`, `purchases`, `orders`; backfilled to each company's Main), `2026_11_14_120000_create_product_variant_warehouse_stocks_table` (variant split, existing variant stock to Main) and `2026_11_14_130000_create_purchase_status_transitions_table`. `Warehouse` (`defaultForCompany()`, `ensureMainFor()`), `ProductVariantWarehouseStock`, `PurchaseStatusTransition`; `StockMovementService::stockForProductInWarehouse()` and warehouse-scoped validation; `WarehouseTransferService`; `Purchase::FLOW` / `TRANSITIONS` / `nextStatus()`; `PurchaseWorkflowService::transition()`. Tests: `WarehouseTest` (7), `WarehouseStockTest` (7), updated `PurchaseViewPageTest`, `PurchaseEditPageTest`, `PurchaseCreateWizardTest`, `MultiCompanyIsolationTest`. No APK rebuild; run `npm run build` for the purchase timeline CSS.
 - **Supplier import backend:** migrations `2026_11_14_140000_create_supplier_import_tables` (`supplier_import_tokens`, `supplier_imports`) and `2026_11_14_150000_add_supplier_import_fields_to_products` (`products.supplier_url`, `products.awaiting_purchase_id`, `product_videos`). Models `SupplierImportToken` (one-time HMAC pairing code → SHA-256 token), `SupplierImport`, `ProductVideo`; middleware `AuthenticateSupplierImportToken`; routes `POST /api/v1/purchase-import/pair|items` (no company API key; token sets `CompanyContext`); `SupplierImportService`; `ImportSupplierMediaJob` (allow-listed hosts, 10 MB images, 120 MB videos, FFmpeg 1280px H.264 CRF 28, original kept when FFmpeg is missing). Hidden `SupplierImports` resource opened from `CreatePurchase`; pairing modal `filament.supplier-import.pairing`. Extension `browser-extension/` (MV3 Chrome/Edge, Firefox manifest); contract `docs/api/purchase-import-api.md`. Tests: `SupplierImportTest` (7). No APK rebuild.
-
 ## [2.137.0] - 2026-11-10
 
 **Release type:** Minor Feature Update
