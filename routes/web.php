@@ -42,6 +42,7 @@ use App\Http\Controllers\PayStationWebhookController;
 use App\Http\Controllers\QuotationPublicController;
 use App\Http\Controllers\Reseller\ResellerGuideController;
 use App\Http\Controllers\Reseller\ResellerOnlinePaymentReturnController;
+use App\Http\Controllers\Reseller\ResellerBalanceVoucherPdfController;
 use App\Http\Controllers\Reseller\ResellerProductPhotosController;
 use App\Http\Controllers\Reseller\ResellerStaffEntryController;
 use App\Http\Controllers\SesWebhookController;
@@ -501,6 +502,11 @@ Route::middleware([ResolveCompanyFromDomain::class, ResolveResellerFromSlug::cla
 Route::get('/portal/products/{product}/photos', ResellerProductPhotosController::class)
     ->middleware([ResolveCompanyFromResellerPortalDomain::class, 'auth:customer'])
     ->name('reseller.portal.products.photos');
+
+// A reseller downloads a voucher (the receipt of an order the store paid from their balance) as a PDF.
+Route::get('/portal/vouchers/{voucher}/pdf', ResellerBalanceVoucherPdfController::class)
+    ->middleware([ResolveCompanyFromResellerPortalDomain::class, 'auth:customer'])
+    ->name('reseller.portal.vouchers.pdf');
 
 // Where the online gateway sends a reseller back after paying an own-courier
 // advance. Signed, so no login is needed to land here; the page it ends on

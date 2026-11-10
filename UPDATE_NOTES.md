@@ -152,6 +152,19 @@ Verified: Pint clean; focused tests (below in the final message). Not viewed in 
 
 Commit status: committed on `feature/reseller-sms` (0c245e10c) and pushed; merged with origin/main (v2.135.0) and pushed to main on the owner's approval 2026-11-08 once the checks passed.
 
+## 2026-11-13 - Pay a zero-condition order from the reseller's balance + voucher
+
+Owner request: for a reseller's zero-condition order, staff can pay it from the reseller's balance (products + delivery charge), a voucher is made and sits in the reseller's dashboard, downloadable.
+- Owner answers: balance = deposit first, then earnings; voucher = the reseller's own payment receipt (no new ERP accounting voucher).
+- ViewOrder action **Pay from reseller balance** (visible only for a running zero-condition order with money still unverified). Takes the unpaid amount: deposit first (`applyDeposit`), the rest from withdrawable earnings; refuses (nothing changes) when short; closes a pending reseller payment; marks the order paid.
+- New table `reseller_balance_vouchers`; earnings spent lower `available` on Earnings / Withdrawals (`balances()['spent']`); a cancelled order returns both parts. A returned order credits the deposit as before (earnings-paid part included).
+- Portal: new **Vouchers** page (sidebar, before Payout accounts, which with My Store and Profile move one place down) with PDF download.
+- Decision for the owner: earnings that are still "pending delivery" cannot be used, only the withdrawable (payable) part.
+- Needs Bangla review: 18 new keys.
+- Tests: `ResellerBalanceVoucherTest` (7), zero-condition / own-courier / commission / info-tip / isolation filters.
+
+Commit status: **committed on claude/reseller-module-status-v9tobe; not on main**.
+
 ## 2026-11-12 - Suggested selling price for products without variations
 
 Owner request (screenshot of Variation selling prices): single products had no way to hold a suggested price for resellers; make the same kind of list for them.
@@ -12686,3 +12699,7 @@ Plain mail follows dark colours; empty mail shows a grey hint. Needs Bangla revi
 ## Worker COPY_TO (2026-11-10)
 
 Worker forwards a copy of every mail to COPY_TO besides the ERP. JS + docs only. Commit status: pushed to branch ccr-3799b463-p4pv7n.
+
+## Worker ROUTES (2026-11-10)
+
+One Worker, many mailboxes: ROUTES JSON maps each receiving address to its ERP URL, copy and fallback. JS + docs only; not run against real Cloudflare. Commit status: pushed to branch ccr-3799b463-p4pv7n.
