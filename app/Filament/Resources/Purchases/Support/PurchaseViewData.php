@@ -24,11 +24,26 @@ class PurchaseViewData
      */
     public static function for(Purchase $purchase): array
     {
-        $purchase->loadMissing(['supplier', 'items.product', 'lcFile']);
+        $purchase->loadMissing(['supplier', 'warehouse', 'items.product', 'lcFile', 'statusTransitions.changedBy']);
 
         $money = fn ($amount): string => MoneyFormatter::currency($amount, 'BDT');
         $status = (string) $purchase->status;
         $isDraft = $status === 'draft';
+        $flowIndex = array_search($status, Purchase::FLOW, true);
+        $nextStatus = $purchase->nextStatus();
+        $flow = collect(Purchase::FLOW)->map(function (string $step, int $index) use ($status, $flowIndex): array {
+            $state = match (true) {
+                $status === $step => 'current',
+                $flowIndex !== false && $index < $flowIndex => 'done',
+                default => 'pending',
+            };
+
+            return [
+                'status' => $step,
+                'label' => __(Purchase::STATUSES[$step] ?? str($step)->headline()->toString()),
+                'state' => $state,
+            ];
+        })->values()->all();
 
         $items = $purchase->items->map(fn (PurchaseItem $item): array => [
             'name' => $item->product?->name ?? __('Product'),
@@ -115,6 +130,20 @@ class PurchaseViewData
                 default => '',
             },
             'isDraft' => $isDraft,
+            'flow' => $flow,
+            'nextStatus' => $nextStatus,
+            'nextStatusLabel' => $nextStatus ? __(Purchase::STATUSES[$nextStatus] ?? str($nextStatus)->headline()->toString()) : null,
+            'canAdvance' => $nextStatus !== null,
+            'warehouse' => $purchase->warehouse?->name,
+            'history' => $purchase->statusTransitions
+                ->sortBy('created_at')
+                ->map(fn ($transition): array => [
+                    'from' => $transition->from_status ? __(Purchase::STATUSES[$transition->from_status] ?? $transition->from_status) : null,
+                    'to' => __(Purchase::STATUSES[$transition->to_status] ?? $transition->to_status),
+                    'when' => $transition->created_at?->format('d M Y, H:i'),
+                    'by' => $transition->changedBy?->name,
+                    'note' => $transition->note,
+                ])->values()->all(),
             'supplier' => [
                 'name' => $supplierName,
                 'initials' => $initials,

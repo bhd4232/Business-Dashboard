@@ -11,8 +11,8 @@ use App\Models\CustomerRiskReview;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\StorefrontPayment;
-use App\Services\CourierService;
 use App\Services\CourierManager;
+use App\Services\CourierService;
 use App\Services\OrderActivityFeedService;
 use App\Services\ResellerOwnCourierService;
 use App\Support\MoneyFormatter;
@@ -152,6 +152,9 @@ class OrderInfolist
                             ->url(fn (Order $record): ?string => PhoneLinks::whatsappUrl($record->customer?->phone))
                             ->openUrlInNewTab(),
                         TextEntry::make('order_date')->date(),
+                        TextEntry::make('warehouse.name')
+                            ->label(__('Fulfillment warehouse'))
+                            ->placeholder('-'),
                         TextEntry::make('reseller.name')
                             ->label(__('Reseller'))
                             ->visible(fn (Order $record): bool => (bool) $record->reseller_customer_id),

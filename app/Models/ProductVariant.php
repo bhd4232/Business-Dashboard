@@ -7,6 +7,7 @@ use App\Services\ResellerPricing;
 use App\Support\StorefrontListingCache;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ProductVariant extends Model
 {
@@ -39,6 +40,13 @@ class ProductVariant extends Model
         'sort_order' => 'integer',
     ];
 
+    /**
+     * Set while a stock movement is already changing both the variation's
+     * total and its warehouse shelf, so the saved hook must not apply the
+     * change a second time.
+     */
+    public bool $skipWarehouseReconciliation = false;
+
     protected static function booted(): void
     {
         static::creating(function (ProductVariant $variant): void {
@@ -50,13 +58,28 @@ class ProductVariant extends Model
         });
 
         // Keep parent product stock in sync with the sum of variant stock.
-        static::saved(fn (ProductVariant $variant) => $variant->syncProductStock());
-        static::deleted(fn (ProductVariant $variant) => $variant->syncProductStock());
+        static::saved(function (ProductVariant $variant): void {
+            $variant->syncProductStock();
+            $variant->syncDefaultWarehouseStock();
+        });
+
+        static::deleted(function (ProductVariant $variant): void {
+            ProductVariantWarehouseStock::withoutGlobalScopes()
+                ->where('product_variant_id', $variant->getKey())
+                ->delete();
+
+            $variant->syncProductStock();
+        });
     }
 
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class)->withTrashed();
+    }
+
+    public function warehouseStocks(): HasMany
+    {
+        return $this->hasMany(ProductVariantWarehouseStock::class, 'product_variant_id');
     }
 
     /**
@@ -150,5 +173,35 @@ class ProductVariant extends Model
             ->update(['stock' => $stock]);
 
         StorefrontListingCache::forgetCompanyIfAvailabilityChanged($product->company_id, (int) $product->stock, $stock);
+    }
+
+    /**
+     * A variation's stock typed directly on the product form lands in the
+     * company's default warehouse; stock movements book their own warehouse.
+     * The shelf split always follows the variation's total this way.
+     */
+    public function syncDefaultWarehouseStock(): void
+    {
+        if ($this->skipWarehouseReconciliation || $this->getAttribute('stock') === null) {
+            return;
+        }
+
+        if (! $this->wasRecentlyCreated && ! $this->wasChanged('stock')) {
+            return;
+        }
+
+        $delta = $this->wasRecentlyCreated
+            ? (int) $this->stock
+            : (int) $this->stock - (int) $this->getOriginal('stock');
+
+        if ($delta === 0) {
+            return;
+        }
+
+        $warehouseId = Warehouse::defaultIdForCompany((int) $this->company_id);
+
+        if ($warehouseId) {
+            ProductVariantWarehouseStock::adjust($this, $warehouseId, $delta);
+        }
     }
 }

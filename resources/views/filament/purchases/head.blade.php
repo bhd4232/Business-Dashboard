@@ -11,7 +11,7 @@
     $purchase = $livewire->getRecord();
     $d = $livewire->purchaseView();
     $canEdit = PurchaseResource::canEdit($purchase);
-    $canCancel = $d['isDraft'] && $canEdit;
+    $canCancel = ! in_array($d['status'], ['received', 'cancelled'], true) && $canEdit;
     $hasMenu = $d['lcUrl'] || $canCancel;
     $printIcon = 'heroicon-o-printer';
 @endphp
@@ -56,9 +56,9 @@
                     </a>
                 @endif
 
-                @if ($d['isDraft'] && $canEdit)
-                    <button type="button" wire:click="mountAction('markReceived')" class="zz-pv-btn zz-pv-ok">
-                        <x-filament::icon icon="heroicon-o-check" class="zz-pv-i zz-pv-sm" />{{ __('Mark as received') }}
+                @if ($d['canAdvance'] && $canEdit)
+                    <button type="button" wire:click="mountAction('advanceStatus')" class="zz-pv-btn zz-pv-ok">
+                        <x-filament::icon icon="heroicon-o-arrow-right-circle" class="zz-pv-i zz-pv-sm" />{{ __('Move to :status', ['status' => $d['nextStatusLabel']]) }}
                     </button>
                 @endif
 
@@ -127,9 +127,9 @@
                     <span class="zz-pv-ic"><x-filament::icon icon="heroicon-o-pencil-square" class="zz-pv-i zz-pv-sm" /></span><span>{{ __('Edit purchase') }}</span>
                 </a>
             @endif
-            @if ($d['isDraft'] && $canEdit)
-                <button type="button" wire:click="mountAction('markReceived')" x-on:click="sheet = false" class="zz-pv-row zz-pv-tone-ok">
-                    <span class="zz-pv-ic"><x-filament::icon icon="heroicon-o-check" class="zz-pv-i zz-pv-sm" /></span><span>{{ __('Mark as received') }}</span>
+            @if ($d['canAdvance'] && $canEdit)
+                <button type="button" wire:click="mountAction('advanceStatus')" x-on:click="sheet = false" class="zz-pv-row zz-pv-tone-ok">
+                    <span class="zz-pv-ic"><x-filament::icon icon="heroicon-o-arrow-right-circle" class="zz-pv-i zz-pv-sm" /></span><span>{{ __('Move to :status', ['status' => $d['nextStatusLabel']]) }}</span>
                 </button>
             @endif
             @if ($d['isDraft'] && $canEdit)

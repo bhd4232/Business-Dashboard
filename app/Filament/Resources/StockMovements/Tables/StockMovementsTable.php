@@ -15,8 +15,13 @@ class StockMovementsTable
     public static function configure(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with('product'))
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['product', 'warehouse']))
             ->columns([
+                TextColumn::make('warehouse.name')
+                    ->label(__('Warehouse'))
+                    ->searchable()
+                    ->sortable(),
+
                 TextColumn::make('product.name')
                     ->label('Product')
                     ->searchable()
@@ -70,6 +75,11 @@ class StockMovementsTable
                     ->sortable(),
             ])
             ->filters([
+                SelectFilter::make('warehouse_id')
+                    ->label(__('Warehouse'))
+                    ->relationship('warehouse', 'name')
+                    ->searchable(),
+
                 SelectFilter::make('product_id')
                     ->label('Product')
                     ->relationship('product', 'name')

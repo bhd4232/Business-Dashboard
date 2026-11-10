@@ -11,6 +11,77 @@ Owner request. `ResellerOrderPlacementService::updateOrder()` / `quoteEdit()` ta
 Owner request: the reseller Orders list and order sheet need a copy-tracking-link option. Added a copy button (`filament/reseller/partials/copy-tracking-link.blade.php`) to the phone card, a new desktop Parcel ID column view (`columns/order-parcel.blade.php`) and the order sheet's courier card. Orders booked before the link was stored (before 2026-11-07) have no link, so no button. Verification: `ResellerPortalPagesRedesignTest` 15 passed; full suite 4422 passed, 2 skipped, 0 failed. Commit status: committed and pushed to the feature branch only; `main` waits for the owner.
 
 ## 2026-11-09 (latest) - Notification taps stay in the app; alerts and the bell are company-scoped
+## 2026-11-10 (latest) - Alibaba / 1688 supplier import, Upcoming/pre-order products and media
+
+Owner request: the purchase create page is the entry point for supplier-link import; imported products show on the website as **Upcoming** and can be pre-ordered; fields come from the link (name, description, images, variants, probable price); first sites Alibaba + 1688; anti-bot by a Chrome/Edge/Firefox extension, not server scraping; all images and all videos (videos compressed); MOQ price fills `cost_price`, `sale_price` is set in the review panel; 1688 uses the browser-translated DOM; extension auth by pairing code; pre-order advance % per product; auto-available when the purchase is received with stock.
+
+What I added:
+- Two migrations: `supplier_import_tokens` + `supplier_imports`; and `products.supplier_url` / `products.awaiting_purchase_id` + `product_videos`.
+- One-time pairing: a six-digit code (10 minutes) shown from **Purchases → New purchase → Import from supplier link → Pair browser extension**; exchange for a 64-character token. Only HMAC/SHA-256 hashes are stored.
+- `POST /api/v1/purchase-import/pair` and `POST /api/v1/purchase-import/items`; the token middleware sets `CompanyContext`, so every capture is company-scoped. Only `alibaba.com` / `1688.com` pages are accepted.
+- Hidden `SupplierImports` resource: 15-second polling, pairing modal, **Review & import** form (name, cost, selling price, quantity, advance %, supplier, warehouse), discard. The Create Purchase header links to it.
+- `SupplierImportService` creates a Draft purchase + a product with `status=coming_soon`, `is_preorder=true`, the advance %, `supplier_url`, variants and `awaiting_purchase_id`. Only when that purchase reaches **Received** with stock does `PurchaseWorkflowService` make it available/pre-order off.
+- `ImportSupplierMediaJob` downloads images and videos from allow-listed Alibaba/1688 hosts into company media. All captured videos are kept (`product_videos`; first also `products.video_path`), compressed with FFmpeg (`scale='min(1280,iw)'`, H.264 CRF 28) when available.
+- `browser-extension/` MV3 extension for Chrome/Edge (and `manifest.firefox.json`): popup pairing + capture, content script reads title/description/price/MOQ/images/videos/best-effort variants from the page the owner has open. No AI, no server scraping.
+- API contract `docs/api/purchase-import-api.md`; install/use `browser-extension/README.md`.
+
+Important changed/added files:
+- `app/Models/SupplierImport.php`, `SupplierImportToken.php`, `ProductVideo.php` (new)
+- `app/Http/Middleware/AuthenticateSupplierImportToken.php`, `app/Http/Controllers/Api/V1/SupplierImportPairController.php`, `SupplierImportController.php` (new)
+- `app/Services/SupplierImportService.php`, `app/Jobs/ImportSupplierMediaJob.php` (new)
+- `app/Filament/Resources/SupplierImports/` (new hidden resource)
+- `app/Filament/Resources/Purchases/Pages/CreatePurchase.php` (entry action), `app/Services/PurchaseWorkflowService.php` (available on receive)
+- `app/Models/Product.php` (`supplier_url`, `awaiting_purchase_id`, `videos()`), `app/Services/UserTrashService.php`
+- `database/migrations/2026_11_14_140000_*.php`, `2026_11_14_150000_*.php`
+- `browser-extension/` (manifest, background, content, popup, Firefox manifest, README)
+- `tests/Feature/SupplierImportTest.php` (7), `MultiCompanyIsolationTest`
+- `CHANGELOG.md`, `PROJECT_GUIDE.md`, `docs/codebase-map/catalog-inventory.md`, `docs/api/purchase-import-api.md`
+
+Verification:
+- `SupplierImportTest` 7 passed (pairing, unauthorized, foreign domain, Upcoming + Draft purchase, Received → available, image download, review page).
+- `PurchaseCreateWizardTest` 15, `PurchaseViewPageTest` 10, `WarehouseStockTest` 9, `MultiCompanyIsolationTest` 7, `UserTrashTest` 7, `TranslationParityTest`, `InfoTipGuardTest` — pass.
+- `node --check` on the three extension scripts and JSON validation of both manifests pass.
+- Not yet exercised against live Alibaba/1688 pages: extraction is best-effort and the owner must capture one real page in each site. FFmpeg compression was not run in this sandbox if the binary is unavailable; the job keeps the original then.
+- CI run `42767574352`: 4467 passed, 1 unrelated flake (`ResellerPortalProductsTest` generated the 4-letter invoice prefix `MAIN`, colliding with the companies-table default). The test now uses an 8-letter prefix; no product code changed.
+- CI run `42770622762` on the final branch: **success** (tests + Android debug build; the MySQL migration workflow also succeeded on the same ref).
+
+Commit status: merged to `main` (owner approval 2026-11-10) at `b4dfab8` after merging `main`’s `v2.137.0` release commit; full CI run `42800116226` was green and `ReleaseNotesTest` passed after the release merge. No APK rebuild needed.
+
+## 2026-11-10 (warehouse and purchase flow) - Multi-warehouse stock and the eight-step purchase journey
+
+Owner request (Bangla): each company can have several warehouses; stock must be tracked per warehouse (not only a destination); existing stock/purchases/orders go to **Main Warehouse**; a purchase must choose the warehouse it is unloaded into; an order must choose its fulfilment warehouse (with a default); the purchase status flow is the eight China → Chittagong → warehouse steps and **Narayanganj is removed**.
+
+What I changed:
+- New `warehouses` master under **Inventory → Warehouses** (name, code, address, contact person, phone, default, active, sort order). A company always has exactly one default; setting a new default turns the old one off. Every existing company gets **Main Warehouse**; a new company gets one automatically. The default and any warehouse used by purchases, orders or stock history cannot be deleted.
+- `stock_movements`, `purchases` and `orders` now carry `warehouse_id`, backfilled to each company's Main. Every existing and new stock movement is assigned a warehouse; new manual movements default to the company default. Product `stock` remains the company-wide total; per-warehouse stock is the signed sum of that warehouse's ledger, and a sale/damage is validated against the chosen warehouse only.
+- Variations keep their company-total `stock`, split by the new `product_variant_warehouse_stocks` table. Movement deltas adjust the movement's warehouse; a stock value typed directly on the product form lands in the default warehouse.
+- Purchase form/wizard and order form have a warehouse picker (default preselected). Purchase receiving books stock into the purchase warehouse; order sale movements use the order warehouse; order shortage checks use it too. Stock movement form/list/infolist show and filter by warehouse.
+- **Stock Movement → Transfer stock** moves pieces between two warehouses as one negative and one positive adjustment in a transaction (`WarehouseTransferService`); the source shelf is validated and the company total stays the same.
+- Purchase status flow replaced the old `draft → received` jump with `draft → china_purchased → factory_pickup → china_port_shipped → chittagong_arrived → chittagong_unloaded → in_transit_to_warehouse → warehouse_unloaded → received`, plus `cancelled`. The View Purchase page has **Move to :status**, an optional note, an eight-step timeline and a status history. Steps cannot be skipped. Only **Received** books stock. The edit form's status box is read-only; the page action is the way to advance.
+- Labels use "On the way to warehouse", "Chittagong unload / truck loading" and "warehouse"; no Narayanganj wording is used in this flow.
+- New bilingual keys in `lang/en.json` / `lang/bn.json` for warehouses, the flow, the pickers and the explanatory ⓘ tips.
+
+Important changed/added files:
+- `app/Models/Warehouse.php`, `app/Models/ProductVariantWarehouseStock.php`, `app/Models/PurchaseStatusTransition.php` (new)
+- `app/Filament/Resources/Warehouses/` (new resource + Trash page)
+- `app/Models/StockMovement.php`, `ProductVariant.php`, `Product.php`, `Purchase.php`, `Order.php`, `Company.php`, `User.php`
+- `app/Services/StockMovementService.php`, `PurchaseWorkflowService.php`, `OrderWorkflowService.php`, `OrderStockCheckService.php`, `PurchaseReceiptService.php`, `SupplierOrderService.php`
+- `app/Filament/Resources/Purchases/{Pages/ViewPurchase.php,Schemas/PurchaseForm.php,Schemas/PurchaseWizard.php,Support/PurchaseViewData.php,Tables/PurchasesTable.php}`, purchase blade views, `theme.css`
+- `app/Filament/Resources/Orders/{Schemas/OrderForm.php,Schemas/OrderInfolist.php,Tables/OrdersTable.php,Actions/PutReturnedGoodsBackInStockAction.php,Pages/Concerns/HandlesStockShortages.php}`, stock movement form/table/infolist
+- `database/migrations/2026_11_14_100000_*.php` … `2026_11_14_130000_*.php` (4 new)
+- `tests/Feature/WarehouseTest.php`, `tests/Feature/WarehouseStockTest.php` (new), purchase/order tests updated, `MultiCompanyIsolationTest`
+- `CHANGELOG.md`, `PROJECT_GUIDE.md`, `docs/codebase-map/catalog-inventory.md`, `docs/codebase-map/sales-orders-couriers.md`
+
+Verification:
+- Focused PHP: `WarehouseTest` 7, `WarehouseStockTest` 9, `MultiCompanyIsolationTest` 7, `PurchaseViewPageTest` 10, `PurchaseEditPageTest` 8, `PurchaseCreateWizardTest` 15, `PurchaseTest` 8, `PurchaseTrashTest` 13, `PurchaseReceiptStockTest` 8, `StockMovementTest` 8, `ProductStockFormTest` 2, `OrderStockShortageTest` 11, `OrderReturnedStockTest` 14, `OrderFormTest` 7, `SalesOrderTest` 5, `OrderStatusWorkflowTest` 5, `OrderManagementFeaturesTest` 19, `OrderLedgersTest` 8 — all pass.
+- `php artisan test --filter=TranslationParityTest` passes (identical keys/placeholders); `InfoTipGuardTest` + `InfoTipAuditTest` pass.
+- `npm run build` succeeded after the purchase timeline CSS.
+- CI run `42760099307` on the merged branch: **success** (4458+ tests, Node, Vite build); the MySQL migration workflow also passed on the same ref. Earlier run `42756922565` had only the three expectation failures described above.
+- Full-suite chunking was done through the CI run; the sandbox `qroot` still crashes on a single local full run.
+
+Commit status: pushed to `feature/warehouse-master` through the GitHub Git Data API — `30219d2` (warehouse + purchase flow), `402bfab` (stock transfers), `07c549c` (docs) and `b720896` (merge of `main`'s v2.136.0 changelog/lang/theme + CI expectations). CI run `42760099307` and the MySQL workflow are green. `main` is untouched; no APK rebuild is needed. The next phase is the Alibaba/1688 purchase-link import, browser extension pairing and Upcoming/pre-order products.
+
+## 2026-11-09 (previous) - Notification taps stay in the app; alerts and the bell are company-scoped
 
 Owner reports (Bangla): tapping an order or other push notification opens a **browser 404** instead of the app (the notification shows the app's own logo, so it is the APK, not Chrome); and only **ZamZam International** notifications arrive although other companies' orders exist and their notifications are enabled. The in-app notification sidebar also mixes every company no matter which company is selected; the owner wants it company-wise so it does not become garbage.
 

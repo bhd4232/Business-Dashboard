@@ -16,6 +16,7 @@ use App\Models\OrderItem;
 use App\Models\OrderPayment;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Models\Warehouse;
 use App\Services\CompanyContext;
 use App\Services\ExternalCourierFraudService;
 use App\Services\OrderAutofill\OrderAutofillService;
@@ -382,6 +383,31 @@ class OrderForm
                         ->label('Sale Date')
                         ->default(now())
                         ->required(),
+
+                    Select::make('warehouse_id')
+                        ->label(__('Fulfillment warehouse'))
+                        ->options(function (?Order $record): array {
+                            $companyId = app(CompanyContext::class)->id();
+
+                            return Warehouse::query()
+                                ->where('company_id', $companyId)
+                                ->where(fn ($query) => $query
+                                    ->where('is_active', true)
+                                    ->when($record?->warehouse_id, fn ($query, $warehouseId) => $query->orWhere('id', $warehouseId)))
+                                ->orderByDesc('is_default')
+                                ->orderBy('sort_order')
+                                ->orderBy('name')
+                                ->get()
+                                ->mapWithKeys(fn (Warehouse $warehouse): array => [
+                                    $warehouse->getKey() => $warehouse->name.($warehouse->is_default ? ' ('.__('Default').')' : ''),
+                                ])
+                                ->all();
+                        })
+                        ->default(fn (): ?int => Warehouse::defaultIdForCompany(app(CompanyContext::class)->id()))
+                        ->searchable()
+                        ->native(false)
+                        ->required()
+                        ->infoTip(__('The warehouse this order takes its stock from. Changing it on a saved order moves the booked sale to the newly chosen warehouse.')),
 
                     // Owner request 2026-11-05: staff can give the order to a reseller; it then
                     // appears in that reseller's own portal with the profit booked in their Earnings.

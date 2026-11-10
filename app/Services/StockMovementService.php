@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Models\ProductVariantWarehouseStock;
 use App\Models\StockMovement;
 use App\Models\StockPool;
 use App\Support\StorefrontListingCache;
@@ -158,13 +159,34 @@ class StockMovementService
         string $type,
         int $quantity,
         ?int $excludingMovementId = null,
+        ?int $warehouseId = null,
     ): int {
-        $currentStock = $this->signedStockSum(
-            $this->ledgerQueryFor($productId)
-                ->when($excludingMovementId, fn ($query) => $query->whereKeyNot($excludingMovementId))
-        );
+        $query = $this->ledgerQueryFor($productId)
+            ->when($excludingMovementId, fn ($query) => $query->whereKeyNot($excludingMovementId));
+
+        if ($warehouseId && ! $this->poolMemberIds($productId)) {
+            $query->where('warehouse_id', $warehouseId);
+        }
+
+        $currentStock = $this->signedStockSum($query);
 
         return $currentStock + $this->signedQuantityFor($type, $quantity);
+    }
+
+    /**
+     * On-hand pieces in one warehouse. Pooled products use the shared ledger
+     * (the pool spans companies and has no single warehouse), so they are
+     * reported by their pool-wide total instead.
+     */
+    public function stockForProductInWarehouse(int $productId, int $warehouseId): int
+    {
+        $query = $this->ledgerQueryFor($productId);
+
+        if (! $this->poolMemberIds($productId)) {
+            $query->where('warehouse_id', $warehouseId);
+        }
+
+        return $this->signedStockSum($query);
     }
 
     /**
@@ -220,6 +242,7 @@ class StockMovementService
             ],
             [
                 'company_id' => $product->company_id,
+                'warehouse_id' => $movement->warehouse_id,
                 'quantity' => -$signed,
                 'reason' => 'Shared stock pass-through',
                 'note' => "Auto-mirrors this product's own {$movement->type} movement #{$movement->getKey()}.",
@@ -235,6 +258,7 @@ class StockMovementService
             ],
             [
                 'company_id' => $sourceProduct->company_id,
+                'warehouse_id' => $movement->warehouse_id,
                 'quantity' => $signed,
                 'reason' => 'Shared stock pass-through',
                 'note' => "Auto-mirrors a {$movement->type} movement #{$movement->getKey()} recorded against \"{$product->name}\" ({$product->company?->name}).",
@@ -242,7 +266,7 @@ class StockMovementService
         );
     }
 
-    public function projectedVariantStockFor(StockMovement $movement): int
+    public function projectedVariantStockFor(StockMovement $movement, ?int $warehouseId = null): int
     {
         $variant = ProductVariant::withoutGlobalScopes()->find($movement->product_variant_id);
 
@@ -257,6 +281,7 @@ class StockMovementService
         if (
             $movement->exists
             && (int) $movement->getOriginal('product_variant_id') === (int) $movement->product_variant_id
+            && (! $warehouseId || (int) $movement->getOriginal('warehouse_id') === (int) $warehouseId)
         ) {
             $oldSigned = $this->signedQuantityFor(
                 (string) $movement->getOriginal('type', $movement->type),
@@ -264,7 +289,11 @@ class StockMovementService
             );
         }
 
-        return (int) $variant->stock
+        $current = $warehouseId
+            ? ProductVariantWarehouseStock::stockFor($variant->getKey(), $warehouseId)
+            : (int) $variant->stock;
+
+        return $current
             + $this->signedQuantityFor($movement->type, (int) $movement->quantity)
             - $oldSigned;
     }
@@ -324,13 +353,16 @@ class StockMovementService
             ]);
         }
 
+        $warehouseId = filled($movement->warehouse_id) ? (int) $movement->warehouse_id : null;
+
         $projectedStock = $movement->product_variant_id
-            ? $this->projectedVariantStockFor($movement)
+            ? $this->projectedVariantStockFor($movement, $warehouseId)
             : $this->projectedStockFor(
                 (int) $movement->product_id,
                 $movement->type,
                 (int) $movement->quantity,
                 $movement->exists ? (int) $movement->getKey() : null,
+                $warehouseId,
             );
 
         if ($projectedStock < 0 && ! $movement->allowNegativeStock && $this->takesStock($movement)) {

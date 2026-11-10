@@ -70,6 +70,7 @@ trait HandlesStockShortages
         return app(OrderStockCheckService::class)->shortages(
             $this->data['items'] ?? [],
             $this->isEditingSavedOrder() ? $this->record : null,
+            filled($this->data['warehouse_id'] ?? null) ? (int) $this->data['warehouse_id'] : $this->record?->warehouse_id,
         );
     }
 
@@ -136,7 +137,7 @@ trait HandlesStockShortages
                     $quantity = (int) ($data['add'][$shortage['key']] ?? 0);
 
                     if ($quantity > 0) {
-                        $service->addStock($shortage['product_id'], $shortage['product_variant_id'], $quantity, $orderNumber, $editing);
+                        $service->addStock($shortage['product_id'], $shortage['product_variant_id'], $quantity, $orderNumber, $editing, filled($this->data['warehouse_id'] ?? null) ? (int) $this->data['warehouse_id'] : $this->record?->warehouse_id);
                     }
                 }
 

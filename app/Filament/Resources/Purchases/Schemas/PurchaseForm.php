@@ -9,6 +9,8 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Models\Purchase;
 use App\Models\Supplier;
+use App\Models\Warehouse;
+use App\Services\CompanyContext;
 use App\Support\CompanyScopedUnique;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
@@ -19,8 +21,8 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
-use Filament\Forms\Components\ToggleButtons;
 use Filament\Schemas\Components\Actions;
+use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
@@ -61,7 +63,7 @@ class PurchaseForm
     }
 
     /**
-     * @return array<int, \Filament\Schemas\Components\Component>
+     * @return array<int, Component>
      */
     protected static function editMainSections(): array
     {
@@ -75,6 +77,8 @@ class PurchaseForm
                         ->label(__('Purchase Date'))
                         ->default(now())
                         ->required(),
+
+                    self::warehouseField(),
 
                     TextInput::make('purchase_number')
                         ->label(__('Purchase Number'))
@@ -146,23 +150,20 @@ class PurchaseForm
     }
 
     /**
-     * @return array<int, \Filament\Schemas\Components\Component>
+     * @return array<int, Component>
      */
     protected static function editSideSections(): array
     {
         return [
             Section::make(__('Status'))
                 ->schema([
-                    ToggleButtons::make('status')
+                    Select::make('status')
                         ->hiddenLabel()
                         ->options(array_map(fn (string $label): string => __($label), Purchase::STATUSES))
-                        ->colors(['draft' => 'gray', 'received' => 'success', 'cancelled' => 'danger'])
-                        ->default('draft')
-                        ->inline()
-                        ->grouped()
-                        ->required()
-                        ->live()
-                        ->infoTip(__('Stock is increased only when the status is Received. Cancelled purchases remove related stock movements.')),
+                        ->disabled()
+                        ->dehydrated(false)
+                        ->native(false)
+                        ->infoTip(__('Use "Move to next step" on the purchase page. The purchase follows the import milestones; stock is added only when it is Received.')),
 
                     Toggle::make('update_cost_price')
                         ->label(__('Update product cost price'))
@@ -213,6 +214,34 @@ class PurchaseForm
                 ])
                 ->columns(['default' => 1, 'sm' => 3, 'lg' => 2]),
         ];
+    }
+
+    protected static function warehouseField(): Select
+    {
+        return Select::make('warehouse_id')
+            ->label(__('Warehouse'))
+            ->options(function (?Purchase $record): array {
+                $companyId = app(CompanyContext::class)->id();
+
+                return Warehouse::query()
+                    ->where('company_id', $companyId)
+                    ->where(fn ($query) => $query
+                        ->where('is_active', true)
+                        ->when($record?->warehouse_id, fn ($query, $warehouseId) => $query->orWhere('id', $warehouseId)))
+                    ->orderByDesc('is_default')
+                    ->orderBy('sort_order')
+                    ->orderBy('name')
+                    ->get()
+                    ->mapWithKeys(fn (Warehouse $warehouse): array => [
+                        $warehouse->getKey() => $warehouse->name.($warehouse->is_default ? ' ('.__('Default').')' : ''),
+                    ])
+                    ->all();
+            })
+            ->default(fn (): ?int => Warehouse::defaultIdForCompany(app(CompanyContext::class)->id()))
+            ->searchable()
+            ->native(false)
+            ->required()
+            ->infoTip(__('The warehouse this purchase is unloaded into when it is received. Stock is booked here only on the last step.'));
     }
 
     protected static function supplierField(): Select
@@ -270,7 +299,7 @@ class PurchaseForm
     /**
      * LC / PI / CI / PL numbers and dates.
      *
-     * @return array<int, \Filament\Schemas\Components\Component>
+     * @return array<int, Component>
      */
     protected static function documentNumberFields(): array
     {
@@ -311,7 +340,7 @@ class PurchaseForm
     /**
      * Delivery terms, ports, payment method, freight and the printed-document texts.
      *
-     * @return array<int, \Filament\Schemas\Components\Component>
+     * @return array<int, Component>
      */
     protected static function tradeDocumentFields(): array
     {
@@ -371,7 +400,7 @@ class PurchaseForm
     /**
      * Fields of the "create product" pop-up.
      *
-     * @return array<int, \Filament\Schemas\Components\Component>
+     * @return array<int, Component>
      */
     protected static function productCreateForm(): array
     {
@@ -467,29 +496,29 @@ class PurchaseForm
 
     protected static function createProduct(array $data): int
     {
-            $openingStock = (int) ($data['stock'] ?? 0);
+        $openingStock = (int) ($data['stock'] ?? 0);
 
-            $product = Product::query()->create([
-                'name' => $data['name'],
-                'category_id' => $data['category_id'],
-                'sku' => $data['sku'],
-                'barcode' => $data['barcode'] ?? null,
-                'brand' => $data['brand'] ?? null,
-                'unit' => $data['unit'] ?? 'pcs',
-                'hs_code' => $data['hs_code'] ?? null,
-                'cost_price' => $data['cost_price'] ?? 0,
-                'sale_price' => $data['sale_price'] ?? 0,
-                'price' => $data['sale_price'] ?? 0,
-                'stock' => 0,
-                'reorder_level' => 0,
-                'vat_rate' => 0,
-                'is_active' => true,
-                'status' => Product::STATUS_AVAILABLE,
-            ]);
+        $product = Product::query()->create([
+            'name' => $data['name'],
+            'category_id' => $data['category_id'],
+            'sku' => $data['sku'],
+            'barcode' => $data['barcode'] ?? null,
+            'brand' => $data['brand'] ?? null,
+            'unit' => $data['unit'] ?? 'pcs',
+            'hs_code' => $data['hs_code'] ?? null,
+            'cost_price' => $data['cost_price'] ?? 0,
+            'sale_price' => $data['sale_price'] ?? 0,
+            'price' => $data['sale_price'] ?? 0,
+            'stock' => 0,
+            'reorder_level' => 0,
+            'vat_rate' => 0,
+            'is_active' => true,
+            'status' => Product::STATUS_AVAILABLE,
+        ]);
 
-            $product->setStockFromProductForm($openingStock);
+        $product->setStockFromProductForm($openingStock);
 
-            return $product->getKey();
+        return $product->getKey();
     }
 
     protected static function customCostsRepeater(): Repeater
@@ -676,7 +705,7 @@ class PurchaseForm
     /**
      * The optional fields of one item card (folded under "More details").
      *
-     * @return array<int, \Filament\Schemas\Components\Component>
+     * @return array<int, Component>
      */
     protected static function itemDetailFields(bool $withLandedCost = false): array
     {
@@ -696,7 +725,6 @@ class PurchaseForm
                     ->readOnly()
                     ->dehydrated(false),
             ] : []),
-
 
             TextInput::make('short_quantity')
                 ->label(__('Short Qty'))
@@ -754,7 +782,7 @@ class PurchaseForm
         return Product::query()
             ->where('is_active', true)
             ->when($term !== '', fn ($query) => $query->where(function ($query) use ($term): void {
-                $like = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $term) . '%';
+                $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $term).'%';
 
                 $query->where('name', 'like', $like)
                     ->orWhere('sku', 'like', $like)
@@ -877,21 +905,21 @@ class PurchaseForm
 
     protected static function setPurchaseTotals(Get $get, Set $set, string $prefix = ''): void
     {
-        $items = $get($prefix . 'items') ?? [];
+        $items = $get($prefix.'items') ?? [];
         $subtotal = collect($items)
             ->sum(fn (array $item): float => (int) ($item['quantity'] ?? 0) * (float) ($item['unit_cost'] ?? 0));
         $chinaToBdCostTotal = collect(Purchase::CHINA_TO_BD_COST_FIELDS)
             ->keys()
-            ->sum(fn (string $field): float => (float) ($get($prefix . $field) ?? 0));
-        $customCostTotal = collect($get($prefix . 'custom_costs') ?? [])
+            ->sum(fn (string $field): float => (float) ($get($prefix.$field) ?? 0));
+        $customCostTotal = collect($get($prefix.'custom_costs') ?? [])
             ->sum(fn (array $cost): float => (float) ($cost['amount'] ?? 0));
         $landedCostTotal = $subtotal + $chinaToBdCostTotal + $customCostTotal;
-        $total = max($subtotal + $chinaToBdCostTotal + $customCostTotal - (float) ($get($prefix . 'discount') ?? 0) + (float) ($get($prefix . 'vat') ?? 0), 0);
-        $due = max($total - (float) ($get($prefix . 'paid_amount') ?? 0), 0);
+        $total = max($subtotal + $chinaToBdCostTotal + $customCostTotal - (float) ($get($prefix.'discount') ?? 0) + (float) ($get($prefix.'vat') ?? 0), 0);
+        $due = max($total - (float) ($get($prefix.'paid_amount') ?? 0), 0);
 
-        $set($prefix . 'subtotal', $subtotal);
-        $set($prefix . 'landed_cost_total', $landedCostTotal);
-        $set($prefix . 'total_amount', $total);
-        $set($prefix . 'due_amount', $due);
+        $set($prefix.'subtotal', $subtotal);
+        $set($prefix.'landed_cost_total', $landedCostTotal);
+        $set($prefix.'total_amount', $total);
+        $set($prefix.'due_amount', $due);
     }
 }

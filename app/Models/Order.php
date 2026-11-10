@@ -255,6 +255,7 @@ class Order extends Model
 
     protected $fillable = [
         'company_id',
+        'warehouse_id',
         'storefront_setting_id',
         'order_number',
         'customer_id',
@@ -313,6 +314,7 @@ class Order extends Model
             $order->status ??= self::STATUS_DRAFT;
             $order->delivery_status ??= CourierBooking::STATUS_NOT_BOOKED;
             $order->delivery_method ??= self::DELIVERY_COURIER;
+            $order->warehouse_id ??= Warehouse::defaultIdForCompany((int) $order->company_id);
             // Backend-only log of when the record was really made (never the Sale Date, which can be any day).
             $order->entered_at = now();
             $order->source ??= self::SOURCE_ADMIN;
@@ -500,6 +502,11 @@ class Order extends Model
     public function items(): HasMany
     {
         return $this->hasMany(OrderItem::class);
+    }
+
+    public function warehouse(): BelongsTo
+    {
+        return $this->belongsTo(Warehouse::class);
     }
 
     public function payments(): HasMany
