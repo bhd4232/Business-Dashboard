@@ -435,6 +435,7 @@ class Order extends Model
             // A cancelled own-courier order gives back what it took from the reseller's deposit.
             if ($order->isResellerPrepaid() && $order->wasChanged('status') && $order->status === self::STATUS_CANCELLED) {
                 app(ResellerOwnCourierService::class)->refundDeposit($order);
+                app(ResellerOwnCourierService::class)->refundEarnings($order);
             }
             // A returned zero-condition order gives the products' money back as credit (not the delivery charge).
             if ($order->reseller_zero_condition && $order->wasChanged('status') && $order->status === self::STATUS_RETURNED) {

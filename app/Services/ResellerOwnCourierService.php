@@ -7,12 +7,14 @@ use App\Models\CourierBooking;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Models\OrderPayment;
+use App\Models\ResellerBalanceVoucher;
 use App\Models\ResellerDepositEntry;
 use App\Models\StorefrontPayment;
 use App\Models\StorefrontPaymentMethod;
 use App\Models\StorefrontSetting;
 use App\Support\MoneyFormatter;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\URL;
@@ -34,6 +36,9 @@ class ResellerOwnCourierService
 {
     /** StorefrontPayment::gateway of an advance paid from the reseller's deposit (no transaction to check). */
     public const GATEWAY_DEPOSIT = 'reseller_deposit';
+
+    /** StorefrontPayment::gateway of an advance paid from the reseller's earnings by staff. */
+    public const GATEWAY_EARNINGS = 'reseller_earnings';
 
     /** The "Paid to" choice that pays through the store's online payment gateway instead of a send-money number. */
     public const ONLINE = 'online';
@@ -444,6 +449,148 @@ class ResellerOwnCourierService
             $order->unsetRelation('resellerAdvancePayments');
 
             return $used;
+        });
+    }
+
+    /**
+     * True when staff may pay $order from the reseller's balance: a
+     * zero-condition order that is still running and whose total is not yet
+     * covered by verified money.
+     */
+    public function canPayFromBalance(Order $order): bool
+    {
+        return $order->reseller_zero_condition
+            && $order->reseller_customer_id !== null
+            && ! in_array($order->status, [Order::STATUS_CANCELLED, Order::STATUS_RETURNED, Order::STATUS_REFUNDED], true)
+            && $this->unpaidAmount($order) > 0;
+    }
+
+    /** What of $order's total is not covered by verified payments (payments still waiting do not count). */
+    public function unpaidAmount(Order $order): float
+    {
+        return max(0.0, round((float) $order->total_amount - $this->verifiedAmount($order), 2));
+    }
+
+    /** What the reseller can be charged for orders: the deposit, then the earnings that can still be withdrawn. */
+    public function balanceAvailable(Customer $reseller): float
+    {
+        return round($this->spendableDeposit($reseller) + max(0.0, app(ResellerCommissionService::class)->balances($reseller)['available']), 2);
+    }
+
+    /**
+     * Staff pays a reseller's zero-condition order from the reseller's own
+     * balance (owner request 2026-11-13): what the products and the delivery
+     * charge still cost is taken from the deposit first, then from the
+     * earnings that can be withdrawn. A payment the reseller sent that is
+     * still waiting is closed. The order shows as paid, and a voucher (the
+     * reseller's payment receipt) is made for the reseller's portal. Nothing
+     * is taken when the two balances together do not cover it.
+     */
+    public function payFromBalance(Order $order, ?int $userId = null): ResellerBalanceVoucher
+    {
+        if (! $order->reseller_zero_condition || ! $order->reseller_customer_id) {
+            throw ValidationException::withMessages(['order' => __('Only a zero-condition reseller order can be paid from the reseller\'s balance.')]);
+        }
+
+        return Cache::lock('reseller-payout:'.$order->reseller_customer_id, 10)->block(5, fn (): ResellerBalanceVoucher => DB::transaction(function () use ($order, $userId): ResellerBalanceVoucher {
+            $reseller = Customer::withoutGlobalScopes()->lockForUpdate()->findOrFail($order->reseller_customer_id);
+            $order = Order::withoutGlobalScopes()->lockForUpdate()->findOrFail($order->getKey());
+
+            if (! $this->canPayFromBalance($order)) {
+                throw ValidationException::withMessages(['order' => __('This order has nothing left to pay from the balance.')]);
+            }
+
+            $need = $this->unpaidAmount($order);
+            $depositPart = min($this->spendableDeposit($reseller), $need);
+            $earningsPart = round($need - $depositPart, 2);
+            $earningsAvailable = max(0.0, app(ResellerCommissionService::class)->balances($reseller)['available']);
+
+            if ($earningsPart > $earningsAvailable) {
+                throw ValidationException::withMessages(['order' => __('The reseller\'s balance is not enough: :need needed, :have available (deposit and earnings together).', [
+                    'need' => MoneyFormatter::number($need),
+                    'have' => MoneyFormatter::number($this->balanceAvailable($reseller)),
+                ])]);
+            }
+
+            // What the reseller sent and is still waiting is replaced by this payment.
+            $order->resellerAdvancePayments()->reorder()
+                ->where('status', StorefrontPayment::STATUS_PENDING)
+                ->update(['status' => StorefrontPayment::STATUS_FAILED, 'payload' => json_encode(['replaced_by_balance' => true])]);
+
+            $fromDeposit = $depositPart > 0 ? $this->applyDeposit($order) : 0.0;
+            $fromEarnings = round($need - $fromDeposit, 2);
+
+            if ($fromEarnings > 0) {
+                StorefrontPayment::query()->create([
+                    'company_id' => $order->company_id,
+                    'order_id' => $order->getKey(),
+                    'gateway' => self::GATEWAY_EARNINGS,
+                    'purpose' => StorefrontPayment::PURPOSE_RESELLER_ADVANCE,
+                    'amount' => $fromEarnings,
+                    'status' => StorefrontPayment::STATUS_COMPLETED,
+                    'payment_method' => 'Earnings',
+                ]);
+
+                OrderPayment::query()->create([
+                    'company_id' => $order->company_id,
+                    'order_id' => $order->getKey(),
+                    'type' => OrderPayment::TYPE_ADVANCE,
+                    'method' => 'other',
+                    'amount' => $fromEarnings,
+                    'note' => 'Paid from the reseller\'s earnings.',
+                ]);
+            }
+
+            $delivery = min(round((float) $order->shipping_fee, 2), $need);
+
+            $voucher = ResellerBalanceVoucher::query()->create([
+                'company_id' => $order->company_id,
+                'customer_id' => $reseller->getKey(),
+                'order_id' => $order->getKey(),
+                'voucher_number' => ResellerBalanceVoucher::nextNumber((int) $order->company_id),
+                'product_amount' => round($need - $delivery, 2),
+                'delivery_charge' => $delivery,
+                'from_deposit' => $fromDeposit,
+                'from_earnings' => $fromEarnings,
+                'created_by' => $userId,
+            ]);
+
+            app(AuditLogService::class)->record('reseller_order_paid_from_balance', $order, null, [
+                'voucher' => $voucher->voucher_number,
+                'from_deposit' => $fromDeposit,
+                'from_earnings' => $fromEarnings,
+            ]);
+
+            $order->unsetRelation('resellerAdvancePayments');
+
+            return $voucher;
+        }));
+    }
+
+    /**
+     * A cancelled order gives back what staff took from the reseller's
+     * earnings for it (the deposit part goes back through refundDeposit()).
+     * Safe to call again. Returns the amount given back now.
+     */
+    public function refundEarnings(Order $order): float
+    {
+        if (! $order->reseller_customer_id || $order->status !== Order::STATUS_CANCELLED) {
+            return 0.0;
+        }
+
+        return DB::transaction(function () use ($order): float {
+            $back = 0.0;
+
+            foreach (ResellerBalanceVoucher::withoutGlobalScopes()->lockForUpdate()->where('order_id', $order->getKey())->get() as $voucher) {
+                $open = round((float) $voucher->from_earnings - (float) $voucher->earnings_returned, 2);
+
+                if ($open > 0) {
+                    $voucher->update(['earnings_returned' => $voucher->from_earnings]);
+                    $back += $open;
+                }
+            }
+
+            return round($back, 2);
         });
     }
 

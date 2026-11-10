@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\CourierBooking;
 use App\Models\Customer;
 use App\Models\Order;
+use App\Models\ResellerBalanceVoucher;
 use App\Models\ResellerCommission;
 use App\Models\ResellerPayoutRequest;
 use Illuminate\Support\Facades\Cache;
@@ -103,7 +104,10 @@ class ResellerCommissionService
     }
 
     /**
-     * @return array{pending: float, earned: float, withdrawn: float, in_process: float, available: float}
+     * `spent` is what staff took from the earnings to pay zero-condition orders
+     * (ResellerOwnCourierService::payFromBalance(), less what a cancelled order gave back).
+     *
+     * @return array{pending: float, earned: float, withdrawn: float, in_process: float, spent: float, available: float}
      */
     public function balances(Customer $reseller): array
     {
@@ -122,15 +126,22 @@ class ResellerCommissionService
             ->whereIn('status', [ResellerPayoutRequest::STATUS_REQUESTED, ResellerPayoutRequest::STATUS_APPROVED])
             ->sum('amount');
 
+        $spent = (float) ResellerBalanceVoucher::withoutGlobalScopes()
+            ->where('company_id', $reseller->company_id)
+            ->where('customer_id', $reseller->getKey())
+            ->selectRaw('COALESCE(SUM(from_earnings - earnings_returned), 0) as total')
+            ->value('total');
+
         return [
             'pending' => round($pending, 2),
             'earned' => round($earned, 2),
             'withdrawn' => round($withdrawn, 2),
             'in_process' => round($inProcess, 2),
+            'spent' => round($spent, 2),
             // Can go below zero if a delivered order is later returned
             // after its commission was withdrawn -- future earnings then
             // cover it before anything more can be withdrawn.
-            'available' => round($earned - $withdrawn - $inProcess, 2),
+            'available' => round($earned - $withdrawn - $inProcess - $spent, 2),
         ];
     }
 }

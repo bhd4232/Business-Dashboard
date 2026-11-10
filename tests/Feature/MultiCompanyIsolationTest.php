@@ -121,6 +121,7 @@ use App\Models\QuickReply;
 use App\Models\Quotation;
 use App\Models\QuotationItem;
 use App\Models\ResellerCommission;
+use App\Models\ResellerBalanceVoucher;
 use App\Models\ResellerDepositEntry;
 use App\Models\ResellerLevel;
 use App\Models\ResellerPayoutAccount;
@@ -203,7 +204,7 @@ class MultiCompanyIsolationTest extends TestCase
             Offer::class, OfferItem::class, ProductReview::class,
             Broadcast::class, Media::class, GeneratedImage::class, GeneratedVideo::class,
             ExpenseScan::class, ExpenseScanItem::class,
-            ResellerCommission::class, ResellerPayoutRequest::class, ResellerPayoutAccount::class, ResellerDepositEntry::class, ResellerLevel::class,
+            ResellerCommission::class, ResellerPayoutRequest::class, ResellerPayoutAccount::class, ResellerDepositEntry::class, ResellerBalanceVoucher::class, ResellerLevel::class,
             WhatsAppContact::class,
             // IMS v2
             InvestorNominee::class, InvestorKycDocument::class, InvestorInvite::class, InvestorOtpCode::class,

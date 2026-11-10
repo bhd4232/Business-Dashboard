@@ -82,6 +82,7 @@ class UserTrashService
         'project_settlements' => ['settled_by'],
         'project_updates' => ['created_by'],
         'quotations' => ['created_by'],
+        'reseller_balance_vouchers' => ['created_by'],
         'reseller_deposit_entries' => ['created_by'],
         'reseller_payout_requests' => ['processed_by'],
         'support_messages' => ['user_id'],
