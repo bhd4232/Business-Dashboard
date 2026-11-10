@@ -6685,5 +6685,18 @@
     "Chittagong arrived": "Chittagong arrived",
     "Chittagong unload / truck loading": "Chittagong unload / truck loading",
     "On the way to warehouse": "On the way to warehouse",
-    "Warehouse unloaded": "Warehouse unloaded"
+    "Warehouse unloaded": "Warehouse unloaded",
+    "Transfer stock": "Transfer stock",
+    "From warehouse": "From warehouse",
+    "To warehouse": "To warehouse",
+    "Transfer": "Transfer",
+    "Transfer stock between warehouses": "Transfer stock between warehouses",
+    "The quantity must be greater than zero.": "The quantity must be greater than zero.",
+    "Choose two different warehouses.": "Choose two different warehouses.",
+    "The product and both warehouses must belong to the current company.": "The product and both warehouses must belong to the current company.",
+    "Please select a variation of this product.": "Please select a variation of this product.",
+    "Warehouse transfer: :from → :to": "Warehouse transfer: :from → :to",
+    "The stock could not be transferred.": "The stock could not be transferred.",
+    "Stock transferred to :warehouse.": "Stock transferred to :warehouse.",
+    "This records two stock movements: out of the first warehouse and into the second. The total stock does not change.": "This records two stock movements: out of the first warehouse and into the second. The total stock does not change."
 }

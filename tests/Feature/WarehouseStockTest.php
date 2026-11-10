@@ -16,6 +16,7 @@ use App\Models\Warehouse;
 use App\Services\CompanyContext;
 use App\Services\PurchaseWorkflowService;
 use App\Services\StockMovementService;
+use App\Services\WarehouseTransferService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -165,6 +166,29 @@ class WarehouseStockTest extends TestCase
         $this->expectException(ValidationException::class);
 
         $this->second->delete();
+    }
+
+    public function test_stock_can_be_transferred_between_warehouses(): void
+    {
+        $product = $this->product('Transfer Item');
+        $this->movement($product, $this->main, 'opening', 10);
+
+        app(WarehouseTransferService::class)->transfer($product, null, $this->main, $this->second, 4, 'Shelf move');
+
+        $this->assertSame(6, $this->stockIn($product, $this->main));
+        $this->assertSame(4, $this->stockIn($product, $this->second));
+        $this->assertSame(10, (int) $product->fresh()->stock);
+        $this->assertSame(2, StockMovement::query()->where('reference_type', 'warehouse_transfer')->count());
+    }
+
+    public function test_a_transfer_cannot_take_more_than_the_source_warehouse_holds(): void
+    {
+        $product = $this->product('Transfer Guard Item');
+        $this->movement($product, $this->main, 'opening', 2);
+
+        $this->expectException(ValidationException::class);
+
+        app(WarehouseTransferService::class)->transfer($product, null, $this->main, $this->second, 3);
     }
 
     private function product(string $name, array $extra = []): Product

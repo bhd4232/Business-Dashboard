@@ -6685,5 +6685,18 @@
     "Chittagong arrived": "চট্টগ্রামে পৌঁছেছে",
     "Chittagong unload / truck loading": "চট্টগ্রামে আনলোড / ট্রাকে লোডিং",
     "On the way to warehouse": "ওয়্যারহাউসে যাচ্ছে",
-    "Warehouse unloaded": "ওয়্যারহাউসে আনলোড"
+    "Warehouse unloaded": "ওয়্যারহাউসে আনলোড",
+    "Transfer stock": "স্টক ট্রান্সফার",
+    "From warehouse": "যে ওয়্যারহাউস থেকে",
+    "To warehouse": "যে ওয়্যারহাউসে",
+    "Transfer": "ট্রান্সফার",
+    "Transfer stock between warehouses": "ওয়্যারহাউসের মধ্যে স্টক ট্রান্সফার",
+    "The quantity must be greater than zero.": "পরিমাণ শূন্যের বেশি হতে হবে।",
+    "Choose two different warehouses.": "দুটি আলাদা ওয়্যারহাউস বেছে নিন।",
+    "The product and both warehouses must belong to the current company.": "প্রোডাক্ট এবং দুই ওয়্যারহাউসই বর্তমান কোম্পানির হতে হবে।",
+    "Please select a variation of this product.": "এই প্রোডাক্টের একটি ভ্যারিয়েশন বেছে নিন।",
+    "Warehouse transfer: :from → :to": "ওয়্যারহাউস ট্রান্সফার: :from → :to",
+    "The stock could not be transferred.": "স্টক ট্রান্সফার করা যায়নি।",
+    "Stock transferred to :warehouse.": ":warehouse-এ স্টক ট্রান্সফার হয়েছে।",
+    "This records two stock movements: out of the first warehouse and into the second. The total stock does not change.": "এতে দুটি স্টক মুভমেন্ট হয়: প্রথম ওয়্যারহাউস থেকে বেরিয়ে দ্বিতীয়টিতে ঢোকে। মোট স্টক বদলায় না।"
 }

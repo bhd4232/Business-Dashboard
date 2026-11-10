@@ -48,6 +48,7 @@ The Catalog & Inventory module manages products, variants, categories, digital m
 | Path | What it does |
 | --- | --- |
 | `app/Services/StockMovementService.php` | Computes signed stock sums, per-warehouse stock (`stockForProductInWarehouse`), validates sales/damage against the movement's warehouse, synchronizes pool balances, and prepares movements. |
+| `app/Services/WarehouseTransferService.php` | Moves stock between two warehouses as one negative and one positive adjustment in a transaction; source validation refuses more than the source shelf holds. |
 | `app/Services/OrderStockCheckService.php` | Validates inventory availability during checkout and order status transitions. |
 | `app/Services/LowStockAlertService.php` | Generates system notifications when inventory dips below configured reorder levels. |
 | `app/Services/PurchaseWorkflowService.php` | Books purchase stock on Received, records supplier balances, sets landed costs, and advances a purchase one milestone at a time (`transition()`). |
@@ -75,7 +76,7 @@ The Catalog & Inventory module manages products, variants, categories, digital m
 | `app/Filament/Resources/Products/Pages/BulkUpdateStock.php` | Bulk inventory update tool allowing rapid tabular stock level adjustments. |
 | `app/Filament/Resources/Products/Widgets/ProductStatsOverview.php` | Dashboard widget showing total catalog count, out-of-stock items, and low-stock counts. |
 | `app/Filament/Resources/Categories/CategoryResource.php` | Category taxonomy management with hierarchy and icon selection. Has a Trash page (`Pages/TrashedCategories.php`, T3). |
-| `app/Filament/Resources/StockMovements/StockMovementResource.php` | Stock movement ledger resource for manual adjustments and historical audit; each row shows its warehouse. |
+| `app/Filament/Resources/StockMovements/StockMovementResource.php` | Stock movement ledger resource for manual adjustments and historical audit; each row shows its warehouse. The list header has **Transfer stock** (two adjustment movements via `WarehouseTransferService`). |
 | `app/Filament/Resources/Warehouses/WarehouseResource.php` | Warehouse master under Inventory (list/create/edit, default + active toggles, Trash page `Pages/TrashedWarehouses.php`); guards the default and any warehouse with history from deletion. |
 | `app/Filament/Resources/StockPools/StockPoolResource.php` | Resource for creating and managing cross-company shared inventory pools. |
 | `app/Filament/Resources/StockPools/Pages/BulkLinkStockPools.php` | Tool for rapidly linking corresponding products into stock pools. |
@@ -183,6 +184,7 @@ The Catalog & Inventory module manages products, variants, categories, digital m
 - **Stock Derived from Ledger**: Product `stock` is never edited directly; it is derived and synchronized strictly from the `stock_movements` ledger via `StockMovementService`. Enforced by `app/Services/StockMovementService.php` and `app/Models/StockMovement.php`.
 - **Per-Warehouse Stock**: Every stock movement carries `warehouse_id`; product `stock` stays the company-wide total. `StockMovementService::stockForProductInWarehouse()` sums one warehouse's ledger, and a sale/damage is validated against that warehouse only. Variations split their live count through `product_variant_warehouse_stocks`; a direct variant stock edit lands in the default warehouse.
 - **Warehouse Default**: Each company has exactly one default warehouse (Main Warehouse seeded by migration and company creation). New purchases, orders and manual movements preselect it. The default cannot be deleted, and a warehouse with purchase/order/stock history is kept for the records.
+- **Warehouse Transfers**: Stock Movement → **Transfer stock** books a negative adjustment at the source and a positive one at the destination in one transaction (`WarehouseTransferService`), so the company total is unchanged and the source shelf is validated.
 - **Purchase Import Flow**: `Purchase::FLOW` is the eight-step China → warehouse journey; only moving from `warehouse_unloaded` to `received` books stock, into the purchase's warehouse, and every step is recorded in `purchase_status_transitions`.
 - **Cross-Company Stock Pooling**: `StockPool` models intentionally do NOT use `BelongsToCompany` or `CompanyScope` (deliberate carve-out in `MultiCompanyIsolationTest`). A pool links products from different companies to one `source_product_id`. When a pooled product moves stock, `StockMovementService::maybeCreatePoolTransfer` automatically generates equal-and-opposite `transfer` movements to keep all member companies in sync without changing pool net totals. Enforced by `app/Models/StockPool.php` and `app/Services/StockMovementService.php`.
 - **Damage Source Mandate**: A stock movement of type `damage` must provide a valid `damage_source` (`customer_return`, `shipment`, or `other`). Non-damage movements must have `damage_source = null`. Enforced by `app/Services/StockMovementService.php`.

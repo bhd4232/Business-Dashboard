@@ -896,6 +896,7 @@ Stock behavior:
 - Movements that would make product stock negative are blocked.
 - Product view includes stock movement history.
 - Warehouses used by purchases, orders or stock history cannot be deleted; the default warehouse can never be deleted.
+- Stock Movement → **Transfer stock** moves pieces between two warehouses as a transaction of one negative and one positive adjustment; the total stock is unchanged and the source warehouse is checked.
 
 ### Purchasing
 
