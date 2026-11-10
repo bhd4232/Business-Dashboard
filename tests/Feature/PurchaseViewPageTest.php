@@ -64,7 +64,8 @@ class PurchaseViewPageTest extends TestCase
             ->assertSee('Generate PI')
             ->assertSee('Generate CI')
             ->assertSee('Generate PL')
-            ->assertSee('Mark as received')
+            ->assertSee('Move to China purchased')
+            ->assertSee('Import progress')
             ->assertSee('China to BD costs')
             ->assertSee('Duty')
             ->assertSee('Costs after arrival')
@@ -89,50 +90,55 @@ class PurchaseViewPageTest extends TestCase
             ->assertSeeHtml('aria-valuenow="23"');
     }
 
-    public function test_a_received_purchase_hides_the_draft_only_actions(): void
+    public function test_a_received_purchase_hides_the_open_actions(): void
     {
         $this->purchase->update(['status' => 'received']);
 
         Livewire::test(ViewPurchase::class, ['record' => $this->purchase->getKey()])
-            ->assertDontSee('Mark as received')
+            ->assertDontSee('Move to next step')
             ->assertDontSee('Cancel purchase')
             ->assertSee('Received')
             ->assertSee('Generate PI');
     }
 
-    public function test_mark_as_received_raises_stock_once(): void
+    public function test_moving_to_received_raises_stock_once(): void
     {
         $this->assertSame(0, (int) StockMovement::query()->where('product_id', $this->product->id)->sum('quantity'));
 
+        $this->purchase->update(['status' => Purchase::STATUS_WAREHOUSE_UNLOADED]);
+
         Livewire::test(ViewPurchase::class, ['record' => $this->purchase->getKey()])
-            ->callAction('markReceived')
-            ->assertNotified(__('Purchase marked as received.'));
+            ->callAction('advanceStatus')
+            ->assertNotified(__('Purchase moved to :status.', ['status' => __('Received')]));
 
         $this->assertSame('received', $this->purchase->fresh()->status);
         // 10 bought, 2 damaged: only the 8 sellable pcs reach stock.
         $this->assertSame(8, (int) StockMovement::query()->where('product_id', $this->product->id)->sum('quantity'));
     }
 
-    public function test_the_mark_as_received_pop_up_counts_only_sellable_pieces(): void
+    public function test_the_received_step_pop_up_counts_only_sellable_pieces(): void
     {
+        $this->purchase->update(['status' => Purchase::STATUS_WAREHOUSE_UNLOADED]);
+
         Livewire::test(ViewPurchase::class, ['record' => $this->purchase->getKey()])
-            ->mountAction('markReceived')
+            ->mountAction('advanceStatus')
             ->tap(function ($component): void {
                 $this->assertSame(
-                    'Stock goes up by 8 pcs across 1 products. Shipment records stay as read-only history.',
+                    'This is the last step: stock goes up by 8 pcs across 1 products in Main Warehouse.',
                     $component->instance()->getMountedAction()->getModalDescription(),
                 );
             });
     }
 
-    public function test_mark_as_received_needs_at_least_one_item(): void
+    public function test_receiving_needs_at_least_one_item(): void
     {
+        $this->purchase->update(['status' => Purchase::STATUS_WAREHOUSE_UNLOADED]);
         $this->purchase->items()->delete();
 
         Livewire::test(ViewPurchase::class, ['record' => $this->purchase->getKey()])
-            ->callAction('markReceived');
+            ->callAction('advanceStatus');
 
-        $this->assertSame('draft', $this->purchase->fresh()->status);
+        $this->assertSame(Purchase::STATUS_WAREHOUSE_UNLOADED, $this->purchase->fresh()->status);
     }
 
     public function test_cancel_purchase_cancels_a_draft_and_keeps_its_shipments(): void
@@ -154,7 +160,7 @@ class PurchaseViewPageTest extends TestCase
 
         Livewire::test(ViewPurchase::class, ['record' => $this->purchase->getKey()])
             ->assertActionHidden('cancelPurchase')
-            ->assertActionHidden('markReceived');
+            ->assertActionHidden('advanceStatus');
     }
 
     public function test_the_phone_actions_sheet_can_open_the_add_shipment_pop_up(): void

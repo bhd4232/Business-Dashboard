@@ -84,7 +84,7 @@ Canonical module routes and selectors:
 | Finance | `/admin/finance` | Vouchers, Accounts, Expenses |
 | Sales | `/admin/sales` | Customers, Orders, Customer Payments |
 | Purchasing | `/admin/purchasing` | Suppliers, Purchases, Supplier Payments |
-| Inventory | `/admin/inventory` | Products, Categories, Stock Movement |
+| Inventory | `/admin/inventory` | Products, Categories, Stock Movement, Warehouses |
 | Ads | `/admin/ads` | Ad Accounts, Meta Ads Dashboard, AI Assistant, Events Manager |
 | Reports | `/admin/reports` | Reports |
 | Settings | `/admin/settings` | Users, Product Setup, Audit Logs, Backups, Cloud Storage Settings, Release Notes |
@@ -860,6 +860,7 @@ storage/                            Runtime storage, logs, uploads
 - Categories
 - Products
 - Stock Movements
+- Warehouses (physical stock locations; one default per company, seeded as **Main Warehouse**)
 
 Products support:
 
@@ -885,13 +886,16 @@ All monetary UI output must use `App\Support\MoneyFormatter` (or the registered 
 Stock behavior:
 
 - Stock is calculated from stock movements.
-- Products marked `has_variants` use active variant stock as the parent product stock total; the ledger sync does not overwrite parent stock for variable products.
+- Every stock movement stores the warehouse it moved in; the product's own `stock` remains the company-wide total for the storefront.
+- Per-warehouse stock is the signed sum of that warehouse's movements. A sale or damage is checked against the chosen warehouse only, so stock in another warehouse cannot cover it.
+- Products marked `has_variants` use active variant stock as the parent product stock total; each variation's `product_variant_warehouse_stocks` rows split that total by warehouse.
 - Opening, purchase, and return movements increase stock.
 - Sale and damage movements reduce stock; damage requires a `reason` (same as adjustment) explaining how the stock was damaged.
 - Sale stock movements can reference `product_variant_id`; variant stock is validated against the variant's current stock, adjusted by signed movement delta, and restored when the movement is deleted.
 - Adjustment movements use signed quantity.
 - Movements that would make product stock negative are blocked.
 - Product view includes stock movement history.
+- Warehouses used by purchases, orders or stock history cannot be deleted; the default warehouse can never be deleted.
 
 ### Purchasing
 
@@ -902,13 +906,16 @@ Stock behavior:
 
 Purchase behavior:
 
-- Purchases have statuses: `draft`, `received`, `cancelled`.
-- Stock increases only when purchase status is `received`.
-- Draft and cancelled purchases do not affect product stock.
+- Each purchase names the destination **Warehouse** (the company default is preselected).
+- The import flow has eight steps after Draft: **China purchased → Factory pickup → China port shipped → Chittagong arrived → Chittagong unload / truck loading → On the way to warehouse → Warehouse unloaded → Received**. `draft` and `cancelled` remain outside the eight steps.
+- The View Purchase page has **Move to :status** for the next step, an optional note, and a status history. Steps cannot be skipped.
+- Stock increases only when purchase status is `received`, and it is booked into the purchase's warehouse.
+- Draft, in-progress and cancelled purchases do not affect product stock.
 - Cancelling a received purchase removes related purchase stock movements.
 - Cancelling is blocked if stock would become negative.
 - Purchase can optionally update product cost price.
 - Supplier balance is synced from received purchase due minus supplier payments.
+- Order forms also choose a **Fulfillment warehouse** (default preselected); a sale takes stock from that warehouse only.
 
 ### China to BD Purchase Costing
 
@@ -952,6 +959,9 @@ Related files:
 
 ```text
 app/Models/Purchase.php
+app/Models/Warehouse.php
+app/Models/ProductVariantWarehouseStock.php
+app/Filament/Resources/Warehouses/WarehouseResource.php
 app/Filament/Resources/Purchases/Schemas/PurchaseForm.php
 app/Filament/Resources/Purchases/Schemas/PurchaseInfolist.php
 app/Filament/Resources/Purchases/Tables/PurchasesTable.php

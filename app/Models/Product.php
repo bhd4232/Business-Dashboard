@@ -400,6 +400,7 @@ class Product extends Model
         ?int $referenceId = null,
         ?string $reason = null,
         ?string $note = null,
+        ?int $warehouseId = null,
     ): void {
         $this->refresh();
 
@@ -409,9 +410,12 @@ class Product extends Model
             return;
         }
 
+        $warehouseId ??= Warehouse::defaultIdForCompany((int) $this->company_id);
+
         if ($currentStock === 0 && $targetStock > 0 && ! $this->stockMovements()->exists()) {
             StockMovement::query()->create([
                 'product_id' => $this->getKey(),
+                'warehouse_id' => $warehouseId,
                 'type' => 'opening',
                 'quantity' => $targetStock,
                 'reference_type' => $referenceType ?? self::class,
@@ -425,6 +429,7 @@ class Product extends Model
 
         StockMovement::query()->create([
             'product_id' => $this->getKey(),
+            'warehouse_id' => $warehouseId,
             'type' => 'adjustment',
             'quantity' => $targetStock - $currentStock,
             'reference_type' => $referenceType ?? self::class,

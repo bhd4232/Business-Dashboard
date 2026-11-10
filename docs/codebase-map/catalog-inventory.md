@@ -1,4 +1,5 @@
 # Catalog & Inventory
+> Last checked: 2026-11-10, branch `feature/warehouse-master` (multi-warehouse stock, warehouse default/backfill, per-warehouse variant counters, purchase import flow and purchase/order destination warehouse)
 > Last checked: 2026-11-05, branch `claude/order-management-features-nafks7` (Purchase view page, Create purchase wizard, Edit purchase redesign, out-of-stock products hidden from the storefront and resellers)
 > Last checked: 2026-11-03, branch `claude/upbeat-franklin-hy6fhr` (T5b: `Product` is soft-deleted; `ProductTrashService` moves its orders and purchases to Trash with it, `TrashedProducts` page; T5a: purchases and stock pools are soft-deleted; `PurchaseItem` and `LcFile` hide the rows of a purchase in Trash; `StockPoolMembership`; `StockMovementService::syncProductStock` works by product id; the stock movements list has no bulk delete); before it: 2026-11-01 (T4a: suppliers soft-deleted; delete = Trash, phase T3: soft deletes on this module's catalog / storefront / CRM rows); before it: 2026-10-25, branch `feature/trade-portal-landed-cost` (Trade Portal landed cost and machine serials)
 
@@ -7,8 +8,10 @@ The Catalog & Inventory module manages products, variants, categories, digital m
 
 ## Where to start
 - `app/Models/Product.php` — Core product model supporting simple and variant products, tier pricing, and preorder flags.
-- `app/Models/StockMovement.php` — Ledger entry recording quantity adjustments, sales, returns, and damages with company scoping.
-- `app/Services/StockMovementService.php` — Business service calculating signed stock totals, synchronizing pooled inventory, and enforcing damage rules.
+- `app/Models/Warehouse.php` — A physical stock location; one default per company (Main Warehouse seeded for existing companies).
+- `app/Models/StockMovement.php` — Ledger entry recording quantity adjustments, sales, returns, and damages with company + warehouse scoping.
+- `app/Services/StockMovementService.php` — Business service calculating signed stock totals, per-warehouse stock, synchronizing pooled inventory, and enforcing damage rules.
+- `app/Models/ProductVariantWarehouseStock.php` — Splits a variation's live stock counter across warehouses.
 - `app/Models/StockPool.php` — Cross-company inventory bridge linking multiple product rows to a single physical stock source.
 - `app/Models/Purchase.php` — Import purchase tracking international shipping expenses, LC/PI references, and unit cost breakdowns.
 - `app/Filament/Resources/Products/ProductResource.php` — Primary Filament resource for managing products, prices, and variant attributes.
@@ -22,6 +25,9 @@ The Catalog & Inventory module manages products, variants, categories, digital m
 | --- | --- |
 | `app/Models/Product.php` | Product entity with pricing tiers, MOQ, preorder settings, and company scoping. |
 | `app/Models/ProductVariant.php` | Product variant entity storing distinct SKUs, attribute sets, and variant-level stock. |
+| `app/Models/Warehouse.php` | Physical warehouse master (`name`, `code`, address/contact, `is_default`, `is_active`); default moves atomically, Main Warehouse is created with every company, and a warehouse used by purchases/orders/stock history (or the default) cannot be deleted. |
+| `app/Models/ProductVariantWarehouseStock.php` | Per-variation, per-warehouse stock counter (`product_variant_id` + `warehouse_id` unique); a variation's own `stock` stays the company total. |
+| `app/Models/PurchaseStatusTransition.php` | One purchase import milestone row (from/to status, scoped company, user, note) drawn as the purchase status history. |
 | `app/Models/Category.php` | Hierarchical product taxonomy with company-scoped slugs and icons. Soft-deleted (T3): a category in Trash keeps its slug and its products keep their link. |
 | `app/Models/Media.php` | Central media library records tracking uploaded image files, hashes, and mime types. |
 | `app/Models/StockMovement.php` | Transactional inventory movement record (sale, return, damage, transfer, adjustment). |
@@ -29,7 +35,7 @@ The Catalog & Inventory module manages products, variants, categories, digital m
 | `app/Services/ProductTrashService.php` | Product to Trash (plan T5b): `blockers()` (more than 2 orders, money received or shipped/completed orders, returned/refunded orders, pool source; reason "Test product" lifts the first two), `moveToTrash()` trashes the product's orders and purchases and leaves its pool, `restoreFromTrash()` brings back exactly those (`products.trash_cascade`), `tryMoveToTrash()` for screens. |
 | `app/Filament/Resources/Products/Pages/TrashedProducts.php` | Trash page of products. |
 | `app/Services/StockPoolMembership.php` | Who is in a pool: `sync()` (the resource's old `syncMembers`), `release()` (pool to Trash), `assertCanRestore()` / `restoreMembers()` (Restore). |
-| `app/Models/Purchase.php` | Supplier purchase orders with China-to-BD landed freight and duty cost fields. Soft-deleted (T5a): in Trash its stock movements are gone and its amount is out of the supplier's balance (the `deleted` hook, as a delete always did); Restore works both out again (restoring saves the model); its number stays reserved; a save while in Trash leaves the stored totals alone (`PurchaseWorkflowService::sync`). Trash page `Pages/TrashedPurchases.php`; needs `purchasing.delete`. |
+| `app/Models/Purchase.php` | Supplier purchase orders with China-to-BD landed freight and duty cost fields and a destination `warehouse_id`. The import flow is `Purchase::FLOW` (8 steps after Draft); `nextStatus()` / `canTransitionTo()` enforce it and `statusTransitions()` holds the history. Soft-deleted (T5a): in Trash its stock movements are gone and its amount is out of the supplier's balance (the `deleted` hook, as a delete always did); Restore works both out again (restoring saves the model); its number stays reserved; a save while in Trash leaves the stored totals alone (`PurchaseWorkflowService::sync`). Trash page `Pages/TrashedPurchases.php`; needs `purchasing.delete`. |
 | `app/Models/PurchaseItem.php` | Line items associated with a purchase order, tracking unit costs and quantities. A global scope `purchaseNotInTrash` hides the lines of a purchase in Trash (`LcFile` has the same scope); queries that use raw tables or joins (`AccountBalanceService::newShipmentValue`, `ReportService::topSuppliers`, `ProjectFinancials`) add `deleted_at IS NULL` themselves. |
 | `app/Models/Container.php` | Shipping container tracking departure, arrival, and shipping line status. |
 | `app/Models/Shipment.php` | Logistics shipment linking purchases to containers and transport modes. Stays on its list when its purchase is in Trash (`purchase()` is `withTrashed()`); shipments themselves are still deleted for good. |
@@ -41,10 +47,10 @@ The Catalog & Inventory module manages products, variants, categories, digital m
 ### Services
 | Path | What it does |
 | --- | --- |
-| `app/Services/StockMovementService.php` | Computes signed stock sums, synchronizes pool balances, and prepares movements. |
+| `app/Services/StockMovementService.php` | Computes signed stock sums, per-warehouse stock (`stockForProductInWarehouse`), validates sales/damage against the movement's warehouse, synchronizes pool balances, and prepares movements. |
 | `app/Services/OrderStockCheckService.php` | Validates inventory availability during checkout and order status transitions. |
 | `app/Services/LowStockAlertService.php` | Generates system notifications when inventory dips below configured reorder levels. |
-| `app/Services/PurchaseWorkflowService.php` | Handles purchase receipt status transitions and automatic stock movement creation. |
+| `app/Services/PurchaseWorkflowService.php` | Books purchase stock on Received, records supplier balances, sets landed costs, and advances a purchase one milestone at a time (`transition()`). |
 | `app/Models/LcFile.php` | The Trade Portal's LC file of a purchase (`Purchase::lcFile()`, one per purchase): opening bank, margin, bank trade office + BIN, insurer and cover note, PSI, goods description, used-machine flag, this shipment's weights / packages / CBM, carrier, vessel, B/L, container, seal, paper dates, `stage` (`STAGES`) and `doc_status` (`DOC_STATUSES`); `missingFor($document)` lists the empty fields of each paper (`DOCUMENTS`). |
 | `app/Models/LandedCostLine.php` | A cost of an import beyond the goods on the LC file's worksheet (`KINDS` with default `SOURCES`: C&F agent, owner, bank, other). Kept apart from the purchase's own cost fields, which the ERP adds to the purchase total and the supplier's due. |
 | `app/Services/LandedCostService.php` | Landed cost worksheet: goods = LC value × `lc_files.exchange_rate` (else the purchase lines' buying price) + cost lines = total; shared over the purchase lines by FOB USD, else buying price, else quantity (last line takes the rounding); `applyToStock()` writes each landed unit cost to the product's `cost_price` and stamps `landed_cost_applied_at`. Never changes the purchase total or supplier due. |
@@ -69,14 +75,15 @@ The Catalog & Inventory module manages products, variants, categories, digital m
 | `app/Filament/Resources/Products/Pages/BulkUpdateStock.php` | Bulk inventory update tool allowing rapid tabular stock level adjustments. |
 | `app/Filament/Resources/Products/Widgets/ProductStatsOverview.php` | Dashboard widget showing total catalog count, out-of-stock items, and low-stock counts. |
 | `app/Filament/Resources/Categories/CategoryResource.php` | Category taxonomy management with hierarchy and icon selection. Has a Trash page (`Pages/TrashedCategories.php`, T3). |
-| `app/Filament/Resources/StockMovements/StockMovementResource.php` | Stock movement ledger resource for manual adjustments and historical audit. |
+| `app/Filament/Resources/StockMovements/StockMovementResource.php` | Stock movement ledger resource for manual adjustments and historical audit; each row shows its warehouse. |
+| `app/Filament/Resources/Warehouses/WarehouseResource.php` | Warehouse master under Inventory (list/create/edit, default + active toggles, Trash page `Pages/TrashedWarehouses.php`); guards the default and any warehouse with history from deletion. |
 | `app/Filament/Resources/StockPools/StockPoolResource.php` | Resource for creating and managing cross-company shared inventory pools. |
 | `app/Filament/Resources/StockPools/Pages/BulkLinkStockPools.php` | Tool for rapidly linking corresponding products into stock pools. |
 | `app/Filament/Resources/Media/MediaResource.php` | Central Media Hub resource for asset browsing, tags, and reuse. |
 | `app/Filament/Resources/Purchases/PurchaseResource.php` | Purchase order management, landed cost entry, and receipt workflows. |
 | `app/Filament/Resources/Purchases/Pages/CreatePurchase.php` | Create purchase as five steps (owner request 2026-11-05): `HasWizard` with `Schemas/PurchaseWizard::steps()` (Supplier, Items with a product search box, Costs, Trade documents, Review). Header Save as draft; last step Create & add another / Create purchase (confirm when Received); Cancel confirms only when something was typed. Numbers for the Review step and item cards come from `Purchases/Support/PurchaseWizardData`; views `resources/views/filament/purchases/wizard-*.blade.php`. The Edit page uses `PurchaseForm` (two-column layout), whose builders (supplier, product search, item cards, costs) the wizard shares. |
 | `app/Filament/Resources/Purchases/Pages/EditPurchase.php` | Edit purchase (redesign 2026-11-05): layout in `Schemas/PurchaseForm::configure()` (top card `edit-head`, main column, sticky side column with Status / Payment / `edit-summary`); header Save + Generate PI/CI/PL/View, phone-only footer Save/Cancel (`zz-pe-footer`). `Pages/Concerns/SummarisesPurchaseForm::formSummary()` feeds the views. |
-| `app/Filament/Resources/Purchases/Pages/ViewPurchase.php` | The Purchase view page (owner request 2026-11-05): `content()` draws header card, main column, shipments table, note and side cards from `resources/views/filament/purchases/{head,main,side,note}.blade.php` (`.zz-pv-*` in `theme.css`; one set of blocks, phone vs wide by CSS); header actions Generate PI/CI/PL, Edit, `markReceived` and `cancelPurchase` (draft only, same effect as changing Status in the edit form). Numbers come from `Purchases/Support/PurchaseViewData`. The shipments relation manager is editable on this page for a draft (`isReadOnly()` = status is not draft) and listens for `zz-purchase-add-shipment` from the phone sheet. |
+| `app/Filament/Resources/Purchases/Pages/ViewPurchase.php` | The Purchase view page (owner request 2026-11-05): `content()` draws header card, main column, shipments table, note and side cards from `resources/views/filament/purchases/{head,main,side,note}.blade.php` (`.zz-pv-*` in `theme.css`; one set of blocks, phone vs wide by CSS); header actions Generate PI/CI/PL, Edit, `advanceStatus` (one import milestone at a time, optional note) and `cancelPurchase` (open purchases only). The main column draws the eight-step timeline and status history. Numbers come from `Purchases/Support/PurchaseViewData`. The shipments relation manager is editable on this page for a draft (`isReadOnly()` = status is not draft) and listens for `zz-purchase-add-shipment` from the phone sheet. |
 | `app/Filament/Resources/Suppliers/SupplierResource.php` | Supplier profile management, phone, address, and balance ledgers. |
 | `app/Filament/Resources/SupplierPayments/SupplierPaymentResource.php` | Records payment disbursements made to suppliers. |
 | `app/Filament/Resources/Containers/ContainerResource.php` | Shipping container registry tracking tracking numbers and arrival dates. |
@@ -124,6 +131,8 @@ The Catalog & Inventory module manages products, variants, categories, digital m
 | --- | --- |
 | `tests/Feature/ProductStockFormTest.php` | Tests product creation with initial stock and movement creation. |
 | `tests/Feature/StockMovementTest.php` | Tests ledger math, movement types, and signed stock recomputations. |
+| `tests/Feature/WarehouseTest.php` | Warehouse master, default swap, Trash, company scope, resource access and delete guards. |
+| `tests/Feature/WarehouseStockTest.php` | Per-warehouse ledger sums, warehouse-scoped sale validation, variant warehouse split, purchase eight-step flow, defaults and guarded deletion. |
 | `tests/Feature/StockPoolTest.php` | Tests cross-company pool transfers and mirrored balance syncing. |
 | `tests/Feature/StockPoolResourceTest.php` | Tests Filament admin resource for stock pool configuration. |
 | `tests/Feature/BulkLinkStockPoolsTest.php` | Tests bulk association tool for shared inventory pools. |
@@ -156,19 +165,25 @@ The Catalog & Inventory module manages products, variants, categories, digital m
 - `product_variants`: Variant SKU table. Key columns: `id`, `company_id`, `product_id`, `sku`, `options` (JSON), `cost_price`, `sale_price`, `stock`, `images` (JSON), `is_active`, `sort_order`, `weight_kg`, `reseller_suggested_price`, `created_at`, `updated_at`.
 - `categories`: Category taxonomy. Key columns: `id`, `company_id`, `name`, `slug`, `description`, `is_active`, `image`, `icon`, `tagline`, `created_at`, `updated_at`, `deleted_at` (T3).
 - `media`: Centralized media library. Key columns: `id`, `company_id`, `path`, `original_filename`, `mime_type`, `size`, `uploaded_by`, `created_at`, `updated_at`.
-- `stock_movements`: Immutable inventory movement ledger. Key columns: `id`, `company_id`, `product_id`, `product_variant_id`, `type`, `quantity`, `reference_type`, `reference_id`, `note`, `reason`, `damage_source`, `created_at`, `updated_at`.
+- `stock_movements`: Immutable inventory movement ledger. Key columns: `id`, `company_id`, `warehouse_id`, `product_id`, `product_variant_id`, `type`, `quantity`, `reference_type`, `reference_id`, `note`, `reason`, `damage_source`, `created_at`, `updated_at`.
+- `warehouses`: Physical stock locations. Key columns: `id`, `company_id`, `name`, `code` (unique per company), address/contact fields, `is_default`, `is_active`, `sort_order`, `created_at`, `updated_at`, `deleted_at`.
+- `product_variant_warehouse_stocks`: Per-variation shelf split. Key columns: `id`, `company_id`, `product_variant_id`, `warehouse_id` (unique together with the variant), `stock`, timestamps.
+- `purchase_status_transitions`: Purchase import history. Key columns: `id`, `company_id`, `purchase_id`, `changed_by`, `from_status`, `to_status`, `source`, `note`, timestamps.
 - `stock_pools`: Cross-tenant inventory pool. Key columns: `id`, `source_product_id`, `created_at`, `updated_at`.
 - `suppliers`: Vendor registry. Key columns: `id`, `company_id`, `name`, `phone`, `email`, `address`, `company_name`, `opening_balance`, `current_balance`, `is_active`, `created_at`, `updated_at`.
 - `lc_files`: Trade Portal LC file per purchase (unique `company_id, purchase_id`); columns as in `LcFile::$fillable` (incl. `exchange_rate`, `landed_cost_applied_at`).
 - `landed_cost_lines`: `id`, `company_id`, `lc_file_id`, `kind`, `label`, `source`, `amount`, `paid_on`, `note`.
 - `machine_serials`: `id`, `company_id`, `product_id`, `purchase_id`, `delivery_challan_id`, `serial_number` (unique per company + product), `note`.
-- `purchases`: Purchase orders and shipments. Key columns: `id`, `company_id`, `supplier_id`, `purchase_number`, `purchase_date`, `subtotal`, `discount`, `vat`, `total_amount`, `paid_amount`, `due_amount`, `status`, `update_cost_price`, `note`, `custom_costs` (JSON), `funding_sources` (JSON), `product_costs` (JSON), `created_at`, `updated_at`.
+- `purchases`: Purchase orders and shipments. Key columns: `id`, `company_id`, `warehouse_id`, `supplier_id`, `purchase_number`, `purchase_date`, `subtotal`, `discount`, `vat`, `total_amount`, `paid_amount`, `due_amount`, `status`, `update_cost_price`, `note`, `custom_costs` (JSON), `funding_sources` (JSON), `product_costs` (JSON), `created_at`, `updated_at`.
 - `purchase_items`: Purchase line items. Key columns: `id`, `company_id`, `purchase_id`, `product_id`, `quantity`, `unit_cost`, `subtotal`, `allocated_cost`, `landed_unit_cost`, `short_quantity`, `damaged_quantity`, `created_at`, `updated_at`.
 - `containers`: Shipping containers. Key columns: `id`, `company_id`, `container_number`, `shipping_line`, `origin`, `destination`, `status`, `estimated_departure`, `actual_departure`, `estimated_arrival`, `actual_arrival`, `notes`, `created_at`, `updated_at`.
 - `shipments`: Freight consignments. Key columns: `id`, `company_id`, `container_id`, `purchase_id`, `tracking_number`, `carrier`, `transport_mode`, `status`, `shipped_at`, `estimated_arrival`, `received_at`, `notes`, `ims_delay_alerted_at`, `created_at`, `updated_at`.
 
 ## Rules that matter
 - **Stock Derived from Ledger**: Product `stock` is never edited directly; it is derived and synchronized strictly from the `stock_movements` ledger via `StockMovementService`. Enforced by `app/Services/StockMovementService.php` and `app/Models/StockMovement.php`.
+- **Per-Warehouse Stock**: Every stock movement carries `warehouse_id`; product `stock` stays the company-wide total. `StockMovementService::stockForProductInWarehouse()` sums one warehouse's ledger, and a sale/damage is validated against that warehouse only. Variations split their live count through `product_variant_warehouse_stocks`; a direct variant stock edit lands in the default warehouse.
+- **Warehouse Default**: Each company has exactly one default warehouse (Main Warehouse seeded by migration and company creation). New purchases, orders and manual movements preselect it. The default cannot be deleted, and a warehouse with purchase/order/stock history is kept for the records.
+- **Purchase Import Flow**: `Purchase::FLOW` is the eight-step China → warehouse journey; only moving from `warehouse_unloaded` to `received` books stock, into the purchase's warehouse, and every step is recorded in `purchase_status_transitions`.
 - **Cross-Company Stock Pooling**: `StockPool` models intentionally do NOT use `BelongsToCompany` or `CompanyScope` (deliberate carve-out in `MultiCompanyIsolationTest`). A pool links products from different companies to one `source_product_id`. When a pooled product moves stock, `StockMovementService::maybeCreatePoolTransfer` automatically generates equal-and-opposite `transfer` movements to keep all member companies in sync without changing pool net totals. Enforced by `app/Models/StockPool.php` and `app/Services/StockMovementService.php`.
 - **Damage Source Mandate**: A stock movement of type `damage` must provide a valid `damage_source` (`customer_return`, `shipment`, or `other`). Non-damage movements must have `damage_source = null`. Enforced by `app/Services/StockMovementService.php`.
 - **Variant vs Simple Stock Isolation**: For products where `has_variants = true`, stock is maintained and tracked per `product_variant_id`. Stock pooling is strictly restricted to simple products. Enforced by `app/Models/Product.php` and `app/Filament/Resources/StockPools/StockPoolResource.php`.

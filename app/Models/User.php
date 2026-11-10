@@ -408,6 +408,7 @@ class User extends Authenticatable implements FilamentUser
         Product::class => 'inventory',
         Category::class => 'inventory',
         StockMovement::class => 'inventory',
+        Warehouse::class => 'inventory',
         Account::class => 'accounts',
         Expense::class => 'accounts',
         ExpenseCategory::class => 'accounts',

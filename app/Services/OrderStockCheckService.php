@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Models\ProductVariantWarehouseStock;
 use App\Models\StockMovement;
 
 /**
@@ -29,8 +30,9 @@ class OrderStockCheckService
      * @param  array<array-key, mixed>  $items  repeater rows (product_id, product_variant_id, quantity)
      * @return list<array{key: string, product_id: int, product_variant_id: ?int, name: string, ordered: int, available: int, short: int}>
      */
-    public function shortages(array $items, ?Order $order = null): array
+    public function shortages(array $items, ?Order $order = null, ?int $warehouseId = null): array
     {
+        $warehouseId ??= $order?->warehouse_id;
         $lines = [];
 
         foreach ($items as $item) {
@@ -48,7 +50,7 @@ class OrderStockCheckService
             $lines[$key]['ordered'] += $quantity;
         }
 
-        $booked = $order?->exists ? $this->bookedQuantities($order) : [];
+        $booked = $order?->exists ? $this->bookedQuantities($order, $warehouseId) : [];
         $shortages = [];
 
         foreach ($lines as $key => $line) {
@@ -75,8 +77,10 @@ class OrderStockCheckService
             }
 
             $available = $variant
-                ? (int) $variant->stock
-                : $this->stockMovements->projectedStockFor((int) $product->getKey(), 'sale', 0);
+                ? ($warehouseId
+                    ? ProductVariantWarehouseStock::stockFor((int) $variant->getKey(), $warehouseId)
+                    : (int) $variant->stock)
+                : $this->stockMovements->projectedStockFor((int) $product->getKey(), 'sale', 0, null, $warehouseId);
 
             if ($available >= $line['ordered']) {
                 continue;
@@ -103,12 +107,13 @@ class OrderStockCheckService
     /**
      * @return array<string, int> sale quantity this order has booked, keyed like the shortage lines
      */
-    protected function bookedQuantities(Order $order): array
+    protected function bookedQuantities(Order $order, ?int $warehouseId = null): array
     {
         return StockMovement::query()
             ->where('type', 'sale')
             ->where('reference_type', Order::class)
             ->where('reference_id', $order->getKey())
+            ->when($warehouseId, fn ($query) => $query->where('warehouse_id', $warehouseId))
             ->get(['product_id', 'product_variant_id', 'quantity'])
             ->mapWithKeys(fn (StockMovement $movement): array => [
                 'p'.$movement->product_id.'v'.((int) $movement->product_variant_id) => abs((int) $movement->quantity),
@@ -120,11 +125,12 @@ class OrderStockCheckService
      * Books the added quantity as a stock adjustment, with the reason the
      * Stock Movement page requires for every adjustment.
      */
-    public function addStock(int $productId, ?int $variantId, int $quantity, string $orderNumber, bool $editing = false): StockMovement
+    public function addStock(int $productId, ?int $variantId, int $quantity, string $orderNumber, bool $editing = false, ?int $warehouseId = null): StockMovement
     {
         return StockMovement::query()->create([
             'product_id' => $productId,
             'product_variant_id' => $variantId,
+            'warehouse_id' => $warehouseId,
             'type' => 'adjustment',
             'quantity' => $quantity,
             'reason' => 'Stock added from the order form',

@@ -8,6 +8,7 @@ use App\Models\PurchaseReceiptItem;
 use App\Models\StockMovement;
 use App\Models\SupplierOrder;
 use App\Models\SupplierOrderItem;
+use App\Models\Warehouse;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -96,6 +97,7 @@ class SupplierOrderService
 
         $movement->fill([
             'company_id' => $item->company_id,
+            'warehouse_id' => Warehouse::defaultIdForCompany((int) $item->company_id),
             'product_id' => $item->product_id,
             'product_variant_id' => $item->product_variant_id,
             'quantity' => $quantity,

@@ -6,6 +6,7 @@ use App\Models\Customer;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\StockMovement;
+use App\Models\Warehouse;
 use Illuminate\Support\Collection;
 
 class OrderWorkflowService
@@ -103,6 +104,8 @@ class OrderWorkflowService
             ]);
 
         $keptMovementIds = [];
+        $warehouseId = $order->warehouse_id
+            ?: Warehouse::defaultIdForCompany((int) $order->company_id);
 
         // A WooCommerce order's sale already happened on the storefront
         // regardless of what this ledger currently shows — syncing it must
@@ -124,6 +127,7 @@ class OrderWorkflowService
             ]);
             $movement->fill([
                 'company_id' => $order->company_id,
+                'warehouse_id' => $warehouseId,
                 'quantity' => $line['quantity'],
                 'note' => "Invoice {$order->order_number}",
             ]);

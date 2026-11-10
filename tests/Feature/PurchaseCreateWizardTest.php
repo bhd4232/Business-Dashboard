@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Filament\Resources\Purchases\Pages\CreatePurchase;
 use App\Filament\Resources\Purchases\Schemas\PurchaseWizard;
 use App\Filament\Resources\Purchases\Support\PurchaseWizardData;
+use App\Models\Category;
 use App\Models\Company;
 use App\Models\Product;
 use App\Models\Purchase;
@@ -12,6 +13,7 @@ use App\Models\StockMovement;
 use App\Models\Supplier;
 use App\Models\User;
 use App\Services\CompanyContext;
+use App\Services\PurchaseWorkflowService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -143,7 +145,7 @@ class PurchaseCreateWizardTest extends TestCase
         $this->assertSame(0, Purchase::query()->count());
     }
 
-    public function test_creating_as_received_confirms_first_and_then_adds_the_stock(): void
+    public function test_creating_at_the_first_import_step_starts_the_flow_without_stock(): void
     {
         $component = $this->wizard()
             ->fillForm(['supplier_id' => $this->supplier->id])
@@ -156,15 +158,19 @@ class PurchaseCreateWizardTest extends TestCase
             ->goToNextWizardStep()
             ->goToNextWizardStep()
             ->goToNextWizardStep()
-            ->fillForm(['status' => 'received'])
-            ->mountAction('create')
-            ->assertActionMounted('create')
-            ->callMountedAction()
+            ->fillForm(['status' => Purchase::STATUS_CHINA_PURCHASED])
+            ->call('create')
             ->assertHasNoFormErrors();
 
         $purchase = Purchase::query()->firstOrFail();
 
-        $this->assertSame('received', $purchase->status);
+        $this->assertSame(Purchase::STATUS_CHINA_PURCHASED, $purchase->status);
+        $this->assertSame(0, (int) $this->kettle->fresh()->stock);
+
+        $purchase->update(['status' => Purchase::STATUS_WAREHOUSE_UNLOADED]);
+        app(PurchaseWorkflowService::class)
+            ->transition($purchase->refresh(), Purchase::STATUS_RECEIVED);
+
         $this->assertSame(25, (int) $this->kettle->fresh()->stock);
     }
 
@@ -284,7 +290,7 @@ class PurchaseCreateWizardTest extends TestCase
 
     public function test_a_product_made_in_the_search_pop_up_lands_on_the_list(): void
     {
-        $category = \App\Models\Category::query()->create(['name' => 'Kitchen', 'slug' => 'kitchen', 'is_active' => true]);
+        $category = Category::query()->create(['name' => 'Kitchen', 'slug' => 'kitchen', 'is_active' => true]);
 
         $component = $this->wizard()
             ->fillForm(['supplier_id' => $this->supplier->id])

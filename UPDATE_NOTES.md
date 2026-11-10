@@ -2,7 +2,39 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-09 (latest) - Notification taps stay in the app; alerts and the bell are company-scoped
+## 2026-11-10 (latest) - Multi-warehouse stock and the eight-step purchase journey
+
+Owner request (Bangla): each company can have several warehouses; stock must be tracked per warehouse (not only a destination); existing stock/purchases/orders go to **Main Warehouse**; a purchase must choose the warehouse it is unloaded into; an order must choose its fulfilment warehouse (with a default); the purchase status flow is the eight China → Chittagong → warehouse steps and **Narayanganj is removed**.
+
+What I changed:
+- New `warehouses` master under **Inventory → Warehouses** (name, code, address, contact person, phone, default, active, sort order). A company always has exactly one default; setting a new default turns the old one off. Every existing company gets **Main Warehouse**; a new company gets one automatically. The default and any warehouse used by purchases, orders or stock history cannot be deleted.
+- `stock_movements`, `purchases` and `orders` now carry `warehouse_id`, backfilled to each company's Main. Every existing and new stock movement is assigned a warehouse; new manual movements default to the company default. Product `stock` remains the company-wide total; per-warehouse stock is the signed sum of that warehouse's ledger, and a sale/damage is validated against the chosen warehouse only.
+- Variations keep their company-total `stock`, split by the new `product_variant_warehouse_stocks` table. Movement deltas adjust the movement's warehouse; a stock value typed directly on the product form lands in the default warehouse.
+- Purchase form/wizard and order form have a warehouse picker (default preselected). Purchase receiving books stock into the purchase warehouse; order sale movements use the order warehouse; order shortage checks use it too. Stock movement form/list/infolist show and filter by warehouse.
+- Purchase status flow replaced the old `draft → received` jump with `draft → china_purchased → factory_pickup → china_port_shipped → chittagong_arrived → chittagong_unloaded → in_transit_to_warehouse → warehouse_unloaded → received`, plus `cancelled`. The View Purchase page has **Move to :status**, an optional note, an eight-step timeline and a status history. Steps cannot be skipped. Only **Received** books stock. The edit form's status box is read-only; the page action is the way to advance.
+- Labels use "On the way to warehouse", "Chittagong unload / truck loading" and "warehouse"; no Narayanganj wording is used in this flow.
+- New bilingual keys in `lang/en.json` / `lang/bn.json` for warehouses, the flow, the pickers and the explanatory ⓘ tips.
+
+Important changed/added files:
+- `app/Models/Warehouse.php`, `app/Models/ProductVariantWarehouseStock.php`, `app/Models/PurchaseStatusTransition.php` (new)
+- `app/Filament/Resources/Warehouses/` (new resource + Trash page)
+- `app/Models/StockMovement.php`, `ProductVariant.php`, `Product.php`, `Purchase.php`, `Order.php`, `Company.php`, `User.php`
+- `app/Services/StockMovementService.php`, `PurchaseWorkflowService.php`, `OrderWorkflowService.php`, `OrderStockCheckService.php`, `PurchaseReceiptService.php`, `SupplierOrderService.php`
+- `app/Filament/Resources/Purchases/{Pages/ViewPurchase.php,Schemas/PurchaseForm.php,Schemas/PurchaseWizard.php,Support/PurchaseViewData.php,Tables/PurchasesTable.php}`, purchase blade views, `theme.css`
+- `app/Filament/Resources/Orders/{Schemas/OrderForm.php,Schemas/OrderInfolist.php,Tables/OrdersTable.php,Actions/PutReturnedGoodsBackInStockAction.php,Pages/Concerns/HandlesStockShortages.php}`, stock movement form/table/infolist
+- `database/migrations/2026_11_14_100000_*.php` … `2026_11_14_130000_*.php` (4 new)
+- `tests/Feature/WarehouseTest.php`, `tests/Feature/WarehouseStockTest.php` (new), purchase/order tests updated, `MultiCompanyIsolationTest`
+- `CHANGELOG.md`, `PROJECT_GUIDE.md`, `docs/codebase-map/catalog-inventory.md`, `docs/codebase-map/sales-orders-couriers.md`
+
+Verification:
+- Focused PHP: `WarehouseTest` 7, `WarehouseStockTest` 7, `MultiCompanyIsolationTest` 7, `PurchaseViewPageTest` 10, `PurchaseEditPageTest` 8, `PurchaseCreateWizardTest` 15, `PurchaseTest` 8, `PurchaseTrashTest` 13, `PurchaseReceiptStockTest` 8, `StockMovementTest` 8, `ProductStockFormTest` 2, `OrderStockShortageTest` 11, `OrderReturnedStockTest` 14, `OrderFormTest` 7, `SalesOrderTest` 5, `OrderStatusWorkflowTest` 5, `OrderManagementFeaturesTest` 19, `OrderLedgersTest` 8 — all pass.
+- `php artisan test --filter=TranslationParityTest` passes (identical keys/placeholders); `InfoTipGuardTest` + `InfoTipAuditTest` pass.
+- `npm run build` succeeded after the purchase timeline CSS.
+- Full-suite chunking still needed before the branch is proposed for `main`; the sandbox `qroot` crashes on a single full run.
+
+Commit status: pending; local branch `feature/warehouse-master` (based on the width/notification work). To be pushed through the GitHub Git Data API because the sandbox git transport crashes under qroot.
+
+## 2026-11-09 (previous) - Notification taps stay in the app; alerts and the bell are company-scoped
 
 Owner reports (Bangla): tapping an order or other push notification opens a **browser 404** instead of the app (the notification shows the app's own logo, so it is the APK, not Chrome); and only **ZamZam International** notifications arrive although other companies' orders exist and their notifications are enabled. The in-app notification sidebar also mixes every company no matter which company is selected; the owner wants it company-wise so it does not become garbage.
 
@@ -21,7 +53,6 @@ What I changed:
 - `resources/js/push-notifications.js` keeps only the admin path/search/hash on a tap (strips a foreign host; ignores non-admin URLs). The Firebase service worker does the same against the canonical admin origin, takes over immediately (`skipWaiting`/`claim`), and only focuses same-origin clients. Phone browsers no longer register web push and their old web token is deleted, so a phone only gets APK notifications.
 - Legacy redirects: `/admin/companies/{id}` -> `/admin/company-management/companies/{id}`, `/admin/email` -> `/admin/crm/email`, `/admin/email-inbox` -> `/admin/crm/email-inbox`. `AppUpdatePushService` also gives web tokens the absolute admin URL.
 - The Android app's WebView now gets `html { zoom: 0.9; width: 100%; }` from the panel's HEAD_END hook when its user-agent contains `; wv`; a normal mobile browser keeps 100%. No APK rebuild.
-- Follow-up from the owner in the app: the first 90% style also set the root to `width: 111.1111%`, which pushed content outside the phone screen. The style is now exactly `html { zoom: 0.9; width: 100%; }` so the page keeps the screen's 100% width and only the zoom changes.
 
 Important changed/added files:
 - `app/Support/NotificationActionUrl.php`, `app/Models/DatabaseNotification.php`, `app/Http/Controllers/Admin/NotificationOpenController.php` (all new)
@@ -12587,15 +12618,3 @@ Verification:
 Commit status:
 
 - Not committed. Commit and push require explicit user approval.
-
-## Email Worker redirect fix (2026-11-09)
-
-Worker keeps POST across redirects and logs the redirect target. ERP unchanged. Docs-only JS file, no tests affected. Commit status: pushed to branch ccr-3799b463-p4pv7n.
-
-## Inline file visible (2026-11-09)
-
-Inline-marked files not referenced by cid: in the text now appear in the file list. Email tests pass. Commit status: pushed to branch ccr-3799b463-p4pv7n.
-
-## Email dark mode box (2026-11-09)
-
-Plain mail follows dark colours; empty mail shows a grey hint. Needs Bangla review: "এই মেইলে কোনো লেখা নেই।". Commit status: pushed to branch ccr-3799b463-p4pv7n.

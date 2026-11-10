@@ -124,6 +124,7 @@ class Company extends Model
 
         static::created(function (Company $company): void {
             Account::ensureSystemAccountsForCompany($company);
+            Warehouse::ensureMainFor($company);
         });
     }
 
