@@ -6734,5 +6734,8 @@
     "This supplier capture has already been imported or discarded.": "এই সাপ্লায়ার ক্যাপচার আগেই ইমপোর্ট বা বাতিল হয়েছে।",
     "This supplier capture has no product data.": "এই সাপ্লায়ার ক্যাপচারে কোনো প্রোডাক্ট ডেটা নেই।",
     "Valid until :time": ":time পর্যন্ত বৈধ",
-    "You set this yourself. The marketplace price only fills the cost price.": "এটি আপনি নিজেই ঠিক করবেন। মার্কেটপ্লেসের দাম শুধু কস্ট প্রাইসে বসে।"
+    "You set this yourself. The marketplace price only fills the cost price.": "এটি আপনি নিজেই ঠিক করবেন। মার্কেটপ্লেসের দাম শুধু কস্ট প্রাইসে বসে।",
+    "Courier parcel (entered by hand)": "কুরিয়ার পার্সেল (হাতে এন্ট্রি করা)",
+    "The parcel details were not saved": "পার্সেলের তথ্য সংরক্ষণ হয়নি",
+    "Booked the parcel on the courier's own website or app? Write its Parcel ID, Tracking ID and tracking link here so the order keeps the record. Parcels booked with Steadfast or another connected courier fill these by themselves.": "কুরিয়ারের নিজস্ব ওয়েবসাইট বা অ্যাপে পার্সেল বুক করেছেন? এর পার্সেল আইডি, ট্র্যাকিং আইডি ও ট্র্যাকিং লিংক এখানে লিখুন, যাতে অর্ডারে রেকর্ড থাকে। স্টিডফাস্ট বা অন্য সংযুক্ত কুরিয়ারে বুক করলে এগুলো নিজে থেকেই বসে যায়।"
 }

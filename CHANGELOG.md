@@ -2,11 +2,14 @@
 
 ### Added
 
+- **Parcels entered by hand at the courier can be recorded on the order.** Owner request 2026-11-10. The order **Edit** page has a new **Courier parcel (entered by hand)** section (Courier, Parcel ID, Tracking ID, Tracking link) for orders that go by courier and have no courier-API booking; saving creates or updates the order's manual booking, and the Orders list, order page and PDF then show the Parcel ID and the tracking link with its copy button. The **Book courier** popup gets the same Parcel ID and Tracking link fields. A Steadfast / RedX / Pathao booking is never overwritten.
+- **The customer's address in the Orders list and on the order form.** Owner request 2026-11-10. The Customer column shows the address under the phone and it copies when clicked; the Create and Edit order pages show it under the customer, also click-to-copy. A long address wraps (hidden on the phone card to keep it compact).
 - **Reseller can change the delivery method of an order.** Owner request 2026-11-10. The portal's Change order page now has the same **Delivery method** choice as New order (the store delivers / my own courier / zero condition). Store delivery -> paid in advance: the order is priced at the store price, the commission goes, and the reseller pays the full amount (deposit first, then the rest). Own courier <-> zero condition: the money already sent stays. Paid in advance -> store delivery: the order becomes cash on delivery at the reseller's customer price, the commission is back, waiting payments are closed and what the deposit paid returns to the deposit. Once real money reached a store account the order cannot go back to store delivery (the books are not rewound from here).
 - **Reseller portal: copy the courier tracking link.** Owner request 2026-11-08. The Orders list (phone card and desktop Parcel ID column) and the order sheet now have a **Copy tracking link** button next to the parcel ID, for orders booked by the store's courier. It copies the link the courier gave for the parcel (Steadfast's `/tl/...`). An older booking that has no saved link shows no button.
 
 ### Technical Notes
 
+- `CourierService::recordManualParcel()` (new); `createManualBooking()` now saves `provider_reference` (Parcel ID) and `tracking_link`; `EditOrder::mutateFormDataBeforeFill()` / `recordManualParcel()`, `OrderForm::courierParcelSection()`, view `filament/orders/form-customer-address`, `list-customer` (address line). Test `ManualCourierParcelTest`.
 - New views `filament/reseller/partials/copy-tracking-link.blade.php` and `filament/reseller/columns/order-parcel.blade.php`; `order-card-parcel` and `order-detail` read `Orders::courierFor()`; the list loads `latestCourierBooking.provider`. Test: `ResellerPortalPagesRedesignTest::test_the_tracking_link_can_be_copied_in_the_order_list_and_the_order_sheet`.
 
 ## [2.138.0] - 2026-11-10

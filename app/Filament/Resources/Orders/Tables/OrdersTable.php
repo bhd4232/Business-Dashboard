@@ -1031,15 +1031,17 @@ class OrdersTable
     protected static function customerSubline(Order $record): ?HtmlString
     {
         $phone = $record->customer?->phone;
+        $address = $record->customer?->address;
         $level = $record->latestFraudCheck?->risk_level;
         $highRisk = in_array($level, ['high', 'blacklisted'], true);
 
-        if (blank($phone) && ! $highRisk) {
+        if (blank($phone) && blank($address) && ! $highRisk) {
             return null;
         }
 
         return new HtmlString(view('filament.orders.list-customer', [
             'phone' => $phone,
+            'address' => filled($address) ? trim((string) $address) : null,
             'telUrl' => PhoneLinks::telUrl($phone),
             'whatsappUrl' => PhoneLinks::whatsappUrl($phone),
             'highRisk' => $highRisk,
