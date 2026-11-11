@@ -89,7 +89,10 @@ class SupplierImportService
         $quantity = max(1, (int) $review['quantity']);
         $costPrice = max(0, (float) $review['cost_price']);
         $advance = max(1, min(100, (int) $review['preorder_advance_percent']));
-        $variants = collect($item['variants'] ?? [])->filter(fn ($variant): bool => is_array($variant))->values();
+        $useVariants = (bool) ($review['use_variants'] ?? true);
+        $variants = $useVariants
+            ? collect($item['variants'] ?? [])->filter(fn ($variant): bool => is_array($variant))->values()
+            : collect();
         $hasVariants = $variants->isNotEmpty();
 
         if (! Supplier::query()->withoutGlobalScopes()->where('company_id', $import->company_id)->whereKey((int) $review['supplier_id'])->exists()) {

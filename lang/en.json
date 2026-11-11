@@ -6801,5 +6801,10 @@
     "The paired company no longer exists.": "The paired company no longer exists.",
     "The uploaded file is not a valid :kind.": "The uploaded file is not a valid :kind.",
     "The uploaded :kind is too large.": "The uploaded :kind is too large.",
-    "The uploaded file could not be saved.": "The uploaded file could not be saved."
+    "The uploaded file could not be saved.": "The uploaded file could not be saved.",
+    "Detected variations": "Detected variations",
+    "None detected; one simple product will be created.": "None detected; one simple product will be created.",
+    "Create the detected variations": "Create the detected variations",
+    "Turn this off to import one simple product if the captured options are wrong.": "Turn this off to import one simple product if the captured options are wrong.",
+    "+ :count more": "+ :count more"
 }

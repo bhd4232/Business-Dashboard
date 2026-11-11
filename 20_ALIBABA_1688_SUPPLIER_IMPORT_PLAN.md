@@ -259,6 +259,7 @@ Private/local URL সার্ভারে গ্রহণ করা হয় �
   - pre-order advance %
   - supplier
   - warehouse
+  - detected variations-এর preview + **Create the detected variations** toggle (বন্ধ করলে একটি simple product তৈরি হয়)
 - Confirm করলে:
   - **Draft purchase** তৈরি
   - **Upcoming/pre-order product** তৈরি
@@ -567,7 +568,7 @@ Variants detection best-effort — site markup বদলায়, তাই imp
 
 ## ১৬. Tests
 
-- `SupplierImportTest` — pairing, capture, allowlist, review/import, media, extension zip, videos
+- `SupplierImportTest` — pairing, capture, allowlist, review/import (including variation preview and simple-product option), media, extension zip, videos
 - `WarehouseTest`, `WarehouseStockTest` — CRUD, default, isolation, ledger, transfer
 - `PurchaseCreateWizardTest`, `PurchaseEditPageTest`, `PurchaseViewPageTest` — warehouse + status flow
 - `MultiCompanyIsolationTest` — নতুন table/middleware company scope
@@ -638,7 +639,7 @@ Variants detection best-effort — site markup বদলায়, তাই imp
 
 - Live Alibaba/1688 পেজে extraction best-effort — owner-কে প্রতি সাইটে অন্তত একটি আসল পেজ capture করে যাচাই করতে হবে।
 - FFmpeg server-এ না থাকলে video compress হবে না; original রাখা হয়।
-- Variation detection markup-নির্ভর; site বদলালে parser update লাগবে।
+- Variation detection markup-নির্ভর; site বদলালে parser update লাগবে। Review popup-এ detected variations preview ও **Create the detected variations** toggle আছে, তাই ভুল হলে simple product হিসেবে import করা যায়।
 - এখনো পুরো "যেকোনো সাইট" (Amazon ইত্যাদি) নেই — শুধু Alibaba/1688।
 - Media download-এ marketplace CDN সার্ভার IP block করলে extension-upload fallback আছে ✅ — এক্সটেনশন ব্রাউজার থেকে ফাইল এনে `POST /api/v1/purchase-import/media`-তে পাঠায়; ERP প্রাইভেট `supplier_import_media`-তে রাখে এবং import-এ product media-তে কপি করে।
 - Extension Chrome Web Store/Firefox Add-ons-এ publish করা হয়নি; load-unpacked/temporary install।

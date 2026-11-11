@@ -240,6 +240,66 @@ class SupplierImportTest extends TestCase
         $this->assertSame(20, (int) $product->stock);
     }
 
+    public function test_import_creates_the_captured_variations_by_default(): void
+    {
+        $import = $this->variantCapture();
+
+        app(SupplierImportService::class)->import($import, [
+            'product_name' => 'Variation Earbuds',
+            'cost_price' => 8.5,
+            'sale_price' => 18,
+            'quantity' => 20,
+            'preorder_advance_percent' => 50,
+            'supplier_id' => $this->supplier->getKey(),
+            'warehouse_id' => $this->warehouse->getKey(),
+        ]);
+
+        $product = Product::query()->where('name', 'Variation Earbuds')->sole();
+
+        $this->assertTrue($product->has_variants);
+        $this->assertSame(['Color', 'Size'], $product->variant_attributes);
+        $this->assertCount(2, $product->variants);
+        $this->assertSame(['Color' => 'Red', 'Size' => 'M'], $product->variants[0]->options);
+    }
+
+    public function test_the_reviewer_can_import_a_simple_product_when_the_captured_variations_are_wrong(): void
+    {
+        $import = $this->variantCapture();
+
+        app(SupplierImportService::class)->import($import, [
+            'product_name' => 'Simple Earbuds',
+            'cost_price' => 8.5,
+            'sale_price' => 18,
+            'quantity' => 20,
+            'preorder_advance_percent' => 50,
+            'supplier_id' => $this->supplier->getKey(),
+            'warehouse_id' => $this->warehouse->getKey(),
+            'use_variants' => false,
+        ]);
+
+        $product = Product::query()->where('name', 'Simple Earbuds')->sole();
+
+        $this->assertFalse($product->has_variants);
+        $this->assertSame(0, $product->variants()->count());
+    }
+
+    public function test_the_review_popup_previews_the_captured_variations(): void
+    {
+        $admin = User::factory()->create(['role' => 'super_admin', 'is_active' => true]);
+        $import = $this->variantCapture();
+
+        $this->actingAs($admin)
+            ->withSession(['current_company_id' => $this->company->getKey()]);
+
+        $html = Livewire::test(ListSupplierImports::class)
+            ->mountTableAction('review', $import)
+            ->getMountedActionModalHtml();
+
+        $this->assertStringContainsString('Detected variations', $html);
+        $this->assertStringContainsString('Color: Red', $html);
+        $this->assertStringContainsString('Create the detected variations', $html);
+    }
+
     public function test_media_is_downloaded_into_the_product(): void
     {
         $product = Product::query()->create([
@@ -449,5 +509,18 @@ class SupplierImportTest extends TestCase
                 'variants' => [],
             ]]],
         ]);
+    }
+
+    private function variantCapture(): SupplierImport
+    {
+        $import = $this->capture();
+        $payload = $import->payload;
+        $payload['items'][0]['variants'] = [
+            ['options' => ['Color' => 'Red', 'Size' => 'M'], 'price' => 9],
+            ['options' => ['Color' => 'Blue', 'Size' => 'L'], 'price' => 10],
+        ];
+        $import->update(['payload' => $payload]);
+
+        return $import->refresh();
     }
 }

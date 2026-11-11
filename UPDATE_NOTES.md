@@ -2,6 +2,31 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
+## 2026-11-11 (latest) - Review popup shows captured variations and can skip them
+
+Next work after the media fallback: variation detection on Alibaba/1688 is best-effort, and the review popup used to create whatever the parser guessed without showing it.
+
+What changed:
+- **Review & import** now lists the detected variation combinations (first 8 rows).
+- A **Create the detected variations** toggle is shown when the capture has variations, default on. Turning it off creates one simple product with no `ProductVariant` rows when the parser is wrong.
+- The toggle is server-side: `SupplierImportService::import()` reads `use_variants` and defaults to the old behaviour when the key is absent.
+- New bilingual keys: Detected variations / None detected… / Create the detected variations / Turn this off… / + :count more (5 keys, en + bn).
+
+Important changed files:
+- `app/Filament/Resources/SupplierImports/SupplierImportResource.php`
+- `app/Services/SupplierImportService.php`
+- `tests/Feature/SupplierImportTest.php`
+- `PROJECT_GUIDE.md`, `20_ALIBABA_1688_SUPPLIER_IMPORT_PLAN.md`, `docs/codebase-map/catalog-inventory.md`, `CHANGELOG.md`, `lang/en.json`, `lang/bn.json`
+
+Verification:
+- `SupplierImportTest` 18 passed (default variation import, simple-product import with the toggle off, review popup preview).
+- `TranslationParityTest` / `InfoTipGuardTest` passed; Pint clean.
+- Full `php artisan test` was attempted twice after the change; both runs crash with the environment's `qroot` `free(): invalid pointer` / exit 139 at the same point (`CourierHandoverSheetTest`), not a test assertion failure. The previous full suite on this branch passed 4503 with 8 skipped before this final UI change; all affected tests pass on the final tree.
+
+Commit status:
+
+- Pending commit.
+
 ## 2026-11-11 (latest) - Extension download only inside the pairing popup
 
 Owner request: do not put the browser-extension download button in every page header. The page or popup opened by the action should carry the download option.
