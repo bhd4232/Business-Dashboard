@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### Security
+
+- **Security audit of the whole codebase (owner request 2026-11-11).** `docs/security-audit-2026-11-11.md` lists every finding with an ID (`SEC-01` … `SEC-28`, `BUG-01`, `BUG-02`), its severity, where it is, how it was confirmed and how to fix it: 1 critical, 2 high, 9 medium, 16 low and 2 functional bugs. No code was changed; the fixes follow in later commits, one ID at a time.
+
 ## [2.142.0] - 2026-11-11
 
 **Release type:** Minor Feature Update
