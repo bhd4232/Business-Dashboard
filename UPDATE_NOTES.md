@@ -23,13 +23,14 @@ Important changed/added files:
 - `CHANGELOG.md`, `PROJECT_GUIDE.md`, `docs/codebase-map/catalog-inventory.md`, `lang/en.json`, `lang/bn.json`
 
 Verification:
-- `WarehouseStockTest` 12, `SupplierReportTest` 16, `ReportsTest` 17, `DashboardDrilldownTest` 3, `BusinessOverviewLayoutTest` 3, `WarehouseTest` 7, `StockMovementTest` 8, `AdminNavigationClustersTest` 19, `TranslationParityTest`, `InfoTipGuardTest` — pass.
-- Full `php artisan test`: 4497 passed, 8 skipped, 1 failed expectation (`AdminNavigationClustersTest` still expected the old Inventory submenu). The test was updated for **Transfer history** and its 19 tests pass on rerun. The failure was only the changed navigation label, no product code failed.
-- No frontend asset changed, so `npm run build` was not needed. The migration ran under the full test suite (SQLite); it uses an explicit 49-character index name for MySQL 8.4.
+- `WarehouseStockTest` 12, `SupplierReportTest` 16, `ReportsTest` 17, `DashboardDrilldownTest` 3, `BusinessOverviewLayoutTest` 3, `WarehouseTest` 7, `StockMovementTest` 8, `AdminNavigationClustersTest` 19, `MigrationIdentifierLengthTest`, `TranslationParityTest`, `InfoTipGuardTest` — pass.
+- Full `php artisan test`: **4498 passed, 8 skipped, 0 failed** (54,431 assertions). The first full run had only the old Inventory submenu expectation failing; it was updated for **Transfer history** and the whole suite is green on the final tree.
+- The migration ran under the full test suite (SQLite); its index name is 49 characters and `MigrationIdentifierLengthTest` passes for MySQL 8.4.
+- No frontend asset changed, so no asset build is needed. A sandbox `npm run build` attempt hit the environment's Node heap limit (`qroot` crash), unrelated to this change.
 
 Commit status:
 
-- Not committed yet. This entry will be updated after the commit and push.
+- Committed locally on `feature/warehouse-master` (feature commit `7f094f91` + this notes commit). The push was attempted with `GIT_TERMINAL_PROMPT=0` and refused: this environment has no GitHub credentials (`could not read Username for 'https://github.com'`). `main` is untouched and no APK rebuild is needed.
 
 ## 2026-11-10 (latest) - Supplier-imported videos on the product page
 
