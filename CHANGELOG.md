@@ -7,6 +7,7 @@
 ### Technical Notes
 
 - **Agent Master Guide (owner request 2026-11-11).** `docs/agent-master-guide.md` is a project-independent method for working with AI coding agents: why written rules get broken, three tiers of rules (locks, guard tests, conventions), the layout of the instruction files, the work loop with risk levels, the rule that keeps code to what the task needs, the hand-off report, and a starter `CLAUDE.md` template with a set-up checklist for a new project. Documentation only; this repository's own rules are unchanged.
+- **`CLAUDE.md` shortened without dropping a rule (owner request 2026-11-11).** The full text of the five longest rules (release notes, commits and pushing, the Next.js storefront, the ⓘ icon, delete and Trash) moved unchanged to `docs/rules/`; `CLAUDE.md` keeps every heading, a short form of each rule and when its rule file must be read. About 28 KB became about 12 KB.
 
 ## [2.142.0] - 2026-11-11
 

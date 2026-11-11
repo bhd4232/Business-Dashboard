@@ -2,6 +2,12 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
+## 2026-11-11 - CLAUDE.md shortened, full rule texts moved to docs/rules (no rule dropped)
+
+Owner request: make `CLAUDE.md` shorter without losing any rule, so agents stop missing rules in a long file. `CLAUDE.md` went from about 28 KB to about 12 KB. The full text of the five longest sections was moved, unchanged, to `docs/rules/release-notes.md`, `git-and-commits.md`, `nextjs-storefront.md`, `info-tip.md` and `delete-and-trash.md`; `CLAUDE.md` keeps every section heading (so existing references to them still work), a short form of each moved rule and a line saying when the rule file must be read. The other sections are untouched. `AGENTS.md` now also names `docs/rules/`. Verified with a script: every non-empty line of the old `CLAUDE.md` (85) is present in the new `CLAUDE.md` or a rule file, 0 missing. No tests were run (documentation only; no test reads these files).
+
+Commit status: committed and pushed to `ccr-0351925f-dtxzem`.
+
 ## 2026-11-11 - Agent Master Guide (documentation only)
 
 Owner request: a reusable system so that agents follow the rules, work carefully and do not write unneeded code, usable in any project. New file `docs/agent-master-guide.md` (English for agents, with a short Bangla summary for the owner). It does not change `CLAUDE.md` or any rule of this repository. Noted for the owner, not done: this repository's `CLAUDE.md` is about 28 KB, far over the guide's size limit, and there is no hook or deny list for forced pushes yet; both are offered as follow-up work. No tests were run (documentation only).
