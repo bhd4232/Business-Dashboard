@@ -1,5 +1,13 @@
 ## [Unreleased]
 
+### Added
+
+- **Warehouse reports and dashboard complete the multi-warehouse rollout.** Owner request 2026-11-10 (Phase 6 of the Alibaba/1688 plan). The Purchase report, the Supplier report (screen and PDF) and the dashboard's purchase drilldowns now show each purchase's destination **Warehouse**. **Inventory → Stock by warehouse** has a **Low stock only** toggle that compares the selected warehouse's on-hand quantity with each product's reorder level (variations use their per-warehouse counters, shared-pool products use the pool total). **Inventory → Transfer history** lists every warehouse-to-warehouse transfer with date, product/variation, from/to warehouse, quantity and note, filtered by warehouse or product. The Dashboard has a new **Purchases in progress** card counting purchases that left Draft and are still in the eight-step flow; its popup lists supplier, status, warehouse and amount.
+
+### Technical Notes
+
+- Both legs of a `WarehouseTransferService` transfer now share a `transfer_group` UUID (`stock_movements.transfer_group`, migration `2026_11_16_100000_add_transfer_group_to_stock_movements_table`, index `stock_movements_company_transfer_group_index`); `StockMovement::transferIn()` reads the positive leg. New page `App\Filament\Pages\WarehouseTransferHistory`; `WarehouseStockReport::filterLowStock()` is the report's only SQL predicate for the warehouse quantity. `ReportService::purchasesInProgress()` / `purchasesInProgressCount()`, `BusinessOverview::viewPurchasesInProgressAction()`. Tests: `WarehouseStockTest` (12), `SupplierReportTest` (16), `DashboardDrilldownTest` (3), `ReportsTest`. 5 new bilingual keys. No new frontend asset; no APK rebuild.
+
 ## [2.142.0] - 2026-11-11
 
 **Release type:** Minor Feature Update

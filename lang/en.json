@@ -6792,5 +6792,10 @@
     "Download extension (.zip)": "Download extension (.zip)",
     "Stock by warehouse": "Stock by warehouse",
     "Stock in :warehouse": "Stock in :warehouse",
-    "Total stock": "Total stock"
+    "Total stock": "Total stock",
+    "Purchases in progress": "Purchases in progress",
+    "Low stock only": "Low stock only",
+    "Transfer history": "Transfer history",
+    "No purchase is in progress.": "No purchase is in progress.",
+    "Open purchases": "Open purchases"
 }

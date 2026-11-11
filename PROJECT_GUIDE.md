@@ -861,7 +861,8 @@ storage/                            Runtime storage, logs, uploads
 - Products
 - Stock Movements
 - Warehouses (physical stock locations; one default per company, seeded as **Main Warehouse**)
-- Stock by Warehouse (read-only: on-hand in the selected warehouse + company total)
+- Stock by Warehouse (read-only: on-hand in the selected warehouse + company total, **Low stock only** filter)
+- Transfer history (read-only: every warehouse-to-warehouse stock transfer with its source, destination, product and quantity)
 
 Products support:
 
@@ -897,7 +898,7 @@ Stock behavior:
 - Movements that would make product stock negative are blocked.
 - Product view includes stock movement history.
 - Warehouses used by purchases, orders or stock history cannot be deleted; the default warehouse can never be deleted.
-- Stock Movement → **Transfer stock** moves pieces between two warehouses as a transaction of one negative and one positive adjustment; the total stock is unchanged and the source warehouse is checked.
+- Stock Movement → **Transfer stock** moves pieces between two warehouses as a transaction of one negative and one positive adjustment; the total stock is unchanged and the source warehouse is checked. Both ledger legs share a `transfer_group`, and **Inventory → Transfer history** lists one row per transfer with its destination. The **Low stock only** toggle on **Stock by warehouse** filters the selected warehouse's on-hand quantity against each product's reorder level.
 
 ### Purchasing
 
@@ -908,7 +909,8 @@ Stock behavior:
 
 Purchase behavior:
 
-- Each purchase names the destination **Warehouse** (the company default is preselected).
+- Each purchase names the destination **Warehouse** (the company default is preselected). The Purchase report, Supplier report (screen and PDF) and the dashboard's purchase drilldowns show that warehouse.
+- The Dashboard's **Purchases in progress** card counts purchases that have left Draft and are still walking the eight-step flow; its drilldown lists supplier, status, warehouse and amount.
 - The import flow has eight steps after Draft: **China purchased → Factory pickup → China port shipped → Chittagong arrived → Chittagong unload / truck loading → On the way to warehouse → Warehouse unloaded → Received**. `draft` and `cancelled` remain outside the eight steps.
 - The View Purchase page has **Move to :status** for the next step, an optional note, and a status history. Steps cannot be skipped.
 - Stock increases only when purchase status is `received`, and it is booked into the purchase's warehouse.

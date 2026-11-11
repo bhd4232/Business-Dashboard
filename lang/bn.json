@@ -6792,5 +6792,10 @@
     "Download extension (.zip)": "এক্সটেনশন ডাউনলোড করুন (.zip)",
     "Stock by warehouse": "ওয়্যারহাউস অনুযায়ী স্টক",
     "Stock in :warehouse": ":warehouse-এ স্টক",
-    "Total stock": "মোট স্টক"
+    "Total stock": "মোট স্টক",
+    "Purchases in progress": "চলমান ক্রয়",
+    "Low stock only": "শুধু কম স্টক",
+    "Transfer history": "স্থানান্তরের ইতিহাস",
+    "No purchase is in progress.": "কোনো ক্রয় চলমান নেই।",
+    "Open purchases": "ক্রয় খুলুন"
 }

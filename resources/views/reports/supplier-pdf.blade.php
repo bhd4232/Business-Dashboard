@@ -135,6 +135,7 @@
                 <tr>
                     <th>{{ __('Date') }}</th>
                     <th>{{ __('Purchase') }}</th>
+                    <th>{{ __('Warehouse') }}</th>
                     <th class="r">{{ __('Billed qty') }}</th>
                     <th class="r">{{ __('Short') }}</th>
                     <th class="r">{{ __('Damaged') }}</th>
@@ -152,6 +153,7 @@
                     <tr>
                         <td>{{ $row['purchase_date']?->format($dateFormat) }}</td>
                         <td>{{ $row['purchase_number'] }}</td>
+                        <td>{{ $row['warehouse'] ?? '-' }}</td>
                         <td class="r">{{ $n($row['ordered']) }}</td>
                         <td class="r">{{ $n($row['short']) }}</td>
                         <td class="r">{{ $n($row['damaged']) }}</td>

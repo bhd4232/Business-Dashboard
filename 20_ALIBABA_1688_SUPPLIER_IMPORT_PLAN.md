@@ -1,6 +1,6 @@
 # Alibaba / 1688 সাপ্লায়ার ইমপোর্ট — ফুল প্ল্যান
 
-> **Status:** Final plan — বাস্তবায়িত (Phases 0–5 ও 7 ship হয়েছে; Phase 6 আংশিক)
+> **Status:** Final plan — বাস্তবায়িত (Phases 0–7 ship হয়েছে)
 > **Owner request:** ২০২৬-১১-১০
 > **Entry point:** **Purchasing → Purchases → New purchase → Import from supplier link**
 > **Branch:** `feature/warehouse-master` — main feature commit `dcc0ca5` (Alibaba/1688 extension import); warehouse/status work lives on the same branch
@@ -544,14 +544,14 @@ Variants detection best-effort — site markup বদলায়, তাই imp
 - videos on product page
 - tests: `SupplierImportTest`
 
-### Phase 6 — Reports / dashboard ◐ আংশিক
+### Phase 6 — Reports / dashboard ✅
 
-- warehouse-wise stock report ✅ (`WarehouseStockReport`)
+- warehouse-wise stock report ✅ (`WarehouseStockReport`, **Low stock only** filter ✅)
 - purchase pipeline by status ✅ (dashboard/report)
-- supplier/purchase report warehouse column
-- low stock per warehouse
-- transfer history
-- dashboard cards/filters
+- supplier/purchase report warehouse column ✅
+- low stock per warehouse ✅
+- transfer history ✅ (`WarehouseTransferHistory`, `stock_movements.transfer_group`)
+- dashboard cards/filters ✅ (**Purchases in progress** card + warehouse columns in purchase drilldowns)
 
 ### Phase 7 — Rollout ✅
 
@@ -609,10 +609,12 @@ Variants detection best-effort — site markup বদলায়, তাই imp
 - `app/Filament/Resources/SupplierImports/SupplierImportResource.php`, `Pages/ListSupplierImports.php`
 - `app/Filament/Resources/Products/RelationManagers/ProductVideosRelationManager.php`
 - `app/Models/Warehouse.php`, `PurchaseStatusTransition.php`
+- `app/Filament/Pages/WarehouseStockReport.php`, `WarehouseTransferHistory.php`
 - `app/Services/WarehouseTransferService.php`, `PurchaseWorkflowService.php`
 - `database/migrations/2026_11_14_100000…130000` (warehouse + status)
 - `database/migrations/2026_11_14_140000_create_supplier_import_tables.php`
 - `database/migrations/2026_11_14_150000_add_supplier_import_fields_to_products.php`
+- `database/migrations/2026_11_16_100000_add_transfer_group_to_stock_movements_table.php`
 
 ### Frontend / extension
 
@@ -638,5 +640,4 @@ Variants detection best-effort — site markup বদলায়, তাই imp
 - Variation detection markup-নির্ভর; site বদলালে parser update লাগবে।
 - এখনো পুরো "যেকোনো সাইট" (Amazon ইত্যাদি) নেই — শুধু Alibaba/1688।
 - Media download-এ marketplace CDN সার্ভার IP block করলে extension-upload fallback এখনো নেই (ভবিষ্যৎ)।
-- Phase 6-এর কিছু report/dashboard item বাকি।
 - Extension Chrome Web Store/Firefox Add-ons-এ publish করা হয়নি; load-unpacked/temporary install।

@@ -2,6 +2,35 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
+## 2026-11-11 (latest) - Phase 6: warehouse reports, low stock, transfer history and a purchase-pipeline card
+
+Owner request: continue the business dashboard work. `20_ALIBABA_1688_SUPPLIER_IMPORT_PLAN.md` marked Phase 6 (reports / dashboard) as partially done; this finishes it.
+
+What changed:
+- **Warehouse in the reports:** the Purchase report, the Supplier report (screen and PDF) and the dashboard's Today Purchases / Purchases in progress drilldowns now show each purchase's destination warehouse.
+- **Low stock per warehouse:** **Inventory → Stock by warehouse** has a **Low stock only** toggle. It compares the selected warehouse's on-hand quantity (variation counters for variable products, the pool total for shared-pool products, the warehouse ledger for simple products) against the product's reorder level.
+- **Transfer history:** new **Inventory → Transfer history** page lists one row per stock transfer with date, product/variation, from/to warehouse, quantity and note, filtered by source warehouse and product. Both legs of a transfer now share a `transfer_group` UUID, so the page reads the ledger pair as one row; there is still no separate transfer table.
+- **Dashboard card:** new **Purchases in progress** card counts purchases that have left Draft and are walking the eight-step flow, and its popup lists supplier, status, warehouse and amount.
+
+Important changed/added files:
+- `app/Filament/Pages/WarehouseStockReport.php`, `app/Filament/Pages/WarehouseTransferHistory.php` (new), `resources/views/filament/pages/warehouse-transfer-history.blade.php` (new)
+- `app/Models/StockMovement.php` (`transfer_group`, `transferIn()`), `app/Services/WarehouseTransferService.php`
+- `app/Services/ReportService.php` (`purchasesInProgress()` / `purchasesInProgressCount()`), `app/Services/SupplierReportService.php`, `app/Reports/Definitions/PurchasesReport.php`
+- `app/Filament/Widgets/BusinessOverview.php`
+- `database/migrations/2026_11_16_100000_add_transfer_group_to_stock_movements_table.php` (new)
+- `resources/views/filament/pages/supplier-report.blade.php`, `resources/views/reports/supplier-pdf.blade.php`
+- `tests/Feature/WarehouseStockTest.php`, `SupplierReportTest.php`, `DashboardDrilldownTest.php`, `AdminNavigationClustersTest.php`
+- `CHANGELOG.md`, `PROJECT_GUIDE.md`, `docs/codebase-map/catalog-inventory.md`, `lang/en.json`, `lang/bn.json`
+
+Verification:
+- `WarehouseStockTest` 12, `SupplierReportTest` 16, `ReportsTest` 17, `DashboardDrilldownTest` 3, `BusinessOverviewLayoutTest` 3, `WarehouseTest` 7, `StockMovementTest` 8, `AdminNavigationClustersTest` 19, `TranslationParityTest`, `InfoTipGuardTest` — pass.
+- Full `php artisan test`: 4497 passed, 8 skipped, 1 failed expectation (`AdminNavigationClustersTest` still expected the old Inventory submenu). The test was updated for **Transfer history** and its 19 tests pass on rerun. The failure was only the changed navigation label, no product code failed.
+- No frontend asset changed, so `npm run build` was not needed. The migration ran under the full test suite (SQLite); it uses an explicit 49-character index name for MySQL 8.4.
+
+Commit status:
+
+- Not committed yet. This entry will be updated after the commit and push.
+
 ## 2026-11-10 (latest) - Supplier-imported videos on the product page
 
 The product page has a read-only **Videos** tab (`ProductVideosRelationManager`) listing every clip imported from the supplier page, with **Open**; the first clip is also the product's main `video_path`. `CompanyMedia::publicUrl()` resolves company-scoped storage. Test: `SupplierImportTest` (10). No migration, no APK rebuild.

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Filament\Pages\WarehouseStockReport;
+use App\Filament\Pages\WarehouseTransferHistory;
 use App\Models\Company;
 use App\Models\Order;
 use App\Models\Product;
@@ -182,6 +183,11 @@ class WarehouseStockTest extends TestCase
         $this->assertSame(4, $this->stockIn($product, $this->second));
         $this->assertSame(10, (int) $product->fresh()->stock);
         $this->assertSame(2, StockMovement::query()->where('reference_type', 'warehouse_transfer')->count());
+
+        $legs = StockMovement::query()->where('reference_type', 'warehouse_transfer')->get();
+        $this->assertNotNull($legs->first()->transfer_group);
+        $this->assertSame($legs->first()->transfer_group, $legs->last()->transfer_group);
+        $this->assertSame($this->second->name, $legs->first()->transferIn?->warehouse?->name);
     }
 
     public function test_a_transfer_cannot_take_more_than_the_source_warehouse_holds(): void
@@ -210,6 +216,47 @@ class WarehouseStockTest extends TestCase
             ->assertSee('Report Item')
             ->set('tableFilters.warehouse_id.value', $this->second->getKey())
             ->assertSet('tableFilters.warehouse_id.value', $this->second->getKey());
+    }
+
+    public function test_the_stock_by_warehouse_page_filters_low_stock_in_the_selected_warehouse(): void
+    {
+        $low = $this->product('Low Stock Item', ['reorder_level' => 5]);
+        $this->movement($low, $this->second, 'opening', 2);
+
+        $healthy = $this->product('Healthy Stock Item', ['reorder_level' => 5]);
+        $this->movement($healthy, $this->second, 'opening', 9);
+
+        $admin = User::factory()->create(['role' => 'super_admin', 'is_active' => true]);
+
+        $this->actingAs($admin)
+            ->withSession(['current_company_id' => $this->company->getKey()]);
+
+        Livewire::test(WarehouseStockReport::class)
+            ->set('tableFilters.warehouse_id.value', $this->second->getKey())
+            ->filterTable('low_stock', true)
+            ->assertCanSeeTableRecords([$low])
+            ->assertCanNotSeeTableRecords([$healthy]);
+    }
+
+    public function test_transfer_history_shows_the_source_and_destination_of_each_transfer(): void
+    {
+        $product = $this->product('History Item');
+        $this->movement($product, $this->main, 'opening', 8);
+
+        app(WarehouseTransferService::class)->transfer($product, null, $this->main, $this->second, 3, 'Move to the shop');
+
+        $admin = User::factory()->create(['role' => 'super_admin', 'is_active' => true]);
+
+        $this->actingAs($admin)
+            ->withSession(['current_company_id' => $this->company->getKey()]);
+
+        Livewire::test(WarehouseTransferHistory::class)
+            ->assertOk()
+            ->assertSee('Transfer history')
+            ->assertSee('History Item')
+            ->assertSee('Main Warehouse')
+            ->assertSee('Second Warehouse')
+            ->assertSee('Move to the shop');
     }
 
     private function product(string $name, array $extra = []): Product
