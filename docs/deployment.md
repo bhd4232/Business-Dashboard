@@ -178,6 +178,40 @@ Create or reset the admin user later with:
 php artisan admin:ensure-super --email=admin@example.com --password="..."
 ```
 
+## Staging and production (nightly promotion)
+
+Two Coolify instances, two branches, two databases:
+
+| | Git branch | Instance | When it deploys |
+|---|---|---|---|
+| Staging | `main` | staging site, own database | on every push to `main` |
+| Production (live) | `production` | live site | only when `production` moves |
+
+`production` is never pushed by hand. The workflow `.github/workflows/promote-to-production.yml` fast-forwards it to `main`:
+
+- **Automatically** every night at 00:00 Bangladesh time (`18:00 UTC`; GitHub can start it a few minutes late).
+- **Manually** at any time: GitHub -> Actions -> **Promote to production** -> **Run workflow** (tick *dry run* to only check and report).
+
+Before it moves anything it checks that `main` and `production` have not diverged (a plain fast-forward, never a force push) and that the CI run of the newest `main` commit passed. The release bot's `chore(release): cut ... [skip ci]` commits are skipped when looking for the tested commit. If anything is wrong it stops, changes nothing and prints why; the next run tries again. If `main` and `production` are already equal it does nothing.
+
+### One-time setup
+
+1. Create the branch from the commit that is live now (a plain push of a new branch):
+   `git fetch origin main && git push origin origin/main:refs/heads/production`
+   (use the commit that is actually live if `main` is already ahead of it).
+2. Coolify -> the **live** app -> **Source** -> Branch = `production`. Keep auto-deploy on, so the push by the workflow starts the deploy.
+3. Coolify -> the **staging** app keeps Branch = `main`.
+4. Coolify -> the live app -> **Health Check**: enable it (path `/health/version`, expects 200), so Coolify's rolling update starts the new container and only stops the old one when the new one is healthy. Without it the old container stops first and visitors see errors during the build.
+5. If `production` is a protected branch, allow GitHub Actions (`github-actions[bot]`) to push to it. Do not allow force pushes.
+
+### Hotfix
+
+Fix it on a branch, merge it into `main`, wait for staging and CI, then run the workflow by hand. A direct commit on `production` stops the nightly promotion until it is merged back into `main`.
+
+### Migrations
+
+Production deploys run `php artisan migrate --force` while the old container may still be serving. Keep migrations backward compatible for one release (add a column first, remove the old one in a later release) and take a backup first (see `docs/release-policy.md`).
+
 ## GitHub Actions Deploy
 
 The included workflow deploys pushes to `main`. Configure these repository secrets:

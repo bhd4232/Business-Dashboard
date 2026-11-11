@@ -1,5 +1,13 @@
 ## [Unreleased]
 
+### Added
+
+- **Staging and nightly production promotion.** Owner request 2026-11-11. `main` deploys to the staging instance; the live site now follows a new `production` branch. The new GitHub Actions workflow **Promote to production** fast-forwards `production` to `main` every night at 00:00 Bangladesh time and on demand from the Actions tab (with a dry-run option). It refuses to move production unless the newest `main` commit has a green CI run and `production` is an ancestor of `main`; it never force-pushes. Coolify health check (rolling update) is part of the setup so the live site no longer shows errors while a deploy builds.
+
+### Technical Notes
+
+- `.github/workflows/promote-to-production.yml` (cron `0 18 * * *`, `workflow_dispatch`); setup steps, hotfix and migration rules in `docs/deployment.md` ("Staging and production (nightly promotion)"). The `production` branch and the Coolify source/health-check settings are created by the owner (one-time steps in the doc); until the branch exists the workflow stops with an explanation.
+
 ## [2.139.0] - 2026-11-10
 
 **Release type:** Minor Feature Update

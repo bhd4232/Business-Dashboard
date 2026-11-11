@@ -1,0 +1,109 @@
+name: Promote to production
+
+# main = staging (Coolify deploys it to the staging instance).
+# production = the live site (Coolify deploys it to the live instance).
+#
+# This workflow fast-forwards `production` to `main`:
+#   - automatically every night at 00:00 Bangladesh time (18:00 UTC), and
+#   - manually from the Actions tab ("Run workflow") at any time.
+# It never force-pushes, never merges and never rewrites history. If
+# `production` holds commits that are not in `main`, it stops and says so.
+# See docs/deployment.md, "Staging and production (nightly promotion)".
+
+on:
+  schedule:
+    - cron: '0 18 * * *' # 00:00 Asia/Dhaka (UTC+6); GitHub may start it a few minutes late
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Only check and report, do not move production'
+        type: boolean
+        default: false
+
+concurrency:
+  group: promote-to-production
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  promote:
+    name: Fast-forward production to main
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout main with full history
+        uses: actions/checkout@v5
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Promote
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail
+
+          if ! git ls-remote --exit-code --heads origin production >/dev/null 2>&1; then
+            echo "::error::The 'production' branch does not exist yet. Create it once from the commit that is live now (see docs/deployment.md), then run this again."
+            exit 1
+          fi
+          git fetch origin production main
+
+          MAIN_SHA="$(git rev-parse origin/main)"
+          PROD_SHA="$(git rev-parse origin/production)"
+
+          if [ "$MAIN_SHA" = "$PROD_SHA" ]; then
+            echo "production is already at main ($MAIN_SHA). Nothing to promote."
+            exit 0
+          fi
+
+          # production must be an ancestor of main, so the push is a plain fast-forward.
+          if ! git merge-base --is-ancestor "$PROD_SHA" "$MAIN_SHA"; then
+            echo "::error::production has commits that are not in main (a hotfix?). Merge production into main by hand first, then run this again. Nothing was changed."
+            git log --oneline "$MAIN_SHA..$PROD_SHA" | head -20
+            exit 1
+          fi
+
+          # The release bot commits "chore(release): cut ... [skip ci]" on top of a tested
+          # commit and never runs CI itself, so skip those and test the commit below them.
+          TESTED_SHA=""
+          for SHA in $(git rev-list --max-count=30 "$MAIN_SHA"); do
+            SUBJECT="$(git log -1 --format=%s "$SHA")"
+            case "$SUBJECT" in
+              "chore(release): cut "*) continue ;;
+            esac
+            TESTED_SHA="$SHA"
+            break
+          done
+          if [ -z "$TESTED_SHA" ]; then
+            echo "::error::Could not find a commit to check in the last 30 commits of main."
+            exit 1
+          fi
+
+          CONCLUSION="$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/deploy.yml/runs?head_sha=${TESTED_SHA}&per_page=20" \
+            --jq '[.workflow_runs[] | select(.status == "completed")] | sort_by(.created_at) | last | .conclusion // "none"')"
+          echo "main head:       $MAIN_SHA"
+          echo "checked commit:  $TESTED_SHA"
+          echo "production:      $PROD_SHA"
+          echo "CI conclusion:   $CONCLUSION"
+
+          if [ "$CONCLUSION" != "success" ]; then
+            echo "::error::CI is not green for $TESTED_SHA (result: $CONCLUSION). production was not moved; it will be tried again at the next run."
+            exit 1
+          fi
+
+          echo "Commits that will go live:"
+          git log --oneline "$PROD_SHA..$MAIN_SHA" | head -50
+
+          if [ "${DRY_RUN:-false}" = "true" ]; then
+            echo "Dry run: production was not moved."
+            exit 0
+          fi
+
+          # Plain push, no --force: it is rejected if production moved in the meantime.
+          git push origin "$MAIN_SHA:refs/heads/production"
+          echo "production is now at $MAIN_SHA. Coolify deploys it to the live site."
