@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+## [2.142.0] - 2026-11-11
+
 **Release type:** Minor Feature Update
 
 ### Added
@@ -9,7 +11,6 @@
 ### Technical Notes
 
 - New `App\Filament\Resources\Products\RelationManagers\ProductVideosRelationManager` (relationship `videos`; open uses `CompanyMedia::publicUrl()`), registered in `ProductResource::getRelations()`. No migration; `product_videos` already existed. Test: `SupplierImportTest` (10). No APK rebuild.
-
 ## [2.141.0] - 2026-11-15
 
 **Release type:** Minor Feature Update
