@@ -196,6 +196,72 @@ class ResellerBalanceVoucherTest extends TestCase
         }
     }
 
+    public function test_the_store_cost_of_a_cod_order_is_taken_and_given_back_on_delivery(): void
+    {
+        $order = $this->codOrder();
+        $service = app(ResellerOwnCourierService::class);
+        $this->earn(500);
+        $this->creditDeposit(100);
+        $cost = $service->storeCost($order);
+
+        $this->assertSame(310.0, $cost['products']);
+        $this->assertGreaterThan(0, $cost['delivery']);
+        $this->assertTrue($service->canTakeCostFromBalance($order));
+
+        $voucher = $service->takeCostFromBalance($order);
+
+        $this->assertTrue($voucher->is_cod);
+        $this->assertEqualsWithDelta($cost['total'], $voucher->totalAmount(), 0.001);
+        $this->assertSame(100.0, (float) $voucher->from_deposit);
+        $this->assertSame(0.0, $service->depositBalance($this->reseller));
+        // Still cash on delivery: nothing recorded as paid on the order, and it cannot be taken twice or edited.
+        $this->assertSame(0, OrderPayment::query()->where('order_id', $order->getKey())->count());
+        $this->assertFalse($service->canTakeCostFromBalance($order->fresh()));
+        $this->assertFalse($service->canEdit($order->fresh()));
+        $this->assertEqualsWithDelta(500 - ($cost['total'] - 100), app(ResellerCommissionService::class)->balances($this->reseller)['available'], 0.01);
+
+        $order->fresh()->update(['delivery_status' => \App\Models\CourierBooking::STATUS_DELIVERED]);
+
+        $this->assertSame(100.0, $service->depositBalance($this->reseller));
+        // The cost is back and the margin (500 - 310) is now payable on top of the 500 earned before.
+        $this->assertSame(690.0, app(ResellerCommissionService::class)->balances($this->reseller)['available']);
+        $this->assertFalse($voucher->fresh()->isOpenCost());
+        // Delivering again gives nothing back twice.
+        $order->fresh()->touch();
+        $this->assertSame(100.0, $service->depositBalance($this->reseller));
+    }
+
+    public function test_a_cod_cost_is_given_back_when_the_order_is_cancelled_and_refused_when_short(): void
+    {
+        $order = $this->codOrder();
+        $service = app(ResellerOwnCourierService::class);
+
+        try {
+            $service->takeCostFromBalance($order);
+            $this->fail('Expected a validation error.');
+        } catch (ValidationException) {
+            $this->assertSame(0, ResellerBalanceVoucher::query()->count());
+        }
+
+        $this->creditDeposit(5000);
+        $service->takeCostFromBalance($order);
+        $this->assertLessThan(5000, $service->depositBalance($this->reseller));
+
+        $order->fresh()->update(['status' => Order::STATUS_CANCELLED]);
+
+        $this->assertSame(5000.0, $service->depositBalance($this->reseller));
+    }
+
+    public function test_the_cost_option_is_not_for_zero_condition_or_booked_orders(): void
+    {
+        $service = app(ResellerOwnCourierService::class);
+        $this->assertFalse($service->canTakeCostFromBalance($this->unpaidOrder()));
+
+        $cod = $this->codOrder();
+        $cod->forceFill(['delivery_status' => \App\Models\CourierBooking::STATUS_BOOKED])->save();
+        $this->assertFalse($service->canTakeCostFromBalance($cod->fresh()));
+    }
+
     public function test_staff_pay_from_the_order_page(): void
     {
         $order = $this->unpaidOrder();
@@ -279,6 +345,16 @@ class ResellerBalanceVoucherTest extends TestCase
     {
         Filament::setCurrentPanel(Filament::getPanel('admin'));
         $this->actingAs($this->staff())->withSession(['current_company_id' => $this->company->getKey()]);
+    }
+
+    /** A cash-on-delivery order the reseller placed from the portal (store delivers, the customer pays on delivery). */
+    protected function codOrder(): Order
+    {
+        $ring = $this->pickProduct('Ring', tier: 300, stock: 20, price: 450);
+
+        return app(ResellerOrderPlacementService::class)->place($this->reseller, [
+            'name' => 'Buyer', 'phone' => '01722000009', 'address' => 'Dhaka, Mirpur', 'note' => null,
+        ], [['product_id' => $ring->getKey(), 'quantity' => 1, 'price' => 500]]);
     }
 
     /** A zero-condition order whose payment is still waiting (no deposit at the time). */

@@ -6,6 +6,7 @@
 
 ### Added
 
+- **Take a COD reseller order's store cost from the reseller's balance.** Owner request 2026-11-14. On the order page of a reseller's cash-on-delivery order that is not booked with a courier yet, staff get **Take store cost from reseller balance**: the reseller's price of the products plus the delivery charge is taken from the deposit first, then the earnings, and a voucher is made. The order stays cash on delivery and cannot be edited by the reseller while the cost is held. When the order is delivered the cost is given back and the reseller's margin is paid as usual (so they keep the margin); a cancelled or returned order gives it back too.
 - **A reseller pays a new zero-condition order from their own balance.** Owner request 2026-11-11. On Create order, when Zero condition is chosen and the deposit does not cover the order, **Paid to** now offers *My balance (deposit, then earnings)* if the withdrawable earnings cover the rest: nothing to send, the order shows as paid at once and a voucher is made (Vouchers page). Not offered when the balance is not enough.
 - **Every video captured from a supplier page is visible on the product.** A product imported from Alibaba/1688 keeps all its videos, not only the first one; the product page now has a read-only **Videos** tab that lists each clip with an **Open** action.
 

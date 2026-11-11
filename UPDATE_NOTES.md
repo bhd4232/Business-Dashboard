@@ -170,6 +170,12 @@ Verified: Pint clean; focused tests (below in the final message). Not viewed in 
 
 Commit status: committed on `feature/reseller-sms` (0c245e10c) and pushed; merged with origin/main (v2.135.0) and pushed to main on the owner's approval 2026-11-08 once the checks passed.
 
+## 2026-11-14 - Store cost of a COD reseller order taken from the reseller's balance
+
+Owner request + answer: the order stays COD; the cost (reseller price of the products + delivery charge) is taken from the balance before booking and what is left (the margin) ends up with the reseller. Built as: take the cost now (deposit first, then withdrawable earnings; voucher with `is_cod`), give it back when the order is delivered / cancelled / returned (`returnCostToBalance()` from the `Order` saved hook), margin paid as commission as before -- net effect: the reseller keeps the margin. Assumptions to confirm: VAT is not part of the cost; on a return the cost comes back and the usual return charge applies; the reseller cannot edit the order while the cost is held. Needs Bangla review: 6 new keys. Migration `2026_11_14_100000...` (`is_cod`, `deposit_returned`). Tests: `ResellerBalanceVoucherTest` (12).
+
+Commit status: **committed on claude/reseller-module-status-v9tobe; not on main**.
+
 ## 2026-11-11 - Reseller pays a new zero-condition order from their own balance
 
 Owner report: the staff-side option exists, but the reseller could not do it from their own Create order page. Added the Paid to choice *My balance (deposit, then earnings)* (`ResellerOwnCourierService::BALANCE`) for zero-condition orders when the deposit + withdrawable earnings cover the order; `ResellerOrderPlacementService::place()` then calls `payFromBalance()` (voucher included). Needs Bangla review: 3 new keys. Tests: `ResellerBalanceVoucherTest` (9).

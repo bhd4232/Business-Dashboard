@@ -6795,5 +6795,12 @@
     "Total stock": "মোট স্টক",
     "My balance (deposit, then earnings)": "আমার ব্যালেন্স (আগে ডিপোজিট, তারপর আয়)",
     ":amount is taken from your balance now and a voucher is made. Nothing to send.": "আপনার ব্যালেন্স থেকে এখনই :amount কাটা হবে এবং একটি ভাউচার তৈরি হবে। কিছু পাঠাতে হবে না।",
-    "Your balance is not enough: :need needed, :have available (deposit and earnings together).": "আপনার ব্যালেন্স যথেষ্ট নয়: দরকার :need, আছে :have (ডিপোজিট ও আয় মিলিয়ে)।"
+    "Your balance is not enough: :need needed, :have available (deposit and earnings together).": "আপনার ব্যালেন্স যথেষ্ট নয়: দরকার :need, আছে :have (ডিপোজিট ও আয় মিলিয়ে)।",
+    "Take store cost from reseller balance": "রিসেলারের ব্যালেন্স থেকে স্টোর খরচ কাটুন",
+    "Take the store cost of this order from the reseller's balance?": "এই অর্ডারের স্টোর খরচ রিসেলারের ব্যালেন্স থেকে কাটবেন?",
+    "Takes :total (the reseller's price of the products :products plus the delivery charge :delivery) from the reseller's deposit first, then from their earnings, and makes a voucher. The order stays cash on delivery. The amount is given back when the order is delivered (the reseller's margin is paid as usual), cancelled or returned. Deposit :deposit, earnings :earnings.": "রিসেলারের পণ্যের দাম :products ও ডেলিভারি চার্জ :delivery মিলিয়ে :total আগে রিসেলারের ডিপোজিট থেকে, তারপর আয় থেকে কাটা হবে এবং একটি ভাউচার তৈরি হবে। অর্ডার ক্যাশ অন ডেলিভারিই থাকবে। অর্ডার ডেলিভারি হলে (রিসেলারের মার্জিন আগের মতোই পাওনা হবে), ক্যান্সেল বা রিটার্ন হলে এই টাকা ফেরত যাবে। ডিপোজিট :deposit, আয় :earnings।",
+    "Could not take the cost from the reseller's balance": "রিসেলারের ব্যালেন্স থেকে খরচ কাটা যায়নি",
+    "Cost taken from the reseller's balance": "রিসেলারের ব্যালেন্স থেকে খরচ কাটা হয়েছে",
+    "The cost of this order cannot be taken from the reseller's balance.": "এই অর্ডারের খরচ রিসেলারের ব্যালেন্স থেকে কাটা যায় না।",
+    "The store cost of this cash-on-delivery order was taken from your balance. It is given back when the order is delivered, cancelled or returned.": "এই ক্যাশ অন ডেলিভারি অর্ডারের স্টোর খরচ আপনার ব্যালেন্স থেকে কাটা হয়েছে। অর্ডার ডেলিভারি, ক্যান্সেল বা রিটার্ন হলে তা ফেরত দেওয়া হবে।"
 }

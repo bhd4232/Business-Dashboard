@@ -6795,5 +6795,12 @@
     "Total stock": "Total stock",
     "My balance (deposit, then earnings)": "My balance (deposit, then earnings)",
     ":amount is taken from your balance now and a voucher is made. Nothing to send.": ":amount is taken from your balance now and a voucher is made. Nothing to send.",
-    "Your balance is not enough: :need needed, :have available (deposit and earnings together).": "Your balance is not enough: :need needed, :have available (deposit and earnings together)."
+    "Your balance is not enough: :need needed, :have available (deposit and earnings together).": "Your balance is not enough: :need needed, :have available (deposit and earnings together).",
+    "Take store cost from reseller balance": "Take store cost from reseller balance",
+    "Take the store cost of this order from the reseller's balance?": "Take the store cost of this order from the reseller's balance?",
+    "Takes :total (the reseller's price of the products :products plus the delivery charge :delivery) from the reseller's deposit first, then from their earnings, and makes a voucher. The order stays cash on delivery. The amount is given back when the order is delivered (the reseller's margin is paid as usual), cancelled or returned. Deposit :deposit, earnings :earnings.": "Takes :total (the reseller's price of the products :products plus the delivery charge :delivery) from the reseller's deposit first, then from their earnings, and makes a voucher. The order stays cash on delivery. The amount is given back when the order is delivered (the reseller's margin is paid as usual), cancelled or returned. Deposit :deposit, earnings :earnings.",
+    "Could not take the cost from the reseller's balance": "Could not take the cost from the reseller's balance",
+    "Cost taken from the reseller's balance": "Cost taken from the reseller's balance",
+    "The cost of this order cannot be taken from the reseller's balance.": "The cost of this order cannot be taken from the reseller's balance.",
+    "The store cost of this cash-on-delivery order was taken from your balance. It is given back when the order is delivered, cancelled or returned.": "The store cost of this cash-on-delivery order was taken from your balance. It is given back when the order is delivered, cancelled or returned."
 }

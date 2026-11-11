@@ -598,6 +598,47 @@ class ViewOrder extends ViewRecord
                         ->send();
                     $this->record->refresh();
                 }),
+            Action::make('takeCostFromResellerBalance')
+                ->label(__('Take store cost from reseller balance'))
+                ->icon('heroicon-o-wallet')
+                ->color('warning')
+                ->visible(fn (): bool => app(ResellerOwnCourierService::class)->canTakeCostFromBalance($this->record))
+                ->requiresConfirmation()
+                ->modalHeading(__('Take the store cost of this order from the reseller\'s balance?'))
+                ->modalDescription(function (): string {
+                    $service = app(ResellerOwnCourierService::class);
+                    $reseller = $this->record->reseller;
+                    $cost = $service->storeCost($this->record);
+
+                    return __('Takes :total (the reseller\'s price of the products :products plus the delivery charge :delivery) from the reseller\'s deposit first, then from their earnings, and makes a voucher. The order stays cash on delivery. The amount is given back when the order is delivered (the reseller\'s margin is paid as usual), cancelled or returned. Deposit :deposit, earnings :earnings.', [
+                        'total' => number_format($cost['total'], 2),
+                        'products' => number_format($cost['products'], 2),
+                        'delivery' => number_format($cost['delivery'], 2),
+                        'deposit' => number_format($reseller ? $service->spendableDeposit($reseller) : 0, 2),
+                        'earnings' => number_format($reseller ? max(0.0, app(ResellerCommissionService::class)->balances($reseller)['available']) : 0, 2),
+                    ]);
+                })
+                ->action(function (Action $action): void {
+                    try {
+                        $voucher = app(ResellerOwnCourierService::class)->takeCostFromBalance($this->record, auth()->id());
+                    } catch (ValidationException $exception) {
+                        Notification::make()
+                            ->title(__('Could not take the cost from the reseller\'s balance'))
+                            ->body(collect($exception->errors())->flatten()->implode(' '))
+                            ->danger()
+                            ->send();
+                        $action->halt();
+
+                        return;
+                    }
+
+                    Notification::make()
+                        ->title(__('Cost taken from the reseller\'s balance'))
+                        ->body(__('Voucher :number is now in the reseller\'s portal.', ['number' => $voucher->voucher_number]))
+                        ->success()
+                        ->send();
+                    $this->record->refresh();
+                }),
             Action::make('rejectResellerPayment')
                 ->label(__('Reject reseller payment'))
                 ->icon('heroicon-o-x-circle')
