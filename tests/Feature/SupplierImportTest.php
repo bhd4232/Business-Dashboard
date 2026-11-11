@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Filament\Pages\Dashboard;
 use App\Filament\Resources\Products\Pages\ViewProduct;
 use App\Filament\Resources\Products\RelationManagers\ProductVideosRelationManager;
+use App\Filament\Resources\SupplierImports\Pages\ListSupplierImports;
 use App\Filament\Resources\SupplierImports\SupplierImportResource;
 use App\Jobs\ImportSupplierMediaJob;
 use App\Models\Company;
@@ -403,7 +404,7 @@ class SupplierImportTest extends TestCase
         $this->assertStringContainsString('zamzam-purchase-import-extension.zip', (string) $response->headers->get('content-disposition'));
     }
 
-    public function test_the_admin_dashboard_has_the_extension_download_button(): void
+    public function test_the_extension_download_is_only_offered_in_the_pairing_popup(): void
     {
         $admin = User::factory()->create(['role' => 'super_admin', 'is_active' => true]);
 
@@ -411,7 +412,22 @@ class SupplierImportTest extends TestCase
             ->withSession(['current_company_id' => $this->company->getKey()])
             ->get(Dashboard::getUrl())
             ->assertOk()
-            ->assertSee('Download extension');
+            ->assertDontSee('Download extension');
+
+        $this->actingAs($admin)
+            ->withSession(['current_company_id' => $this->company->getKey()])
+            ->get(SupplierImportResource::getUrl('index'))
+            ->assertOk()
+            ->assertDontSee('Download extension');
+
+        $component = Livewire::test(ListSupplierImports::class)
+            ->mountAction('pairExtension')
+            ->assertActionMounted('pairExtension');
+
+        $html = $component->getMountedActionModalHtml();
+
+        $this->assertStringContainsString('Download extension (.zip)', $html);
+        $this->assertStringContainsString(route('admin.supplier-import.extension'), $html);
     }
 
     private function capture(): SupplierImport

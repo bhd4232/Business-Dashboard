@@ -2,6 +2,29 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
+## 2026-11-11 (latest) - Extension download only inside the pairing popup
+
+Owner request: do not put the browser-extension download button in every page header. The page or popup opened by the action should carry the download option.
+
+What changed:
+- Removed the **Download extension** header action from the admin **Dashboard**.
+- Removed the **Download extension** header action from the **Supplier imports** page.
+- Kept the **Download extension (.zip)** button inside the **Pair browser extension** popup, which opens from Supplier imports and shows the pairing code and server address.
+- The download route and its permission check are unchanged.
+
+Important changed files:
+- `app/Filament/Pages/Dashboard.php` (now an empty Dashboard subclass)
+- `app/Filament/Resources/SupplierImports/Pages/ListSupplierImports.php`
+- `tests/Feature/SupplierImportTest.php`
+- `PROJECT_GUIDE.md`, `20_ALIBABA_1688_SUPPLIER_IMPORT_PLAN.md`, `docs/codebase-map/catalog-inventory.md`, `docs/codebase-map/core-platform.md`, `CHANGELOG.md`
+
+Verification:
+- `SupplierImportTest` 15 passed; the new test asserts the Dashboard and Supplier imports headers no longer show **Download extension**, while the mounted pairing popup contains **Download extension (.zip)** and the download URL.
+
+Commit status:
+
+- Committed and pushed to `feature/warehouse-master`; `main` is untouched.
+
 ## 2026-11-11 (latest) - Browser media upload fallback for the supplier import
 
 Next work after Phase 6: the plan listed "marketplace CDN blocks the server → no extension-upload fallback" as a known limitation.

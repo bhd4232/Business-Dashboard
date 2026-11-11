@@ -932,7 +932,7 @@ Owner request 2026-11-10. **Purchases → New purchase → Import from supplier 
 - **Media:** `ImportSupplierMediaJob` downloads only allow-listed Alibaba/1688 media hosts into company media. Every captured video is kept (first one also in `products.video_path`), compressed with FFmpeg (1280 px, H.264 CRF 28) when FFmpeg is installed; otherwise the original is kept. The product page shows them in a read-only **Videos** tab.
 - **CDN fallback:** before posting the capture, the extension fetches each image/video in the owner's browser and uploads it to `POST /api/v1/purchase-import/media`. The ERP keeps it privately (`supplier_import_media`) until **Review & import**, then the job copies it into product media instead of the CDN. A failed upload falls back to the original URL; discarding a capture deletes its private uploads.
 - **On receipt:** the eight-step purchase flow books stock. Only when **Received** and stock > 0 does `PurchaseWorkflowService` turn the product to `available`, `is_preorder = false`.
-- Extension install/use: `browser-extension/README.md`. Server contract: `docs/api/purchase-import-api.md`. The Supplier import page and its pairing modal have a one-click **Download extension (.zip)** button (`admin.supplier-import.extension`). The same button is on the admin **Dashboard** header.
+- Extension install/use: `browser-extension/README.md`. Server contract: `docs/api/purchase-import-api.md`. The **Pair browser extension** popup on the Supplier imports page has the one-click **Download extension (.zip)** button (`admin.supplier-import.extension`); page headers no longer repeat it.
 
 ### China to BD Purchase Costing
 

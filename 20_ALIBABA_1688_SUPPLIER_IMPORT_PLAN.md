@@ -214,7 +214,7 @@ Response: `201 { "data": { "id": 42, "status": "pending" } }`
 5. Extension-এ ERP server URL + code দিয়ে **Pair**
 6. Alibaba/1688 product page খুলে **Capture this page**
 
-> Supplier import page ও pairing modal-এ **Download extension (.zip)** বাটন আছে; একই বাটন admin **Dashboard** header-এ। Android WebView-এ zip bytes render না করে download হয়।
+> Supplier import page-এর **Pair browser extension** popup-এ **Download extension (.zip)** বাটন আছে; পেজ হেডারে আলাদা ডাউনলোড বাটন নেই। Android WebView-এ zip bytes render না করে download হয়।
 
 ### ৫.৩ Capture logic
 
@@ -478,10 +478,9 @@ Variants detection best-effort — site markup বদলায়, তাই imp
 | Screen | কী থাকে |
 |---|---|
 | **New purchase** | **Import from supplier link** বাটন |
-| **Supplier imports** (hidden) | pending capture list, ১৫ সেকেন্ড poll, **Review & import** modal, **Download extension (.zip)** |
+| **Supplier imports** (hidden) | pending capture list, ১৫ সেকেন্ড poll, **Review & import** modal; **Pair browser extension** popup-এ **Download extension (.zip)** |
 | Review modal | name, cost, selling price, quantity, advance %, supplier, warehouse |
 | **Product page** | read-only **Videos** tab |
-| **Dashboard header** | extension download বাটন |
 | **View purchase** | ৮-ধাপ timeline, Next/Cancel, warehouse |
 | **Website** | Upcoming products, Pre-order badge, advance % note, pre-order checkout |
 
