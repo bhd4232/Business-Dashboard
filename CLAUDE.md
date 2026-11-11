@@ -119,3 +119,7 @@ Applies to every delete in every panel. Plan, phases and the list of models stil
 ## Verification before handoff
 
 - Run the affected test files plus the full `php artisan test` suite, and `npm run build` when frontend assets change.
+
+## gstack
+
+- Use the `/browse` skill from gstack for all web browsing. Never use the `mcp__claude-in-chrome__*` tools.
