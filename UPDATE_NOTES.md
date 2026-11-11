@@ -30,7 +30,7 @@ Verification:
 
 Commit status:
 
-- Committed locally on `feature/warehouse-master` (feature commit `7f094f91` + this notes commit). The push was attempted with `GIT_TERMINAL_PROMPT=0` and refused: this environment has no GitHub credentials (`could not read Username for 'https://github.com'`). `main` is untouched and no APK rebuild is needed.
+- Committed and pushed to `feature/warehouse-master` (feature `7f094f91` + notes `38e86eda`). `main` is untouched and no APK rebuild is needed.
 
 ## 2026-11-10 (latest) - Supplier-imported videos on the product page
 
