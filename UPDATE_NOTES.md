@@ -2,6 +2,33 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
+## 2026-11-11 - Reseller Create order: every product's price can be edited
+
+Owner report (Bangla): on the reseller portal's **Create order** page only **Love Forever** had an editable price; every other product's price box could not be edited. The price must be editable.
+
+Reason: the price field was disabled whenever `ResellerOrderPlacementService::basePrice()` returned null, which is the case for a simple product with no wholesale tier (`ResellerPricing::basePrice()` needs a tier). The service also ignored a typed price on such a line (`$base === null` branch) and stored no `reseller_base_price`, so no commission was booked. Products with a wholesale rate, such as Love Forever, worked.
+
+What I changed:
+- `CreateOrder`: a simple product with no wholesale rate now uses its normal (suggested) price as the floor; the **Your price** field is enabled, and the store price / live profit cells and the phone hint use the same floor.
+- `ResellerOrderPlacementService`: `defaultPrice()` reads the reseller's saved price before falling back; `resolveLines()` (create) and `planEdit()` (new lines on edit) set the normal (suggested) price as the base for a simple no-tier product, honour the typed price and reject a price below that floor. The difference is booked by `ResellerCommissionService` as the reseller's commission.
+- `EditOrder`: new lines can be priced. An old line whose `reseller_base_price` is still null keeps the price it was sold at (so historical orders do not change behind the owner's back).
+- A variation without its own price is still refused, as before.
+- The storefront `ResellerPricing` rule (no wholesale rate → normal price, no commission) is unchanged; this task is the portal order form only.
+
+Important changed files:
+- `app/Filament/Reseller/Pages/CreateOrder.php`, `app/Filament/Reseller/Pages/EditOrder.php`
+- `app/Services/ResellerOrderPlacementService.php`
+- `tests/Feature/ResellerPortalCreateOrderTest.php`, `tests/Feature/ResellerOrderEditTest.php`
+- `CHANGELOG.md`, `docs/codebase-map/reseller.md`
+
+Verification:
+- `php artisan test --filter='ResellerPortalCreateOrderTest|ResellerOrderEditTest'` — 30 passed (183 assertions); the new page test asserts the price field is enabled, saves a price above the normal price and books the difference.
+- `php artisan test --filter='ResellerPortalCreateOrderTest|ResellerOrderEditTest|ResellerCommissionTest|ResellerOwnCourierOrderTest|ResellerVariationOrderTest|OrderAssignToResellerTest'` — 105 passed after the quantity assertion fix (the first run exposed only an expected 50 vs 100 arithmetic mistake in the new test).
+- `php artisan test --filter='ResellerPortalPagesRedesignTest|ResellerPortalLivewireHttpTest|ResellerVariationPricingTest|ResellerStorefrontTest|ResellerPortalProductsTest'` — 60 passed (349 assertions).
+- No migration, no new language strings, no CSS/JS asset change.
+
+Commit status: pending.
+
 ## 2026-11-11 - CLAUDE.md shortened, full rule texts moved to docs/rules (no rule dropped)
 
 Owner request: make `CLAUDE.md` shorter without losing any rule, so agents stop missing rules in a long file. `CLAUDE.md` went from about 28 KB to about 12 KB. The full text of the five longest sections was moved, unchanged, to `docs/rules/release-notes.md`, `git-and-commits.md`, `nextjs-storefront.md`, `info-tip.md` and `delete-and-trash.md`; `CLAUDE.md` keeps every section heading (so existing references to them still work), a short form of each moved rule and a line saying when the rule file must be read. The other sections are untouched. `AGENTS.md` now also names `docs/rules/`. Verified with a script: every non-empty line of the old `CLAUDE.md` (85) is present in the new `CLAUDE.md` or a rule file, 0 missing. No tests were run (documentation only; no test reads these files).

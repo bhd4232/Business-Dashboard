@@ -118,15 +118,30 @@ class ResellerPortalCreateOrderTest extends TestCase
         $this->assertSame(0, Order::query()->count());
     }
 
-    public function test_a_product_without_a_wholesale_rate_sells_at_the_normal_price_and_earns_nothing(): void
+    public function test_a_product_without_a_wholesale_rate_is_priced_above_its_normal_price_and_earns_the_difference(): void
     {
         $product = $this->pickProduct('Plain', tier: null, stock: 5, price: 450);
 
-        $order = $this->place([['product_id' => $product->getKey(), 'quantity' => 1, 'price' => 9999]]);
+        $order = $this->place([['product_id' => $product->getKey(), 'quantity' => 2, 'price' => 500]]);
 
-        $this->assertSame(450.0, (float) $order->items()->first()->unit_price);
-        $this->assertNull($order->items()->first()->reseller_base_price);
-        $this->assertSame(0, ResellerCommission::query()->where('order_id', $order->getKey())->count());
+        $item = $order->items()->first();
+        $this->assertSame(500.0, (float) $item->unit_price);
+        $this->assertSame(450.0, (float) $item->reseller_base_price);
+        $this->assertSame(100.0, (float) ResellerCommission::query()->where('order_id', $order->getKey())->value('amount'));
+    }
+
+    public function test_a_product_without_a_wholesale_rate_cannot_be_sold_below_its_normal_price(): void
+    {
+        $product = $this->pickProduct('Plain', tier: null, stock: 5, price: 450);
+
+        try {
+            $this->place([['product_id' => $product->getKey(), 'quantity' => 1, 'price' => 449]]);
+            $this->fail('A price under the normal price must be rejected.');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('data.items.0.price', $e->errors());
+        }
+
+        $this->assertSame(0, Order::query()->count());
     }
 
     public function test_only_products_in_the_resellers_own_active_store_can_be_ordered(): void
@@ -253,6 +268,27 @@ class ResellerPortalCreateOrderTest extends TestCase
         $this->assertNotNull($order);
         $this->assertSame(1040.0, (float) $order->subtotal);
         $this->assertTrue($this->reseller->resellerOrders()->whereKey($order->getKey())->exists());
+    }
+
+    public function test_the_create_order_page_lets_a_product_without_a_wholesale_rate_be_priced(): void
+    {
+        $product = $this->pickProduct('Plain Page Product', tier: null, stock: 10, price: 450);
+        $this->asPortal();
+
+        Livewire::test(CreateOrder::class)
+            ->fillForm([
+                'name' => 'Buyer Two', 'phone' => '01722000002', 'address' => 'House 2, Mirpur, Dhaka',
+                'items' => [['product_id' => $product->getKey(), 'quantity' => 2, 'price' => 520]],
+            ])
+            ->assertFormFieldEnabled('items.0.price')
+            ->call('create')
+            ->assertHasNoFormErrors()
+            ->assertRedirect();
+
+        $item = Order::query()->where('reseller_customer_id', $this->reseller->getKey())->firstOrFail()->items()->sole();
+        $this->assertSame(520.0, (float) $item->unit_price);
+        $this->assertSame(450.0, (float) $item->reseller_base_price);
+        $this->assertSame(140.0, (float) ResellerCommission::query()->where('order_id', $item->order_id)->value('amount'));
     }
 
     public function test_the_page_shows_a_live_summary_and_field_errors(): void

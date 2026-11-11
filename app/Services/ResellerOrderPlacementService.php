@@ -87,11 +87,6 @@ class ResellerOrderPlacementService
     public function defaultPrice(Customer $reseller, Product $product, ?ProductVariant $variant = null): ?float
     {
         $base = $this->basePrice($reseller, $product, $variant);
-
-        if ($base === null) {
-            return $this->suggestedPrice($product, $variant);
-        }
-
         $pick = ResellerProduct::query()
             ->where('customer_id', $reseller->getKey())
             ->where('product_id', $product->getKey())
@@ -99,7 +94,16 @@ class ResellerOrderPlacementService
         $saved = $variant ? ($pick?->variant_prices[$variant->getKey()] ?? null) : $pick?->price;
         $price = $saved !== null ? (float) $saved : $this->suggestedPrice($product, $variant);
 
-        return $price === null ? null : round(max($price, $base), 2);
+        if ($price === null) {
+            return null;
+        }
+
+        // A simple product with no wholesale rate has the normal price as its floor.
+        if ($base === null && ! $product->has_variants) {
+            $base = $this->suggestedPrice($product);
+        }
+
+        return $base === null ? round($price, 2) : round(max($price, $base), 2);
     }
 
     /**
@@ -671,11 +675,17 @@ class ResellerOrderPlacementService
             }
 
             $base = $this->basePrice($reseller, $product, $variant);
+            $suggested = $this->suggestedPrice($product, $variant);
 
             if ($variant && $base === null) {
                 $errors["{$key}.variant_id"] = __('This variation has no price yet, so it cannot be sold.');
 
                 continue;
+            }
+
+            // A simple product with no wholesale rate has the normal price as its floor.
+            if ($base === null && ! $product->has_variants && $suggested > 0) {
+                $base = $suggested;
             }
 
             $price = filled($line['price'] ?? null) ? round((float) $line['price'], 2) : $this->defaultPrice($reseller, $product, $variant);
@@ -700,10 +710,9 @@ class ResellerOrderPlacementService
                 continue;
             }
 
-            // Store-delivered: a product with no base price sells at its normal price whatever is typed, as at checkout.
-            if ($base === null) {
-                $price = $this->defaultPrice($reseller, $product, $variant);
-            } elseif ($price < $base) {
+            // Store-delivered: the normal price is the floor for a simple product
+            // with no wholesale rate, and the reseller keeps the difference.
+            if ($base !== null && $price < $base) {
                 $errors["{$key}.price"] = __('Your price must be at least :amount.', ['amount' => MoneyFormatter::number($base)]);
 
                 continue;
@@ -866,6 +875,12 @@ class ResellerOrderPlacementService
                 $errors["{$key}.variant_id"] = __('This variation has no price yet, so it cannot be sold.');
 
                 continue;
+            }
+
+            // A simple product with no wholesale rate is charged at the normal
+            // (suggested) price; the reseller's customer price may be higher.
+            if ($base === null && ! $product->has_variants && $suggested > 0) {
+                $base = $suggested;
             }
 
             if ($ownCourier) {
