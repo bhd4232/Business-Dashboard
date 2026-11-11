@@ -1,6 +1,6 @@
 # Alibaba / 1688 সাপ্লায়ার ইমপোর্ট — ফুল প্ল্যান
 
-> **Status:** Final plan — বাস্তবায়িত (Phases 0–7 ship হয়েছে)
+> **Status:** Final plan — বাস্তবায়িত (Phases 0–7 ও hardening ship হয়েছে)
 > **Owner request:** ২০২৬-১১-১০
 > **Entry point:** **Purchasing → Purchases → New purchase → Import from supplier link**
 > **Branch:** `feature/warehouse-master` — main feature commit `dcc0ca5` (Alibaba/1688 extension import); warehouse/status work lives on the same branch
@@ -638,8 +638,8 @@ Variants detection best-effort — site markup বদলায়, তাই imp
 ## ১৯. Known limitations / পরবর্তী কাজ
 
 - Live Alibaba/1688 পেজে extraction best-effort — owner-কে প্রতি সাইটে অন্তত একটি আসল পেজ capture করে যাচাই করতে হবে।
-- FFmpeg server-এ না থাকলে video compress হবে না; original রাখা হয়।
-- Variation detection markup-নির্ভর; site বদলালে parser update লাগবে। Review popup-এ detected variations preview ও **Create the detected variations** toggle আছে, তাই ভুল হলে simple product হিসেবে import করা যায়।
+- FFmpeg production Docker ও Nixpacks image-এ ইনস্টল করা আছে; কোনো environment-এ FFmpeg না থাকলে video compress হবে না, original রাখা হয়।
+- Variation detection markup-নির্ভর; site বদলালে parser update লাগবে। Parser এখন group-এর নাম (Color/Size/Material…), title/alt/data-value এবং junk filter বোঝে; Review popup-এ detected variations preview ও **Create the detected variations** toggle আছে, তাই ভুল হলে simple product হিসেবে import করা যায়।
 - এখনো পুরো "যেকোনো সাইট" (Amazon ইত্যাদি) নেই — শুধু Alibaba/1688।
 - Media download-এ marketplace CDN সার্ভার IP block করলে extension-upload fallback আছে ✅ — এক্সটেনশন ব্রাউজার থেকে ফাইল এনে `POST /api/v1/purchase-import/media`-তে পাঠায়; ERP প্রাইভেট `supplier_import_media`-তে রাখে এবং import-এ product media-তে কপি করে।
 - Extension Chrome Web Store/Firefox Add-ons-এ publish করা হয়নি; load-unpacked/temporary install।

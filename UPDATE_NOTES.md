@@ -2,6 +2,29 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
+## 2026-11-11 (latest) - Plan hardening: named variations and FFmpeg in production images
+
+The plan's remaining code-able limitations after Phase 6/media fallback: variation extraction guessed generic groups, and production images did not install FFmpeg.
+
+What changed:
+- `browser-extension/content.js` now reads a variation group's own title/label (`Color`, `Size`, `Material`, Chinese labels mapped), accepts `title` / `aria-label` / `data-value` / `alt` from swatches, ignores price/MOQ/quantity/`select`/`contact` text, drops duplicate groups and keeps at most two groups × 12 values × 50 combinations.
+- `Dockerfile` installs `ffmpeg`; `nixpacks.toml` adds `ffmpeg` to `aptPkgs`, so both production build paths can compress imported videos.
+- Plan/docs now say FFmpeg is installed in both production images; local environments without it still keep the original video.
+
+Important changed files:
+- `browser-extension/content.js`
+- `Dockerfile`, `nixpacks.toml`
+- `PROJECT_GUIDE.md`, `20_ALIBABA_1688_SUPPLIER_IMPORT_PLAN.md`, `CHANGELOG.md`, `UPDATE_NOTES.md`
+
+Verification:
+- `node --check browser-extension/content.js` passed.
+- Synthetic Alibaba-style DOM test with `linkedom` (installed temporarily, not a project dependency) produced `Color: Red/Blue` × `Size: M/L` and ignored a `Select` option.
+- The existing `SupplierImportTest` 18 and translation/info-tip checks remain green from the previous entry.
+
+Commit status:
+
+- Committed and pushed to `feature/warehouse-master`; `main` is untouched.
+
 ## 2026-11-11 (latest) - Review popup shows captured variations and can skip them
 
 Next work after the media fallback: variation detection on Alibaba/1688 is best-effort, and the review popup used to create whatever the parser guessed without showing it.

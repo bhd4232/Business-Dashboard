@@ -128,30 +128,77 @@
 
     /**
      * Best-effort variation capture. Alibaba/1688 change their markup often;
-     * the review panel still lets the owner edit the product before import.
+     * the review panel previews the result and lets the owner import a
+     * simple product when the guessed options are wrong.
      */
     function variants() {
-        const groups = [];
+        const BAD_OPTION = /^(select|choose|please|add to cart|buy now|start order|contact supplier|chat now|view|more|details?|share|favorite|compare|quantity|qty|moq|price)\b/i;
+        const MONEY = /(?:US?\s*\$|USD|\$|¥|￥|CNY|৳|BDT)\s*[0-9]|[0-9]+(?:\.[0-9]{1,2})?\s*(?:pieces|pcs|units|sets|boxes|cartons|bags)\b/i;
+        const GROUP_LABELS = {
+            '颜色': 'Color', '顏色': 'Color', '色彩': 'Color',
+            '尺寸': 'Size', '大小': 'Size',
+            '规格': 'Specification', '規格': 'Specification',
+            '型号': 'Model', '型號': 'Model',
+            '材质': 'Material', '材質': 'Material',
+            '款式': 'Style', '风格': 'Style', '風格': 'Style',
+        };
+        const nodeText = (node) => text((node.innerText || node.textContent || ''));
+        const optionLabel = (node) => text(
+            node.getAttribute('title')
+            || node.getAttribute('aria-label')
+            || node.getAttribute('data-value')
+            || node.getAttribute('data-name')
+            || node.getAttribute('alt')
+            || node.innerText
+            || node.textContent
+            || ''
+        );
+        const groupLabel = (container, options) => {
+            const own = text(container.getAttribute('data-name') || container.getAttribute('aria-label') || container.getAttribute('title'));
+            if (own && own.length <= 40 && !MONEY.test(own)) return GROUP_LABELS[own] || own;
 
-        document.querySelectorAll('[class*="sku" i], [class*="attribute" i]').forEach((container) => {
-            const options = [...container.querySelectorAll('[role="option"], li, button, [class*="item" i]')]
-                .map((node) => text(node.innerText))
-                .filter((value) => value && value.length <= 40);
-
-            const unique = [...new Set(options)];
-            if (unique.length > 1 && unique.length <= 12) {
-                groups.push(unique);
+            for (const node of container.querySelectorAll('[class*="title" i], [class*="name" i], [class*="label" i], legend, dt, h3, h4, h5, strong')) {
+                const value = nodeText(node).replace(/[:：]+$/, '').trim();
+                if (!value || value.length > 40 || MONEY.test(value) || BAD_OPTION.test(value)) continue;
+                if (options.includes(value)) continue;
+                return GROUP_LABELS[value] || value;
             }
+
+            return '';
+        };
+
+        const groups = [];
+        const seenValues = new Set();
+
+        document.querySelectorAll('[class*="sku" i], [class*="attribute" i], [class*="prop" i], [class*="spec" i]').forEach((container) => {
+            const options = [];
+            container.querySelectorAll('[role="option"], [class*="sku-item" i], [class*="prop-value" i], [class*="attr-value" i], [class*="attribute-value" i], [class*="value-item" i], [class*="option" i], li, button, label, a[title]').forEach((node) => {
+                if (options.length >= 12) return;
+
+                const value = optionLabel(node);
+                if (!value || value.length > 40 || BAD_OPTION.test(value) || MONEY.test(value)) return;
+                if (!options.includes(value)) options.push(value);
+            });
+
+            if (options.length < 2 || seenValues.has(options.join('|'))) return;
+
+            seenValues.add(options.join('|'));
+            groups.push({ name: groupLabel(container, options), values: options });
         });
 
         const capped = groups.slice(0, 2);
         if (capped.length === 0) return [];
 
         let combinations = [{}];
+        const usedNames = new Set();
 
-        capped.forEach((values, groupIndex) => {
-            const key = groupIndex === 0 ? 'Option 1' : 'Option 2';
-            combinations = combinations.flatMap((combination) => values.map((value) => ({ ...combination, [key]: value })));
+        capped.forEach((group, groupIndex) => {
+            let key = group.name || `Option ${groupIndex + 1}`;
+            let suffix = 2;
+            while (usedNames.has(key)) key = `${group.name || `Option ${groupIndex + 1}`} ${suffix++}`;
+            usedNames.add(key);
+
+            combinations = combinations.flatMap((combination) => group.values.map((value) => ({ ...combination, [key]: value })));
         });
 
         return combinations.slice(0, 50).map((options) => ({ options, price: price(), moq: 1 }));
