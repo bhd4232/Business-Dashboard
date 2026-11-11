@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Pages\WarehouseStockReport;
 use App\Models\Company;
 use App\Models\Order;
 use App\Models\Product;
@@ -12,6 +13,7 @@ use App\Models\PurchaseItem;
 use App\Models\PurchaseStatusTransition;
 use App\Models\StockMovement;
 use App\Models\Supplier;
+use App\Models\User;
 use App\Models\Warehouse;
 use App\Services\CompanyContext;
 use App\Services\PurchaseWorkflowService;
@@ -20,6 +22,7 @@ use App\Services\WarehouseTransferService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class WarehouseStockTest extends TestCase
@@ -189,6 +192,24 @@ class WarehouseStockTest extends TestCase
         $this->expectException(ValidationException::class);
 
         app(WarehouseTransferService::class)->transfer($product, null, $this->main, $this->second, 3);
+    }
+
+    public function test_the_stock_by_warehouse_page_opens_and_lists_products(): void
+    {
+        $product = $this->product('Report Item');
+        $this->movement($product, $this->second, 'opening', 4);
+
+        $admin = User::factory()->create(['role' => 'super_admin', 'is_active' => true]);
+
+        $this->actingAs($admin)
+            ->withSession(['current_company_id' => $this->company->getKey()]);
+
+        Livewire::test(WarehouseStockReport::class)
+            ->assertOk()
+            ->assertSee('Stock by warehouse')
+            ->assertSee('Report Item')
+            ->set('tableFilters.warehouse_id.value', $this->second->getKey())
+            ->assertSet('tableFilters.warehouse_id.value', $this->second->getKey());
     }
 
     private function product(string $name, array $extra = []): Product

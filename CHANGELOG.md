@@ -1,6 +1,6 @@
 ## [Unreleased]
 
-## [2.140.0] - 2026-11-15
+## [2.141.0] - 2026-11-15
 
 **Release type:** Minor Feature Update
 
@@ -18,6 +18,17 @@
 - `CourierService::recordManualParcel()` (new); `createManualBooking()` now saves `provider_reference` (Parcel ID) and `tracking_link`; `EditOrder::mutateFormDataBeforeFill()` / `recordManualParcel()`, `OrderForm::courierParcelSection()`, view `filament/orders/form-customer-address`, `list-customer` (address line). Test `ManualCourierParcelTest`.
 - Migration `2026_11_13_100000_create_reseller_balance_vouchers_table` (`ResellerBalanceVoucher`, company-scoped, permanent money record so no Trash). `ResellerOwnCourierService::payFromBalance()` / `canPayFromBalance()` / `unpaidAmount()` / `balanceAvailable()` / `refundEarnings()` (called with `refundDeposit()` when an order is cancelled); the earnings spent show as `spent` in `ResellerCommissionService::balances()` and lower `available`. Portal page `Pages/Vouchers.php`, route `reseller.portal.vouchers.pdf` (`ResellerBalanceVoucherPdfController`). Test: `ResellerBalanceVoucherTest` (7). 18 new lang keys (en + bn).
 
+## [2.140.0] - 2026-11-10
+
+**Release type:** Minor Feature Update
+
+### Added
+
+- **Stock by warehouse report.** Owner request 2026-11-10. **Inventory → Stock by warehouse** shows every product with the quantity in the selected warehouse and its company-wide total stock, searchable by name/SKU and filtered by warehouse. Simple products read the stock ledger for that warehouse; variations read their per-warehouse counters. The page is read-only and defaults to the company's default warehouse.
+
+### Technical Notes
+
+- New `App\Filament\Pages\WarehouseStockReport` (Inventory cluster, `inventory.view`, custom view `filament.pages.warehouse-stock-report`) and `StockMovementService::stockForProductInWarehouse()` now handles variable products through `product_variant_warehouse_stocks`. Tests: `WarehouseStockTest` (10). No migration, no new asset build.
 ## [2.139.0] - 2026-11-10
 
 **Release type:** Minor Feature Update

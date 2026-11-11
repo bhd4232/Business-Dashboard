@@ -2,9 +2,12 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-15 (release) - v2.140.0 cut for the work after v2.139.0
+## 2026-11-15 (release) - v2.141.0 cut for the work after v2.139.0 (main cut v2.140.0 for the warehouse report meanwhile)
 
-Owner reported the app stayed on 2.139.0 with no release note for the later work. The v2.139.0 cut (`chore(release)`) only held the reseller delivery-method change and the reseller copy-tracking-link; everything after it (extra shipments, manual courier parcel, customer address copy, pay from reseller balance, Vouchers page) sat under 2.139.0 by mistake. CHANGELOG now has a **2.140.0** section for those and 2.139.0 is back to its two items; `APP_VERSION` / `APP_RELEASE_DATE` bumped in `config/release.php`, `.env.example`, `.env.production.example`, `docs/deployment.md`. Verification: release/version tests 57 passed. Committed and pushed to the feature branch; `main` waits for the owner.
+Owner reported the app stayed on 2.139.0 with no release note for the later work. The v2.139.0 cut (`chore(release)`) only held the reseller delivery-method change and the reseller copy-tracking-link; everything after it (extra shipments, manual courier parcel, customer address copy, pay from reseller balance, Vouchers page) sat under 2.139.0 by mistake. CHANGELOG now has a **2.141.0** section for those and 2.139.0 is back to its two items; `APP_VERSION` / `APP_RELEASE_DATE` bumped in `config/release.php`, `.env.example`, `.env.production.example`, `docs/deployment.md`. Verification: release/version tests 57 passed. Committed and pushed to the feature branch; `main` waits for the owner.
+## 2026-11-10 (latest) - Stock by warehouse report
+
+**Inventory → Stock by warehouse** lists every product with the quantity in the selected warehouse and the company-wide total stock. The warehouse filter defaults to the default warehouse; name/SKU search and status badges are included. Simple products use `StockMovementService::stockForProductInWarehouse()` (warehouse-filtered ledger); variable products use `product_variant_warehouse_stocks`. The page is read-only and needs `inventory.view`. Test: `WarehouseStockTest` (10). No migration, no APK rebuild.
 
 ## 2026-11-15 - Extra shipments (missing item / bag / gift) with proof
 
