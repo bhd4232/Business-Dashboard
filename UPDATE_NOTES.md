@@ -25,7 +25,7 @@ Verification:
 
 Commit status:
 
-- Pending commit.
+- Committed and pushed to `feature/warehouse-master` as `7f1659a6`; `main` is untouched.
 
 ## 2026-11-11 (latest) - Extension download only inside the pairing popup
 
