@@ -120,6 +120,16 @@ Applies to every delete in every panel. Plan, phases and the list of models stil
 
 - Run the affected test files plus the full `php artisan test` suite, and `npm run build` when frontend assets change.
 
-## gstack
+## gstack (recommended)
 
-- Use the `/browse` skill from gstack for all web browsing. Never use the `mcp__claude-in-chrome__*` tools.
+This project uses [gstack](https://github.com/garrytan/gstack) for AI-assisted workflows.
+Install it for the best experience:
+
+```bash
+git clone --depth 1 https://github.com/garrytan/gstack.git ~/.claude/skills/gstack
+cd ~/.claude/skills/gstack && ./setup --team
+```
+
+Skills like /qa, /ship, /review and /browse become available after install.
+Use /browse for all web browsing (Aside first, the bundled gstack browser as fallback). Use ~/.claude/skills/gstack/... for gstack file paths.
+Never use the `mcp__claude-in-chrome__*` tools.
