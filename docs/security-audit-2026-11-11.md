@@ -36,7 +36,7 @@
 
 ### SEC-01 — ছবি আপলোড দিয়ে সার্ভারে PHP কোড চালানো যায় (RCE)
 
-- **অবস্থা:** খোলা
+- **অবস্থা:** ঠিক করা হয়েছে (2026-11-11, কমিট `fix(security): SEC-01`)। ধাপ ১, ২, ৩ ও ৫ সম্পন্ন। ধাপ ৪ (লাইভ সার্ভারে `find` চালানো) মালিকের কাজ, এখনো বাকি। অ্যাডমিনের SVG স্যানিটাইজ করা SEC-05-এ থাকল।
 - **কোথায়:**
   - `app/Services/ImageOptimizerService.php:62-66` ও `:135-140` (`randomFilename()`)
   - `docker/nginx.conf` ও `nginx.template.conf` — `location ~ \.php$` ব্লক

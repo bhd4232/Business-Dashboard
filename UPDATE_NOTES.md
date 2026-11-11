@@ -2,6 +2,16 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
+## 2026-11-11 - SEC-01 fixed: an uploaded image can no longer be stored or run as a PHP script
+
+First fix from `docs/security-audit-2026-11-11.md`. Three layers: (1) `ImageOptimizerService::randomFilename()` takes the extension from the content type the server detects (`svg` / `gif` / `webp`), never from the uploaded file's name; (2) `docker/nginx.conf` and `nginx.template.conf` run only `location = /index.php` as PHP and return 404 for every other `.php` address; (3) the reseller portal's logo / banner upload (`Reseller\Pages\MyStore::logoUpload()`) accepts JPEG, PNG and WebP only (no SVG, no GIF). Admin uploads still accept SVG; cleaning SVG content is SEC-05 and is not part of this commit.
+
+Verification: three new tests (`ImageOptimizerTest`, `SecurityHardeningTest`, `ResellerStoreLookTest`) fail without the fix and pass with it. `docker/nginx.conf` was run in a real nginx + PHP-FPM: with the old config `/storage/evil.php` printed the script's output, with the new one it is answered by the front controller with 404, while `/`, a normal route, `/index.php` and a static `.gif` behave as before. `nginx.template.conf` uses Nixpacks syntax and could not be run directly; it carries the same edit and `LivewireTemporaryUploadConfigurationTest` still renders it. Full `php artisan test`: still running when this was committed (no failure so far); the result is recorded in the next note. Not to be pushed to `main` before it is green.
+
+**Owner action:** run `find storage/app/public -iregex '.*\.\(php\|phtml\|phar\)$'` on the live server. A result means a script was uploaded before this fix: tell the agent, and rotate `APP_KEY`, the database password and the API keys.
+
+Commit status: committed and pushed to `ccr-0351925f-dtxzem`.
+
 ## 2026-11-11 - CLAUDE.md shortened, full rule texts moved to docs/rules (no rule dropped)
 
 Owner request: make `CLAUDE.md` shorter without losing any rule, so agents stop missing rules in a long file. `CLAUDE.md` went from about 28 KB to about 12 KB. The full text of the five longest sections was moved, unchanged, to `docs/rules/release-notes.md`, `git-and-commits.md`, `nextjs-storefront.md`, `info-tip.md` and `delete-and-trash.md`; `CLAUDE.md` keeps every section heading (so existing references to them still work), a short form of each moved rule and a line saying when the rule file must be read. The other sections are untouched. `AGENTS.md` now also names `docs/rules/`. Verified with a script: every non-empty line of the old `CLAUDE.md` (85) is present in the new `CLAUDE.md` or a rule file, 0 missing. No tests were run (documentation only; no test reads these files).

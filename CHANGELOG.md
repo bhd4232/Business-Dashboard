@@ -2,6 +2,7 @@
 
 ### Security
 
+- **Uploaded images can no longer be stored or run as PHP scripts (audit SEC-01, critical).** An SVG, GIF or animated WebP is stored without re-encoding, and its file extension was taken from the name the uploader gave it, so a file named `logo.php` was saved as `<uuid>.php` in the public folder, where nginx would run it. Now the extension comes from the content type the server detects (`svg`, `gif` or `webp` only), nginx (`docker/nginx.conf`, `nginx.template.conf`) runs only `/index.php` as PHP and answers every other `.php` address with 404, and the reseller portal's logo and banner fields accept JPEG, PNG and WebP only. **Owner action:** on the live server run `find storage/app/public -iregex '.*\.\(php\|phtml\|phar\)$'`; any result means a script was uploaded before this fix.
 - **Security audit of the whole codebase (owner request 2026-11-11).** `docs/security-audit-2026-11-11.md` lists every finding with an ID (`SEC-01` … `SEC-28`, `BUG-01`, `BUG-02`), its severity, where it is, how it was confirmed and how to fix it: 1 critical, 2 high, 9 medium, 16 low and 2 functional bugs. No code was changed; the fixes follow in later commits, one ID at a time.
 
 ### Technical Notes

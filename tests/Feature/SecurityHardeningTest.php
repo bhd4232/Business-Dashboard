@@ -185,4 +185,19 @@ class SecurityHardeningTest extends TestCase
         $response->assertDontSeeText('Access denied');
         $response->assertDontSeeText("You don't have permission to view this page.");
     }
+
+    /**
+     * SEC-01: nginx runs only the front controller as PHP. A ".php" file that
+     * reaches public/storage through an upload must never be executed.
+     */
+    public function test_nginx_runs_only_the_front_controller_as_php(): void
+    {
+        foreach (['nginx.template.conf', 'docker/nginx.conf'] as $file) {
+            $config = (string) file_get_contents(base_path($file));
+
+            $this->assertSame(1, substr_count($config, 'fastcgi_pass'), "{$file}: one PHP handler only");
+            $this->assertMatchesRegularExpression('/location = \/index\.php \{[^}]*fastcgi_pass/', $config, $file);
+            $this->assertMatchesRegularExpression('/location ~ \\\.php\$ \{\s*return 404;\s*\}/', $config, $file);
+        }
+    }
 }
