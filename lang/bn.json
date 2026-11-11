@@ -6792,5 +6792,8 @@
     "Download extension (.zip)": "এক্সটেনশন ডাউনলোড করুন (.zip)",
     "Stock by warehouse": "ওয়্যারহাউস অনুযায়ী স্টক",
     "Stock in :warehouse": ":warehouse-এ স্টক",
-    "Total stock": "মোট স্টক"
+    "Total stock": "মোট স্টক",
+    "My balance (deposit, then earnings)": "আমার ব্যালেন্স (আগে ডিপোজিট, তারপর আয়)",
+    ":amount is taken from your balance now and a voucher is made. Nothing to send.": "আপনার ব্যালেন্স থেকে এখনই :amount কাটা হবে এবং একটি ভাউচার তৈরি হবে। কিছু পাঠাতে হবে না।",
+    "Your balance is not enough: :need needed, :have available (deposit and earnings together).": "আপনার ব্যালেন্স যথেষ্ট নয়: দরকার :need, আছে :have (ডিপোজিট ও আয় মিলিয়ে)।"
 }

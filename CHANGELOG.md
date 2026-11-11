@@ -6,6 +6,7 @@
 
 ### Added
 
+- **A reseller pays a new zero-condition order from their own balance.** Owner request 2026-11-11. On Create order, when Zero condition is chosen and the deposit does not cover the order, **Paid to** now offers *My balance (deposit, then earnings)* if the withdrawable earnings cover the rest: nothing to send, the order shows as paid at once and a voucher is made (Vouchers page). Not offered when the balance is not enough.
 - **Every video captured from a supplier page is visible on the product.** A product imported from Alibaba/1688 keeps all its videos, not only the first one; the product page now has a read-only **Videos** tab that lists each clip with an **Open** action.
 
 ### Technical Notes

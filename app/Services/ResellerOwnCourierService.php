@@ -40,6 +40,9 @@ class ResellerOwnCourierService
     /** StorefrontPayment::gateway of an advance paid from the reseller's earnings by staff. */
     public const GATEWAY_EARNINGS = 'reseller_earnings';
 
+    /** The "Paid to" choice of a zero-condition order that pays from the reseller's own balance (deposit, then earnings). */
+    public const BALANCE = 'balance';
+
     /** The "Paid to" choice that pays through the store's online payment gateway instead of a send-money number. */
     public const ONLINE = 'online';
 

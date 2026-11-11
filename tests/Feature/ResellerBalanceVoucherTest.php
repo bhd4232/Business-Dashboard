@@ -158,6 +158,44 @@ class ResellerBalanceVoucherTest extends TestCase
         $this->assertSame(round($total - 100, 2), (float) ResellerBalanceVoucher::query()->first()->earnings_returned);
     }
 
+    public function test_the_reseller_pays_a_new_zero_condition_order_from_their_own_balance(): void
+    {
+        $this->unpaidOrder();
+        $this->earn(1000);
+        $this->creditDeposit(100);
+        $ring = Product::query()->first();
+
+        $order = $this->placeZero(
+            [['product_id' => $ring->getKey(), 'quantity' => 1, 'price' => 500]],
+            ['payment_method_id' => ResellerOwnCourierService::BALANCE, 'sender' => '', 'transaction_id' => ''],
+        );
+
+        $voucher = ResellerBalanceVoucher::query()->where('order_id', $order->getKey())->firstOrFail();
+        $this->assertSame('verified', app(ResellerOwnCourierService::class)->paymentState($order->load('resellerAdvancePayments')));
+        $this->assertSame(0.0, app(ResellerOwnCourierService::class)->depositBalance($this->reseller));
+        $this->assertEqualsWithDelta((float) $order->total_amount, $voucher->totalAmount() + 0.0, 0.01);
+        $this->assertNull($voucher->created_by);
+        $this->assertSame(0, $order->resellerAdvancePayments()->where('status', StorefrontPayment::STATUS_PENDING)->count());
+    }
+
+    public function test_the_balance_option_is_refused_when_the_balance_is_not_enough(): void
+    {
+        $this->unpaidOrder();
+        $ring = Product::query()->first();
+
+        $this->expectException(ValidationException::class);
+        $before = Order::query()->count();
+
+        try {
+            $this->placeZero(
+                [['product_id' => $ring->getKey(), 'quantity' => 1, 'price' => 500]],
+                ['payment_method_id' => ResellerOwnCourierService::BALANCE, 'sender' => '', 'transaction_id' => ''],
+            );
+        } finally {
+            $this->assertSame($before, Order::query()->count());
+        }
+    }
+
     public function test_staff_pay_from_the_order_page(): void
     {
         $order = $this->unpaidOrder();

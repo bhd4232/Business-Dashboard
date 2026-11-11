@@ -6,6 +6,7 @@ use App\Filament\Reseller\Concerns\ForApprovedResellers;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Services\ExternalCourierFraudService;
+use App\Services\ResellerCommissionService;
 use App\Services\ResellerOrderPlacementService;
 use App\Services\ResellerOwnCourierService;
 use App\Support\CompanyMedia;
@@ -104,7 +105,9 @@ class CreateOrder extends Page
         // Own courier and something left to send after the reseller's deposit.
         $mustPay = fn (Get $get): bool => $prepaid($get) && ($this->summary()['to_send'] ?? 1) > 0;
         $online = fn (Get $get): bool => $get('payment_method_id') === ResellerOwnCourierService::ONLINE;
-        $mustEnterPayment = fn (Get $get): bool => $mustPay($get) && ! $online($get);
+        // Zero condition only: pay what the deposit does not cover from the reseller's earnings.
+        $fromBalance = fn (Get $get): bool => $get('delivery_method') === 'zero' && $get('payment_method_id') === ResellerOwnCourierService::BALANCE;
+        $mustEnterPayment = fn (Get $get): bool => $mustPay($get) && ! $online($get) && ! $fromBalance($get);
         // The variation a line has chosen; null for a product without variations.
         $lineVariant = fn (Get $get): ?ProductVariant => ($product = $products->get((int) $get('product_id'))) && $product->has_variants
             ? $product->activeVariants->firstWhere('id', (int) $get('variant_id'))
@@ -380,28 +383,34 @@ class CreateOrder extends Page
                     ->schema([
                         Select::make('payment_method_id')
                             ->label(__('Paid to'))
-                            ->options(fn (): array => $paymentOptions)
+                            ->options(fn (Get $get): array => $get('delivery_method') === 'zero' && ($this->summary()['to_send'] ?? 0) <= max(0.0, app(ResellerCommissionService::class)->balances($reseller)['available'])
+                                ? [ResellerOwnCourierService::BALANCE => __('My balance (deposit, then earnings)')] + $paymentOptions
+                                : $paymentOptions)
                             ->required($mustPay)
                             ->live()
                             // info-tip:keep (live payment instructions: the amount or the store's own account details)
-                            ->helperText(fn (Get $get): ?string => $online($get)
+                            ->helperText(fn (Get $get): ?string => $fromBalance($get)
+                                ? __(':amount is taken from your balance now and a voucher is made. Nothing to send.', [
+                                    'amount' => MoneyFormatter::currency((float) ($this->summary()['to_send'] ?? 0), $this->currency()),
+                                ])
+                                : ($online($get)
                                 ? __('You will go to the secure payment page to pay :amount. The store packs the parcel once the payment is confirmed.', [
                                     'amount' => MoneyFormatter::currency((float) ($this->summary()['to_send'] ?? 0), $this->currency()),
                                 ])
-                                : $paymentMethods->get((int) $get('payment_method_id'))?->instructions)
+                                : $paymentMethods->get((int) $get('payment_method_id'))?->instructions))
                             ->columnSpanFull(),
                         TextInput::make('sender')
                             ->label(__('Paid from (number or account)'))
                             ->required($mustEnterPayment)
-                            ->visible(fn (Get $get): bool => ! $online($get))
+                            ->visible(fn (Get $get): bool => ! $online($get) && ! $fromBalance($get))
                             ->maxLength(40),
                         TextInput::make('transaction_id')
                             ->label(__('Transaction ID'))
                             ->required($mustEnterPayment)
-                            ->visible(fn (Get $get): bool => ! $online($get))
+                            ->visible(fn (Get $get): bool => ! $online($get) && ! $fromBalance($get))
                             ->maxLength(100),
                         self::amountSentField(fn (): float => (float) ($this->summary()['to_send'] ?? 0), $this->currency())
-                            ->visible(fn (Get $get): bool => ! $online($get)),
+                            ->visible(fn (Get $get): bool => ! $online($get) && ! $fromBalance($get)),
                     ])
                     ->columns(2),
             ]);

@@ -170,6 +170,12 @@ Verified: Pint clean; focused tests (below in the final message). Not viewed in 
 
 Commit status: committed on `feature/reseller-sms` (0c245e10c) and pushed; merged with origin/main (v2.135.0) and pushed to main on the owner's approval 2026-11-08 once the checks passed.
 
+## 2026-11-11 - Reseller pays a new zero-condition order from their own balance
+
+Owner report: the staff-side option exists, but the reseller could not do it from their own Create order page. Added the Paid to choice *My balance (deposit, then earnings)* (`ResellerOwnCourierService::BALANCE`) for zero-condition orders when the deposit + withdrawable earnings cover the order; `ResellerOrderPlacementService::place()` then calls `payFromBalance()` (voucher included). Needs Bangla review: 3 new keys. Tests: `ResellerBalanceVoucherTest` (9).
+
+Commit status: **committed on claude/reseller-module-status-v9tobe; not on main**.
+
 ## 2026-11-13 - Pay a zero-condition order from the reseller's balance + voucher
 
 Owner request: for a reseller's zero-condition order, staff can pay it from the reseller's balance (products + delivery charge), a voucher is made and sits in the reseller's dashboard, downloadable.

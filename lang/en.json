@@ -6792,5 +6792,8 @@
     "Download extension (.zip)": "Download extension (.zip)",
     "Stock by warehouse": "Stock by warehouse",
     "Stock in :warehouse": "Stock in :warehouse",
-    "Total stock": "Total stock"
+    "Total stock": "Total stock",
+    "My balance (deposit, then earnings)": "My balance (deposit, then earnings)",
+    ":amount is taken from your balance now and a voucher is made. Nothing to send.": ":amount is taken from your balance now and a voucher is made. Nothing to send.",
+    "Your balance is not enough: :need needed, :have available (deposit and earnings together).": "Your balance is not enough: :need needed, :have available (deposit and earnings together)."
 }
