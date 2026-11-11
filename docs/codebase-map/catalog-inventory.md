@@ -78,6 +78,7 @@ The Catalog & Inventory module manages products, variants, categories, digital m
 | `app/Filament/Resources/Products/Pages/CreateProduct.php` | Create form for new simple or variable catalog items. |
 | `app/Filament/Resources/Products/Pages/EditProduct.php` | Edit page for product data, variant matrices, and media. |
 | `app/Filament/Resources/Products/Pages/ViewProduct.php` | Infolist page displaying product specifications and stock summaries. |
+| `app/Filament/Resources/Products/RelationManagers/ProductVideosRelationManager.php` | Read-only product **Videos** tab listing every imported clip (`product_videos`) with an Open action. |
 | `app/Filament/Resources/Products/Pages/BulkUpdateStock.php` | Bulk inventory update tool allowing rapid tabular stock level adjustments. |
 | `app/Filament/Resources/Products/Widgets/ProductStatsOverview.php` | Dashboard widget showing total catalog count, out-of-stock items, and low-stock counts. |
 | `app/Filament/Resources/Categories/CategoryResource.php` | Category taxonomy management with hierarchy and icon selection. Has a Trash page (`Pages/TrashedCategories.php`, T3). |

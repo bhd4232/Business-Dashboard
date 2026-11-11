@@ -2,6 +2,10 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
+## 2026-11-10 (latest) - Supplier-imported videos on the product page
+
+The product page has a read-only **Videos** tab (`ProductVideosRelationManager`) listing every clip imported from the supplier page, with **Open**; the first clip is also the product's main `video_path`. `CompanyMedia::publicUrl()` resolves company-scoped storage. Test: `SupplierImportTest` (10). No migration, no APK rebuild.
+
 ## 2026-11-15 (release) - v2.141.0 cut for the work after v2.139.0 (main cut v2.140.0 for the warehouse report meanwhile)
 
 Owner reported the app stayed on 2.139.0 with no release note for the later work. The v2.139.0 cut (`chore(release)`) only held the reseller delivery-method change and the reseller copy-tracking-link; everything after it (extra shipments, manual courier parcel, customer address copy, pay from reseller balance, Vouchers page) sat under 2.139.0 by mistake. CHANGELOG now has a **2.141.0** section for those and 2.139.0 is back to its two items; `APP_VERSION` / `APP_RELEASE_DATE` bumped in `config/release.php`, `.env.example`, `.env.production.example`, `docs/deployment.md`. Verification: release/version tests 57 passed. Committed and pushed to the feature branch; `main` waits for the owner.

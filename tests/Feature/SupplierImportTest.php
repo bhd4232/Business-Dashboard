@@ -3,10 +3,13 @@
 namespace Tests\Feature;
 
 use App\Filament\Pages\Dashboard;
+use App\Filament\Resources\Products\Pages\ViewProduct;
+use App\Filament\Resources\Products\RelationManagers\ProductVideosRelationManager;
 use App\Filament\Resources\SupplierImports\SupplierImportResource;
 use App\Jobs\ImportSupplierMediaJob;
 use App\Models\Company;
 use App\Models\Product;
+use App\Models\ProductVideo;
 use App\Models\Purchase;
 use App\Models\Supplier;
 use App\Models\SupplierImport;
@@ -22,6 +25,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class SupplierImportTest extends TestCase
@@ -193,6 +197,32 @@ class SupplierImportTest extends TestCase
         $this->assertNotNull($product->image);
         $this->assertCount(1, $product->gallery_images ?? []);
         $this->assertTrue(Storage::disk(CompanyMedia::publicDiskName())->exists($product->image));
+    }
+
+    public function test_imported_videos_are_listed_on_the_product_page(): void
+    {
+        $product = Product::query()->create([
+            'name' => 'Video Item',
+            'sku' => 'VIDEO-1',
+            'price' => 100,
+            'sale_price' => 100,
+            'stock' => 0,
+        ]);
+
+        ProductVideo::query()->create([
+            'company_id' => $this->company->getKey(),
+            'product_id' => $product->getKey(),
+            'path' => 'company/videos/imported.mp4',
+            'sort_order' => 0,
+        ]);
+
+        Livewire::test(ProductVideosRelationManager::class, [
+            'ownerRecord' => $product,
+            'pageClass' => ViewProduct::class,
+        ])
+            ->assertOk()
+            ->assertSee('Videos')
+            ->assertSee('imported.mp4');
     }
 
     public function test_the_review_page_opens_for_a_company_manager(): void

@@ -9,6 +9,7 @@ use App\Filament\Resources\Products\Pages\CreateProduct;
 use App\Filament\Resources\Products\Pages\EditProduct;
 use App\Filament\Resources\Products\Pages\ListProducts;
 use App\Filament\Resources\Products\Pages\TrashedProducts;
+use App\Filament\Resources\Products\RelationManagers\ProductVideosRelationManager;
 use App\Filament\Resources\Products\RelationManagers\StockMovementsRelationManager;
 use App\Filament\Resources\Products\Schemas\ProductForm;
 use App\Filament\Resources\Products\Schemas\ProductInfolist;
@@ -55,6 +56,7 @@ class ProductResource extends Resource
     {
         return [
             StockMovementsRelationManager::class,
+            ProductVideosRelationManager::class,
         ];
     }
 

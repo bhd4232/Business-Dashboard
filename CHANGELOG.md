@@ -1,5 +1,15 @@
 ## [Unreleased]
 
+**Release type:** Minor Feature Update
+
+### Added
+
+- **Every video captured from a supplier page is visible on the product.** A product imported from Alibaba/1688 keeps all its videos, not only the first one; the product page now has a read-only **Videos** tab that lists each clip with an **Open** action.
+
+### Technical Notes
+
+- New `App\Filament\Resources\Products\RelationManagers\ProductVideosRelationManager` (relationship `videos`; open uses `CompanyMedia::publicUrl()`), registered in `ProductResource::getRelations()`. No migration; `product_videos` already existed. Test: `SupplierImportTest` (10). No APK rebuild.
+
 ## [2.141.0] - 2026-11-15
 
 **Release type:** Minor Feature Update
