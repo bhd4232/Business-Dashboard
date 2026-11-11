@@ -2,6 +2,12 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
+## 2026-11-11 - Agent Master Guide (documentation only)
+
+Owner request: a reusable system so that agents follow the rules, work carefully and do not write unneeded code, usable in any project. New file `docs/agent-master-guide.md` (English for agents, with a short Bangla summary for the owner). It does not change `CLAUDE.md` or any rule of this repository. Noted for the owner, not done: this repository's `CLAUDE.md` is about 28 KB, far over the guide's size limit, and there is no hook or deny list for forced pushes yet; both are offered as follow-up work. No tests were run (documentation only).
+
+Commit status: committed and pushed to `ccr-0351925f-dtxzem`.
+
 ## 2026-11-11 - Security audit report (no code change)
 
 Owner request: audit the whole codebase for security bugs and write the result to a file, to be fixed from that file afterwards. The report is `docs/security-audit-2026-11-11.md` (written in Bangla for the owner): 1 critical (image upload keeps a client-chosen `.php` extension and nginx runs it), 2 high (payment webhook accepts another payment's invoice; a live Meta access token in an n8n workflow export), 9 medium, 16 low and 2 functional bugs, each with an ID, location, proof level and fix steps, plus what was checked and found fine and what was not covered. Nothing but documentation changed, so no tests were run for this commit. **Owner action that needs no code:** revoke the Meta token named in SEC-03, and run the `find` command of SEC-01 step 4 on the live server.
