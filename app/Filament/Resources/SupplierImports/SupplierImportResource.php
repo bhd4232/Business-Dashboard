@@ -203,7 +203,7 @@ class SupplierImportResource extends Resource
                     ->visible(fn (SupplierImport $record): bool => $record->status === SupplierImport::STATUS_PENDING)
                     ->requiresConfirmation()
                     ->modalHeading(__('Discard this supplier capture?'))
-                    ->action(fn (SupplierImport $record) => $record->update(['status' => SupplierImport::STATUS_DISCARDED])),
+                    ->action(fn (SupplierImport $record) => app(SupplierImportService::class)->discard($record)),
             ]);
     }
 

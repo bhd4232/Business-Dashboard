@@ -9,15 +9,19 @@ use App\Models\Purchase;
 use App\Models\PurchaseItem;
 use App\Models\Supplier;
 use App\Models\SupplierImport;
+use App\Models\SupplierImportMedia;
 use App\Models\Warehouse;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 /**
  * Turns a reviewed extension capture into a draft purchase and an
- * Upcoming/pre-order product. Media is downloaded by a queued job after the
- * transaction, so a slow CDN never blocks the admin screen.
+ * Upcoming/pre-order product. Media (the extension's browser uploads or the
+ * original CDN URLs) is copied by a queued job after the transaction, so a
+ * slow CDN never blocks the admin screen.
  */
 class SupplierImportService
 {
@@ -179,9 +183,41 @@ class SupplierImportService
                 (int) $import->company_id,
                 array_values(array_filter($item['images'] ?? [], 'is_string')),
                 array_values(array_filter($item['videos'] ?? [], 'is_string')),
+                array_map('intval', array_values(array_filter($item['uploaded_images'] ?? [], 'is_numeric'))),
+                array_map('intval', array_values(array_filter($item['uploaded_videos'] ?? [], 'is_numeric'))),
             )->afterCommit();
 
             return $purchase;
+        });
+    }
+
+    /**
+     * Discard a capture and remove the extension's private media uploads.
+     */
+    public function discard(SupplierImport $import): void
+    {
+        if ($import->status !== SupplierImport::STATUS_PENDING) {
+            return;
+        }
+
+        DB::transaction(function () use ($import): void {
+            $disk = app(CompanyStorageService::class)->privateDiskName();
+            $media = SupplierImportMedia::query()
+                ->where('supplier_import_id', $import->getKey())
+                ->get();
+
+            foreach ($media as $row) {
+                try {
+                    Storage::disk($disk)->delete($row->path);
+                } catch (Throwable) {
+                    // A media row that cannot be removed still goes; a
+                    // leftover private file is better than a stuck capture.
+                }
+
+                $row->delete();
+            }
+
+            $import->forceFill(['status' => SupplierImport::STATUS_DISCARDED])->save();
         });
     }
 

@@ -96,6 +96,8 @@ use App\Models\Offer;
 use App\Models\OfferItem;
 use App\Models\Order;
 use App\Models\OrderCost;
+use App\Models\OrderExtraShipment;
+use App\Models\OrderExtraShipmentItem;
 use App\Models\OrderItem;
 use App\Models\OrderPayment;
 use App\Models\PayoutBatch;
@@ -120,8 +122,8 @@ use App\Models\PurchaseStatusTransition;
 use App\Models\QuickReply;
 use App\Models\Quotation;
 use App\Models\QuotationItem;
-use App\Models\ResellerCommission;
 use App\Models\ResellerBalanceVoucher;
+use App\Models\ResellerCommission;
 use App\Models\ResellerDepositEntry;
 use App\Models\ResellerLevel;
 use App\Models\ResellerPayoutAccount;
@@ -145,6 +147,7 @@ use App\Models\StorefrontSlide;
 use App\Models\Supplier;
 use App\Models\SupplierAccountAdjustment;
 use App\Models\SupplierImport;
+use App\Models\SupplierImportMedia;
 use App\Models\SupplierImportToken;
 use App\Models\SupplierOrder;
 use App\Models\SupplierOrderItem;
@@ -179,7 +182,7 @@ class MultiCompanyIsolationTest extends TestCase
             Order::class, OrderItem::class, OrderPayment::class, OrderCost::class,
             DeliveryChallan::class, DeliveryChallanItem::class, LcFile::class, LandedCostLine::class, MachineSerial::class,
             Product::class, Warehouse::class, ProductVariantWarehouseStock::class, ProductVideo::class, Purchase::class, PurchaseItem::class, PurchaseReceipt::class, PurchaseReceiptItem::class,
-            PurchaseStatusTransition::class, SupplierImport::class, SupplierImportToken::class,
+            PurchaseStatusTransition::class, SupplierImport::class, SupplierImportMedia::class, SupplierImportToken::class,
             SupplierOrder::class, SupplierOrderItem::class, SupplierAccountAdjustment::class,
             StockMovement::class, Supplier::class, SupplierPayment::class, TransactionLedger::class,
             Container::class, Shipment::class, StorefrontPage::class, StorefrontSetting::class,
@@ -204,7 +207,7 @@ class MultiCompanyIsolationTest extends TestCase
             Offer::class, OfferItem::class, ProductReview::class,
             Broadcast::class, Media::class, GeneratedImage::class, GeneratedVideo::class,
             ExpenseScan::class, ExpenseScanItem::class,
-            ResellerCommission::class, ResellerPayoutRequest::class, ResellerPayoutAccount::class, ResellerDepositEntry::class, ResellerBalanceVoucher::class, \App\Models\OrderExtraShipment::class, \App\Models\OrderExtraShipmentItem::class, ResellerLevel::class,
+            ResellerCommission::class, ResellerPayoutRequest::class, ResellerPayoutAccount::class, ResellerDepositEntry::class, ResellerBalanceVoucher::class, OrderExtraShipment::class, OrderExtraShipmentItem::class, ResellerLevel::class,
             WhatsAppContact::class,
             // IMS v2
             InvestorNominee::class, InvestorKycDocument::class, InvestorInvite::class, InvestorOtpCode::class,

@@ -13,6 +13,7 @@ use App\Models\ProductVideo;
 use App\Models\Purchase;
 use App\Models\Supplier;
 use App\Models\SupplierImport;
+use App\Models\SupplierImportMedia;
 use App\Models\SupplierImportToken;
 use App\Models\User;
 use App\Models\Warehouse;
@@ -21,6 +22,7 @@ use App\Services\PurchaseWorkflowService;
 use App\Services\SupplierImportService;
 use App\Support\CompanyMedia;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
@@ -101,6 +103,74 @@ class SupplierImportTest extends TestCase
             'source_url' => 'https://detail.1688.com/offer/123.html',
             'items' => [['title' => 'Item']],
         ])->assertUnauthorized();
+    }
+
+    public function test_the_extension_can_upload_media_and_attach_it_to_the_capture(): void
+    {
+        Storage::fake('local');
+
+        $pairing = SupplierImportToken::issuePairingCode($this->company);
+        $token = $this->postJson('/api/v1/purchase-import/pair', ['code' => $pairing['code']])->json('data.token');
+
+        $upload = $this->withToken($token)
+            ->post('/api/v1/purchase-import/media', [
+                'kind' => 'image',
+                'original_url' => 'https://cbu01.alicdn.com/img/example.jpg',
+                'file' => UploadedFile::fake()->image('example.jpg'),
+            ], ['Accept' => 'application/json'])
+            ->assertCreated()
+            ->json('data.id');
+
+        $this->assertDatabaseHas('supplier_import_media', [
+            'id' => $upload,
+            'company_id' => $this->company->getKey(),
+            'kind' => 'image',
+        ]);
+
+        $this->withToken($token)->postJson('/api/v1/purchase-import/items', [
+            'source' => 'alibaba',
+            'source_url' => 'https://www.alibaba.com/product-detail/example_123.html',
+            'items' => [[
+                'title' => 'Uploaded Earbuds',
+                'images' => ['https://cbu01.alicdn.com/img/example.jpg'],
+                'uploaded_images' => [$upload],
+            ]],
+        ])->assertCreated();
+
+        $import = SupplierImport::query()->latest('id')->sole();
+
+        $this->assertSame([$upload], $import->payload['items'][0]['uploaded_images']);
+        $this->assertSame($import->getKey(), SupplierImportMedia::query()->findOrFail($upload)->supplier_import_id);
+    }
+
+    public function test_media_upload_requires_a_paired_token(): void
+    {
+        $this->post('/api/v1/purchase-import/media', [
+            'kind' => 'image',
+            'file' => UploadedFile::fake()->image('example.jpg'),
+        ], ['Accept' => 'application/json'])->assertUnauthorized();
+    }
+
+    public function test_discarding_a_capture_removes_its_private_uploads(): void
+    {
+        Storage::fake('local');
+
+        $import = $this->capture();
+        $media = SupplierImportMedia::query()->create([
+            'company_id' => $this->company->getKey(),
+            'supplier_import_id' => $import->getKey(),
+            'kind' => SupplierImportMedia::KIND_IMAGE,
+            'path' => 'supplier-import/discarded.jpg',
+            'mime_type' => 'image/jpeg',
+            'size' => 10,
+        ]);
+        Storage::disk('local')->put($media->path, 'image-bytes');
+
+        app(SupplierImportService::class)->discard($import);
+
+        $this->assertSame(SupplierImport::STATUS_DISCARDED, $import->fresh()->status);
+        $this->assertDatabaseMissing('supplier_import_media', ['id' => $media->getKey()]);
+        $this->assertFalse(Storage::disk('local')->exists($media->path));
     }
 
     public function test_a_capture_outside_alibaba_or_1688_is_refused(): void
@@ -197,6 +267,92 @@ class SupplierImportTest extends TestCase
         $this->assertNotNull($product->image);
         $this->assertCount(1, $product->gallery_images ?? []);
         $this->assertTrue(Storage::disk(CompanyMedia::publicDiskName())->exists($product->image));
+    }
+
+    public function test_an_extension_uploaded_image_is_used_when_the_cdn_is_blocked(): void
+    {
+        Storage::fake('local');
+        Storage::fake(CompanyMedia::publicDiskName());
+
+        $product = Product::query()->create([
+            'name' => 'Blocked CDN Item',
+            'sku' => 'BLOCKED-1',
+            'price' => 100,
+            'sale_price' => 100,
+            'stock' => 0,
+        ]);
+
+        $media = SupplierImportMedia::query()->create([
+            'company_id' => $this->company->getKey(),
+            'kind' => SupplierImportMedia::KIND_IMAGE,
+            'path' => 'supplier-import/blocked.jpg',
+            'original_url' => 'https://cbu01.alicdn.com/img/blocked.jpg',
+            'mime_type' => 'image/jpeg',
+            'size' => 17,
+        ]);
+        Storage::disk('local')->put($media->path, 'local-image-bytes');
+
+        Http::fake(['*' => Http::response('', 500)]);
+
+        $job = new ImportSupplierMediaJob(
+            (int) $product->getKey(),
+            (int) $this->company->getKey(),
+            ['https://cbu01.alicdn.com/img/blocked.jpg'],
+            [],
+            [(int) $media->getKey()],
+            [],
+        );
+
+        app()->call([$job, 'handle']);
+
+        $product->refresh();
+        $this->assertNotNull($product->image);
+        $this->assertTrue(Storage::disk(CompanyMedia::publicDiskName())->exists($product->image));
+        $this->assertDatabaseMissing('supplier_import_media', ['id' => $media->getKey()]);
+        $this->assertFalse(Storage::disk('local')->exists($media->path));
+    }
+
+    public function test_an_extension_uploaded_video_is_used_when_the_cdn_is_blocked(): void
+    {
+        Storage::fake('local');
+        Storage::fake(CompanyMedia::publicDiskName());
+
+        $product = Product::query()->create([
+            'name' => 'Blocked CDN Video',
+            'sku' => 'BLOCKED-VIDEO-1',
+            'price' => 100,
+            'sale_price' => 100,
+            'stock' => 0,
+        ]);
+
+        $media = SupplierImportMedia::query()->create([
+            'company_id' => $this->company->getKey(),
+            'kind' => SupplierImportMedia::KIND_VIDEO,
+            'path' => 'supplier-import/blocked.mp4',
+            'original_url' => 'https://cbu01.alicdn.com/video/blocked.mp4',
+            'mime_type' => 'video/mp4',
+            'size' => 17,
+        ]);
+        Storage::disk('local')->put($media->path, 'local-video-bytes');
+
+        Http::fake(['*' => Http::response('', 500)]);
+
+        $job = new ImportSupplierMediaJob(
+            (int) $product->getKey(),
+            (int) $this->company->getKey(),
+            [],
+            ['https://cbu01.alicdn.com/video/blocked.mp4'],
+            [],
+            [(int) $media->getKey()],
+        );
+
+        app()->call([$job, 'handle']);
+
+        $video = ProductVideo::query()->where('product_id', $product->getKey())->sole();
+
+        $this->assertTrue(Storage::disk(CompanyMedia::publicDiskName())->exists($video->path));
+        $this->assertDatabaseMissing('supplier_import_media', ['id' => $media->getKey()]);
+        $this->assertFalse(Storage::disk('local')->exists($media->path));
     }
 
     public function test_imported_videos_are_listed_on_the_product_page(): void

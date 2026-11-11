@@ -6797,5 +6797,9 @@
     "Low stock only": "শুধু কম স্টক",
     "Transfer history": "স্থানান্তরের ইতিহাস",
     "No purchase is in progress.": "কোনো ক্রয় চলমান নেই।",
-    "Open purchases": "ক্রয় খুলুন"
+    "Open purchases": "ক্রয় খুলুন",
+    "The paired company no longer exists.": "যে কোম্পানির সঙ্গে এক্সটেনশন পেয়ার করা ছিল সেটি আর নেই।",
+    "The uploaded file is not a valid :kind.": "আপলোড করা ফাইলটি সঠিক :kind নয়।",
+    "The uploaded :kind is too large.": "আপলোড করা :kind খুব বড়।",
+    "The uploaded file could not be saved.": "আপলোড করা ফাইলটি সংরক্ষণ করা যায়নি।"
 }

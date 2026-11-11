@@ -6797,5 +6797,9 @@
     "Low stock only": "Low stock only",
     "Transfer history": "Transfer history",
     "No purchase is in progress.": "No purchase is in progress.",
-    "Open purchases": "Open purchases"
+    "Open purchases": "Open purchases",
+    "The paired company no longer exists.": "The paired company no longer exists.",
+    "The uploaded file is not a valid :kind.": "The uploaded file is not a valid :kind.",
+    "The uploaded :kind is too large.": "The uploaded :kind is too large.",
+    "The uploaded file could not be saved.": "The uploaded file could not be saved."
 }

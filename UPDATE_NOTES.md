@@ -2,6 +2,38 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
+## 2026-11-11 (latest) - Browser media upload fallback for the supplier import
+
+Next work after Phase 6: the plan listed "marketplace CDN blocks the server → no extension-upload fallback" as a known limitation.
+
+What changed:
+- The extension now tries to read each captured image/video in the owner's browser and uploads it to `POST /api/v1/purchase-import/media` before posting the capture. Files are validated by kind/size (10 MB image, 120 MB video), stored privately per company, and attached to the capture by id.
+- The original image/video URL arrays still travel in the capture, so a failed browser upload falls back to the server downloading the CDN URL.
+- `ImportSupplierMediaJob` uses the private uploads first (and skips the matching CDN URL), then downloads any remaining URLs. After a successful copy, the private file/row is deleted. Discarding a capture removes its private uploads.
+- Extension manifests bumped to **1.1.0** and granted host access to `alicdn.com`, `taobao.com`, `tbcdn.cn` and `126.net`; the popup shows upload progress and the capture result.
+
+Important changed/added files:
+- `database/migrations/2026_11_16_110000_create_supplier_import_media_table.php` (new), `app/Models/SupplierImportMedia.php` (new)
+- `app/Http/Controllers/Api/V1/SupplierImportMediaController.php` (new), `SupplierImportController.php`, `routes/api.php`
+- `app/Services/SupplierImportService.php`, `app/Jobs/ImportSupplierMediaJob.php`, `app/Filament/Resources/SupplierImports/SupplierImportResource.php`
+- `browser-extension/background.js`, `popup.js`, `manifest.json`, `manifest.firefox.json`, `README.md`
+- `nginx.template.conf`, `docker/nginx.conf`, `docker/php-fpm-pool.conf`
+- `tests/Feature/SupplierImportTest.php`, `MultiCompanyIsolationTest.php`
+- `docs/api/purchase-import-api.md`, `docs/codebase-map/catalog-inventory.md`, `docs/codebase-map/api-integrations.md`, `PROJECT_GUIDE.md`, `20_ALIBABA_1688_SUPPLIER_IMPORT_PLAN.md`
+- `CHANGELOG.md`, `lang/en.json`, `lang/bn.json`
+
+Verification:
+- `SupplierImportTest` 15 passed (including upload → attach, blocked-CDN image and video fallback, and discard cleanup).
+- `MultiCompanyIsolationTest`, `TranslationParityTest`, `InfoTipGuardTest`, `MigrationIdentifierLengthTest`, `LivewireTemporaryUploadConfigurationTest` passed.
+- Full `php artisan test`: **4503 passed, 8 skipped, 0 failed** (54,470 assertions).
+- JS: `node --check` on `background.js` / `popup.js`, JSON validation of both manifests.
+- The dedicated media route keeps 130 MB only for `/api/v1/purchase-import/media` in `nginx.template.conf` and `docker/nginx.conf`; PHP-FPM's `request_terminate_timeout` is 300s for the slow upload, and the rest of the app keeps 16 MB / 120s. Coolify/Traefik's own body limit must allow the same size on deploy.
+- No Vite/frontend asset changed; `npm run build` is not required. The extension is installed from `browser-extension/` (load unpacked), so the owner must reload it after this update.
+
+Commit status:
+
+- Committed and pushed to `feature/warehouse-master`; `main` is untouched and no APK rebuild is needed.
+
 ## 2026-11-11 (latest) - Phase 6: warehouse reports, low stock, transfer history and a purchase-pipeline card
 
 Owner request: continue the business dashboard work. `20_ALIBABA_1688_SUPPLIER_IMPORT_PLAN.md` marked Phase 6 (reports / dashboard) as partially done; this finishes it.

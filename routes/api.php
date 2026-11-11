@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\V1\StorefrontCheckoutController;
 use App\Http\Controllers\Api\V1\StorefrontController;
 use App\Http\Controllers\Api\V1\StorefrontOrderTrackingController;
 use App\Http\Controllers\Api\V1\SupplierImportController;
+use App\Http\Controllers\Api\V1\SupplierImportMediaController;
 use App\Http\Controllers\Api\V1\SupplierImportPairController;
 use App\Http\Controllers\SupportChatController;
 use App\Http\Middleware\AuthenticateStorefrontCustomer;
@@ -67,6 +68,7 @@ Route::prefix('v1/purchase-import')
 
         Route::middleware(AuthenticateSupplierImportToken::class)->group(function (): void {
             Route::post('items', [SupplierImportController::class, 'store']);
+            Route::post('media', [SupplierImportMediaController::class, 'store']);
         });
     });
 

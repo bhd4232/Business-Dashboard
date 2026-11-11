@@ -542,6 +542,7 @@ Variants detection best-effort — site markup বদলায়, তাই imp
 - upcoming/pre-order lifecycle
 - one-click extension download (`.zip`)
 - videos on product page
+- browser-side media upload fallback when the CDN blocks the ERP
 - tests: `SupplierImportTest`
 
 ### Phase 6 — Reports / dashboard ✅
@@ -600,10 +601,10 @@ Variants detection best-effort — site markup বদলায়, তাই imp
 
 ### Backend
 
-- `app/Models/SupplierImport.php`, `SupplierImportToken.php`, `ProductVideo.php`
+- `app/Models/SupplierImport.php`, `SupplierImportToken.php`, `ProductVideo.php`, `SupplierImportMedia.php`
 - `app/Services/SupplierImportService.php`
 - `app/Jobs/ImportSupplierMediaJob.php`
-- `app/Http/Controllers/Api/V1/SupplierImportController.php`, `SupplierImportPairController.php`
+- `app/Http/Controllers/Api/V1/SupplierImportController.php`, `SupplierImportPairController.php`, `SupplierImportMediaController.php`
 - `app/Http/Middleware/AuthenticateSupplierImportToken.php`
 - `app/Http/Controllers/Admin/SupplierImportExtensionDownloadController.php`
 - `app/Filament/Resources/SupplierImports/SupplierImportResource.php`, `Pages/ListSupplierImports.php`
@@ -614,6 +615,7 @@ Variants detection best-effort — site markup বদলায়, তাই imp
 - `database/migrations/2026_11_14_100000…130000` (warehouse + status)
 - `database/migrations/2026_11_14_140000_create_supplier_import_tables.php`
 - `database/migrations/2026_11_14_150000_add_supplier_import_fields_to_products.php`
+- `database/migrations/2026_11_16_110000_create_supplier_import_media_table.php`
 - `database/migrations/2026_11_16_100000_add_transfer_group_to_stock_movements_table.php`
 
 ### Frontend / extension
@@ -639,5 +641,5 @@ Variants detection best-effort — site markup বদলায়, তাই imp
 - FFmpeg server-এ না থাকলে video compress হবে না; original রাখা হয়।
 - Variation detection markup-নির্ভর; site বদলালে parser update লাগবে।
 - এখনো পুরো "যেকোনো সাইট" (Amazon ইত্যাদি) নেই — শুধু Alibaba/1688।
-- Media download-এ marketplace CDN সার্ভার IP block করলে extension-upload fallback এখনো নেই (ভবিষ্যৎ)।
+- Media download-এ marketplace CDN সার্ভার IP block করলে extension-upload fallback আছে ✅ — এক্সটেনশন ব্রাউজার থেকে ফাইল এনে `POST /api/v1/purchase-import/media`-তে পাঠায়; ERP প্রাইভেট `supplier_import_media`-তে রাখে এবং import-এ product media-তে কপি করে।
 - Extension Chrome Web Store/Firefox Add-ons-এ publish করা হয়নি; load-unpacked/temporary install।
