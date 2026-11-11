@@ -2,6 +2,35 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
+## 2026-11-11 - Explicit reseller wholesale rate on products and variations
+
+Owner report (Bangla): the reseller portal says a selected product has no wholesale rate even though the product definitely has one. The owner asked for a separate rate for resellers, added in Reseller Settings or on the single/variable product page, as a column **before Suggested selling price**.
+
+What I changed:
+- New nullable `reseller_wholesale_rate` decimal on `products` and `product_variants` (migration `2026_11_14_160000_*`). `Product::resellerWholesaleRate()` and `ProductVariant::resellerCost()` use it before the old fallback (lowest wholesale tier / variation sale price), and the company's `reseller_cost_per_unit` is still added. Every consumer follows automatically: `ResellerPricing`, the portal Products / Create order / Change order pages, the reseller storefront and `ResellerOrderAssignmentService`.
+- Admin product form: **Reseller wholesale rate** before **Suggested selling price for resellers**.
+- Variation repeater on the product form: same field in the same position.
+- **Resellers → Product selling prices** and **Variation selling prices** tables: new inline-editable **Reseller wholesale rate** column before Suggested selling price, plus a **No reseller wholesale rate yet** filter. The wholesale column never changes the sale/wholesale price shown beside it.
+- Empty keeps the previous behaviour, so existing products are untouched until a rate is entered.
+- 4 new bilingual keys (`lang/en.json`, `lang/bn.json`): Reseller wholesale rate, No reseller wholesale rate yet, and the two field instruction texts.
+
+Important changed files:
+- `database/migrations/2026_11_14_160000_add_reseller_wholesale_rate_to_products_and_variants.php`
+- `app/Models/Product.php`, `app/Models/ProductVariant.php`
+- `app/Filament/Resources/Products/Schemas/ProductForm.php`
+- `app/Filament/Resources/ResellerProductPrices/ResellerProductPriceResource.php`
+- `app/Filament/Resources/ResellerVariationPrices/ResellerVariationPriceResource.php`
+- `lang/en.json`, `lang/bn.json`, `CHANGELOG.md`, `PROJECT_GUIDE.md`, `docs/codebase-map/reseller.md`, `docs/codebase-map/catalog-inventory.md`
+- `tests/Feature/ResellerProductPriceToolTest.php`, `ResellerVariationPriceToolTest.php`, `ResellerVariationPricingTest.php`, `ResellerPortalCreateOrderTest.php`
+
+Verification:
+- `php artisan test --filter='ResellerProductPriceToolTest|ResellerVariationPriceToolTest|ResellerVariationPricingTest|ResellerPortalCreateOrderTest|TranslationParityTest'` — **56 passed (27,273 assertions)**. Covers the simple-product form field and its order before Suggested, the variation form field, both table columns and filters, explicit rate winning over a tier, explicit variation rate winning over sale price, and a portal order using the explicit rate (300 + cost 10 = 310 base).
+- Wider run with `InfoTipGuardTest`, `InfoTipAuditTest`, `MigrationIdentifierLengthTest`, `ResellerPortalProductsTest`, `ResellerStorefrontTest` and `ResellerCommissionTest` — **113 passed (634 assertions)**.
+- No frontend asset change, so no `npm run build`. Migration must run on deploy.
+- Not yet clicked in a browser on the live demo data; the form/table tests drive the real Filament components.
+
+Commit status: pending.
+
 ## 2026-11-11 - Reseller Create order: every product's price can be edited
 
 Owner report (Bangla): on the reseller portal's **Create order** page only **Love Forever** had an editable price; every other product's price box could not be edited. The price must be editable.

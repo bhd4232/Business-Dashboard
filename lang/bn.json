@@ -6792,5 +6792,9 @@
     "Download extension (.zip)": "এক্সটেনশন ডাউনলোড করুন (.zip)",
     "Stock by warehouse": "ওয়্যারহাউস অনুযায়ী স্টক",
     "Stock in :warehouse": ":warehouse-এ স্টক",
-    "Total stock": "মোট স্টক"
+    "Total stock": "মোট স্টক",
+    "Reseller wholesale rate": "রিসেলার পাইকারি রেট",
+    "No reseller wholesale rate yet": "এখনো রিসেলার পাইকারি রেট দেওয়া হয়নি",
+    "The rate the reseller pays the store for one unit, before the company's reseller cost per unit is added. Leave empty to use the lowest wholesale tier price.": "রিসেলার প্রতি ইউনিটে স্টোরকে যে পাইকারি রেট দেয়, কোম্পানির রিসেলার কস্ট পার ইউনিট যোগ হওয়ার আগে। খালি রাখলে সবচেয়ে কম পাইকারি টিয়ার দাম ব্যবহার হবে।",
+    "The rate the reseller pays the store for this variation, before the company's reseller cost per unit is added. Leave empty to use the variation Sale Price.": "এই ভ্যারিয়েশনের জন্য রিসেলার স্টোরকে যে পাইকারি রেট দেয়, কোম্পানির রিসেলার কস্ট পার ইউনিট যোগ হওয়ার আগে। খালি রাখলে ভ্যারিয়েশনের সেল প্রাইস ব্যবহার হবে।"
 }

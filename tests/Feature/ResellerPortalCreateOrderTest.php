@@ -144,6 +144,19 @@ class ResellerPortalCreateOrderTest extends TestCase
         $this->assertSame(0, Order::query()->count());
     }
 
+    public function test_an_explicit_reseller_wholesale_rate_is_used_even_when_the_product_has_no_tier(): void
+    {
+        $product = $this->pickProduct('Explicit Plain', tier: null, stock: 5, price: 450);
+        $product->update(['reseller_wholesale_rate' => 300]);
+
+        $order = $this->place([['product_id' => $product->getKey(), 'quantity' => 1, 'price' => 500]]);
+
+        $item = $order->items()->sole();
+        $this->assertSame(500.0, (float) $item->unit_price);
+        $this->assertSame(310.0, (float) $item->reseller_base_price); // explicit rate 300 + cost per unit 10
+        $this->assertSame(190.0, (float) ResellerCommission::query()->where('order_id', $order->getKey())->value('amount'));
+    }
+
     public function test_only_products_in_the_resellers_own_active_store_can_be_ordered(): void
     {
         $other = $this->makeReseller('01711000002');

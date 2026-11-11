@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Resources\Products\Pages\EditProduct;
 use App\Filament\Resources\ResellerProductPrices\Pages\ListResellerProductPrices;
 use App\Filament\Resources\ResellerProductPrices\ResellerProductPriceResource;
 use App\Models\Category;
@@ -11,6 +12,7 @@ use App\Models\User;
 use App\Models\UserRole;
 use App\Services\CompanyContext;
 use App\Services\ResellerOrderPlacementService;
+use App\Services\ResellerPricing;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -72,6 +74,28 @@ class ResellerProductPriceToolTest extends TestCase
             ->assertCanNotSeeTableRecords([$this->priced]);
     }
 
+    public function test_the_filter_shows_what_still_has_no_reseller_wholesale_rate(): void
+    {
+        $this->cap->update(['reseller_wholesale_rate' => 275]);
+
+        Livewire::test(ListResellerProductPrices::class)
+            ->filterTable('no_reseller_wholesale_rate')
+            ->assertCanSeeTableRecords([$this->mug, $this->priced])
+            ->assertCanNotSeeTableRecords([$this->cap]);
+    }
+
+    public function test_a_reseller_wholesale_rate_typed_in_the_row_is_saved_and_a_blank_one_clears_it(): void
+    {
+        Livewire::test(ListResellerProductPrices::class)
+            ->call('updateTableColumnState', 'reseller_wholesale_rate', (string) $this->cap->getKey(), '275.5')
+            ->call('updateTableColumnState', 'reseller_wholesale_rate', (string) $this->mug->getKey(), '');
+
+        $this->assertSame(275.5, (float) $this->cap->fresh()->reseller_wholesale_rate);
+        $this->assertNull($this->mug->fresh()->reseller_wholesale_rate);
+        // The sale price is never touched.
+        $this->assertSame(300.0, $this->cap->fresh()->baseSellingPrice());
+    }
+
     public function test_a_price_typed_in_the_row_is_saved_and_a_blank_one_clears_it(): void
     {
         Livewire::test(ListResellerProductPrices::class)
@@ -124,6 +148,37 @@ class ResellerProductPriceToolTest extends TestCase
 
         $this->assertSame(400.0, $service->suggestedPrice($this->priced));
         $this->assertSame(300.0, $service->suggestedPrice($this->cap));
+    }
+
+    public function test_staff_can_save_the_reseller_wholesale_rate_on_the_simple_product_form(): void
+    {
+        $page = Livewire::test(EditProduct::class, ['record' => $this->cap->getKey()])
+            ->assertFormFieldExists('reseller_wholesale_rate');
+
+        // Owner request: the reseller wholesale rate sits before the suggested selling price.
+        $fields = array_keys($page->instance()->form->getFlatFields(withHidden: true));
+        $wholesale = array_search('reseller_wholesale_rate', $fields, true);
+        $suggested = array_search('reseller_suggested_price', $fields, true);
+        $this->assertNotFalse($wholesale);
+        $this->assertNotFalse($suggested);
+        $this->assertLessThan($suggested, $wholesale);
+
+        $page->set('data.reseller_wholesale_rate', 275)
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame(275.0, (float) $this->cap->fresh()->reseller_wholesale_rate);
+        $this->assertSame(300.0, $this->cap->fresh()->baseSellingPrice());
+    }
+
+    public function test_an_explicit_reseller_wholesale_rate_wins_over_the_wholesale_tier(): void
+    {
+        $this->cap->update([
+            'tier_prices' => [['min_qty' => 1, 'price' => 300]],
+            'reseller_wholesale_rate' => 275,
+        ]);
+
+        $this->assertSame(285.0, ResellerPricing::basePrice($this->cap->fresh(), 10));
     }
 
     public function test_only_staff_who_may_view_products_and_only_with_the_reseller_module_on_get_the_page(): void
