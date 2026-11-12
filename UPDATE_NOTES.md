@@ -6,7 +6,7 @@ This file is a working update log for changes that may become commits. Use it to
 
 New `App\Support\CsvSafe` (`row()`, `cell()`): a string cell starting with `=`, `+`, `-`, `@`, tab or CR gets a leading apostrophe, unless it is only digits, separators and an optional sign or `%`. Applied to the data rows of `CustomerCsvService`, `SupplierCsvService`, `ProductCsvService`, `ReportExportService` and the Conversation Activity export. Heading and sample rows are fixed text and unchanged; `PayoutBatchService` keeps its own existing guard. Side effect: a name that really starts with one of those characters is exported with the apostrophe, and importing that file back would keep the apostrophe in the name.
 
-Verification: new test in `CustomerCsvTest` fails without the fix and passes with it; tests matching Csv, Report and ConversationActivity pass (185, 1 skipped). Full `php artisan test` not run after this change. Not verified: opening an exported file in Excel.
+Verification: new test in `CustomerCsvTest` fails without the fix and passes with it; tests matching Csv, Report and ConversationActivity pass (185, 1 skipped). Full `php artisan test` (also covers the SEC-09 test change): 4525 passed, 2 skipped, 0 failed. Not verified: opening an exported file in Excel.
 
 Commit status: committed and pushed to `ccr-0351925f-dtxzem`.
 
