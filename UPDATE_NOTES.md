@@ -2,6 +2,16 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
+## 2026-11-12 - SEC-05 fixed: an uploaded SVG cannot run a script on the ERP's domain
+
+Both nginx files get a `location ~* ^/storage/.*\.svgz?$` block that adds `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; sandbox` (and repeats the two server-level headers, which a location-level `add_header` would otherwise drop). `config/livewire.php`: `svg` removed from `preview_mimes`. New test in `SecurityHardeningTest`.
+
+Not done, on purpose: rewriting (sanitizing) the SVG at upload, which needs a new package, and banning SVG upload, which is the owner's choice (the favicon field accepts SVG). The policy is limited to SVG files because a `sandbox` policy on PDFs can stop the browser's PDF viewer. Limit: the header exists only where nginx serves the file; files on R2 / S3 are on another domain and were never affected.
+
+Verification: a real nginx with the new `docker/nginx.conf` serves `/storage/a.svg` with the policy header and `/storage/b.png` without it; the new test fails without the change and passes with it. Full `php artisan test`: see the commit status line. Not verified: the live server after deploy, and the favicon upload field in a real browser without the SVG preview.
+
+Commit status: committed and pushed to `ccr-0351925f-dtxzem`.
+
 ## 2026-11-12 - SEC-04 (first part): the voucher view page checks who may see the voucher
 
 `VoucherResource::canView()` now returns true only for the voucher's submitter or a user with `voucher.view_all` (the list's existing rule; no new business rule). New test in `VoucherTrashTest` (fails without the fix): a staff user without View All gets 403 on someone else's voucher, 200 on their own; a Super Admin gets 200. **Still open in SEC-04, waiting for the owner:** which permission opens Media, Leads, Quotations, Company FAQs, Quick Replies, Shipments and Containers; the guard test for all resources is written after that.

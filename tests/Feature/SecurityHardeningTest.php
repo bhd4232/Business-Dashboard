@@ -200,4 +200,24 @@ class SecurityHardeningTest extends TestCase
             $this->assertMatchesRegularExpression('/location ~ \\\.php\$ \{\s*return 404;\s*\}/', $config, $file);
         }
     }
+
+    /**
+     * SEC-05: an uploaded SVG can carry a script. Opened by its own address it
+     * must be served with a policy that stops scripts, and Livewire must not
+     * show a temporary SVG upload from this domain.
+     */
+    public function test_an_uploaded_svg_cannot_run_a_script_on_this_domain(): void
+    {
+        foreach (['nginx.template.conf', 'docker/nginx.conf'] as $file) {
+            $config = (string) file_get_contents(base_path($file));
+
+            $this->assertMatchesRegularExpression(
+                '/location ~\* \^\/storage\/\.\*\\\.svgz\?\$ \{[^}]*Content-Security-Policy "[^"]*sandbox[^"]*" always;[^}]*nosniff/',
+                $config,
+                $file,
+            );
+        }
+
+        $this->assertNotContains('svg', config('livewire.temporary_file_upload.preview_mimes'));
+    }
 }
