@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### Technical Notes
+
+- **CI runs on the owner's own runner to stop the monthly GitHub-hosted minutes from running out.** Owner report 2026-11-12: about 96% of the 2,000 free minutes were gone by the 12th (1,915 minutes; `deploy.yml` 1,130, `mysql-migrations.yml` 676, `docker-image.yml` 58, plus 51 from another repository). A self-hosted GitHub Actions runner (AWS EC2 `t3.small`, Ubuntu 24.04, x86_64, labels `self-hosted, linux, X64, zamzam, aws`) now takes the `tests` and `cut-release` jobs of `.github/workflows/deploy.yml` and the `migrate` job of `.github/workflows/mysql-migrations.yml` (`runs-on: [self-hosted, linux, X64, zamzam]`). `build-android` stays on `ubuntu-latest` because the runner has no Android SDK. `mysql-migrations.yml` gets a `concurrency` group per ref that cancels an older unfinished run when a newer push arrives, since one runner takes one job at a time. No application code changed.
+
 ## [2.144.0] - 2026-11-12
 
 **Release type:** Minor Feature Update

@@ -2,6 +2,21 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
+## 2026-11-13 - `feature/self-hosted-runner`: CI jobs move to the owner's own runner
+
+Reason: owner report 2026-11-12 — the free GitHub Actions minutes were 96% used by the 12th (usage report: `deploy.yml` 1,130 min, `mysql-migrations.yml` 676, `docker-image.yml` 58, another repository 51; total 1,915 of 2,000). The owner set up a self-hosted runner on AWS (EC2 `t3.small`, Ubuntu 24.04, x86_64, Docker 29, labels `self-hosted, linux, X64, zamzam, aws`, running as a systemd service under the `ubuntu` user).
+
+Changed files:
+- `.github/workflows/deploy.yml`: `tests` and `cut-release` now `runs-on: [self-hosted, linux, X64, zamzam]`; `build-android` unchanged (`ubuntu-latest`, needs the Android SDK).
+- `.github/workflows/mysql-migrations.yml`: `migrate` on the self-hosted runner; new `concurrency` group `mysql-migrations-${{ github.ref }}` with `cancel-in-progress`.
+- `docs/codebase-map/other-apps.md`, `CHANGELOG.md` (Technical Notes), this file.
+
+Verification: both workflow files parse as valid YAML and show the expected `runs-on` per job. **Not yet run on the runner**: the first run (push to this branch triggers `mysql-migrations.yml`; `deploy.yml` can be started with Run workflow on this branch) may still need small fixes (`setup-php` with `imagick`, disk, speed of the `t3.small`). No application code changed, so `php artisan test` was not re-run locally.
+
+Commit status:
+
+- Committed and pushed to `feature/self-hosted-runner` only. Not on `main`: the owner has not approved it, and `main` should only get it after the first run on the runner is green.
+
 ## 2026-11-12 (deploy) - `feature/warehouse-master` deployed to `main`
 
 Owner approval: "মেইনে ডিপ্লাই কর" (deploy to main), with no additional changes to include.
