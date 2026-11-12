@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [2.143.0] - 2026-11-12
+
+**Release type:** Minor Feature Update
+
 ### Added
 
 - **Warehouse reports and dashboard complete the multi-warehouse rollout.** Owner request 2026-11-10 (Phase 6 of the Alibaba/1688 plan). The Purchase report, the Supplier report (screen and PDF) and the dashboard's purchase drilldowns now show each purchase's destination **Warehouse**. **Inventory → Stock by warehouse** has a **Low stock only** toggle that compares the selected warehouse's on-hand quantity with each product's reorder level (variations use their per-warehouse counters, shared-pool products use the pool total). **Inventory → Transfer history** lists every warehouse-to-warehouse transfer with date, product/variation, from/to warehouse, quantity and note, filtered by warehouse or product. The Dashboard has a new **Purchases in progress** card counting purchases that left Draft and are still in the eight-step flow; its popup lists supplier, status, warehouse and amount.
@@ -19,7 +23,6 @@
 - Browser media fallback: new `supplier_import_media` table/model (migration `2026_11_16_110000_create_supplier_import_media_table.php`, company-scoped), `POST /api/v1/purchase-import/media`, `SupplierImportMediaController`, private uploads attached by `SupplierImportController`, `ImportSupplierMediaJob` prefers them over the original URLs (videos streamed from the private disk), and `SupplierImportService::discard()` removes them. Extension `background.js` / `popup.js` / manifests 1.1.0. Dedicated Nginx/PHP upload route in `nginx.template.conf` and `docker/nginx.conf` (130 MB body, 120 MB video, 300s), PHP-FPM `request_terminate_timeout` raised to 300s; other requests unchanged. Tests: `SupplierImportTest` (15), `MultiCompanyIsolationTest`. API contract: `docs/api/purchase-import-api.md`. 4 new bilingual API error keys.
 - Variation review: `SupplierImportResource` renders a `Placeholder` preview and a `use_variants` toggle; `SupplierImportService::import()` skips captured variants when it is false. Tests: `SupplierImportTest` (18, including default variation import, simple-product import and popup preview). 5 new bilingual keys.
 - Deployment images: `Dockerfile` installs `ffmpeg`; `nixpacks.toml` adds it to `aptPkgs`. The extension's `content.js` variation parser now reads named groups and filters junk options; verified with a synthetic Alibaba-style DOM in Node (`linkedom` installed temporarily, not a project dependency).
-
 ## [2.142.1] - 2026-11-11
 
 **Release type:** Security Update
