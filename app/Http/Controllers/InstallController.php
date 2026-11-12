@@ -13,8 +13,10 @@ use Illuminate\View\View;
 
 class InstallController extends Controller
 {
-    public function create(): View|RedirectResponse
+    public function create(Request $request): View|RedirectResponse
     {
+        abort_unless($this->tokenAccepted($request), 404);
+
         if ($this->hasAdminUser()) {
             return redirect('/admin/login');
         }
@@ -28,6 +30,8 @@ class InstallController extends Controller
         ProductSetupService $setup,
         LicenseActivationService $licenses,
     ): RedirectResponse {
+        abort_unless($this->tokenAccepted($request), 404);
+
         if ($this->hasAdminUser()) {
             return redirect('/admin/login');
         }
@@ -85,5 +89,17 @@ class InstallController extends Controller
     protected function hasAdminUser(): bool
     {
         return User::query()->where('role', 'super_admin')->exists();
+    }
+
+    /**
+     * When INSTALL_TOKEN is set, /install is only reachable as /install?token=...
+     * (audit SEC-13). Unset keeps the old open behaviour for local installs.
+     */
+    protected function tokenAccepted(Request $request): bool
+    {
+        $expected = (string) config('app.install_token');
+
+        return $expected === ''
+            || hash_equals($expected, (string) ($request->input('install_token') ?? $request->query('token')));
     }
 }

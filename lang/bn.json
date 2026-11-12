@@ -6792,5 +6792,6 @@
     "Download extension (.zip)": "এক্সটেনশন ডাউনলোড করুন (.zip)",
     "Stock by warehouse": "ওয়্যারহাউস অনুযায়ী স্টক",
     "Stock in :warehouse": ":warehouse-এ স্টক",
-    "Total stock": "মোট স্টক"
+    "Total stock": "মোট স্টক",
+    "This file is larger than 12 MB. Please compress it first, then upload it again.": "এই ফাইলটি ১২ MB-এর বেশি বড়। আগে ফাইলটি কমপ্রেস করুন, তারপর আবার আপলোড করুন।"
 }

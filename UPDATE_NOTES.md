@@ -1,5 +1,12 @@
 # Update Notes
 
+## 2026-11-12 — Audit: SEC-13 (token), SEC-19, SEC-20, SEC-23, SEC-26 and the BUG-02 message
+
+Owner decisions: keep the reseller-order address rule (only an admin edits a customer's address); keep 12 MB with a "compress and upload again" message; do the remaining Low items that cannot break live traffic.
+Done: `INSTALL_TOKEN` for `/install`; API price floor at cost; warning log for unsigned courier webhooks; `Content-Security-Policy-Report-Only`; production env example. Not done on purpose: 2FA (changes every staff login), HSTS `includeSubDomains` (needs all subdomains on HTTPS), enforcing `script-src` (watch the report-only output on live first), a fixed `TRUSTED_PROXIES` (needs the Coolify proxy IP).
+Verification: the new tests fail without their fix and pass with it; WebsiteApiOrder, Courier, PhaseThreeProductization, SecurityHardening, TranslationParity and InfoTip tests pass. Full suite not re-run for this commit.
+Commit status: committed and pushed to `ccr-0351925f-dtxzem`; not on `main`.
+
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
 ## 2026-11-12 - SEC-04 (rest), SEC-10 and SEC-11 fixed on the owner's go-ahead

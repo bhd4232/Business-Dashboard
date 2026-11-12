@@ -32,6 +32,13 @@ class SecurityHeaders
             $response->headers->set('Content-Security-Policy', "frame-ancestors 'self'; base-uri 'self'; object-src 'none'");
         }
 
+        // Observation only (audit SEC-20): reports what a script-src policy
+        // would block without blocking anything. Turn it into a real policy
+        // only after the browser console shows no violations on live pages.
+        if (! $response->headers->has('Content-Security-Policy-Report-Only')) {
+            $response->headers->set('Content-Security-Policy-Report-Only', "script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; object-src 'none'");
+        }
+
         // Only on HTTPS, and without includeSubDomains: company and reseller
         // custom domains/subdomains are not all guaranteed to serve HTTPS.
         if ($request->isSecure()) {

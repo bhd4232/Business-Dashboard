@@ -71,6 +71,16 @@ class PhaseThreeProductizationTest extends TestCase
         $this->assertDatabaseMissing('users', ['email' => 'weak@example.com']);
     }
 
+    public function test_installer_needs_the_install_token_when_one_is_set(): void
+    {
+        config(['app.install_token' => 'secret-token-1']);
+
+        $this->get('/install')->assertNotFound();
+        $this->get('/install?token=wrong')->assertNotFound();
+        $this->get('/install?token=secret-token-1')->assertOk();
+        $this->withSession(['_token' => 't'])->post('/install', ['_token' => 't'])->assertNotFound();
+    }
+
     public function test_installer_redirects_when_admin_exists(): void
     {
         User::factory()->create([

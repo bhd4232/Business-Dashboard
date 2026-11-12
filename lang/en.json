@@ -6792,5 +6792,6 @@
     "Download extension (.zip)": "Download extension (.zip)",
     "Stock by warehouse": "Stock by warehouse",
     "Stock in :warehouse": "Stock in :warehouse",
-    "Total stock": "Total stock"
+    "Total stock": "Total stock",
+    "This file is larger than 12 MB. Please compress it first, then upload it again.": "This file is larger than 12 MB. Please compress it first, then upload it again."
 }

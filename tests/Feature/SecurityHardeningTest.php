@@ -29,7 +29,8 @@ class SecurityHardeningTest extends TestCase
 
         $this->get('/_test/csp')
             ->assertOk()
-            ->assertHeader('Content-Security-Policy', "frame-ancestors 'self'; base-uri 'self'; object-src 'none'");
+            ->assertHeader('Content-Security-Policy', "frame-ancestors 'self'; base-uri 'self'; object-src 'none'")
+            ->assertHeader('Content-Security-Policy-Report-Only');
     }
 
     public function test_a_response_that_sets_its_own_content_security_policy_keeps_it(): void

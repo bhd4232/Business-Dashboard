@@ -101,6 +101,7 @@ class ExtraShipmentsRelationManager extends RelationManager
                 ->minFiles(1)
                 ->maxFiles(8)
                 ->maxSize(12288)
+                ->validationMessages(['max' => __('This file is larger than 12 MB. Please compress it first, then upload it again.')])
                 ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp', 'video/mp4', 'video/quicktime', 'video/webm'])
                 ->disk(fn (): string => CompanyMedia::publicDiskName())
                 ->directory(fn (): string => app(CompanyStorageService::class)->publicDirectory($this->getOwnerRecord()->company, 'extra-shipment-proofs'))
