@@ -606,6 +606,30 @@ class StorefrontFoundationTest extends TestCase
             ->assertSee('৳ 1,100');
     }
 
+    /** SEC-08: wrong phone guesses on one order number are counted, as in the API. */
+    public function test_storefront_order_tracking_stops_after_too_many_wrong_phone_guesses(): void
+    {
+        $company = $this->createPublishedStorefrontCompany('Guess Store', 'guess.example.test');
+
+        app(CompanyContext::class)->set($company);
+
+        $customer = Customer::query()->create(['name' => 'Guess Buyer', 'phone' => '+8801722222222', 'opening_balance' => 0, 'is_active' => true]);
+        $order = Order::query()->create([
+            'customer_id' => $customer->getKey(),
+            'customer_name' => $customer->name,
+            'status' => 'draft',
+            'source' => Order::SOURCE_STOREFRONT,
+        ]);
+        $url = 'http://guess.example.test/track/'.$order->order_number.'?phone=';
+
+        for ($guess = 0; $guess < 8; $guess++) {
+            $this->get($url.'0170000000'.$guess)->assertOk()->assertDontSee('Guess Buyer');
+        }
+
+        // The ninth try is refused, even with the right phone.
+        $this->get($url.'01722222222')->assertStatus(429);
+    }
+
     public function test_storefront_order_tracking_does_not_leak_other_company_or_admin_orders(): void
     {
         $trackingCompany = $this->createPublishedStorefrontCompany('Safe Tracking Store', 'safe-track.example.test');

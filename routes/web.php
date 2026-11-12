@@ -41,9 +41,9 @@ use App\Http\Controllers\MetaWebhookController;
 use App\Http\Controllers\MobileCrashReportController;
 use App\Http\Controllers\PayStationWebhookController;
 use App\Http\Controllers\QuotationPublicController;
+use App\Http\Controllers\Reseller\ResellerBalanceVoucherPdfController;
 use App\Http\Controllers\Reseller\ResellerGuideController;
 use App\Http\Controllers\Reseller\ResellerOnlinePaymentReturnController;
-use App\Http\Controllers\Reseller\ResellerBalanceVoucherPdfController;
 use App\Http\Controllers\Reseller\ResellerProductPhotosController;
 use App\Http\Controllers\Reseller\ResellerStaffEntryController;
 use App\Http\Controllers\SesWebhookController;
@@ -355,6 +355,7 @@ Route::middleware(ResolveCompanyFromDomain::class)->group(function (): void {
         ->name('storefront.track.index');
 
     Route::get('/track/{orderNo}', [StorefrontOrderTrackController::class, 'show'])
+        ->middleware('throttle:30,1')
         ->name('storefront.track.show');
 
     Route::get('/account/orders', [StorefrontAccountOrdersController::class, 'index'])

@@ -2,13 +2,21 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
+## 2026-11-12 - SEC-08 fixed: Blade order tracking limits guessing
+
+`Storefront\OrderTrackController::storefrontOrderForRequest()` counts a wrong phone for an order number with the API's limiter key (`storefront-track:{company}:{order number}`, 8 tries, 15 minutes; `MAX_WRONG_GUESSES` on the API controller is now public so both use one value) and answers 429 when the limit is reached. The route `storefront.track.show` gets `throttle:30,1`. The preview route (staff only) has the counter but no route throttle.
+
+Verification: new test in `StorefrontFoundationTest` fails without the fix and passes with it; the other three order-tracking tests pass. Full `php artisan test`: see the next entry or the chat report. Not verified: the 429 page in a real browser.
+
+Commit status: committed and pushed to `ccr-0351925f-dtxzem`.
+
 ## 2026-11-12 - SEC-07 fixed: outgoing requests to data-supplied addresses must be public
 
 New `App\Support\SafeHttp`: `allows($url)` (http/https only; every IP the host resolves to must be public; `localhost` and number-only hosts count as loopback) and `client($timeout)` (at most 3 redirects, each checked the same way). Used in `WooCommerceImportService::downloadImage()`, `StorefrontNotificationService` (SMS send; a refused address is reported as `gateway_unreachable`, detail "not a public address"), `OpenAiImageProvider::downloadUrl()` and `CustomVideoProvider` (video download). `ImportSupplierMediaJob` already had its own allow-list and is unchanged.
 
 Known limits: a host that does not resolve is allowed (no connection is possible); the check and the request resolve DNS separately, so a DNS answer that changes between the two is not covered; no size limit or MIME check was added to these downloads.
 
-Verification: new `tests/Feature/SafeHttpTest.php` (12 tests; the WooCommerce one fails without the fix); tests matching WooCommerce, Sms, VideoGeneration, ImageGeneration and StorefrontNotification pass (249). Full `php artisan test` was not run again after this change (the last full run, on the SEC-05 commit, passed: 4510). Not verified: a real WooCommerce import, a real SMS send and real provider downloads.
+Verification: new `tests/Feature/SafeHttpTest.php` (12 tests; the WooCommerce one fails without the fix); tests matching WooCommerce, Sms, VideoGeneration, ImageGeneration and StorefrontNotification pass (249). Full `php artisan test`: 4522 passed, 2 skipped, 0 failed. Not verified: a real WooCommerce import, a real SMS send and real provider downloads.
 
 Commit status: committed and pushed to `ccr-0351925f-dtxzem`.
 
