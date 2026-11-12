@@ -6,6 +6,7 @@ use App\Http\Middleware\RestrictPortalHosts;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetCurrentCompany;
 use App\Http\Middleware\SetResellerPortalLocale;
+use App\Http\Middleware\SignOutInactiveStaff;
 use App\Models\BackupRun;
 use App\Services\GoogleDriveBackupService;
 use App\Services\OffsiteBackupService;
@@ -166,6 +167,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->appendToGroup('web', SetCurrentCompany::class);
         $middleware->appendToGroup('web', SecurityHeaders::class);
         $middleware->appendToGroup('web', InvalidateStaleCustomerSession::class);
+        $middleware->appendToGroup('web', SignOutInactiveStaff::class);
         // Company context must be bound before route model binding runs,
         // otherwise CompanyScope cannot constrain implicit bindings and a
         // record from another company could resolve on admin routes.

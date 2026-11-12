@@ -448,7 +448,8 @@ class User extends Authenticatable implements FilamentUser
 
     public function isSuperAdmin(): bool
     {
-        return $this->effectiveRole() === 'super_admin';
+        // A switched-off account has no powers, whatever its role.
+        return $this->is_active !== false && $this->effectiveRole() === 'super_admin';
     }
 
     public function hasPermission(string $permission): bool

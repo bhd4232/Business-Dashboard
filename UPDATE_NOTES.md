@@ -2,11 +2,19 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
+## 2026-11-12 - SEC-09 fixed: a switched-off staff account loses its open sessions
+
+`User::isSuperAdmin()` returns false when `is_active` is false. New middleware `SignOutInactiveStaff`, appended to the `web` group in `bootstrap/app.php`: a signed-in staff user (guard `web`) whose account is switched off is logged out and gets 403. Not done: deleting the user's stored sessions at the moment of deactivation (depends on the session driver; the middleware gives the same result on the next request).
+
+Verification: new test in `BackupSystemTest` fails without the fix and passes with it. **The full `php artisan test` run for this change was still running when this was committed; its result is in the next commit or the chat report.**
+
+Commit status: committed and pushed to `ccr-0351925f-dtxzem`.
+
 ## 2026-11-12 - SEC-08 fixed: Blade order tracking limits guessing
 
 `Storefront\OrderTrackController::storefrontOrderForRequest()` counts a wrong phone for an order number with the API's limiter key (`storefront-track:{company}:{order number}`, 8 tries, 15 minutes; `MAX_WRONG_GUESSES` on the API controller is now public so both use one value) and answers 429 when the limit is reached. The route `storefront.track.show` gets `throttle:30,1`. The preview route (staff only) has the counter but no route throttle.
 
-Verification: new test in `StorefrontFoundationTest` fails without the fix and passes with it; the other three order-tracking tests pass. Full `php artisan test`: see the next entry or the chat report. Not verified: the 429 page in a real browser.
+Verification: new test in `StorefrontFoundationTest` fails without the fix and passes with it; the other three order-tracking tests pass. The full `php artisan test` run that covers this change is the one recorded under SEC-09. Not verified: the 429 page in a real browser.
 
 Commit status: committed and pushed to `ccr-0351925f-dtxzem`.
 
