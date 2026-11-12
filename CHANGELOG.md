@@ -20,6 +20,19 @@
 - Variation review: `SupplierImportResource` renders a `Placeholder` preview and a `use_variants` toggle; `SupplierImportService::import()` skips captured variants when it is false. Tests: `SupplierImportTest` (18, including default variation import, simple-product import and popup preview). 5 new bilingual keys.
 - Deployment images: `Dockerfile` installs `ffmpeg`; `nixpacks.toml` adds it to `aptPkgs`. The extension's `content.js` variation parser now reads named groups and filters junk options; verified with a synthetic Alibaba-style DOM in Node (`linkedom` installed temporarily, not a project dependency).
 
+## [2.142.1] - 2026-11-11
+
+**Release type:** Security Update
+
+### Security
+
+- **Security audit of the whole codebase (owner request 2026-11-11).** `docs/security-audit-2026-11-11.md` lists every finding with an ID (`SEC-01` … `SEC-28`, `BUG-01`, `BUG-02`), its severity, where it is, how it was confirmed and how to fix it: 1 critical, 2 high, 9 medium, 16 low and 2 functional bugs. No code was changed; the fixes follow in later commits, one ID at a time.
+
+### Technical Notes
+
+- **Agent Master Guide (owner request 2026-11-11).** `docs/agent-master-guide.md` is a project-independent method for working with AI coding agents: why written rules get broken, three tiers of rules (locks, guard tests, conventions), the layout of the instruction files, the work loop with risk levels, the rule that keeps code to what the task needs, the hand-off report, and a starter `CLAUDE.md` template with a set-up checklist for a new project. Documentation only; this repository's own rules are unchanged.
+- **`CLAUDE.md` shortened without dropping a rule (owner request 2026-11-11).** The full text of the five longest rules (release notes, commits and pushing, the Next.js storefront, the ⓘ icon, delete and Trash) moved unchanged to `docs/rules/`; `CLAUDE.md` keeps every heading, a short form of each rule and when its rule file must be read. About 28 KB became about 12 KB.
+
 ## [2.142.0] - 2026-11-11
 
 **Release type:** Minor Feature Update
