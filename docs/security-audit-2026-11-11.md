@@ -165,7 +165,7 @@
 
 ### SEC-12 — CSV এক্সপোর্টে ফর্মুলা ইনজেকশন
 
-- **অবস্থা:** খোলা
+- **অবস্থা:** ঠিক করা হয়েছে (2026-11-12, কমিট `fix(security): SEC-12`)। নতুন `App\Support\CsvSafe` পাঁচটি এক্সপোর্টেই ব্যবহৃত।
 - **কোথায়:** `app/Services/CustomerCsvService.php`, `SupplierCsvService.php`, `ProductCsvService.php`, `ReportExportService.php:77-89`, `app/Filament/Pages/ConversationActivity.php:121-124`
 - **সমস্যা:** কাস্টমারের নাম বা ঠিকানা বাইরের লোক লেখে (চেকআউট, চ্যাট)। কেউ নামে `=HYPERLINK(...)` বা `=cmd|...` লিখলে স্টাফ এক্সপোর্ট করা CSV Excel-এ খোলার সময় সেটা ফর্মুলা হিসেবে চলে। `app/Services/Investment/PayoutBatchService.php:439`-এ এই সুরক্ষা আছে, বাকিগুলোতে নেই।
 - **সমাধান:** একটা সাধারণ হেল্পার: যে সেল `=`, `+`, `-`, `@`, ট্যাব বা CR দিয়ে শুরু, তার আগে `'` বসান। সব `fputcsv` সারিতে প্রয়োগ করুন। XLSX এক্সপোর্টে সমস্যা নেই (স্ট্রিং হিসেবে লেখা হয়)।

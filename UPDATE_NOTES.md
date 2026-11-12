@@ -2,6 +2,14 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
+## 2026-11-12 - SEC-12 fixed: CSV exports write formula-like text as text
+
+New `App\Support\CsvSafe` (`row()`, `cell()`): a string cell starting with `=`, `+`, `-`, `@`, tab or CR gets a leading apostrophe, unless it is only digits, separators and an optional sign or `%`. Applied to the data rows of `CustomerCsvService`, `SupplierCsvService`, `ProductCsvService`, `ReportExportService` and the Conversation Activity export. Heading and sample rows are fixed text and unchanged; `PayoutBatchService` keeps its own existing guard. Side effect: a name that really starts with one of those characters is exported with the apostrophe, and importing that file back would keep the apostrophe in the name.
+
+Verification: new test in `CustomerCsvTest` fails without the fix and passes with it; tests matching Csv, Report and ConversationActivity pass (185, 1 skipped). Full `php artisan test` not run after this change. Not verified: opening an exported file in Excel.
+
+Commit status: committed and pushed to `ccr-0351925f-dtxzem`.
+
 ## 2026-11-12 - SEC-09 fixed: a switched-off staff account loses its open sessions
 
 `User::isSuperAdmin()` returns false when `is_active` is false. New middleware `SignOutInactiveStaff`, appended to the `web` group in `bootstrap/app.php`: a signed-in staff user (guard `web`) whose account is switched off is logged out and gets 403. Not done: deleting the user's stored sessions at the moment of deactivation (depends on the session driver; the middleware gives the same result on the next request).
