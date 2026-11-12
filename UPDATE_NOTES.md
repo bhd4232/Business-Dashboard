@@ -1,5 +1,11 @@
 # Update Notes
 
+## 2026-11-12 — Remove the n8n Workflows folder
+
+Reason: the owner added these exports while planning; they are not part of the product. Removed `n8n Workflows/` (README and five JSON files) and every pointer to it in `PROJECT_GUIDE.md`, `CODEBASE_MAP.md`, `docs/codebase-map/other-apps.md`. The reference note in `02_LEAD_CRM_MODULE_PLAN.md` now says the folder is gone. History keeps the old files, including the revoked-to-be Meta token.
+Verification: no code or test referenced the folder (searched). Tests not re-run: documentation and non-code files only.
+Commit status: committed and pushed to `ccr-0351925f-dtxzem`; not on `main`.
+
 ## 2026-11-12 — Audit: SEC-13 (token), SEC-19, SEC-20, SEC-23, SEC-26 and the BUG-02 message
 
 Owner decisions: keep the reseller-order address rule (only an admin edits a customer's address); keep 12 MB with a "compress and upload again" message; do the remaining Low items that cannot break live traffic.
