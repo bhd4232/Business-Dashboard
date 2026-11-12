@@ -2,6 +2,16 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
+## 2026-11-12 - SEC-02 and BUG-01 fixed: a payment reference cannot be reused; PayStation webhook exempt from CSRF
+
+Second fix from `docs/security-audit-2026-11-11.md`. `StorefrontPaymentService::verifyAndFinalize()` now (1) always verifies with the invoice stored on the payment and ignores a different one sent by the caller, (2) refuses an invoice that belongs to another payment of the same company and gateway, (3) refuses a gateway transaction id that already completed another payment, and (4) holds a cache lock on the reference while it verifies, so two requests with the same reference cannot both pass. `bootstrap/app.php` adds `webhooks/paystation/*` to the CSRF exemption list. The webhook controllers are unchanged.
+
+Not done, on purpose: the unique database index the audit suggested (existing duplicate rows on the live database would make the migration, and so the deploy, fail; the checks above cover the attack), and comparing gateway metadata (neither gateway's verify response is documented to return it).
+
+Verification: three new tests in `StorefrontPaystationPaymentTest` fail without the fix and pass with it; the existing ZiniPay, PayStation and reseller online-advance tests pass. Not verified: a real ZiniPay or PayStation call (no live keys here). Full `php artisan test`: 4508 passed, 2 skipped, 0 failed.
+
+Commit status: committed and pushed to `ccr-0351925f-dtxzem`.
+
 ## 2026-11-11 - SEC-01 fixed: an uploaded image can no longer be stored or run as a PHP script
 
 First fix from `docs/security-audit-2026-11-11.md`. Three layers: (1) `ImageOptimizerService::randomFilename()` takes the extension from the content type the server detects (`svg` / `gif` / `webp`), never from the uploaded file's name; (2) `docker/nginx.conf` and `nginx.template.conf` run only `location = /index.php` as PHP and return 404 for every other `.php` address; (3) the reseller portal's logo / banner upload (`Reseller\Pages\MyStore::logoUpload()`) accepts JPEG, PNG and WebP only (no SVG, no GIF). Admin uploads still accept SVG; cleaning SVG content is SEC-05 and is not part of this commit.

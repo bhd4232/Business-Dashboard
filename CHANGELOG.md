@@ -1,12 +1,20 @@
 ## [Unreleased]
 
+### Security
+
+- **Uploaded images can no longer be stored or run as PHP scripts (audit SEC-01, critical).** An SVG, GIF or animated WebP is stored without re-encoding, and its file extension was taken from the name the uploader gave it, so a file named `logo.php` was saved as `<uuid>.php` in the public folder, where nginx would run it. Now the extension comes from the content type the server detects (`svg`, `gif` or `webp` only), nginx (`docker/nginx.conf`, `nginx.template.conf`) runs only `/index.php` as PHP and answers every other `.php` address with 404, and the reseller portal's logo and banner fields accept JPEG, PNG and WebP only. **Owner action:** on the live server run `find storage/app/public -iregex '.*\.\(php\|phtml\|phar\)$'`; any result means a script was uploaded before this fix.
+- **One real online payment can no longer mark several payments as paid (audit SEC-02, high).** The ZiniPay and PayStation webhooks are public and unsigned, and the invoice number sent in the request was trusted over the payment's own. A payment is now always verified with the invoice it was created with; a payment that has none cannot use an invoice that belongs to another payment; and a gateway transaction that already completed one payment is refused for any other. The same rules apply on the customer's return page and to resellers' online advances.
+
+### Fixed
+
+- **PayStation's server-to-server payment notice was answered with 419 (audit BUG-01).** `webhooks/paystation/*` was missing from the CSRF exemption list, so a payment stayed pending when the customer closed the browser before returning to the site.
+
 ## [2.142.1] - 2026-11-11
 
 **Release type:** Security Update
 
 ### Security
 
-- **Uploaded images can no longer be stored or run as PHP scripts (audit SEC-01, critical).** An SVG, GIF or animated WebP is stored without re-encoding, and its file extension was taken from the name the uploader gave it, so a file named `logo.php` was saved as `<uuid>.php` in the public folder, where nginx would run it. Now the extension comes from the content type the server detects (`svg`, `gif` or `webp` only), nginx (`docker/nginx.conf`, `nginx.template.conf`) runs only `/index.php` as PHP and answers every other `.php` address with 404, and the reseller portal's logo and banner fields accept JPEG, PNG and WebP only. **Owner action:** on the live server run `find storage/app/public -iregex '.*\.\(php\|phtml\|phar\)$'`; any result means a script was uploaded before this fix.
 - **Security audit of the whole codebase (owner request 2026-11-11).** `docs/security-audit-2026-11-11.md` lists every finding with an ID (`SEC-01` … `SEC-28`, `BUG-01`, `BUG-02`), its severity, where it is, how it was confirmed and how to fix it: 1 critical, 2 high, 9 medium, 16 low and 2 functional bugs. No code was changed; the fixes follow in later commits, one ID at a time.
 
 ### Technical Notes
