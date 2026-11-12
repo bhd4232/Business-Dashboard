@@ -2,6 +2,33 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
+## 2026-11-12 (latest) - Amazon support and catalog-only supplier imports
+
+Owner decisions: first site **Amazon.com** (also .ae/.co.uk/.de/.in), purpose **purchase + catalog research**, cost price entered manually in BDT, variation preview/toggle, all images + videos, and click-only capture (owner accepts ToS/account risk; no server scraping or captcha bypass). Catalog-only products stay internal drafts.
+
+What changed:
+- **Config source registry:** new `config/supplier_import.php` holds Alibaba, 1688 and Amazon page/media domains, labels, default currency and MOQ. `SupplierImportService` and the API validation read it; adding a marketplace no longer means editing hardcoded `in:alibaba,1688`.
+- **Amazon adapter:** `content.js` detects Amazon hosts, reads `#productTitle`, Amazon price fields, high-res landing/alt images, product video URLs and Twister colour/size/style options; MOQ 1; currency by marketplace (USD/AED/GBP/EUR/INR). Amazon page/media host permissions added; manifests are **1.2.0**.
+- **Catalog-only import:** review popup has **Create a draft purchase too** (default on). Off = no purchase, supplier, quantity or warehouse; product saved **inactive** (`is_active=false`, available status, stock 0) so it is not on the storefront. The capture is marked imported with `purchase_id=null`.
+- Purchase flow is unchanged: Draft purchase + Upcoming/pre-order product, then available on Received.
+
+Important changed files:
+- `config/supplier_import.php` (new), `app/Services/SupplierImportService.php`, `app/Http/Controllers/Api/V1/SupplierImportController.php`, `app/Models/SupplierImport.php`
+- `app/Filament/Resources/SupplierImports/SupplierImportResource.php`
+- `browser-extension/content.js`, `popup.js`, `popup.html`, `manifest.json`, `manifest.firefox.json`, `README.md`
+- `tests/Feature/SupplierImportTest.php`, `PROJECT_GUIDE.md`, `docs/api/purchase-import-api.md`, `docs/codebase-map/catalog-inventory.md`, `docs/codebase-map/api-integrations.md`, `20_ALIBABA_1688_SUPPLIER_IMPORT_PLAN.md`, `CHANGELOG.md`, `lang/en.json`, `lang/bn.json`
+
+Verification:
+- `SupplierImportTest` 21 passed (Amazon capture accepted, Amazon lookalike refused, catalog-only import, existing media/variation cases).
+- Synthetic Amazon DOM with `linkedom` produced title, $19.99, USD, MOQ 1, Color × Size variants and high-res `m.media-amazon.com` images.
+- `node --check` on extension scripts and JSON validation of both manifests pass.
+- Full `php artisan test`: **4509 passed, 8 skipped, 0 failed** (54,530 assertions).
+- `npm run build`: passed (with the sandbox's Node heap limit raised for the build).
+
+Commit status:
+
+- Committed and pushed to `feature/amazon-supplier-import`; `main` is untouched.
+
 ## 2026-11-12 (deploy) - `feature/warehouse-master` deployed to `main`
 
 Owner approval: "মেইনে ডিপ্লাই কর" (deploy to main), with no additional changes to include.

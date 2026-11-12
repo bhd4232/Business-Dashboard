@@ -6806,5 +6806,8 @@
     "None detected; one simple product will be created.": "None detected; one simple product will be created.",
     "Create the detected variations": "Create the detected variations",
     "Turn this off to import one simple product if the captured options are wrong.": "Turn this off to import one simple product if the captured options are wrong.",
-    "+ :count more": "+ :count more"
+    "+ :count more": "+ :count more",
+    "Create a draft purchase too": "Create a draft purchase too",
+    "Turn this off to save only a catalog product: no purchase, supplier, quantity or warehouse is needed. It stays inactive until you publish it.": "Turn this off to save only a catalog product: no purchase, supplier, quantity or warehouse is needed. It stays inactive until you publish it.",
+    "Product :name saved as an internal draft.": "Product :name saved as an internal draft."
 }

@@ -6806,5 +6806,8 @@
     "None detected; one simple product will be created.": "কোনো ভ্যারিয়েশন পাওয়া যায়নি; একটি সাধারণ প্রোডাক্ট তৈরি হবে।",
     "Create the detected variations": "শনাক্ত করা ভ্যারিয়েশনগুলো তৈরি করুন",
     "Turn this off to import one simple product if the captured options are wrong.": "ক্যাপচার করা অপশনগুলো ভুল হলে এটি বন্ধ করে একটি সাধারণ প্রোডাক্ট ইমপোর্ট করুন।",
-    "+ :count more": "আরও :countটি"
+    "+ :count more": "আরও :countটি",
+    "Create a draft purchase too": "একটি ড্রাফট পারচেজও তৈরি করুন",
+    "Turn this off to save only a catalog product: no purchase, supplier, quantity or warehouse is needed. It stays inactive until you publish it.": "এটি বন্ধ করলে শুধু ক্যাটালগ প্রোডাক্ট সংরক্ষণ হবে: purchase, supplier, quantity বা warehouse লাগবে না। আপনি publish না করা পর্যন্ত এটি inactive থাকবে।",
+    "Product :name saved as an internal draft.": ":name প্রোডাক্টটি internal draft হিসেবে সংরক্ষণ হয়েছে।"
 }

@@ -11,6 +11,7 @@ use App\Models\Supplier;
 use App\Models\SupplierImport;
 use App\Models\SupplierImportMedia;
 use App\Models\Warehouse;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -25,9 +26,15 @@ use Throwable;
  */
 class SupplierImportService
 {
-    /** Only real product pages on the two supported marketplaces. */
+    /** Only real product pages on a configured marketplace. */
     public function isAllowedPage(string $source, string $url): bool
     {
+        $definition = config("supplier_import.sources.{$source}");
+
+        if (! is_array($definition)) {
+            return false;
+        }
+
         $host = strtolower((string) parse_url($url, PHP_URL_HOST));
         $scheme = strtolower((string) parse_url($url, PHP_URL_SCHEME));
 
@@ -35,11 +42,13 @@ class SupplierImportService
             return false;
         }
 
-        return match ($source) {
-            'alibaba' => $this->hostIs($host, 'alibaba.com'),
-            '1688' => $this->hostIs($host, '1688.com'),
-            default => false,
-        };
+        foreach ($definition['pages'] ?? [] as $domain) {
+            if ($this->hostIs($host, $domain)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public function isAllowedMediaUrl(string $url): bool
@@ -50,9 +59,11 @@ class SupplierImportService
             return false;
         }
 
-        foreach (['alicdn.com', 'alibaba.com', '1688.com', 'taobao.com', 'tbcdn.cn', '126.net'] as $allowed) {
-            if ($this->hostIs($host, $allowed)) {
-                return true;
+        foreach (config('supplier_import.sources', []) as $definition) {
+            foreach ($definition['media'] ?? [] as $domain) {
+                if ($this->hostIs($host, $domain)) {
+                    return true;
+                }
             }
         }
 
@@ -60,40 +71,16 @@ class SupplierImportService
     }
 
     /**
-     * @param  array{product_name:string,cost_price:float|int|string,sale_price:float|int|string,preorder_advance_percent:int,quantity:int,supplier_id:int,warehouse_id:int}  $review
+     * @param  array{product_name:string,cost_price:float|int|string,sale_price:float|int|string,preorder_advance_percent?:int,quantity:int,supplier_id:int,warehouse_id:int,use_variants?:bool}  $review
      */
     public function import(SupplierImport $import, array $review): Purchase
     {
-        if ($import->status !== SupplierImport::STATUS_PENDING) {
-            throw ValidationException::withMessages([
-                'import' => __('This supplier capture has already been imported or discarded.'),
-            ]);
-        }
-
-        $item = $import->payload['items'][0] ?? null;
-
-        if (! is_array($item)) {
-            throw ValidationException::withMessages([
-                'import' => __('This supplier capture has no product data.'),
-            ]);
-        }
-
-        $salePrice = (float) $review['sale_price'];
-
-        if ($salePrice <= 0) {
-            throw ValidationException::withMessages([
-                'sale_price' => __('Enter the selling price before importing.'),
-            ]);
-        }
+        [$item, $salePrice] = $this->reviewItem($import, $review);
 
         $quantity = max(1, (int) $review['quantity']);
         $costPrice = max(0, (float) $review['cost_price']);
-        $advance = max(1, min(100, (int) $review['preorder_advance_percent']));
-        $useVariants = (bool) ($review['use_variants'] ?? true);
-        $variants = $useVariants
-            ? collect($item['variants'] ?? [])->filter(fn ($variant): bool => is_array($variant))->values()
-            : collect();
-        $hasVariants = $variants->isNotEmpty();
+        $advance = max(1, min(100, (int) ($review['preorder_advance_percent'] ?? 100)));
+        $variants = $this->variantRows($item, $review);
 
         if (! Supplier::query()->withoutGlobalScopes()->where('company_id', $import->company_id)->whereKey((int) $review['supplier_id'])->exists()) {
             throw ValidationException::withMessages([
@@ -114,43 +101,8 @@ class SupplierImportService
             ]);
         }
 
-        return DB::transaction(function () use ($import, $review, $item, $salePrice, $quantity, $costPrice, $advance, $variants, $hasVariants, $warehouseId): Purchase {
-            $product = Product::query()->create([
-                'company_id' => $import->company_id,
-                'supplier_id' => (int) $review['supplier_id'],
-                'supplier_url' => $import->source_url,
-                'name' => trim((string) $review['product_name']),
-                'description' => $this->cleanDescription((string) ($item['description'] ?? '')),
-                'sku' => $this->nextImportSku(),
-                'unit' => 'pcs',
-                'brand' => SupplierImport::SOURCES[$import->source] ?? null,
-                'cost_price' => $costPrice,
-                'sale_price' => $salePrice,
-                'price' => $salePrice,
-                'stock' => 0,
-                'reorder_level' => 0,
-                'vat_rate' => 0,
-                'is_active' => true,
-                'status' => Product::STATUS_COMING_SOON,
-                'is_preorder' => true,
-                'preorder_advance_percent' => $advance,
-                'has_variants' => $hasVariants,
-                'variant_attributes' => $hasVariants ? $this->variantAttributes($variants->all()) : null,
-            ]);
-
-            foreach ($variants as $index => $variant) {
-                ProductVariant::query()->create([
-                    'company_id' => $import->company_id,
-                    'product_id' => $product->getKey(),
-                    'sku' => $this->nextImportSku('VAR'),
-                    'options' => $this->cleanOptions($variant['options'] ?? []),
-                    'cost_price' => (float) ($variant['price'] ?? $costPrice),
-                    'sale_price' => $salePrice,
-                    'stock' => 0,
-                    'is_active' => true,
-                    'sort_order' => $index,
-                ]);
-            }
+        return DB::transaction(function () use ($import, $review, $item, $salePrice, $quantity, $costPrice, $advance, $variants, $warehouseId): Purchase {
+            $product = $this->createImportedProduct($import, $item, $review, $salePrice, $costPrice, $advance, $variants, preorder: true, active: true);
 
             $purchase = Purchase::query()->create([
                 'company_id' => $import->company_id,
@@ -174,24 +126,148 @@ class SupplierImportService
             ]);
 
             $product->forceFill(['awaiting_purchase_id' => $purchase->getKey()])->saveQuietly();
-
-            $import->forceFill([
-                'status' => SupplierImport::STATUS_IMPORTED,
-                'purchase_id' => $purchase->getKey(),
-                'title' => $product->name,
-            ])->save();
-
-            ImportSupplierMediaJob::dispatch(
-                (int) $product->getKey(),
-                (int) $import->company_id,
-                array_values(array_filter($item['images'] ?? [], 'is_string')),
-                array_values(array_filter($item['videos'] ?? [], 'is_string')),
-                array_map('intval', array_values(array_filter($item['uploaded_images'] ?? [], 'is_numeric'))),
-                array_map('intval', array_values(array_filter($item['uploaded_videos'] ?? [], 'is_numeric'))),
-            )->afterCommit();
+            $this->finishImport($import, $product, $purchase);
 
             return $purchase;
         });
+    }
+
+    /**
+     * Import only a catalog/research product: no purchase, supplier, quantity
+     * or warehouse. It stays inactive until staff publish it.
+     *
+     * @param  array{product_name:string,cost_price:float|int|string,sale_price:float|int|string,use_variants?:bool}  $review
+     */
+    public function importCatalog(SupplierImport $import, array $review): Product
+    {
+        [$item, $salePrice] = $this->reviewItem($import, $review);
+        $costPrice = max(0, (float) $review['cost_price']);
+        $variants = $this->variantRows($item, $review);
+
+        return DB::transaction(function () use ($import, $review, $item, $salePrice, $costPrice, $variants): Product {
+            $product = $this->createImportedProduct($import, $item, $review, $salePrice, $costPrice, 100, $variants, preorder: false, active: false);
+            $this->finishImport($import, $product);
+
+            return $product;
+        });
+    }
+
+    /**
+     * @param  array<string, mixed>  $review
+     * @return array{0: array<string, mixed>, 1: float}
+     */
+    protected function reviewItem(SupplierImport $import, array $review): array
+    {
+        if ($import->status !== SupplierImport::STATUS_PENDING) {
+            throw ValidationException::withMessages([
+                'import' => __('This supplier capture has already been imported or discarded.'),
+            ]);
+        }
+
+        $item = $import->payload['items'][0] ?? null;
+
+        if (! is_array($item)) {
+            throw ValidationException::withMessages([
+                'import' => __('This supplier capture has no product data.'),
+            ]);
+        }
+
+        $salePrice = (float) ($review['sale_price'] ?? 0);
+
+        if ($salePrice <= 0) {
+            throw ValidationException::withMessages([
+                'sale_price' => __('Enter the selling price before importing.'),
+            ]);
+        }
+
+        return [$item, $salePrice];
+    }
+
+    /** @return Collection<int, array<string, mixed>> */
+    protected function variantRows(array $item, array $review)
+    {
+        return (bool) ($review['use_variants'] ?? true)
+            ? collect($item['variants'] ?? [])->filter(fn ($variant): bool => is_array($variant))->values()
+            : collect();
+    }
+
+    /** @param Collection<int, array<string, mixed>> $variants */
+    protected function createImportedProduct(
+        SupplierImport $import,
+        array $item,
+        array $review,
+        float $salePrice,
+        float $costPrice,
+        int $advance,
+        $variants,
+        bool $preorder,
+        bool $active,
+    ): Product {
+        $hasVariants = $variants->isNotEmpty();
+        $supplierId = filled($review['supplier_id'] ?? null) ? (int) $review['supplier_id'] : null;
+
+        $product = Product::query()->create([
+            'company_id' => $import->company_id,
+            'supplier_id' => $supplierId,
+            'supplier_url' => $import->source_url,
+            'name' => trim((string) $review['product_name']),
+            'description' => $this->cleanDescription((string) ($item['description'] ?? '')),
+            'sku' => $this->nextImportSku(),
+            'unit' => 'pcs',
+            'brand' => SupplierImport::SOURCES[$import->source] ?? null,
+            'cost_price' => $costPrice,
+            'sale_price' => $salePrice,
+            'price' => $salePrice,
+            'stock' => 0,
+            'reorder_level' => 0,
+            'vat_rate' => 0,
+            'is_active' => $active,
+            'status' => $preorder ? Product::STATUS_COMING_SOON : Product::STATUS_AVAILABLE,
+            'is_preorder' => $preorder,
+            'preorder_advance_percent' => $preorder ? $advance : null,
+            'has_variants' => $hasVariants,
+            'variant_attributes' => $hasVariants ? $this->variantAttributes($variants->all()) : null,
+        ]);
+
+        foreach ($variants as $index => $variant) {
+            ProductVariant::query()->create([
+                'company_id' => $import->company_id,
+                'product_id' => $product->getKey(),
+                'sku' => $this->nextImportSku('VAR'),
+                'options' => $this->cleanOptions($variant['options'] ?? []),
+                'cost_price' => (float) ($variant['price'] ?? $costPrice),
+                'sale_price' => $salePrice,
+                'stock' => 0,
+                'is_active' => true,
+                'sort_order' => $index,
+            ]);
+        }
+
+        return $product;
+    }
+
+    protected function finishImport(SupplierImport $import, Product $product, ?Purchase $purchase = null): void
+    {
+        $import->forceFill([
+            'status' => SupplierImport::STATUS_IMPORTED,
+            'purchase_id' => $purchase?->getKey(),
+            'title' => $product->name,
+        ])->save();
+
+        $item = $import->payload['items'][0] ?? [];
+
+        if (! is_array($item)) {
+            return;
+        }
+
+        ImportSupplierMediaJob::dispatch(
+            (int) $product->getKey(),
+            (int) $import->company_id,
+            array_values(array_filter($item['images'] ?? [], 'is_string')),
+            array_values(array_filter($item['videos'] ?? [], 'is_string')),
+            array_map('intval', array_values(array_filter($item['uploaded_images'] ?? [], 'is_numeric'))),
+            array_map('intval', array_values(array_filter($item['uploaded_videos'] ?? [], 'is_numeric'))),
+        )->afterCommit();
     }
 
     /**
