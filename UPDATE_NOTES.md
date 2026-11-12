@@ -183,7 +183,7 @@ Verification:
 - No frontend asset change, so no `npm run build`. Migration must run on deploy.
 - Not yet clicked in a browser on the live demo data; the form/table tests drive the real Filament components.
 
-Commit status: pending.
+Commit status: committed and pushed to `feature/reseller-wholesale-rate` (feature `fe753a23` + this notes commit). The full `php artisan test` is deferred at the owner's request and runs separately.
 
 ## 2026-11-11 - Reseller Create order: every product's price can be edited
 
@@ -210,7 +210,7 @@ Verification:
 - `php artisan test --filter='ResellerPortalPagesRedesignTest|ResellerPortalLivewireHttpTest|ResellerVariationPricingTest|ResellerStorefrontTest|ResellerPortalProductsTest'` — 60 passed (349 assertions).
 - No migration, no new language strings, no CSS/JS asset change.
 
-Commit status: pending.
+Commit status: committed and pushed to `feature/reseller-wholesale-rate` (feature `fe753a23` + this notes commit). The full `php artisan test` is deferred at the owner's request and runs separately.
 
 ## 2026-11-11 - CLAUDE.md shortened, full rule texts moved to docs/rules (no rule dropped)
 
