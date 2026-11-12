@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Support\StorefrontErrorPages;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -146,7 +147,7 @@ class SecurityHardeningTest extends TestCase
 
     public function test_storefront_error_page_status_falls_back_to_500_for_anything_not_in_the_covered_list(): void
     {
-        $this->assertSame(404, StorefrontErrorPages::statusFor(new NotFoundHttpException()));
+        $this->assertSame(404, StorefrontErrorPages::statusFor(new NotFoundHttpException));
         $this->assertSame(500, StorefrontErrorPages::statusFor(new \RuntimeException('whatever')));
     }
 
@@ -173,7 +174,7 @@ class SecurityHardeningTest extends TestCase
 
         // CSRF exemption for real webhook routes is tested elsewhere
         // (bootstrap/app.php's validateCsrfTokens list) — irrelevant here.
-        $this->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class);
+        $this->withoutMiddleware(PreventRequestForgery::class);
 
         Route::post('/webhooks/_test-boom', function (): never {
             abort(403);
@@ -219,5 +220,28 @@ class SecurityHardeningTest extends TestCase
         }
 
         $this->assertNotContains('svg', config('livewire.temporary_file_upload.preview_mimes'));
+    }
+
+    public function test_no_upload_field_promises_more_than_the_server_accepts(): void
+    {
+        // Livewire's temporary-upload rule (and nginx / PHP behind it) is the
+        // real ceiling; a field with a higher maxSize() just fails to upload.
+        preg_match('/max:(\d+)/', implode(',', (array) config('livewire.temporary_file_upload.rules')), $limit);
+        $ceiling = (int) $limit[1];
+        $this->assertGreaterThan(0, $ceiling);
+
+        $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(app_path('Filament'), \FilesystemIterator::SKIP_DOTS));
+
+        foreach ($files as $file) {
+            if ($file->getExtension() !== 'php') {
+                continue;
+            }
+
+            preg_match_all('/->maxSize\((\d+)\)/', (string) file_get_contents($file->getPathname()), $sizes);
+
+            foreach ($sizes[1] as $size) {
+                $this->assertLessThanOrEqual($ceiling, (int) $size, $file->getPathname().' allows '.$size.' KB.');
+            }
+        }
     }
 }

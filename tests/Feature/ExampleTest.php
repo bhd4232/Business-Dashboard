@@ -26,8 +26,9 @@ class ExampleTest extends TestCase
             ->assertJson([
                 'app' => 'zamzam-erp',
                 'marker' => 'roles-built-in-v2',
-                'has_sales_staff_role' => true,
             ])
-            ->assertJsonPath('role_option_keys.2', 'sales_staff');
+            // Open to anyone, so nothing about the roles this install has.
+            ->assertJsonMissingPath('role_option_keys')
+            ->assertJsonMissingPath('has_sales_staff_role');
     }
 }

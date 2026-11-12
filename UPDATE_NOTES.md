@@ -2,6 +2,20 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
+## 2026-11-12 - Low audit findings (SEC-13 … SEC-28), BUG-02 and the SEC-03 file
+
+Reason: owner asked to finish the remaining audit work. Done only where no business decision was needed.
+
+Important files: `app/Support/StorefrontPreviewAccess.php` (new; used by `preparePreview()` in the three storefront account controllers, SEC-14); `SupportChatController` (per-address limit, Blade route only, because the Next.js site calls the API from one server address, SEC-15); `routes/web.php` (`/health/version` without role fields; version and deployment fields stay because the in-app updater and the deploy checks read them, SEC-16); `ResellerProductPhotosController` (SEC-17); `Api/V1/SupplierImportPairController` (`MAX_WRONG_CODES`, SEC-24); `MobileCrashReportController` (`MAX_REPORTS_PER_DAY`), `MobileCrashReport` (`MassPrunable`, `KEEP_DAYS`), `bootstrap/app.php` (daily `model:prune` for that model at 03:40, SEC-27); `WooCommerceWebhookController` (SEC-28); `InstallController` (`AdminPassword::rule()`, SEC-13 part); `android/app/src/main/AndroidManifest.xml` (`allowBackup="false"`, SEC-21 part); the n8n Messenger 2.0 export (SEC-03 file part); `Reseller/Pages/Orders.php` and `ExtraShipmentsRelationManager` (`maxSize(12288)`, BUG-02).
+
+Side effects to know: someone sending 20 wrong pairing codes can pause extension pairing for ten minutes for everyone; a visitor behind a shared office address shares the 60 messages an hour on the Blade storefront chat; staff must be signed in to the ERP to open the account preview pages on production.
+
+Not done, on purpose (reasons in the audit file): SEC-13 two-factor and install token, SEC-18, SEC-19, SEC-20, SEC-21 FileProvider paths and minify (camera capture uses that provider and no device build was possible here), SEC-22, SEC-23, SEC-25, SEC-26. SEC-04 remainder, SEC-10 and SEC-11 still wait for owner decisions.
+
+Verification: each new test fails without its fix and passes with it (`ResellerPortalProductsTest`, `SupplierImportTest`, `MobileCrashReportTest`, `SupportChatTest`, `StorefrontFoundationTest`, `SecurityHardeningTest`, `ExampleTest`, `PhaseThreeProductizationTest`); InfoTip and TranslationParity pass. Full `php artisan test`: still running when this was committed; the result is recorded in the next note. Not verified: an Android build with `allowBackup="false"`, the n8n workflow run with the environment variable, the live server.
+
+Commit status: committed and pushed to `ccr-0351925f-dtxzem`.
+
 ## 2026-11-12 - SEC-12 fixed: CSV exports write formula-like text as text
 
 New `App\Support\CsvSafe` (`row()`, `cell()`): a string cell starting with `=`, `+`, `-`, `@`, tab or CR gets a leading apostrophe, unless it is only digits, separators and an optional sign or `%`. Applied to the data rows of `CustomerCsvService`, `SupplierCsvService`, `ProductCsvService`, `ReportExportService` and the Conversation Activity export. Heading and sample rows are fixed text and unchanged; `PayoutBatchService` keeps its own existing guard. Side effect: a name that really starts with one of those characters is exported with the apostrophe, and importing that file back would keep the apostrophe in the name.

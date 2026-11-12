@@ -54,6 +54,23 @@ class PhaseThreeProductizationTest extends TestCase
         $this->assertTrue(app(LicenseActivationService::class)->isActive());
     }
 
+    public function test_installer_refuses_a_weak_admin_password(): void
+    {
+        $this->withSession(['_token' => 't'])->post('/install', [
+            '_token' => 't',
+            'company_name' => 'Weak Co',
+            'currency' => 'BDT',
+            'timezone' => 'Asia/Dhaka',
+            'date_format' => 'd M Y',
+            'admin_name' => 'Owner',
+            'admin_email' => 'weak@example.com',
+            'admin_password' => 'password',
+            'admin_password_confirmation' => 'password',
+        ])->assertSessionHasErrors('admin_password');
+
+        $this->assertDatabaseMissing('users', ['email' => 'weak@example.com']);
+    }
+
     public function test_installer_redirects_when_admin_exists(): void
     {
         User::factory()->create([

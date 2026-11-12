@@ -23,6 +23,7 @@ use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Model;
 
 /**
  * Things sent to the customer after the order -- a missing item, a bag, a gift -- with the delivery charge, who paid
@@ -34,7 +35,7 @@ class ExtraShipmentsRelationManager extends RelationManager
 
     protected static ?string $title = 'Extra shipments';
 
-    public static function getTitle(\Illuminate\Database\Eloquent\Model $ownerRecord, string $pageClass): string
+    public static function getTitle(Model $ownerRecord, string $pageClass): string
     {
         return __('Extra shipments');
     }
@@ -99,7 +100,7 @@ class ExtraShipmentsRelationManager extends RelationManager
                 ->required()
                 ->minFiles(1)
                 ->maxFiles(8)
-                ->maxSize(51200)
+                ->maxSize(12288)
                 ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp', 'video/mp4', 'video/quicktime', 'video/webm'])
                 ->disk(fn (): string => CompanyMedia::publicDiskName())
                 ->directory(fn (): string => app(CompanyStorageService::class)->publicDirectory($this->getOwnerRecord()->company, 'extra-shipment-proofs'))

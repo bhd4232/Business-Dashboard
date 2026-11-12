@@ -77,7 +77,6 @@ use App\Http\Middleware\ResolveCompanyFromDomain;
 use App\Http\Middleware\ResolveCompanyFromResellerPortalDomain;
 use App\Http\Middleware\ResolveResellerFromSlug;
 use App\Models\Order;
-use App\Models\User;
 use App\Services\AppUpdateService;
 use App\Services\AuditLogService;
 use App\Services\CompanySettingsService;
@@ -539,7 +538,6 @@ Route::get('/guides', [DocumentationGuideController::class, 'index'])->name('gui
 Route::get('/guides/{category}/{article}', [DocumentationGuideController::class, 'show'])->name('guides.show');
 
 Route::get('/health/version', function () {
-    $roleOptions = User::roleOptions();
     $release = AppRelease::current();
     $publishedRelease = AppRelease::latestPublished();
     $deployment = AppDeployment::current();
@@ -562,8 +560,6 @@ Route::get('/health/version', function () {
             'built_at' => $deployment['built_at'],
             'source_id' => $deployment['source_id'],
             'assets_id' => $deployment['assets_id'],
-            'role_option_keys' => array_keys($roleOptions),
-            'has_sales_staff_role' => array_key_exists('sales_staff', $roleOptions),
         ])
         ->withHeaders([
             'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',

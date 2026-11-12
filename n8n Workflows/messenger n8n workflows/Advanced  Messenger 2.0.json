@@ -2070,7 +2070,7 @@
         "url": "=https://graph.facebook.com/v23.0/{{ $('Webhook').item.json.body.entry[0].id }}/messages",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={\n  \"recipient\": {\n    \"comment_id\": \"{{ $('Switch1').item.json.body.entry[0].changes[0].value.comment_id }}\"\n  },\n  \"message\": {\n    \"text\": \"{{ $json.output.direct_inbox }}\"\n  },\n  \"access_token\":\"EAATyvjsLzJABQ0ZCKiZAyWyH2MhjZBqZAZA5V1OzdaqHNMShebbuo93H5f0o30eeltPNdaZAYzVpSNWfg4eIHsto2Kbk0MlftVAercdZB2vEyXoj1Ce1HQDKzaiGw7stAJfx6mfYe2xhuTZBFMjtAZCyUnWim8leENQ1tpxLqOWPPecUAcmUx4MWhUJvtHp7RDerVAb4ZCZANHE5AqyfaX5XWwV\"\n}",
+        "jsonBody": "={\n  \"recipient\": {\n    \"comment_id\": \"{{ $('Switch1').item.json.body.entry[0].changes[0].value.comment_id }}\"\n  },\n  \"message\": {\n    \"text\": \"{{ $json.output.direct_inbox }}\"\n  },\n  \"access_token\":\"{{ $env.META_MESSENGER_COMMENT_ACCESS_TOKEN }}\"\n}",
         "options": {}
       },
       "type": "n8n-nodes-base.httpRequest",

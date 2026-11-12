@@ -8,6 +8,7 @@ use App\Http\Middleware\SetCurrentCompany;
 use App\Http\Middleware\SetResellerPortalLocale;
 use App\Http\Middleware\SignOutInactiveStaff;
 use App\Models\BackupRun;
+use App\Models\MobileCrashReport;
 use App\Services\GoogleDriveBackupService;
 use App\Services\OffsiteBackupService;
 use App\Services\R2BackupService;
@@ -135,6 +136,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->command('ims:owner-digest')->dailyAt('08:05')->withoutOverlapping()->onOneServer();
         $schedule->command('ims:monthly-statements')->monthlyOn(1, '09:00')->withoutOverlapping()->onOneServer();
         $schedule->command('ims:shipment-delays')->hourly()->withoutOverlapping()->onOneServer();
+        // The crash-report endpoint is public; reports older than 90 days go.
+        $schedule->command('model:prune', ['--model' => [MobileCrashReport::class]])
+            ->dailyAt('03:40')->withoutOverlapping()->onOneServer();
         $schedule->command('release:notify-deploy')
             ->everyFiveMinutes()
             ->withoutOverlapping()

@@ -6,6 +6,7 @@ use App\Filament\Pages\Dashboard;
 use App\Filament\Resources\Products\Pages\ViewProduct;
 use App\Filament\Resources\Products\RelationManagers\ProductVideosRelationManager;
 use App\Filament\Resources\SupplierImports\SupplierImportResource;
+use App\Http\Controllers\Api\V1\SupplierImportPairController;
 use App\Jobs\ImportSupplierMediaJob;
 use App\Models\Company;
 use App\Models\Product;
@@ -277,5 +278,22 @@ class SupplierImportTest extends TestCase
                 'variants' => [],
             ]]],
         ]);
+    }
+
+    public function test_pairing_pauses_after_too_many_wrong_codes_from_any_address(): void
+    {
+        $pairing = SupplierImportToken::issuePairingCode($this->company);
+        $wrong = $pairing['code'] === '000000' ? '000001' : '000000';
+
+        for ($i = 0; $i < SupplierImportPairController::MAX_WRONG_CODES; $i++) {
+            // A new address each time, so the per-address limit never trips.
+            $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.'.($i + 1)])
+                ->postJson('/api/v1/purchase-import/pair', ['code' => $wrong])
+                ->assertStatus(422);
+        }
+
+        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.200'])
+            ->postJson('/api/v1/purchase-import/pair', ['code' => $pairing['code']])
+            ->assertStatus(429);
     }
 }

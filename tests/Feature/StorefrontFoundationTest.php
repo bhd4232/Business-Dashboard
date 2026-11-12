@@ -984,4 +984,34 @@ class StorefrontFoundationTest extends TestCase
 
         return $company;
     }
+
+    public function test_the_storefront_account_preview_needs_staff_of_that_company_outside_local(): void
+    {
+        $company = Company::query()->create([
+            'name' => 'Preview Co', 'slug' => 'preview-co', 'invoice_prefix' => 'PRV',
+            'currency' => 'BDT', 'timezone' => 'Asia/Dhaka', 'is_active' => true,
+        ]);
+        StorefrontSetting::query()->updateOrCreate(
+            ['company_id' => $company->getKey(), 'site_type' => 'blade'],
+            ['is_published' => true, 'customer_accounts_enabled' => true],
+        );
+        $other = Company::query()->create([
+            'name' => 'Other Co', 'slug' => 'other-co', 'invoice_prefix' => 'OTH',
+            'currency' => 'BDT', 'timezone' => 'Asia/Dhaka', 'is_active' => true,
+        ]);
+        $url = '/storefront/preview-co/account/login';
+
+        $this->get($url)->assertOk();
+
+        $this->app['env'] = 'production';
+        $this->get($url)->assertNotFound();
+
+        $outsider = User::factory()->create(['role' => 'manager']);
+        $outsider->companies()->sync([$other->getKey() => ['role' => 'manager', 'is_default' => true]]);
+        $this->actingAs($outsider)->get($url)->assertNotFound();
+
+        $staff = User::factory()->create(['role' => 'manager']);
+        $staff->companies()->sync([$company->getKey() => ['role' => 'manager', 'is_default' => true]]);
+        $this->actingAs($staff)->get($url)->assertOk();
+    }
 }

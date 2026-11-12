@@ -4,43 +4,44 @@ namespace App\Filament\Reseller\Pages;
 
 use App\Filament\Reseller\Concerns\LoadsMoreRecords;
 use App\Models\Company;
+use App\Models\CourierBooking;
 use App\Models\Customer;
+use App\Models\Order;
 use App\Models\OrderExtraShipment;
 use App\Services\CompanyStorageService;
-use App\Services\OrderExtraShipmentService;
-use App\Support\CompanyMedia;
-use Filament\Forms\Components\FileUpload;
-use Filament\Forms\Components\Repeater;
-use Filament\Forms\Components\Textarea;
-use Illuminate\Validation\ValidationException;
-use App\Models\Order;
-use App\Models\ResellerCommission;
 use App\Services\CourierManager;
-use App\Models\CourierBooking;
+use App\Services\OrderExtraShipmentService;
 use App\Services\ResellerCommissionService;
 use App\Services\ResellerOwnCourierService;
+use App\Support\CompanyMedia;
 use App\Support\MoneyFormatter;
 use BackedEnum;
+use Carbon\Carbon;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Utilities\Get;
-use Filament\Support\Icons\Heroicon;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Support\Enums\FontWeight;
 use Filament\Support\Enums\Size;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Table;
-use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Url;
 
 /**
@@ -440,7 +441,7 @@ class Orders extends Page implements HasTable
                             ->required()
                             ->native(false)
                             ->live()
-                            ->afterStateUpdated(function ($state, \Filament\Schemas\Components\Utilities\Set $set) use ($record): void {
+                            ->afterStateUpdated(function ($state, Set $set) use ($record): void {
                                 $shipment = $this->editableShipments($record)->firstWhere('id', (int) $state);
 
                                 if (! $shipment) {
@@ -545,7 +546,7 @@ class Orders extends Page implements HasTable
                 ->required()
                 ->minFiles(1)
                 ->maxFiles(8)
-                ->maxSize(51200)
+                ->maxSize(12288)
                 ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp', 'video/mp4', 'video/quicktime', 'video/webm'])
                 ->disk(fn (): string => CompanyMedia::publicDiskName())
                 ->directory(fn (): string => app(CompanyStorageService::class)->publicDirectory(Company::query()->findOrFail($this->reseller()->company_id), 'extra-shipment-proofs'))
@@ -556,7 +557,7 @@ class Orders extends Page implements HasTable
     }
 
     /** Extra shipments this reseller recorded on $order that can still be changed (before delivery). */
-    protected function editableShipments(Order $order): \Illuminate\Support\Collection
+    protected function editableShipments(Order $order): Collection
     {
         return $order->extraShipments()->with(['items', 'order'])
             ->where('recorded_by_customer_id', $this->reseller()->getKey())
