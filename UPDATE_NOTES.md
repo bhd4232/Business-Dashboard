@@ -14,7 +14,7 @@ Correction to the audit: SEC-11 part 2 said a reseller order overwrites an exist
 
 Not done: creating a user as a user manager still gives the default role (unchanged rule); Media Hub upload from other forms is unaffected (only the Media Hub screen is gated).
 
-Verification: every new test fails without its fix and passes with it; tests matching User, OfferCheckout, Voucher, InfoTip and TranslationParity pass. Full `php artisan test`: still running when this was committed; the result is recorded in the next commit. Not verified: the screens in a browser with a real limited role; the live roles' permissions.
+Verification: every new test fails without its fix and passes with it; tests matching User, OfferCheckout, Voucher, InfoTip and TranslationParity pass. Full `php artisan test`: 4539 passed, 2 skipped, 0 failed (54674 assertions). Not verified: the screens in a browser with a real limited role; the live roles' permissions.
 
 Commit status: committed and pushed to `ccr-0351925f-dtxzem`.
 
