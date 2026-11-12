@@ -2,6 +2,27 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
+## 2026-11-12 (deploy) - `feature/warehouse-master` deployed to `main`
+
+Owner approval: "মেইনে ডিপ্লাই কর" (deploy to main), with no additional changes to include.
+
+Included in this deploy:
+- Phase 6 warehouse reports, low-stock filter by warehouse, transfer history, purchase-pipeline card.
+- Supplier-import browser media fallback (`supplier_import_media`, `POST /api/v1/purchase-import/media`, 130 MB media route).
+- Review popup variation preview and **Create the detected variations** toggle.
+- Named/filtered variation parser and FFmpeg in both production images.
+- Extension download only inside the pairing popup.
+
+Merge and checks:
+- Fetched `origin/main` (through the 2026-11-11 security audit, Agent Master Guide and CLAUDE.md rule-file split), merged it into the feature branch. The only conflicts were `CHANGELOG.md` and `UPDATE_NOTES.md`; both sides' entries were kept.
+- Full `php artisan test`: **4506 passed, 8 skipped, 0 failed** (54,505 assertions).
+- `npm run build`: passed (with the sandbox's Node heap limit raised for the build).
+- Fast-forward check `git merge-base --is-ancestor origin/main HEAD`: passed before the push.
+
+Commit status:
+
+- Pushed to `main` as a plain fast-forward from the merge commit; Coolify deploys `main`. No APK rebuild is needed.
+
 ## 2026-11-11 (latest) - Plan hardening: named variations and FFmpeg in production images
 
 The plan's remaining code-able limitations after Phase 6/media fallback: variation extraction guessed generic groups, and production images did not install FFmpeg.
