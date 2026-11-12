@@ -12,7 +12,7 @@ Side effects to know: someone sending 20 wrong pairing codes can pause extension
 
 Not done, on purpose (reasons in the audit file): SEC-13 two-factor and install token, SEC-18, SEC-19, SEC-20, SEC-21 FileProvider paths and minify (camera capture uses that provider and no device build was possible here), SEC-22, SEC-23, SEC-25, SEC-26. SEC-04 remainder, SEC-10 and SEC-11 still wait for owner decisions.
 
-Verification: each new test fails without its fix and passes with it (`ResellerPortalProductsTest`, `SupplierImportTest`, `MobileCrashReportTest`, `SupportChatTest`, `StorefrontFoundationTest`, `SecurityHardeningTest`, `ExampleTest`, `PhaseThreeProductizationTest`); InfoTip and TranslationParity pass. Full `php artisan test`: still running when this was committed; the result is recorded in the next note. Not verified: an Android build with `allowBackup="false"`, the n8n workflow run with the environment variable, the live server.
+Verification: each new test fails without its fix and passes with it (`ResellerPortalProductsTest`, `SupplierImportTest`, `MobileCrashReportTest`, `SupportChatTest`, `StorefrontFoundationTest`, `SecurityHardeningTest`, `ExampleTest`, `PhaseThreeProductizationTest`); InfoTip and TranslationParity pass. Full `php artisan test`: 4533 passed, 2 skipped, 0 failed. Not verified: an Android build with `allowBackup="false"`, the n8n workflow run with the environment variable, the live server.
 
 Commit status: committed and pushed to `ccr-0351925f-dtxzem`.
 
