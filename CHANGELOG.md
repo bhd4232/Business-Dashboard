@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [2.142.1] - 2026-11-11
+
+**Release type:** Security Update
+
 ### Security
 
 - **Uploaded images can no longer be stored or run as PHP scripts (audit SEC-01, critical).** An SVG, GIF or animated WebP is stored without re-encoding, and its file extension was taken from the name the uploader gave it, so a file named `logo.php` was saved as `<uuid>.php` in the public folder, where nginx would run it. Now the extension comes from the content type the server detects (`svg`, `gif` or `webp` only), nginx (`docker/nginx.conf`, `nginx.template.conf`) runs only `/index.php` as PHP and answers every other `.php` address with 404, and the reseller portal's logo and banner fields accept JPEG, PNG and WebP only. **Owner action:** on the live server run `find storage/app/public -iregex '.*\.\(php\|phtml\|phar\)$'`; any result means a script was uploaded before this fix.
@@ -9,7 +13,6 @@
 
 - **Agent Master Guide (owner request 2026-11-11).** `docs/agent-master-guide.md` is a project-independent method for working with AI coding agents: why written rules get broken, three tiers of rules (locks, guard tests, conventions), the layout of the instruction files, the work loop with risk levels, the rule that keeps code to what the task needs, the hand-off report, and a starter `CLAUDE.md` template with a set-up checklist for a new project. Documentation only; this repository's own rules are unchanged.
 - **`CLAUDE.md` shortened without dropping a rule (owner request 2026-11-11).** The full text of the five longest rules (release notes, commits and pushing, the Next.js storefront, the ⓘ icon, delete and Trash) moved unchanged to `docs/rules/`; `CLAUDE.md` keeps every heading, a short form of each rule and when its rule file must be read. About 28 KB became about 12 KB.
-
 ## [2.142.0] - 2026-11-11
 
 **Release type:** Minor Feature Update
