@@ -2,13 +2,23 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
+## 2026-11-12 - SEC-07 fixed: outgoing requests to data-supplied addresses must be public
+
+New `App\Support\SafeHttp`: `allows($url)` (http/https only; every IP the host resolves to must be public; `localhost` and number-only hosts count as loopback) and `client($timeout)` (at most 3 redirects, each checked the same way). Used in `WooCommerceImportService::downloadImage()`, `StorefrontNotificationService` (SMS send; a refused address is reported as `gateway_unreachable`, detail "not a public address"), `OpenAiImageProvider::downloadUrl()` and `CustomVideoProvider` (video download). `ImportSupplierMediaJob` already had its own allow-list and is unchanged.
+
+Known limits: a host that does not resolve is allowed (no connection is possible); the check and the request resolve DNS separately, so a DNS answer that changes between the two is not covered; no size limit or MIME check was added to these downloads.
+
+Verification: new `tests/Feature/SafeHttpTest.php` (12 tests; the WooCommerce one fails without the fix); tests matching WooCommerce, Sms, VideoGeneration, ImageGeneration and StorefrontNotification pass (249). Full `php artisan test` was not run again after this change (the last full run, on the SEC-05 commit, passed: 4510). Not verified: a real WooCommerce import, a real SMS send and real provider downloads.
+
+Commit status: committed and pushed to `ccr-0351925f-dtxzem`.
+
 ## 2026-11-12 - SEC-05 fixed: an uploaded SVG cannot run a script on the ERP's domain
 
 Both nginx files get a `location ~* ^/storage/.*\.svgz?$` block that adds `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; sandbox` (and repeats the two server-level headers, which a location-level `add_header` would otherwise drop). `config/livewire.php`: `svg` removed from `preview_mimes`. New test in `SecurityHardeningTest`.
 
 Not done, on purpose: rewriting (sanitizing) the SVG at upload, which needs a new package, and banning SVG upload, which is the owner's choice (the favicon field accepts SVG). The policy is limited to SVG files because a `sandbox` policy on PDFs can stop the browser's PDF viewer. Limit: the header exists only where nginx serves the file; files on R2 / S3 are on another domain and were never affected.
 
-Verification: a real nginx with the new `docker/nginx.conf` serves `/storage/a.svg` with the policy header and `/storage/b.png` without it; the new test fails without the change and passes with it. Full `php artisan test`: see the commit status line. Not verified: the live server after deploy, and the favicon upload field in a real browser without the SVG preview.
+Verification: a real nginx with the new `docker/nginx.conf` serves `/storage/a.svg` with the policy header and `/storage/b.png` without it; the new test fails without the change and passes with it. Full `php artisan test`: 4510 passed, 2 skipped, 0 failed. Not verified: the live server after deploy, and the favicon upload field in a real browser without the SVG preview.
 
 Commit status: committed and pushed to `ccr-0351925f-dtxzem`.
 

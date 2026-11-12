@@ -126,7 +126,7 @@
 
 ### SEC-07 — সার্ভার বাইরের URL থেকে ফাইল আনে, ভেতরের ঠিকানা আটকায় না (SSRF)
 
-- **অবস্থা:** খোলা
+- **অবস্থা:** ঠিক করা হয়েছে (2026-11-12, কমিট `fix(security): SEC-07`)। নতুন `App\Support\SafeHttp` চারটি জায়গাতেই ব্যবহৃত। করা হয়নি: আকারের সীমা ও MIME যাচাই; DNS rebinding ঠেকানো।
 - **কোথায়:** `app/Services/WooCommerceImportService.php:386`, `app/Services/StorefrontNotificationService.php:299` (SMS গেটওয়ে URL), `app/Services/ImageGeneration/Providers/OpenAiImageProvider.php:141`, `app/Services/VideoGeneration/Providers/CustomVideoProvider.php:134`
 - **সমস্যা:** ডেটা বা সেটিং থেকে আসা URL-এ সরাসরি GET করা হয়। private, loopback, link-local (`169.254.169.254` — ক্লাউড metadata) ঠিকানা আটকানো হয় না, redirect অনুসরণ করা হয়। WooCommerce ইমপোর্টে উত্তরটা পাবলিক স্টোরেজে সেভ হয়।
 - **প্রমাণ:** কোড পড়ে নিশ্চিত। এগুলো ব্যবহার করতে অ্যাডমিন সেটিং বা সংযুক্ত WooCommerce সাইটের নিয়ন্ত্রণ লাগে।

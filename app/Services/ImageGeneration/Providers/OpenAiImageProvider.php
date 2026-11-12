@@ -5,6 +5,7 @@ namespace App\Services\ImageGeneration\Providers;
 use App\Services\ImageGeneration\ImageGenerationException;
 use App\Services\ImageGeneration\ImageGenerationRequest;
 use App\Services\ImageGeneration\ImageGenerationResult;
+use App\Support\SafeHttp;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
 
@@ -134,11 +135,11 @@ class OpenAiImageProvider extends AbstractImageProvider
 
     protected function downloadUrl(mixed $url): ?string
     {
-        if (! is_string($url) || ! str_starts_with($url, 'https://')) {
+        if (! is_string($url) || ! str_starts_with($url, 'https://') || ! SafeHttp::allows($url)) {
             return null;
         }
 
-        $body = $this->send(fn () => Http::timeout($this->timeoutSeconds)->get($url))->body();
+        $body = $this->send(fn () => SafeHttp::client($this->timeoutSeconds)->get($url))->body();
 
         return $body !== '' ? $body : null;
     }
