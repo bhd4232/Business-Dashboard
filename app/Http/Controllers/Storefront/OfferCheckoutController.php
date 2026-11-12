@@ -109,12 +109,20 @@ class OfferCheckoutController extends Controller
         [$order, $generatedPassword] = DB::transaction(function () use ($company, $offer, $data, $lines, $quote, $deliveryArea, $vat): array {
             $customer = Customer::query()
                 ->where('company_id', $company->getKey())
-                ->where('phone', $data['phone'])
+                ->whereKey($this->accounts->findByPhone($data['phone'])?->getKey())
                 ->lockForUpdate()
                 ->first();
 
-            $isNewAccount = ! $customer?->isRegistered();
+            // An account (and its password on the next page) is made only for a number the shop
+            // has never seen. A number that already has a customer record has order history, and
+            // typing it here proves nothing about who the visitor is (audit SEC-11): the order is
+            // added to that record as a guest order, with no sign-in created.
+            $isNewAccount = $customer === null;
             $generatedPassword = $isNewAccount ? Str::password(12) : null;
+
+            if (! $isNewAccount && ! $customer->isRegistered()) {
+                $customer->fill(['name' => $data['name'], 'address' => $data['address']])->save();
+            }
 
             if ($isNewAccount) {
                 $customer = $this->accounts->register([

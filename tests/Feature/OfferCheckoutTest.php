@@ -107,6 +107,38 @@ class OfferCheckoutTest extends TestCase
         $this->assertSame(1, Customer::withoutGlobalScopes()->where('phone', '01711000003')->count());
     }
 
+    public function test_offer_checkout_never_turns_an_existing_customer_record_into_a_login(): void
+    {
+        // Audit SEC-11: typing someone's number must not hand over their order history.
+        $company = $this->createStore('combo-adopt.example.test');
+        app(CompanyContext::class)->set($company);
+
+        $existing = Customer::query()->create([
+            'company_id' => $company->getKey(),
+            'name' => 'Phone Order Customer',
+            'phone' => '01711000009',
+            'customer_type' => 'regular',
+            'customer_source' => 'other',
+            'is_active' => true,
+        ]);
+
+        $product = $this->createProduct('Single Item 9', 'SINGLE-ACC-9', 500, 10);
+        $offer = $this->createCombo($company, 'Single Offer 9', [[$product, 1]], Offer::TYPE_SINGLE);
+
+        $this->post('http://combo-adopt.example.test/offers/'.$offer->slug.'/checkout', [
+            'name' => 'Someone Else',
+            'phone' => '01711000009',
+            'address' => 'Dhaka',
+            'quantity' => 1,
+            'payment_method' => 'cod',
+        ])->assertRedirectContains('/offers/'.$offer->slug.'/thank-you/')
+            ->assertSessionMissing('offer_checkout_password');
+
+        $this->assertFalse($existing->fresh()->isRegistered());
+        $this->assertSame(1, Customer::withoutGlobalScopes()->where('phone', '01711000009')->count());
+        $this->assertSame(1, $existing->orders()->count());
+    }
+
     public function test_offer_checkout_rejects_when_component_stock_is_insufficient(): void
     {
         $company = $this->createStore('combo-stock.example.test');

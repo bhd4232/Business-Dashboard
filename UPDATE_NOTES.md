@@ -2,6 +2,22 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
+## 2026-11-12 - SEC-04 (rest), SEC-10 and SEC-11 fixed on the owner's go-ahead
+
+Reason: owner said to do the remaining items by my recommendations.
+
+Important files: `app/Providers/AppServiceProvider.php` (`Gate::before`: Lead, LeadActivity, Quotation → `crm.view` to open, `crm.manage` otherwise; CompanyFaq, QuickReply → `crm.manage`; Media → `settings.manage`), `app/Models/User.php` (`MODEL_MODULES`: Shipment, Container → purchasing; new `canChangeCredentialsOf()`; `updated` hook writing `password_changed` to the audit log), `ExchangeRateResource::canViewAny()`, `VoucherResource::canViewAny()`, `Users/Schemas/UserForm.php` (`AdminPassword::rule()`, e-mail and password locked), `Users/Pages/EditUser.php` (drops e-mail and password when not allowed), `Storefront/OfferCheckoutController.php` (account only for a phone with no customer record). New `tests/Feature/ResourceAccessGuardTest.php`.
+
+Changed tests: `UserManagementEscalationTest` (the user manager in the password test now holds the sales-staff permissions; new takeover and weak-password tests), `BusinessNotificationServiceTest` (test password meets the new rule).
+
+Correction to the audit: SEC-11 part 2 said a reseller order overwrites an existing customer's name, address and active state. It does not: `customers.reseller_status` defaults to `none`, so `ResellerOrderPlacementService::buyer()` returns every existing record unchanged. No code change was made there. Side observation, not changed: because of that early return a repeat buyer's address on the customer record is not updated by a reseller order (the new address is only in the order note), and `Order` reads the shipping fee from the customer's address. Whether that is intended is a question for the owner.
+
+Not done: creating a user as a user manager still gives the default role (unchanged rule); Media Hub upload from other forms is unaffected (only the Media Hub screen is gated).
+
+Verification: every new test fails without its fix and passes with it; tests matching User, OfferCheckout, Voucher, InfoTip and TranslationParity pass. Full `php artisan test`: still running when this was committed; the result is recorded in the next commit. Not verified: the screens in a browser with a real limited role; the live roles' permissions.
+
+Commit status: committed and pushed to `ccr-0351925f-dtxzem`.
+
 ## 2026-11-12 - Low audit findings (SEC-13 … SEC-28), BUG-02 and the SEC-03 file
 
 Reason: owner asked to finish the remaining audit work. Done only where no business decision was needed.

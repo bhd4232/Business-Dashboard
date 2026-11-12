@@ -334,6 +334,15 @@ class VoucherResource extends Resource
             });
     }
 
+    /** The list needs at least one voucher permission (audit SEC-04); it still shows only one's own vouchers without "View All". */
+    public static function canViewAny(): bool
+    {
+        $user = Auth::user();
+
+        return $user !== null
+            && ($user->isSuperAdmin() || collect($user->rolePermissions())->contains(fn (string $permission): bool => $permission === '*' || str_starts_with($permission, 'voucher.')));
+    }
+
     public static function canCreate(): bool
     {
         return (Auth::user()?->canCreateVoucher() ?? false)

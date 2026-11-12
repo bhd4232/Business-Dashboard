@@ -4,6 +4,7 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Models\Concerns\ValidatesEmailAddress;
+use App\Services\AuditLogService;
 use App\Services\ImsOfficeCompanies;
 use App\Services\TradePortalCompanies;
 use App\Support\AppDeployment;
@@ -30,6 +31,14 @@ class User extends Authenticatable implements FilamentUser
 
     protected static function booted(): void
     {
+        // The audit observer leaves hidden fields out, so a password change alone
+        // would leave no trace: record that it happened, never the value.
+        static::updated(function (User $user): void {
+            if ($user->wasChanged('password')) {
+                app(AuditLogService::class)->record('password_changed', $user);
+            }
+        });
+
         static::creating(function (User $user): void {
             if (
                 Schema::hasColumn('users', 'acknowledged_app_deployment_id')
@@ -405,6 +414,8 @@ class User extends Authenticatable implements FilamentUser
         SupplierOrderItem::class => 'purchasing',
         SupplierAccountAdjustment::class => 'purchasing',
         SupplierPayment::class => 'purchasing',
+        Shipment::class => 'purchasing',
+        Container::class => 'purchasing',
         Product::class => 'inventory',
         Category::class => 'inventory',
         StockMovement::class => 'inventory',
@@ -617,6 +628,27 @@ class User extends Authenticatable implements FilamentUser
     public function canModifyUser(User $target): bool
     {
         return ! $target->isSuperAdmin() || $this->isSuperAdmin();
+    }
+
+    /**
+     * Changing someone's e-mail or password is a way to sign in as them, so
+     * "Users: Manage" allows it only for a user who can do nothing the editor
+     * cannot already do (audit SEC-10, owner decision 2026-11-12). A Super
+     * Admin may change anyone's; everyone may change their own.
+     */
+    public function canChangeCredentialsOf(User $target): bool
+    {
+        if ($this->isSuperAdmin() || $this->is($target)) {
+            return true;
+        }
+
+        if ($target->isSuperAdmin() || in_array('*', $target->rolePermissions(), true)) {
+            return false;
+        }
+
+        $own = $this->rolePermissions();
+
+        return in_array('*', $own, true) || array_diff($target->rolePermissions(), $own) === [];
     }
 
     public function canEditPayments(): bool
