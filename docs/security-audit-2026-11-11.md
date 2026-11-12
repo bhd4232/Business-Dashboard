@@ -117,7 +117,7 @@
 
 ### SEC-06 — পুরোনো প্যাকেজে জানা দুর্বলতা
 
-- **অবস্থা:** খোলা
+- **অবস্থা:** ঠিক করা হয়েছে (2026-11-12, কমিট `fix(security): SEC-06`)। `composer audit`-এ এখন ০টি; npm-এ critical ও high নেই। বাকি: npm-এর ২টি moderate (শুধু build-এর টুলে; ঠিক করতে গেলে `@tailwindcss/typography` নামাতে হয়)। সাপ্তাহিক পরীক্ষা: `.github/workflows/dependency-audit.yml`।
 - **কোথায়:** `composer.lock`, `package-lock.json`
 - **সমস্যা:**
   - `composer audit`: ৮টি প্যাকেজে ১৫টির বেশি advisory — `livewire/livewire` 4.3.4 (`#[Authorize]` bypass), `symfony/http-foundation` (৫টি, trusted-proxy ও host নিয়ে), `symfony/http-kernel`, `symfony/routing`, `symfony/html-sanitizer` (৩টি — ইনবাউন্ড ইমেইল পরিষ্কারে ব্যবহৃত), `symfony/mime` (ইমেইল হেডার ইনজেকশন), `symfony/yaml` (২টি, high), `symfony/filesystem`।

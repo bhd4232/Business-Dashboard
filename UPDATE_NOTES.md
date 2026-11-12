@@ -2,6 +2,16 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
+## 2026-11-12 - SEC-06 fixed: packages with security advisories updated
+
+Third fix from `docs/security-audit-2026-11-11.md`. `composer update livewire/livewire "symfony/*" --with-dependencies` (37 packages: Livewire 4.3.4 → 4.4.8, Symfony 8.1 patch releases, polyfills, `league/uri`, `laravel/prompts`, `doctrine/lexer`); Laravel and Filament versions did not change. `npm audit fix` (no `--force`): 16 packages in `package-lock.json`. `composer.json` and `package.json` are unchanged. The update script rewrote the file modes of the published Filament assets in `public/`; that was reverted, so the commit holds the two lock files only. New `.github/workflows/dependency-audit.yml` (Mondays and by hand, not part of the deploy).
+
+Left open on purpose: 2 moderate npm advisories in `postcss-selector-parser` (build-time only; the offered fix downgrades `@tailwindcss/typography`).
+
+Verification: `composer audit` 0 advisories (was 15); `npm audit --audit-level=high` passes (was 2 critical, 9 high); `whatsapp-bridge` has none; `npm run build` succeeds. Full `php artisan test`: 4507 passed, 2 skipped, 1 failed, and that one was then fixed: `ResellerPasswordResetByStaffTest::test_a_reseller_of_another_company_cannot_be_reset_from_this_company` expected a `ModelNotFoundException`, but Livewire 4.4 answers a missing record with a 404 page inside its test helper. The test now asserts the 404 and that the other company's reseller is not shown (checked: the record is not loaded); the file passes (19 tests). The full suite was not run a second time after that one-test change. Not verified: the screens in a real browser after the Livewire minor update, and an Android build with the updated Capacitor lock.
+
+Commit status: committed and pushed to `ccr-0351925f-dtxzem`.
+
 ## 2026-11-12 - SEC-02 and BUG-01 fixed: a payment reference cannot be reused; PayStation webhook exempt from CSRF
 
 Second fix from `docs/security-audit-2026-11-11.md`. `StorefrontPaymentService::verifyAndFinalize()` now (1) always verifies with the invoice stored on the payment and ignores a different one sent by the caller, (2) refuses an invoice that belongs to another payment of the same company and gateway, (3) refuses a gateway transaction id that already completed another payment, and (4) holds a cache lock on the reference while it verifies, so two requests with the same reference cannot both pass. `bootstrap/app.php` adds `webhooks/paystation/*` to the CSRF exemption list. The webhook controllers are unchanged.
