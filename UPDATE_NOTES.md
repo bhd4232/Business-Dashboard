@@ -6,7 +6,7 @@ This file is a working update log for changes that may become commits. Use it to
 
 `User::isSuperAdmin()` returns false when `is_active` is false. New middleware `SignOutInactiveStaff`, appended to the `web` group in `bootstrap/app.php`: a signed-in staff user (guard `web`) whose account is switched off is logged out and gets 403. Not done: deleting the user's stored sessions at the moment of deactivation (depends on the session driver; the middleware gives the same result on the next request).
 
-Verification: new test in `BackupSystemTest` fails without the fix and passes with it. **The full `php artisan test` run for this change was still running when this was committed; its result is in the next commit or the chat report.**
+Verification: new test in `BackupSystemTest` fails without the fix and passes with it. Full `php artisan test` (run after the first SEC-09 commit): 4523 passed, 2 skipped, 1 failed. The failure was `PrivateAttachmentStorageTest`, which expected 404 for a switched-off user opening a private file; such a user now gets 403 and is signed out before the file is looked up, so the test asserts that instead (the file passes). The full suite was not run again after that one-test change.
 
 Commit status: committed and pushed to `ccr-0351925f-dtxzem`.
 
