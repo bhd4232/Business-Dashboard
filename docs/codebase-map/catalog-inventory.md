@@ -1,5 +1,5 @@
 # Catalog & Inventory
-> Last checked: 2026-11-10, branch `feature/warehouse-master` (Alibaba/1688 browser-extension purchase import, pairing API, Upcoming/pre-order products, media download + FFmpeg compression; before it: multi-warehouse stock, warehouse default/backfill, per-warehouse variant counters, purchase import flow and purchase/order destination warehouse)
+> Last checked: 2026-11-11, branch `feature/warehouse-master` (review popup previews captured variations and can import one simple product; before it: browser-side media upload fallback for blocked Alibaba/1688 CDNs: `supplier_import_media`, `POST /api/v1/purchase-import/media`, private uploads copied on import; before it: Phase 6 warehouse reports, low-stock filter, transfer history and purchase-pipeline card; before it: Alibaba/1688 browser-extension purchase import, pairing API, Upcoming/pre-order products, media download + FFmpeg compression; before it: multi-warehouse stock, warehouse default/backfill, per-warehouse variant counters, purchase import flow and purchase/order destination warehouse)
 > Last checked: 2026-11-05, branch `claude/order-management-features-nafks7` (Purchase view page, Create purchase wizard, Edit purchase redesign, out-of-stock products hidden from the storefront and resellers)
 > Last checked: 2026-11-03, branch `claude/upbeat-franklin-hy6fhr` (T5b: `Product` is soft-deleted; `ProductTrashService` moves its orders and purchases to Trash with it, `TrashedProducts` page; T5a: purchases and stock pools are soft-deleted; `PurchaseItem` and `LcFile` hide the rows of a purchase in Trash; `StockPoolMembership`; `StockMovementService::syncProductStock` works by product id; the stock movements list has no bulk delete); before it: 2026-11-01 (T4a: suppliers soft-deleted; delete = Trash, phase T3: soft deletes on this module's catalog / storefront / CRM rows); before it: 2026-10-25, branch `feature/trade-portal-landed-cost` (Trade Portal landed cost and machine serials)
 
@@ -30,10 +30,11 @@ The Catalog & Inventory module manages products, variants, categories, digital m
 | `app/Models/PurchaseStatusTransition.php` | One purchase import milestone row (from/to status, scoped company, user, note) drawn as the purchase status history. |
 | `app/Models/SupplierImport.php` | A product page captured by the paired Alibaba/1688 extension (`payload`, source, `status`, created purchase). |
 | `app/Models/SupplierImportToken.php` | Pairing code / long token pair for the extension (HMAC code hash, SHA-256 token hash, expiry, last use). |
+| `app/Models/SupplierImportMedia.php` | Private image/video the extension uploaded when the marketplace CDN blocked the ERP; attached to a capture and copied into product media on import. |
 | `app/Models/ProductVideo.php` | Extra imported product videos (`path`, `sort_order`); the first one is also copied to `products.video_path`. |
 | `app/Models/Category.php` | Hierarchical product taxonomy with company-scoped slugs and icons. Soft-deleted (T3): a category in Trash keeps its slug and its products keep their link. |
 | `app/Models/Media.php` | Central media library records tracking uploaded image files, hashes, and mime types. |
-| `app/Models/StockMovement.php` | Transactional inventory movement record (sale, return, damage, transfer, adjustment). |
+| `app/Models/StockMovement.php` | Transactional inventory movement record (sale, return, damage, transfer, adjustment); a warehouse transfer's two legs share `transfer_group`. |
 | `app/Models/StockPool.php` | Shared stock group linking products across companies to a physical source product. Soft-deleted (T5a): a pool in Trash is empty (its products went back to their own ledgers) and remembers them in `member_product_ids`; Restore links them again, unless the source product is gone or in another pool. |
 | `app/Services/ProductTrashService.php` | Product to Trash (plan T5b): `blockers()` (more than 2 orders, money received or shipped/completed orders, returned/refunded orders, pool source; reason "Test product" lifts the first two), `moveToTrash()` trashes the product's orders and purchases and leaves its pool, `restoreFromTrash()` brings back exactly those (`products.trash_cascade`), `tryMoveToTrash()` for screens. |
 | `app/Filament/Resources/Products/Pages/TrashedProducts.php` | Trash page of products. |
@@ -51,9 +52,9 @@ The Catalog & Inventory module manages products, variants, categories, digital m
 | Path | What it does |
 | --- | --- |
 | `app/Services/StockMovementService.php` | Computes signed stock sums, per-warehouse stock (`stockForProductInWarehouse`), validates sales/damage against the movement's warehouse, synchronizes pool balances, and prepares movements. |
-| `app/Services/WarehouseTransferService.php` | Moves stock between two warehouses as one negative and one positive adjustment in a transaction; source validation refuses more than the source shelf holds. |
+| `app/Services/WarehouseTransferService.php` | Moves stock between two warehouses as one negative and one positive adjustment in a transaction; both legs store the same `transfer_group`, and source validation refuses more than the source shelf holds. |
 | `app/Services/SupplierImportService.php` | Validates Alibaba/1688 page/media hosts, creates the Upcoming/pre-order product (+ variants) and a Draft purchase from a reviewed capture, and queues media import. |
-| `app/Jobs/ImportSupplierMediaJob.php` | Downloads allowed supplier images to company media, keeps up to five videos, compresses each with FFmpeg when available, and fills `image`, `gallery_images`, `video_path` and `product_videos`. |
+| `app/Jobs/ImportSupplierMediaJob.php` | Downloads allowed supplier images to company media, keeps up to five videos, compresses each with FFmpeg when available, and fills `image`, `gallery_images`, `video_path` and `product_videos`. It first uses the extension's private `supplier_import_media` uploads and only falls back to the CDN URL for missing files. |
 | `app/Services/OrderStockCheckService.php` | Validates inventory availability during checkout and order status transitions. |
 | `app/Services/LowStockAlertService.php` | Generates system notifications when inventory dips below configured reorder levels. |
 | `app/Services/PurchaseWorkflowService.php` | Books purchase stock on Received, records supplier balances, sets landed costs, and advances a purchase one milestone at a time (`transition()`). |
@@ -84,11 +85,12 @@ The Catalog & Inventory module manages products, variants, categories, digital m
 | `app/Filament/Resources/Categories/CategoryResource.php` | Category taxonomy management with hierarchy and icon selection. Has a Trash page (`Pages/TrashedCategories.php`, T3). |
 | `app/Filament/Resources/StockMovements/StockMovementResource.php` | Stock movement ledger resource for manual adjustments and historical audit; each row shows its warehouse. The list header has **Transfer stock** (two adjustment movements via `WarehouseTransferService`). |
 | `app/Filament/Resources/Warehouses/WarehouseResource.php` | Warehouse master under Inventory (list/create/edit, default + active toggles, Trash page `Pages/TrashedWarehouses.php`); guards the default and any warehouse with history from deletion. |
-| `app/Filament/Pages/WarehouseStockReport.php` | Inventory → **Stock by warehouse**: product search, warehouse filter (default preselected), on-hand in that warehouse and company-wide total; variable products use their per-warehouse counters. |
+| `app/Filament/Pages/WarehouseStockReport.php` | Inventory → **Stock by warehouse**: product search, warehouse filter (default preselected), **Low stock only** toggle (warehouse quantity at or below the product's reorder level), on-hand in that warehouse and company-wide total; variable products use their per-warehouse counters. |
+| `app/Filament/Pages/WarehouseTransferHistory.php` | Inventory → **Transfer history**: one row per `WarehouseTransferService` transfer (date, product/variation, from and to warehouse, quantity, note, warehouse/product filters), read from the paired ledger legs by `transfer_group`. |
 | `app/Filament/Resources/StockPools/StockPoolResource.php` | Resource for creating and managing cross-company shared inventory pools. |
 | `app/Filament/Resources/StockPools/Pages/BulkLinkStockPools.php` | Tool for rapidly linking corresponding products into stock pools. |
 | `app/Filament/Resources/Media/MediaResource.php` | Central Media Hub resource for asset browsing, tags, and reuse. |
-| `app/Filament/Resources/SupplierImports/SupplierImportResource.php` | Hidden Purchasing resource listing extension captures (15-second poll), the pairing-code modal and **Review & import** (name, cost, sale price, quantity, pre-order %, supplier, warehouse). Reached from Create purchase’s **Import from supplier link**. Its page and pairing modal have **Download extension (.zip)** (`SupplierImportExtensionDownloadController`, route `admin.supplier-import.extension`). |
+| `app/Filament/Resources/SupplierImports/SupplierImportResource.php` | Hidden Purchasing resource listing extension captures (15-second poll), the pairing-code modal and **Review & import** (name, cost, sale price, quantity, pre-order %, supplier, warehouse). The review popup previews the captured variations and has **Create the detected variations**; turning it off imports one simple product. The **Pair browser extension** popup has **Download extension (.zip)** (`SupplierImportExtensionDownloadController`, route `admin.supplier-import.extension`); page headers do not repeat it. |
 | `app/Filament/Resources/Purchases/PurchaseResource.php` | Purchase order management, landed cost entry, and receipt workflows. |
 | `app/Filament/Resources/Purchases/Pages/CreatePurchase.php` | Create purchase as five steps (owner request 2026-11-05): `HasWizard` with `Schemas/PurchaseWizard::steps()` (Supplier, Items with a product search box, Costs, Trade documents, Review). Header Save as draft; last step Create & add another / Create purchase (confirm when Received); Cancel confirms only when something was typed. Numbers for the Review step and item cards come from `Purchases/Support/PurchaseWizardData`; views `resources/views/filament/purchases/wizard-*.blade.php`. The Edit page uses `PurchaseForm` (two-column layout), whose builders (supplier, product search, item cards, costs) the wizard shares. |
 | `app/Filament/Resources/Purchases/Pages/EditPurchase.php` | Edit purchase (redesign 2026-11-05): layout in `Schemas/PurchaseForm::configure()` (top card `edit-head`, main column, sticky side column with Status / Payment / `edit-summary`); header Save + Generate PI/CI/PL/View, phone-only footer Save/Cancel (`zz-pe-footer`). `Pages/Concerns/SummarisesPurchaseForm::formSummary()` feeds the views. |
@@ -110,6 +112,8 @@ The Catalog & Inventory module manages products, variants, categories, digital m
 | `app/Http/Controllers/Admin/ProductCsvController.php` | Handles product CSV export, blank template downloads, and bulk uploads. |
 | `app/Http/Controllers/Admin/SupplierCsvController.php` | Handles supplier CSV export and template generation. |
 | `app/Http/Controllers/Admin/SupplierReportPdfController.php` | Generates downloadable PDF statements for selected suppliers. |
+| `app/Http/Controllers/Api/V1/SupplierImportController.php` | Receives a capture; attaches the extension's uploaded media ids and stores the original URLs as the fallback. |
+| `app/Http/Controllers/Api/V1/SupplierImportMediaController.php` | `POST /api/v1/purchase-import/media`: validates and stores one browser-uploaded image/video privately for the paired company. |
 | `app/Http/Controllers/Admin/PurchaseDocumentController.php` | `GET /admin/purchases/{purchase}/documents/{type}` (`purchases.documents`, `pi` / `ci` / `pl`): streams the Proforma Invoice, Commercial Invoice or Packing List PDF; buttons from `Purchases/Support/PurchaseDocumentActions` (numbers filled by `PurchaseWorkflowService::ensureDocumentNumber()`, amounts in words by `App\Support\NumberToWords`). |
 
 ### Console Commands
@@ -134,6 +138,7 @@ The Catalog & Inventory module manages products, variants, categories, digital m
 - `database/migrations/*create_purchases_table.php`
 - `database/migrations/*create_purchase_items_table.php`
 - `database/migrations/*create_media_table.php`
+- `database/migrations/2026_11_16_110000_create_supplier_import_media_table.php`
 
 ### Tests
 | Path | What it does |
@@ -141,8 +146,8 @@ The Catalog & Inventory module manages products, variants, categories, digital m
 | `tests/Feature/ProductStockFormTest.php` | Tests product creation with initial stock and movement creation. |
 | `tests/Feature/StockMovementTest.php` | Tests ledger math, movement types, and signed stock recomputations. |
 | `tests/Feature/WarehouseTest.php` | Warehouse master, default swap, Trash, company scope, resource access and delete guards. |
-| `tests/Feature/WarehouseStockTest.php` | Per-warehouse ledger sums, warehouse-scoped sale validation, variant warehouse split, purchase eight-step flow, defaults and guarded deletion. |
-| `tests/Feature/SupplierImportTest.php` | Pairing code/token, extension capture API, domain allow-list, Upcoming product + Draft purchase, Received → available, media download and review-page access. |
+| `tests/Feature/WarehouseStockTest.php` | Per-warehouse ledger sums, warehouse-scoped sale validation, variant warehouse split, purchase eight-step flow, defaults and guarded deletion, low-stock filter and transfer history. |
+| `tests/Feature/SupplierImportTest.php` | Pairing code/token, extension capture API, domain allow-list, browser media upload fallback, Upcoming product + Draft purchase, Received → available, media download and review-page access. |
 | `tests/Feature/StockPoolTest.php` | Tests cross-company pool transfers and mirrored balance syncing. |
 | `tests/Feature/StockPoolResourceTest.php` | Tests Filament admin resource for stock pool configuration. |
 | `tests/Feature/BulkLinkStockPoolsTest.php` | Tests bulk association tool for shared inventory pools. |
@@ -160,7 +165,7 @@ The Catalog & Inventory module manages products, variants, categories, digital m
 ## Routes and panels
 - **Panels**:
   - `admin` panel:
-    - Inventory Cluster (`admin/inventory/*`): Products, Categories, Stock Movements, Stock Pools, Media Hub.
+    - Inventory Cluster (`admin/inventory/*`): Products, Categories, Stock Movements, Stock Pools, Media Hub, Warehouses, Stock by warehouse, Transfer history.
     - Purchasing Cluster (`admin/purchasing/*`): Purchases, Suppliers, Supplier Payments, Containers, Shipments.
 - **Admin HTTP Routes**:
   - `GET|HEAD admin/products/export/csv` (name `products.export.csv`) -> `App\Http\Controllers\Admin\ProductCsvController@export`
@@ -169,18 +174,23 @@ The Catalog & Inventory module manages products, variants, categories, digital m
   - `GET|HEAD admin/suppliers/export/csv` (name `suppliers.export.csv`) -> `App\Http\Controllers\Admin\SupplierCsvController@export`
   - `GET|HEAD admin/suppliers/import/sample` (name `suppliers.import.sample`) -> `App\Http\Controllers\Admin\SupplierCsvController@sample`
   - `GET|HEAD admin/reports/supplier/{supplier}/pdf` (name `reports.supplier.pdf`) -> `App\Http\Controllers\Admin\SupplierReportPdfController`
+- **Supplier import API**:
+  - `POST /api/v1/purchase-import/pair` -> `App\Http\Controllers\Api\V1\SupplierImportPairController`
+  - `POST /api/v1/purchase-import/items` -> `App\Http\Controllers\Api\V1\SupplierImportController@store`
+  - `POST /api/v1/purchase-import/media` -> `App\Http\Controllers\Api\V1\SupplierImportMediaController@store` (Bearer extension token; multipart file)
 
 ## Data
 - `products`: Product catalog table. Key columns: `id`, `company_id`, `stock_pool_id`, `name`, `slug`, `sku`, `price`, `sale_price`, `reseller_wholesale_rate` (nullable; what the reseller pays before the company cost per unit, else the lowest tier), `cost_price`, `stock`, `reorder_level`, `moq`, `has_variants`, `is_active`, `category_id`, `barcode`, `unit`, `brand`, `supplier_url`, `awaiting_purchase_id`, `vat_rate`, `status`, `gallery_images` (JSON), `variant_attributes` (JSON), `tier_prices` (JSON), `is_preorder`, `preorder_advance_percent`, `weight_kg`, `video_path`, `created_at`, `updated_at`.
 - `product_variants`: Variant SKU table. Key columns: `id`, `company_id`, `product_id`, `sku`, `options` (JSON), `cost_price`, `sale_price`, `reseller_wholesale_rate` (nullable; else the variation sale price), `stock`, `images` (JSON), `is_active`, `sort_order`, `weight_kg`, `reseller_suggested_price`, `created_at`, `updated_at`.
 - `categories`: Category taxonomy. Key columns: `id`, `company_id`, `name`, `slug`, `description`, `is_active`, `image`, `icon`, `tagline`, `created_at`, `updated_at`, `deleted_at` (T3).
 - `media`: Centralized media library. Key columns: `id`, `company_id`, `path`, `original_filename`, `mime_type`, `size`, `uploaded_by`, `created_at`, `updated_at`.
-- `stock_movements`: Immutable inventory movement ledger. Key columns: `id`, `company_id`, `warehouse_id`, `product_id`, `product_variant_id`, `type`, `quantity`, `reference_type`, `reference_id`, `note`, `reason`, `damage_source`, `created_at`, `updated_at`.
+- `stock_movements`: Immutable inventory movement ledger. Key columns: `id`, `company_id`, `warehouse_id`, `product_id`, `product_variant_id`, `type`, `quantity`, `reference_type`, `reference_id`, `transfer_group`, `note`, `reason`, `damage_source`, `created_at`, `updated_at`.
 - `warehouses`: Physical stock locations. Key columns: `id`, `company_id`, `name`, `code` (unique per company), address/contact fields, `is_default`, `is_active`, `sort_order`, `created_at`, `updated_at`, `deleted_at`.
 - `product_variant_warehouse_stocks`: Per-variation shelf split. Key columns: `id`, `company_id`, `product_variant_id`, `warehouse_id` (unique together with the variant), `stock`, timestamps.
 - `purchase_status_transitions`: Purchase import history. Key columns: `id`, `company_id`, `purchase_id`, `changed_by`, `from_status`, `to_status`, `source`, `note`, timestamps.
 - `supplier_import_tokens`: Extension pairing. Key columns: `id`, `company_id`, `user_id`, `label`, `token_hash`, `pairing_code_hash`, `pairing_expires_at`, `paired_at`, `last_used_at`.
 - `supplier_imports`: Captured supplier pages. Key columns: `id`, `company_id`, `user_id`, `supplier_import_token_id`, `source`, `source_url`, `title`, `payload` (JSON), `status`, `purchase_id`, timestamps.
+- `supplier_import_media`: Private browser uploads for a capture. Key columns: `id`, `company_id`, `supplier_import_token_id`, `supplier_import_id`, `kind`, `path`, `original_url`, `original_name`, `mime_type`, `size`, `sort_order`, timestamps.
 - `product_videos`: Extra product videos. Key columns: `id`, `company_id`, `product_id`, `path`, `sort_order`.
 - `stock_pools`: Cross-tenant inventory pool. Key columns: `id`, `source_product_id`, `created_at`, `updated_at`.
 - `suppliers`: Vendor registry. Key columns: `id`, `company_id`, `name`, `phone`, `email`, `address`, `company_name`, `opening_balance`, `current_balance`, `is_active`, `created_at`, `updated_at`.
@@ -196,10 +206,10 @@ The Catalog & Inventory module manages products, variants, categories, digital m
 - **Stock Derived from Ledger**: Product `stock` is never edited directly; it is derived and synchronized strictly from the `stock_movements` ledger via `StockMovementService`. Enforced by `app/Services/StockMovementService.php` and `app/Models/StockMovement.php`.
 - **Per-Warehouse Stock**: Every stock movement carries `warehouse_id`; product `stock` stays the company-wide total. `StockMovementService::stockForProductInWarehouse()` sums one warehouse's ledger, and a sale/damage is validated against that warehouse only. Variations split their live count through `product_variant_warehouse_stocks`; a direct variant stock edit lands in the default warehouse.
 - **Warehouse Default**: Each company has exactly one default warehouse (Main Warehouse seeded by migration and company creation). New purchases, orders and manual movements preselect it. The default cannot be deleted, and a warehouse with purchase/order/stock history is kept for the records.
-- **Stock by Warehouse**: the read-only report reads simple products from the warehouse-filtered movement ledger and variable products from `product_variant_warehouse_stocks`; `StockMovementService::stockForProductInWarehouse()` is the single calculation.
-- **Warehouse Transfers**: Stock Movement → **Transfer stock** books a negative adjustment at the source and a positive one at the destination in one transaction (`WarehouseTransferService`), so the company total is unchanged and the source shelf is validated.
+- **Stock by Warehouse**: the read-only report reads simple products from the warehouse-filtered movement ledger and variable products from `product_variant_warehouse_stocks`; the column uses `StockMovementService::stockForProductInWarehouse()`. The **Low stock only** filter uses the equivalent SQL predicate (`WarehouseStockReport::filterLowStock()`) so filtering and paging happen in the database; shared-pool products compare the pool-wide `products.stock`.
+- **Warehouse Transfers**: Stock Movement → **Transfer stock** books a negative adjustment at the source and a positive one at the destination in one transaction (`WarehouseTransferService`), so the company total is unchanged and the source shelf is validated. Both legs carry the same `transfer_group`; Inventory → **Transfer history** reads that pair as one row, and the destination is its positive leg.
 - **Purchase Import Flow**: `Purchase::FLOW` is the eight-step China → warehouse journey; only moving from `warehouse_unloaded` to `received` books stock, into the purchase's warehouse, and every step is recorded in `purchase_status_transitions`.
-- **Supplier-link import**: the extension (in `browser-extension/`) reads the page the owner has open; the ERP never scrapes. Pairing is a one-time six-digit code → long hashed token (`supplier_import_tokens`). A reviewed capture (`supplier_imports`) creates a **coming_soon + is_preorder** product and a Draft purchase; `products.awaiting_purchase_id` links them, and `received` flips the product to available once stock > 0. Media hosts are allow-listed; videos are FFmpeg-compressed in `ImportSupplierMediaJob`.
+- **Supplier-link import**: the extension (in `browser-extension/`) reads the page the owner has open; the ERP never scrapes. Pairing is a one-time six-digit code → long hashed token (`supplier_import_tokens`). A reviewed capture (`supplier_imports`) creates a **coming_soon + is_preorder** product and a Draft purchase; `products.awaiting_purchase_id` links them, and `received` flips the product to available once stock > 0. Media hosts are allow-listed; the extension uploads images/videos itself (`supplier_import_media`) when the CDN blocks the server, and `ImportSupplierMediaJob` prefers those over the original URLs. Discarding a capture deletes its private uploads. Variation capture reads a group's own title/label (`Color`, `Size`, …) and the review popup previews the combinations; the reviewer can turn them off and import one simple product.
 - **Cross-Company Stock Pooling**: `StockPool` models intentionally do NOT use `BelongsToCompany` or `CompanyScope` (deliberate carve-out in `MultiCompanyIsolationTest`). A pool links products from different companies to one `source_product_id`. When a pooled product moves stock, `StockMovementService::maybeCreatePoolTransfer` automatically generates equal-and-opposite `transfer` movements to keep all member companies in sync without changing pool net totals. Enforced by `app/Models/StockPool.php` and `app/Services/StockMovementService.php`.
 - **Damage Source Mandate**: A stock movement of type `damage` must provide a valid `damage_source` (`customer_return`, `shipment`, or `other`). Non-damage movements must have `damage_source = null`. Enforced by `app/Services/StockMovementService.php`.
 - **Variant vs Simple Stock Isolation**: For products where `has_variants = true`, stock is maintained and tracked per `product_variant_id`. Stock pooling is strictly restricted to simple products. Enforced by `app/Models/Product.php` and `app/Filament/Resources/StockPools/StockPoolResource.php`.

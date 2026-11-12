@@ -28,9 +28,11 @@ This extension reads the product page **you already have open** on Alibaba or 16
 
 The capture creates a **Draft purchase** and an **Upcoming / pre-order** product. The product becomes normal and available only when the purchase reaches **Received** with stock. Product media is downloaded in the background; videos are compressed with FFmpeg when the ERP server has it.
 
+Before sending the capture, the extension also tries to read and upload the images/videos itself. If the marketplace CDN blocks the ERP server, those browser uploads are used instead, so the product keeps its pictures.
+
 ## Where media comes from
 
-The extension only accepts page and media hosts on Alibaba/1688 properties (`alibaba.com`, `1688.com`, `alicdn.com`, `taobao.com`, `tbcdn.cn`, `126.net`). Private/local URLs are not accepted by the server.
+The extension only accepts page and media hosts on Alibaba/1688 properties (`alibaba.com`, `1688.com`, `alicdn.com`, `taobao.com`, `tbcdn.cn`, `126.net`). Private/local URLs are not accepted by the server. The manifests grant host access to those domains so the extension can fetch the media in the owner's browser; files are stored privately until the capture is imported or discarded.
 
 ## Limits
 

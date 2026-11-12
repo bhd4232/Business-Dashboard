@@ -2,6 +2,160 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
+## 2026-11-12 (deploy) - `feature/warehouse-master` deployed to `main`
+
+Owner approval: "মেইনে ডিপ্লাই কর" (deploy to main), with no additional changes to include.
+
+Included in this deploy:
+- Phase 6 warehouse reports, low-stock filter by warehouse, transfer history, purchase-pipeline card.
+- Supplier-import browser media fallback (`supplier_import_media`, `POST /api/v1/purchase-import/media`, 130 MB media route).
+- Review popup variation preview and **Create the detected variations** toggle.
+- Named/filtered variation parser and FFmpeg in both production images.
+- Extension download only inside the pairing popup.
+
+Merge and checks:
+- Fetched `origin/main` (through the 2026-11-11 security audit, Agent Master Guide and CLAUDE.md rule-file split), merged it into the feature branch. The only conflicts were `CHANGELOG.md` and `UPDATE_NOTES.md`; both sides' entries were kept.
+- Full `php artisan test`: **4506 passed, 8 skipped, 0 failed** (54,505 assertions).
+- `npm run build`: passed (with the sandbox's Node heap limit raised for the build).
+- Fast-forward check `git merge-base --is-ancestor origin/main HEAD`: passed before the push.
+
+Commit status:
+
+- Pushed to `main` as a plain fast-forward from the merge commit; Coolify deploys `main`. No APK rebuild is needed.
+
+## 2026-11-11 (latest) - Plan hardening: named variations and FFmpeg in production images
+
+The plan's remaining code-able limitations after Phase 6/media fallback: variation extraction guessed generic groups, and production images did not install FFmpeg.
+
+What changed:
+- `browser-extension/content.js` now reads a variation group's own title/label (`Color`, `Size`, `Material`, Chinese labels mapped), accepts `title` / `aria-label` / `data-value` / `alt` from swatches, ignores price/MOQ/quantity/`select`/`contact` text, drops duplicate groups and keeps at most two groups × 12 values × 50 combinations.
+- `Dockerfile` installs `ffmpeg`; `nixpacks.toml` adds `ffmpeg` to `aptPkgs`, so both production build paths can compress imported videos.
+- Plan/docs now say FFmpeg is installed in both production images; local environments without it still keep the original video.
+
+Important changed files:
+- `browser-extension/content.js`
+- `Dockerfile`, `nixpacks.toml`
+- `PROJECT_GUIDE.md`, `20_ALIBABA_1688_SUPPLIER_IMPORT_PLAN.md`, `CHANGELOG.md`, `UPDATE_NOTES.md`
+
+Verification:
+- `node --check browser-extension/content.js` passed.
+- Synthetic Alibaba-style DOM test with `linkedom` (installed temporarily, not a project dependency) produced `Color: Red/Blue` × `Size: M/L` and ignored a `Select` option.
+- The existing `SupplierImportTest` 18 and translation/info-tip checks remain green from the previous entry.
+
+Commit status:
+
+- Committed and pushed to `feature/warehouse-master`; `main` is untouched.
+
+## 2026-11-11 (latest) - Review popup shows captured variations and can skip them
+
+Next work after the media fallback: variation detection on Alibaba/1688 is best-effort, and the review popup used to create whatever the parser guessed without showing it.
+
+What changed:
+- **Review & import** now lists the detected variation combinations (first 8 rows).
+- A **Create the detected variations** toggle is shown when the capture has variations, default on. Turning it off creates one simple product with no `ProductVariant` rows when the parser is wrong.
+- The toggle is server-side: `SupplierImportService::import()` reads `use_variants` and defaults to the old behaviour when the key is absent.
+- New bilingual keys: Detected variations / None detected… / Create the detected variations / Turn this off… / + :count more (5 keys, en + bn).
+
+Important changed files:
+- `app/Filament/Resources/SupplierImports/SupplierImportResource.php`
+- `app/Services/SupplierImportService.php`
+- `tests/Feature/SupplierImportTest.php`
+- `PROJECT_GUIDE.md`, `20_ALIBABA_1688_SUPPLIER_IMPORT_PLAN.md`, `docs/codebase-map/catalog-inventory.md`, `CHANGELOG.md`, `lang/en.json`, `lang/bn.json`
+
+Verification:
+- `SupplierImportTest` 18 passed (default variation import, simple-product import with the toggle off, review popup preview).
+- `TranslationParityTest` / `InfoTipGuardTest` passed; Pint clean.
+- Full `php artisan test` was attempted twice after the change; both runs crash with the environment's `qroot` `free(): invalid pointer` / exit 139 at the same point (`CourierHandoverSheetTest`), not a test assertion failure. The previous full suite on this branch passed 4503 with 8 skipped before this final UI change; all affected tests pass on the final tree.
+
+Commit status:
+
+- Committed and pushed to `feature/warehouse-master` as `7f1659a6`; `main` is untouched.
+
+## 2026-11-11 (latest) - Extension download only inside the pairing popup
+
+Owner request: do not put the browser-extension download button in every page header. The page or popup opened by the action should carry the download option.
+
+What changed:
+- Removed the **Download extension** header action from the admin **Dashboard**.
+- Removed the **Download extension** header action from the **Supplier imports** page.
+- Kept the **Download extension (.zip)** button inside the **Pair browser extension** popup, which opens from Supplier imports and shows the pairing code and server address.
+- The download route and its permission check are unchanged.
+
+Important changed files:
+- `app/Filament/Pages/Dashboard.php` (now an empty Dashboard subclass)
+- `app/Filament/Resources/SupplierImports/Pages/ListSupplierImports.php`
+- `tests/Feature/SupplierImportTest.php`
+- `PROJECT_GUIDE.md`, `20_ALIBABA_1688_SUPPLIER_IMPORT_PLAN.md`, `docs/codebase-map/catalog-inventory.md`, `docs/codebase-map/core-platform.md`, `CHANGELOG.md`
+
+Verification:
+- `SupplierImportTest` 15 passed; the new test asserts the Dashboard and Supplier imports headers no longer show **Download extension**, while the mounted pairing popup contains **Download extension (.zip)** and the download URL.
+
+Commit status:
+
+- Committed and pushed to `feature/warehouse-master`; `main` is untouched.
+
+## 2026-11-11 (latest) - Browser media upload fallback for the supplier import
+
+Next work after Phase 6: the plan listed "marketplace CDN blocks the server → no extension-upload fallback" as a known limitation.
+
+What changed:
+- The extension now tries to read each captured image/video in the owner's browser and uploads it to `POST /api/v1/purchase-import/media` before posting the capture. Files are validated by kind/size (10 MB image, 120 MB video), stored privately per company, and attached to the capture by id.
+- The original image/video URL arrays still travel in the capture, so a failed browser upload falls back to the server downloading the CDN URL.
+- `ImportSupplierMediaJob` uses the private uploads first (and skips the matching CDN URL), then downloads any remaining URLs. After a successful copy, the private file/row is deleted. Discarding a capture removes its private uploads.
+- Extension manifests bumped to **1.1.0** and granted host access to `alicdn.com`, `taobao.com`, `tbcdn.cn` and `126.net`; the popup shows upload progress and the capture result.
+
+Important changed/added files:
+- `database/migrations/2026_11_16_110000_create_supplier_import_media_table.php` (new), `app/Models/SupplierImportMedia.php` (new)
+- `app/Http/Controllers/Api/V1/SupplierImportMediaController.php` (new), `SupplierImportController.php`, `routes/api.php`
+- `app/Services/SupplierImportService.php`, `app/Jobs/ImportSupplierMediaJob.php`, `app/Filament/Resources/SupplierImports/SupplierImportResource.php`
+- `browser-extension/background.js`, `popup.js`, `manifest.json`, `manifest.firefox.json`, `README.md`
+- `nginx.template.conf`, `docker/nginx.conf`, `docker/php-fpm-pool.conf`
+- `tests/Feature/SupplierImportTest.php`, `MultiCompanyIsolationTest.php`
+- `docs/api/purchase-import-api.md`, `docs/codebase-map/catalog-inventory.md`, `docs/codebase-map/api-integrations.md`, `PROJECT_GUIDE.md`, `20_ALIBABA_1688_SUPPLIER_IMPORT_PLAN.md`
+- `CHANGELOG.md`, `lang/en.json`, `lang/bn.json`
+
+Verification:
+- `SupplierImportTest` 15 passed (including upload → attach, blocked-CDN image and video fallback, and discard cleanup).
+- `MultiCompanyIsolationTest`, `TranslationParityTest`, `InfoTipGuardTest`, `MigrationIdentifierLengthTest`, `LivewireTemporaryUploadConfigurationTest` passed.
+- Full `php artisan test`: **4503 passed, 8 skipped, 0 failed** (54,470 assertions).
+- JS: `node --check` on `background.js` / `popup.js`, JSON validation of both manifests.
+- The dedicated media route keeps 130 MB only for `/api/v1/purchase-import/media` in `nginx.template.conf` and `docker/nginx.conf`; PHP-FPM's `request_terminate_timeout` is 300s for the slow upload, and the rest of the app keeps 16 MB / 120s. Coolify/Traefik's own body limit must allow the same size on deploy.
+- No Vite/frontend asset changed; `npm run build` is not required. The extension is installed from `browser-extension/` (load unpacked), so the owner must reload it after this update.
+
+Commit status:
+
+- Committed and pushed to `feature/warehouse-master`; `main` is untouched and no APK rebuild is needed.
+
+## 2026-11-11 (latest) - Phase 6: warehouse reports, low stock, transfer history and a purchase-pipeline card
+
+Owner request: continue the business dashboard work. `20_ALIBABA_1688_SUPPLIER_IMPORT_PLAN.md` marked Phase 6 (reports / dashboard) as partially done; this finishes it.
+
+What changed:
+- **Warehouse in the reports:** the Purchase report, the Supplier report (screen and PDF) and the dashboard's Today Purchases / Purchases in progress drilldowns now show each purchase's destination warehouse.
+- **Low stock per warehouse:** **Inventory → Stock by warehouse** has a **Low stock only** toggle. It compares the selected warehouse's on-hand quantity (variation counters for variable products, the pool total for shared-pool products, the warehouse ledger for simple products) against the product's reorder level.
+- **Transfer history:** new **Inventory → Transfer history** page lists one row per stock transfer with date, product/variation, from/to warehouse, quantity and note, filtered by source warehouse and product. Both legs of a transfer now share a `transfer_group` UUID, so the page reads the ledger pair as one row; there is still no separate transfer table.
+- **Dashboard card:** new **Purchases in progress** card counts purchases that have left Draft and are walking the eight-step flow, and its popup lists supplier, status, warehouse and amount.
+
+Important changed/added files:
+- `app/Filament/Pages/WarehouseStockReport.php`, `app/Filament/Pages/WarehouseTransferHistory.php` (new), `resources/views/filament/pages/warehouse-transfer-history.blade.php` (new)
+- `app/Models/StockMovement.php` (`transfer_group`, `transferIn()`), `app/Services/WarehouseTransferService.php`
+- `app/Services/ReportService.php` (`purchasesInProgress()` / `purchasesInProgressCount()`), `app/Services/SupplierReportService.php`, `app/Reports/Definitions/PurchasesReport.php`
+- `app/Filament/Widgets/BusinessOverview.php`
+- `database/migrations/2026_11_16_100000_add_transfer_group_to_stock_movements_table.php` (new)
+- `resources/views/filament/pages/supplier-report.blade.php`, `resources/views/reports/supplier-pdf.blade.php`
+- `tests/Feature/WarehouseStockTest.php`, `SupplierReportTest.php`, `DashboardDrilldownTest.php`, `AdminNavigationClustersTest.php`
+- `CHANGELOG.md`, `PROJECT_GUIDE.md`, `docs/codebase-map/catalog-inventory.md`, `lang/en.json`, `lang/bn.json`
+
+Verification:
+- `WarehouseStockTest` 12, `SupplierReportTest` 16, `ReportsTest` 17, `DashboardDrilldownTest` 3, `BusinessOverviewLayoutTest` 3, `WarehouseTest` 7, `StockMovementTest` 8, `AdminNavigationClustersTest` 19, `MigrationIdentifierLengthTest`, `TranslationParityTest`, `InfoTipGuardTest` — pass.
+- Full `php artisan test`: **4498 passed, 8 skipped, 0 failed** (54,431 assertions). The first full run had only the old Inventory submenu expectation failing; it was updated for **Transfer history** and the whole suite is green on the final tree.
+- The migration ran under the full test suite (SQLite); its index name is 49 characters and `MigrationIdentifierLengthTest` passes for MySQL 8.4.
+- No frontend asset changed, so no asset build is needed. A sandbox `npm run build` attempt hit the environment's Node heap limit (`qroot` crash), unrelated to this change.
+
+Commit status:
+
+- Committed and pushed to `feature/warehouse-master` (feature `7f094f91` + notes `38e86eda`). `main` is untouched and no APK rebuild is needed.
+
 ## 2026-11-11 - Explicit reseller wholesale rate on products and variations
 
 Owner report (Bangla): the reseller portal says a selected product has no wholesale rate even though the product definitely has one. The owner asked for a separate rate for resellers, added in Reseller Settings or on the single/variable product page, as a column **before Suggested selling price**.

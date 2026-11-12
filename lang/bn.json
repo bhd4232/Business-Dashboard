@@ -6796,5 +6796,19 @@
     "Reseller wholesale rate": "রিসেলার পাইকারি রেট",
     "No reseller wholesale rate yet": "এখনো রিসেলার পাইকারি রেট দেওয়া হয়নি",
     "The rate the reseller pays the store for one unit, before the company's reseller cost per unit is added. Leave empty to use the lowest wholesale tier price.": "রিসেলার প্রতি ইউনিটে স্টোরকে যে পাইকারি রেট দেয়, কোম্পানির রিসেলার কস্ট পার ইউনিট যোগ হওয়ার আগে। খালি রাখলে সবচেয়ে কম পাইকারি টিয়ার দাম ব্যবহার হবে।",
-    "The rate the reseller pays the store for this variation, before the company's reseller cost per unit is added. Leave empty to use the variation Sale Price.": "এই ভ্যারিয়েশনের জন্য রিসেলার স্টোরকে যে পাইকারি রেট দেয়, কোম্পানির রিসেলার কস্ট পার ইউনিট যোগ হওয়ার আগে। খালি রাখলে ভ্যারিয়েশনের সেল প্রাইস ব্যবহার হবে।"
+    "The rate the reseller pays the store for this variation, before the company's reseller cost per unit is added. Leave empty to use the variation Sale Price.": "এই ভ্যারিয়েশনের জন্য রিসেলার স্টোরকে যে পাইকারি রেট দেয়, কোম্পানির রিসেলার কস্ট পার ইউনিট যোগ হওয়ার আগে। খালি রাখলে ভ্যারিয়েশনের সেল প্রাইস ব্যবহার হবে।",
+    "Purchases in progress": "চলমান ক্রয়",
+    "Low stock only": "শুধু কম স্টক",
+    "Transfer history": "স্থানান্তরের ইতিহাস",
+    "No purchase is in progress.": "কোনো ক্রয় চলমান নেই।",
+    "Open purchases": "ক্রয় খুলুন",
+    "The paired company no longer exists.": "যে কোম্পানির সঙ্গে এক্সটেনশন পেয়ার করা ছিল সেটি আর নেই।",
+    "The uploaded file is not a valid :kind.": "আপলোড করা ফাইলটি সঠিক :kind নয়।",
+    "The uploaded :kind is too large.": "আপলোড করা :kind খুব বড়।",
+    "The uploaded file could not be saved.": "আপলোড করা ফাইলটি সংরক্ষণ করা যায়নি।",
+    "Detected variations": "শনাক্ত করা ভ্যারিয়েশন",
+    "None detected; one simple product will be created.": "কোনো ভ্যারিয়েশন পাওয়া যায়নি; একটি সাধারণ প্রোডাক্ট তৈরি হবে।",
+    "Create the detected variations": "শনাক্ত করা ভ্যারিয়েশনগুলো তৈরি করুন",
+    "Turn this off to import one simple product if the captured options are wrong.": "ক্যাপচার করা অপশনগুলো ভুল হলে এটি বন্ধ করে একটি সাধারণ প্রোডাক্ট ইমপোর্ট করুন।",
+    "+ :count more": "আরও :countটি"
 }

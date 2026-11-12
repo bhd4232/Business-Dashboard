@@ -6796,5 +6796,19 @@
     "Reseller wholesale rate": "Reseller wholesale rate",
     "No reseller wholesale rate yet": "No reseller wholesale rate yet",
     "The rate the reseller pays the store for one unit, before the company's reseller cost per unit is added. Leave empty to use the lowest wholesale tier price.": "The rate the reseller pays the store for one unit, before the company's reseller cost per unit is added. Leave empty to use the lowest wholesale tier price.",
-    "The rate the reseller pays the store for this variation, before the company's reseller cost per unit is added. Leave empty to use the variation Sale Price.": "The rate the reseller pays the store for this variation, before the company's reseller cost per unit is added. Leave empty to use the variation Sale Price."
+    "The rate the reseller pays the store for this variation, before the company's reseller cost per unit is added. Leave empty to use the variation Sale Price.": "The rate the reseller pays the store for this variation, before the company's reseller cost per unit is added. Leave empty to use the variation Sale Price.",
+    "Purchases in progress": "Purchases in progress",
+    "Low stock only": "Low stock only",
+    "Transfer history": "Transfer history",
+    "No purchase is in progress.": "No purchase is in progress.",
+    "Open purchases": "Open purchases",
+    "The paired company no longer exists.": "The paired company no longer exists.",
+    "The uploaded file is not a valid :kind.": "The uploaded file is not a valid :kind.",
+    "The uploaded :kind is too large.": "The uploaded :kind is too large.",
+    "The uploaded file could not be saved.": "The uploaded file could not be saved.",
+    "Detected variations": "Detected variations",
+    "None detected; one simple product will be created.": "None detected; one simple product will be created.",
+    "Create the detected variations": "Create the detected variations",
+    "Turn this off to import one simple product if the captured options are wrong.": "Turn this off to import one simple product if the captured options are wrong.",
+    "+ :count more": "+ :count more"
 }

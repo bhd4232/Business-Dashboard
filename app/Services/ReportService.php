@@ -49,6 +49,7 @@ class ReportService
                 ->where('status', 'draft')
                 ->sum('total_amount'),
             'purchases_today' => $this->purchasesQuery($from, $to)->sum('total_amount'),
+            'purchases_in_progress' => $this->purchasesInProgressQuery()->count(),
             'customer_payments_today' => $this->ledgerQuery('customer_payment', $from, $to)->sum('amount'),
             'supplier_payments_today' => $this->ledgerQuery('supplier_payment', $from, $to)->sum('amount'),
             'expenses_today' => $this->expensesQuery($from, $to)->sum('amount'),
@@ -87,9 +88,27 @@ class ReportService
     public function purchases(CarbonInterface $from, CarbonInterface $to): Collection
     {
         return $this->purchasesQuery($from, $to)
-            ->with('supplier')
+            ->with(['supplier', 'warehouse'])
             ->orderByDesc('purchase_date')
             ->get();
+    }
+
+    /**
+     * Purchases that have left Draft and are still walking the eight-step
+     * China → warehouse flow (Received is no longer in progress).
+     */
+    public function purchasesInProgress(int $limit = 50): Collection
+    {
+        return $this->purchasesInProgressQuery()
+            ->with(['supplier', 'warehouse'])
+            ->orderByDesc('purchase_date')
+            ->limit($limit)
+            ->get();
+    }
+
+    public function purchasesInProgressCount(): int
+    {
+        return $this->purchasesInProgressQuery()->count();
     }
 
     public function storefrontPendingOrders(int $limit = 50): Collection
@@ -129,7 +148,7 @@ class ReportService
     public function purchasesForExport(CarbonInterface $from, CarbonInterface $to): LazyCollection
     {
         return $this->purchasesQuery($from, $to)
-            ->with('supplier')
+            ->with(['supplier', 'warehouse'])
             ->lazyById();
     }
 
@@ -373,6 +392,12 @@ class ReportService
             ->where('status', 'received')
             ->whereDate('purchase_date', '>=', $from->toDateString())
             ->whereDate('purchase_date', '<=', $to->toDateString());
+    }
+
+    protected function purchasesInProgressQuery(): Builder
+    {
+        return Purchase::query()
+            ->whereIn('status', array_slice(Purchase::FLOW, 0, -1));
     }
 
     protected function expensesQuery(CarbonInterface $from, CarbonInterface $to): Builder

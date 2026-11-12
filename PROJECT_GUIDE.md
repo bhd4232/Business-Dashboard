@@ -861,7 +861,8 @@ storage/                            Runtime storage, logs, uploads
 - Products
 - Stock Movements
 - Warehouses (physical stock locations; one default per company, seeded as **Main Warehouse**)
-- Stock by Warehouse (read-only: on-hand in the selected warehouse + company total)
+- Stock by Warehouse (read-only: on-hand in the selected warehouse + company total, **Low stock only** filter)
+- Transfer history (read-only: every warehouse-to-warehouse stock transfer with its source, destination, product and quantity)
 
 Products support:
 
@@ -897,7 +898,7 @@ Stock behavior:
 - Movements that would make product stock negative are blocked.
 - Product view includes stock movement history.
 - Warehouses used by purchases, orders or stock history cannot be deleted; the default warehouse can never be deleted.
-- Stock Movement → **Transfer stock** moves pieces between two warehouses as a transaction of one negative and one positive adjustment; the total stock is unchanged and the source warehouse is checked.
+- Stock Movement → **Transfer stock** moves pieces between two warehouses as a transaction of one negative and one positive adjustment; the total stock is unchanged and the source warehouse is checked. Both ledger legs share a `transfer_group`, and **Inventory → Transfer history** lists one row per transfer with its destination. The **Low stock only** toggle on **Stock by warehouse** filters the selected warehouse's on-hand quantity against each product's reorder level.
 
 ### Purchasing
 
@@ -908,7 +909,8 @@ Stock behavior:
 
 Purchase behavior:
 
-- Each purchase names the destination **Warehouse** (the company default is preselected).
+- Each purchase names the destination **Warehouse** (the company default is preselected). The Purchase report, Supplier report (screen and PDF) and the dashboard's purchase drilldowns show that warehouse.
+- The Dashboard's **Purchases in progress** card counts purchases that have left Draft and are still walking the eight-step flow; its drilldown lists supplier, status, warehouse and amount.
 - The import flow has eight steps after Draft: **China purchased → Factory pickup → China port shipped → Chittagong arrived → Chittagong unload / truck loading → On the way to warehouse → Warehouse unloaded → Received**. `draft` and `cancelled` remain outside the eight steps.
 - The View Purchase page has **Move to :status** for the next step, an optional note, and a status history. Steps cannot be skipped.
 - Stock increases only when purchase status is `received`, and it is booked into the purchase's warehouse.
@@ -925,11 +927,12 @@ Owner request 2026-11-10. **Purchases → New purchase → Import from supplier 
 
 - **Pairing:** press **Pair browser extension** and enter the six-digit code in the Chrome/Edge/Firefox extension (`browser-extension/`). The code is one-time and expires in 10 minutes; only hashes are stored (`supplier_import_tokens`). The server URL is shown in the modal.
 - **Capture:** the extension reads the Alibaba/1688 page the user has open (the 1688 browser-translated DOM is fine) and posts title, description, price, images, videos and best-effort variants to `POST /api/v1/purchase-import/items`. There is **no server-side scraping**.
-- **Review:** the page polls every 15 seconds. **Review & import** asks for product name, cost price, selling price (manual; marketplace price fills the cost), quantity, pre-order advance %, supplier and warehouse.
+- **Review:** the page polls every 15 seconds. **Review & import** asks for product name, cost price, selling price (manual; marketplace price fills the cost), quantity, pre-order advance %, supplier and warehouse. It previews the detected variations and has a **Create the detected variations** toggle; turning it off imports one simple product if the captured options are wrong.
 - **Result:** a **Draft purchase** plus a product with `status = coming_soon`, `is_preorder = true`, the chosen advance %, and `awaiting_purchase_id = purchase`. The product is visible as Upcoming/pre-order on the storefront.
-- **Media:** `ImportSupplierMediaJob` downloads only allow-listed Alibaba/1688 media hosts into company media. Every captured video is kept (first one also in `products.video_path`), compressed with FFmpeg (1280 px, H.264 CRF 28) when FFmpeg is installed; otherwise the original is kept. The product page shows them in a read-only **Videos** tab.
+- **Media:** `ImportSupplierMediaJob` downloads only allow-listed Alibaba/1688 media hosts into company media. Every captured video is kept (first one also in `products.video_path`), compressed with FFmpeg (1280 px, H.264 CRF 28) — both production images install FFmpeg; otherwise the original is kept. The product page shows them in a read-only **Videos** tab.
+- **CDN fallback:** before posting the capture, the extension fetches each image/video in the owner's browser and uploads it to `POST /api/v1/purchase-import/media`. The ERP keeps it privately (`supplier_import_media`) until **Review & import**, then the job copies it into product media instead of the CDN. A failed upload falls back to the original URL; discarding a capture deletes its private uploads.
 - **On receipt:** the eight-step purchase flow books stock. Only when **Received** and stock > 0 does `PurchaseWorkflowService` turn the product to `available`, `is_preorder = false`.
-- Extension install/use: `browser-extension/README.md`. Server contract: `docs/api/purchase-import-api.md`. The Supplier import page and its pairing modal have a one-click **Download extension (.zip)** button (`admin.supplier-import.extension`). The same button is on the admin **Dashboard** header.
+- Extension install/use: `browser-extension/README.md`. Server contract: `docs/api/purchase-import-api.md`. The **Pair browser extension** popup on the Supplier imports page has the one-click **Download extension (.zip)** button (`admin.supplier-import.extension`); page headers no longer repeat it.
 
 ### China to BD Purchase Costing
 

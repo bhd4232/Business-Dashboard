@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Models\Company;
 use App\Models\Product;
 use App\Models\ProductVideo;
+use App\Models\SupplierImportMedia;
 use App\Services\CompanyContext;
 use App\Services\CompanyStorageService;
 use App\Services\SupplierImportService;
@@ -14,6 +15,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Storage;
@@ -33,12 +35,14 @@ class ImportSupplierMediaJob implements ShouldQueue
 
     public int $tries = 2;
 
-    /** @param list<string> $images @param list<string> $videos */
+    /** @param list<string> $images @param list<string> $videos @param list<int> $imageUploads @param list<int> $videoUploads */
     public function __construct(
         public int $productId,
         public int $companyId,
         public array $images = [],
         public array $videos = [],
+        public array $imageUploads = [],
+        public array $videoUploads = [],
     ) {}
 
     public function handle(CompanyContext $context): void
@@ -68,11 +72,33 @@ class ImportSupplierMediaJob implements ShouldQueue
     protected function importImages(Product $product, Company $company): void
     {
         $paths = [];
+        $handled = [];
         $directory = app(CompanyStorageService::class)->publicDirectory($company, 'products');
         $disk = CompanyMedia::publicDiskName();
 
+        // The extension's own uploads win over the CDN: they came from the
+        // owner's browser, which the marketplace usually does not block.
+        foreach ($this->uploads($this->imageUploads, SupplierImportMedia::KIND_IMAGE)->take(12) as $media) {
+            $body = $this->uploadBody($media);
+
+            if ($body === null || strlen($body) > 10 * 1024 * 1024) {
+                continue;
+            }
+
+            $extension = $this->imageExtension($media->mime_type);
+            $path = $directory.'/'.Str::random(20).'.'.$extension;
+
+            if (! Storage::disk($disk)->put($path, $body)) {
+                continue;
+            }
+
+            $paths[] = $path;
+            $handled[] = $media->original_url;
+            $this->forgetUpload($media);
+        }
+
         foreach (array_slice(array_values(array_unique($this->images)), 0, 12) as $url) {
-            if (! $this->allowed($url)) {
+            if (in_array($url, $handled, true) || ! $this->allowed($url)) {
                 continue;
             }
 
@@ -82,13 +108,7 @@ class ImportSupplierMediaJob implements ShouldQueue
                 continue;
             }
 
-            $mime = strtolower((string) ($response->header('Content-Type') ?: ''));
-            $extension = match (true) {
-                str_contains($mime, 'png') => 'png',
-                str_contains($mime, 'webp') => 'webp',
-                str_contains($mime, 'gif') => 'gif',
-                default => 'jpg',
-            };
+            $extension = $this->imageExtension($response->header('Content-Type'));
 
             $path = $directory.'/'.Str::random(20).'.'.$extension;
 
@@ -111,12 +131,30 @@ class ImportSupplierMediaJob implements ShouldQueue
 
     protected function importVideos(Product $product, Company $company): void
     {
-        $directory = app(CompanyStorageService::class)->publicDirectory($company, 'products');
-        $disk = CompanyMedia::publicDiskName();
         $saved = 0;
+        $handled = [];
+
+        foreach ($this->uploads($this->videoUploads, SupplierImportMedia::KIND_VIDEO)->take(5) as $media) {
+            $path = $this->storeUploadedVideo($media, $company);
+
+            if (! $path) {
+                continue;
+            }
+
+            ProductVideo::query()->create([
+                'company_id' => $product->company_id,
+                'product_id' => $product->getKey(),
+                'path' => $path,
+                'sort_order' => $saved,
+            ]);
+
+            $handled[] = $media->original_url;
+            $this->forgetUpload($media);
+            $saved++;
+        }
 
         foreach (array_slice(array_values(array_unique($this->videos)), 0, 5) as $url) {
-            if (! $this->allowed($url)) {
+            if (in_array($url, $handled, true) || ! $this->allowed($url)) {
                 continue;
             }
 
@@ -126,23 +164,11 @@ class ImportSupplierMediaJob implements ShouldQueue
                 continue;
             }
 
-            $temp = storage_path('app/private/supplier-import/'.Str::random(20).'.mp4');
-            @mkdir(dirname($temp), 0755, true);
-            file_put_contents($temp, $response->body());
+            $path = $this->storeVideo($response->body(), $company);
 
-            $compressed = $this->compress($temp);
-            $final = $compressed ?: $temp;
-            $path = $directory.'/'.Str::random(20).'.mp4';
-
-            if (! Storage::disk($disk)->put($path, (string) file_get_contents($final))) {
-                @unlink($temp);
-                @unlink($compressed);
-
+            if (! $path) {
                 continue;
             }
-
-            @unlink($temp);
-            @unlink($compressed);
 
             ProductVideo::query()->create([
                 'company_id' => $product->company_id,
@@ -164,6 +190,135 @@ class ImportSupplierMediaJob implements ShouldQueue
                 $product->forceFill(['video_path' => $first])->saveQuietly();
             }
         }
+    }
+
+    /**
+     * @param  list<int>  $ids
+     * @return Collection<int, SupplierImportMedia>
+     */
+    protected function uploads(array $ids, string $kind)
+    {
+        $ids = array_values(array_unique(array_map('intval', $ids)));
+
+        if ($ids === []) {
+            return collect();
+        }
+
+        return SupplierImportMedia::query()
+            ->where('company_id', $this->companyId)
+            ->where('kind', $kind)
+            ->whereIn('id', $ids)
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get();
+    }
+
+    protected function uploadBody(SupplierImportMedia $media): ?string
+    {
+        try {
+            $body = Storage::disk(app(CompanyStorageService::class)->privateDiskName())->get($media->path);
+
+            return is_string($body) && $body !== '' ? $body : null;
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    protected function forgetUpload(SupplierImportMedia $media): void
+    {
+        try {
+            Storage::disk(app(CompanyStorageService::class)->privateDiskName())->delete($media->path);
+        } catch (Throwable) {
+            // Keep the database row clean even if the file was already gone.
+        }
+
+        $media->delete();
+    }
+
+    protected function storeVideo(string $body, Company $company): ?string
+    {
+        $directory = app(CompanyStorageService::class)->publicDirectory($company, 'products');
+        $disk = CompanyMedia::publicDiskName();
+        $temp = storage_path('app/private/supplier-import/'.Str::random(20).'.mp4');
+        @mkdir(dirname($temp), 0755, true);
+        file_put_contents($temp, $body);
+
+        $compressed = $this->compress($temp);
+        $final = $compressed ?: $temp;
+        $path = $directory.'/'.Str::random(20).'.mp4';
+        $stored = Storage::disk($disk)->put($path, (string) file_get_contents($final));
+
+        @unlink($temp);
+        @unlink($compressed);
+
+        return $stored ? $path : null;
+    }
+
+    /**
+     * Stream a browser-uploaded video instead of loading up to 120 MB into
+     * PHP memory; the web upload limit is raised only for this API route.
+     */
+    protected function storeUploadedVideo(SupplierImportMedia $media, Company $company): ?string
+    {
+        $privateDisk = app(CompanyStorageService::class)->privateDiskName();
+
+        try {
+            $source = Storage::disk($privateDisk)->readStream($media->path);
+        } catch (Throwable) {
+            return null;
+        }
+
+        if (! is_resource($source)) {
+            return null;
+        }
+
+        $temp = storage_path('app/private/supplier-import/'.Str::random(20).'.mp4');
+        @mkdir(dirname($temp), 0755, true);
+        $destination = fopen($temp, 'wb');
+
+        if (! is_resource($destination)) {
+            fclose($source);
+
+            return null;
+        }
+
+        stream_copy_to_stream($source, $destination);
+        fclose($source);
+        fclose($destination);
+
+        if (! is_file($temp) || filesize($temp) === 0 || filesize($temp) > 120 * 1024 * 1024) {
+            @unlink($temp);
+
+            return null;
+        }
+
+        $compressed = $this->compress($temp);
+        $final = $compressed ?: $temp;
+        $path = app(CompanyStorageService::class)->publicDirectory($company, 'products').'/'.Str::random(20).'.mp4';
+        $stream = fopen($final, 'rb');
+        $stored = is_resource($stream) && Storage::disk(CompanyMedia::publicDiskName())->writeStream($path, $stream);
+
+        if (is_resource($stream)) {
+            fclose($stream);
+        }
+
+        @unlink($temp);
+        @unlink($compressed);
+
+        return $stored ? $path : null;
+    }
+
+    protected function imageExtension(?string $mime): string
+    {
+        $mime = strtolower((string) $mime);
+
+        return match (true) {
+            str_contains($mime, 'png') => 'png',
+            str_contains($mime, 'webp') => 'webp',
+            str_contains($mime, 'avif') => 'avif',
+            str_contains($mime, 'gif') => 'gif',
+            default => 'jpg',
+        };
     }
 
     protected function compress(string $input): ?string
