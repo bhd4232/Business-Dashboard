@@ -2,6 +2,14 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
+## 2026-11-12 - SEC-04 (first part): the voucher view page checks who may see the voucher
+
+`VoucherResource::canView()` now returns true only for the voucher's submitter or a user with `voucher.view_all` (the list's existing rule; no new business rule). New test in `VoucherTrashTest` (fails without the fix): a staff user without View All gets 403 on someone else's voucher, 200 on their own; a Super Admin gets 200. **Still open in SEC-04, waiting for the owner:** which permission opens Media, Leads, Quotations, Company FAQs, Quick Replies, Shipments and Containers; the guard test for all resources is written after that.
+
+Verification: all tests matching `Voucher` pass (57). Full `php artisan test`: 4509 passed, 2 skipped, 0 failed (this run also covers the SEC-06 package update and its one changed test).
+
+Commit status: committed and pushed to `ccr-0351925f-dtxzem`.
+
 ## 2026-11-12 - SEC-06 fixed: packages with security advisories updated
 
 Third fix from `docs/security-audit-2026-11-11.md`. `composer update livewire/livewire "symfony/*" --with-dependencies` (37 packages: Livewire 4.3.4 → 4.4.8, Symfony 8.1 patch releases, polyfills, `league/uri`, `laravel/prompts`, `doctrine/lexer`); Laravel and Filament versions did not change. `npm audit fix` (no `--force`): 16 packages in `package-lock.json`. `composer.json` and `package.json` are unchanged. The update script rewrote the file modes of the published Filament assets in `public/`; that was reverted, so the commit holds the two lock files only. New `.github/workflows/dependency-audit.yml` (Mondays and by hand, not part of the deploy).

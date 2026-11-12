@@ -467,6 +467,17 @@ class VoucherResource extends Resource
             ->all();
     }
 
+    /**
+     * The same rule as the list: your own vouchers, or every voucher with
+     * "Voucher: View All". Without this, any panel user could open any
+     * voucher by typing its id in the address (audit SEC-04).
+     */
+    public static function canView($record): bool
+    {
+        return $record instanceof Voucher
+            && ((int) $record->submitted_by === (int) Auth::id() || (Auth::user()?->canViewAllVouchers() ?? false));
+    }
+
     public static function canEdit($record): bool
     {
         return $record instanceof Voucher && $record->isPending()
