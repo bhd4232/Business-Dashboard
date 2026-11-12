@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+## [2.144.0] - 2026-11-12
+
 **Release type:** Minor Feature Update
 
 ### Added
@@ -14,7 +16,6 @@
 
 - **Reseller wholesale rate backend:** migration `2026_11_14_160000_add_reseller_wholesale_rate_to_products_and_variants` adds nullable `reseller_wholesale_rate` decimals to `products` and `product_variants`; both models add the field to fillable/casts. `Product::resellerWholesaleRate()` and `ProductVariant::resellerCost()` use it before the tier/sale-price fallback, so `ResellerPricing` and `ResellerOrderAssignmentService` pick it up. Admin fields: `ProductForm` (simple product and variation repeater, before Suggested selling price) and `TextInputColumn`s plus “No reseller wholesale rate yet” filters in `ResellerProductPriceResource` / `ResellerVariationPriceResource`. Tests: `ResellerProductPriceToolTest`, `ResellerVariationPriceToolTest`, `ResellerVariationPricingTest`, `ResellerPortalCreateOrderTest`. 4 new bilingual keys (en + bn). Run the migration on deploy; no frontend build needed.
 - **Reseller order pricing without a wholesale rate:** `ResellerOrderPlacementService::defaultPrice()` now reads the reseller's saved price before the fallback, and `resolveLines()` / `planEdit()` set the normal (suggested) price as the base for a simple product with no wholesale tier, so the entered price is honoured and `ResellerCommissionService` books the difference. `CreateOrder` enables the price field and shows the store price / profit for those products; `EditOrder` unlocks new lines (an old line whose base is still null keeps its saved price). Tests: new/updated cases in `ResellerPortalCreateOrderTest` and `ResellerOrderEditTest`. No new user-visible strings, no migration, no frontend asset change.
-
 ## [2.143.0] - 2026-11-12
 
 **Release type:** Minor Feature Update
