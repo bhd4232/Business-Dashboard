@@ -10,6 +10,22 @@
 - `config/supplier_import.php` (new) with `alibaba`, `1688` and `amazon`; `SupplierImportService::isAllowedPage()` / `isAllowedMediaUrl()` read it. `SupplierImportController` validates `source` with `Rule::in(...)`.
 - `SupplierImportService::importCatalog()` creates an inactive `Product` + variants, no `Purchase`, and marks the capture imported with `purchase_id = null`; `import()` now shares `createImportedProduct()` / `finishImport()`. Review form adds `create_purchase` and hides purchase fields for catalog mode. Extension manifests are version **1.2.0** with Amazon page/media host permissions; `content.js` gains `amazonVariants()` and Amazon title/price/description/image/video adapters. Tests: `SupplierImportTest` (21, including Amazon capture/refused lookalike and catalog-only import). 3 new bilingual keys. API contract updated in `docs/api/purchase-import-api.md`.
 
+## [2.144.0] - 2026-11-12
+
+**Release type:** Minor Feature Update
+
+### Added
+
+- **A product and variation can carry an explicit reseller wholesale rate.** Owner report 2026-11-11: the reseller portal showed “this product has no wholesale rate” for products that do have a wholesale price, so the reseller's price could not be set. The product form and the variation form now have a **Reseller wholesale rate** box, and the **Product selling prices** and **Variation selling prices** lists have the same editable column; it sits **before Suggested selling price**. What is entered is what the reseller pays for one unit before the company's reseller cost per unit is added; leave it empty to keep the old rule (lowest wholesale tier, or the variation's sale price). The value is used by the portal's Products / Create order / Change order pages, the reseller storefront and staff-assigned reseller orders, so the “no wholesale rate” message no longer appears when a rate is set.
+
+### Fixed
+
+- **A reseller can set the price of every product on the Create order page.** Owner report 2026-11-11: only a product with a wholesale rate (for example Love Forever) had an editable **Your price**; other products showed the price box locked, so the reseller could not change what their customer pays. A simple product without a wholesale rate now uses its normal (suggested) price as the floor: the reseller can type a higher customer price and the difference is booked as their commission. The store price and live profit under the line show for these products too. A variation with no price of its own still cannot be sold. Products that already had a wholesale rate are unchanged.
+
+### Technical Notes
+
+- **Reseller wholesale rate backend:** migration `2026_11_14_160000_add_reseller_wholesale_rate_to_products_and_variants` adds nullable `reseller_wholesale_rate` decimals to `products` and `product_variants`; both models add the field to fillable/casts. `Product::resellerWholesaleRate()` and `ProductVariant::resellerCost()` use it before the tier/sale-price fallback, so `ResellerPricing` and `ResellerOrderAssignmentService` pick it up. Admin fields: `ProductForm` (simple product and variation repeater, before Suggested selling price) and `TextInputColumn`s plus “No reseller wholesale rate yet” filters in `ResellerProductPriceResource` / `ResellerVariationPriceResource`. Tests: `ResellerProductPriceToolTest`, `ResellerVariationPriceToolTest`, `ResellerVariationPricingTest`, `ResellerPortalCreateOrderTest`. 4 new bilingual keys (en + bn). Run the migration on deploy; no frontend build needed.
+- **Reseller order pricing without a wholesale rate:** `ResellerOrderPlacementService::defaultPrice()` now reads the reseller's saved price before the fallback, and `resolveLines()` / `planEdit()` set the normal (suggested) price as the base for a simple product with no wholesale tier, so the entered price is honoured and `ResellerCommissionService` books the difference. `CreateOrder` enables the price field and shows the store price / profit for those products; `EditOrder` unlocks new lines (an old line whose base is still null keeps its saved price). Tests: new/updated cases in `ResellerPortalCreateOrderTest` and `ResellerOrderEditTest`. No new user-visible strings, no migration, no frontend asset change.
 ## [2.143.0] - 2026-11-12
 
 **Release type:** Minor Feature Update
@@ -33,6 +49,7 @@
 - Browser media fallback: new `supplier_import_media` table/model (migration `2026_11_16_110000_create_supplier_import_media_table.php`, company-scoped), `POST /api/v1/purchase-import/media`, `SupplierImportMediaController`, private uploads attached by `SupplierImportController`, `ImportSupplierMediaJob` prefers them over the original URLs (videos streamed from the private disk), and `SupplierImportService::discard()` removes them. Extension `background.js` / `popup.js` / manifests 1.1.0. Dedicated Nginx/PHP upload route in `nginx.template.conf` and `docker/nginx.conf` (130 MB body, 120 MB video, 300s), PHP-FPM `request_terminate_timeout` raised to 300s; other requests unchanged. Tests: `SupplierImportTest` (15), `MultiCompanyIsolationTest`. API contract: `docs/api/purchase-import-api.md`. 4 new bilingual API error keys.
 - Variation review: `SupplierImportResource` renders a `Placeholder` preview and a `use_variants` toggle; `SupplierImportService::import()` skips captured variants when it is false. Tests: `SupplierImportTest` (18, including default variation import, simple-product import and popup preview). 5 new bilingual keys.
 - Deployment images: `Dockerfile` installs `ffmpeg`; `nixpacks.toml` adds it to `aptPkgs`. The extension's `content.js` variation parser now reads named groups and filters junk options; verified with a synthetic Alibaba-style DOM in Node (`linkedom` installed temporarily, not a project dependency).
+
 ## [2.142.1] - 2026-11-11
 
 **Release type:** Security Update
@@ -45,7 +62,6 @@
 
 - **Agent Master Guide (owner request 2026-11-11).** `docs/agent-master-guide.md` is a project-independent method for working with AI coding agents: why written rules get broken, three tiers of rules (locks, guard tests, conventions), the layout of the instruction files, the work loop with risk levels, the rule that keeps code to what the task needs, the hand-off report, and a starter `CLAUDE.md` template with a set-up checklist for a new project. Documentation only; this repository's own rules are unchanged.
 - **`CLAUDE.md` shortened without dropping a rule (owner request 2026-11-11).** The full text of the five longest rules (release notes, commits and pushing, the Next.js storefront, the ⓘ icon, delete and Trash) moved unchanged to `docs/rules/`; `CLAUDE.md` keeps every heading, a short form of each rule and when its rule file must be read. About 28 KB became about 12 KB.
-
 ## [2.142.0] - 2026-11-11
 
 **Release type:** Minor Feature Update
@@ -109,6 +125,9 @@
 - **A company can keep stock in several warehouses, not one.** Owner request 2026-11-10. New **Inventory → Warehouses** master: name, code, address, contact, active flag and exactly one default. Every existing company starts with a **Main Warehouse** (all existing stock history, purchases and orders are backfilled there), and new purchases, orders and manual stock entries preselect the default. Each stock movement now records its warehouse; a sale or damage is checked against that warehouse only, so stock in another warehouse cannot cover it. Variations keep their company-wide total but split it across warehouses. **Stock Movement → Transfer stock** moves pieces between warehouses as a balanced pair of ledger entries. A warehouse used by purchases, orders or stock history (and the default warehouse) cannot be deleted. New pages/pickers are `app/Models/Warehouse.php`, `app/Filament/Resources/Warehouses/`, `product_variant_warehouse_stocks`.
 - **Purchases now follow the real China-to-warehouse journey in eight steps.** Owner request 2026-11-10. The View Purchase page shows **China purchased → Factory pickup → China port shipped → Chittagong arrived → Chittagong unload / truck loading → On the way to warehouse → Warehouse unloaded → Received**, with **Move to :status** advancing one step at a time, an optional note and a status history. Steps cannot be skipped, and stock is booked only on **Received**, into the purchase's chosen warehouse. The old "Mark as received" jump is gone; Draft and Cancelled stay outside the eight steps.
 - **Purchases and orders now choose their destination/fulfilment warehouse.** The purchase form and wizard pick the warehouse the goods are unloaded into; the order form picks the warehouse the sale takes stock from, defaulting to the company default. The purchase page, purchase list, order list and order view show the chosen warehouse. The old "Narayanganj" wording is not used anywhere in the purchase flow — only **warehouse**.
+
+### Fixed
+
 
 ### Technical Notes
 

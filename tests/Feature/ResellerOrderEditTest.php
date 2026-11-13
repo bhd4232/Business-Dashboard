@@ -106,7 +106,7 @@ class ResellerOrderEditTest extends TestCase
         $this->assertSame(0, $updated->resellerAdvancePayments()->count());
     }
 
-    public function test_a_store_delivered_price_never_goes_below_the_base_price_and_a_product_without_one_keeps_its_price(): void
+    public function test_a_store_delivered_price_never_goes_below_the_base_price_and_a_product_without_a_wholesale_rate_uses_its_normal_price(): void
     {
         $ring = $this->pickProduct('Ring', tier: 300, stock: 20, price: 450);
         $plain = $this->pickProduct('Plain', tier: null, stock: 20, price: 200);
@@ -117,19 +117,27 @@ class ResellerOrderEditTest extends TestCase
         $ringLine = $order->items()->where('product_id', $ring->getKey())->sole();
         $plainLine = $order->items()->where('product_id', $plain->getKey())->sole();
 
+        $this->assertSame(200.0, (float) $plainLine->reseller_base_price);
+
         $errors = $this->errorsFor(fn () => $this->edit($order, [
             ['item_id' => $ringLine->getKey(), 'quantity' => 1, 'price' => 300],
             ['item_id' => $plainLine->getKey(), 'quantity' => 1],
         ]));
         $this->assertSame(['data.items.0.price'], array_keys($errors));
 
+        $errors = $this->errorsFor(fn () => $this->edit($order, [
+            ['item_id' => $ringLine->getKey(), 'quantity' => 1, 'price' => 310],
+            ['item_id' => $plainLine->getKey(), 'quantity' => 1, 'price' => 199],
+        ]));
+        $this->assertSame(['data.items.1.price'], array_keys($errors));
+
         $this->edit($order, [
             ['item_id' => $ringLine->getKey(), 'quantity' => 1, 'price' => 310],
-            // A typed price is ignored on a product with no base price.
-            ['item_id' => $plainLine->getKey(), 'quantity' => 3, 'price' => 999],
+            // The normal price is the floor; the reseller keeps the difference.
+            ['item_id' => $plainLine->getKey(), 'quantity' => 3, 'price' => 260],
         ]);
         $this->assertSame(310.0, (float) $ringLine->fresh()->unit_price);
-        $this->assertSame(200.0, (float) $plainLine->fresh()->unit_price);
+        $this->assertSame(260.0, (float) $plainLine->fresh()->unit_price);
         $this->assertSame(3, (int) $plainLine->fresh()->quantity);
 
         // The last product cannot be taken off.

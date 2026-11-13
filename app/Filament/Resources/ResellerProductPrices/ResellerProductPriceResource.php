@@ -77,6 +77,19 @@ class ResellerProductPriceResource extends Resource
                     ->label(__('Sale price'))
                     ->formatStateUsing(fn ($state, Product $record): string => MoneyFormatter::currency($record->baseSellingPrice()))
                     ->sortable(),
+                TextInputColumn::make('reseller_wholesale_rate')
+                    ->label(__('Reseller wholesale rate'))
+                    ->type('number')
+                    ->step('0.01')
+                    ->placeholder(__('Not set'))
+                    ->rules(['nullable', 'numeric', 'min:0', 'max:9999999999'])
+                    ->disabled(fn (): bool => ! static::canEditPrices())
+                    ->updateStateUsing(function (Product $record, mixed $state): void {
+                        abort_unless(static::canEditPrices(), 403);
+
+                        $rate = is_numeric($state) && (float) $state > 0 ? round((float) $state, 2) : null;
+                        $record->update(['reseller_wholesale_rate' => $rate]);
+                    }),
                 TextInputColumn::make('reseller_suggested_price')
                     ->label(__('Suggested selling price'))
                     ->type('number')
@@ -92,6 +105,11 @@ class ResellerProductPriceResource extends Resource
                     }),
             ])
             ->filters([
+                Filter::make('no_reseller_wholesale_rate')
+                    ->label(__('No reseller wholesale rate yet'))
+                    ->query(fn (Builder $query): Builder => $query->where(
+                        fn (Builder $inner): Builder => $inner->whereNull('reseller_wholesale_rate')->orWhere('reseller_wholesale_rate', '<=', 0)
+                    )),
                 Filter::make('no_suggested_price')
                     ->label(__('No suggested price yet'))
                     ->query(fn (Builder $query): Builder => $query->where(
