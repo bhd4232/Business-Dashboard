@@ -10,6 +10,7 @@ use App\Services\SupplierImportService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 /** Receives one captured Alibaba/1688 product page from the paired extension. */
 class SupplierImportController extends Controller
@@ -17,7 +18,7 @@ class SupplierImportController extends Controller
     public function store(Request $request, SupplierImportService $service): JsonResponse
     {
         $data = $request->validate([
-            'source' => ['required', 'string', 'in:alibaba,1688'],
+            'source' => ['required', 'string', Rule::in(array_keys(config('supplier_import.sources', [])))],
             'source_url' => ['required', 'url', 'max:2048'],
             'title' => ['nullable', 'string', 'max:500'],
             'items' => ['required', 'array', 'min:1', 'max:5'],

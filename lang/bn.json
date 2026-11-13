@@ -6818,5 +6818,8 @@
     "Dashboard Color": "ড্যাশবোর্ডের রঙ",
     "The text colour used on the company-coloured buttons. Auto picks white or dark from the background brightness; White and Dark force one.": "কোম্পানির রঙে তৈরি বাটনে ব্যবহৃত লেখার রঙ। স্বয়ংক্রিয় অপশন পটভূমির উজ্জ্বলতা দেখে সাদা বা কালো বেছে নেয়; সাদা ও কালো দিয়ে একটি রঙ নির্দিষ্ট করা যায়।",
     "The company's default colour for the admin panel: primary buttons, links and highlights. The button text option keeps white or dark text readable on that colour.": "অ্যাডমিন প্যানেলের জন্য কোম্পানির ডিফল্ট রঙ: প্রাইমারি বাটন, লিংক ও হাইলাইট। বাটনের লেখার রঙের অপশনটি সেই রঙের ওপর সাদা বা কালো লেখা পড়ার উপযোগী রাখে।",
-    "The text colour on company-coloured buttons. Auto compares the colour brightness and picks white or dark for the strongest contrast.": "কোম্পানির রঙে তৈরি বাটনের লেখার রঙ। স্বয়ংক্রিয় অপশন রঙের উজ্জ্বলতা তুলনা করে সর্বোচ্চ কনট্রাস্টের জন্য সাদা বা কালো বেছে নেয়।"
+    "The text colour on company-coloured buttons. Auto compares the colour brightness and picks white or dark for the strongest contrast.": "কোম্পানির রঙে তৈরি বাটনের লেখার রঙ। স্বয়ংক্রিয় অপশন রঙের উজ্জ্বলতা তুলনা করে সর্বোচ্চ কনট্রাস্টের জন্য সাদা বা কালো বেছে নেয়।",
+    "Create a draft purchase too": "একটি ড্রাফট পারচেজও তৈরি করুন",
+    "Turn this off to save only a catalog product: no purchase, supplier, quantity or warehouse is needed. It stays inactive until you publish it.": "এটি বন্ধ করলে শুধু ক্যাটালগ প্রোডাক্ট সংরক্ষণ হবে: purchase, supplier, quantity বা warehouse লাগবে না। আপনি publish না করা পর্যন্ত এটি inactive থাকবে।",
+    "Product :name saved as an internal draft.": ":name প্রোডাক্টটি internal draft হিসেবে সংরক্ষণ হয়েছে।"
 }

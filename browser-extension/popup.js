@@ -47,14 +47,14 @@ $('pair').addEventListener('click', async () => {
 
     $('code').value = '';
     $('paired').textContent = `Paired${response.data.company ? ` · ${response.data.company}` : ''}.`;
-    setStatus('Paired. Open an Alibaba or 1688 product page and press Capture this page.', 'ok');
+    setStatus('Paired. Open an Alibaba, 1688 or Amazon product page and press Capture this page.', 'ok');
 });
 
 $('capture').addEventListener('click', async () => {
     const [tab] = await api.tabs.query({ active: true, currentWindow: true });
 
-    if (!tab?.id || !/^https:\/\/([a-z0-9-]+\.)*(alibaba\.com|1688\.com)\//i.test(tab.url || '')) {
-        setStatus('Open a product page on alibaba.com or 1688.com first.', 'bad');
+    if (!tab?.id || !/^https:\/\/([a-z0-9-]+\.)*(alibaba\.com|1688\.com|amazon\.com|amazon\.ae|amazon\.co\.uk|amazon\.de|amazon\.in)\//i.test(tab.url || '')) {
+        setStatus('Open a product page on Alibaba, 1688 or Amazon first.', 'bad');
         return;
     }
 

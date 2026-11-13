@@ -6818,5 +6818,8 @@
     "Dashboard Color": "Dashboard Color",
     "The text colour used on the company-coloured buttons. Auto picks white or dark from the background brightness; White and Dark force one.": "The text colour used on the company-coloured buttons. Auto picks white or dark from the background brightness; White and Dark force one.",
     "The company's default colour for the admin panel: primary buttons, links and highlights. The button text option keeps white or dark text readable on that colour.": "The company's default colour for the admin panel: primary buttons, links and highlights. The button text option keeps white or dark text readable on that colour.",
-    "The text colour on company-coloured buttons. Auto compares the colour brightness and picks white or dark for the strongest contrast.": "The text colour on company-coloured buttons. Auto compares the colour brightness and picks white or dark for the strongest contrast."
+    "The text colour on company-coloured buttons. Auto compares the colour brightness and picks white or dark for the strongest contrast.": "The text colour on company-coloured buttons. Auto compares the colour brightness and picks white or dark for the strongest contrast.",
+    "Create a draft purchase too": "Create a draft purchase too",
+    "Turn this off to save only a catalog product: no purchase, supplier, quantity or warehouse is needed. It stays inactive until you publish it.": "Turn this off to save only a catalog product: no purchase, supplier, quantity or warehouse is needed. It stays inactive until you publish it.",
+    "Product :name saved as an internal draft.": "Product :name saved as an internal draft."
 }

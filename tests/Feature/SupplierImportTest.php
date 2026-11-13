@@ -174,7 +174,7 @@ class SupplierImportTest extends TestCase
         $this->assertFalse(Storage::disk('local')->exists($media->path));
     }
 
-    public function test_a_capture_outside_alibaba_or_1688_is_refused(): void
+    public function test_a_capture_outside_the_configured_marketplaces_is_refused(): void
     {
         $pairing = SupplierImportToken::issuePairingCode($this->company);
         $token = $this->postJson('/api/v1/purchase-import/pair', ['code' => $pairing['code']])->json('data.token');
@@ -182,6 +182,45 @@ class SupplierImportTest extends TestCase
         $this->withToken($token)->postJson('/api/v1/purchase-import/items', [
             'source' => 'alibaba',
             'source_url' => 'https://example.com/product',
+            'items' => [['title' => 'Item']],
+        ])->assertUnprocessable();
+    }
+
+    public function test_an_amazon_capture_is_accepted(): void
+    {
+        $pairing = SupplierImportToken::issuePairingCode($this->company);
+        $token = $this->postJson('/api/v1/purchase-import/pair', ['code' => $pairing['code']])->json('data.token');
+
+        $this->withToken($token)->postJson('/api/v1/purchase-import/items', [
+            'source' => 'amazon',
+            'source_url' => 'https://www.amazon.com/dp/B0TEST1234',
+            'title' => 'Amazon Earbuds',
+            'items' => [[
+                'title' => 'Amazon Earbuds',
+                'price' => 19.99,
+                'currency' => 'USD',
+                'moq' => 1,
+                'images' => ['https://m.media-amazon.com/images/I/example.jpg'],
+                'videos' => [],
+                'variants' => [],
+            ]],
+        ])->assertCreated();
+
+        $this->assertDatabaseHas('supplier_imports', [
+            'company_id' => $this->company->getKey(),
+            'source' => 'amazon',
+            'status' => SupplierImport::STATUS_PENDING,
+        ]);
+    }
+
+    public function test_an_amazon_lookalike_domain_is_refused(): void
+    {
+        $pairing = SupplierImportToken::issuePairingCode($this->company);
+        $token = $this->postJson('/api/v1/purchase-import/pair', ['code' => $pairing['code']])->json('data.token');
+
+        $this->withToken($token)->postJson('/api/v1/purchase-import/items', [
+            'source' => 'amazon',
+            'source_url' => 'https://amazon.com.evil.example/dp/B0TEST1234',
             'items' => [['title' => 'Item']],
         ])->assertUnprocessable();
     }
@@ -283,6 +322,27 @@ class SupplierImportTest extends TestCase
         $this->assertSame(0, $product->variants()->count());
     }
 
+    public function test_catalog_only_import_creates_an_inactive_product_without_a_purchase(): void
+    {
+        $import = $this->capture();
+
+        $product = app(SupplierImportService::class)->importCatalog($import, [
+            'product_name' => 'Catalog Earbuds',
+            'cost_price' => 8.5,
+            'sale_price' => 18,
+        ]);
+
+        $this->assertFalse($product->is_active);
+        $this->assertFalse($product->is_preorder);
+        $this->assertSame(Product::STATUS_AVAILABLE, $product->status);
+        $this->assertNull($product->supplier_id);
+        $this->assertNull($product->awaiting_purchase_id);
+        $this->assertSame(SupplierImport::STATUS_IMPORTED, $import->fresh()->status);
+        $this->assertNull($import->fresh()->purchase_id);
+        $this->assertDatabaseCount('purchases', 0);
+        Queue::assertPushed(ImportSupplierMediaJob::class);
+    }
+
     public function test_the_review_popup_previews_the_captured_variations(): void
     {
         $admin = User::factory()->create(['role' => 'super_admin', 'is_active' => true]);
@@ -298,6 +358,7 @@ class SupplierImportTest extends TestCase
         $this->assertStringContainsString('Detected variations', $html);
         $this->assertStringContainsString('Color: Red', $html);
         $this->assertStringContainsString('Create the detected variations', $html);
+        $this->assertStringContainsString('Create a draft purchase too', $html);
     }
 
     public function test_media_is_downloaded_into_the_product(): void

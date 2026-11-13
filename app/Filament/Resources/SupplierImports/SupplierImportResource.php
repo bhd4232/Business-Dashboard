@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\SupplierImports;
 
 use App\Filament\Clusters\Purchasing;
+use App\Filament\Resources\Products\ProductResource;
 use App\Filament\Resources\Purchases\PurchaseResource;
 use App\Filament\Resources\SupplierImports\Pages\ListSupplierImports;
 use App\Models\Purchase;
@@ -20,6 +21,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
@@ -145,7 +147,8 @@ class SupplierImportResource extends Resource
                             ->label(__('Quantity bought'))
                             ->integer()
                             ->minValue(1)
-                            ->required(),
+                            ->required(fn (Get $get): bool => (bool) $get('create_purchase'))
+                            ->visible(fn (Get $get): bool => (bool) $get('create_purchase')),
 
                         Placeholder::make('detected_variants')
                             ->label(__('Detected variations'))
@@ -178,13 +181,19 @@ class SupplierImportResource extends Resource
                             ->visible(fn (SupplierImport $record): bool => self::capturedVariants($record) !== [])
                             ->infoTip(__('Turn this off to import one simple product if the captured options are wrong.')),
 
+                        Toggle::make('create_purchase')
+                            ->label(__('Create a draft purchase too'))
+                            ->default(true)
+                            ->infoTip(__('Turn this off to save only a catalog product: no purchase, supplier, quantity or warehouse is needed. It stays inactive until you publish it.')),
+
                         TextInput::make('preorder_advance_percent')
                             ->label(__('Pre-order advance (%)'))
                             ->integer()
                             ->minValue(1)
                             ->maxValue(100)
                             ->default(100)
-                            ->required()
+                            ->required(fn (Get $get): bool => (bool) $get('create_purchase'))
+                            ->visible(fn (Get $get): bool => (bool) $get('create_purchase'))
                             ->infoTip(__('The percentage a customer pays online when pre-ordering this Upcoming product. 100 means full payment.')),
 
                         Select::make('supplier_id')
@@ -195,7 +204,8 @@ class SupplierImportResource extends Resource
                                 ->pluck('name', 'id')
                                 ->all())
                             ->searchable()
-                            ->required(),
+                            ->required(fn (Get $get): bool => (bool) $get('create_purchase'))
+                            ->visible(fn (Get $get): bool => (bool) $get('create_purchase')),
 
                         Select::make('warehouse_id')
                             ->label(__('Warehouse'))
@@ -208,10 +218,24 @@ class SupplierImportResource extends Resource
                                 ->all())
                             ->default(fn (): ?int => Warehouse::defaultIdForCompany(app(CompanyContext::class)->id()))
                             ->searchable()
-                            ->required(),
+                            ->required(fn (Get $get): bool => (bool) $get('create_purchase'))
+                            ->visible(fn (Get $get): bool => (bool) $get('create_purchase')),
                     ])
                     ->action(function (SupplierImport $record, array $data): void {
                         try {
+                            if (! (bool) ($data['create_purchase'] ?? true)) {
+                                $product = app(SupplierImportService::class)->importCatalog($record, $data);
+
+                                Notification::make()
+                                    ->title(__('Product :name saved as an internal draft.', ['name' => $product->name]))
+                                    ->success()
+                                    ->send();
+
+                                redirect(ProductResource::getUrl('view', ['record' => $product]));
+
+                                return;
+                            }
+
                             $purchase = app(SupplierImportService::class)->import($record, $data);
                         } catch (ValidationException $exception) {
                             Notification::make()
@@ -252,6 +276,7 @@ class SupplierImportResource extends Resource
             'cost_price' => $price,
             'quantity' => max(1, (int) ($item['moq'] ?? 1)),
             'use_variants' => self::capturedVariants($record) !== [],
+            'create_purchase' => true,
             'preorder_advance_percent' => 100,
             'warehouse_id' => Warehouse::defaultIdForCompany((int) $record->company_id),
         ];
