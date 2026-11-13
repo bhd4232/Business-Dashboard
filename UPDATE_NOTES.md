@@ -2,7 +2,40 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-13 (latest) - Save and create another below Create
+## 2026-11-13 (latest) - Order view ledgers: stacked sections, no tabs
+
+Owner request: the tabbed section on the order view page is disliked, and the lists were still in the old table layout.
+
+What changed:
+- `ViewOrder::getRelationManagersContentComponent()` stacks all relation managers as separate sections instead of Filament's tab strip. Payments History, Associated Costs, Extra shipments and Status History are all visible without switching a tab.
+- Relation managers are mounted eagerly (`lazy(false)`, `lazy` removed from child data), so a phone page does not leave "Loading..." cards.
+- On phones each ledger row is a compact card; desktop columns are hidden on mobile with `visibleFrom('md')`. Desktop keeps the table.
+- Card views: `resources/views/filament/orders/relation-cards/{payment,cost,extra-shipment,status}.blade.php`; CSS `.zz-ov-relations` / `.zz-rm-table` / `.zz-rm-card`.
+- The design plan is saved at `docs/design/list-page-redesign-plan.md`.
+
+Changed files:
+- `app/Filament/Resources/Orders/Pages/ViewOrder.php`
+- `app/Filament/Resources/Orders/RelationManagers/PaymentsRelationManager.php`
+- `app/Filament/Resources/Orders/RelationManagers/CostsRelationManager.php`
+- `app/Filament/Resources/Orders/RelationManagers/ExtraShipmentsRelationManager.php`
+- `app/Filament/Resources/Orders/RelationManagers/StatusTransitionsRelationManager.php`
+- `resources/views/filament/orders/relation-cards/*.blade.php` (new)
+- `resources/css/filament/admin/theme.css`
+- `tests/Feature/OrderMobileViewTest.php`
+- `docs/design/list-page-redesign-plan.md` (new)
+- `CHANGELOG.md`, `UPDATE_NOTES.md`, `PROJECT_GUIDE.md`, `docs/codebase-map/sales-orders-couriers.md`
+- `docs/design/list-pages-preview/verification/order-view-ledgers-*.png`
+
+Verification:
+- `OrderMobileViewTest` + `OrderLedgersTest` + `OrderListRedesignTest` + `OrderListStatusTabsTest` + `OrderExtraShipmentTest`: **45 passed** (206 assertions).
+- Browser at 390 × 844 and 1440px: no relation-manager tabs; sections stacked; payment and cost rows are cards with the right values; desktop tables still render; dark mode checked.
+- `NODE_OPTIONS=--max-old-space-size=4096 npm run build`: passed.
+
+Commit status:
+
+- Ready to commit on `feature/order-view-ledgers` and push to `main` with the owner's approval.
+
+## 2026-11-13 - Save and create another below Create
 
 Owner request: on a create form, show a non-highlighted **Save and create another** button below the highlighted **Create** button.
 

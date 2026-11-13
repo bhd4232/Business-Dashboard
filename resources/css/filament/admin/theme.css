@@ -3291,6 +3291,49 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
     .zz-ov-tone-primary { color: var(--ov-primary); } .zz-ov-tone-primary .zz-ov-ic { background: var(--ov-primary-soft); }
 }
 
+/* Order page ledgers, stacked instead of the old relation-manager tabs (owner
+   request 2026-11-13). Payments History, Associated Costs, Extra shipments and
+   Status History each keep their own section; below 768px every row becomes a
+   card with the record actions underneath. */
+.zz-ov-relations { display: grid; gap: 1rem; min-width: 0; }
+.zz-ov-relations > * { min-width: 0; }
+.zz-ov-relations .fi-ta-ctn { border-radius: 1rem; }
+.zz-rm-table .zz-rm-card { border: 0; background: transparent; padding: 0; }
+
+@media (max-width: 767px) {
+    .zz-rm-table .fi-ta-ctn { border: 0; background: transparent; box-shadow: none; --tw-ring-shadow: 0 0 #0000; }
+    .zz-rm-table .fi-ta-header-ctn { padding: 0.25rem 0.25rem 0.5rem; }
+    .zz-rm-table .fi-ta-table,
+    .zz-rm-table .fi-ta-table > tbody { display: block; width: 100%; }
+    .zz-rm-table .fi-ta-table > thead { display: none; }
+    .zz-rm-table .fi-ta-table > tbody { display: grid; gap: 0.5rem; }
+    .zz-rm-table .fi-ta-row {
+        display: grid;
+        gap: 0.5rem;
+        padding: 0.75rem;
+        border: 1px solid var(--gray-200);
+        border-radius: 0.75rem;
+        background: var(--gray-50);
+    }
+    .dark .zz-rm-table .fi-ta-row { border-color: rgb(255 255 255 / 0.1); background: var(--gray-900); }
+    .zz-rm-table .fi-ta-row > td { display: block; padding: 0 !important; border: 0 !important; min-width: 0; width: auto !important; }
+    /* Filament's `visibleFrom('md')` cells carry only md:fi-visible; the
+       card layout would otherwise show every desktop column under the card. */
+    .zz-rm-table .fi-ta-row > td[class*="md:fi-visible"] { display: none !important; }
+    .zz-rm-table .fi-ta-summary-row { display: none !important; }
+    .zz-rm-table .fi-ta-col-manager-dropdown,
+    .zz-rm-table .fi-pagination-records-per-page-select-ctn { display: none !important; }
+    .zz-rm-table .fi-ta-row > td .fi-ta-col,
+    .zz-rm-table .fi-ta-row > td .fi-ta-text,
+    .zz-rm-table .fi-ta-row > td .fi-ta-text-item { padding: 0 !important; }
+    .zz-rm-table .fi-ta-row > td:has(> .fi-ta-actions) { border-top: 1px solid var(--gray-200) !important; padding-top: 0.5rem !important; }
+    .dark .zz-rm-table .fi-ta-row > td:has(> .fi-ta-actions) { border-top-color: rgb(255 255 255 / 0.1) !important; }
+    .zz-rm-table .fi-ta-actions { justify-content: flex-start; flex-wrap: wrap; gap: 0.5rem; }
+    .zz-rm-table .fi-ta-actions .fi-btn { flex: 1 1 auto; justify-content: center; }
+    .zz-rm-table .fi-ta-actions .fi-dropdown-trigger .fi-icon-btn { width: 2.75rem; height: 2.75rem; }
+    .zz-rm-table .fi-ta-empty-state { padding: 1rem; }
+}
+
 /* Order page on a wide screen (owner request 2026-11-04; markup in resources/views/filament/orders/desktop-*.blade.php).
    The schema's children become one grid: the header across the top, the main column (items, payments / costs / history
    tabs, activity) on the left and the side column on the right, which stays in view while the page scrolls. Each

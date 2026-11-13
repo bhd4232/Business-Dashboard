@@ -4,8 +4,13 @@
 
 - **Save and create another below Create on the phone bar.** Owner request 2026-11-13. Create pages show the highlighted **Create** button and, below it, a non-highlighted **Save and create another** button. The second calls the page's own `createAnother` action, so the form clears and stays open for the next entry; edit pages still show only **Save changes**.
 
+### Changed
+
+- **The order page's ledgers are stacked, not tabs.** Owner request 2026-11-13. Payments History, Associated Costs, Extra shipments and Status History now sit as separate sections below the order, without the tab strip. On phones every ledger row is a compact card with its actions underneath; desktop keeps the table.
+
 ### Technical Notes
 
+- Order view ledgers: `ViewOrder::getRelationManagersContentComponent()` stacks the relation managers and mounts each eagerly (`lazy(false)`, with `lazy` removed from the child data); mobile cards are `resources/views/filament/orders/relation-cards/{payment,cost,extra-shipment,status}.blade.php`, `zz-rm-table` / `zz-rm-card` in `resources/css/filament/admin/theme.css`, and desktop columns use `visibleFrom('md')`. Tests: `OrderMobileViewTest` (+1), `OrderLedgersTest`. No migration.
 - `HasStickyHeaderFormActions` adds `data-create-another="true"` to the sticky save action when the page is a `CreateRecord` with `canCreateAnother()`. `floating-save.blade.php` reads it, shows the secondary button, and calls `Livewire.find(componentId).call('createAnother')`; the deferred form fields are sent, the record is created, and Filament resets the form. New bilingual key `Save and create another`. `PageHeaderMobileMenuTest` (+1).
 
 ## [2.147.0] - 2026-11-13

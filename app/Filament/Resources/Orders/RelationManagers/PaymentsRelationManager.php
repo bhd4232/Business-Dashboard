@@ -15,6 +15,7 @@ use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\Summarizers\Sum;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\On;
@@ -96,25 +97,34 @@ class PaymentsRelationManager extends RelationManager
     public function table(Table $table): Table
     {
         return $table
+            ->extraAttributes(['class' => 'zz-rm-table zz-rm-payments'])
             ->modifyQueryUsing(fn (Builder $query): Builder => $this->trashQuery($query->with('account')))
             // A payment has no name: the Delete confirmation asks for "Payment #12 (150.00)".
             ->recordTitle(fn (OrderPayment $record): string => __('Payment').' #'.$record->getKey().' ('.$record->amount.')')
+            ->recordActionsColumnLabel(__('Action'))
             ->columns([
+                ViewColumn::make('card')
+                    ->label('')
+                    ->view('filament.orders.relation-cards.payment')
+                    ->hiddenFrom('md'),
                 TextColumn::make('type')
                     ->badge()
+                    ->visibleFrom('md')
                     ->formatStateUsing(fn (string $state): string => OrderPayment::TYPES[$state] ?? str($state)->headline()->toString()),
                 TextColumn::make('method')
                     ->label(__('Payment Method'))
                     ->badge()
+                    ->visibleFrom('md')
                     ->formatStateUsing(fn (OrderPayment $record, string $state): string => $record->account?->name
                         ?? OrderPayment::METHODS[$state]
                         ?? str($state)->headline()->toString()),
                 TextColumn::make('amount')
                     ->moneyWithoutTrailingZeroes('BDT')
+                    ->visibleFrom('md')
                     ->summarize(Sum::make()->moneyWithoutTrailingZeroes('BDT')->hidden(fn (): bool => $this->showTrash)),
-                TextColumn::make('paid_at')->date(),
-                TextColumn::make('receivedBy.name')->label('Received By')->placeholder('System'),
-                TextColumn::make('note')->limit(40)->placeholder('-')->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('paid_at')->date()->visibleFrom('md'),
+                TextColumn::make('receivedBy.name')->label('Received By')->placeholder('System')->visibleFrom('md'),
+                TextColumn::make('note')->limit(40)->placeholder('-')->visibleFrom('md')->toggleable(isToggledHiddenByDefault: true),
             ])
             ->defaultSort('paid_at', 'desc')
             ->headerActions([
