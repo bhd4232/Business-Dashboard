@@ -221,7 +221,7 @@ The Core Platform provides the multi-tenant architectural foundation, role-based
 | `resources/views/filament/partials/admin-bottom-navigation.blade.php` | The phone bottom bar and its popups' Livewire partial. The root `<div>` must be the first element drawn (Livewire's root), the `<nav>` is `wire:ignore`, the popups sit outside the `<nav>`. |
 | `resources/views/filament/partials/admin-bottom-navigation-tab.blade.php` | One link tab (Dashboard / Orders / Products) of that bar. |
 | `resources/views/filament/partials/company-switcher.blade.php` | The top bar's company dropdown (large screens; hidden on phones while the bottom bar is on the page). |
-| `resources/views/filament/partials/floating-save.blade.php` | The phone floating save/create bar (`BODY_END`): finds the real header submit button, copies its label and form id, shows only while the form differs from its first values, submits the real form, and resets on Filament's success notification. CSS `.zz-floating-save`; the header button is hidden on phones by `[data-floating-save-source]` only after the script finds the form. |
+| `resources/views/filament/partials/floating-save.blade.php` | The phone floating save/create bar (`BODY_END`): finds the real header submit button, copies its label and form id, shows only while the form differs from its first values, submits the real form, and resets on Filament's success notification. A create page also gets the non-highlighted **Save and create another** button, which calls the page's own `createAnother` action (`data-create-another`). CSS `.zz-floating-save`; the header button is hidden on phones by `[data-floating-save-source]` only after the script finds the form. |
 
 ### Config
 | Path | What it does |

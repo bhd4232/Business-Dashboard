@@ -8,24 +8,36 @@
     bar has found a form).
 --}}
 <div class="zz-floating-save" data-floating-save aria-hidden="true">
-    <button
-        type="submit"
-        class="fi-btn fi-color-primary zz-floating-save-btn"
-        data-floating-save-button
-        disabled
-    >
-        <x-filament::icon icon="heroicon-o-check" class="h-5 w-5" />
-        <span data-floating-save-label></span>
-    </button>
+    <div class="zz-floating-save-inner">
+        <button
+            type="submit"
+            class="fi-btn fi-color-primary zz-floating-save-btn"
+            data-floating-save-button
+            disabled
+        >
+            <x-filament::icon icon="heroicon-o-check" class="h-5 w-5" />
+            <span data-floating-save-label></span>
+        </button>
+
+        <button
+            type="button"
+            class="fi-btn zz-floating-save-secondary"
+            data-floating-save-another
+            hidden
+        >
+            {{ __('Save and create another') }}
+        </button>
+    </div>
 </div>
 
 <script>
     (() => {
         const bar = document.querySelector('[data-floating-save]');
         const button = bar?.querySelector('[data-floating-save-button]');
+        const another = bar?.querySelector('[data-floating-save-another]');
         const label = bar?.querySelector('[data-floating-save-label]');
 
-        if (! bar || ! button || ! label) {
+        if (! bar || ! button || ! another || ! label) {
             return;
         }
 
@@ -90,6 +102,7 @@
             bar.classList.toggle('is-visible', dirty);
             bar.setAttribute('aria-hidden', dirty ? 'false' : 'true');
             button.disabled = source.disabled || ! dirty;
+            another.hidden = source.dataset.createAnother !== 'true';
         };
 
         const bind = (next) => {
@@ -170,6 +183,28 @@
 
             setTimeout(finishSave, 1200);
         }, true);
+
+        /* "Save and create another" runs the page's own createAnother action,
+           so Filament resets the form with its normal preserve-another rules. */
+        another.addEventListener('click', () => {
+            if (! form) {
+                return;
+            }
+
+            const root = form.closest('[wire\\:id]');
+            const componentId = root?.getAttribute('wire:id');
+
+            if (! componentId || ! window.Livewire) {
+                return;
+            }
+
+            submitting = true;
+            savePendingUntil = Date.now() + 5000;
+            hide();
+
+            window.Livewire.find(componentId)?.call('createAnother');
+            setTimeout(finishSave, 1200);
+        });
 
         /* A successful save may answer after the 1.2s check, especially on a
            resource edit page; watch for Filament's success notification and

@@ -2,7 +2,36 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-13 (latest) - Floating phone save/create bar
+## 2026-11-13 (latest) - Save and create another below Create
+
+Owner request: on a create form, show a non-highlighted **Save and create another** button below the highlighted **Create** button.
+
+What changed:
+- `HasStickyHeaderFormActions` marks the sticky save action with `data-create-another="true"` on a `CreateRecord` when `canCreateAnother()` is true.
+- The floating bar shows the second button only on those pages; edit pages keep the single Save changes button.
+- The second button calls the page's own `createAnother` Livewire action (`Livewire.find(componentId).call('createAnother')`), so the deferred form fields are sent, the record is created, and Filament's normal preserve-another reset clears the form and stays on the page.
+- Verified on Create Company at 390px: both buttons appear; the secondary created a company, cleared the form and showed the success toast.
+
+Changed files:
+- `app/Filament/Concerns/HasStickyHeaderFormActions.php`
+- `resources/views/filament/partials/floating-save.blade.php`
+- `resources/css/filament/admin/theme.css`
+- `lang/en.json`, `lang/bn.json`
+- `tests/Feature/PageHeaderMobileMenuTest.php`
+- `CHANGELOG.md`, `UPDATE_NOTES.md`, `PROJECT_GUIDE.md`, `docs/codebase-map/core-platform.md`
+- `docs/design/list-pages-preview/verification/floating-create-another.png`
+
+Verification:
+- `PageHeaderMobileMenuTest`: **7 passed** (30 assertions).
+- `CompanySettings`, `OrderListRedesign`, `DashboardColor`, `Inbox`, `PageHeaderMobileMenu`, `PhaseFourAdminPages`: **113 passed** (851 assertions).
+- Browser at 390 × 844: Create Company shows **Create** + **Save and create another**; the second button created a company, reset the form and showed the toast. Desktop unchanged.
+- `NODE_OPTIONS=--max-old-space-size=4096 npm run build`: passed.
+
+Commit status:
+
+- Ready to commit on `feature/create-another-bar` and push to `main` with the owner's approval.
+
+## 2026-11-13 - Floating phone save/create bar
 
 Owner request: can the save button be a floating button at the bottom, shown only when the page has changes? And can the Create button work the same way on a form with a new entry? Yes.
 

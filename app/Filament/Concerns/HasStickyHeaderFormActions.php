@@ -14,6 +14,11 @@ trait HasStickyHeaderFormActions
 
         return Action::make('saveChanges')
             ->label($this instanceof CreateRecord ? __('Create') : __('Save changes'))
+            ->extraAttributes(
+                $this instanceof CreateRecord && $this->canCreateAnother()
+                    ? ['data-create-another' => 'true']
+                    : [],
+            )
             ->submit($hasFormWrapper ? $submitMethod : null)
             ->formId($hasFormWrapper ? 'form' : null)
             ->action($hasFormWrapper ? null : $submitMethod)

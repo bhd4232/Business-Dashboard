@@ -1,5 +1,13 @@
 ## [Unreleased]
 
+### Added
+
+- **Save and create another below Create on the phone bar.** Owner request 2026-11-13. Create pages show the highlighted **Create** button and, below it, a non-highlighted **Save and create another** button. The second calls the page's own `createAnother` action, so the form clears and stays open for the next entry; edit pages still show only **Save changes**.
+
+### Technical Notes
+
+- `HasStickyHeaderFormActions` adds `data-create-another="true"` to the sticky save action when the page is a `CreateRecord` with `canCreateAnother()`. `floating-save.blade.php` reads it, shows the secondary button, and calls `Livewire.find(componentId).call('createAnother')`; the deferred form fields are sent, the record is created, and Filament resets the form. New bilingual key `Save and create another`. `PageHeaderMobileMenuTest` (+1).
+
 ## [2.147.0] - 2026-11-13
 
 **Release type:** Minor Feature Update

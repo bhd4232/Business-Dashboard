@@ -132,12 +132,40 @@
         pointer-events: auto;
     }
 
-    .zz-floating-save-btn {
+    .zz-floating-save-inner {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
         width: min(100%, 30rem);
+    }
+
+    .zz-floating-save-btn,
+    .zz-floating-save-secondary {
+        width: 100%;
         min-height: 3rem;
         border-radius: 0.75rem;
         font-weight: 700;
+    }
+
+    .zz-floating-save-btn {
         box-shadow: 0 14px 34px rgb(0 0 0 / 0.24);
+    }
+
+    .zz-floating-save-secondary {
+        border: 1px solid var(--gray-200);
+        background: var(--gray-50);
+        color: var(--gray-950);
+        box-shadow: 0 8px 22px rgb(0 0 0 / 0.16);
+    }
+
+    .dark .zz-floating-save-secondary {
+        border-color: rgb(255 255 255 / 0.12);
+        background: var(--gray-800);
+        color: var(--gray-50);
+    }
+
+    .zz-floating-save-secondary[hidden] {
+        display: none !important;
     }
 
     [data-floating-save-source] {
