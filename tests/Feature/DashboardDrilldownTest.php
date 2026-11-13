@@ -31,6 +31,7 @@ class DashboardDrilldownTest extends TestCase
             'viewTodaySales' => 'DRILL-SALE-1',
             'viewStorefrontPending' => 'DRILL-PENDING-1',
             'viewTodayPurchases' => 'DRILL-PUR-1',
+            'viewPurchasesInProgress' => 'DRILL-PIPE-1',
             'viewCustomerPayments' => 'Drilldown Cash',
             'viewSupplierPayments' => 'Drilldown Cash',
             'viewTodayExpenses' => 'Drilldown note',
@@ -192,6 +193,13 @@ class DashboardDrilldownTest extends TestCase
             'supplier_id' => $supplier->id,
             'purchase_date' => now()->toDateString(),
             'status' => 'received',
+        ]);
+
+        Purchase::query()->create([
+            'purchase_number' => 'DRILL-PIPE-1',
+            'supplier_id' => $supplier->id,
+            'purchase_date' => now()->toDateString(),
+            'status' => Purchase::STATUS_CHINA_PORT_SHIPPED,
         ]);
 
         TransactionLedger::query()->create([

@@ -54,6 +54,7 @@ class PurchasesReport extends ReportDefinition
             ReportColumn::date('date', __('Date')),
             ReportColumn::text('purchase', __('Purchase'))->copyable(),
             ReportColumn::text('supplier', __('Supplier')),
+            ReportColumn::text('warehouse', __('Warehouse')),
         ];
 
         // One column per China-to-BD cost head: a spreadsheet detail, too wide for the screen.
@@ -88,6 +89,7 @@ class PurchasesReport extends ReportDefinition
                     'date' => $purchase->purchase_date,
                     'purchase' => $purchase->purchase_number,
                     'supplier' => $purchase->supplier?->name,
+                    'warehouse' => $purchase->warehouse?->name,
                 ];
 
                 foreach (array_keys(Purchase::CHINA_TO_BD_COST_FIELDS) as $field) {

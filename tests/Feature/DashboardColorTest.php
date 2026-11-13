@@ -88,6 +88,65 @@ class DashboardColorTest extends TestCase
             ->assertDontSee($purple[500], false);
     }
 
+    public function test_auto_foreground_uses_dark_text_on_a_light_color_and_white_on_a_deep_color(): void
+    {
+        $service = app(DynamicColorService::class);
+
+        $this->assertSame(DynamicColorService::DARK_TEXT, $service->foregroundColor('#FFFFFF'));
+        $this->assertSame(DynamicColorService::DARK_TEXT, $service->foregroundColor('#F59E0B'));
+        $this->assertSame(DynamicColorService::WHITE_TEXT, $service->foregroundColor('#1E3A8A'));
+        $this->assertSame(DynamicColorService::WHITE_TEXT, $service->foregroundColor('#111827'));
+    }
+
+    public function test_foreground_can_be_forced_white_or_dark(): void
+    {
+        $service = app(DynamicColorService::class);
+
+        $this->assertSame(DynamicColorService::WHITE_TEXT, $service->foregroundColor('#FFFFFF', DynamicColorService::FOREGROUND_WHITE));
+        $this->assertSame(DynamicColorService::DARK_TEXT, $service->foregroundColor('#111827', DynamicColorService::FOREGROUND_DARK));
+        $this->assertSame(DynamicColorService::DARK_TEXT, $service->foregroundColor('#FFFFFF', 'not-a-mode'));
+    }
+
+    public function test_admin_panel_injects_the_company_foreground_color(): void
+    {
+        $company = Company::query()->create([
+            'name' => 'Deep Blue Co', 'slug' => 'deep-blue-co', 'invoice_prefix' => 'DBC',
+            'currency' => 'BDT', 'timezone' => 'Asia/Dhaka', 'is_active' => true,
+            'dashboard_color' => '#1E3A8A',
+            'dashboard_color_foreground' => 'auto',
+        ]);
+
+        $admin = User::factory()->create(['role' => 'super_admin', 'is_active' => true]);
+        $admin->companies()->attach($company->getKey());
+
+        $this->actingAs($admin)
+            ->withSession(['current_company_id' => $company->getKey()])
+            ->get('/admin')
+            ->assertOk()
+            ->assertSee('--company-color: #1E3A8A', false)
+            ->assertSee('--primary-foreground: #ffffff', false);
+
+        $company->update(['dashboard_color_foreground' => 'dark']);
+
+        $this->actingAs($admin)
+            ->withSession(['current_company_id' => $company->getKey()])
+            ->get('/admin')
+            ->assertOk()
+            ->assertSee('--primary-foreground: #1c1917', false);
+    }
+
+    public function test_admin_theme_uses_the_company_color_on_primary_buttons_and_one_global_header_scale(): void
+    {
+        $theme = file_get_contents(resource_path('css/filament/admin/theme.css'));
+
+        $this->assertStringContainsString('.fi-btn.fi-color-primary:not(.fi-outlined)', $theme);
+        $this->assertStringContainsString('var(--company-color, var(--primary-600))', $theme);
+        $this->assertStringContainsString('var(--primary-foreground, #fff)', $theme);
+        $this->assertStringContainsString('.fi-header-heading {', $theme);
+        $this->assertStringContainsString('font-size: 1.25rem;', $theme);
+        $this->assertStringNotContainsString('.fi-resource-orders.fi-resource-list-records-page .fi-header-heading', $theme);
+    }
+
     public function test_dynamic_color_service_generates_a_full_shade_ladder(): void
     {
         $shades = app(DynamicColorService::class)->generateShades('#F59E0B');

@@ -78,6 +78,10 @@ class BusinessOverview extends StatsOverviewWidget implements HasActions
                 ->icon(Heroicon::OutlinedShoppingBag)
                 ->color('warning')
                 ->extraAttributes(['wire:click' => "mountAction('viewTodayPurchases')"], merge: true),
+            Stat::make(__('Purchases in progress'), $summary['purchases_in_progress'])
+                ->icon(Heroicon::OutlinedTruck)
+                ->color($summary['purchases_in_progress'] > 0 ? 'warning' : 'success')
+                ->extraAttributes(['wire:click' => "mountAction('viewPurchasesInProgress')"], merge: true),
             Stat::make('Customer Payments', $this->money($summary['customer_payments_today']))
                 ->icon(Heroicon::OutlinedArrowDownTray)
                 ->color('success')
@@ -176,11 +180,35 @@ class BusinessOverview extends StatsOverviewWidget implements HasActions
                 'Purchase #' => fn (Purchase $purchase): string => $purchase->purchase_number ?? '—',
                 'Supplier' => fn (Purchase $purchase): string => $purchase->supplier?->name ?? '—',
                 'Status' => fn (Purchase $purchase): string => Purchase::STATUSES[$purchase->status] ?? $purchase->status,
+                'Warehouse' => fn (Purchase $purchase): string => $purchase->warehouse?->name ?? '—',
                 'Amount' => fn (Purchase $purchase): string => $this->money($purchase->total_amount),
             ],
             emptyMessage: 'No purchases recorded today yet.',
             seeAllUrl: PurchaseResource::getUrl('index'),
-            seeAllLabel: 'Open purchases',
+            seeAllLabel: __('Open purchases'),
+        );
+    }
+
+    public function viewPurchasesInProgressAction(): Action
+    {
+        $reports = app(ReportService::class);
+        $rows = $reports->purchasesInProgress($this->drilldownLimit);
+
+        return $this->drilldownAction(
+            name: 'viewPurchasesInProgress',
+            label: __('Purchases in progress'),
+            rows: $rows,
+            total: $reports->purchasesInProgressCount(),
+            columns: [
+                'Purchase #' => fn (Purchase $purchase): string => $purchase->purchase_number ?? '—',
+                'Supplier' => fn (Purchase $purchase): string => $purchase->supplier?->name ?? '—',
+                'Status' => fn (Purchase $purchase): string => Purchase::STATUSES[$purchase->status] ?? $purchase->status,
+                'Warehouse' => fn (Purchase $purchase): string => $purchase->warehouse?->name ?? '—',
+                'Amount' => fn (Purchase $purchase): string => $this->money($purchase->total_amount),
+            ],
+            emptyMessage: __('No purchase is in progress.'),
+            seeAllUrl: PurchaseResource::getUrl('index'),
+            seeAllLabel: __('Open purchases'),
         );
     }
 

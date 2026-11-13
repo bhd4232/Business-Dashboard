@@ -145,6 +145,13 @@ class CreateOrder extends Page
             $variant = $lineVariant($get);
             $base = $service->basePrice($reseller, $product, $variant);
 
+            // A simple product with no wholesale rate is charged at the normal
+            // (suggested) price, and the reseller may sell it above that. A
+            // variation with no price of its own still cannot be priced.
+            if ($base === null && ! $product->has_variants) {
+                $base = $service->suggestedPrice($product);
+            }
+
             return in_array($get('../../delivery_method'), ['own', 'zero'], true)
                 ? round($base ?? $service->suggestedPrice($product, $variant) ?? 0.0, 2)
                 : $base;
@@ -159,6 +166,11 @@ class CreateOrder extends Page
             }
 
             $base = $service->basePrice($reseller, $product, $lineVariant($get));
+
+            if ($base === null && ! $product->has_variants) {
+                $base = $service->suggestedPrice($product);
+            }
+
             $price = (float) $get('price');
 
             if ($base === null || $price <= 0) {
@@ -357,7 +369,7 @@ class CreateOrder extends Page
                                     ->prefix(MoneyFormatter::symbol($this->currency()))
                                     ->minValue(fn (Get $get): ?float => $minPrice($get))
                                     // With the store's delivery a product without a wholesale rate
-                                    // sells at the normal price; with their own courier the
+                                    // has its normal price as the floor; with their own courier the
                                     // reseller always sets the price their customer sees.
                                     ->disabled(fn (Get $get): bool => $minPrice($get) === null)
                                     ->dehydrated()
@@ -459,7 +471,10 @@ class CreateOrder extends Page
             return null;
         }
 
-        return $service->basePrice($reseller, $product, $lineVariant($get));
+        $base = $service->basePrice($reseller, $product, $lineVariant($get));
+
+        // A simple product with no wholesale rate sells at its normal price.
+        return $base ?? ($product->has_variants ? null : $service->suggestedPrice($product));
     }
 
     /**

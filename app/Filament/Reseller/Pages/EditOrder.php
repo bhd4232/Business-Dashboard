@@ -161,7 +161,8 @@ class EditOrder extends Page
             return round($service->basePrice($reseller, $product, $variant) ?? $service->suggestedPrice($product, $variant) ?? 0.0, 2);
         };
         $owesExtra = fn (): bool => ($this->summary()['to_send'] ?? 0) > 0;
-        // A store-delivered order sells a product that has no base price at its normal price, so its price is not typed.
+        // A store-delivered line that was sold before its product got a base
+        // price keeps the price it was sold at; new lines can be priced.
         $priceLocked = function (Get $get) use ($existing, $catalog, $prepaid, $hasVariants, $service, $reseller, $order): bool {
             if ($prepaid) {
                 return false;
@@ -173,9 +174,7 @@ class EditOrder extends Page
                     : $item->reseller_base_price === null;
             }
 
-            $product = $catalog->get((int) $get('product_id'));
-
-            return $product !== null && ! $hasVariants($get) && $service->basePrice($reseller, $product) === null;
+            return false;
         };
         // The - and + buttons of a line's quantity; a line never goes below one piece.
         $stepper = fn (string $name, Heroicon $icon, int $by, \Closure $existing): Action => Action::make($name)

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Company colour and page header — verification</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0; padding: 36px; background: #f4f2ee; color: #1c1917;
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+        }
+        .board { width: 1528px; margin: 0 auto; }
+        .eyebrow { color: #b45309; font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+        h1 { margin: 8px 0 8px; font-size: 40px; line-height: 1.08; letter-spacing: -.035em; font-weight: 800; }
+        .lede { max-width: 900px; margin: 0; color: #6b665e; font-size: 15px; line-height: 1.6; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 22px; }
+        .card {
+            overflow: hidden; border: 1px solid #e4e2dc; border-radius: 18px; background: #fff;
+            box-shadow: 0 1px 2px rgb(28 25 23 / .04);
+        }
+        .card img { display: block; width: 100%; }
+        .card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 14px 16px; border-bottom: 1px solid #eceae5; }
+        .card-title { font-size: 13px; font-weight: 750; }
+        .card-note { color: #6b665e; font-size: 11.5px; }
+        .button-card { padding: 16px; }
+        .button-card img { border: 1px solid #e4e2dc; border-radius: 10px; }
+        .button-meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; }
+        .swatch { display: inline-flex; align-items: center; gap: 7px; color: #3a362f; font-size: 11.5px; font-weight: 650; }
+        .swatch i { width: 14px; height: 14px; border-radius: 4px; border: 1px solid rgb(0 0 0 / .12); }
+        .foot {
+            display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-top: 16px;
+            padding: 18px 20px; border-radius: 16px; background: #1c1917; color: #fafaf9; font-size: 12.5px; line-height: 1.5;
+        }
+        .foot code { color: #fbbf24; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; }
+        .file { color: #a8a29e; font-size: 11px; }
+    </style>
+</head>
+<body>
+<div class="board">
+    <div class="eyebrow">Business Dashboard · Live admin check</div>
+    <h1>Company colour, and one header everywhere.</h1>
+    <p class="lede">
+        The company colour now drives the filled primary buttons and their text colour, and the whole admin panel
+        uses the compact Orders header. These are real screenshots from a disposable copy of the demo database.
+    </p>
+
+    <div class="grid">
+        <section class="card">
+            <div class="card-head">
+                <div class="card-title">Company Settings → Dashboard Color</div>
+                <div class="card-note">Auto / White / Dark</div>
+            </div>
+            <img src="company-color-settings.png" alt="Company Settings — Dashboard Color section">
+        </section>
+        <section class="card">
+            <div class="card-head">
+                <div class="card-title">Customers header</div>
+                <div class="card-note">same scale as Orders</div>
+            </div>
+            <img src="customers-header-desktop.png" alt="Customers list header">
+        </section>
+    </div>
+
+    <div class="grid">
+        <section class="card button-card">
+            <img src="company-color-white.png" alt="White company colour with dark button text">
+            <div class="button-meta">
+                <div class="swatch"><i style="background:#fff"></i>Company colour #FFFFFF</div>
+                <div class="file">Auto → dark text</div>
+            </div>
+        </section>
+        <section class="card button-card">
+            <img src="company-color-blue.png" alt="Deep blue company colour with white button text">
+            <div class="button-meta">
+                <div class="swatch"><i style="background:#1E3A8A"></i>Company colour #1E3A8A</div>
+                <div class="file">Auto → white text</div>
+            </div>
+        </section>
+    </div>
+
+    <div class="foot">
+        <div><code>--company-color</code> = the exact company colour; <code>--primary-foreground</code> = Auto/White/Dark choice.</div>
+        <div class="file">Admin header: 20/22px title · 13px subheading · 8px rhythm · 40px actions</div>
+    </div>
+</div>
+</body>
+</html>

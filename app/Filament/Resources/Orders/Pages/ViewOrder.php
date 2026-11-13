@@ -32,7 +32,10 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
+use Filament\Resources\RelationManagers\RelationManagerConfiguration;
+use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Group;
+use Filament\Schemas\Components\Livewire;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
@@ -85,6 +88,53 @@ class ViewOrder extends ViewRecord
             Group::make([$this->getRelationManagersContentComponent()])->extraAttributes(['class' => 'zz-og-rm']),
             Group::make([View::make('filament.orders.desktop-activity')])->extraAttributes(['class' => 'zz-og zz-og-act']),
         ]);
+    }
+
+    /**
+     * The order's ledgers used to sit behind Filament's relation-manager tabs.
+     * They are now stacked as separate sections (owner request 2026-11-13), so
+     * Payments History, Associated Costs, Extra shipments and Status History
+     * are all visible without switching a tab.
+     */
+    public function getRelationManagersContentComponent(): Component
+    {
+        $managers = $this->getCachedRelationManagers();
+        $ownerRecord = $this->getRecord();
+        $managerLivewireData = ['ownerRecord' => $ownerRecord, 'pageClass' => static::class];
+
+        if ($activeLocale = (property_exists($this, 'activeLocale') ? $this->activeLocale : null)) {
+            $managerLivewireData['activeLocale'] = $activeLocale;
+        }
+
+        return Group::make(
+            collect($managers)
+                ->map(function ($manager) use ($managerLivewireData): Livewire {
+                    $normalizedManagerClass = $this->normalizeRelationManagerClass($manager);
+                    $managerProperties = $manager instanceof RelationManagerConfiguration
+                        ? [...$manager->relationManager::getDefaultProperties(), ...$manager->getProperties()]
+                        : $manager::getDefaultProperties();
+
+                    // Relation managers are lazy by default. Their `lazy`
+                    // property must be removed from the child data too, not
+                    // only switched off on the schema component.
+                    unset($managerProperties['lazy']);
+
+                    return Livewire::make(
+                        $normalizedManagerClass,
+                        [
+                            ...$managerLivewireData,
+                            ...$managerProperties,
+                        ],
+                    )
+                        ->key($normalizedManagerClass)
+                        // Relation managers are lazy by default. The old tabs only
+                        // mounted the active one; these sections are all visible,
+                        // so render each one instead of leaving a "Loading..." card.
+                        ->lazy(false);
+                })
+                ->values()
+                ->all(),
+        )->extraAttributes(['class' => 'zz-ov-relations']);
     }
 
     /**

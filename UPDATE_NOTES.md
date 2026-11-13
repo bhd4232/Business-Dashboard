@@ -2,6 +2,436 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
+## 2026-11-13 (latest) - Order ledger cards match the sections above
+
+Owner report after the stacked-ledger change: the lower sections still did not match the cards at the top of the order page.
+
+What changed:
+- `.zz-ov-relations` now receives the same `--ov-*` tokens as the order cards; every `.fi-resource-relation-manager` is drawn as that card (same surface, line, 1rem radius, padding).
+- The ledger heading uses the same small uppercase muted style as the card headings.
+- Table chrome is transparent inside the card; empty header toolbars, the summary row and the phone column manager are hidden.
+- On phones the row is a separated item inside the card (border line, no second card layer); the desktop table keeps its columns.
+- Dark mode checked.
+
+Changed files:
+- `resources/css/filament/admin/theme.css`
+- `docs/design/list-pages-preview/verification/order-view-ledgers-{mobile,desktop,mobile-dark}.png`
+- `CHANGELOG.md`, `UPDATE_NOTES.md`
+
+Verification:
+- Browser at 390 × 844, 1440px and dark mode: the four ledger cards now match the top order cards; no tab strip; payment/cost rows visible.
+- `OrderMobileViewTest` + order ledger suites: **45 passed** (206 assertions) from the previous commit; CSS-only follow-up.
+- `NODE_OPTIONS=--max-old-space-size=4096 npm run build`: passed.
+
+Commit status:
+
+- Ready to commit on `feature/order-ledger-cards` and push to `main` with the owner's approval.
+
+## 2026-11-13 - Order view ledgers: stacked sections, no tabs
+
+Owner request: the tabbed section on the order view page is disliked, and the lists were still in the old table layout.
+
+What changed:
+- `ViewOrder::getRelationManagersContentComponent()` stacks all relation managers as separate sections instead of Filament's tab strip. Payments History, Associated Costs, Extra shipments and Status History are all visible without switching a tab.
+- Relation managers are mounted eagerly (`lazy(false)`, `lazy` removed from child data), so a phone page does not leave "Loading..." cards.
+- On phones each ledger row is a compact card; desktop columns are hidden on mobile with `visibleFrom('md')`. Desktop keeps the table.
+- Card views: `resources/views/filament/orders/relation-cards/{payment,cost,extra-shipment,status}.blade.php`; CSS `.zz-ov-relations` / `.zz-rm-table` / `.zz-rm-card`.
+- The design plan is saved at `docs/design/list-page-redesign-plan.md`.
+
+Changed files:
+- `app/Filament/Resources/Orders/Pages/ViewOrder.php`
+- `app/Filament/Resources/Orders/RelationManagers/PaymentsRelationManager.php`
+- `app/Filament/Resources/Orders/RelationManagers/CostsRelationManager.php`
+- `app/Filament/Resources/Orders/RelationManagers/ExtraShipmentsRelationManager.php`
+- `app/Filament/Resources/Orders/RelationManagers/StatusTransitionsRelationManager.php`
+- `resources/views/filament/orders/relation-cards/*.blade.php` (new)
+- `resources/css/filament/admin/theme.css`
+- `tests/Feature/OrderMobileViewTest.php`
+- `docs/design/list-page-redesign-plan.md` (new)
+- `CHANGELOG.md`, `UPDATE_NOTES.md`, `PROJECT_GUIDE.md`, `docs/codebase-map/sales-orders-couriers.md`
+- `docs/design/list-pages-preview/verification/order-view-ledgers-*.png`
+
+Verification:
+- `OrderMobileViewTest` + `OrderLedgersTest` + `OrderListRedesignTest` + `OrderListStatusTabsTest` + `OrderExtraShipmentTest`: **45 passed** (206 assertions).
+- Browser at 390 × 844 and 1440px: no relation-manager tabs; sections stacked; payment and cost rows are cards with the right values; desktop tables still render; dark mode checked.
+- `NODE_OPTIONS=--max-old-space-size=4096 npm run build`: passed.
+
+Commit status:
+
+- Ready to commit on `feature/order-view-ledgers` and push to `main` with the owner's approval.
+
+## 2026-11-13 - Save and create another below Create
+
+Owner request: on a create form, show a non-highlighted **Save and create another** button below the highlighted **Create** button.
+
+What changed:
+- `HasStickyHeaderFormActions` marks the sticky save action with `data-create-another="true"` on a `CreateRecord` when `canCreateAnother()` is true.
+- The floating bar shows the second button only on those pages; edit pages keep the single Save changes button.
+- The second button calls the page's own `createAnother` Livewire action (`Livewire.find(componentId).call('createAnother')`), so the deferred form fields are sent, the record is created, and Filament's normal preserve-another reset clears the form and stays on the page.
+- Verified on Create Company at 390px: both buttons appear; the secondary created a company, cleared the form and showed the success toast.
+
+Changed files:
+- `app/Filament/Concerns/HasStickyHeaderFormActions.php`
+- `resources/views/filament/partials/floating-save.blade.php`
+- `resources/css/filament/admin/theme.css`
+- `lang/en.json`, `lang/bn.json`
+- `tests/Feature/PageHeaderMobileMenuTest.php`
+- `CHANGELOG.md`, `UPDATE_NOTES.md`, `PROJECT_GUIDE.md`, `docs/codebase-map/core-platform.md`
+- `docs/design/list-pages-preview/verification/floating-create-another.png`
+
+Verification:
+- `PageHeaderMobileMenuTest`: **7 passed** (30 assertions).
+- `CompanySettings`, `OrderListRedesign`, `DashboardColor`, `Inbox`, `PageHeaderMobileMenu`, `PhaseFourAdminPages`: **113 passed** (851 assertions).
+- Browser at 390 × 844: Create Company shows **Create** + **Save and create another**; the second button created a company, reset the form and showed the toast. Desktop unchanged.
+- `NODE_OPTIONS=--max-old-space-size=4096 npm run build`: passed.
+
+Commit status:
+
+- Ready to commit on `feature/create-another-bar` and push to `main` with the owner's approval.
+
+## 2026-11-13 - Floating phone save/create bar
+
+Owner request: can the save button be a floating button at the bottom, shown only when the page has changes? And can the Create button work the same way on a form with a new entry? Yes.
+
+What changed:
+- `resources/views/filament/partials/floating-save.blade.php` is rendered on every admin page (`BODY_END` in `AdminPanelProvider`). It holds one floating submit button.
+- The script finds the real header submit button, copies its label and `form` id, and snapshots the form controls. Any edit shows the bar; reverting hides it. The button submits the real form natively, so the existing save/create action runs.
+- A validation error brings the bar back; Filament's `fi-no-notification fi-status-success` makes the current values the new baseline and hides it.
+- The header submit button is hidden on phones only after the script finds its form (`[data-floating-save-source]`); if JavaScript fails, the header button remains. Desktop keeps the header button and never shows the floating bar.
+- Create pages label the sticky action **Create** (`HasStickyHeaderFormActions`), so the floating button on a create form says Create; edit pages keep Save changes. New bilingual key `Create`.
+- `PageHeaderMobileMenuTest` checks the bar is rendered/styled; `PhaseFourAdminPagesTest` and `CompanySettingsTest` expect **Create** on create pages.
+- Also fixes the `ActionGroup::canSubmitForm()` regression in the Inbox header (`method_exists()` guard), so the channel selector no longer throws.
+
+Changed files:
+- `resources/views/filament/partials/floating-save.blade.php` (new)
+- `resources/views/vendor/filament-panels/components/header/index.blade.php`
+- `app/Filament/Concerns/HasStickyHeaderFormActions.php`
+- `app/Providers/Filament/AdminPanelProvider.php`
+- `resources/css/filament/admin/theme.css`
+- `tests/Feature/PageHeaderMobileMenuTest.php`, `tests/Feature/PhaseFourAdminPagesTest.php`, `tests/Feature/CompanySettingsTest.php`
+- `lang/en.json`, `lang/bn.json`
+- `CHANGELOG.md`, `UPDATE_NOTES.md`, `PROJECT_GUIDE.md`, `docs/codebase-map/core-platform.md`
+- `docs/design/list-pages-preview/verification/floating-save-mobile.png`, `floating-create-mobile.png`
+
+Verification:
+- `PageHeaderMobileMenuTest`: **6 passed** (26 assertions).
+- `CompanySettings`, `OrderListRedesign`, `DashboardColor`, `Inbox`, `PageHeaderMobileMenu`, `PhaseFourAdminPages`: **112 passed** (847 assertions).
+- Browser at 390 × 844: no bar before editing; bar appears after typing; saves Company Settings and Company Edit; hides after success; returns after a required-field validation error. Create customer page shows a floating **Create** button after the first field entry. Desktop: header button visible, floating bar hidden.
+- `NODE_OPTIONS=--max-old-space-size=4096 npm run build`: passed.
+
+Commit status:
+
+- Ready to commit on `feature/floating-save-bar` and push to `main` with the owner's approval.
+
+## 2026-11-13 - Mobile header save buttons work on every page
+
+Owner report: on a phone no page's save button worked; the fix must be global, not one page. The phone three-line page menu clones header actions into a Filament action group. A grouped dropdown item does not carry the action's `form` attribute, so **Save changes** was a `type="submit"` button with no form and did nothing.
+
+What changed:
+- Any header action with `canSubmitForm()` is now automatically treated as pinned (`data-header-pinned`) and left out of the phone menu. It stays the real header button, with its `form="…"` attribute, so it saves.
+- Other header actions still go into the menu; the menu itself is unchanged.
+- `PageHeaderMobileMenuTest` now checks that Company Settings' Save changes is pinned, keeps `form="company-settings-form"`, and is absent from the menu.
+- Verified in the real admin at 390px: Company Settings save and Company Edit save both wrote the change and survived a reload.
+
+Changed files:
+- `resources/views/vendor/filament-panels/components/header/index.blade.php`
+- `tests/Feature/PageHeaderMobileMenuTest.php`
+- `CHANGELOG.md`, `UPDATE_NOTES.md`, `docs/codebase-map/core-platform.md`
+
+Verification:
+- `php artisan test tests/Feature/PageHeaderMobileMenuTest.php`: **5 passed** (21 assertions).
+- Browser check at 390 × 844: Save changes visible under the title, tapped, toast shown, value persisted after reload; Company Edit save also persisted.
+- No migration, no CSS change, no new bilingual key.
+
+Commit status:
+
+- Ready to commit on `feature/mobile-save-buttons` and push to `main` with the owner's approval.
+
+## 2026-11-13 - Amazon support and catalog-only supplier imports
+
+Owner decisions: first site **Amazon.com** (also .ae/.co.uk/.de/.in), purpose **purchase + catalog research**, cost price entered manually in BDT, variation preview/toggle, all images + videos, and click-only capture (owner accepts ToS/account risk; no server scraping or captcha bypass). Catalog-only products stay internal drafts.
+
+What changed:
+- **Config source registry:** new `config/supplier_import.php` holds Alibaba, 1688 and Amazon page/media domains, labels, default currency and MOQ. `SupplierImportService` and the API validation read it; adding a marketplace no longer means editing hardcoded `in:alibaba,1688`.
+- **Amazon adapter:** `content.js` detects Amazon hosts, reads `#productTitle`, Amazon price fields, high-res landing/alt images, product video URLs and Twister colour/size/style options; MOQ 1; currency by marketplace (USD/AED/GBP/EUR/INR). Amazon page/media host permissions added; manifests are **1.2.0**.
+- **Catalog-only import:** review popup has **Create a draft purchase too** (default on). Off = no purchase, supplier, quantity or warehouse; product saved **inactive** (`is_active=false`, available status, stock 0) so it is not on the storefront. The capture is marked imported with `purchase_id=null`.
+- Purchase flow is unchanged: Draft purchase + Upcoming/pre-order product, then available on Received.
+
+Important changed files:
+- `config/supplier_import.php` (new), `app/Services/SupplierImportService.php`, `app/Http/Controllers/Api/V1/SupplierImportController.php`, `app/Models/SupplierImport.php`
+- `app/Filament/Resources/SupplierImports/SupplierImportResource.php`
+- `browser-extension/content.js`, `popup.js`, `popup.html`, `manifest.json`, `manifest.firefox.json`, `README.md`
+- `tests/Feature/SupplierImportTest.php`, `PROJECT_GUIDE.md`, `docs/api/purchase-import-api.md`, `docs/codebase-map/catalog-inventory.md`, `docs/codebase-map/api-integrations.md`, `20_ALIBABA_1688_SUPPLIER_IMPORT_PLAN.md`, `CHANGELOG.md`, `lang/en.json`, `lang/bn.json`
+
+Verification:
+- `SupplierImportTest` 21 passed (Amazon capture accepted, Amazon lookalike refused, catalog-only import, existing media/variation cases).
+- Synthetic Amazon DOM with `linkedom` produced title, $19.99, USD, MOQ 1, Color × Size variants and high-res `m.media-amazon.com` images.
+- `node --check` on extension scripts and JSON validation of both manifests pass.
+- GitHub CI on the merged branch: success; MySQL migrations: success.
+- `npm run build`: passed (with the sandbox's Node heap limit raised for the build).
+
+Commit status:
+
+- Merged with latest `main` and deployed to `main`; `feature/amazon-supplier-import` and `main` are pushed.
+
+## 2026-11-13 - Company colour button text and one ERP page header
+
+Owner request: the buttons must use the company's default colour for background and text; the company colour settings need a dark/white text option (deep background -> white text, white background -> dark text); every page header in the ERP must match the Orders list header exactly. The owner approved a main push with **no additional changes to include**.
+
+What changed:
+- **Button text setting:** new `companies.dashboard_color_foreground` (`auto` / `white` / `dark`, default `auto`) on the Companies form and **Company Settings → Dashboard Color**. Auto uses WCAG relative luminance to choose white or the panel's dark ink; White and Dark force one.
+- **Exact company colour on primary buttons:** the admin panel injects `--company-color` (the exact hex) and `--primary-foreground` (the chosen text colour). Filled primary buttons use both instead of the `--primary-600` shade, so a white company colour is white with dark text; a subtle inset outline keeps a white button visible.
+- **One page header:** the Orders list header rules (compact 20/22px title, 13px subheading, 8px rhythm, 40px action row, sticky) are now global admin rules. The Orders-only header block was removed. Customers/Products secondary actions are explicitly gray so each header has one company-coloured primary action.
+- **Design preview:** `docs/design/list-pages-preview/` now uses `--company-color` / `--company-foreground` for primary buttons, with a verification board and real screenshots.
+
+Important changed files:
+- `database/migrations/2026_11_17_100000_add_dashboard_color_foreground_to_companies_table.php` (new), `app/Models/Company.php`
+- `app/Services/DynamicColorService.php`, `app/Providers/Filament/AdminPanelProvider.php`, `app/Services/CompanySettingsService.php`
+- `app/Filament/Resources/Companies/CompanyResource.php`, `app/Filament/Pages/CompanySettings.php`
+- `app/Filament/Resources/Customers/Pages/ListCustomers.php`, `app/Filament/Resources/Products/Pages/ListProducts.php`
+- `resources/css/filament/admin/theme.css`, `lang/en.json`, `lang/bn.json`
+- `tests/Feature/DashboardColorTest.php`, `tests/Feature/CompanySettingsTest.php`
+- `docs/codebase-map/core-platform.md`, `PROJECT_GUIDE.md`, `CHANGELOG.md`, `docs/design/list-pages-preview/*`
+
+Verification:
+- `php artisan test --filter='DashboardColorTest|CompanySettingsTest|OrderListRedesignTest'`: **50 passed** (332 assertions).
+- `php artisan test --testsuite=Unit`: **88 passed** (27,552 assertions).
+- `NODE_OPTIONS=--max-old-space-size=4096 npm run build`: passed.
+- Browser check on a disposable copy of the database: Customers header is identical in scale to Orders; company colour `#FFFFFF` gives a white button with dark text and outline, `#1E3A8A` gives the same button with white text.
+- Full `php artisan test` / Feature suite hits a sandbox `qroot`/libc crash inside the existing `CourierIntegrationTest` (the same file crashes when run alone, no test failure shown). Unrelated to this change; re-run the full suite on a normal machine before release.
+
+Commit status:
+
+- Committed on `feature/company-color-page-headers` and pushed to `main` as a plain fast-forward after merging `origin/main`; Coolify deploys `main`.
+
+## 2026-11-12 (deploy) - `feature/warehouse-master` deployed to `main`
+
+Owner approval: "মেইনে ডিপ্লাই কর" (deploy to main), with no additional changes to include.
+
+Included in this deploy:
+- Phase 6 warehouse reports, low-stock filter by warehouse, transfer history, purchase-pipeline card.
+- Supplier-import browser media fallback (`supplier_import_media`, `POST /api/v1/purchase-import/media`, 130 MB media route).
+- Review popup variation preview and **Create the detected variations** toggle.
+- Named/filtered variation parser and FFmpeg in both production images.
+- Extension download only inside the pairing popup.
+
+Merge and checks:
+- Fetched `origin/main` (through the 2026-11-11 security audit, Agent Master Guide and CLAUDE.md rule-file split), merged it into the feature branch. The only conflicts were `CHANGELOG.md` and `UPDATE_NOTES.md`; both sides' entries were kept.
+- Full `php artisan test`: **4506 passed, 8 skipped, 0 failed** (54,505 assertions).
+- `npm run build`: passed (with the sandbox's Node heap limit raised for the build).
+- Fast-forward check `git merge-base --is-ancestor origin/main HEAD`: passed before the push.
+
+Commit status:
+
+- Pushed to `main` as a plain fast-forward from the merge commit; Coolify deploys `main`. No APK rebuild is needed.
+
+## 2026-11-11 (latest) - Plan hardening: named variations and FFmpeg in production images
+
+The plan's remaining code-able limitations after Phase 6/media fallback: variation extraction guessed generic groups, and production images did not install FFmpeg.
+
+What changed:
+- `browser-extension/content.js` now reads a variation group's own title/label (`Color`, `Size`, `Material`, Chinese labels mapped), accepts `title` / `aria-label` / `data-value` / `alt` from swatches, ignores price/MOQ/quantity/`select`/`contact` text, drops duplicate groups and keeps at most two groups × 12 values × 50 combinations.
+- `Dockerfile` installs `ffmpeg`; `nixpacks.toml` adds `ffmpeg` to `aptPkgs`, so both production build paths can compress imported videos.
+- Plan/docs now say FFmpeg is installed in both production images; local environments without it still keep the original video.
+
+Important changed files:
+- `browser-extension/content.js`
+- `Dockerfile`, `nixpacks.toml`
+- `PROJECT_GUIDE.md`, `20_ALIBABA_1688_SUPPLIER_IMPORT_PLAN.md`, `CHANGELOG.md`, `UPDATE_NOTES.md`
+
+Verification:
+- `node --check browser-extension/content.js` passed.
+- Synthetic Alibaba-style DOM test with `linkedom` (installed temporarily, not a project dependency) produced `Color: Red/Blue` × `Size: M/L` and ignored a `Select` option.
+- The existing `SupplierImportTest` 18 and translation/info-tip checks remain green from the previous entry.
+
+Commit status:
+
+- Committed and pushed to `feature/warehouse-master`; `main` is untouched.
+
+## 2026-11-11 (latest) - Review popup shows captured variations and can skip them
+
+Next work after the media fallback: variation detection on Alibaba/1688 is best-effort, and the review popup used to create whatever the parser guessed without showing it.
+
+What changed:
+- **Review & import** now lists the detected variation combinations (first 8 rows).
+- A **Create the detected variations** toggle is shown when the capture has variations, default on. Turning it off creates one simple product with no `ProductVariant` rows when the parser is wrong.
+- The toggle is server-side: `SupplierImportService::import()` reads `use_variants` and defaults to the old behaviour when the key is absent.
+- New bilingual keys: Detected variations / None detected… / Create the detected variations / Turn this off… / + :count more (5 keys, en + bn).
+
+Important changed files:
+- `app/Filament/Resources/SupplierImports/SupplierImportResource.php`
+- `app/Services/SupplierImportService.php`
+- `tests/Feature/SupplierImportTest.php`
+- `PROJECT_GUIDE.md`, `20_ALIBABA_1688_SUPPLIER_IMPORT_PLAN.md`, `docs/codebase-map/catalog-inventory.md`, `CHANGELOG.md`, `lang/en.json`, `lang/bn.json`
+
+Verification:
+- `SupplierImportTest` 18 passed (default variation import, simple-product import with the toggle off, review popup preview).
+- `TranslationParityTest` / `InfoTipGuardTest` passed; Pint clean.
+- Full `php artisan test` was attempted twice after the change; both runs crash with the environment's `qroot` `free(): invalid pointer` / exit 139 at the same point (`CourierHandoverSheetTest`), not a test assertion failure. The previous full suite on this branch passed 4503 with 8 skipped before this final UI change; all affected tests pass on the final tree.
+
+Commit status:
+
+- Committed and pushed to `feature/warehouse-master` as `7f1659a6`; `main` is untouched.
+
+## 2026-11-11 (latest) - Extension download only inside the pairing popup
+
+Owner request: do not put the browser-extension download button in every page header. The page or popup opened by the action should carry the download option.
+
+What changed:
+- Removed the **Download extension** header action from the admin **Dashboard**.
+- Removed the **Download extension** header action from the **Supplier imports** page.
+- Kept the **Download extension (.zip)** button inside the **Pair browser extension** popup, which opens from Supplier imports and shows the pairing code and server address.
+- The download route and its permission check are unchanged.
+
+Important changed files:
+- `app/Filament/Pages/Dashboard.php` (now an empty Dashboard subclass)
+- `app/Filament/Resources/SupplierImports/Pages/ListSupplierImports.php`
+- `tests/Feature/SupplierImportTest.php`
+- `PROJECT_GUIDE.md`, `20_ALIBABA_1688_SUPPLIER_IMPORT_PLAN.md`, `docs/codebase-map/catalog-inventory.md`, `docs/codebase-map/core-platform.md`, `CHANGELOG.md`
+
+Verification:
+- `SupplierImportTest` 15 passed; the new test asserts the Dashboard and Supplier imports headers no longer show **Download extension**, while the mounted pairing popup contains **Download extension (.zip)** and the download URL.
+
+Commit status:
+
+- Committed and pushed to `feature/warehouse-master`; `main` is untouched.
+
+## 2026-11-11 (latest) - Browser media upload fallback for the supplier import
+
+Next work after Phase 6: the plan listed "marketplace CDN blocks the server → no extension-upload fallback" as a known limitation.
+
+What changed:
+- The extension now tries to read each captured image/video in the owner's browser and uploads it to `POST /api/v1/purchase-import/media` before posting the capture. Files are validated by kind/size (10 MB image, 120 MB video), stored privately per company, and attached to the capture by id.
+- The original image/video URL arrays still travel in the capture, so a failed browser upload falls back to the server downloading the CDN URL.
+- `ImportSupplierMediaJob` uses the private uploads first (and skips the matching CDN URL), then downloads any remaining URLs. After a successful copy, the private file/row is deleted. Discarding a capture removes its private uploads.
+- Extension manifests bumped to **1.1.0** and granted host access to `alicdn.com`, `taobao.com`, `tbcdn.cn` and `126.net`; the popup shows upload progress and the capture result.
+
+Important changed/added files:
+- `database/migrations/2026_11_16_110000_create_supplier_import_media_table.php` (new), `app/Models/SupplierImportMedia.php` (new)
+- `app/Http/Controllers/Api/V1/SupplierImportMediaController.php` (new), `SupplierImportController.php`, `routes/api.php`
+- `app/Services/SupplierImportService.php`, `app/Jobs/ImportSupplierMediaJob.php`, `app/Filament/Resources/SupplierImports/SupplierImportResource.php`
+- `browser-extension/background.js`, `popup.js`, `manifest.json`, `manifest.firefox.json`, `README.md`
+- `nginx.template.conf`, `docker/nginx.conf`, `docker/php-fpm-pool.conf`
+- `tests/Feature/SupplierImportTest.php`, `MultiCompanyIsolationTest.php`
+- `docs/api/purchase-import-api.md`, `docs/codebase-map/catalog-inventory.md`, `docs/codebase-map/api-integrations.md`, `PROJECT_GUIDE.md`, `20_ALIBABA_1688_SUPPLIER_IMPORT_PLAN.md`
+- `CHANGELOG.md`, `lang/en.json`, `lang/bn.json`
+
+Verification:
+- `SupplierImportTest` 15 passed (including upload → attach, blocked-CDN image and video fallback, and discard cleanup).
+- `MultiCompanyIsolationTest`, `TranslationParityTest`, `InfoTipGuardTest`, `MigrationIdentifierLengthTest`, `LivewireTemporaryUploadConfigurationTest` passed.
+- Full `php artisan test`: **4503 passed, 8 skipped, 0 failed** (54,470 assertions).
+- JS: `node --check` on `background.js` / `popup.js`, JSON validation of both manifests.
+- The dedicated media route keeps 130 MB only for `/api/v1/purchase-import/media` in `nginx.template.conf` and `docker/nginx.conf`; PHP-FPM's `request_terminate_timeout` is 300s for the slow upload, and the rest of the app keeps 16 MB / 120s. Coolify/Traefik's own body limit must allow the same size on deploy.
+- No Vite/frontend asset changed; `npm run build` is not required. The extension is installed from `browser-extension/` (load unpacked), so the owner must reload it after this update.
+
+Commit status:
+
+- Committed and pushed to `feature/warehouse-master`; `main` is untouched and no APK rebuild is needed.
+
+## 2026-11-11 (latest) - Phase 6: warehouse reports, low stock, transfer history and a purchase-pipeline card
+
+Owner request: continue the business dashboard work. `20_ALIBABA_1688_SUPPLIER_IMPORT_PLAN.md` marked Phase 6 (reports / dashboard) as partially done; this finishes it.
+
+What changed:
+- **Warehouse in the reports:** the Purchase report, the Supplier report (screen and PDF) and the dashboard's Today Purchases / Purchases in progress drilldowns now show each purchase's destination warehouse.
+- **Low stock per warehouse:** **Inventory → Stock by warehouse** has a **Low stock only** toggle. It compares the selected warehouse's on-hand quantity (variation counters for variable products, the pool total for shared-pool products, the warehouse ledger for simple products) against the product's reorder level.
+- **Transfer history:** new **Inventory → Transfer history** page lists one row per stock transfer with date, product/variation, from/to warehouse, quantity and note, filtered by source warehouse and product. Both legs of a transfer now share a `transfer_group` UUID, so the page reads the ledger pair as one row; there is still no separate transfer table.
+- **Dashboard card:** new **Purchases in progress** card counts purchases that have left Draft and are walking the eight-step flow, and its popup lists supplier, status, warehouse and amount.
+
+Important changed/added files:
+- `app/Filament/Pages/WarehouseStockReport.php`, `app/Filament/Pages/WarehouseTransferHistory.php` (new), `resources/views/filament/pages/warehouse-transfer-history.blade.php` (new)
+- `app/Models/StockMovement.php` (`transfer_group`, `transferIn()`), `app/Services/WarehouseTransferService.php`
+- `app/Services/ReportService.php` (`purchasesInProgress()` / `purchasesInProgressCount()`), `app/Services/SupplierReportService.php`, `app/Reports/Definitions/PurchasesReport.php`
+- `app/Filament/Widgets/BusinessOverview.php`
+- `database/migrations/2026_11_16_100000_add_transfer_group_to_stock_movements_table.php` (new)
+- `resources/views/filament/pages/supplier-report.blade.php`, `resources/views/reports/supplier-pdf.blade.php`
+- `tests/Feature/WarehouseStockTest.php`, `SupplierReportTest.php`, `DashboardDrilldownTest.php`, `AdminNavigationClustersTest.php`
+- `CHANGELOG.md`, `PROJECT_GUIDE.md`, `docs/codebase-map/catalog-inventory.md`, `lang/en.json`, `lang/bn.json`
+
+Verification:
+- `WarehouseStockTest` 12, `SupplierReportTest` 16, `ReportsTest` 17, `DashboardDrilldownTest` 3, `BusinessOverviewLayoutTest` 3, `WarehouseTest` 7, `StockMovementTest` 8, `AdminNavigationClustersTest` 19, `MigrationIdentifierLengthTest`, `TranslationParityTest`, `InfoTipGuardTest` — pass.
+- Full `php artisan test`: **4498 passed, 8 skipped, 0 failed** (54,431 assertions). The first full run had only the old Inventory submenu expectation failing; it was updated for **Transfer history** and the whole suite is green on the final tree.
+- The migration ran under the full test suite (SQLite); its index name is 49 characters and `MigrationIdentifierLengthTest` passes for MySQL 8.4.
+- No frontend asset changed, so no asset build is needed. A sandbox `npm run build` attempt hit the environment's Node heap limit (`qroot` crash), unrelated to this change.
+
+Commit status:
+
+- Committed and pushed to `feature/warehouse-master` (feature `7f094f91` + notes `38e86eda`). `main` is untouched and no APK rebuild is needed.
+
+## 2026-11-11 - Explicit reseller wholesale rate on products and variations
+
+Owner report (Bangla): the reseller portal says a selected product has no wholesale rate even though the product definitely has one. The owner asked for a separate rate for resellers, added in Reseller Settings or on the single/variable product page, as a column **before Suggested selling price**.
+
+What I changed:
+- New nullable `reseller_wholesale_rate` decimal on `products` and `product_variants` (migration `2026_11_14_160000_*`). `Product::resellerWholesaleRate()` and `ProductVariant::resellerCost()` use it before the old fallback (lowest wholesale tier / variation sale price), and the company's `reseller_cost_per_unit` is still added. Every consumer follows automatically: `ResellerPricing`, the portal Products / Create order / Change order pages, the reseller storefront and `ResellerOrderAssignmentService`.
+- Admin product form: **Reseller wholesale rate** before **Suggested selling price for resellers**.
+- Variation repeater on the product form: same field in the same position.
+- **Resellers → Product selling prices** and **Variation selling prices** tables: new inline-editable **Reseller wholesale rate** column before Suggested selling price, plus a **No reseller wholesale rate yet** filter. The wholesale column never changes the sale/wholesale price shown beside it.
+- Empty keeps the previous behaviour, so existing products are untouched until a rate is entered.
+- 4 new bilingual keys (`lang/en.json`, `lang/bn.json`): Reseller wholesale rate, No reseller wholesale rate yet, and the two field instruction texts.
+
+Important changed files:
+- `database/migrations/2026_11_14_160000_add_reseller_wholesale_rate_to_products_and_variants.php`
+- `app/Models/Product.php`, `app/Models/ProductVariant.php`
+- `app/Filament/Resources/Products/Schemas/ProductForm.php`
+- `app/Filament/Resources/ResellerProductPrices/ResellerProductPriceResource.php`
+- `app/Filament/Resources/ResellerVariationPrices/ResellerVariationPriceResource.php`
+- `lang/en.json`, `lang/bn.json`, `CHANGELOG.md`, `PROJECT_GUIDE.md`, `docs/codebase-map/reseller.md`, `docs/codebase-map/catalog-inventory.md`
+- `tests/Feature/ResellerProductPriceToolTest.php`, `ResellerVariationPriceToolTest.php`, `ResellerVariationPricingTest.php`, `ResellerPortalCreateOrderTest.php`
+
+Verification:
+- `php artisan test --filter='ResellerProductPriceToolTest|ResellerVariationPriceToolTest|ResellerVariationPricingTest|ResellerPortalCreateOrderTest|TranslationParityTest'` — **56 passed (27,273 assertions)**. Covers the simple-product form field and its order before Suggested, the variation form field, both table columns and filters, explicit rate winning over a tier, explicit variation rate winning over sale price, and a portal order using the explicit rate (300 + cost 10 = 310 base).
+- Wider run with `InfoTipGuardTest`, `InfoTipAuditTest`, `MigrationIdentifierLengthTest`, `ResellerPortalProductsTest`, `ResellerStorefrontTest` and `ResellerCommissionTest` — **113 passed (634 assertions)**.
+- No frontend asset change, so no `npm run build`. Migration must run on deploy.
+- Not yet clicked in a browser on the live demo data; the form/table tests drive the real Filament components.
+
+Commit status: committed and pushed to `feature/reseller-wholesale-rate` (feature `fe753a23` + this notes commit). The full `php artisan test` is deferred at the owner's request and runs separately.
+
+## 2026-11-11 - Reseller Create order: every product's price can be edited
+
+Owner report (Bangla): on the reseller portal's **Create order** page only **Love Forever** had an editable price; every other product's price box could not be edited. The price must be editable.
+
+Reason: the price field was disabled whenever `ResellerOrderPlacementService::basePrice()` returned null, which is the case for a simple product with no wholesale tier (`ResellerPricing::basePrice()` needs a tier). The service also ignored a typed price on such a line (`$base === null` branch) and stored no `reseller_base_price`, so no commission was booked. Products with a wholesale rate, such as Love Forever, worked.
+
+What I changed:
+- `CreateOrder`: a simple product with no wholesale rate now uses its normal (suggested) price as the floor; the **Your price** field is enabled, and the store price / live profit cells and the phone hint use the same floor.
+- `ResellerOrderPlacementService`: `defaultPrice()` reads the reseller's saved price before falling back; `resolveLines()` (create) and `planEdit()` (new lines on edit) set the normal (suggested) price as the base for a simple no-tier product, honour the typed price and reject a price below that floor. The difference is booked by `ResellerCommissionService` as the reseller's commission.
+- `EditOrder`: new lines can be priced. An old line whose `reseller_base_price` is still null keeps the price it was sold at (so historical orders do not change behind the owner's back).
+- A variation without its own price is still refused, as before.
+- The storefront `ResellerPricing` rule (no wholesale rate → normal price, no commission) is unchanged; this task is the portal order form only.
+
+Important changed files:
+- `app/Filament/Reseller/Pages/CreateOrder.php`, `app/Filament/Reseller/Pages/EditOrder.php`
+- `app/Services/ResellerOrderPlacementService.php`
+- `tests/Feature/ResellerPortalCreateOrderTest.php`, `tests/Feature/ResellerOrderEditTest.php`
+- `CHANGELOG.md`, `docs/codebase-map/reseller.md`
+
+Verification:
+- `php artisan test --filter='ResellerPortalCreateOrderTest|ResellerOrderEditTest'` — 30 passed (183 assertions); the new page test asserts the price field is enabled, saves a price above the normal price and books the difference.
+- `php artisan test --filter='ResellerPortalCreateOrderTest|ResellerOrderEditTest|ResellerCommissionTest|ResellerOwnCourierOrderTest|ResellerVariationOrderTest|OrderAssignToResellerTest'` — 105 passed after the quantity assertion fix (the first run exposed only an expected 50 vs 100 arithmetic mistake in the new test).
+- `php artisan test --filter='ResellerPortalPagesRedesignTest|ResellerPortalLivewireHttpTest|ResellerVariationPricingTest|ResellerStorefrontTest|ResellerPortalProductsTest'` — 60 passed (349 assertions).
+- No migration, no new language strings, no CSS/JS asset change.
+
+Commit status: committed and pushed to `feature/reseller-wholesale-rate` (feature `fe753a23` + this notes commit). The full `php artisan test` is deferred at the owner's request and runs separately.
+
+## 2026-11-11 - CLAUDE.md shortened, full rule texts moved to docs/rules (no rule dropped)
+
+Owner request: make `CLAUDE.md` shorter without losing any rule, so agents stop missing rules in a long file. `CLAUDE.md` went from about 28 KB to about 12 KB. The full text of the five longest sections was moved, unchanged, to `docs/rules/release-notes.md`, `git-and-commits.md`, `nextjs-storefront.md`, `info-tip.md` and `delete-and-trash.md`; `CLAUDE.md` keeps every section heading (so existing references to them still work), a short form of each moved rule and a line saying when the rule file must be read. The other sections are untouched. `AGENTS.md` now also names `docs/rules/`. Verified with a script: every non-empty line of the old `CLAUDE.md` (85) is present in the new `CLAUDE.md` or a rule file, 0 missing. No tests were run (documentation only; no test reads these files).
+
+Commit status: committed and pushed to `ccr-0351925f-dtxzem`.
+
+## 2026-11-11 - Agent Master Guide (documentation only)
+
+Owner request: a reusable system so that agents follow the rules, work carefully and do not write unneeded code, usable in any project. New file `docs/agent-master-guide.md` (English for agents, with a short Bangla summary for the owner). It does not change `CLAUDE.md` or any rule of this repository. Noted for the owner, not done: this repository's `CLAUDE.md` is about 28 KB, far over the guide's size limit, and there is no hook or deny list for forced pushes yet; both are offered as follow-up work. No tests were run (documentation only).
+
+Commit status: committed and pushed to `ccr-0351925f-dtxzem`.
+
+## 2026-11-11 - Security audit report (no code change)
+
+Owner request: audit the whole codebase for security bugs and write the result to a file, to be fixed from that file afterwards. The report is `docs/security-audit-2026-11-11.md` (written in Bangla for the owner): 1 critical (image upload keeps a client-chosen `.php` extension and nginx runs it), 2 high (payment webhook accepts another payment's invoice; a live Meta access token in an n8n workflow export), 9 medium, 16 low and 2 functional bugs, each with an ID, location, proof level and fix steps, plus what was checked and found fine and what was not covered. Nothing but documentation changed, so no tests were run for this commit. **Owner action that needs no code:** revoke the Meta token named in SEC-03, and run the `find` command of SEC-01 step 4 on the live server.
+
+Commit status: committed and pushed to `ccr-0351925f-dtxzem`.
+
 ## 2026-11-10 (latest) - Supplier-imported videos on the product page
 
 The product page has a read-only **Videos** tab (`ProductVideosRelationManager`) listing every clip imported from the supplier page, with **Open**; the first clip is also the product's main `video_path`. `CompanyMedia::publicUrl()` resolves company-scoped storage. Test: `SupplierImportTest` (10). No migration, no APK rebuild.

@@ -142,8 +142,15 @@ class AdminPanelProvider extends PanelProvider
                         : null;
 
                     $hex = $company?->dashboard_color ?: DynamicColorService::DEFAULT_COLOR;
+                    $foreground = $company?->dashboard_color_foreground ?: DynamicColorService::FOREGROUND_AUTO;
+                    $colors = app(DynamicColorService::class);
 
-                    $declarations = implode('; ', app(DynamicColorService::class)->cssVariables($hex));
+                    $declarations = implode('; ', [
+                        ...$colors->cssVariables($hex, 'primary', $foreground),
+                        // The exact colour the owner picked, used by the filled
+                        // primary buttons so a white company colour really is white.
+                        '--company-color: '.$colors->color($hex),
+                    ]);
 
                     $html = '<style>:root { '.e($declarations).'; }</style>';
 
@@ -170,7 +177,8 @@ class AdminPanelProvider extends PanelProvider
                             top: 4rem;
                             z-index: 20;
                             margin-inline: -1rem;
-                            padding: 1rem;
+                            padding: 0.5rem 1rem;
+                            gap: 0.5rem;
                             background-color: rgb(249 250 251 / 0.94);
                             backdrop-filter: blur(10px);
                             border-bottom: 1px solid rgb(229 231 235 / 0.75);
@@ -479,6 +487,10 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(
                 PanelsRenderHook::BODY_END,
                 fn (): HtmlString => new HtmlString(view('filament.partials.app-updater')->render()),
+            )
+            ->renderHook(
+                PanelsRenderHook::BODY_END,
+                fn (): HtmlString => new HtmlString(view('filament.partials.floating-save')->render()),
             )
             ->renderHook(
                 PanelsRenderHook::BODY_END,

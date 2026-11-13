@@ -20,6 +20,7 @@ class ProductVariant extends Model
         'options',
         'cost_price',
         'sale_price',
+        'reseller_wholesale_rate',
         'reseller_suggested_price',
         'stock',
         'weight_kg',
@@ -33,6 +34,7 @@ class ProductVariant extends Model
         'images' => 'array',
         'cost_price' => 'decimal:2',
         'sale_price' => 'decimal:2',
+        'reseller_wholesale_rate' => 'decimal:2',
         'reseller_suggested_price' => 'decimal:2',
         'weight_kg' => 'decimal:3',
         'stock' => 'integer',
@@ -110,14 +112,15 @@ class ProductVariant extends Model
     }
 
     /**
-     * What a reseller pays for this variation (owner decision 2026-10-14):
-     * its wholesale rate -- the variation's own price -- plus the company's
-     * reseller cost per unit, the same as a product's lowest wholesale tier
-     * price plus that cost. Null when the variation has no price.
+     * What a reseller pays for this variation: its explicit reseller wholesale
+     * rate when one is set, else its own sale price, plus the company's
+     * reseller cost per unit (the same rule as a product's wholesale tier
+     * price plus that cost). Null when neither rate is set.
      */
     public function resellerCost(float $costPerUnit = 0.0): ?float
     {
-        $rate = $this->baseSalePrice();
+        $explicit = (float) ($this->reseller_wholesale_rate ?? 0);
+        $rate = $explicit > 0 ? $explicit : $this->baseSalePrice();
 
         return $rate > 0 ? round($rate + max(0, $costPerUnit), 2) : null;
     }

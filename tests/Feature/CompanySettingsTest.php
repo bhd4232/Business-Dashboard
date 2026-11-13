@@ -110,7 +110,7 @@ class CompanySettingsTest extends TestCase
         $headerActions = collect($component->instance()->getCachedHeaderActions());
 
         $this->assertSame(['saveChanges'], $headerActions->map->getName()->all());
-        $this->assertSame('Save changes', $headerActions->first()->getLabel());
+        $this->assertSame('Create', $headerActions->first()->getLabel());
         $this->assertSame(['mod+s'], $headerActions->first()->getKeyBindings());
         $this->assertTrue($headerActions->first()->canSubmitForm());
         $this->assertSame('create', $headerActions->first()->getFormToSubmit());
@@ -158,7 +158,8 @@ class CompanySettingsTest extends TestCase
 
         $component = Livewire::test(EditCompany::class, ['record' => $company->getKey()])
             ->assertFormFieldDoesNotExist('domain')
-            ->assertFormFieldDoesNotExist('domain_verified');
+            ->assertFormFieldDoesNotExist('domain_verified')
+            ->assertFormFieldExists('dashboard_color_foreground');
 
         $headerActions = collect($component->instance()->getCachedHeaderActions());
 
@@ -204,6 +205,30 @@ class CompanySettingsTest extends TestCase
         $this->assertSame('Y-m-d', $profile['date_format']);
     }
 
+    public function test_company_settings_saves_the_dashboard_color_and_button_text_style(): void
+    {
+        $admin = User::factory()->create([
+            'role' => 'super_admin',
+            'is_active' => true,
+        ]);
+        $company = $admin->defaultCompany();
+        app(CompanyContext::class)->set($company);
+        $this->actingAs($admin);
+
+        Livewire::test(CompanySettings::class)
+            ->fillForm([
+                'dashboard_color' => '#FFFFFF',
+                'dashboard_color_foreground' => 'dark',
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $company->refresh();
+
+        $this->assertSame('#FFFFFF', $company->dashboard_color);
+        $this->assertSame('dark', $company->dashboard_color_foreground);
+    }
+
     public function test_company_settings_page_requires_settings_permission(): void
     {
         $admin = User::factory()->create([
@@ -225,6 +250,8 @@ class CompanySettingsTest extends TestCase
             ->assertOk()
             ->assertSee('Business Profile')
             ->assertSee('Branding')
+            ->assertSee('Dashboard Color')
+            ->assertSee('Button text color')
             ->assertSee('Invoice Settings')
             ->assertSee('View companies')
             ->assertSee('Save changes')

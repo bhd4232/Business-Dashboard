@@ -1,5 +1,117 @@
 ## [Unreleased]
 
+### Added
+
+- **Save and create another below Create on the phone bar.** Owner request 2026-11-13. Create pages show the highlighted **Create** button and, below it, a non-highlighted **Save and create another** button. The second calls the page's own `createAnother` action, so the form clears and stays open for the next entry; edit pages still show only **Save changes**.
+
+### Changed
+
+- **The order page's ledgers are stacked, not tabs.** Owner request 2026-11-13. Payments History, Associated Costs, Extra shipments and Status History now sit as separate sections below the order, without the tab strip. On phones every ledger row is a compact card with its actions underneath; desktop keeps the table.
+- **The ledger sections now use the same card as the sections above.** The stacked ledgers take the order page's surface, line, 1rem radius and small uppercase heading, with the empty table toolbar removed; a phone row is a separated item inside that card, not a second layer of cards.
+
+### Technical Notes
+
+- Order view ledgers: `ViewOrder::getRelationManagersContentComponent()` stacks the relation managers and mounts each eagerly (`lazy(false)`, with `lazy` removed from the child data); mobile cards are `resources/views/filament/orders/relation-cards/{payment,cost,extra-shipment,status}.blade.php`, `zz-rm-table` / `zz-rm-card` in `resources/css/filament/admin/theme.css`, and desktop columns use `visibleFrom('md')`. The `.zz-ov-relations` card styling gives each `.fi-resource-relation-manager` the `--ov-*` surface/line/radius and the uppercase heading; empty header toolbars and the summary row are hidden. Tests: `OrderMobileViewTest` (+1), `OrderLedgersTest`. No migration.
+- `HasStickyHeaderFormActions` adds `data-create-another="true"` to the sticky save action when the page is a `CreateRecord` with `canCreateAnother()`. `floating-save.blade.php` reads it, shows the secondary button, and calls `Livewire.find(componentId).call('createAnother')`; the deferred form fields are sent, the record is created, and Filament resets the form. New bilingual key `Save and create another`. `PageHeaderMobileMenuTest` (+1).
+
+## [2.147.0] - 2026-11-13
+
+**Release type:** Minor Feature Update
+
+### Added
+
+- **Floating save/create bar on phones.** Owner request 2026-11-13. Below 1024px the header submit button steps aside and a bar slides up from above the phone bottom bar only while the form differs from its first values. It submits the real form, so the same save action runs; a validation error brings it back, a success notification hides it. Create pages label the action **Create**, edit pages **Save changes**. Desktop keeps the header button.
+
+### Fixed
+
+- **Inbox header channel selector works again.** The form-submit pinning check now only asks actions that have `canSubmitForm()`; an `ActionGroup` (the Inbox channel selector) no longer throws.
+- **Mobile header save buttons now save.** Owner report 2026-11-13. Filament's grouped dropdown item drops the action's `form` attribute, so **Save changes** inside the phone's three-line page menu submitted nothing. Any header action that submits a form is now pinned into the header on phones, keeping its form id; the other actions stay in the menu.
+
+### Technical Notes
+
+- `resources/views/vendor/filament-panels/components/header/index.blade.php`: a header action with `canSubmitForm()` gets `data-header-pinned` and is excluded from the phone menu, so it keeps its `form` attribute and saves; an `ActionGroup` is skipped with `method_exists()`. `PageHeaderMobileMenuTest` covers the Company Settings save button; no migration, no CSS change.
+- Floating save bar: `resources/views/filament/partials/floating-save.blade.php` (rendered by `AdminPanelProvider` on `BODY_END`), CSS `.zz-floating-save` / `[data-floating-save-source]` in `resources/css/filament/admin/theme.css`. The script snapshots the form controls (Filament fields often have no `name`, so it reads `wire:model…`/id), shows the bar on any change, submits the real form by id, resets on Filament's `fi-status-success` notification, and leaves the header button in place if JavaScript does not run. Create pages label the sticky action **Create** (`HasStickyHeaderFormActions`), so the floating button says Create; edit pages say Save changes. `PageHeaderMobileMenuTest` (+1), `PhaseFourAdminPagesTest` / `CompanySettingsTest` label expectations updated. No migration; 1 new bilingual key (`Create`).
+## [2.146.0] - 2026-11-13
+
+**Release type:** Minor Feature Update
+
+### Added
+
+- **Amazon product pages can be captured into a purchase or a catalog draft.** Owner decision 2026-11-12. The paired extension now supports `amazon.com`, `amazon.ae`, `amazon.co.uk`, `amazon.de` and `amazon.in` through a dedicated Amazon adapter: `#productTitle`, Amazon price fields, high-resolution landing/alt images, product video URLs, and Twister colour/size/style options. MOQ is 1 and the marketplace currency is sent. **Review & import** adds **Create a draft purchase too**: turn it off for research/catalog and the product is saved **inactive** with no purchase, supplier, quantity or warehouse, ready for staff to publish later.
+- **Marketplace sources are now a config list.** `config/supplier_import.php` holds each source's label, page domains and media domains; the API validation, page/media allow-list and `SupplierImport::SOURCES` follow it. Adding another marketplace is a config entry plus an extractor in the extension.
+
+### Technical Notes
+
+- `config/supplier_import.php` (new) with `alibaba`, `1688` and `amazon`; `SupplierImportService::isAllowedPage()` / `isAllowedMediaUrl()` read it. `SupplierImportController` validates `source` with `Rule::in(...)`.
+- `SupplierImportService::importCatalog()` creates an inactive `Product` + variants, no `Purchase`, and marks the capture imported with `purchase_id = null`; `import()` now shares `createImportedProduct()` / `finishImport()`. Review form adds `create_purchase` and hides purchase fields for catalog mode. Extension manifests are version **1.2.0** with Amazon page/media host permissions; `content.js` gains `amazonVariants()` and Amazon title/price/description/image/video adapters. Tests: `SupplierImportTest` (21, including Amazon capture/refused lookalike and catalog-only import). 3 new bilingual keys. API contract updated in `docs/api/purchase-import-api.md`.
+## [2.145.0] - 2026-11-13
+
+**Release type:** Minor Feature Update
+
+### Added
+
+- **Company dashboard colour now carries a button-text style.** Owner request 2026-11-13. `companies.dashboard_color_foreground` (`auto` / `white` / `dark`) is editable in **Company Settings → Dashboard Color** and on the Companies form. `auto` compares the company colour with the panel's dark ink and picks the stronger contrast, so a deep colour gets white text and a white colour gets dark text; White and Dark force one. Filled primary buttons use the exact company colour and the chosen text colour, and a white button gets a visible outline.
+
+### Changed
+
+- **Every admin page header now matches the Orders list header.** Owner request 2026-11-13. The compact Orders scale (20px/22px title, 13px subheading, 8px vertical rhythm, 40px action buttons) is now the one header used by every admin page, not an Orders-only override. Secondary header actions stay neutral and the primary action uses the company colour; page-specific headers (order/purchase View pages, Inbox, Trade portal) keep their own special layouts.
+- **Secondary header buttons on Customers and Products are neutral.** Import CSV, Sample CSV, Export CSV and Bulk Update Stock now render as gray actions beside the one company-coloured primary button, matching the Orders header.
+
+### Technical Notes
+
+- `companies.dashboard_color_foreground` (migration `2026_11_17_100000_add_dashboard_color_foreground_to_companies_table.php`, default `auto`); `DynamicColorService::color()`, `foregroundColor()` (WCAG relative luminance for Auto) and `cssVariables(..., $foregroundMode)`; `AdminPanelProvider` injects `--primary-foreground` and `--company-color`; CSS overrides in `resources/css/filament/admin/theme.css`; `CompanySettings` / `CompanySettingsService` / `CompanyResource` fields; 8 new bilingual keys. Tests: `DashboardColorTest` (8), `CompanySettingsTest` (27). `npm run build` with the sandbox's Node heap raised.
+## [2.144.0] - 2026-11-12
+
+**Release type:** Minor Feature Update
+
+### Added
+
+- **A product and variation can carry an explicit reseller wholesale rate.** Owner report 2026-11-11: the reseller portal showed “this product has no wholesale rate” for products that do have a wholesale price, so the reseller's price could not be set. The product form and the variation form now have a **Reseller wholesale rate** box, and the **Product selling prices** and **Variation selling prices** lists have the same editable column; it sits **before Suggested selling price**. What is entered is what the reseller pays for one unit before the company's reseller cost per unit is added; leave it empty to keep the old rule (lowest wholesale tier, or the variation's sale price). The value is used by the portal's Products / Create order / Change order pages, the reseller storefront and staff-assigned reseller orders, so the “no wholesale rate” message no longer appears when a rate is set.
+
+### Fixed
+
+- **A reseller can set the price of every product on the Create order page.** Owner report 2026-11-11: only a product with a wholesale rate (for example Love Forever) had an editable **Your price**; other products showed the price box locked, so the reseller could not change what their customer pays. A simple product without a wholesale rate now uses its normal (suggested) price as the floor: the reseller can type a higher customer price and the difference is booked as their commission. The store price and live profit under the line show for these products too. A variation with no price of its own still cannot be sold. Products that already had a wholesale rate are unchanged.
+
+### Technical Notes
+
+- **Reseller wholesale rate backend:** migration `2026_11_14_160000_add_reseller_wholesale_rate_to_products_and_variants` adds nullable `reseller_wholesale_rate` decimals to `products` and `product_variants`; both models add the field to fillable/casts. `Product::resellerWholesaleRate()` and `ProductVariant::resellerCost()` use it before the tier/sale-price fallback, so `ResellerPricing` and `ResellerOrderAssignmentService` pick it up. Admin fields: `ProductForm` (simple product and variation repeater, before Suggested selling price) and `TextInputColumn`s plus “No reseller wholesale rate yet” filters in `ResellerProductPriceResource` / `ResellerVariationPriceResource`. Tests: `ResellerProductPriceToolTest`, `ResellerVariationPriceToolTest`, `ResellerVariationPricingTest`, `ResellerPortalCreateOrderTest`. 4 new bilingual keys (en + bn). Run the migration on deploy; no frontend build needed.
+- **Reseller order pricing without a wholesale rate:** `ResellerOrderPlacementService::defaultPrice()` now reads the reseller's saved price before the fallback, and `resolveLines()` / `planEdit()` set the normal (suggested) price as the base for a simple product with no wholesale tier, so the entered price is honoured and `ResellerCommissionService` books the difference. `CreateOrder` enables the price field and shows the store price / profit for those products; `EditOrder` unlocks new lines (an old line whose base is still null keeps its saved price). Tests: new/updated cases in `ResellerPortalCreateOrderTest` and `ResellerOrderEditTest`. No new user-visible strings, no migration, no frontend asset change.
+## [2.143.0] - 2026-11-12
+
+**Release type:** Minor Feature Update
+
+### Added
+
+- **Warehouse reports and dashboard complete the multi-warehouse rollout.** Owner request 2026-11-10 (Phase 6 of the Alibaba/1688 plan). The Purchase report, the Supplier report (screen and PDF) and the dashboard's purchase drilldowns now show each purchase's destination **Warehouse**. **Inventory → Stock by warehouse** has a **Low stock only** toggle that compares the selected warehouse's on-hand quantity with each product's reorder level (variations use their per-warehouse counters, shared-pool products use the pool total). **Inventory → Transfer history** lists every warehouse-to-warehouse transfer with date, product/variation, from/to warehouse, quantity and note, filtered by warehouse or product. The Dashboard has a new **Purchases in progress** card counting purchases that left Draft and are still in the eight-step flow; its popup lists supplier, status, warehouse and amount.
+- **A blocked marketplace CDN no longer leaves an imported product without pictures.** When the paired Alibaba/1688 extension captures a page, it now reads each image and video in the owner's own browser and uploads it to the ERP before sending the capture. If Alibaba/1688 refuses the ERP server's download, the private browser upload is used instead. Files stay private until **Review & import**, are copied into product media by the background job, and are deleted when the capture is discarded; a failed upload falls back to the original CDN URL. The extension manifests are version 1.1.0 with host access to the marketplace media domains. The media endpoint has a dedicated 130 MB Nginx/PHP upload limit (120 MB video + overhead); every other request keeps the existing 16 MB limit.
+- **Review & import shows the captured variations before they are created, and can skip them.** The popup now lists the variation combinations the extension detected and has a **Create the detected variations** toggle. If the marketplace markup produced wrong options, turning it off imports one simple product instead; leaving it on keeps the old behaviour. The toggle is only shown when the capture has variations.
+- **Production video compression now ships with the app.** Both the Dockerfile and Nixpacks images install FFmpeg, so captured supplier videos are compressed on the server instead of being kept uncompressed when the binary is missing.
+
+### Changed
+
+- **Variation capture reads real option names.** The extension now takes a variation group's own title/label (Color, Size, Material, …), accepts `title` / `aria-label` / `data-value` / `alt` from swatches, ignores prices, MOQ, quantity and "select/contact" controls, and drops duplicate groups. The review popup still shows the result before import.
+
+- **The browser-extension download is only offered in the pairing popup.** The **Download extension (.zip)** button has been removed from the admin Dashboard header and the Supplier imports page header. Staff still get it inside the **Pair browser extension** popup, which opens from Supplier imports; the download route itself is unchanged.
+
+### Technical Notes
+
+- Both legs of a `WarehouseTransferService` transfer now share a `transfer_group` UUID (`stock_movements.transfer_group`, migration `2026_11_16_100000_add_transfer_group_to_stock_movements_table`, index `stock_movements_company_transfer_group_index`); `StockMovement::transferIn()` reads the positive leg. New page `App\Filament\Pages\WarehouseTransferHistory`; `WarehouseStockReport::filterLowStock()` is the report's only SQL predicate for the warehouse quantity. `ReportService::purchasesInProgress()` / `purchasesInProgressCount()`, `BusinessOverview::viewPurchasesInProgressAction()`. Tests: `WarehouseStockTest` (12), `SupplierReportTest` (16), `DashboardDrilldownTest` (3), `ReportsTest`. 5 new bilingual keys. No new frontend asset; no APK rebuild.
+- Browser media fallback: new `supplier_import_media` table/model (migration `2026_11_16_110000_create_supplier_import_media_table.php`, company-scoped), `POST /api/v1/purchase-import/media`, `SupplierImportMediaController`, private uploads attached by `SupplierImportController`, `ImportSupplierMediaJob` prefers them over the original URLs (videos streamed from the private disk), and `SupplierImportService::discard()` removes them. Extension `background.js` / `popup.js` / manifests 1.1.0. Dedicated Nginx/PHP upload route in `nginx.template.conf` and `docker/nginx.conf` (130 MB body, 120 MB video, 300s), PHP-FPM `request_terminate_timeout` raised to 300s; other requests unchanged. Tests: `SupplierImportTest` (15), `MultiCompanyIsolationTest`. API contract: `docs/api/purchase-import-api.md`. 4 new bilingual API error keys.
+- Variation review: `SupplierImportResource` renders a `Placeholder` preview and a `use_variants` toggle; `SupplierImportService::import()` skips captured variants when it is false. Tests: `SupplierImportTest` (18, including default variation import, simple-product import and popup preview). 5 new bilingual keys.
+- Deployment images: `Dockerfile` installs `ffmpeg`; `nixpacks.toml` adds it to `aptPkgs`. The extension's `content.js` variation parser now reads named groups and filters junk options; verified with a synthetic Alibaba-style DOM in Node (`linkedom` installed temporarily, not a project dependency).
+
+## [2.142.1] - 2026-11-11
+
+**Release type:** Security Update
+
+### Security
+
+- **Security audit of the whole codebase (owner request 2026-11-11).** `docs/security-audit-2026-11-11.md` lists every finding with an ID (`SEC-01` … `SEC-28`, `BUG-01`, `BUG-02`), its severity, where it is, how it was confirmed and how to fix it: 1 critical, 2 high, 9 medium, 16 low and 2 functional bugs. No code was changed; the fixes follow in later commits, one ID at a time.
+
+### Technical Notes
+
+- **Agent Master Guide (owner request 2026-11-11).** `docs/agent-master-guide.md` is a project-independent method for working with AI coding agents: why written rules get broken, three tiers of rules (locks, guard tests, conventions), the layout of the instruction files, the work loop with risk levels, the rule that keeps code to what the task needs, the hand-off report, and a starter `CLAUDE.md` template with a set-up checklist for a new project. Documentation only; this repository's own rules are unchanged.
+- **`CLAUDE.md` shortened without dropping a rule (owner request 2026-11-11).** The full text of the five longest rules (release notes, commits and pushing, the Next.js storefront, the ⓘ icon, delete and Trash) moved unchanged to `docs/rules/`; `CLAUDE.md` keeps every heading, a short form of each rule and when its rule file must be read. About 28 KB became about 12 KB.
 ## [2.142.0] - 2026-11-11
 
 **Release type:** Minor Feature Update
@@ -65,6 +177,9 @@
 - **A company can keep stock in several warehouses, not one.** Owner request 2026-11-10. New **Inventory → Warehouses** master: name, code, address, contact, active flag and exactly one default. Every existing company starts with a **Main Warehouse** (all existing stock history, purchases and orders are backfilled there), and new purchases, orders and manual stock entries preselect the default. Each stock movement now records its warehouse; a sale or damage is checked against that warehouse only, so stock in another warehouse cannot cover it. Variations keep their company-wide total but split it across warehouses. **Stock Movement → Transfer stock** moves pieces between warehouses as a balanced pair of ledger entries. A warehouse used by purchases, orders or stock history (and the default warehouse) cannot be deleted. New pages/pickers are `app/Models/Warehouse.php`, `app/Filament/Resources/Warehouses/`, `product_variant_warehouse_stocks`.
 - **Purchases now follow the real China-to-warehouse journey in eight steps.** Owner request 2026-11-10. The View Purchase page shows **China purchased → Factory pickup → China port shipped → Chittagong arrived → Chittagong unload / truck loading → On the way to warehouse → Warehouse unloaded → Received**, with **Move to :status** advancing one step at a time, an optional note and a status history. Steps cannot be skipped, and stock is booked only on **Received**, into the purchase's chosen warehouse. The old "Mark as received" jump is gone; Draft and Cancelled stay outside the eight steps.
 - **Purchases and orders now choose their destination/fulfilment warehouse.** The purchase form and wizard pick the warehouse the goods are unloaded into; the order form picks the warehouse the sale takes stock from, defaulting to the company default. The purchase page, purchase list, order list and order view show the chosen warehouse. The old "Narayanganj" wording is not used anywhere in the purchase flow — only **warehouse**.
+
+### Fixed
+
 
 ### Technical Notes
 

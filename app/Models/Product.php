@@ -54,6 +54,7 @@ class Product extends Model
         'awaiting_purchase_id',
         'cost_price',
         'sale_price',
+        'reseller_wholesale_rate',
         'reseller_suggested_price',
         'price',
         'stock',
@@ -77,6 +78,7 @@ class Product extends Model
     protected $casts = [
         'cost_price' => 'decimal:2',
         'sale_price' => 'decimal:2',
+        'reseller_wholesale_rate' => 'decimal:2',
         'reseller_suggested_price' => 'decimal:2',
         'price' => 'decimal:2',
         'vat_rate' => 'decimal:2',
@@ -253,14 +255,21 @@ class Product extends Model
     }
 
     /**
-     * A reseller's wholesale buying rate: the lowest wholesale tier price.
-     * Null when the product has no tiers or has variants (variant lines
-     * keep their own variant price, so they aren't reseller-priced).
+     * A reseller's wholesale buying rate: the rate the admin set for resellers,
+     * else the lowest wholesale tier price. Null when neither is set or the
+     * product has variants (variant lines keep their own rate, so they aren't
+     * reseller-priced at product level).
      */
     public function resellerWholesaleRate(): ?float
     {
         if ($this->has_variants) {
             return null;
+        }
+
+        $explicit = (float) ($this->reseller_wholesale_rate ?? 0);
+
+        if ($explicit > 0) {
+            return round($explicit, 2);
         }
 
         $tiers = $this->rawNormalizedTiers();

@@ -20,6 +20,7 @@ class SupplierImport extends Model
     public const SOURCES = [
         'alibaba' => 'Alibaba',
         '1688' => '1688',
+        'amazon' => 'Amazon',
     ];
 
     protected $fillable = [

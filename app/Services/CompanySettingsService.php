@@ -69,6 +69,8 @@ class CompanySettingsService
             'timezone' => $this->value(self::TIMEZONE, config('app.timezone', 'UTC')),
             'date_format' => $this->value(self::DATE_FORMAT, 'd M Y'),
             'invoice_prefix' => 'INV',
+            'dashboard_color' => DynamicColorService::DEFAULT_COLOR,
+            'dashboard_color_foreground' => DynamicColorService::FOREGROUND_AUTO,
             'shipping_zones' => ['inside' => [], 'outside' => [], 'suburb' => []],
         ];
     }
@@ -167,6 +169,14 @@ class CompanySettingsService
                 'currency' => trim((string) ($data['currency'] ?? 'BDT')),
                 'timezone' => trim((string) ($data['timezone'] ?? config('app.timezone', 'UTC'))),
                 'invoice_prefix' => $invoicePrefix,
+                'dashboard_color' => trim((string) ($data['dashboard_color'] ?? ($company->dashboard_color ?: DynamicColorService::DEFAULT_COLOR))),
+                'dashboard_color_foreground' => in_array(
+                    $data['dashboard_color_foreground'] ?? $company->dashboard_color_foreground,
+                    DynamicColorService::FOREGROUNDS,
+                    true,
+                )
+                    ? (string) ($data['dashboard_color_foreground'] ?? $company->dashboard_color_foreground)
+                    : DynamicColorService::FOREGROUND_AUTO,
                 'settings' => $settings,
             ])->save();
 
@@ -414,6 +424,8 @@ class CompanySettingsService
             'timezone' => $company->timezone ?: config('app.timezone', 'UTC'),
             'date_format' => $settings['date_format'] ?? 'd M Y',
             'invoice_prefix' => $company->invoice_prefix ?: 'INV',
+            'dashboard_color' => $company->dashboard_color ?: DynamicColorService::DEFAULT_COLOR,
+            'dashboard_color_foreground' => $company->dashboard_color_foreground ?: DynamicColorService::FOREGROUND_AUTO,
             'shipping_zones' => [
                 'inside' => $settings['shipping_zones']['inside'] ?? [],
                 'outside' => $settings['shipping_zones']['outside'] ?? [],
