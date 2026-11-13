@@ -6793,5 +6793,8 @@
     "Stock by warehouse": "Stock by warehouse",
     "Stock in :warehouse": "Stock in :warehouse",
     "Total stock": "Total stock",
-    "This file is larger than 12 MB. Please compress it first, then upload it again.": "This file is larger than 12 MB. Please compress it first, then upload it again."
+    "This file is larger than 12 MB. Please compress it first, then upload it again.": "This file is larger than 12 MB. Please compress it first, then upload it again.",
+    "Switch off authenticator app": "Switch off authenticator app",
+    "This user will sign in with the password alone until they set the authenticator app up again from their profile.": "This user will sign in with the password alone until they set the authenticator app up again from their profile.",
+    "Authenticator app switched off": "Authenticator app switched off"
 }

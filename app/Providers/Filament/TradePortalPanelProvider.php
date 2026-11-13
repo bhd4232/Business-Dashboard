@@ -5,6 +5,7 @@ namespace App\Providers\Filament;
 use App\Filament\Auth\AdminLogin;
 use App\Filament\Trade\Pages\Home;
 use App\Filament\Trade\TradeNavigation;
+use App\Http\Controllers\SupportChatController;
 use App\Http\Controllers\Trade\TradeChallanPrintController;
 use App\Http\Controllers\Trade\TradeLcDocumentController;
 use App\Http\Controllers\Trade\TradePortalLocaleController;
@@ -14,12 +15,12 @@ use App\Http\Middleware\ResolveTradePortalCompany;
 use App\Http\Middleware\RestrictPortalHosts;
 use App\Http\Middleware\SetTradePortalLocale;
 use App\Models\LcFile;
-use App\Http\Controllers\SupportChatController;
 use App\Services\CompanyContext;
 use App\Services\CompanySettingsService;
 use App\Services\SupportChat\SupportSurface;
-use App\Support\SupportChatWidget;
 use App\Services\TradeReportService;
+use App\Support\SupportChatWidget;
+use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\FontProviders\LocalFontProvider;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -60,6 +61,9 @@ class TradePortalPanelProvider extends PanelProvider
             ->path('trade')
             ->authGuard('web')
             ->login(AdminLogin::class)
+            // Optional authenticator-app step (audit SEC-13). On every staff panel,
+            // so a user who switched it on cannot skip it through another panel.
+            ->multiFactorAuthentication([AppAuthentication::make()->recoverable()])
             ->brandName(fn (): string => app(CompanySettingsService::class)->name(app(CompanyContext::class)->company()))
             ->brandLogo(fn (): ?string => app(CompanySettingsService::class)->logoUrl(app(CompanyContext::class)->company()))
             ->brandLogoHeight('2.25rem')
@@ -114,7 +118,7 @@ class TradePortalPanelProvider extends PanelProvider
             ->authenticatedRoutes(fn () => SupportChatController::routes(SupportSurface::TRADE))
             ->renderHook(PanelsRenderHook::BODY_END, fn (): View|string => SupportChatWidget::forPanel(SupportSurface::TRADE))
             ->renderHook(PanelsRenderHook::SIMPLE_LAYOUT_START, fn (): View => view('filament.trade.auth-side'))
-            ->renderHook(PanelsRenderHook::SIMPLE_PAGE_START,fn (): View => view('filament.trade.language-switch', ['simple' => true]))
+            ->renderHook(PanelsRenderHook::SIMPLE_PAGE_START, fn (): View => view('filament.trade.language-switch', ['simple' => true]))
             ->middleware([
                 RestrictPortalHosts::class,
                 PreventAdminPageCaching::class,
