@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [2.148.0] - 2026-11-13
+
+**Release type:** Minor Feature Update
+
 ### Added
 
 - **Save and create another below Create on the phone bar.** Owner request 2026-11-13. Create pages show the highlighted **Create** button and, below it, a non-highlighted **Save and create another** button. The second calls the page's own `createAnother` action, so the form clears and stays open for the next entry; edit pages still show only **Save changes**.
@@ -14,7 +18,6 @@
 - Order view ledgers: `ViewOrder::getRelationManagersContentComponent()` stacks the relation managers and mounts each eagerly (`lazy(false)`, with `lazy` removed from the child data); mobile cards are `resources/views/filament/orders/relation-cards/{payment,cost,extra-shipment,status}.blade.php`, `zz-rm-table` / `zz-rm-card` in `resources/css/filament/admin/theme.css`, and desktop columns use `visibleFrom('md')`. The `.zz-ov-relations` card styling gives each `.fi-resource-relation-manager` the `--ov-*` surface/line/radius and the uppercase heading; empty header toolbars and the summary row are hidden. Tests: `OrderMobileViewTest` (+1), `OrderLedgersTest`. No migration.
 - `HasStickyHeaderFormActions` adds `data-create-another="true"` to the sticky save action when the page is a `CreateRecord` with `canCreateAnother()`. `floating-save.blade.php` reads it, shows the secondary button, and calls `Livewire.find(componentId).call('createAnother')`; the deferred form fields are sent, the record is created, and Filament resets the form. New bilingual key `Save and create another`. `PageHeaderMobileMenuTest` (+1).
 - **CI runs on the owner's own runner to stop the monthly GitHub-hosted minutes from running out.** Owner report 2026-11-12: about 96% of the 2,000 free minutes were gone by the 12th (1,915 minutes; `deploy.yml` 1,130, `mysql-migrations.yml` 676, `docker-image.yml` 58, plus 51 from another repository). A self-hosted GitHub Actions runner (AWS EC2 `t3.small`, Ubuntu 24.04, x86_64, labels `self-hosted, linux, X64, zamzam, aws`) now takes the `tests` and `cut-release` jobs of `.github/workflows/deploy.yml` and the `migrate` job of `.github/workflows/mysql-migrations.yml` (`runs-on: [self-hosted, linux, X64, zamzam]`). `build-android` stays on `ubuntu-latest` because the runner has no Android SDK. `mysql-migrations.yml` gets a `concurrency` group per ref that cancels an older unfinished run when a newer push arrives, since one runner takes one job at a time. No application code changed.
-
 ## [2.147.0] - 2026-11-13
 
 **Release type:** Minor Feature Update
