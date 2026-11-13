@@ -6833,5 +6833,11 @@
     "Turn this off to save only a catalog product: no purchase, supplier, quantity or warehouse is needed. It stays inactive until you publish it.": "Turn this off to save only a catalog product: no purchase, supplier, quantity or warehouse is needed. It stays inactive until you publish it.",
     "Product :name saved as an internal draft.": "Product :name saved as an internal draft.",
     "Create": "Create",
-    "Save and create another": "Save and create another"
+    "Save and create another": "Save and create another",
+    "Preparing the PDF…": "Preparing the PDF…",
+    "The PDF was downloaded — attach it in the chat.": "The PDF was downloaded — attach it in the chat.",
+    "Could not create the PDF. Please try again.": "Could not create the PDF. Please try again.",
+    "Install the latest version of the app to send the PDF. The image was sent instead.": "Install the latest version of the app to send the PDF. The image was sent instead.",
+    "Send the PDF": "Send the PDF",
+    "These buttons send the order summary as a PDF, with a working Track your Parcel button. Use Download image to save or send the picture instead.": "These buttons send the order summary as a PDF, with a working Track your Parcel button. Use Download image to save or send the picture instead."
 }

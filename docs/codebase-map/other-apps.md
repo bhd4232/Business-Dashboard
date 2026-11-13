@@ -1,5 +1,5 @@
 # Non-Laravel Apps & Folders
-> Last checked: 2026-10-20, commit 0e5316d
+> Last checked: 2026-11-13 (ShareBridge.shareFile for the order summary PDF), before that: 2026-10-20, commit 0e5316d
 
 ## What it does
 The repository houses several auxiliary applications, standalone microservices, design specifications, workflow automations, and build tooling that operate outside the core Laravel PHP framework. These include an Android hybrid wrapper application providing native thermal POS printing and crash reporting, a lightweight Capacitor mobile shell, and a containerized Node.js Baileys WhatsApp Web microservice (`whatsapp-bridge`). It also stores n8n workflow definitions for external chatbot automations, comprehensive UI design systems and prototypes for storefront themes, deployment metadata generators for containerized releases, and GitHub Actions CI/CD workflows that validate MySQL migration compatibility.
@@ -24,7 +24,7 @@ The repository houses several auxiliary applications, standalone microservices, 
 | `android/app/src/main/java/com/zamzamint/erp/MainActivity.java` | Main activity initializing Capacitor plugins, network monitors, and native JavaScript bridges. |
 | `android/app/src/main/java/com/zamzamint/erp/CrashReporter.java` | Native uncaught exception handler transmitting Android crash logs to `/webhooks/mobile-crash-reports`. |
 | `android/app/src/main/java/com/zamzamint/erp/PrintBridge.java` | JavaScript interface (`window.ZzPrintBridge`) driving `WebView.createPrintDocumentAdapter` through Android's `PrintManager` to open Android's native print dialog. |
-| `android/app/src/main/java/com/zamzamint/erp/ShareBridge.java` | JavaScript bridge invoking native Android system share dialogs for receipts and images. |
+| `android/app/src/main/java/com/zamzamint/erp/ShareBridge.java` | JavaScript bridge (`window.ZzShareBridge`) invoking native Android system share dialogs for receipts, images and, since 2026-11-13, the order summary PDF (`shareFile`; an app without it still sends the image). |
 | `android/app/src/main/java/com/zamzamint/erp/PushAvailabilityBridge.java` | Checks Google Play Services availability and registers FCM push tokens. |
 | `android/app/src/main/java/com/zamzamint/erp/NetworkMonitor.java` | Monitors active connectivity and renders offline fallback screens when connection is lost. |
 | `android/app/src/main/java/com/zamzamint/erp/ResilientBridgeWebViewClient.java` | Custom WebView client handling SSL error fallbacks and deep-link routing. |

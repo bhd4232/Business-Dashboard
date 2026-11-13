@@ -399,6 +399,34 @@ class OrderManagementFeaturesTest extends TestCase
         }
     }
 
+    /** Owner request 2026-11-13: the share buttons send the real PDF; the image buttons stay. */
+    public function test_the_card_share_buttons_send_the_pdf_and_the_image_download_stays(): void
+    {
+        [$company] = $this->signIn();
+        $order = $this->order($company);
+        $pdfUrl = route('orders.summary-card.pdf', ['order' => $order]);
+
+        $html = view('filament.orders.summary-card', [
+            'card' => app(OrderSummaryCardService::class)->build($order),
+            'pdfUrl' => $pdfUrl,
+        ])->render();
+
+        // The PDF is fetched from the card's PDF route and handed to the app (shareFile) or the share sheet.
+        $this->assertStringContainsString("pdfUrl: '".str_replace('/', '\\/', $pdfUrl)."'", $html);
+        $this->assertStringContainsString('shareFile', $html);
+        $this->assertStringContainsString("'application/pdf'", $html);
+        $this->assertStringContainsString('.pdf', $html);
+        // The picture keeps its own buttons.
+        $this->assertStringContainsString('Download image', $html);
+        $this->assertStringContainsString('Download PDF', $html);
+        $this->assertStringContainsString('saveImage', $html);
+
+        // Without a PDF address (any other caller) the buttons behave as before: no PDF notice, image sharing.
+        $plain = view('filament.orders.summary-card', ['card' => app(OrderSummaryCardService::class)->build($order)])->render();
+        $this->assertStringNotContainsString('Send the PDF', $plain);
+        $this->assertStringContainsString('shareImage', $plain);
+    }
+
     public function test_the_advance_can_be_raised_on_the_edit_page_and_lands_in_the_chosen_account(): void
     {
         [$company] = $this->signIn();

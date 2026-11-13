@@ -6833,5 +6833,11 @@
     "Turn this off to save only a catalog product: no purchase, supplier, quantity or warehouse is needed. It stays inactive until you publish it.": "এটি বন্ধ করলে শুধু ক্যাটালগ প্রোডাক্ট সংরক্ষণ হবে: purchase, supplier, quantity বা warehouse লাগবে না। আপনি publish না করা পর্যন্ত এটি inactive থাকবে।",
     "Product :name saved as an internal draft.": ":name প্রোডাক্টটি internal draft হিসেবে সংরক্ষণ হয়েছে।",
     "Create": "তৈরি করুন",
-    "Save and create another": "সংরক্ষণ করে আরেকটি তৈরি করুন"
+    "Save and create another": "সংরক্ষণ করে আরেকটি তৈরি করুন",
+    "Preparing the PDF…": "পিডিএফ তৈরি হচ্ছে…",
+    "The PDF was downloaded — attach it in the chat.": "পিডিএফ ডাউনলোড হয়েছে — চ্যাটে সংযুক্ত করুন।",
+    "Could not create the PDF. Please try again.": "পিডিএফ তৈরি করা যায়নি। আবার চেষ্টা করুন।",
+    "Install the latest version of the app to send the PDF. The image was sent instead.": "পিডিএফ পাঠাতে অ্যাপের সর্বশেষ ভার্সন ইনস্টল করুন। তার বদলে ছবিটি পাঠানো হয়েছে।",
+    "Send the PDF": "পিডিএফ পাঠান",
+    "These buttons send the order summary as a PDF, with a working Track your Parcel button. Use Download image to save or send the picture instead.": "এই বাটনগুলো অর্ডার সামারি পিডিএফ হিসেবে পাঠায়, যার \"আপনার পার্সেল ট্র্যাক করুন\" বাটনটি কাজ করে। ছবি সেভ করতে বা ছবি পাঠাতে \"ছবি ডাউনলোড করুন\" বাটন ব্যবহার করুন।"
 }

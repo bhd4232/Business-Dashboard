@@ -2,7 +2,39 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-13 (latest) - Order ledger cards match the sections above
+## 2026-11-13 (latest) - Courier booking sets the order status; the order summary is a real PDF and the share buttons send it
+
+Owner requests (2026-11-13): (1) booking a courier makes the order Confirmed and "In Transit" makes it Processing, automatically; (2) the order summary PDF was only the card picture on a PDF page, so its "Track your Parcel" button did not work when the customer opened it: make it a genuine PDF; (3) the WhatsApp (and WeChat, Messenger, Telegram) share buttons must send that PDF, while the image and the image download stay.
+
+What changed:
+- A courier booking (any courier, manual too) moves a Draft order to Confirmed; a Draft that cannot be confirmed (stock short) is refused before the courier is called. "In Transit" already made the order Processing (the Shipping stage); a Draft that already has a parcel is confirmed first, then follows the courier. A Confirmed / Processing order is never taken back.
+- The PDF is drawn by mPDF as text, shapes and the embedded Hind Siliguri font (Bangla joins correctly), the whole button is one link, about 40 KB; same design and height rule as before.
+- The four share buttons send the PDF: Android app through `ZzShareBridge.shareFile` (new native method), phone browser through the share sheet, computer by downloading it and opening the web app. An older app keeps sending the image and says to update.
+- New dependency `mpdf/mpdf` (GPL-2.0-only, server side only).
+
+Changed files:
+- `app/Services/CourierService.php`, `app/Services/OrderStatusWorkflowService.php`
+- `app/Services/OrderSummaryCardPdfService.php` (rewritten), `app/Services/OrderSummaryCardService.php`
+- `resources/views/orders/summary-card-pdf/*.blade.php` (new), `resources/views/filament/orders/summary-card.blade.php`
+- `android/app/src/main/java/com/zamzamint/erp/ShareBridge.java`
+- `composer.json`, `composer.lock`
+- `lang/en.json`, `lang/bn.json` (6 keys)
+- `tests/Feature/CourierBookingConfirmsOrderTest.php` (new), `tests/Feature/OrderSummaryCardPdfTest.php`, `tests/Feature/OrderManagementFeaturesTest.php`
+- `CHANGELOG.md` (2.148.0), `PROJECT_GUIDE.md`, `config/release.php`, `.env.example`, `.env.production.example`, `docs/deployment.md`, `docs/codebase-map/sales-orders-couriers.md`, `docs/codebase-map/other-apps.md`, `UPDATE_NOTES.md`
+
+Needs Bangla review (new keys, plain wording used): "Preparing the PDF…", "The PDF was downloaded — attach it in the chat.", "Could not create the PDF. Please try again.", "Install the latest version of the app to send the PDF. The image was sent instead.", "Send the PDF", and the ⓘ text under it.
+
+Verification:
+- `CourierBookingConfirmsOrderTest` 7, `OrderSummaryCardPdfTest` 12, `OrderManagementFeaturesTest` 23, courier / workflow / delivery suites 282 passed.
+- The PDF was rendered to a picture and looked at (one order with Bangla, one with logo + product pictures + a long address + paid, one with no note / items / tracking); the link box is the button's size (207 x 31 pt) and sits on the drawn button.
+- The Java in `ShareBridge.java` was syntax-checked only (no Android SDK here); the APK is built by CI.
+- Full `php artisan test` (plain, no `--env`): **4552 passed, 2 skipped, 0 failed** (54842 assertions, 987 s). Pint was run on the changed PHP files. `npm run build` is not needed for this change (no CSS/JS source changed; the card script is inline in the Blade view) and is run again before any push to `main`.
+
+Commit status:
+
+- Committed and pushed to `claude/order-management-features-nafks7`. Not on `main`: waiting for the owner's approval (and the "any additional changes to include?" question).
+
+## 2026-11-13 - Order ledger cards match the sections above
 
 Owner report after the stacked-ledger change: the lower sections still did not match the cards at the top of the order page.
 
