@@ -1,5 +1,12 @@
 # Update Notes
 
+## 2026-11-14 — SEC-02 step 2: unique invoice per online payment; SEC-01 live check done
+
+Owner ran `find storage/app/public -iregex '.*\.\(php\|phtml\|phar\|html?\)$'` in the live container: no output, so no script was uploaded there (screenshot from the Coolify terminal).
+New migration `2026_11_17_100000_add_unique_invoice_to_storefront_payments.php` and `tests/Feature/StorefrontPaymentInvoiceIndexTest.php`. Verification: both tests pass; the duplicate test fails without the migration; `MigrationIdentifierLengthTest` passes. Full suite not re-run for this commit.
+Deploy note: after the deploy, check the Laravel log for "unique invoice index skipped". If it is there, some invoice is on two payments; look at them, then run `php artisan migrate` again.
+Commit status: committed and pushed to `ccr-0351925f-dtxzem`; not on `main`.
+
 ## 2026-11-13 — Audit: SEC-03 guard, SEC-21, SEC-22, SEC-25
 
 Reason: the owner asked for the remaining items one by one.
