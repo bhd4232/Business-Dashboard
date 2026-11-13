@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>New order — mobile design</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="create.css">
+</head>
+<body>
+<div class="mobile-page mobile-create">
+    <header class="mobile-topbar">
+        <button class="icon-btn" aria-label="Menu"><svg class="icon"><use href="#i-menu"/></svg></button>
+        <label class="mobile-search">
+            <svg class="icon" style="width:16px;height:16px"><use href="#i-search"/></svg>
+            <span>Search</span>
+        </label>
+        <div class="avatar">ZA</div>
+    </header>
+
+    <div class="mobile-orderbar">
+        <a class="mobile-back" href="#" aria-label="Back to orders"><svg class="icon"><use href="#i-arrow-left"/></svg></a>
+        <div class="mobile-order-title">
+            <b>New order</b>
+            <span>Nov 13, 2026 · Draft</span>
+        </div>
+        <button class="mobile-nav" aria-label="More"><svg class="icon"><use href="#i-dots"/></svg></button>
+    </div>
+
+    <main class="mobile-content">
+        <div class="chips">
+            <span class="chip chip-warn">Draft</span>
+            <span class="chip chip-pri">New</span>
+            <span class="chip">Courier</span>
+        </div>
+
+        <section class="card form-head-card">
+            <div class="form-head-main">
+                <div class="form-head-eyebrow">New order</div>
+                <div class="form-head-title">Floating Create Customer</div>
+                <div class="form-head-sub">1 item · 2 pcs · Courier delivery</div>
+            </div>
+            <div class="form-head-nums">
+                <div><small>Total</small><b>৳ 5,080</b></div>
+                <div><small>Paid</small><b>৳ 2,000</b></div>
+                <div class="due"><small>Due</small><b>৳ 3,080</b></div>
+            </div>
+        </section>
+
+        <section class="card">
+            <div class="card-head"><svg class="icon"><use href="#i-users"/></svg>Customer <span class="card-head-action">Change</span></div>
+            <div class="customer-picked">
+                <div class="customer-avatar">FU</div>
+                <div style="min-width:0">
+                    <div class="customer-name">Floating Create Customer</div>
+                    <div class="customer-meta">01712-345678 · Mirpur, Dhaka</div>
+                </div>
+            </div>
+            <div class="customer-extra"><svg class="icon"><use href="#i-check"/></svg>Courier check passed · no risk flag</div>
+        </section>
+
+        <section class="card">
+            <div class="card-head">
+                <svg class="icon"><use href="#i-bag"/></svg>Items · 1
+            </div>
+            <div class="item-edit">
+                <span class="item-thumb"><svg class="icon"><use href="#i-diamond"/></svg></span>
+                <div class="item-copy">
+                    <div class="item-name">Rose Pearl Necklace</div>
+                    <div class="item-meta">Gold · 0.320 kg</div>
+                </div>
+                <div class="qty-stepper" aria-label="Quantity">
+                    <button type="button">−</button><b>2</b><button type="button">+</button>
+                </div>
+                <div class="item-subtotal">৳ 5,000</div>
+                <button class="remove-item" type="button" aria-label="Remove item"><svg class="icon"><use href="#i-trash"/></svg></button>
+            </div>
+            <button class="add-item" type="button"><svg class="icon"><use href="#i-plus"/></svg>Add another item</button>
+        </section>
+
+        <section class="card">
+            <div class="card-head"><svg class="icon"><use href="#i-receipt"/></svg>Totals</div>
+            <div class="field-grid">
+                <div class="field">
+                    <label>Discount</label>
+                    <div class="control"><span class="money-prefix">৳</span><span>0</span></div>
+                </div>
+                <div class="field">
+                    <label>VAT</label>
+                    <div class="control"><span class="money-prefix">৳</span><span>0</span></div>
+                </div>
+                <div class="field field-full">
+                    <label>Shipping fee</label>
+                    <div class="control"><span class="money-prefix">৳</span><span>80</span></div>
+                </div>
+            </div>
+            <div class="summary-rows">
+                <div><span>Products</span><b>৳ 5,000</b></div>
+                <div><span>Discount</span><b>৳ 0</b></div>
+                <div><span>VAT</span><b>৳ 0</b></div>
+                <div><span>Shipping fee</span><b class="plus">+ ৳ 80</b></div>
+                <div class="summary-total"><span>Grand total</span><b>৳ 5,080</b></div>
+            </div>
+        </section>
+
+        <section class="card">
+            <div class="card-head"><svg class="icon"><use href="#i-receipt"/></svg>Payment</div>
+            <div class="field-grid">
+                <div class="field field-full">
+                    <label>Advance / paid amount</label>
+                    <div class="control"><span class="money-prefix">৳</span><span>2,000</span></div>
+                </div>
+                <div class="field field-full">
+                    <label>Payment method</label>
+                    <div class="control"><span>Cash</span><svg class="icon control-chevron"><use href="#i-chevron"/></svg></div>
+                </div>
+            </div>
+            <div class="payment-progress">
+                <div class="meter"><i style="width:39%"></i></div>
+            </div>
+            <div class="payment-progress-text">
+                <span>39% paid · <b>৳ 2,000</b></span>
+                <span>Due <b class="payment-due">৳ 3,080</b></span>
+            </div>
+        </section>
+
+        <details class="card fold" open>
+            <summary>
+                <span class="fold-title">Invoice details</span>
+                <span class="fold-value">6 fields</span>
+                <svg class="icon fold-chevron"><use href="#i-chevron"/></svg>
+            </summary>
+            <div class="fold-body">
+                <div class="field-grid">
+                    <div class="field">
+                        <label>Order date</label>
+                        <div class="control"><span>Nov 13, 2026</span><svg class="icon control-chevron"><use href="#i-chevron"/></svg></div>
+                    </div>
+                    <div class="field">
+                        <label>Sales channel</label>
+                        <div class="control"><span>Admin</span><svg class="icon control-chevron"><use href="#i-chevron"/></svg></div>
+                    </div>
+                    <div class="field">
+                        <label>Source</label>
+                        <div class="control"><span>Direct / Admin</span><svg class="icon control-chevron"><use href="#i-chevron"/></svg></div>
+                    </div>
+                    <div class="field">
+                        <label>Delivery method</label>
+                        <div class="control"><svg class="icon"><use href="#i-truck"/></svg><span>Courier</span><svg class="icon control-chevron"><use href="#i-chevron"/></svg></div>
+                    </div>
+                    <div class="field">
+                        <label>Warehouse</label>
+                        <div class="control"><span>Main Warehouse</span><svg class="icon control-chevron"><use href="#i-chevron"/></svg></div>
+                    </div>
+                    <div class="field">
+                        <label>Courier</label>
+                        <div class="control"><span>Not booked</span><svg class="icon control-chevron"><use href="#i-chevron"/></svg></div>
+                    </div>
+                </div>
+            </div>
+        </details>
+
+        <details class="card fold" open>
+            <summary>
+                <span class="fold-title">Note</span>
+                <span class="fold-value">Optional</span>
+                <svg class="icon fold-chevron"><use href="#i-chevron"/></svg>
+            </summary>
+            <div class="fold-body">
+                <div class="control control-note">
+                    <textarea placeholder="Add a delivery note or customer instruction…">Customer will confirm the delivery time before the courier calls.</textarea>
+                </div>
+            </div>
+        </details>
+    </main>
+
+    <div class="create-savebar">
+        <button class="btn btn-primary" type="button"><svg class="icon"><use href="#i-plus"/></svg>Create order</button>
+        <button class="save-another" type="button">Save and create another</button>
+    </div>
+</div>
+<script src="icons.js"></script>
+</body>
+</html>

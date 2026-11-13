@@ -125,6 +125,7 @@ class OrderForm
         return [
             Section::make(__('Customer'))
                 ->icon('heroicon-o-user')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card zz-pf-customer'])
                 ->schema([
                     Select::make('customer_id')
                         ->label('Customer')
@@ -178,9 +179,10 @@ class OrderForm
 
                     Hidden::make('customer_name'),
 
-                    // The customer's address, shown under the customer and copied with one click (owner request 2026-11-10).
+                    // The chosen customer, shown under the picker as a compact card with the address copied with one click
+                    // (owner request 2026-11-10; card restyle 2026-11-13).
                     Html::make(fn (Get $get): HtmlString => new HtmlString(view('filament.orders.form-customer-address', [
-                        'address' => filled($get('customer_id')) ? Customer::query()->whereKey($get('customer_id'))->value('address') : null,
+                        'customer' => filled($get('customer_id')) ? Customer::query()->find($get('customer_id')) : null,
                     ])->render())),
 
                     Flex::make([
@@ -240,6 +242,7 @@ class OrderForm
 
             Section::make('Items')
                 ->icon('heroicon-o-cube')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card zz-pf-items'])
                 ->infoTip(fn (?Order $record): ?string => $record?->reseller_own_courier
                     ? __('The reseller sends this order with their own courier and has paid for these items in advance, so only the reseller can add or change items, from the reseller portal.')
                     : null)
@@ -375,6 +378,7 @@ class OrderForm
                 ->columns(1),
 
             Section::make('Invoice Details')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card zz-pf-invoice'])
                 ->icon('heroicon-o-document-text')
                 ->schema([
                     TextInput::make('order_number')
@@ -531,6 +535,7 @@ class OrderForm
             self::courierParcelSection(),
 
             Section::make('Note')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card zz-pf-note'])
                 ->icon('heroicon-o-pencil-square')
                 ->schema([
                     Textarea::make('note')
@@ -597,6 +602,7 @@ class OrderForm
         return [
             Section::make('Totals')
                 ->icon('heroicon-o-calculator')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card zz-pf-totals'])
                 ->schema([
                     // Worked out by setOrderTotals() and shown in the Payment card's summary; kept as hidden
                     // state so they are saved with the order.
@@ -661,6 +667,7 @@ class OrderForm
             Section::make(__('Payment'))
                 ->infoTip(__('Enter the advance or payment the customer has already paid. The courier is asked to collect only the due amount.'))
                 ->icon('heroicon-o-banknotes')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card zz-pf-payment'])
                 ->schema([
                     TextInput::make('paid_amount')
                         ->label(__('Advance / paid amount'))

@@ -17,10 +17,8 @@ use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
-use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
-use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Table;
 use Illuminate\Contracts\View\View;
@@ -30,7 +28,7 @@ use Illuminate\Database\Eloquent\Model;
  * Things sent to the customer after the order -- a missing item, a bag, a gift -- with the delivery charge, who paid
  * it, and photo / video proof (owner request 2026-11-15). A record can be changed until the order is delivered (the stock, cost and reseller charge follow); it is never deleted.
  */
-class ExtraShipmentsRelationManager extends RelationManager
+class ExtraShipmentsRelationManager extends OrderLedgerRelationManager
 {
     protected static string $relationship = 'extraShipments';
 
@@ -112,6 +110,22 @@ class ExtraShipmentsRelationManager extends RelationManager
         ])->columns(['default' => 1, 'md' => 2]);
     }
 
+    public function ledgerCount(): int
+    {
+        return $this->getRelationship()->count();
+    }
+
+    public function ledgerSummary(int $count): string
+    {
+        if ($count === 0) {
+            return __('No shipments');
+        }
+
+        return $count === 1
+            ? __('1 shipment')
+            : __(':count shipments', ['count' => $count]);
+    }
+
     public function table(Table $table): Table
     {
         return $table
@@ -121,18 +135,7 @@ class ExtraShipmentsRelationManager extends RelationManager
             ->columns([
                 ViewColumn::make('card')
                     ->label('')
-                    ->view('filament.orders.relation-cards.extra-shipment')
-                    ->hiddenFrom('md'),
-                TextColumn::make('sent_on')->label(__('Sent on'))->date('d M Y')->sortable()->visibleFrom('md'),
-                TextColumn::make('reason')->label(__('Why'))->badge()->visibleFrom('md')->formatStateUsing(fn (string $state): string => __(OrderExtraShipment::REASONS[$state] ?? $state)),
-                TextColumn::make('items_text')->label(__('Sent'))->state(fn (OrderExtraShipment $record): string => $record->itemsText())->wrap()->visibleFrom('md'),
-                TextColumn::make('delivery_charge')
-                    ->label(__('Delivery charge'))
-                    ->moneyWithoutTrailingZeroes('BDT')
-                    ->visibleFrom('md')
-                    ->description(fn (OrderExtraShipment $record): string => __(OrderExtraShipment::PAID_BY[$record->charge_paid_by] ?? $record->charge_paid_by)),
-                TextColumn::make('tracking_id')->label(__('Tracking ID'))->placeholder('-')->copyable()->visibleFrom('md'),
-                TextColumn::make('proofs')->label(__('Proof'))->state(fn (OrderExtraShipment $record): string => (string) count($record->proofs ?? []))->visibleFrom('md'),
+                    ->view('filament.orders.relation-cards.extra-shipment'),
             ])
             ->defaultSort('sent_on', 'desc')
             ->headerActions([

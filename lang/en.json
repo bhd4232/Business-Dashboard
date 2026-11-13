@@ -6823,5 +6823,16 @@
     "Turn this off to save only a catalog product: no purchase, supplier, quantity or warehouse is needed. It stays inactive until you publish it.": "Turn this off to save only a catalog product: no purchase, supplier, quantity or warehouse is needed. It stays inactive until you publish it.",
     "Product :name saved as an internal draft.": "Product :name saved as an internal draft.",
     "Create": "Create",
-    "Save and create another": "Save and create another"
+    "Save and create another": "Save and create another",
+    "No payments": "No payments",
+    "No costs": "No costs",
+    "No shipments": "No shipments",
+    "No changes": "No changes",
+    "1 payment": "1 payment",
+    ":count payments": ":count payments",
+    "1 cost": "1 cost",
+    "1 shipment": "1 shipment",
+    ":count shipments": ":count shipments",
+    "1 change": "1 change",
+    ":count changes": ":count changes"
 }

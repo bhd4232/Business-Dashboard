@@ -2,30 +2,73 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-13 (latest) - Order ledger cards match the sections above
+## 2026-11-13 (latest) - New order page: same card language as the order view
 
-Owner report after the stacked-ledger change: the lower sections still did not match the cards at the top of the order page.
+Owner request: the order create page should use the same design concept as the approved order view.
 
 What changed:
-- `.zz-ov-relations` now receives the same `--ov-*` tokens as the order cards; every `.fi-resource-relation-manager` is drawn as that card (same surface, line, 1rem radius, padding).
-- The ledger heading uses the same small uppercase muted style as the card headings.
-- Table chrome is transparent inside the card; empty header toolbars, the summary row and the phone column manager are hidden.
-- On phones the row is a separated item inside the card (border line, no second card layer); the desktop table keeps its columns.
-- Dark mode checked.
+- Customer, Items, Totals and Payment are open cards with uppercase muted headings; Invoice details and Note are folds, matching the order view.
+- A selected customer is shown as a compact card under the picker with avatar, name, phone and copyable address; the picker and every field/saving rule are unchanged.
+- The totals header uses plain dividers instead of coloured boxes; form fields use neutral soft surfaces.
+- The cards are scoped to `.fi-resource-orders` (`.zz-pf-*`); the order view's phone bottom dock was not touched.
+- No form field, validation, permission or save flow changed.
 
 Changed files:
+- `app/Filament/Resources/Orders/Schemas/OrderForm.php`
+- `resources/views/filament/orders/form-customer-address.blade.php`
 - `resources/css/filament/admin/theme.css`
-- `docs/design/list-pages-preview/verification/order-view-ledgers-{mobile,desktop,mobile-dark}.png`
+- `tests/Feature/OrderFormRedesignTest.php`
+- `docs/design/order-pages-preview/*`
+- `CHANGELOG.md`, `UPDATE_NOTES.md`, `PROJECT_GUIDE.md`, `docs/codebase-map/sales-orders-couriers.md`
+
+Verification:
+- `OrderFormRedesignTest` 5 passed (42 assertions); the combined order form/view run: 49 passed.
+- Browser at 1440px and 390px with a customer and product selected.
+- `npm run build` passed.
+- `git diff` confirms no changes to `mobile-view.blade.php` or `.zz-ov-dock` / `.zz-ov-dk` / `.zz-ov-go`.
+
+Commit status:
+- Ready to commit on `feature/order-ledger-cards`.
+
+## 2026-11-13 (latest) - Order view ledgers: collapsible cards, matching the upper folds
+
+Owner request: the four ledger sections must look exactly like the order page's upper folds, be collapsible, stay collapsed when empty, and open with their values when they have records. The phone bottom action bar is frozen and must not change.
+
+What changed:
+- The four relation managers (Payments History, Associated Costs, Extra shipments, Status History) now render as one collapsible card each, using `OrderLedgerRelationManager` + `resources/views/filament/orders/ledger-relation-manager.blade.php`.
+- Filled ledgers open by default and show a compact count/total in the summary; empty ledgers stay collapsed with `No payments` / `No costs` / `No shipments` / `No changes`.
+- The summary row matches the upper folds: 48px, muted 13px title, short value, rotating chevron. No icon in the summary.
+- Phone and desktop rows are flat: `resources/views/filament/orders/relation-cards/{payment,cost,extra-shipment,status}.blade.php`. The old nested `zz-rm-card` wrappers are gone.
+- The table header, column headers, per-page selector and single-page pagination are hidden inside the ledger; empty states are reduced to a one-line note.
+- The phone bottom dock (`.zz-ov-dock` / `.zz-ov-dk` / `.zz-ov-go`) and `mobile-view.blade.php` were not touched.
+- New bilingual keys: `No payments`, `No costs`, `No shipments`, `No changes`, `1 payment`, `:count payments`, `1 cost`, `1 shipment`, `:count shipments`, `1 change`, `:count changes`.
+
+Changed files:
+- `app/Filament/Resources/Orders/RelationManagers/OrderLedgerRelationManager.php` (new)
+- `app/Filament/Resources/Orders/RelationManagers/PaymentsRelationManager.php`
+- `app/Filament/Resources/Orders/RelationManagers/CostsRelationManager.php`
+- `app/Filament/Resources/Orders/RelationManagers/ExtraShipmentsRelationManager.php`
+- `app/Filament/Resources/Orders/RelationManagers/StatusTransitionsRelationManager.php`
+- `resources/views/filament/orders/ledger-relation-manager.blade.php` (new)
+- `resources/views/filament/orders/relation-cards/*.blade.php`
+- `resources/css/filament/admin/theme.css`
+- `tests/Feature/OrderMobileViewTest.php`
+- `lang/en.json`, `lang/bn.json`
+- `docs/design/order-view-redesign-plan.md`, `docs/design/order-ledger-redesign/README.md`
+- `docs/design/order-ledger-redesign/verification/*.png` (new)
+- `docs/codebase-map/sales-orders-couriers.md`, `PROJECT_GUIDE.md`
 - `CHANGELOG.md`, `UPDATE_NOTES.md`
 
 Verification:
-- Browser at 390 × 844, 1440px and dark mode: the four ledger cards now match the top order cards; no tab strip; payment/cost rows visible.
-- `OrderMobileViewTest` + order ledger suites: **45 passed** (206 assertions) from the previous commit; CSS-only follow-up.
+- `OrderMobileViewTest` + `OrderExtraShipmentTest` + `OrderLedgersTest` + `TranslationParityTest` + `OrderManagementFeaturesTest`: **54 passed** (27,607 assertions).
+- Browser at 390 × 844: filled ledgers open with exact rows; empty ledgers collapsed; dark mode checked; an empty ledger opens to a one-line note.
+- Browser at 1440px: two-column layout, ledgers in the left column, production header action icons, empty state collapsed.
+- `git diff` confirms no changes in `resources/views/filament/orders/mobile-view.blade.php` or the `.zz-ov-dock` / `.zz-ov-dk` / `.zz-ov-go` rules.
 - `NODE_OPTIONS=--max-old-space-size=4096 npm run build`: passed.
 
 Commit status:
 
-- Ready to commit on `feature/order-ledger-cards` and push to `main` with the owner's approval.
+- Ready to commit on a feature branch; `main` waits for the owner's explicit approval.
 
 ## 2026-11-13 - Order view ledgers: stacked sections, no tabs
 

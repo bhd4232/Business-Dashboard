@@ -3,6 +3,9 @@
 > Status: active plan, last refreshed 2026-11-13.
 > Reference page: **Admin → Sales → Orders** (`/admin/sales/orders`).
 > Scope: every admin list page except Orders itself.
+> Related: **Order view page redesign** → `docs/design/order-view-redesign-plan.md`
+> (approved and implemented 2026-11-13; tracked separately because it is not a
+> list page).
 
 ## 1. Goal
 
