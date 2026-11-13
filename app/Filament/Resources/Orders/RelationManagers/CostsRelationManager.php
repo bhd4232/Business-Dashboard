@@ -13,6 +13,7 @@ use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\Summarizers\Sum;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Table;
 
 /**
@@ -50,16 +51,24 @@ class CostsRelationManager extends RelationManager
     public function table(Table $table): Table
     {
         return $table
+            ->extraAttributes(['class' => 'zz-rm-table zz-rm-costs'])
+            ->recordActionsColumnLabel(__('Action'))
             ->columns([
+                ViewColumn::make('card')
+                    ->label('')
+                    ->view('filament.orders.relation-cards.cost')
+                    ->hiddenFrom('md'),
                 TextColumn::make('cost_head')
                     ->label('Cost Head')
                     ->badge()
+                    ->visibleFrom('md')
                     ->formatStateUsing(fn (string $state): string => OrderCost::HEADS[$state] ?? str($state)->headline()->toString()),
                 TextColumn::make('amount')
                     ->moneyWithoutTrailingZeroes('BDT')
+                    ->visibleFrom('md')
                     ->summarize(Sum::make()->moneyWithoutTrailingZeroes('BDT')),
-                TextColumn::make('note')->limit(40)->placeholder('-'),
-                TextColumn::make('updated_at')->dateTime()->label('Updated At'),
+                TextColumn::make('note')->limit(40)->placeholder('-')->visibleFrom('md'),
+                TextColumn::make('updated_at')->dateTime()->label('Updated At')->visibleFrom('md'),
             ])
             ->defaultSort('created_at', 'desc')
             ->headerActions([CreateAction::make()])

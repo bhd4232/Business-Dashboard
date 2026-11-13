@@ -36,6 +36,8 @@
         <tr><td class="muted">{{ __('From deposit') }}</td><td class="amount muted">{{ $money($voucher->from_deposit) }}</td></tr>
         <tr><td class="muted">{{ __('From earnings') }}</td><td class="amount muted">{{ $money($voucher->from_earnings) }}</td></tr>
     </table>
-    <p class="muted" style="margin-top:16px">{{ __('This order was paid from your balance by the store.') }}</p>
+    <p class="muted" style="margin-top:16px">{{ $voucher->is_cod
+        ? __('The store cost of this cash-on-delivery order was taken from your balance. It is given back when the order is delivered, cancelled or returned.')
+        : __('This order was paid from your balance by the store.') }}</p>
 </body>
 </html>

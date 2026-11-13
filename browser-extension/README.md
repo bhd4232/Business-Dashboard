@@ -1,6 +1,6 @@
 # Alibaba / 1688 purchase import extension
 
-This extension reads the product page **you already have open** on Alibaba or 1688 and sends its title, description, price, images, videos and best-effort variations to the ERP. Nothing is scraped on the server.
+This extension reads the product page **you already have open** on Alibaba, 1688 or Amazon and sends its title, description, price, images, videos and best-effort variations to the ERP. Nothing is scraped on the server.
 
 ## Install
 
@@ -23,7 +23,7 @@ This extension reads the product page **you already have open** on Alibaba or 16
 1. In the ERP open **Purchasing → Purchases → New purchase → Import from supplier link**.
 2. Press **Pair browser extension**. Keep this modal open.
 3. In the extension paste the ERP server address and the six-digit code; press **Pair**.
-4. Open a product page on Alibaba or 1688, then press **Capture this page**.
+4. Open a product page on Alibaba, 1688 or Amazon, then press **Capture this page**.
 5. The capture appears in **Supplier import** within 15 seconds. Press **Review & import**, set the selling price, quantity, supplier and warehouse, and import.
 
 The capture creates a **Draft purchase** and an **Upcoming / pre-order** product. The product becomes normal and available only when the purchase reaches **Received** with stock. Product media is downloaded in the background; videos are compressed with FFmpeg when the ERP server has it.
@@ -32,7 +32,7 @@ Before sending the capture, the extension also tries to read and upload the imag
 
 ## Where media comes from
 
-The extension only accepts page and media hosts on Alibaba/1688 properties (`alibaba.com`, `1688.com`, `alicdn.com`, `taobao.com`, `tbcdn.cn`, `126.net`). Private/local URLs are not accepted by the server. The manifests grant host access to those domains so the extension can fetch the media in the owner's browser; files are stored privately until the capture is imported or discarded.
+The extension only accepts page and media hosts on Alibaba/1688 properties (`alibaba.com`, `1688.com`, `alicdn.com`, `taobao.com`, `tbcdn.cn`, `126.net`) and Amazon (`amazon.com`, `amazon.ae`, `amazon.co.uk`, `amazon.de`, `amazon.in`, `media-amazon.com`, `ssl-images-amazon.com`, `images-amazon.com`). Private/local URLs are not accepted by the server. The manifests grant host access to those domains so the extension can fetch the media in the owner's browser; files are stored privately until the capture is imported or discarded.
 
 ## Limits
 

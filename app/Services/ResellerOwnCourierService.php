@@ -40,6 +40,9 @@ class ResellerOwnCourierService
     /** StorefrontPayment::gateway of an advance paid from the reseller's earnings by staff. */
     public const GATEWAY_EARNINGS = 'reseller_earnings';
 
+    /** The "Paid to" choice of a zero-condition order that pays from the reseller's own balance (deposit, then earnings). */
+    public const BALANCE = 'balance';
+
     /** The "Paid to" choice that pays through the store's online payment gateway instead of a send-money number. */
     public const ONLINE = 'online';
 
@@ -568,6 +571,158 @@ class ResellerOwnCourierService
     }
 
     /**
+     * What a cash-on-delivery reseller $order costs the reseller at the
+     * store: their (store) price of the products plus the delivery charge.
+     *
+     * @return array{products: float, delivery: float, total: float}
+     */
+    public function storeCost(Order $order): array
+    {
+        $products = round((float) $order->items()->get()->sum(
+            fn ($item): float => $item->reseller_base_price === null ? 0.0 : (float) $item->reseller_base_price * (int) $item->quantity
+        ), 2);
+        $delivery = round((float) $order->shipping_fee, 2);
+
+        return ['products' => $products, 'delivery' => $delivery, 'total' => round($products + $delivery, 2)];
+    }
+
+    /** True while staff's cost payment of $order is still held (it is not given back yet). */
+    public function hasOpenCostVoucher(Order $order): bool
+    {
+        return ResellerBalanceVoucher::withoutGlobalScopes()
+            ->where('order_id', $order->getKey())
+            ->where('is_cod', true)
+            ->get()
+            ->contains(fn (ResellerBalanceVoucher $voucher): bool => $voucher->isOpenCost());
+    }
+
+    /**
+     * Staff may take the store cost of a cash-on-delivery reseller order
+     * from the reseller's balance: a running order that is not booked with a
+     * courier yet and whose cost was not taken already.
+     */
+    public function canTakeCostFromBalance(Order $order): bool
+    {
+        return $order->reseller_customer_id !== null
+            && ! $order->reseller_zero_condition
+            && ! $order->reseller_own_courier
+            && $order->delivery_status === CourierBooking::STATUS_NOT_BOOKED
+            && ! in_array($order->status, [Order::STATUS_CANCELLED, Order::STATUS_RETURNED, Order::STATUS_REFUNDED, Order::STATUS_COMPLETED], true)
+            && ! $this->isBookedWithCourier($order)
+            && ! ResellerBalanceVoucher::withoutGlobalScopes()->where('order_id', $order->getKey())->where('is_cod', true)->exists()
+            && $this->storeCost($order)['total'] > 0;
+    }
+
+    /**
+     * Staff take the store cost of a cash-on-delivery reseller order (owner
+     * request 2026-11-14) -- the reseller's price of the products and the
+     * delivery charge -- from the reseller's deposit first, then their
+     * earnings, before the parcel is booked. The order stays cash on
+     * delivery. The cost is given back (returnCostToBalance()) when the
+     * order is delivered, cancelled or returned, so what the reseller keeps
+     * is their margin, which is paid as before once delivered. A voucher is
+     * made. Nothing is taken when the balance does not cover it.
+     */
+    public function takeCostFromBalance(Order $order, ?int $userId = null): ResellerBalanceVoucher
+    {
+        return Cache::lock('reseller-payout:'.$order->reseller_customer_id, 10)->block(5, fn (): ResellerBalanceVoucher => DB::transaction(function () use ($order, $userId): ResellerBalanceVoucher {
+            $reseller = Customer::withoutGlobalScopes()->lockForUpdate()->findOrFail($order->reseller_customer_id);
+            $order = Order::withoutGlobalScopes()->lockForUpdate()->findOrFail($order->getKey());
+
+            if (! $this->canTakeCostFromBalance($order)) {
+                throw ValidationException::withMessages(['order' => __('The cost of this order cannot be taken from the reseller\'s balance.')]);
+            }
+
+            $cost = $this->storeCost($order);
+            $depositPart = min($this->spendableDeposit($reseller), $cost['total']);
+            $earningsPart = round($cost['total'] - $depositPart, 2);
+
+            if ($earningsPart > max(0.0, app(ResellerCommissionService::class)->balances($reseller)['available'])) {
+                throw ValidationException::withMessages(['order' => __('The reseller\'s balance is not enough: :need needed, :have available (deposit and earnings together).', [
+                    'need' => MoneyFormatter::number($cost['total']),
+                    'have' => MoneyFormatter::number($this->balanceAvailable($reseller)),
+                ])]);
+            }
+
+            if ($depositPart > 0) {
+                ResellerDepositEntry::query()->create([
+                    'company_id' => $order->company_id,
+                    'customer_id' => $reseller->getKey(),
+                    'order_id' => $order->getKey(),
+                    'type' => ResellerDepositEntry::TYPE_USED,
+                    'amount' => -$depositPart,
+                    'note' => 'Store cost of order '.$order->order_number.' (cash on delivery)',
+                    'created_by' => $userId,
+                ]);
+            }
+
+            $voucher = ResellerBalanceVoucher::query()->create([
+                'company_id' => $order->company_id,
+                'customer_id' => $reseller->getKey(),
+                'order_id' => $order->getKey(),
+                'is_cod' => true,
+                'voucher_number' => ResellerBalanceVoucher::nextNumber((int) $order->company_id),
+                'product_amount' => $cost['products'],
+                'delivery_charge' => $cost['delivery'],
+                'from_deposit' => $depositPart,
+                'from_earnings' => $earningsPart,
+                'created_by' => $userId,
+            ]);
+
+            app(AuditLogService::class)->record('reseller_order_cost_taken_from_balance', $order, null, [
+                'voucher' => $voucher->voucher_number,
+                'from_deposit' => $depositPart,
+                'from_earnings' => $earningsPart,
+            ]);
+
+            return $voucher;
+        }));
+    }
+
+    /**
+     * Gives back the store cost taken for a cash-on-delivery order once the
+     * order is delivered (the margin is then paid as commission), cancelled
+     * or returned: the deposit part goes back to the deposit, the earnings
+     * part to the earnings. Safe to call again. Returns the amount given back now.
+     */
+    public function returnCostToBalance(Order $order): float
+    {
+        if (! $order->reseller_customer_id) {
+            return 0.0;
+        }
+
+        return DB::transaction(function () use ($order): float {
+            $back = 0.0;
+
+            foreach (ResellerBalanceVoucher::withoutGlobalScopes()->lockForUpdate()->where('order_id', $order->getKey())->where('is_cod', true)->get() as $voucher) {
+                $deposit = round((float) $voucher->from_deposit - (float) $voucher->deposit_returned, 2);
+                $earnings = round((float) $voucher->from_earnings - (float) $voucher->earnings_returned, 2);
+
+                if ($deposit > 0) {
+                    ResellerDepositEntry::query()->create([
+                        'company_id' => $order->company_id,
+                        'customer_id' => $order->reseller_customer_id,
+                        'order_id' => $order->getKey(),
+                        'type' => ResellerDepositEntry::TYPE_REFUND,
+                        'amount' => $deposit,
+                        'note' => 'Store cost of order '.$order->order_number.' given back',
+                    ]);
+                }
+
+                if ($deposit > 0 || $earnings > 0) {
+                    $voucher->update([
+                        'deposit_returned' => $voucher->from_deposit,
+                        'earnings_returned' => $voucher->from_earnings,
+                    ]);
+                    $back += max(0.0, $deposit) + max(0.0, $earnings);
+                }
+            }
+
+            return round($back, 2);
+        });
+    }
+
+    /**
      * A cancelled order gives back what staff took from the reseller's
      * earnings for it (the deposit part goes back through refundDeposit()).
      * Safe to call again. Returns the amount given back now.
@@ -983,6 +1138,11 @@ class ResellerOwnCourierService
         }
 
         if (in_array($order->status, [Order::STATUS_CANCELLED, Order::STATUS_RETURNED, Order::STATUS_REFUNDED, Order::STATUS_COMPLETED], true)) {
+            return false;
+        }
+
+        // The store cost was taken from the reseller's balance for these items and prices.
+        if ($this->hasOpenCostVoucher($order)) {
             return false;
         }
 

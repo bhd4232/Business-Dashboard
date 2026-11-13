@@ -49,6 +49,7 @@ class ListProducts extends ListRecords
             Action::make('importCsv')
                 ->label('Import CSV')
                 ->icon('heroicon-o-arrow-up-tray')
+                ->color('gray')
                 ->visible(fn (): bool => auth()->user()?->canPerformModelAbility('create', Product::class)
                     && auth()->user()?->canPerformModelAbility('update', Product::class))
                 ->schema([
@@ -91,6 +92,7 @@ class ListProducts extends ListRecords
             Action::make('downloadSampleCsv')
                 ->label('Sample CSV')
                 ->icon('heroicon-o-document-arrow-down')
+                ->color('gray')
                 ->url(route('products.import.sample'))
                 ->openUrlInNewTab()
                 ->visible(fn (): bool => auth()->user()?->canPerformModelAbility('viewAny', Product::class)),
@@ -99,12 +101,14 @@ class ListProducts extends ListRecords
             Action::make('bulkUpdateStock')
                 ->label('Bulk Update Stock')
                 ->icon('heroicon-o-pencil-square')
+                ->color('gray')
                 ->url(fn (): string => BulkUpdateStock::getUrl())
                 ->visible(fn (): bool => auth()->user()?->canPerformModelAbility('update', Product::class)),
 
             Action::make('exportCsv')
                 ->label('Export CSV')
                 ->icon('heroicon-o-arrow-down-tray')
+                ->color('gray')
                 ->url(route('products.export.csv'))
                 ->openUrlInNewTab()
                 ->visible(fn (): bool => auth()->user()?->canPerformModelAbility('viewAny', Product::class)),

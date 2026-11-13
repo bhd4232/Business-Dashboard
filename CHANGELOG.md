@@ -1,8 +1,66 @@
 ## [Unreleased]
 
+### Added
+
+- **Save and create another below Create on the phone bar.** Owner request 2026-11-13. Create pages show the highlighted **Create** button and, below it, a non-highlighted **Save and create another** button. The second calls the page's own `createAnother` action, so the form clears and stays open for the next entry; edit pages still show only **Save changes**.
+
+### Changed
+
+- **The order page's ledgers are stacked, not tabs.** Owner request 2026-11-13. Payments History, Associated Costs, Extra shipments and Status History now sit as separate sections below the order, without the tab strip. On phones every ledger row is a compact card with its actions underneath; desktop keeps the table.
+- **The ledger sections now use the same card as the sections above.** The stacked ledgers take the order page's surface, line, 1rem radius and small uppercase heading, with the empty table toolbar removed; a phone row is a separated item inside that card, not a second layer of cards.
+
 ### Technical Notes
 
+- Order view ledgers: `ViewOrder::getRelationManagersContentComponent()` stacks the relation managers and mounts each eagerly (`lazy(false)`, with `lazy` removed from the child data); mobile cards are `resources/views/filament/orders/relation-cards/{payment,cost,extra-shipment,status}.blade.php`, `zz-rm-table` / `zz-rm-card` in `resources/css/filament/admin/theme.css`, and desktop columns use `visibleFrom('md')`. The `.zz-ov-relations` card styling gives each `.fi-resource-relation-manager` the `--ov-*` surface/line/radius and the uppercase heading; empty header toolbars and the summary row are hidden. Tests: `OrderMobileViewTest` (+1), `OrderLedgersTest`. No migration.
+- `HasStickyHeaderFormActions` adds `data-create-another="true"` to the sticky save action when the page is a `CreateRecord` with `canCreateAnother()`. `floating-save.blade.php` reads it, shows the secondary button, and calls `Livewire.find(componentId).call('createAnother')`; the deferred form fields are sent, the record is created, and Filament resets the form. New bilingual key `Save and create another`. `PageHeaderMobileMenuTest` (+1).
 - **CI runs on the owner's own runner to stop the monthly GitHub-hosted minutes from running out.** Owner report 2026-11-12: about 96% of the 2,000 free minutes were gone by the 12th (1,915 minutes; `deploy.yml` 1,130, `mysql-migrations.yml` 676, `docker-image.yml` 58, plus 51 from another repository). A self-hosted GitHub Actions runner (AWS EC2 `t3.small`, Ubuntu 24.04, x86_64, labels `self-hosted, linux, X64, zamzam, aws`) now takes the `tests` and `cut-release` jobs of `.github/workflows/deploy.yml` and the `migrate` job of `.github/workflows/mysql-migrations.yml` (`runs-on: [self-hosted, linux, X64, zamzam]`). `build-android` stays on `ubuntu-latest` because the runner has no Android SDK. `mysql-migrations.yml` gets a `concurrency` group per ref that cancels an older unfinished run when a newer push arrives, since one runner takes one job at a time. No application code changed.
+
+## [2.147.0] - 2026-11-13
+
+**Release type:** Minor Feature Update
+
+### Added
+
+- **Floating save/create bar on phones.** Owner request 2026-11-13. Below 1024px the header submit button steps aside and a bar slides up from above the phone bottom bar only while the form differs from its first values. It submits the real form, so the same save action runs; a validation error brings it back, a success notification hides it. Create pages label the action **Create**, edit pages **Save changes**. Desktop keeps the header button.
+
+### Fixed
+
+- **Inbox header channel selector works again.** The form-submit pinning check now only asks actions that have `canSubmitForm()`; an `ActionGroup` (the Inbox channel selector) no longer throws.
+- **Mobile header save buttons now save.** Owner report 2026-11-13. Filament's grouped dropdown item drops the action's `form` attribute, so **Save changes** inside the phone's three-line page menu submitted nothing. Any header action that submits a form is now pinned into the header on phones, keeping its form id; the other actions stay in the menu.
+
+### Technical Notes
+
+- `resources/views/vendor/filament-panels/components/header/index.blade.php`: a header action with `canSubmitForm()` gets `data-header-pinned` and is excluded from the phone menu, so it keeps its `form` attribute and saves; an `ActionGroup` is skipped with `method_exists()`. `PageHeaderMobileMenuTest` covers the Company Settings save button; no migration, no CSS change.
+- Floating save bar: `resources/views/filament/partials/floating-save.blade.php` (rendered by `AdminPanelProvider` on `BODY_END`), CSS `.zz-floating-save` / `[data-floating-save-source]` in `resources/css/filament/admin/theme.css`. The script snapshots the form controls (Filament fields often have no `name`, so it reads `wire:model…`/id), shows the bar on any change, submits the real form by id, resets on Filament's `fi-status-success` notification, and leaves the header button in place if JavaScript does not run. Create pages label the sticky action **Create** (`HasStickyHeaderFormActions`), so the floating button says Create; edit pages say Save changes. `PageHeaderMobileMenuTest` (+1), `PhaseFourAdminPagesTest` / `CompanySettingsTest` label expectations updated. No migration; 1 new bilingual key (`Create`).
+## [2.146.0] - 2026-11-13
+
+**Release type:** Minor Feature Update
+
+### Added
+
+- **Amazon product pages can be captured into a purchase or a catalog draft.** Owner decision 2026-11-12. The paired extension now supports `amazon.com`, `amazon.ae`, `amazon.co.uk`, `amazon.de` and `amazon.in` through a dedicated Amazon adapter: `#productTitle`, Amazon price fields, high-resolution landing/alt images, product video URLs, and Twister colour/size/style options. MOQ is 1 and the marketplace currency is sent. **Review & import** adds **Create a draft purchase too**: turn it off for research/catalog and the product is saved **inactive** with no purchase, supplier, quantity or warehouse, ready for staff to publish later.
+- **Marketplace sources are now a config list.** `config/supplier_import.php` holds each source's label, page domains and media domains; the API validation, page/media allow-list and `SupplierImport::SOURCES` follow it. Adding another marketplace is a config entry plus an extractor in the extension.
+
+### Technical Notes
+
+- `config/supplier_import.php` (new) with `alibaba`, `1688` and `amazon`; `SupplierImportService::isAllowedPage()` / `isAllowedMediaUrl()` read it. `SupplierImportController` validates `source` with `Rule::in(...)`.
+- `SupplierImportService::importCatalog()` creates an inactive `Product` + variants, no `Purchase`, and marks the capture imported with `purchase_id = null`; `import()` now shares `createImportedProduct()` / `finishImport()`. Review form adds `create_purchase` and hides purchase fields for catalog mode. Extension manifests are version **1.2.0** with Amazon page/media host permissions; `content.js` gains `amazonVariants()` and Amazon title/price/description/image/video adapters. Tests: `SupplierImportTest` (21, including Amazon capture/refused lookalike and catalog-only import). 3 new bilingual keys. API contract updated in `docs/api/purchase-import-api.md`.
+## [2.145.0] - 2026-11-13
+
+**Release type:** Minor Feature Update
+
+### Added
+
+- **Company dashboard colour now carries a button-text style.** Owner request 2026-11-13. `companies.dashboard_color_foreground` (`auto` / `white` / `dark`) is editable in **Company Settings → Dashboard Color** and on the Companies form. `auto` compares the company colour with the panel's dark ink and picks the stronger contrast, so a deep colour gets white text and a white colour gets dark text; White and Dark force one. Filled primary buttons use the exact company colour and the chosen text colour, and a white button gets a visible outline.
+
+### Changed
+
+- **Every admin page header now matches the Orders list header.** Owner request 2026-11-13. The compact Orders scale (20px/22px title, 13px subheading, 8px vertical rhythm, 40px action buttons) is now the one header used by every admin page, not an Orders-only override. Secondary header actions stay neutral and the primary action uses the company colour; page-specific headers (order/purchase View pages, Inbox, Trade portal) keep their own special layouts.
+- **Secondary header buttons on Customers and Products are neutral.** Import CSV, Sample CSV, Export CSV and Bulk Update Stock now render as gray actions beside the one company-coloured primary button, matching the Orders header.
+
+### Technical Notes
+
+- `companies.dashboard_color_foreground` (migration `2026_11_17_100000_add_dashboard_color_foreground_to_companies_table.php`, default `auto`); `DynamicColorService::color()`, `foregroundColor()` (WCAG relative luminance for Auto) and `cssVariables(..., $foregroundMode)`; `AdminPanelProvider` injects `--primary-foreground` and `--company-color`; CSS overrides in `resources/css/filament/admin/theme.css`; `CompanySettings` / `CompanySettingsService` / `CompanyResource` fields; 8 new bilingual keys. Tests: `DashboardColorTest` (8), `CompanySettingsTest` (27). `npm run build` with the sandbox's Node heap raised.
 
 ## [2.144.0] - 2026-11-12
 
@@ -62,6 +120,8 @@
 
 ### Added
 
+- **Take a COD reseller order's store cost from the reseller's balance.** Owner request 2026-11-14. On the order page of a reseller's cash-on-delivery order that is not booked with a courier yet, staff get **Take store cost from reseller balance**: the reseller's price of the products plus the delivery charge is taken from the deposit first, then the earnings, and a voucher is made. The order stays cash on delivery and cannot be edited by the reseller while the cost is held. When the order is delivered the cost is given back and the reseller's margin is paid as usual (so they keep the margin); a cancelled or returned order gives it back too.
+- **A reseller pays a new zero-condition order from their own balance.** Owner request 2026-11-11. On Create order, when Zero condition is chosen and the deposit does not cover the order, **Paid to** now offers *My balance (deposit, then earnings)* if the withdrawable earnings cover the rest: nothing to send, the order shows as paid at once and a voucher is made (Vouchers page). Not offered when the balance is not enough.
 - **Every video captured from a supplier page is visible on the product.** A product imported from Alibaba/1688 keeps all its videos, not only the first one; the product page now has a read-only **Videos** tab that lists each clip with an **Open** action.
 
 ### Technical Notes

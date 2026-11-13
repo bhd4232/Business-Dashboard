@@ -2,6 +2,208 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
+## 2026-11-13 (latest) - Order ledger cards match the sections above
+
+Owner report after the stacked-ledger change: the lower sections still did not match the cards at the top of the order page.
+
+What changed:
+- `.zz-ov-relations` now receives the same `--ov-*` tokens as the order cards; every `.fi-resource-relation-manager` is drawn as that card (same surface, line, 1rem radius, padding).
+- The ledger heading uses the same small uppercase muted style as the card headings.
+- Table chrome is transparent inside the card; empty header toolbars, the summary row and the phone column manager are hidden.
+- On phones the row is a separated item inside the card (border line, no second card layer); the desktop table keeps its columns.
+- Dark mode checked.
+
+Changed files:
+- `resources/css/filament/admin/theme.css`
+- `docs/design/list-pages-preview/verification/order-view-ledgers-{mobile,desktop,mobile-dark}.png`
+- `CHANGELOG.md`, `UPDATE_NOTES.md`
+
+Verification:
+- Browser at 390 × 844, 1440px and dark mode: the four ledger cards now match the top order cards; no tab strip; payment/cost rows visible.
+- `OrderMobileViewTest` + order ledger suites: **45 passed** (206 assertions) from the previous commit; CSS-only follow-up.
+- `NODE_OPTIONS=--max-old-space-size=4096 npm run build`: passed.
+
+Commit status:
+
+- Ready to commit on `feature/order-ledger-cards` and push to `main` with the owner's approval.
+
+## 2026-11-13 - Order view ledgers: stacked sections, no tabs
+
+Owner request: the tabbed section on the order view page is disliked, and the lists were still in the old table layout.
+
+What changed:
+- `ViewOrder::getRelationManagersContentComponent()` stacks all relation managers as separate sections instead of Filament's tab strip. Payments History, Associated Costs, Extra shipments and Status History are all visible without switching a tab.
+- Relation managers are mounted eagerly (`lazy(false)`, `lazy` removed from child data), so a phone page does not leave "Loading..." cards.
+- On phones each ledger row is a compact card; desktop columns are hidden on mobile with `visibleFrom('md')`. Desktop keeps the table.
+- Card views: `resources/views/filament/orders/relation-cards/{payment,cost,extra-shipment,status}.blade.php`; CSS `.zz-ov-relations` / `.zz-rm-table` / `.zz-rm-card`.
+- The design plan is saved at `docs/design/list-page-redesign-plan.md`.
+
+Changed files:
+- `app/Filament/Resources/Orders/Pages/ViewOrder.php`
+- `app/Filament/Resources/Orders/RelationManagers/PaymentsRelationManager.php`
+- `app/Filament/Resources/Orders/RelationManagers/CostsRelationManager.php`
+- `app/Filament/Resources/Orders/RelationManagers/ExtraShipmentsRelationManager.php`
+- `app/Filament/Resources/Orders/RelationManagers/StatusTransitionsRelationManager.php`
+- `resources/views/filament/orders/relation-cards/*.blade.php` (new)
+- `resources/css/filament/admin/theme.css`
+- `tests/Feature/OrderMobileViewTest.php`
+- `docs/design/list-page-redesign-plan.md` (new)
+- `CHANGELOG.md`, `UPDATE_NOTES.md`, `PROJECT_GUIDE.md`, `docs/codebase-map/sales-orders-couriers.md`
+- `docs/design/list-pages-preview/verification/order-view-ledgers-*.png`
+
+Verification:
+- `OrderMobileViewTest` + `OrderLedgersTest` + `OrderListRedesignTest` + `OrderListStatusTabsTest` + `OrderExtraShipmentTest`: **45 passed** (206 assertions).
+- Browser at 390 × 844 and 1440px: no relation-manager tabs; sections stacked; payment and cost rows are cards with the right values; desktop tables still render; dark mode checked.
+- `NODE_OPTIONS=--max-old-space-size=4096 npm run build`: passed.
+
+Commit status:
+
+- Ready to commit on `feature/order-view-ledgers` and push to `main` with the owner's approval.
+
+## 2026-11-13 - Save and create another below Create
+
+Owner request: on a create form, show a non-highlighted **Save and create another** button below the highlighted **Create** button.
+
+What changed:
+- `HasStickyHeaderFormActions` marks the sticky save action with `data-create-another="true"` on a `CreateRecord` when `canCreateAnother()` is true.
+- The floating bar shows the second button only on those pages; edit pages keep the single Save changes button.
+- The second button calls the page's own `createAnother` Livewire action (`Livewire.find(componentId).call('createAnother')`), so the deferred form fields are sent, the record is created, and Filament's normal preserve-another reset clears the form and stays on the page.
+- Verified on Create Company at 390px: both buttons appear; the secondary created a company, cleared the form and showed the success toast.
+
+Changed files:
+- `app/Filament/Concerns/HasStickyHeaderFormActions.php`
+- `resources/views/filament/partials/floating-save.blade.php`
+- `resources/css/filament/admin/theme.css`
+- `lang/en.json`, `lang/bn.json`
+- `tests/Feature/PageHeaderMobileMenuTest.php`
+- `CHANGELOG.md`, `UPDATE_NOTES.md`, `PROJECT_GUIDE.md`, `docs/codebase-map/core-platform.md`
+- `docs/design/list-pages-preview/verification/floating-create-another.png`
+
+Verification:
+- `PageHeaderMobileMenuTest`: **7 passed** (30 assertions).
+- `CompanySettings`, `OrderListRedesign`, `DashboardColor`, `Inbox`, `PageHeaderMobileMenu`, `PhaseFourAdminPages`: **113 passed** (851 assertions).
+- Browser at 390 × 844: Create Company shows **Create** + **Save and create another**; the second button created a company, reset the form and showed the toast. Desktop unchanged.
+- `NODE_OPTIONS=--max-old-space-size=4096 npm run build`: passed.
+
+Commit status:
+
+- Ready to commit on `feature/create-another-bar` and push to `main` with the owner's approval.
+
+## 2026-11-13 - Floating phone save/create bar
+
+Owner request: can the save button be a floating button at the bottom, shown only when the page has changes? And can the Create button work the same way on a form with a new entry? Yes.
+
+What changed:
+- `resources/views/filament/partials/floating-save.blade.php` is rendered on every admin page (`BODY_END` in `AdminPanelProvider`). It holds one floating submit button.
+- The script finds the real header submit button, copies its label and `form` id, and snapshots the form controls. Any edit shows the bar; reverting hides it. The button submits the real form natively, so the existing save/create action runs.
+- A validation error brings the bar back; Filament's `fi-no-notification fi-status-success` makes the current values the new baseline and hides it.
+- The header submit button is hidden on phones only after the script finds its form (`[data-floating-save-source]`); if JavaScript fails, the header button remains. Desktop keeps the header button and never shows the floating bar.
+- Create pages label the sticky action **Create** (`HasStickyHeaderFormActions`), so the floating button on a create form says Create; edit pages keep Save changes. New bilingual key `Create`.
+- `PageHeaderMobileMenuTest` checks the bar is rendered/styled; `PhaseFourAdminPagesTest` and `CompanySettingsTest` expect **Create** on create pages.
+- Also fixes the `ActionGroup::canSubmitForm()` regression in the Inbox header (`method_exists()` guard), so the channel selector no longer throws.
+
+Changed files:
+- `resources/views/filament/partials/floating-save.blade.php` (new)
+- `resources/views/vendor/filament-panels/components/header/index.blade.php`
+- `app/Filament/Concerns/HasStickyHeaderFormActions.php`
+- `app/Providers/Filament/AdminPanelProvider.php`
+- `resources/css/filament/admin/theme.css`
+- `tests/Feature/PageHeaderMobileMenuTest.php`, `tests/Feature/PhaseFourAdminPagesTest.php`, `tests/Feature/CompanySettingsTest.php`
+- `lang/en.json`, `lang/bn.json`
+- `CHANGELOG.md`, `UPDATE_NOTES.md`, `PROJECT_GUIDE.md`, `docs/codebase-map/core-platform.md`
+- `docs/design/list-pages-preview/verification/floating-save-mobile.png`, `floating-create-mobile.png`
+
+Verification:
+- `PageHeaderMobileMenuTest`: **6 passed** (26 assertions).
+- `CompanySettings`, `OrderListRedesign`, `DashboardColor`, `Inbox`, `PageHeaderMobileMenu`, `PhaseFourAdminPages`: **112 passed** (847 assertions).
+- Browser at 390 × 844: no bar before editing; bar appears after typing; saves Company Settings and Company Edit; hides after success; returns after a required-field validation error. Create customer page shows a floating **Create** button after the first field entry. Desktop: header button visible, floating bar hidden.
+- `NODE_OPTIONS=--max-old-space-size=4096 npm run build`: passed.
+
+Commit status:
+
+- Ready to commit on `feature/floating-save-bar` and push to `main` with the owner's approval.
+
+## 2026-11-13 - Mobile header save buttons work on every page
+
+Owner report: on a phone no page's save button worked; the fix must be global, not one page. The phone three-line page menu clones header actions into a Filament action group. A grouped dropdown item does not carry the action's `form` attribute, so **Save changes** was a `type="submit"` button with no form and did nothing.
+
+What changed:
+- Any header action with `canSubmitForm()` is now automatically treated as pinned (`data-header-pinned`) and left out of the phone menu. It stays the real header button, with its `form="…"` attribute, so it saves.
+- Other header actions still go into the menu; the menu itself is unchanged.
+- `PageHeaderMobileMenuTest` now checks that Company Settings' Save changes is pinned, keeps `form="company-settings-form"`, and is absent from the menu.
+- Verified in the real admin at 390px: Company Settings save and Company Edit save both wrote the change and survived a reload.
+
+Changed files:
+- `resources/views/vendor/filament-panels/components/header/index.blade.php`
+- `tests/Feature/PageHeaderMobileMenuTest.php`
+- `CHANGELOG.md`, `UPDATE_NOTES.md`, `docs/codebase-map/core-platform.md`
+
+Verification:
+- `php artisan test tests/Feature/PageHeaderMobileMenuTest.php`: **5 passed** (21 assertions).
+- Browser check at 390 × 844: Save changes visible under the title, tapped, toast shown, value persisted after reload; Company Edit save also persisted.
+- No migration, no CSS change, no new bilingual key.
+
+Commit status:
+
+- Ready to commit on `feature/mobile-save-buttons` and push to `main` with the owner's approval.
+
+## 2026-11-13 - Amazon support and catalog-only supplier imports
+
+Owner decisions: first site **Amazon.com** (also .ae/.co.uk/.de/.in), purpose **purchase + catalog research**, cost price entered manually in BDT, variation preview/toggle, all images + videos, and click-only capture (owner accepts ToS/account risk; no server scraping or captcha bypass). Catalog-only products stay internal drafts.
+
+What changed:
+- **Config source registry:** new `config/supplier_import.php` holds Alibaba, 1688 and Amazon page/media domains, labels, default currency and MOQ. `SupplierImportService` and the API validation read it; adding a marketplace no longer means editing hardcoded `in:alibaba,1688`.
+- **Amazon adapter:** `content.js` detects Amazon hosts, reads `#productTitle`, Amazon price fields, high-res landing/alt images, product video URLs and Twister colour/size/style options; MOQ 1; currency by marketplace (USD/AED/GBP/EUR/INR). Amazon page/media host permissions added; manifests are **1.2.0**.
+- **Catalog-only import:** review popup has **Create a draft purchase too** (default on). Off = no purchase, supplier, quantity or warehouse; product saved **inactive** (`is_active=false`, available status, stock 0) so it is not on the storefront. The capture is marked imported with `purchase_id=null`.
+- Purchase flow is unchanged: Draft purchase + Upcoming/pre-order product, then available on Received.
+
+Important changed files:
+- `config/supplier_import.php` (new), `app/Services/SupplierImportService.php`, `app/Http/Controllers/Api/V1/SupplierImportController.php`, `app/Models/SupplierImport.php`
+- `app/Filament/Resources/SupplierImports/SupplierImportResource.php`
+- `browser-extension/content.js`, `popup.js`, `popup.html`, `manifest.json`, `manifest.firefox.json`, `README.md`
+- `tests/Feature/SupplierImportTest.php`, `PROJECT_GUIDE.md`, `docs/api/purchase-import-api.md`, `docs/codebase-map/catalog-inventory.md`, `docs/codebase-map/api-integrations.md`, `20_ALIBABA_1688_SUPPLIER_IMPORT_PLAN.md`, `CHANGELOG.md`, `lang/en.json`, `lang/bn.json`
+
+Verification:
+- `SupplierImportTest` 21 passed (Amazon capture accepted, Amazon lookalike refused, catalog-only import, existing media/variation cases).
+- Synthetic Amazon DOM with `linkedom` produced title, $19.99, USD, MOQ 1, Color × Size variants and high-res `m.media-amazon.com` images.
+- `node --check` on extension scripts and JSON validation of both manifests pass.
+- GitHub CI on the merged branch: success; MySQL migrations: success.
+- `npm run build`: passed (with the sandbox's Node heap limit raised for the build).
+
+Commit status:
+
+- Merged with latest `main` and deployed to `main`; `feature/amazon-supplier-import` and `main` are pushed.
+
+## 2026-11-13 - Company colour button text and one ERP page header
+
+Owner request: the buttons must use the company's default colour for background and text; the company colour settings need a dark/white text option (deep background -> white text, white background -> dark text); every page header in the ERP must match the Orders list header exactly. The owner approved a main push with **no additional changes to include**.
+
+What changed:
+- **Button text setting:** new `companies.dashboard_color_foreground` (`auto` / `white` / `dark`, default `auto`) on the Companies form and **Company Settings → Dashboard Color**. Auto uses WCAG relative luminance to choose white or the panel's dark ink; White and Dark force one.
+- **Exact company colour on primary buttons:** the admin panel injects `--company-color` (the exact hex) and `--primary-foreground` (the chosen text colour). Filled primary buttons use both instead of the `--primary-600` shade, so a white company colour is white with dark text; a subtle inset outline keeps a white button visible.
+- **One page header:** the Orders list header rules (compact 20/22px title, 13px subheading, 8px rhythm, 40px action row, sticky) are now global admin rules. The Orders-only header block was removed. Customers/Products secondary actions are explicitly gray so each header has one company-coloured primary action.
+- **Design preview:** `docs/design/list-pages-preview/` now uses `--company-color` / `--company-foreground` for primary buttons, with a verification board and real screenshots.
+
+Important changed files:
+- `database/migrations/2026_11_17_100000_add_dashboard_color_foreground_to_companies_table.php` (new), `app/Models/Company.php`
+- `app/Services/DynamicColorService.php`, `app/Providers/Filament/AdminPanelProvider.php`, `app/Services/CompanySettingsService.php`
+- `app/Filament/Resources/Companies/CompanyResource.php`, `app/Filament/Pages/CompanySettings.php`
+- `app/Filament/Resources/Customers/Pages/ListCustomers.php`, `app/Filament/Resources/Products/Pages/ListProducts.php`
+- `resources/css/filament/admin/theme.css`, `lang/en.json`, `lang/bn.json`
+- `tests/Feature/DashboardColorTest.php`, `tests/Feature/CompanySettingsTest.php`
+- `docs/codebase-map/core-platform.md`, `PROJECT_GUIDE.md`, `CHANGELOG.md`, `docs/design/list-pages-preview/*`
+
+Verification:
+- `php artisan test --filter='DashboardColorTest|CompanySettingsTest|OrderListRedesignTest'`: **50 passed** (332 assertions).
+- `php artisan test --testsuite=Unit`: **88 passed** (27,552 assertions).
+- `NODE_OPTIONS=--max-old-space-size=4096 npm run build`: passed.
+- Browser check on a disposable copy of the database: Customers header is identical in scale to Orders; company colour `#FFFFFF` gives a white button with dark text and outline, `#1E3A8A` gives the same button with white text.
+- Full `php artisan test` / Feature suite hits a sandbox `qroot`/libc crash inside the existing `CourierIntegrationTest` (the same file crashes when run alone, no test failure shown). Unrelated to this change; re-run the full suite on a normal machine before release.
+
+Commit status:
+
+- Committed on `feature/company-color-page-headers` and pushed to `main` as a plain fast-forward after merging `origin/main`; Coolify deploys `main`.
+
 ## 2026-11-13 - `feature/self-hosted-runner`: CI jobs move to the owner's own runner
 
 Reason: owner report 2026-11-12 — the free GitHub Actions minutes were 96% used by the 12th (usage report: `deploy.yml` 1,130 min, `mysql-migrations.yml` 676, `docker-image.yml` 58, another repository 51; total 1,915 of 2,000). The owner set up a self-hosted runner on AWS (EC2 `t3.small`, Ubuntu 24.04, x86_64, Docker 29, labels `self-hosted, linux, X64, zamzam, aws`, running as a systemd service under the `ubuntu` user).
@@ -15,7 +217,7 @@ Verification: both workflow files parse as valid YAML and show the expected `run
 
 Commit status:
 
-- Committed and pushed to `feature/self-hosted-runner` only. Not on `main`: the owner has not approved it, and `main` should only get it after the first run on the runner is green.
+- Committed and pushed to `feature/self-hosted-runner`. **2026-11-14: merged into `main` on the owner's explicit instruction** (GitHub-hosted minutes had run out, so the four pushes after v2.147.0 had no CI and no release cut). `origin/main` was merged into the branch first (conflicts only in `CHANGELOG.md` and `UPDATE_NOTES.md`, both sides kept). The first CI run on the runner after this push is the real check.
 
 ## 2026-11-12 (deploy) - `feature/warehouse-master` deployed to `main`
 
@@ -412,6 +614,18 @@ What I did (worktree `zz-sms-toggle`, branch `feature/reseller-sms`, from `origi
 Verified: Pint clean; focused tests (below in the final message). Not viewed in a browser, no real SMS sent, no live data touched.
 
 Commit status: committed on `feature/reseller-sms` (0c245e10c) and pushed; merged with origin/main (v2.135.0) and pushed to main on the owner's approval 2026-11-08 once the checks passed.
+
+## 2026-11-14 - Store cost of a COD reseller order taken from the reseller's balance
+
+Owner request + answer: the order stays COD; the cost (reseller price of the products + delivery charge) is taken from the balance before booking and what is left (the margin) ends up with the reseller. Built as: take the cost now (deposit first, then withdrawable earnings; voucher with `is_cod`), give it back when the order is delivered / cancelled / returned (`returnCostToBalance()` from the `Order` saved hook), margin paid as commission as before -- net effect: the reseller keeps the margin. Assumptions to confirm: VAT is not part of the cost; on a return the cost comes back and the usual return charge applies; the reseller cannot edit the order while the cost is held. Needs Bangla review: 6 new keys. Migration `2026_11_14_100000...` (`is_cod`, `deposit_returned`). Tests: `ResellerBalanceVoucherTest` (12).
+
+Commit status: **committed on claude/reseller-module-status-v9tobe; not on main**.
+
+## 2026-11-11 - Reseller pays a new zero-condition order from their own balance
+
+Owner report: the staff-side option exists, but the reseller could not do it from their own Create order page. Added the Paid to choice *My balance (deposit, then earnings)* (`ResellerOwnCourierService::BALANCE`) for zero-condition orders when the deposit + withdrawable earnings cover the order; `ResellerOrderPlacementService::place()` then calls `payFromBalance()` (voucher included). Needs Bangla review: 3 new keys. Tests: `ResellerBalanceVoucherTest` (9).
+
+Commit status: **committed on claude/reseller-module-status-v9tobe; not on main**.
 
 ## 2026-11-13 - Pay a zero-condition order from the reseller's balance + voucher
 

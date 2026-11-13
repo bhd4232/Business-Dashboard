@@ -44,9 +44,9 @@ The code is one-time and expires after 10 minutes. The token is shown once; the 
 }
 ```
 
-- `source` is `alibaba` or `1688`; `source_url` must be on that marketplace.
+- `source` is `alibaba`, `1688` or `amazon`; `source_url` must be on that marketplace. Amazon accepts `amazon.com`, `amazon.ae`, `amazon.co.uk`, `amazon.de` and `amazon.in`.
 - Up to 5 items, 15 images, 8 videos per item.
-- Media URLs are checked again when downloaded; only Alibaba/1688 property hosts are accepted.
+- Media URLs are checked again when downloaded; only the page/media hosts configured in `config/supplier_import.php` are accepted (Alibaba/1688 and Amazon media domains).
 - The capture is stored as `supplier_imports` with `status = pending`; the admin reviews it in the ERP.
 
 `201`
