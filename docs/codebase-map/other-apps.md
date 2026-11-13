@@ -1,5 +1,5 @@
 # Non-Laravel Apps & Folders
-> Last checked: 2026-11-12 (n8n Workflows folder removed)
+> Last checked: 2026-11-13 (bridge webhook-url.js added)
 
 ## What it does
 The repository houses several auxiliary applications, standalone microservices, design specifications, workflow automations, and build tooling that operate outside the core Laravel PHP framework. These include an Android hybrid wrapper application providing native thermal POS printing and crash reporting, a lightweight Capacitor mobile shell, and a containerized Node.js Baileys WhatsApp Web microservice (`whatsapp-bridge`). It also stores n8n workflow definitions for external chatbot automations, comprehensive UI design systems and prototypes for storefront themes, deployment metadata generators for containerized releases, and GitHub Actions CI/CD workflows that validate MySQL migration compatibility.
@@ -46,6 +46,7 @@ The repository houses several auxiliary applications, standalone microservices, 
 | `whatsapp-bridge/src/session.js` | Manages Baileys multi-device socket lifecycle, authentication state, and reconnection. |
 | `whatsapp-bridge/src/normalize.js` | Normalizes Baileys message objects into standardized JSON payloads for Laravel webhooks. |
 | `whatsapp-bridge/src/outbox.js` | Disk-backed, ordered event delivery queue persisting outbound events to disk until ERP responds with 2xx. |
+| `whatsapp-bridge/src/webhook-url.js` | Checks a session's `webhook_url` (http/https, and the `ALLOWED_WEBHOOK_HOSTS` list when set). |
 | `whatsapp-bridge/src/browser.js` | Emulates browser user-agent and platform signatures for WhatsApp Web pairing. |
 
 ### Design Systems & Storefront Specifications

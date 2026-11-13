@@ -1,5 +1,13 @@
 # Update Notes
 
+## 2026-11-13 — Audit: SEC-03 guard, SEC-21, SEC-22, SEC-25
+
+Reason: the owner asked for the remaining items one by one.
+Files: `tests/Unit/NoCommittedSecretsTest.php`; `android/app/src/main/res/xml/file_paths.xml`; `browser-extension/manifest.json`, `manifest.firefox.json`, `README.md`; `whatsapp-bridge/src/server.js`, `src/webhook-url.js`, `test/webhook-url.test.js`, `README.md`.
+Verification: the secrets test passes and fails when a token-shaped value is planted in a tracked file; the two new bridge tests pass (`node --test`); `node --check src/server.js` passes. The FileProvider folders were checked against Capacitor's `BridgeWebChromeClient` (photos go to the app's external `Pictures` folder) and `ShareBridge` (`cache/shared-images`). Not verified: an Android build and a photo taken on a device; the bridge running with a real session (its other two test files need `npm install`, not done here); the extension loaded in a browser. Still open on purpose: release minify (SEC-21), SEC-18 (CompanyScope default), the payments unique index, mandatory 2FA, enforcing `script-src`, HSTS `includeSubDomains`, fixed `TRUSTED_PROXIES`, the Next.js side of SEC-15.
+Deploy note: set `ALLOWED_WEBHOOK_HOSTS=app.zamzamint.com` (the ERP host) on the bridge to switch the limit on.
+Commit status: committed and pushed to `ccr-0351925f-dtxzem`; not on `main`.
+
 ## 2026-11-13 — Optional authenticator app for staff (audit SEC-13)
 
 Reason: the owner chose 2FA from the open audit items. Filament's built-in app authentication, optional per user, on the three staff panels so it cannot be skipped through another panel.
