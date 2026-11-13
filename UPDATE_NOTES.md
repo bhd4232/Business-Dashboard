@@ -2,7 +2,32 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-13 (latest) - Order view ledgers: stacked sections, no tabs
+## 2026-11-13 (latest) - Order ledger cards match the sections above
+
+Owner report after the stacked-ledger change: the lower sections still did not match the cards at the top of the order page.
+
+What changed:
+- `.zz-ov-relations` now receives the same `--ov-*` tokens as the order cards; every `.fi-resource-relation-manager` is drawn as that card (same surface, line, 1rem radius, padding).
+- The ledger heading uses the same small uppercase muted style as the card headings.
+- Table chrome is transparent inside the card; empty header toolbars, the summary row and the phone column manager are hidden.
+- On phones the row is a separated item inside the card (border line, no second card layer); the desktop table keeps its columns.
+- Dark mode checked.
+
+Changed files:
+- `resources/css/filament/admin/theme.css`
+- `docs/design/list-pages-preview/verification/order-view-ledgers-{mobile,desktop,mobile-dark}.png`
+- `CHANGELOG.md`, `UPDATE_NOTES.md`
+
+Verification:
+- Browser at 390 × 844, 1440px and dark mode: the four ledger cards now match the top order cards; no tab strip; payment/cost rows visible.
+- `OrderMobileViewTest` + order ledger suites: **45 passed** (206 assertions) from the previous commit; CSS-only follow-up.
+- `NODE_OPTIONS=--max-old-space-size=4096 npm run build`: passed.
+
+Commit status:
+
+- Ready to commit on `feature/order-ledger-cards` and push to `main` with the owner's approval.
+
+## 2026-11-13 - Order view ledgers: stacked sections, no tabs
 
 Owner request: the tabbed section on the order view page is disliked, and the lists were still in the old table layout.
 

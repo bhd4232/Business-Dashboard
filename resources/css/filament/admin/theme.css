@@ -3148,7 +3148,8 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
    resources/views/filament/orders/desktop-*.blade.php, .zz-og wrappers and .zz-od-* styles below). Colours come from
    the panel's own palette so both themes follow. */
 .zz-ov,
-.zz-og {
+.zz-og,
+.zz-ov-relations {
     --ov-surface: #fff;
     --ov-surface-2: var(--gray-50);
     --ov-line: var(--gray-200);
@@ -3169,7 +3170,8 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
 .zz-og { display: none; }
 
 .dark .zz-ov,
-.dark .zz-og {
+.dark .zz-og,
+.dark .zz-ov-relations {
     --ov-surface: var(--gray-900);
     --ov-surface-2: var(--gray-800);
     --ov-line: rgb(255 255 255 / 0.1);
@@ -3292,30 +3294,74 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
 }
 
 /* Order page ledgers, stacked instead of the old relation-manager tabs (owner
-   request 2026-11-13). Payments History, Associated Costs, Extra shipments and
-   Status History each keep their own section; below 768px every row becomes a
-   card with the record actions underneath. */
+   request 2026-11-13). Each ledger is the same card as the sections above:
+   surface, line, 1rem radius, a small uppercase heading; below 768px the rows
+   are separated items inside that card, not a second layer of cards. */
 .zz-ov-relations { display: grid; gap: 1rem; min-width: 0; }
 .zz-ov-relations > * { min-width: 0; }
-.zz-ov-relations .fi-ta-ctn { border-radius: 1rem; }
+.zz-ov-relations .fi-resource-relation-manager {
+    padding: 0.875rem;
+    border: 1px solid var(--ov-line);
+    border-radius: 1rem;
+    background: var(--ov-surface);
+    color: var(--ov-fg);
+}
+.zz-ov-relations .fi-resource-relation-manager > .fi-grid { gap: 0; }
+.zz-ov-relations .fi-ta-ctn {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    --tw-ring-shadow: 0 0 #0000;
+}
+.zz-ov-relations .fi-ta-header-ctn {
+    padding: 0 0 0.625rem;
+    border: 0;
+    background: transparent;
+}
+.zz-ov-relations .fi-ta-header { border-bottom: 0; }
+.zz-ov-relations .fi-ta-header-heading {
+    margin: 0;
+    color: var(--ov-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    line-height: 1rem;
+    text-transform: uppercase;
+}
+.zz-ov-relations .fi-ta-header-description { display: none; }
+.zz-ov-relations .fi-ta-header-toolbar:not(:has(.fi-ta-actions .fi-btn)) { display: none !important; }
+.zz-ov-relations .fi-ta-header-cell {
+    background: transparent;
+    color: var(--ov-muted);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+.zz-ov-relations .fi-ta-row { border-color: var(--ov-line); background: transparent; }
+.zz-ov-relations .fi-ta-row:hover { background: var(--ov-surface-2); }
+.zz-ov-relations .fi-ta-cell { color: var(--ov-fg); }
+.zz-ov-relations .fi-pagination { border-color: var(--ov-line); color: var(--ov-muted); }
 .zz-rm-table .zz-rm-card { border: 0; background: transparent; padding: 0; }
 
 @media (max-width: 767px) {
-    .zz-rm-table .fi-ta-ctn { border: 0; background: transparent; box-shadow: none; --tw-ring-shadow: 0 0 #0000; }
-    .zz-rm-table .fi-ta-header-ctn { padding: 0.25rem 0.25rem 0.5rem; }
+    .zz-ov-relations .fi-resource-relation-manager { padding: 0.875rem; }
+    .zz-rm-table .fi-ta-ctn { padding: 0; }
+    .zz-rm-table .fi-ta-header-ctn { padding: 0 0 0.5rem; }
     .zz-rm-table .fi-ta-table,
     .zz-rm-table .fi-ta-table > tbody { display: block; width: 100%; }
     .zz-rm-table .fi-ta-table > thead { display: none; }
-    .zz-rm-table .fi-ta-table > tbody { display: grid; gap: 0.5rem; }
+    .zz-rm-table .fi-ta-table > tbody { display: block; }
     .zz-rm-table .fi-ta-row {
-        display: grid;
-        gap: 0.5rem;
-        padding: 0.75rem;
-        border: 1px solid var(--gray-200);
-        border-radius: 0.75rem;
-        background: var(--gray-50);
+        display: block;
+        padding: 0.75rem 0;
+        border: 0;
+        border-top: 1px solid var(--ov-line);
+        border-radius: 0;
+        background: transparent;
     }
-    .dark .zz-rm-table .fi-ta-row { border-color: rgb(255 255 255 / 0.1); background: var(--gray-900); }
+    .zz-rm-table .fi-ta-row:first-child { padding-top: 0; border-top: 0; }
     .zz-rm-table .fi-ta-row > td { display: block; padding: 0 !important; border: 0 !important; min-width: 0; width: auto !important; }
     /* Filament's `visibleFrom('md')` cells carry only md:fi-visible; the
        card layout would otherwise show every desktop column under the card. */
@@ -3326,12 +3372,12 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
     .zz-rm-table .fi-ta-row > td .fi-ta-col,
     .zz-rm-table .fi-ta-row > td .fi-ta-text,
     .zz-rm-table .fi-ta-row > td .fi-ta-text-item { padding: 0 !important; }
-    .zz-rm-table .fi-ta-row > td:has(> .fi-ta-actions) { border-top: 1px solid var(--gray-200) !important; padding-top: 0.5rem !important; }
-    .dark .zz-rm-table .fi-ta-row > td:has(> .fi-ta-actions) { border-top-color: rgb(255 255 255 / 0.1) !important; }
+    .zz-rm-table .fi-ta-row > td:has(> .fi-ta-actions) { padding-top: 0.5rem !important; border-top: 1px solid var(--ov-line) !important; }
     .zz-rm-table .fi-ta-actions { justify-content: flex-start; flex-wrap: wrap; gap: 0.5rem; }
     .zz-rm-table .fi-ta-actions .fi-btn { flex: 1 1 auto; justify-content: center; }
     .zz-rm-table .fi-ta-actions .fi-dropdown-trigger .fi-icon-btn { width: 2.75rem; height: 2.75rem; }
-    .zz-rm-table .fi-ta-empty-state { padding: 1rem; }
+    .zz-rm-table .fi-ta-empty-state { padding: 1rem 0; border: 0 !important; background: transparent; }
+    .zz-rm-table .fi-pagination { padding-top: 0.5rem; border-top: 1px solid var(--ov-line); }
 }
 
 /* Order page on a wide screen (owner request 2026-11-04; markup in resources/views/filament/orders/desktop-*.blade.php).
