@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [2.145.0] - 2026-11-13
+
+**Release type:** Minor Feature Update
+
 ### Added
 
 - **Company dashboard colour now carries a button-text style.** Owner request 2026-11-13. `companies.dashboard_color_foreground` (`auto` / `white` / `dark`) is editable in **Company Settings → Dashboard Color** and on the Companies form. `auto` compares the company colour with the panel's dark ink and picks the stronger contrast, so a deep colour gets white text and a white colour gets dark text; White and Dark force one. Filled primary buttons use the exact company colour and the chosen text colour, and a white button gets a visible outline.
@@ -12,7 +16,6 @@
 ### Technical Notes
 
 - `companies.dashboard_color_foreground` (migration `2026_11_17_100000_add_dashboard_color_foreground_to_companies_table.php`, default `auto`); `DynamicColorService::color()`, `foregroundColor()` (WCAG relative luminance for Auto) and `cssVariables(..., $foregroundMode)`; `AdminPanelProvider` injects `--primary-foreground` and `--company-color`; CSS overrides in `resources/css/filament/admin/theme.css`; `CompanySettings` / `CompanySettingsService` / `CompanyResource` fields; 8 new bilingual keys. Tests: `DashboardColorTest` (8), `CompanySettingsTest` (27). `npm run build` with the sandbox's Node heap raised.
-
 ## [2.144.0] - 2026-11-12
 
 **Release type:** Minor Feature Update
