@@ -6810,5 +6810,13 @@
     "None detected; one simple product will be created.": "None detected; one simple product will be created.",
     "Create the detected variations": "Create the detected variations",
     "Turn this off to import one simple product if the captured options are wrong.": "Turn this off to import one simple product if the captured options are wrong.",
-    "+ :count more": "+ :count more"
+    "+ :count more": "+ :count more",
+    "Button text color": "Button text color",
+    "Auto — white on dark, dark on light": "Auto — white on dark, dark on light",
+    "Dark": "Dark",
+    "Default color": "Default color",
+    "Dashboard Color": "Dashboard Color",
+    "The text colour used on the company-coloured buttons. Auto picks white or dark from the background brightness; White and Dark force one.": "The text colour used on the company-coloured buttons. Auto picks white or dark from the background brightness; White and Dark force one.",
+    "The company's default colour for the admin panel: primary buttons, links and highlights. The button text option keeps white or dark text readable on that colour.": "The company's default colour for the admin panel: primary buttons, links and highlights. The button text option keeps white or dark text readable on that colour.",
+    "The text colour on company-coloured buttons. Auto compares the colour brightness and picks white or dark for the strongest contrast.": "The text colour on company-coloured buttons. Auto compares the colour brightness and picks white or dark for the strongest contrast."
 }

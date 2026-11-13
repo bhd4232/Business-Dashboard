@@ -12,6 +12,7 @@ use App\Filament\Resources\Companies\Pages\ViewCompany;
 use App\Filament\Trade\Pages\BusinessProfile;
 use App\Models\Company;
 use App\Services\CompanyDeletionService;
+use App\Services\DynamicColorService;
 use App\Support\CompanyMedia;
 use BackedEnum;
 use Filament\Actions\BulkActionGroup;
@@ -129,11 +130,22 @@ class CompanyResource extends Resource
                         ->columnSpanFull()
                         ->infoTip(__('Go to your location on Google Maps, tap "Share" → "Copy link", and paste it here. Leave empty to fall back to an auto-generated (less precise) search link built from the address above.')),
                     ColorPicker::make('dashboard_color')
-                        ->label('Dashboard Color')
+                        ->label(__('Dashboard Color'))
                         ->infoTip(__('This company\'s admin panel color (sidebar, buttons, links). Separate from any storefront branding color.'))
                         ->default('#F59E0B')
                         ->live(onBlur: true)
                         ->required(),
+                    Select::make('dashboard_color_foreground')
+                        ->label(__('Button text color'))
+                        ->options([
+                            DynamicColorService::FOREGROUND_AUTO => __('Auto — white on dark, dark on light'),
+                            DynamicColorService::FOREGROUND_WHITE => __('White'),
+                            DynamicColorService::FOREGROUND_DARK => __('Dark'),
+                        ])
+                        ->default(DynamicColorService::FOREGROUND_AUTO)
+                        ->native(false)
+                        ->required()
+                        ->infoTip(__('The text colour used on the company-coloured buttons. Auto picks white or dark from the background brightness; White and Dark force one.')),
                 ])
                 ->columns(2),
 
@@ -349,6 +361,13 @@ class CompanyResource extends Resource
             TextEntry::make('timezone'),
             ColorEntry::make('dashboard_color')
                 ->label('Dashboard Color'),
+            TextEntry::make('dashboard_color_foreground')
+                ->label(__('Button text color'))
+                ->formatStateUsing(fn (?string $state): string => match ($state) {
+                    DynamicColorService::FOREGROUND_WHITE => __('White'),
+                    DynamicColorService::FOREGROUND_DARK => __('Dark'),
+                    default => __('Auto — white on dark, dark on light'),
+                }),
             IconEntry::make('is_active')
                 ->boolean(),
         ]);
