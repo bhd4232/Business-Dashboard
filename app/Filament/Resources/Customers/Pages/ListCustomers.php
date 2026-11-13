@@ -23,6 +23,7 @@ class ListCustomers extends ListRecords
             Action::make('importCsv')
                 ->label('Import CSV')
                 ->icon('heroicon-o-arrow-up-tray')
+                ->color('gray')
                 ->visible(fn (): bool => auth()->user()?->canPerformModelAbility('create', Customer::class)
                     && auth()->user()?->canPerformModelAbility('update', Customer::class))
                 ->schema([
@@ -65,6 +66,7 @@ class ListCustomers extends ListRecords
             Action::make('downloadSampleCsv')
                 ->label('Sample CSV')
                 ->icon('heroicon-o-document-arrow-down')
+                ->color('gray')
                 ->url(route('customers.import.sample'))
                 ->openUrlInNewTab()
                 ->visible(fn (): bool => auth()->user()?->canPerformModelAbility('viewAny', Customer::class)),
@@ -72,6 +74,7 @@ class ListCustomers extends ListRecords
             Action::make('exportCsv')
                 ->label('Export CSV')
                 ->icon('heroicon-o-arrow-down-tray')
+                ->color('gray')
                 ->url(route('customers.export.csv'))
                 ->openUrlInNewTab()
                 ->visible(fn (): bool => auth()->user()?->canPerformModelAbility('viewAny', Customer::class)),

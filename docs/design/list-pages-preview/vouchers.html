@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Vouchers — list design preview</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-mark">Z</div>
+            <div>
+                <div class="brand-name">ZamZam International</div>
+                <div class="brand-sub">Business Dashboard</div>
+            </div>
+        </div>
+
+        <nav class="nav">
+            <div class="nav-group">
+                <a class="nav-item" href="#"><svg class="icon"><use href="#i-grid"/></svg>Dashboard</a>
+            </div>
+            <div class="nav-group">
+                <div class="nav-label">Sales</div>
+                <a class="nav-item" href="#"><svg class="icon"><use href="#i-users"/></svg>Customers</a>
+                <a class="nav-item" href="#"><svg class="icon"><use href="#i-bag"/></svg>Orders<span class="nav-badge">12</span></a>
+                <a class="nav-item" href="#"><svg class="icon"><use href="#i-doc"/></svg>Quotations</a>
+            </div>
+            <div class="nav-group">
+                <div class="nav-label">Catalog</div>
+                <a class="nav-item" href="#"><svg class="icon"><use href="#i-cube"/></svg>Products</a>
+                <a class="nav-item" href="#"><svg class="icon"><use href="#i-tag"/></svg>Categories</a>
+            </div>
+            <div class="nav-group">
+                <div class="nav-label">Finance</div>
+                <a class="nav-item active" href="#"><svg class="icon"><use href="#i-receipt"/></svg>Vouchers</a>
+                <a class="nav-item" href="#"><svg class="icon"><use href="#i-wallet"/></svg>Expenses</a>
+            </div>
+            <div class="nav-group">
+                <div class="nav-label">Courier</div>
+                <a class="nav-item" href="#"><svg class="icon"><use href="#i-truck"/></svg>Courier bookings</a>
+            </div>
+            <div class="nav-group">
+                <div class="nav-label">Settings</div>
+                <a class="nav-item" href="#"><svg class="icon"><use href="#i-settings"/></svg>Settings</a>
+            </div>
+        </nav>
+
+        <div class="sidebar-foot">
+            <div class="help-card">
+                <div class="help-title">Need a hand?</div>
+                <div class="help-text">Watch the one-minute guide for this page.</div>
+                <button class="help-btn">Open guide</button>
+            </div>
+        </div>
+    </aside>
+
+    <div class="main">
+        <header class="topbar">
+            <button class="icon-btn mobile-menu" aria-label="Open menu"><svg class="icon"><use href="#i-menu"/></svg></button>
+            <div class="mobile-brand"><span class="mobile-brand-mark">Z</span>ZamZam</div>
+            <div class="crumb">
+                <span class="hide-mobile">Finance</span><span class="sep hide-mobile">/</span><strong>Vouchers</strong>
+            </div>
+            <div class="top-search">
+                <svg class="icon"><use href="#i-search"/></svg>
+                <span>Search anything...</span>
+                <kbd>⌘K</kbd>
+            </div>
+            <button class="icon-btn" aria-label="Language">EN</button>
+            <button class="icon-btn" aria-label="Notifications">
+                <svg class="icon"><use href="#i-bell"/></svg>
+                <span class="dot"></span>
+            </button>
+            <div class="avatar">SA</div>
+        </header>
+
+        <main class="page page-vouchers">
+            <div class="page-head">
+                <div>
+                    <div class="eyebrow">Finance</div>
+                    <h1>Vouchers</h1>
+                    <p class="subtitle">Receipts, payments and transfers — with approval status in sight.</p>
+                </div>
+                <div class="actions">
+                    <button class="btn">
+                        <svg class="icon"><use href="#i-trash"/></svg><span class="label">Trash <span style="color:var(--muted);font-weight:600">(3)</span></span>
+                    </button>
+                    <button class="btn btn-primary">
+                        <svg class="icon"><use href="#i-plus"/></svg><span class="label">New voucher</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="kpis">
+                <div class="kpi warn">
+                    <div class="kpi-label">Pending</div>
+                    <div class="kpi-value">৳86,500</div>
+                    <div class="kpi-note">14 vouchers</div>
+                </div>
+                <div class="kpi" style="--kpi-accent:var(--info)">
+                    <div class="kpi-label">Verified</div>
+                    <div class="kpi-value" style="color:var(--info)">৳3,42,000</div>
+                    <div class="kpi-note">22 vouchers</div>
+                </div>
+                <div class="kpi ok">
+                    <div class="kpi-label">Paid</div>
+                    <div class="kpi-value">৳5,18,000</div>
+                    <div class="kpi-note">248 vouchers</div>
+                </div>
+                <div class="kpi">
+                    <div class="kpi-label">This month</div>
+                    <div class="kpi-value">৳1,24,000</div>
+                    <div class="kpi-note">36 vouchers</div>
+                </div>
+            </div>
+
+            <section class="panel">
+                <div class="tabs">
+                    <button class="tab active">All <span class="count">284</span></button>
+                    <button class="tab">Pending <span class="count">14</span></button>
+                    <button class="tab">Verified <span class="count">22</span></button>
+                    <button class="tab">Paid <span class="count">248</span></button>
+                </div>
+
+                <div class="toolbar">
+                    <label class="search">
+                        <svg class="icon"><use href="#i-search"/></svg>
+                        <input type="search" placeholder="Search voucher number or party...">
+                    </label>
+                    <button class="filter-pill">Type <svg class="icon"><use href="#i-chevron"/></svg></button>
+                    <button class="filter-pill">Status <svg class="icon"><use href="#i-chevron"/></svg></button>
+                    <button class="filter-pill">Date <svg class="icon"><use href="#i-chevron"/></svg></button>
+                    <div class="toolbar-right">
+                        <button class="btn btn-sm"><svg class="icon"><use href="#i-filter"/></svg>More filters</button>
+                        <button class="icon-action" aria-label="Choose columns"><svg class="icon"><use href="#i-columns"/></svg></button>
+                    </div>
+                </div>
+
+                <div class="list">
+                    <div class="list-head">
+                        <div>Voucher</div>
+                        <div>Party</div>
+                        <div>Type</div>
+                        <div>Amount</div>
+                        <div>Status</div>
+                        <div>Account</div>
+                        <div class="right">Action</div>
+                    </div>
+
+                    <div class="list-row">
+                        <div class="cell c-voucher">
+                            <div class="voucher-no">PV-2026-1042</div>
+                            <div class="secondary-line">12 Nov 2026</div>
+                        </div>
+                        <div class="cell c-party">
+                            <div class="primary-line">Noor Fabrics</div>
+                            <div class="secondary-line">Supplier</div>
+                        </div>
+                        <div class="cell c-type"><span class="pill plain">Payment</span></div>
+                        <div class="cell c-amount"><div class="amount">৳45,000</div></div>
+                        <div class="cell c-status"><span class="pill warn">Pending</span></div>
+                        <div class="cell c-account"><div class="secondary-line">Cash</div></div>
+                        <div class="cell c-action row-actions">
+                            <button class="btn btn-sm row-cta">Review</button>
+                            <button class="icon-action" aria-label="More actions"><svg class="icon"><use href="#i-dots"/></svg></button>
+                        </div>
+                    </div>
+
+                    <div class="list-row">
+                        <div class="cell c-voucher">
+                            <div class="voucher-no">RV-2026-1038</div>
+                            <div class="secondary-line">12 Nov 2026</div>
+                        </div>
+                        <div class="cell c-party">
+                            <div class="primary-line">Rahim Uddin</div>
+                            <div class="secondary-line">Customer</div>
+                        </div>
+                        <div class="cell c-type"><span class="pill plain">Receipt</span></div>
+                        <div class="cell c-amount"><div class="amount">৳12,400</div></div>
+                        <div class="cell c-status"><span class="pill info">Verified</span></div>
+                        <div class="cell c-account"><div class="secondary-line">bKash</div></div>
+                        <div class="cell c-action row-actions">
+                            <button class="btn btn-sm row-primary">Open</button>
+                            <button class="icon-action" aria-label="More actions"><svg class="icon"><use href="#i-dots"/></svg></button>
+                        </div>
+                    </div>
+
+                    <div class="list-row">
+                        <div class="cell c-voucher">
+                            <div class="voucher-no">CV-2026-1031</div>
+                            <div class="secondary-line">11 Nov 2026</div>
+                        </div>
+                        <div class="cell c-party">
+                            <div class="primary-line">Office Rent</div>
+                            <div class="secondary-line">Expense</div>
+                        </div>
+                        <div class="cell c-type"><span class="pill plain">Expense</span></div>
+                        <div class="cell c-amount"><div class="amount">৳18,000</div></div>
+                        <div class="cell c-status"><span class="pill ok">Paid</span></div>
+                        <div class="cell c-account"><div class="secondary-line">Bank</div></div>
+                        <div class="cell c-action row-actions">
+                            <button class="btn btn-sm row-primary">Open</button>
+                            <button class="icon-action" aria-label="More actions"><svg class="icon"><use href="#i-dots"/></svg></button>
+                        </div>
+                    </div>
+
+                    <div class="list-row">
+                        <div class="cell c-voucher">
+                            <div class="voucher-no">PV-2026-1027</div>
+                            <div class="secondary-line">11 Nov 2026</div>
+                        </div>
+                        <div class="cell c-party">
+                            <div class="primary-line">Chattogram Traders</div>
+                            <div class="secondary-line">Customer</div>
+                        </div>
+                        <div class="cell c-type"><span class="pill plain">Payment</span></div>
+                        <div class="cell c-amount"><div class="amount">৳24,000</div></div>
+                        <div class="cell c-status"><span class="pill warn">Pending</span></div>
+                        <div class="cell c-account"><div class="secondary-line">Bank</div></div>
+                        <div class="cell c-action row-actions">
+                            <button class="btn btn-sm row-cta">Review</button>
+                            <button class="icon-action" aria-label="More actions"><svg class="icon"><use href="#i-dots"/></svg></button>
+                        </div>
+                    </div>
+
+                    <div class="list-row">
+                        <div class="cell c-voucher">
+                            <div class="voucher-no">TV-2026-1019</div>
+                            <div class="secondary-line">10 Nov 2026</div>
+                        </div>
+                        <div class="cell c-party">
+                            <div class="primary-line">Cash to bKash</div>
+                            <div class="secondary-line">Internal transfer</div>
+                        </div>
+                        <div class="cell c-type"><span class="pill plain">Transfer</span></div>
+                        <div class="cell c-amount"><div class="amount">৳50,000</div></div>
+                        <div class="cell c-status"><span class="pill info">Verified</span></div>
+                        <div class="cell c-account"><div class="secondary-line">Cash → bKash</div></div>
+                        <div class="cell c-action row-actions">
+                            <button class="btn btn-sm row-primary">Open</button>
+                            <button class="icon-action" aria-label="More actions"><svg class="icon"><use href="#i-dots"/></svg></button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pager">
+                    <div>Showing <strong>1–5</strong> of <strong>284</strong> vouchers</div>
+                    <div class="pages">
+                        <button class="page-btn" aria-label="Previous page"><svg class="icon"><use href="#i-arrow-left"/></svg></button>
+                        <button class="page-btn active">1</button>
+                        <button class="page-btn">2</button>
+                        <button class="page-btn">3</button>
+                        <span class="page-btn">…</span>
+                        <button class="page-btn">57</button>
+                        <button class="page-btn" aria-label="Next page"><svg class="icon"><use href="#i-arrow-right"/></svg></button>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+<script src="icons.js"></script>
+</body>
+</html>

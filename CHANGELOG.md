@@ -2,11 +2,18 @@
 
 ### Added
 
+- **Company dashboard colour now carries a button-text style.** Owner request 2026-11-13. `companies.dashboard_color_foreground` (`auto` / `white` / `dark`) is editable in **Company Settings → Dashboard Color** and on the Companies form. `auto` compares the company colour with the panel's dark ink and picks the stronger contrast, so a deep colour gets white text and a white colour gets dark text; White and Dark force one. Filled primary buttons use the exact company colour and the chosen text colour, and a white button gets a visible outline.
 - **Amazon product pages can be captured into a purchase or a catalog draft.** Owner decision 2026-11-12. The paired extension now supports `amazon.com`, `amazon.ae`, `amazon.co.uk`, `amazon.de` and `amazon.in` through a dedicated Amazon adapter: `#productTitle`, Amazon price fields, high-resolution landing/alt images, product video URLs, and Twister colour/size/style options. MOQ is 1 and the marketplace currency is sent. **Review & import** adds **Create a draft purchase too**: turn it off for research/catalog and the product is saved **inactive** with no purchase, supplier, quantity or warehouse, ready for staff to publish later.
 - **Marketplace sources are now a config list.** `config/supplier_import.php` holds each source's label, page domains and media domains; the API validation, page/media allow-list and `SupplierImport::SOURCES` follow it. Adding another marketplace is a config entry plus an extractor in the extension.
 
+### Changed
+
+- **Every admin page header now matches the Orders list header.** Owner request 2026-11-13. The compact Orders scale (20px/22px title, 13px subheading, 8px vertical rhythm, 40px action buttons) is now the one header used by every admin page, not an Orders-only override. Secondary header actions stay neutral and the primary action uses the company colour; page-specific headers (order/purchase View pages, Inbox, Trade portal) keep their own special layouts.
+- **Secondary header buttons on Customers and Products are neutral.** Import CSV, Sample CSV, Export CSV and Bulk Update Stock now render as gray actions beside the one company-coloured primary button, matching the Orders header.
+
 ### Technical Notes
 
+- `companies.dashboard_color_foreground` (migration `2026_11_17_100000_add_dashboard_color_foreground_to_companies_table.php`, default `auto`); `DynamicColorService::color()`, `foregroundColor()` (WCAG relative luminance for Auto) and `cssVariables(..., $foregroundMode)`; `AdminPanelProvider` injects `--primary-foreground` and `--company-color`; CSS overrides in `resources/css/filament/admin/theme.css`; `CompanySettings` / `CompanySettingsService` / `CompanyResource` fields; 8 new bilingual keys. Tests: `DashboardColorTest` (8), `CompanySettingsTest` (27). `npm run build` with the sandbox's Node heap raised.
 - `config/supplier_import.php` (new) with `alibaba`, `1688` and `amazon`; `SupplierImportService::isAllowedPage()` / `isAllowedMediaUrl()` read it. `SupplierImportController` validates `source` with `Rule::in(...)`.
 - `SupplierImportService::importCatalog()` creates an inactive `Product` + variants, no `Purchase`, and marks the capture imported with `purchase_id = null`; `import()` now shares `createImportedProduct()` / `finishImport()`. Review form adds `create_purchase` and hides purchase fields for catalog mode. Extension manifests are version **1.2.0** with Amazon page/media host permissions; `content.js` gains `amazonVariants()` and Amazon title/price/description/image/video adapters. Tests: `SupplierImportTest` (21, including Amazon capture/refused lookalike and catalog-only import). 3 new bilingual keys. API contract updated in `docs/api/purchase-import-api.md`.
 

@@ -4,27 +4,103 @@
 @source '../../../../app/Filament/**/*';
 @source '../../../../resources/views/filament/**/*';
 
-/* Keep every Filament page title consistent from Dashboard through Release Notes. */
+/* Every page header follows the approved Orders list header (owner request
+   2026-11-13): a compact 20/22px title, 13px subheading, 8px vertical rhythm
+   and one 40px action row. The same rules are used by the Orders list, so the
+   whole ERP now has one header instead of an Orders-only variant. */
 .fi-header-heading {
-    font-size: 20px;
-}
-
-@media (min-width: 40rem) {
-    .fi-header-heading {
-        font-size: 22px;
-    }
+    font-size: 1.25rem;
+    line-height: 1.5rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
 }
 
 @media (min-width: 64rem) {
     .fi-header-heading {
-        font-size: 25px;
+        font-size: 1.375rem;
+        line-height: 1.75rem;
     }
 }
 
-/* Keep the space above and below every Filament page header at 5px. */
+.fi-header-subheading {
+    margin-top: 0.125rem;
+    color: var(--gray-500);
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
+}
+
+.dark .fi-header-subheading {
+    color: var(--gray-400);
+}
+
 .fi-page-header-main-ctn {
-    gap: 5px;
-    padding-block: 5px;
+    gap: 0.5rem;
+    padding-block: 0 0.5rem;
+}
+
+.fi-page-header-main-ctn > .fi-header {
+    gap: 0.5rem;
+    padding-block: 0.5rem;
+}
+
+.fi-header-actions-ctn .fi-btn {
+    height: 2.5rem;
+    padding-inline: 1rem;
+    border-radius: 0.625rem;
+    font-size: 0.84375rem;
+    font-weight: 600;
+}
+
+.fi-header-actions-ctn .fi-btn.fi-color-gray,
+.fi-header-actions-ctn .fi-btn:not([class*='fi-color-']) {
+    border: 1px solid var(--gray-200);
+    background: var(--gray-50);
+    color: var(--gray-950);
+    box-shadow: none;
+}
+
+.dark .fi-header-actions-ctn .fi-btn.fi-color-gray,
+.dark .fi-header-actions-ctn .fi-btn:not([class*='fi-color-']) {
+    border-color: rgb(255 255 255 / 0.12);
+    background: rgb(255 255 255 / 0.05);
+    color: var(--gray-50);
+}
+
+.fi-header-actions-ctn .fi-btn.fi-color-primary {
+    border: 0;
+    background: var(--company-color, var(--primary-600));
+    color: var(--primary-foreground, #fff);
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.18);
+    padding-inline: 1.125rem;
+    font-weight: 700;
+}
+
+.fi-header-actions-ctn .fi-btn.fi-color-primary:hover {
+    background: color-mix(in oklab, var(--company-color, var(--primary-600)) 88%, black);
+    color: var(--primary-foreground, #fff);
+}
+
+.fi-header-actions-ctn .fi-btn.fi-color-primary .fi-icon {
+    color: var(--primary-foreground, #fff);
+}
+
+/* Filled primary buttons across the panel use the company's default colour
+   and the white/dark foreground chosen in the company colour settings. */
+.fi-btn.fi-color-primary:not(.fi-outlined) {
+    --text: var(--primary-foreground, #fff);
+    --hover-text: var(--primary-foreground, #fff);
+    background-color: var(--company-color, var(--primary-600));
+    color: var(--primary-foreground, #fff);
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.18);
+}
+
+.fi-btn.fi-color-primary:not(.fi-outlined):hover {
+    background-color: color-mix(in oklab, var(--company-color, var(--primary-600)) 88%, black);
+    color: var(--primary-foreground, #fff);
+}
+
+.fi-btn.fi-color-primary:not(.fi-outlined) .fi-icon {
+    color: var(--primary-foreground, #fff);
 }
 
 /* CRM -> Emails -> Amazon SES. Section headings break evenly and every button is a
@@ -3775,8 +3851,8 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
     --ol-infoink: #1e4fa3;
     --ol-sel: #fff8ee;
     --ol-page: #f7f6f3;
-    --ol-accent: #b45309;
-    --ol-onaccent: #fff;
+    --ol-accent: var(--company-color, var(--primary-600));
+    --ol-onaccent: var(--primary-foreground, #fff);
     --ol-tab-on: #1c1917;
     --ol-tab-onink: #fff;
     --ol-tab-ink: #5b564e;
@@ -3803,26 +3879,12 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
     --ol-infoink: var(--info-300);
     --ol-sel: color-mix(in oklab, var(--primary-500) 10%, transparent);
     --ol-page: rgb(255 255 255 / 0.05);
-    --ol-accent: var(--primary-500);
-    --ol-onaccent: var(--gray-950);
+    --ol-accent: var(--company-color, var(--primary-500));
+    --ol-onaccent: var(--primary-foreground, #1c1917);
     --ol-tab-on: var(--gray-50);
     --ol-tab-onink: var(--gray-950);
     --ol-tab-ink: var(--gray-400);
 }
-
-/* page title and the two buttons beside it */
-/* compact header on the 8-point grid (owner request 2026-11-06): 8px above and below the title block, 4px between title and
-   line, 8px to the cards; the side padding stays Filament's 16px so the title lines up with the cards */
-.fi-resource-orders.fi-resource-list-records-page .fi-page-header-main-ctn { gap: 0.5rem; padding-block: 0 0.5rem; }
-.fi-resource-orders.fi-resource-list-records-page .fi-header { padding-block: 0.5rem; gap: 0.5rem; }
-.fi-resource-orders.fi-resource-list-records-page .fi-header-heading { font-size: 1.25rem; line-height: 1.5rem; font-weight: 700; letter-spacing: -0.01em; }
-.fi-resource-orders.fi-resource-list-records-page .fi-header-subheading { margin-top: 0.125rem; font-size: 0.8125rem; line-height: 1.125rem; color: var(--ol-muted); }
-@media (min-width: 64rem) { .fi-resource-orders.fi-resource-list-records-page .fi-header-heading { font-size: 1.375rem; line-height: 1.75rem; } }
-.fi-resource-orders.fi-resource-list-records-page .fi-header-actions-ctn .fi-btn { height: 2.5rem; border-radius: 0.625rem; padding-inline: 1rem; font-size: 0.84375rem; font-weight: 600; }
-.fi-resource-orders.fi-resource-list-records-page .fi-header-actions-ctn .fi-btn.fi-color-gray,
-.fi-resource-orders.fi-resource-list-records-page .fi-header-actions-ctn .fi-btn:not(.fi-color-primary) { background: var(--ol-surface); color: var(--ol-ink); border: 1px solid var(--ol-line); box-shadow: none; --tw-ring-shadow: 0 0 #0000; }
-.fi-resource-orders.fi-resource-list-records-page .fi-header-actions-ctn .fi-btn.fi-color-primary { background: var(--ol-accent); color: var(--ol-onaccent); border: 0; font-weight: 700; padding-inline: 1.125rem; }
-.fi-resource-orders.fi-resource-list-records-page .fi-header-actions-ctn .fi-btn.fi-color-primary:hover { filter: brightness(1.08); }
 
 /* the four cards: small, one row of four */
 .zz-ol-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }

@@ -2,7 +2,7 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-12 (latest) - Amazon support and catalog-only supplier imports
+## 2026-11-13 (latest) - Amazon support and catalog-only supplier imports
 
 Owner decisions: first site **Amazon.com** (also .ae/.co.uk/.de/.in), purpose **purchase + catalog research**, cost price entered manually in BDT, variation preview/toggle, all images + videos, and click-only capture (owner accepts ToS/account risk; no server scraping or captcha bypass). Catalog-only products stay internal drafts.
 
@@ -22,12 +22,42 @@ Verification:
 - `SupplierImportTest` 21 passed (Amazon capture accepted, Amazon lookalike refused, catalog-only import, existing media/variation cases).
 - Synthetic Amazon DOM with `linkedom` produced title, $19.99, USD, MOQ 1, Color × Size variants and high-res `m.media-amazon.com` images.
 - `node --check` on extension scripts and JSON validation of both manifests pass.
-- Full `php artisan test`: **4509 passed, 8 skipped, 0 failed** (54,530 assertions).
+- GitHub CI on the merged branch: success; MySQL migrations: success.
 - `npm run build`: passed (with the sandbox's Node heap limit raised for the build).
 
 Commit status:
 
-- Committed and pushed to `feature/amazon-supplier-import`; `main` is untouched.
+- Merged with latest `main` and deployed to `main`; `feature/amazon-supplier-import` and `main` are pushed.
+
+## 2026-11-13 - Company colour button text and one ERP page header
+
+Owner request: the buttons must use the company's default colour for background and text; the company colour settings need a dark/white text option (deep background -> white text, white background -> dark text); every page header in the ERP must match the Orders list header exactly. The owner approved a main push with **no additional changes to include**.
+
+What changed:
+- **Button text setting:** new `companies.dashboard_color_foreground` (`auto` / `white` / `dark`, default `auto`) on the Companies form and **Company Settings → Dashboard Color**. Auto uses WCAG relative luminance to choose white or the panel's dark ink; White and Dark force one.
+- **Exact company colour on primary buttons:** the admin panel injects `--company-color` (the exact hex) and `--primary-foreground` (the chosen text colour). Filled primary buttons use both instead of the `--primary-600` shade, so a white company colour is white with dark text; a subtle inset outline keeps a white button visible.
+- **One page header:** the Orders list header rules (compact 20/22px title, 13px subheading, 8px rhythm, 40px action row, sticky) are now global admin rules. The Orders-only header block was removed. Customers/Products secondary actions are explicitly gray so each header has one company-coloured primary action.
+- **Design preview:** `docs/design/list-pages-preview/` now uses `--company-color` / `--company-foreground` for primary buttons, with a verification board and real screenshots.
+
+Important changed files:
+- `database/migrations/2026_11_17_100000_add_dashboard_color_foreground_to_companies_table.php` (new), `app/Models/Company.php`
+- `app/Services/DynamicColorService.php`, `app/Providers/Filament/AdminPanelProvider.php`, `app/Services/CompanySettingsService.php`
+- `app/Filament/Resources/Companies/CompanyResource.php`, `app/Filament/Pages/CompanySettings.php`
+- `app/Filament/Resources/Customers/Pages/ListCustomers.php`, `app/Filament/Resources/Products/Pages/ListProducts.php`
+- `resources/css/filament/admin/theme.css`, `lang/en.json`, `lang/bn.json`
+- `tests/Feature/DashboardColorTest.php`, `tests/Feature/CompanySettingsTest.php`
+- `docs/codebase-map/core-platform.md`, `PROJECT_GUIDE.md`, `CHANGELOG.md`, `docs/design/list-pages-preview/*`
+
+Verification:
+- `php artisan test --filter='DashboardColorTest|CompanySettingsTest|OrderListRedesignTest'`: **50 passed** (332 assertions).
+- `php artisan test --testsuite=Unit`: **88 passed** (27,552 assertions).
+- `NODE_OPTIONS=--max-old-space-size=4096 npm run build`: passed.
+- Browser check on a disposable copy of the database: Customers header is identical in scale to Orders; company colour `#FFFFFF` gives a white button with dark text and outline, `#1E3A8A` gives the same button with white text.
+- Full `php artisan test` / Feature suite hits a sandbox `qroot`/libc crash inside the existing `CourierIntegrationTest` (the same file crashes when run alone, no test failure shown). Unrelated to this change; re-run the full suite on a normal machine before release.
+
+Commit status:
+
+- Committed on `feature/company-color-page-headers` and pushed to `main` as a plain fast-forward after merging `origin/main`; Coolify deploys `main`.
 
 ## 2026-11-12 (deploy) - `feature/warehouse-master` deployed to `main`
 

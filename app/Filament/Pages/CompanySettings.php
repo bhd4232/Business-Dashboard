@@ -8,10 +8,12 @@ use App\Filament\Concerns\SelectableFromMediaHub;
 use App\Models\Company;
 use App\Services\CompanyContext;
 use App\Services\CompanySettingsService;
+use App\Services\DynamicColorService;
 use App\Support\BangladeshDistricts;
 use App\Support\CompanyMedia;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -73,6 +75,8 @@ class CompanySettings extends Page
             'timezone' => $profile['timezone'],
             'date_format' => $profile['date_format'],
             'invoice_prefix' => $profile['invoice_prefix'],
+            'dashboard_color' => $profile['dashboard_color'],
+            'dashboard_color_foreground' => $profile['dashboard_color_foreground'],
             'invoice' => $settings->invoice($company),
             'purchase_documents' => $settings->purchaseDocuments($company),
             'shipping' => [
@@ -169,6 +173,28 @@ class CompanySettings extends Page
                         $this->logoUpload('dark_logo', 'Dark logo'),
                         $this->logoUpload('favicon', 'Favicon')
                             ->infoTip(__('Small square icon shown in the browser tab of the ERP. Recommended: 64x64px or larger square PNG.')),
+                    ])
+                    ->columns(2),
+
+                Section::make(__('Dashboard Color'))
+                    ->infoTip(__('The company\'s default colour for the admin panel: primary buttons, links and highlights. The button text option keeps white or dark text readable on that colour.'))
+                    ->schema([
+                        ColorPicker::make('dashboard_color')
+                            ->label(__('Default color'))
+                            ->default(DynamicColorService::DEFAULT_COLOR)
+                            ->live(onBlur: true)
+                            ->required(),
+                        Select::make('dashboard_color_foreground')
+                            ->label(__('Button text color'))
+                            ->options([
+                                DynamicColorService::FOREGROUND_AUTO => __('Auto — white on dark, dark on light'),
+                                DynamicColorService::FOREGROUND_WHITE => __('White'),
+                                DynamicColorService::FOREGROUND_DARK => __('Dark'),
+                            ])
+                            ->default(DynamicColorService::FOREGROUND_AUTO)
+                            ->native(false)
+                            ->required()
+                            ->infoTip(__('The text colour on company-coloured buttons. Auto compares the colour brightness and picks white or dark for the strongest contrast.')),
                     ])
                     ->columns(2),
 
@@ -269,6 +295,8 @@ class CompanySettings extends Page
             'timezone' => $state['timezone'],
             'date_format' => $state['date_format'],
             'invoice_prefix' => $state['invoice_prefix'],
+            'dashboard_color' => $state['dashboard_color'],
+            'dashboard_color_foreground' => $state['dashboard_color_foreground'],
             'shipping_zones' => [
                 'inside' => $this->normalizeAreas(data_get($state, 'shipping.inside')),
                 'outside' => $this->normalizeAreas(data_get($state, 'shipping.outside')),

@@ -228,7 +228,7 @@ class InboxPageTest extends TestCase
         $this->assertStringContainsString('icon="heroicon-o-document-plus"', $view);
         $this->assertStringContainsString('label="Add note"', $view);
         $this->assertStringContainsString('.fi-page-header-main-ctn {', $theme);
-        $this->assertStringContainsString('padding-block: 5px;', $theme);
+        $this->assertStringContainsString('padding-block: 0 0.5rem;', $theme);
         $this->assertStringNotContainsString('.zz-inbox-page > .fi-page-header-main-ctn', $theme);
         $this->assertStringContainsString('padding: 5px;', $theme);
     }
