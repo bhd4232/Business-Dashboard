@@ -9,10 +9,10 @@
     the corners of a table cell, so the rounded boxes (cards, button, due box, items header) are drawn by the
     service behind the text; their cells are left without a background here.
 --}}
-body { font-family: hindsiliguri; font-size: 13pt; color: #0f172a; margin: 0; padding: 0; }
+body { font-family: anekbangla; font-size: 13pt; color: #0f172a; margin: 0; padding: 0; }
 table { border-collapse: separate; border-spacing: 0; }
 td { vertical-align: top; padding: 0; }
 .muted { color: #64748b; }
 .card-title { font-size: 11pt; font-weight: bold; color: #0f2a43; line-height: 13pt; }
 .label { color: #64748b; font-size: 11.5pt; }
-.item-name { font-weight: bold; font-size: 14pt; }
+.item-name { font-weight: normal; font-size: 14pt; line-height: 1.3; }

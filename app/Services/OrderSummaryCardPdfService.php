@@ -16,9 +16,9 @@ use Mpdf\Output\Destination;
  * Until 2026-11-13 the PDF was only the card picture wrapped in a PDF page with a link laid over it. Some PDF
  * viewers (a phone's built-in viewer, a chat app's preview) show such a page as a flat picture and ignore the link,
  * so the "Track your Parcel" button did nothing for the customer. Now the page is drawn as text and shapes by mPDF
- * (resources/views/orders/summary-card-pdf/*.blade.php): sharp at any zoom, a few kilobytes instead of a megabyte,
+ * (resources/views/orders/summary-card-pdf/*.blade.php) in the ERP's own Anek Bangla font: sharp at any zoom, a few kilobytes instead of a megabyte,
  * the text can be selected, and the button is a link over its whole size. mPDF shapes Bangla itself (OpenType layout
- * of the bundled Hind Siliguri), so conjuncts such as ক্ষ and স্ত্র join correctly without any server library.
+ * of the bundled Anek Bangla), so conjuncts such as ক্ষ and স্ত্র join correctly without any server library.
  *
  * The page is 540 pt (7.5 in) wide and exactly as tall as the card needs. The card is written section by section
  * (header, details, items, totals, due, footer) on a very tall page to learn where each section starts and ends;
@@ -97,7 +97,7 @@ class OrderSummaryCardPdfService
         return match (true) {
             ! class_exists(Mpdf::class) => 'The PDF library (mPDF) is not installed. Run composer install.',
             ! extension_loaded('mbstring') || ! extension_loaded('gd') => 'The PHP mbstring and gd extensions are needed to make the PDF.',
-            ! is_file($this->fontFile('Regular')) || ! is_file($this->fontFile('Bold')) => 'The Hind Siliguri font files are missing from resources/fonts/ad-creative.',
+            ! is_file($this->fontFile('Regular')) || ! is_file($this->fontFile('Bold')) => 'The Anek Bangla font files are missing from resources/fonts/anek-bangla.',
             ! $this->prepareTempDirectory() => 'The folder storage/framework/cache/mpdf cannot be written to.',
             default => null,
         };
@@ -355,9 +355,9 @@ class OrderSummaryCardPdfService
             'fontDir' => array_merge($defaults['fontDir'], [dirname($this->fontFile('Regular'))]),
             'fontdata' => $fonts['fontdata'] + [
                 // useOTL: the font's own OpenType rules join the Bangla letters.
-                'hindsiliguri' => ['R' => 'HindSiliguri-Regular.ttf', 'B' => 'HindSiliguri-Bold.ttf', 'useOTL' => 0xFF],
+                'anekbangla' => ['R' => 'AnekBangla-Regular.ttf', 'B' => 'AnekBangla-Bold.ttf', 'useOTL' => 0xFF],
             ],
-            'default_font' => 'hindsiliguri',
+            'default_font' => 'anekbangla',
             'default_font_size' => 10,
             'autoScriptToLang' => false,
             'autoLangToFont' => false,
@@ -398,7 +398,7 @@ class OrderSummaryCardPdfService
 
     protected function fontFile(string $weight): string
     {
-        return resource_path('fonts/ad-creative/HindSiliguri-'.$weight.'.ttf');
+        return resource_path('fonts/anek-bangla/AnekBangla-'.$weight.'.ttf');
     }
 
     protected function tempDirectory(): string

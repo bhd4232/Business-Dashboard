@@ -122,7 +122,7 @@ class OrderSummaryCardPdfTest extends TestCase
         $this->assertStringStartsWith('%PDF-', $bytes);
         $this->assertSame(1, preg_match_all('/\/Type\s*\/Page\b(?!s)/', $bytes), 'One page.');
         // The words are text in an embedded font, the boxes are vector shapes: no picture of the card in it.
-        $this->assertStringContainsString('HindSiliguri', $bytes);
+        $this->assertStringContainsString('AnekBangla', $bytes);
         $this->assertStringNotContainsString('/Subtype /Image', $bytes);
         $this->assertLessThan(150_000, strlen($bytes), 'A card that is text and shapes is a few tens of kilobytes.');
         [$width] = $this->pageSize($bytes);

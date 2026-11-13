@@ -8,7 +8,9 @@ Owner requests (2026-11-13): (1) booking a courier makes the order Confirmed and
 
 What changed:
 - A courier booking (any courier, manual too) moves a Draft order to Confirmed; a Draft that cannot be confirmed (stock short) is refused before the courier is called. "In Transit" already made the order Processing (the Shipping stage); a Draft that already has a parcel is confirmed first, then follows the courier. A Confirmed / Processing order is never taken back.
-- The PDF is drawn by mPDF as text, shapes and the embedded Hind Siliguri font (Bangla joins correctly), the whole button is one link, about 40 KB; same design and height rule as before.
+- The PDF is drawn by mPDF as text, shapes and the embedded Anek Bangla font (owner asked for the ERP's own font; Bangla joins correctly, checked against Chrome), the whole button is one link, about 40 KB; same design and height rule as before.
+- Product names on the PDF card use the Regular weight (owner found Bold too heavy); prices, quantities and totals stay Bold.
+- Anek Bangla for mPDF: static `AnekBangla-{Regular,Bold}.ttf` built from the installed woff2 files with `scripts/build-anek-bangla-ttf.py` (mPDF cannot read variable woff2 or `ContextSubst` format 3 and drops features that share a first lookup).
 - The four share buttons send the PDF: Android app through `ZzShareBridge.shareFile` (new native method), phone browser through the share sheet, computer by downloading it and opening the web app. An older app keeps sending the image and says to update.
 - New dependency `mpdf/mpdf` (GPL-2.0-only, server side only).
 
@@ -16,6 +18,7 @@ Changed files:
 - `app/Services/CourierService.php`, `app/Services/OrderStatusWorkflowService.php`
 - `app/Services/OrderSummaryCardPdfService.php` (rewritten), `app/Services/OrderSummaryCardService.php`
 - `resources/views/orders/summary-card-pdf/*.blade.php` (new), `resources/views/filament/orders/summary-card.blade.php`
+- `resources/fonts/anek-bangla/AnekBangla-{Regular,Bold}.ttf` (new), `scripts/build-anek-bangla-ttf.py` (new), `tests/Feature/AnekBanglaPdfFontTest.php` (new)
 - `android/app/src/main/java/com/zamzamint/erp/ShareBridge.java`
 - `composer.json`, `composer.lock`
 - `lang/en.json`, `lang/bn.json` (6 keys)
@@ -28,7 +31,7 @@ Verification:
 - `CourierBookingConfirmsOrderTest` 7, `OrderSummaryCardPdfTest` 12, `OrderManagementFeaturesTest` 23, courier / workflow / delivery suites 282 passed.
 - The PDF was rendered to a picture and looked at (one order with Bangla, one with logo + product pictures + a long address + paid, one with no note / items / tracking); the link box is the button's size (207 x 31 pt) and sits on the drawn button.
 - The Java in `ShareBridge.java` was syntax-checked only (no Android SDK here); the APK is built by CI.
-- Full `php artisan test` (plain, no `--env`): **4552 passed, 2 skipped, 0 failed** (54842 assertions, 987 s). Pint was run on the changed PHP files. `npm run build` is not needed for this change (no CSS/JS source changed; the card script is inline in the Blade view) and is run again before any push to `main`.
+- Full `php artisan test` (plain, no `--env`): **4556 passed, 2 skipped, 0 failed** (54870 assertions, 1017 s), run after the Anek Bangla font change. Pint was run on the changed PHP files. `npm run build` is not needed for this change (no CSS/JS source changed; the card script is inline in the Blade view) and is run again before any push to `main`.
 
 Commit status:
 
