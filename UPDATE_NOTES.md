@@ -2,7 +2,31 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-13 (latest) - Amazon support and catalog-only supplier imports
+## 2026-11-13 (latest) - Mobile header save buttons work on every page
+
+Owner report: on a phone no page's save button worked; the fix must be global, not one page. The phone three-line page menu clones header actions into a Filament action group. A grouped dropdown item does not carry the action's `form` attribute, so **Save changes** was a `type="submit"` button with no form and did nothing.
+
+What changed:
+- Any header action with `canSubmitForm()` is now automatically treated as pinned (`data-header-pinned`) and left out of the phone menu. It stays the real header button, with its `form="…"` attribute, so it saves.
+- Other header actions still go into the menu; the menu itself is unchanged.
+- `PageHeaderMobileMenuTest` now checks that Company Settings' Save changes is pinned, keeps `form="company-settings-form"`, and is absent from the menu.
+- Verified in the real admin at 390px: Company Settings save and Company Edit save both wrote the change and survived a reload.
+
+Changed files:
+- `resources/views/vendor/filament-panels/components/header/index.blade.php`
+- `tests/Feature/PageHeaderMobileMenuTest.php`
+- `CHANGELOG.md`, `UPDATE_NOTES.md`, `docs/codebase-map/core-platform.md`
+
+Verification:
+- `php artisan test tests/Feature/PageHeaderMobileMenuTest.php`: **5 passed** (21 assertions).
+- Browser check at 390 × 844: Save changes visible under the title, tapped, toast shown, value persisted after reload; Company Edit save also persisted.
+- No migration, no CSS change, no new bilingual key.
+
+Commit status:
+
+- Ready to commit on `feature/mobile-save-buttons` and push to `main` with the owner's approval.
+
+## 2026-11-13 - Amazon support and catalog-only supplier imports
 
 Owner decisions: first site **Amazon.com** (also .ae/.co.uk/.de/.in), purpose **purchase + catalog research**, cost price entered manually in BDT, variation preview/toggle, all images + videos, and click-only capture (owner accepts ToS/account risk; no server scraping or captcha bypass). Catalog-only products stay internal drafts.
 

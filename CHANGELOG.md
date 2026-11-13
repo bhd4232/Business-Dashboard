@@ -1,5 +1,13 @@
 ## [Unreleased]
 
+### Fixed
+
+- **Mobile header save buttons now save.** Owner report 2026-11-13. Filament's grouped dropdown item drops the action's `form` attribute, so **Save changes** inside the phone's three-line page menu submitted nothing. Any header action that submits a form is now pinned into the header on phones, keeping its form id; the other actions stay in the menu.
+
+### Technical Notes
+
+- `resources/views/vendor/filament-panels/components/header/index.blade.php`: a header action with `canSubmitForm()` gets `data-header-pinned` and is excluded from the phone menu, so it keeps its `form` attribute and saves. `PageHeaderMobileMenuTest` covers the Company Settings save button; no migration, no CSS change.
+
 ## [2.146.0] - 2026-11-13
 
 **Release type:** Minor Feature Update

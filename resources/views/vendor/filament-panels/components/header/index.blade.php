@@ -39,7 +39,16 @@
             /*
              * An action with `data-header-pinned` (Action::extraAttributes) stays a button on a phone and is not
              * repeated in the menu (owner request 2026-11-05).
+             *
+             * A form-submit action (Save changes and every page's save button) must also stay out of the
+             * dropdown: Filament's grouped dropdown item does not carry the action's `form` attribute, so the
+             * button submits the wrong form and nothing is saved. Pinning it keeps the real header button, with
+             * its form id, on the phone (owner report 2026-11-13).
              */
+            if ($menuAction->canSubmitForm()) {
+                $menuAction->extraAttributes(['data-header-pinned' => true], merge: true);
+            }
+
             if (! empty($menuAction->getExtraAttributes()['data-header-pinned'])) {
                 $pinnedCount++;
 
