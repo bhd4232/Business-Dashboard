@@ -12,7 +12,7 @@ Commit status: committed and pushed to `ccr-0351925f-dtxzem`; not on `main`.
 
 Reason: the owner chose 2FA from the open audit items. Filament's built-in app authentication, optional per user, on the three staff panels so it cannot be skipped through another panel.
 Files: `app/Models/User.php`, `app/Providers/Filament/{Admin,ImsOffice,TradePortal}PanelProvider.php`, `app/Filament/Resources/Users/Pages/EditUser.php` (Super Admin reset), migration `2026_11_16_100000_add_app_authentication_to_users.php`, `tests/Feature/StaffTwoFactorTest.php`, `lang/en.json`, `lang/bn.json`.
-Verification: `StaffTwoFactorTest` (6 tests; the three panel tests fail without the panel setting), UserManagement, TranslationParity and InfoTip tests pass. Not verified: the set-up screen in a real browser with a real authenticator app; office-only or trade-only staff have no profile page in their own panel and set it up in `/admin`. Not made mandatory for anyone.
+Verification: `StaffTwoFactorTest` (6 tests; the three panel tests fail without the panel setting), UserManagement, TranslationParity and InfoTip tests pass. Full `php artisan test` after all of these changes (2026-11-13): 4548 passed, 2 skipped, 0 failed. Not verified: the set-up screen in a real browser with a real authenticator app; office-only or trade-only staff have no profile page in their own panel and set it up in `/admin`. Not made mandatory for anyone.
 Commit status: committed and pushed to `ccr-0351925f-dtxzem`; not on `main`.
 
 ## 2026-11-12 — Remove the n8n Workflows folder
