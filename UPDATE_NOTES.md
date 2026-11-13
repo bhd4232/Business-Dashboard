@@ -217,7 +217,7 @@ Verification: both workflow files parse as valid YAML and show the expected `run
 
 Commit status:
 
-- Committed and pushed to `feature/self-hosted-runner`. **2026-11-14: merged into `main` on the owner's explicit instruction** (GitHub-hosted minutes had run out, so the four pushes after v2.147.0 had no CI and no release cut). `origin/main` was merged into the branch first (conflicts only in `CHANGELOG.md` and `UPDATE_NOTES.md`, both sides kept). The first CI run on the runner after this push is the real check.
+- Committed and pushed to `feature/self-hosted-runner`. **2026-11-14: merged into `main` on the owner's explicit instruction** (GitHub-hosted minutes had run out, so the four pushes after v2.147.0 had no CI and no release cut). `origin/main` was merged into the branch first (conflicts only in `CHANGELOG.md` and `UPDATE_NOTES.md`, both sides kept). Checked before the push: full `php artisan test` 4540 passed, 2 skipped, 0 failed, and `npm run build` OK, on the merged tree with the vendor that `composer.lock` pins (Livewire 4.3.4; with a stray 4.4.8 one test, `ResellerPasswordResetByStaffTest`, fails, so a sandbox must `composer install` from the lock first). The first CI run on the runner after this push is the real check.
 
 ## 2026-11-12 (deploy) - `feature/warehouse-master` deployed to `main`
 
