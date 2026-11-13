@@ -490,6 +490,10 @@ class AdminPanelProvider extends PanelProvider
             )
             ->renderHook(
                 PanelsRenderHook::BODY_END,
+                fn (): HtmlString => new HtmlString(view('filament.partials.floating-save')->render()),
+            )
+            ->renderHook(
+                PanelsRenderHook::BODY_END,
                 fn (): HtmlString => new HtmlString(view('filament.partials.sidebar-navigation')->render()),
             )
             ->renderHook(

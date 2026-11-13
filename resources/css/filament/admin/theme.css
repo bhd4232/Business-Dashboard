@@ -103,6 +103,48 @@
     color: var(--primary-foreground, #fff);
 }
 
+/* Floating save bar on phones (owner request 2026-11-13). The header save
+   button steps aside below 1024px; this bar slides up from the bottom only
+   while the form is different from its first values. The button submits the
+   real form by id. JS: resources/views/filament/partials/floating-save.blade.php. */
+.zz-floating-save {
+    display: none;
+}
+
+@media (max-width: 1023px) {
+    .zz-floating-save {
+        position: fixed;
+        inset-inline: 0;
+        bottom: calc(5.25rem + env(safe-area-inset-bottom));
+        z-index: 45;
+        display: flex;
+        justify-content: center;
+        padding-inline: 1rem;
+        pointer-events: none;
+        opacity: 0;
+        transform: translateY(1rem);
+        transition: opacity 180ms ease, transform 180ms ease;
+    }
+
+    .zz-floating-save.is-visible {
+        opacity: 1;
+        transform: translateY(0);
+        pointer-events: auto;
+    }
+
+    .zz-floating-save-btn {
+        width: min(100%, 30rem);
+        min-height: 3rem;
+        border-radius: 0.75rem;
+        font-weight: 700;
+        box-shadow: 0 14px 34px rgb(0 0 0 / 0.24);
+    }
+
+    [data-floating-save-source] {
+        display: none !important;
+    }
+}
+
 /* CRM -> Emails -> Amazon SES. Section headings break evenly and every button is a
    comfortable touch target. On a phone the section header stacks (the title and
    text take the whole width, the action button sits full width under them)

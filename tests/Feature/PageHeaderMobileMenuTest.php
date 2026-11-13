@@ -71,6 +71,21 @@ class PageHeaderMobileMenuTest extends TestCase
         $this->assertStringContainsString('View companies', $menu);
     }
 
+    public function test_the_phone_floating_save_bar_is_rendered_and_styled(): void
+    {
+        $this->signIn();
+
+        $html = $this->get('/admin/company-management/company-settings')->assertOk()->getContent();
+
+        $this->assertStringContainsString('data-floating-save', $html);
+        $this->assertStringContainsString('data-floating-save-button', $html);
+
+        $theme = (string) file_get_contents(resource_path('css/filament/admin/theme.css'));
+
+        $this->assertStringContainsString('.zz-floating-save', $theme);
+        $this->assertStringContainsString('[data-floating-save-source]', $theme);
+    }
+
     public function test_the_storefront_settings_header_keeps_its_own_menu(): void
     {
         $this->signIn();

@@ -2,7 +2,41 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-13 (latest) - Mobile header save buttons work on every page
+## 2026-11-13 (latest) - Floating phone save/create bar
+
+Owner request: can the save button be a floating button at the bottom, shown only when the page has changes? And can the Create button work the same way on a form with a new entry? Yes.
+
+What changed:
+- `resources/views/filament/partials/floating-save.blade.php` is rendered on every admin page (`BODY_END` in `AdminPanelProvider`). It holds one floating submit button.
+- The script finds the real header submit button, copies its label and `form` id, and snapshots the form controls. Any edit shows the bar; reverting hides it. The button submits the real form natively, so the existing save/create action runs.
+- A validation error brings the bar back; Filament's `fi-no-notification fi-status-success` makes the current values the new baseline and hides it.
+- The header submit button is hidden on phones only after the script finds its form (`[data-floating-save-source]`); if JavaScript fails, the header button remains. Desktop keeps the header button and never shows the floating bar.
+- Create pages label the sticky action **Create** (`HasStickyHeaderFormActions`), so the floating button on a create form says Create; edit pages keep Save changes. New bilingual key `Create`.
+- `PageHeaderMobileMenuTest` checks the bar is rendered/styled; `PhaseFourAdminPagesTest` and `CompanySettingsTest` expect **Create** on create pages.
+- Also fixes the `ActionGroup::canSubmitForm()` regression in the Inbox header (`method_exists()` guard), so the channel selector no longer throws.
+
+Changed files:
+- `resources/views/filament/partials/floating-save.blade.php` (new)
+- `resources/views/vendor/filament-panels/components/header/index.blade.php`
+- `app/Filament/Concerns/HasStickyHeaderFormActions.php`
+- `app/Providers/Filament/AdminPanelProvider.php`
+- `resources/css/filament/admin/theme.css`
+- `tests/Feature/PageHeaderMobileMenuTest.php`, `tests/Feature/PhaseFourAdminPagesTest.php`, `tests/Feature/CompanySettingsTest.php`
+- `lang/en.json`, `lang/bn.json`
+- `CHANGELOG.md`, `UPDATE_NOTES.md`, `PROJECT_GUIDE.md`, `docs/codebase-map/core-platform.md`
+- `docs/design/list-pages-preview/verification/floating-save-mobile.png`, `floating-create-mobile.png`
+
+Verification:
+- `PageHeaderMobileMenuTest`: **6 passed** (26 assertions).
+- `CompanySettings`, `OrderListRedesign`, `DashboardColor`, `Inbox`, `PageHeaderMobileMenu`, `PhaseFourAdminPages`: **112 passed** (847 assertions).
+- Browser at 390 × 844: no bar before editing; bar appears after typing; saves Company Settings and Company Edit; hides after success; returns after a required-field validation error. Create customer page shows a floating **Create** button after the first field entry. Desktop: header button visible, floating bar hidden.
+- `NODE_OPTIONS=--max-old-space-size=4096 npm run build`: passed.
+
+Commit status:
+
+- Ready to commit on `feature/floating-save-bar` and push to `main` with the owner's approval.
+
+## 2026-11-13 - Mobile header save buttons work on every page
 
 Owner report: on a phone no page's save button worked; the fix must be global, not one page. The phone three-line page menu clones header actions into a Filament action group. A grouped dropdown item does not carry the action's `form` attribute, so **Save changes** was a `type="submit"` button with no form and did nothing.
 

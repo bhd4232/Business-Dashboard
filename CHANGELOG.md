@@ -1,12 +1,18 @@
 ## [Unreleased]
 
+### Added
+
+- **Floating save/create bar on phones.** Owner request 2026-11-13. Below 1024px the header submit button steps aside and a bar slides up from above the phone bottom bar only while the form differs from its first values. It submits the real form, so the same save action runs; a validation error brings it back, a success notification hides it. Create pages label the action **Create**, edit pages **Save changes**. Desktop keeps the header button.
+
 ### Fixed
 
+- **Inbox header channel selector works again.** The form-submit pinning check now only asks actions that have `canSubmitForm()`; an `ActionGroup` (the Inbox channel selector) no longer throws.
 - **Mobile header save buttons now save.** Owner report 2026-11-13. Filament's grouped dropdown item drops the action's `form` attribute, so **Save changes** inside the phone's three-line page menu submitted nothing. Any header action that submits a form is now pinned into the header on phones, keeping its form id; the other actions stay in the menu.
 
 ### Technical Notes
 
-- `resources/views/vendor/filament-panels/components/header/index.blade.php`: a header action with `canSubmitForm()` gets `data-header-pinned` and is excluded from the phone menu, so it keeps its `form` attribute and saves. `PageHeaderMobileMenuTest` covers the Company Settings save button; no migration, no CSS change.
+- `resources/views/vendor/filament-panels/components/header/index.blade.php`: a header action with `canSubmitForm()` gets `data-header-pinned` and is excluded from the phone menu, so it keeps its `form` attribute and saves; an `ActionGroup` is skipped with `method_exists()`. `PageHeaderMobileMenuTest` covers the Company Settings save button; no migration, no CSS change.
+- Floating save bar: `resources/views/filament/partials/floating-save.blade.php` (rendered by `AdminPanelProvider` on `BODY_END`), CSS `.zz-floating-save` / `[data-floating-save-source]` in `resources/css/filament/admin/theme.css`. The script snapshots the form controls (Filament fields often have no `name`, so it reads `wire:model…`/id), shows the bar on any change, submits the real form by id, resets on Filament's `fi-status-success` notification, and leaves the header button in place if JavaScript does not run. Create pages label the sticky action **Create** (`HasStickyHeaderFormActions`), so the floating button says Create; edit pages say Save changes. `PageHeaderMobileMenuTest` (+1), `PhaseFourAdminPagesTest` / `CompanySettingsTest` label expectations updated. No migration; 1 new bilingual key (`Create`).
 
 ## [2.146.0] - 2026-11-13
 

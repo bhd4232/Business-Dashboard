@@ -45,7 +45,7 @@
              * button submits the wrong form and nothing is saved. Pinning it keeps the real header button, with
              * its form id, on the phone (owner report 2026-11-13).
              */
-            if ($menuAction->canSubmitForm()) {
+            if (method_exists($menuAction, 'canSubmitForm') && $menuAction->canSubmitForm()) {
                 $menuAction->extraAttributes(['data-header-pinned' => true], merge: true);
             }
 

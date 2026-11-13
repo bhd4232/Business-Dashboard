@@ -3,6 +3,7 @@
 namespace App\Filament\Concerns;
 
 use Filament\Actions\Action;
+use Filament\Resources\Pages\CreateRecord;
 
 trait HasStickyHeaderFormActions
 {
@@ -12,7 +13,7 @@ trait HasStickyHeaderFormActions
         $submitMethod = $this->getSubmitFormLivewireMethodName();
 
         return Action::make('saveChanges')
-            ->label('Save changes')
+            ->label($this instanceof CreateRecord ? __('Create') : __('Save changes'))
             ->submit($hasFormWrapper ? $submitMethod : null)
             ->formId($hasFormWrapper ? 'form' : null)
             ->action($hasFormWrapper ? null : $submitMethod)
