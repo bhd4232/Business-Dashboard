@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [2.146.0] - 2026-11-13
+
+**Release type:** Minor Feature Update
+
 ### Added
 
 - **Amazon product pages can be captured into a purchase or a catalog draft.** Owner decision 2026-11-12. The paired extension now supports `amazon.com`, `amazon.ae`, `amazon.co.uk`, `amazon.de` and `amazon.in` through a dedicated Amazon adapter: `#productTitle`, Amazon price fields, high-resolution landing/alt images, product video URLs, and Twister colour/size/style options. MOQ is 1 and the marketplace currency is sent. **Review & import** adds **Create a draft purchase too**: turn it off for research/catalog and the product is saved **inactive** with no purchase, supplier, quantity or warehouse, ready for staff to publish later.
@@ -9,7 +13,6 @@
 
 - `config/supplier_import.php` (new) with `alibaba`, `1688` and `amazon`; `SupplierImportService::isAllowedPage()` / `isAllowedMediaUrl()` read it. `SupplierImportController` validates `source` with `Rule::in(...)`.
 - `SupplierImportService::importCatalog()` creates an inactive `Product` + variants, no `Purchase`, and marks the capture imported with `purchase_id = null`; `import()` now shares `createImportedProduct()` / `finishImport()`. Review form adds `create_purchase` and hides purchase fields for catalog mode. Extension manifests are version **1.2.0** with Amazon page/media host permissions; `content.js` gains `amazonVariants()` and Amazon title/price/description/image/video adapters. Tests: `SupplierImportTest` (21, including Amazon capture/refused lookalike and catalog-only import). 3 new bilingual keys. API contract updated in `docs/api/purchase-import-api.md`.
-
 ## [2.145.0] - 2026-11-13
 
 **Release type:** Minor Feature Update
