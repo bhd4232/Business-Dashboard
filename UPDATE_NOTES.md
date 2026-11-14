@@ -21,9 +21,10 @@ Verification:
 - `VouchersPilotTest`, `DashboardSummaryCardsTest`, `TranslationParityTest`, `InfoTipGuardTest` and `ModuleGuardTest` pass.
 - Browser checks at 1440px, 390px and 320px, plus Bangla and dark themes.
 - `npm run build` passed with `NODE_OPTIONS=--max-old-space-size=8192`.
+- Full `php artisan test` still stops in this sandbox with the existing qroot/libc `free(): invalid pointer` crash at `CourierHandoverSheetTest`; the targeted suites above are green. The unrelated existing `CopyableColumnsTest` Customers assertion is also red from the earlier pilot.
 
 Commit status:
-- Ready to commit on `feature/erp-pages-pilot`.
+- Implementation committed as `70fc416060e50c036cf99e1fd0a7dcc21ef734ad` and pushed to `feature/erp-pages-pilot` (tree `03e198298cbc2e1cd8203b61cfa245fba1294b1a`).
 
 ## 2026-11-14 (latest) - Vouchers list and form pilot
 
