@@ -79,7 +79,7 @@ class ImsOfficePanelProvider extends PanelProvider
             ->login(AdminLogin::class)
             // Optional authenticator-app step (audit SEC-13). On every staff panel,
             // so a user who switched it on cannot skip it through another panel.
-            ->multiFactorAuthentication([AppAuthentication::make()->recoverable()])
+            ->multiFactorAuthentication([AppAuthentication::make()->recoverable()], isRequired: fn (): bool => (bool) config('security.staff_two_factor_required'))
             ->brandName(fn (): string => app(CompanySettingsService::class)->name($this->officeCompany()))
             ->brandLogo(fn (): ?string => app(CompanySettingsService::class)->logoUrl($this->officeCompany()))
             ->brandLogoHeight('2rem')

@@ -1,5 +1,15 @@
 # Update Notes
 
+## 2026-11-14 — Open audit items: switches for 2FA, HSTS; support-chat limits (SEC-13, SEC-15, SEC-20, SEC-23)
+
+Owner said "do these" for the list of open items. Done here, only what can be done without breaking the live site:
+- `config/security.php` (new): `STAFF_TWO_FACTOR_REQUIRED` (Filament's `isRequired` on the three staff panels; proved with a throwaway test that, with it on, a signed-in user without an authenticator app is redirected to `/admin/multi-factor-authentication/set-up`, and with it off gets the page), `HSTS_INCLUDE_SUBDOMAINS`, `SUPPORT_CHAT_WEBSITE_MESSAGES_PER_DAY`. Panel routes are registered at boot, so after changing the variable run `php artisan config:cache` and `php artisan route:cache` again (a set-up route exists only when the switch was on at that time).
+- `SupportChatController`: the Next.js API counts the visitor's `client_ip` (the field the site already forwards for sign-in); a per-company daily cap applies to every website chat message.
+- `.env.production.example`: the three switches and the way to find the proxy address for `TRUSTED_PROXIES`.
+Files: `config/security.php`, `app/Http/Middleware/SecurityHeaders.php`, the three `*PanelProvider.php`, `app/Http/Controllers/SupportChatController.php`, tests in `SupportChatTest`, `StaffTwoFactorTest`, `SecurityHardeningTest` (the two new chat tests fail without the change).
+NOT done, with the reason: the CSP `script-src` is still report-only (a strict policy needs the violations the live site reports first); `TRUSTED_PROXIES` keeps `*` (the proxy address is the owner's to read from Coolify); Android release minify (no Android SDK here, and three JavaScript bridges, push, print and share, would break silently if shrinking removed them); SEC-18 is measured in the next note.
+Commit status: committed and pushed to `ccr-0351925f-dtxzem`; not on `main`.
+
 ## 2026-11-14 — Merge of `origin/main` into the security-audit branch, ahead of putting it on `main`
 
 Owner approved the push to `main` and asked for the conflicts to be fixed. `origin/main` (39 commits, incl. v2.148.0 and the self-hosted CI runner) was merged into `ccr-0351925f-dtxzem`; conflicts were in `CHANGELOG.md`, `UPDATE_NOTES.md`, `lang/en.json`, `lang/bn.json`, `docs/codebase-map/core-platform.md`, `docs/codebase-map/other-apps.md`, `nginx.template.conf`, `docker/nginx.conf`, both browser-extension manifests and `tests/Feature/SupplierImportTest.php`. All resolved by hand, both sides kept:

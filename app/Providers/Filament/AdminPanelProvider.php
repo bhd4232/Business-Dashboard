@@ -64,7 +64,7 @@ class AdminPanelProvider extends PanelProvider
             ->login(AdminLogin::class)
             // Optional authenticator-app step (audit SEC-13). On every staff panel,
             // so a user who switched it on cannot skip it through another panel.
-            ->multiFactorAuthentication([AppAuthentication::make()->recoverable()])
+            ->multiFactorAuthentication([AppAuthentication::make()->recoverable()], isRequired: fn (): bool => (bool) config('security.staff_two_factor_required'))
             ->profile(isSimple: false)
             ->spa()
             // A link to a file (report PDF / CSV) must be a normal browser
