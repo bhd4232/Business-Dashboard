@@ -33,6 +33,7 @@ class OrderWorkflowService
         if ($order->isHistoricalImport()) {
             // A Nuport import is history: the current physical stock was
             // entered after these sales, so replaying them would deduct twice.
+            // (When that was not so, `orders:deduct-nuport-stock` posts the missing sales; NuportHistoryStockService.)
         } elseif ($order->isAccounted()) {
             $this->syncStockMovements($order, $items);
         } elseif (! $order->keepsStockOutUntilGoodsAreChecked()) {

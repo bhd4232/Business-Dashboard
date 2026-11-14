@@ -6839,5 +6839,18 @@
     "Could not create the PDF. Please try again.": "Could not create the PDF. Please try again.",
     "Install the latest version of the app to send the PDF. The image was sent instead.": "Install the latest version of the app to send the PDF. The image was sent instead.",
     "Send the PDF": "Send the PDF",
-    "These buttons send the order summary as a PDF, with a working Track your Parcel button. Use Download image to save or send the picture instead.": "These buttons send the order summary as a PDF, with a working Track your Parcel button. Use Download image to save or send the picture instead."
+    "These buttons send the order summary as a PDF, with a working Track your Parcel button. Use Download image to save or send the picture instead.": "These buttons send the order summary as a PDF, with a working Track your Parcel button. Use Download image to save or send the picture instead.",
+    ":count Nuport orders were imported as history.": ":count Nuport orders were imported as history.",
+    ":count of them already have a stock sale and are left alone.": ":count of them already have a stock sale and are left alone.",
+    ":status orders are not deducted: :count.": ":status orders are not deducted: :count.",
+    ":orders orders (:lines lines, :pieces pieces, :products products) would be taken out of stock.": ":orders orders (:lines lines, :pieces pieces, :products products) would be taken out of stock.",
+    ":orders orders (:lines lines, :pieces pieces, :products products) were taken out of stock.": ":orders orders (:lines lines, :pieces pieces, :products products) were taken out of stock.",
+    ":count returned, cancelled or damaged pieces on delivered orders are not deducted (add --gross to deduct them too).": ":count returned, cancelled or damaged pieces on delivered orders are not deducted (add --gross to deduct them too).",
+    ":count products go below zero stock: :list": ":count products go below zero stock: :list",
+    "Nothing was saved. Check that the stock figures in the ERP were NOT already counted after these sales, then run again with --apply. --undo --apply takes it back.": "Nothing was saved. Check that the stock figures in the ERP were NOT already counted after these sales, then run again with --apply. --undo --apply takes it back.",
+    ":orders orders, :movements stock movements, :pieces pieces taken out of stock.": ":orders orders, :movements stock movements, :pieces pieces taken out of stock.",
+    "Order #:id was not changed: :message": "Order #:id was not changed: :message",
+    ":movements stock movements (:pieces pieces) made by this command would be taken back. Nothing was saved; add --apply.": ":movements stock movements (:pieces pieces) made by this command would be taken back. Nothing was saved; add --apply.",
+    ":movements stock movements (:pieces pieces) were taken back.": ":movements stock movements (:pieces pieces) were taken back.",
+    "and :count more": "and :count more"
 }

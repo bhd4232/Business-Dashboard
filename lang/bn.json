@@ -6839,5 +6839,18 @@
     "Could not create the PDF. Please try again.": "পিডিএফ তৈরি করা যায়নি। আবার চেষ্টা করুন।",
     "Install the latest version of the app to send the PDF. The image was sent instead.": "পিডিএফ পাঠাতে অ্যাপের সর্বশেষ ভার্সন ইনস্টল করুন। তার বদলে ছবিটি পাঠানো হয়েছে।",
     "Send the PDF": "পিডিএফ পাঠান",
-    "These buttons send the order summary as a PDF, with a working Track your Parcel button. Use Download image to save or send the picture instead.": "এই বাটনগুলো অর্ডার সামারি পিডিএফ হিসেবে পাঠায়, যার \"আপনার পার্সেল ট্র্যাক করুন\" বাটনটি কাজ করে। ছবি সেভ করতে বা ছবি পাঠাতে \"ছবি ডাউনলোড করুন\" বাটন ব্যবহার করুন।"
+    "These buttons send the order summary as a PDF, with a working Track your Parcel button. Use Download image to save or send the picture instead.": "এই বাটনগুলো অর্ডার সামারি পিডিএফ হিসেবে পাঠায়, যার \"আপনার পার্সেল ট্র্যাক করুন\" বাটনটি কাজ করে। ছবি সেভ করতে বা ছবি পাঠাতে \"ছবি ডাউনলোড করুন\" বাটন ব্যবহার করুন।",
+    ":count Nuport orders were imported as history.": ":count টি অর্ডার Nuport থেকে ইতিহাস হিসেবে ইমপোর্ট করা হয়েছে।",
+    ":count of them already have a stock sale and are left alone.": "এর মধ্যে :count টির স্টক থেকে বিক্রি আগেই কাটা আছে, সেগুলো ছোঁয়া হয়নি।",
+    ":status orders are not deducted: :count.": ":status অর্ডার স্টক থেকে কাটা হয় না: :count টি।",
+    ":orders orders (:lines lines, :pieces pieces, :products products) would be taken out of stock.": ":orders টি অর্ডার (:lines লাইন, :pieces পিস, :products প্রোডাক্ট) স্টক থেকে কাটা হবে।",
+    ":orders orders (:lines lines, :pieces pieces, :products products) were taken out of stock.": ":orders টি অর্ডার (:lines লাইন, :pieces পিস, :products প্রোডাক্ট) স্টক থেকে কাটা হয়েছে।",
+    ":count returned, cancelled or damaged pieces on delivered orders are not deducted (add --gross to deduct them too).": "ডেলিভারি হওয়া অর্ডারে ফেরত, বাতিল বা নষ্ট হিসেবে লেখা :count পিস কাটা হয়নি (এগুলোও কাটতে --gross দিন)।",
+    ":count products go below zero stock: :list": ":count টি প্রোডাক্টের স্টক শূন্যের নিচে যাবে: :list",
+    "Nothing was saved. Check that the stock figures in the ERP were NOT already counted after these sales, then run again with --apply. --undo --apply takes it back.": "কিছুই সংরক্ষণ হয়নি। ERP-র স্টকের সংখ্যা এই বিক্রিগুলোর পরে গোনা হয়নি কিনা মিলিয়ে দেখুন, তারপর --apply দিয়ে আবার চালান। --undo --apply দিলে ফিরিয়ে নেওয়া যায়।",
+    ":orders orders, :movements stock movements, :pieces pieces taken out of stock.": ":orders টি অর্ডার, :movements টি স্টক মুভমেন্ট, :pieces পিস স্টক থেকে কাটা হয়েছে।",
+    "Order #:id was not changed: :message": "অর্ডার #:id বদলানো হয়নি: :message",
+    ":movements stock movements (:pieces pieces) made by this command would be taken back. Nothing was saved; add --apply.": "এই কমান্ডের করা :movements টি স্টক মুভমেন্ট (:pieces পিস) ফিরিয়ে নেওয়া হবে। কিছুই সংরক্ষণ হয়নি; --apply দিন।",
+    ":movements stock movements (:pieces pieces) were taken back.": ":movements টি স্টক মুভমেন্ট (:pieces পিস) ফিরিয়ে নেওয়া হয়েছে।",
+    "and :count more": "আরও :count টি"
 }

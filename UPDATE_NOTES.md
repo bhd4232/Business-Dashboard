@@ -2,7 +2,34 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-13 (latest) - Courier booking sets the order status; the order summary is a real PDF and the share buttons send it
+## 2026-11-14 (latest) - Orders imported from Nuport can be taken out of stock
+
+Owner report: the delivered orders imported from Nuport did not reduce stock, and the owner asked why and how to deduct them all.
+
+Why: it is how the import was built (owner decision 2026-10-17/20), not a fault. A Nuport import is history: `Order::isHistoricalImport()` makes `OrderWorkflowService::sync()` skip stock, on the assumption that the ERP's stock figures were counted after those sales ("replaying them would deduct twice"). Only open Nuport orders imported with "open orders as live orders" (source `nuport_open`) took stock. That assumption did not hold for the owner's figures.
+
+What changed:
+- New command `php artisan orders:deduct-nuport-stock <company-slug>` (`NuportHistoryStockService`): posts the missing Sale movement for every history order that is Confirmed, Processing or Completed. It previews unless `--apply` is given; a second run changes nothing; `--gross` also deducts Nuport's cancelled / returned / damaged pieces on delivered orders (by default they are not deducted); `--undo [--apply]` takes back exactly its own movements (found by the reason `Nuport import: stock deducted afterwards`).
+- Cancelled and returned orders, open Nuport orders imported live, and all non-Nuport orders are not touched. Movements are dated like the order, use the normal sale key, may take stock below zero, and the website gets one `product.updated` per product (`StockMovement::$skipWebsiteWebhook`).
+- Nothing was run against any real database; the owner runs the preview first.
+
+Changed files:
+- `app/Services/NuportHistoryStockService.php` (new), `app/Console/Commands/DeductNuportOrderStock.php` (new), `app/Models/StockMovement.php`
+- `app/Services/NuportOrderImportService.php`, `app/Services/OrderWorkflowService.php` (comments only)
+- `lang/en.json`, `lang/bn.json` (13 keys), `tests/Feature/NuportHistoryStockTest.php` (new)
+- `CHANGELOG.md` (2.149.0), `config/release.php`, `.env.example`, `.env.production.example`, `docs/deployment.md`, `docs/codebase-map/sales-orders-couriers.md`, `PROJECT_GUIDE.md`, `UPDATE_NOTES.md`
+
+Needs Bangla review (the command's output): the 13 new keys, for example ":count টি অর্ডার Nuport থেকে ইতিহাস হিসেবে ইমপোর্ট করা হয়েছে।" and "কিছুই সংরক্ষণ হয়নি। ERP-র স্টকের সংখ্যা এই বিক্রিগুলোর পরে গোনা হয়নি কিনা মিলিয়ে দেখুন…".
+
+Verification:
+- `NuportHistoryStockTest` 13 passed (preview saves nothing, applies delivered / processing / confirmed, skips returned / cancelled / live / non-Nuport / other company, idempotent, returned pieces net or gross, negative allowed, variants, undo, one webhook per product, command preview / apply / undo).
+- Full `php artisan test` (plain, no `--env`): **4569 passed, 2 skipped, 0 failed** (54987 assertions, 901 s) after merging main. `npm run build` is not needed (no CSS/JS source changed) and runs again before any push to `main`.
+
+Commit status:
+
+- Committed on `claude/order-management-features-nafks7` together with v2.149.0 (main had taken v2.148.0, so the earlier courier / PDF release became 2.149.0 in the merge). Not on `main`.
+
+## 2026-11-13 - Courier booking sets the order status; the order summary is a real PDF and the share buttons send it
 
 Owner requests (2026-11-13): (1) booking a courier makes the order Confirmed and "In Transit" makes it Processing, automatically; (2) the order summary PDF was only the card picture on a PDF page, so its "Track your Parcel" button did not work when the customer opened it: make it a genuine PDF; (3) the WhatsApp (and WeChat, Messenger, Telegram) share buttons must send that PDF, while the image and the image download stay.
 

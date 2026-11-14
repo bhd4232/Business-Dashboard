@@ -73,7 +73,8 @@ use Throwable;
  *   the shelf even when the count says otherwise); the preview lists every
  *   product that is short. Once imported, such an order belongs to the ERP: a
  *   later import never refreshes it from the file.
- * - Every other imported order is history: it never creates stock movements,
+ * - Every other imported order is history: it never creates stock movements (the command
+ *   orders:deduct-nuport-stock takes them out of stock afterwards, NuportHistoryStockService, owner request 2026-11-14),
  *   alerts or risk checks (Order::isHistoricalImport()), and its payments are
  *   posted with no account, so no account balance changes.
  * - Customers are matched by phone (01XXXXXXXXX, +8801XXXXXXXXX and
