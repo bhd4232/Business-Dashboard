@@ -9,7 +9,7 @@ Owner selected the plan's four Customers KPIs and the Customers -> Products -> V
 What changed:
 - Orders list now uses the generic `.zz-list-page` layer via `HasListPageDesign`; visual freeze confirmed on desktop/phone.
 - Customers list: KPI cards (Total customers, With due, High risk, New this month), tabs (All, Active, Inactive, With due) with live counts, two-line desktop rows, risk/status badges, and phone customer cards with contact, type/source, risk, balance and actions.
-- Customer list query eager-loads `riskProfile`; KPI queries are company-scoped and wrapped in ModuleGuard. No business logic, permissions or routes changed.
+- Customer list query eager-loads `riskProfile`; KPI queries are company-scoped and wrapped in ModuleGuard. The existing customer view keeps its identity/money/contact/risk cards; the form uses the shared open-card + Address-fold treatment. No business logic, permissions or routes changed.
 - New bilingual keys for the KPI labels/notes and card labels.
 
 Verification:
@@ -19,7 +19,7 @@ Verification:
 - `npm run build` passed with `NODE_OPTIONS=--max-old-space-size=8192`; deployment metadata regenerated.
 
 Commit status:
-- Ready to commit on `feature/erp-pages-pilot`; Customers view and form remain for the next pass.
+- Ready to commit on `feature/erp-pages-pilot`; Customers list/view/form are reviewed. Products and Vouchers remain.
 
 ## 2026-11-14 (latest) - ERP page audit
 

@@ -19,7 +19,9 @@ class CustomerForm
         return $schema
             ->columns(1)
             ->components([
-                Section::make('Customer Information')
+                Section::make(__('Customer Information'))
+                    ->icon('heroicon-o-user')
+                    ->extraAttributes(['class' => 'zz-pv zz-pf-card zz-pf-customer-info'])
                     ->columnSpanFull()
                     ->schema([
                         TextInput::make('name')
@@ -40,7 +42,9 @@ class CustomerForm
                     ])
                     ->columns(2),
 
-                Section::make('Balance')
+                Section::make(__('Balance'))
+                    ->icon('heroicon-o-banknotes')
+                    ->extraAttributes(['class' => 'zz-pv zz-pf-card zz-pf-customer-balance'])
                     ->columnSpanFull()
                     ->schema([
                         TextInput::make('opening_balance')
@@ -59,8 +63,12 @@ class CustomerForm
                     ])
                     ->columns(2),
 
-                Section::make('Address')
+                Section::make(__('Address'))
+                    ->icon('heroicon-o-map-pin')
+                    ->extraAttributes(['class' => 'zz-pv zz-pf-card zz-pf-customer-address'])
                     ->columnSpanFull()
+                    ->collapsible()
+                    ->persistCollapsed()
                     ->schema([
                         Textarea::make('address')
                             ->rows(3)

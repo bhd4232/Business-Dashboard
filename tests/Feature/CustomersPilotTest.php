@@ -49,5 +49,10 @@ class CustomersPilotTest extends TestCase
         $this->assertStringContainsString('zz-customer-card', $html);
         $this->assertStringContainsString('Pilot Buyer', $html);
         $this->assertStringContainsString('zz-list-page', $html);
+
+        $this->get('/admin/sales/customers/'.$customer->getKey())->assertOk();
+        $this->get('/admin/sales/customers/'.$customer->getKey().'/edit')
+            ->assertOk()
+            ->assertSee('zz-pf-card', false);
     }
 }
