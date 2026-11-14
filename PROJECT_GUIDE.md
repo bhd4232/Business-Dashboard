@@ -1800,3 +1800,9 @@ Do not leave business-critical behavior only in code or conversation history.
 - `App\Filament\Concerns\HasListPageDesign` adds `zz-list-page` to a Filament list page. Orders is the visual reference and opts in first; the old Order-list CSS selectors are now generic `.zz-list-page` rules.
 - Customers list uses `CustomerListData::cards()` and `filament/customers/list-kpis.blade.php` for the four approved KPIs; `ListCustomers::getTabs()` adds All/Active/Inactive/With due; `CustomersTable` builds two-line rows and `filament/customers/list-card.blade.php` supplies the phone card.
 - Tests: `ListPageDesignTest`, `CustomersPilotTest`; verify at 1440/390px and in both locales. No migration.
+
+### Products list and form pilot (2026-11-14)
+
+- Product list uses `ProductListData::cards()` + `filament/products/list-kpis.blade.php`, tabs in `ListProducts::getTabs()`, and `filament/products/list-card.blade.php` for phone cards. `ProductStatsOverview` remains available but is no longer the list header widget.
+- Product form sections use `zz-pv zz-pf-card` with consistent icons; all existing fields, validation, stock and saving rules stay in `ProductForm`.
+- Tests: `ProductsPilotTest`, `ProductStatsOverviewTest`, `TranslationParityTest`, `InfoTipGuardTest`.

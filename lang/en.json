@@ -6861,5 +6861,16 @@
     ":count active": ":count active",
     ":count customers": ":count customers",
     "Risk": "Risk",
-    "No phone": "No phone"
+    "No phone": "No phone",
+    "Total SKU": "Total SKU",
+    "Active SKU": "Active SKU",
+    "Products and variants": "Products and variants",
+    "Selling now": "Selling now",
+    "At or below reorder": "At or below reorder",
+    "Stock value": "Stock value",
+    "At cost": "At cost",
+    "Basic Information": "Basic Information",
+    "Pricing and Stock": "Pricing and Stock",
+    "Wholesale (B2B)": "Wholesale (B2B)",
+    "Product Images": "Product Images"
 }

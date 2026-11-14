@@ -6861,5 +6861,16 @@
     ":count active": ":count সক্রিয়",
     ":count customers": ":count কাস্টমার",
     "Risk": "ঝুঁকি",
-    "No phone": "ফোন নেই"
+    "No phone": "ফোন নেই",
+    "Total SKU": "মোট SKU",
+    "Active SKU": "সক্রিয় SKU",
+    "Products and variants": "পণ্য ও ভ্যারিয়েন্ট",
+    "Selling now": "এখন বিক্রি হচ্ছে",
+    "At or below reorder": "রিঅর্ডার লেভেলে বা নিচে",
+    "Stock value": "স্টক মূল্য",
+    "At cost": "ক্রয়মূল্যে",
+    "Basic Information": "মৌলিক তথ্য",
+    "Pricing and Stock": "মূল্য ও স্টক",
+    "Wholesale (B2B)": "পাইকারি (B2B)",
+    "Product Images": "পণ্যের ছবি"
 }

@@ -2,6 +2,25 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
+## 2026-11-14 (latest) - Products list and form pilot
+
+Next pilot after Customers (owner order: Customers -> Products -> Vouchers).
+
+What changed:
+- Products list: four KPI cards (Total SKU, Active SKU, Low stock, Stock value), All/Active/Inactive/Low stock tabs with live counts, shared `.zz-list-page` layer and phone product cards.
+- Phone card: name, SKU/category, active status, stock/reorder, status, selling price, low-stock warning; the card taps through to the product view.
+- Product form: Basic Information, Pricing and Stock, Wholesale (B2B), Product Images, Variations and Description use the open card/fold treatment and consistent icons. No field, validation, stock rule or save flow changed.
+- New bilingual keys for product KPIs, card labels and form section titles.
+
+Verification:
+- `ProductsPilotTest` 1 passed (12 assertions); `ProductStatsOverviewTest` still passes; combined batch 10 passed (27,531 assertions).
+- `TranslationParityTest` and `InfoTipGuardTest` pass.
+- Browser checks at 1440px and 390px: product list cards and product form cards.
+- `npm run build` passed with `NODE_OPTIONS=--max-old-space-size=8192`; deployment metadata regenerated.
+
+Commit status:
+- Ready to commit on `feature/erp-pages-pilot`; Vouchers remains.
+
 ## 2026-11-14 (latest) - Customers list pilot + shared list layer
 
 Owner selected the plan's four Customers KPIs and the Customers -> Products -> Vouchers pilot order.
