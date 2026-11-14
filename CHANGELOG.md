@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [2.148.1] - 2026-11-14
+
+**Release type:** Security Update
+
 ### Security
 
 - **One gateway invoice can belong to only one online payment, enforced by the database (audit SEC-02 step 2).** A unique index on `(company_id, gateway, invoice_id)` closes the race between two webhook calls. The migration adds the index only when no duplicate exists; on a database that already has one it skips the index and writes a warning to the log, so the deploy never fails (fix the rows, then run `php artisan migrate` again).
@@ -25,7 +29,6 @@
 
 - **A reseller's proof video over 12 MB failed to upload with no clear message (audit BUG-02).** The proof field on an extra shipment (reseller portal and admin order) allowed 50 MB, but the server accepts 12 MB per file. The field now says 12 MB, so a larger file is refused with a message before the upload starts. A test now fails if any panel upload field allows more than the server does. Raising the real limit to 50 MB needs Livewire, nginx and PHP changed together and is an owner decision.
 - **PayStation's server-to-server payment notice was answered with 419 (audit BUG-01).** `webhooks/paystation/*` was missing from the CSRF exemption list, so a payment stayed pending when the customer closed the browser before returning to the site.
-
 ## [2.148.0] - 2026-11-13
 
 **Release type:** Minor Feature Update
