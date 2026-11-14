@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+## [2.150.0] - 2026-11-14
+
 **Release type:** Minor Feature Update
 
 ### Added
@@ -20,7 +22,6 @@
 - **Signed release build for ZamZam Mail.** The "Android (ZamZam Mail)" workflow now runs the Android unit tests and builds a signed release APK (artifact `zamzam-mail-release-apk`) once the owner adds four repository secrets (`MAIL_KEYSTORE_BASE64`, `MAIL_KEYSTORE_PASSWORD`, `MAIL_KEY_ALIAS`, `MAIL_KEY_PASSWORD`); without them it builds the debug APK as before. The version number is the workflow run number, so each new APK installs over the previous one. Owner setup (keystore, secrets, backup) and the staff install steps are in `docs/mail-app-install.md`. For the 2-3 staff pilot the APK is handed out from the workflow artifact; an in-ERP download page is left for later.
 - Technical (step 4): `BuildConfig.MAIL_APP` (`erp` false, `mail` true) gates `AppLock` + `AppLockPolicy` and `AttachmentDownloader` + `AttachmentDownloads` in `MainActivity`; new `androidx.biometric:biometric:1.1.0`; Android 11+ uses one `BiometricPrompt` (`BIOMETRIC_STRONG | DEVICE_CREDENTIAL`), older phones the system confirm-credential screen. `build.gradle` reads `ZZ_VERSION_CODE`, `ZZ_KEYSTORE_FILE`, `ZZ_KEYSTORE_PASSWORD`, `ZZ_KEY_ALIAS`, `ZZ_KEY_PASSWORD` from the environment (nothing secret in git); `buildFeatures.buildConfig` on. Six new Android strings in `values/` and `values-bn/` (`zz_native_strings.xml`; the lang JSON files are not used by the native shell). JUnit tests: `AppLockPolicyTest`, `AttachmentDownloadsTest`.
 - Not verified here: the Gradle build and the Android unit tests were not run locally (no working JDK on the dev machine); CI compiles and runs them. The lock and the download were not tried on a real phone, which is plan step 5.
-
 ## [2.149.0] - 2026-11-14
 
 **Release type:** Minor Feature Update
