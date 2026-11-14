@@ -2,13 +2,36 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
+## 2026-11-14 (latest) - Fund Transfers folded ledger
+
+Owner approved the design preview and asked to implement it.
+
+What changed:
+- Replaced the Fund Transfers `TableWidget` with one owner-approved folded ledger under the Vouchers list.
+- Closed state: live pending count, pending amount and this-month count.
+- Open state: compact rows with transfer/date/requester, from → to, amount/cost and status; one primary **Approve** action and **Reject** under `⋯`.
+- Phone uses the same card stacked; no table header, search or filter chrome.
+- `?ftStatus=pending|approved|rejected` opens and filters the fold for the existing summary-card drilldowns.
+- **New transfer** opens the voucher form with Fund Transfer selected (`?type=fund_transfer`).
+- Removed the old `filament/vouchers/fund-transfer-card.blade.php` view and the Vouchers table CSS.
+- Bilingual keys for the summary, empty state, actions, notifications and filter.
+
+Verification:
+- `FundTransfersWidgetTest` 5 passed (27 assertions).
+- `VouchersPilotTest`, `DashboardSummaryCardsTest`, `TranslationParityTest`, `InfoTipGuardTest` and `ModuleGuardTest` pass.
+- Browser checks at 1440px, 390px and 320px, plus Bangla and dark themes.
+- `npm run build` passed with `NODE_OPTIONS=--max-old-space-size=8192`.
+
+Commit status:
+- Ready to commit on `feature/erp-pages-pilot`.
+
 ## 2026-11-14 (latest) - Vouchers list and form pilot
 
 Final page in the Customers -> Products -> Vouchers pilot order.
 
 What changed:
 - Vouchers list: four KPI cards (Pending, Verified, Paid, This month), All/Pending/Verified/Paid tabs with live counts, shared `.zz-list-page` layer and phone voucher cards.
-- Phone card: voucher number/date, submitter, type/transaction, amount/account, status and **Open + ellipsis**; desktop rows use the same compact two-line shape, one primary Open and an ellipsis action menu. The Fund Transfers widget is a full-width compact card list too, with its section heading kept on phone and an ellipsis action menu.
+- Phone card: voucher number/date, submitter, type/transaction, amount/account, status and **Open + ellipsis**; desktop rows use the same compact two-line shape, one primary Open and an ellipsis action menu. The Fund Transfers section below is the folded ledger described in the latest entry.
 - Voucher form: Voucher and Parties & Account are open cards; Notes & Attachments is a fold. Workflow, permissions, fields and saving are unchanged.
 - New bilingual keys for the KPI/card/form labels.
 

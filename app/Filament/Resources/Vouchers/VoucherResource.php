@@ -95,9 +95,16 @@ class VoucherResource extends Resource
                             $set('order_ids', []);
                         }
                     })
-                    ->default(fn (): string => (Auth::user()?->canCreateVoucher() ?? false)
-                        ? Voucher::TYPE_CREDIT
-                        : Voucher::FORM_TYPE_FUND_TRANSFER),
+                    ->default(function (): string {
+                        if (request()->query('type') === Voucher::FORM_TYPE_FUND_TRANSFER
+                            && (Auth::user()?->canCreateFundTransfer() ?? false)) {
+                            return Voucher::FORM_TYPE_FUND_TRANSFER;
+                        }
+
+                        return (Auth::user()?->canCreateVoucher() ?? false)
+                            ? Voucher::TYPE_CREDIT
+                            : Voucher::FORM_TYPE_FUND_TRANSFER;
+                    }),
                 Select::make('transaction_type')
                     ->label('Transaction Type')
                     ->options(fn () => collect(Voucher::TRANSACTION_TYPES)->except('fund_transfer')->all())

@@ -6878,5 +6878,17 @@
     "Created this month": "Created this month",
     "Parties & Account": "Parties & Account",
     "Notes & Attachments": "Notes & Attachments",
-    "From → To": "From → To"
+    "From → To": "From → To",
+    ":count pending": ":count pending",
+    ":count this month": ":count this month",
+    "New transfer": "New transfer",
+    "No fund transfers found.": "No fund transfers found.",
+    "Approve this fund transfer?": "Approve this fund transfer?",
+    "Reject this fund transfer?": "Reject this fund transfer?",
+    "Fund transfer approved.": "Fund transfer approved.",
+    "Fund transfer rejected.": "Fund transfer rejected.",
+    "Could not update the fund transfer": "Could not update the fund transfer",
+    "This fund transfer is no longer available.": "This fund transfer is no longer available.",
+    "You do not have permission to approve fund transfers.": "You do not have permission to approve fund transfers.",
+    "Clear filter": "Clear filter"
 }

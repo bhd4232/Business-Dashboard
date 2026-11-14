@@ -6483,181 +6483,409 @@ body:has(.zz-ov-dock) .fi-main-ctn {
     white-space: nowrap;
 }
 
-/* Fund Transfers widget: compact rows, card list on phones. */
-.fi-resource-vouchers .fi-wi-table .fi-ta-search-field,
-.fi-resource-vouchers .fi-wi-table .fi-ta-filters-dropdown,
-.fi-resource-vouchers .fi-wi-table .fi-ta-col-manager-dropdown,
-.fi-resource-vouchers .fi-wi-table .fi-ta-header-toolbar,
-.fi-resource-vouchers .fi-wi-table .fi-ta-table > thead {
-    display: none !important;
-}
-
-.fi-resource-vouchers .fi-wi-table .fi-ta-header-ctn {
-    padding: 0.75rem 0.75rem 0.5rem;
-    border-bottom: 1px solid var(--gray-200);
-}
-
-.dark .fi-resource-vouchers .fi-wi-table .fi-ta-header-ctn {
-    border-bottom-color: rgb(255 255 255 / 0.1);
-}
-
-.fi-resource-vouchers .fi-wi-table .zz-fund-transfer-card-cell,
-.fi-resource-vouchers .fi-wi-table .fi-ta-cell-phone-card,
-.fi-resource-vouchers .fi-wi-table .fi-ta-header-cell-phone-card {
-    display: none;
-}
-
-.fi-resource-vouchers .fi-wi-table .zz-fund-transfer-card-cell {
-    display: block;
-    padding: 0.75rem;
-}
-
-.fi-resource-vouchers .fi-wi-table .fi-ta-row {
-    display: block;
-    padding: 0;
-    border-bottom: 1px solid var(--gray-200);
-}
-
-.dark .fi-resource-vouchers .fi-wi-table .fi-ta-row {
-    border-bottom-color: rgb(255 255 255 / 0.1);
-}
-
-.fi-resource-vouchers .fi-wi-table .fi-ta-row > td {
-    display: none;
-}
-
-.fi-resource-vouchers .fi-wi-table .fi-ta-row > .zz-fund-transfer-card-cell,
-.fi-resource-vouchers .fi-wi-table .fi-ta-row > .fi-ta-cell-phone-card {
-    display: block;
-}
-
-.fi-resource-vouchers .fi-wi-table .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
-    display: block;
-    padding: 0.25rem 0.75rem 0.75rem;
-}
-
-.fi-resource-vouchers .fi-wi-table .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
-    justify-content: flex-end;
-}
-
-.zz-fund-transfer-card {
-    display: grid;
-    gap: 0.5rem;
-}
-
-.zz-fund-transfer-card-top {
-    display: flex;
-    align-items: flex-start;
-    gap: 0.75rem;
-}
-
-.zz-fund-transfer-card-identity {
-    display: grid;
-    flex: 1;
-    min-width: 0;
-    gap: 0.125rem;
-}
-
-.zz-fund-transfer-card-identity b {
-    font-size: 0.9375rem;
-    font-weight: 750;
-}
-
-.zz-fund-transfer-card-identity span {
-    color: var(--gray-500);
-    font-size: 0.75rem;
-}
-
-.zz-fund-transfer-card-status {
-    flex: none;
-    padding: 0.1875rem 0.5rem;
-    border-radius: 999px;
-    font-size: 0.6875rem;
-    font-weight: 650;
-}
-
-.zz-fund-transfer-card-status-ok { background: var(--success-50); color: var(--success-700); }
-.zz-fund-transfer-card-status-warn { background: var(--warning-50); color: var(--warning-800); }
-.zz-fund-transfer-card-status-bad { background: var(--danger-50); color: var(--danger-700); }
-
-.zz-fund-transfer-card-route {
-    display: flex;
-    align-items: center;
-    gap: 0.375rem;
-    color: var(--gray-600);
-    font-size: 0.75rem;
-}
-
-.zz-fund-transfer-card-money {
-    display: flex;
-    align-items: baseline;
-    gap: 0.5rem;
-}
-
-.zz-fund-transfer-card-money b {
-    font-size: 1rem;
-    font-weight: 800;
-    font-variant-numeric: tabular-nums;
-}
-
-.zz-fund-transfer-card-money span {
-    color: var(--gray-500);
-    font-size: 0.6875rem;
-}
-
-@media (max-width: 767px) {
-    .fi-resource-vouchers .fi-wi-table .fi-ta-header-toolbar,
-    .fi-resource-vouchers .fi-wi-table .fi-ta-search-field,
-    .fi-resource-vouchers .fi-wi-table .fi-ta-filters-dropdown {
-        display: none !important;
-    }
-}
-
-/* The Fund Transfers card rows must use the whole widget width, not the old table columns. */
-.fi-resource-vouchers .fi-wi-table .fi-ta-table,
-.fi-resource-vouchers .fi-wi-table .fi-ta-table > tbody,
-.fi-resource-vouchers .fi-wi-table .fi-ta-row {
-    display: block;
-    width: 100% !important;
-    max-width: none !important;
-}
-
-.fi-resource-vouchers .fi-wi-table .zz-fund-transfer-card-cell,
-.fi-resource-vouchers .fi-wi-table .fi-ta-cell-phone-card,
-.fi-resource-vouchers .fi-wi-table .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
-    display: block;
-    width: 100% !important;
-    max-width: none !important;
-}
-
-/* Footer widget: Fund Transfers spans the full list width. */
-.fi-resource-vouchers .fi-wi-table {
+/* Fund Transfers: one folded ledger under the Vouchers list. */
+.zz-ft-widget {
     grid-column: 1 / -1 !important;
     width: 100% !important;
-    max-width: none !important;
+    min-width: 0;
 }
 
-.fi-resource-vouchers .fi-wi-table .fi-ta-content-ctn,
-.fi-resource-vouchers .fi-wi-table .fi-ta-table,
-.fi-resource-vouchers .fi-wi-table .fi-ta-row {
-    width: 100% !important;
-    max-width: none !important;
-}
-
-/* The footer widget column must take the full page width on every breakpoint. */
-.fi-resource-vouchers .fi-page-content > .fi-grid > .fi-grid-col:has(.fi-wi-table) {
+.fi-resource-vouchers .fi-page-content > .fi-grid > .fi-grid-col:has(.zz-ft-widget),
+.fi-resource-vouchers .fi-page-content > .fi-grid > .fi-grid-col.zz-ft-widget {
     flex: 1 1 100% !important;
     width: 100% !important;
     max-width: none !important;
 }
 
-/* Keep the Fund Transfers section title visible on a phone. */
-.fi-resource-vouchers .fi-wi-table .fi-ta-header {
-    display: block !important;
-    padding: 0.75rem;
-    border-bottom: 1px solid var(--gray-200);
+.zz-ft {
+    overflow: hidden;
+    border: 1px solid var(--ol-line);
+    border-radius: 1rem;
+    background: var(--ol-surface);
 }
 
-.dark .fi-resource-vouchers .fi-wi-table .fi-ta-header {
-    border-bottom-color: rgb(255 255 255 / 0.1);
+.zz-ft-head {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.875rem;
+}
+
+.zz-ft-toggle {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 0.625rem;
+    min-width: 0;
+    margin: -0.25rem;
+    padding: 0.25rem;
+    border: 0;
+    border-radius: 0.625rem;
+    background: transparent;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.zz-ft-toggle:hover {
+    background: var(--ol-hover);
+}
+
+.zz-ft-icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 1.875rem;
+    height: 1.875rem;
+    border-radius: 0.625rem;
+    background: var(--ol-warnbg);
+    color: var(--ol-warnink);
+}
+
+.zz-ft-title-wrap {
+    display: grid;
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 0.1875rem;
+}
+
+.zz-ft-title {
+    overflow: hidden;
+    color: var(--ol-ink);
+    font-size: 0.9375rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.zz-ft-summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem;
+    color: var(--ol-muted);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.zz-ft-summary b {
+    color: var(--ol-warnink);
+    font-weight: 700;
+}
+
+.zz-ft-chevron {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 1.375rem;
+    height: 1.375rem;
+    color: var(--ol-muted);
+    transition: transform 150ms ease;
+}
+
+.zz-ft-chevron-open {
+    transform: rotate(180deg);
+}
+
+.zz-ft-head-actions {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.375rem;
+}
+
+.zz-ft-filter {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.1875rem;
+    padding: 0.1875rem 0.375rem 0.1875rem 0.5rem;
+    border-radius: 999px;
+    background: var(--ol-warnbg);
+    color: var(--ol-warnink);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.zz-ft-filter-clear {
+    display: grid;
+    place-items: center;
+    width: 1rem;
+    height: 1rem;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+}
+
+.zz-ft-filter-clear:hover {
+    background: rgb(0 0 0 / 0.08);
+}
+
+.zz-ft-new {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    height: 1.875rem;
+    padding: 0 0.625rem;
+    border-radius: 0.5rem;
+    background: var(--ol-accent);
+    color: var(--ol-onaccent);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.zz-ft-new:hover {
+    filter: brightness(0.95);
+}
+
+.zz-ft-body {
+    border-top: 1px solid var(--ol-line2);
+}
+
+.zz-ft-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.55fr) minmax(0, 0.8fr) auto auto;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.6875rem 0.875rem;
+    border-top: 1px solid var(--ol-rowline);
+}
+
+.zz-ft-body > .zz-ft-row:first-child {
+    border-top: 0;
+}
+
+.zz-ft-id {
+    display: grid;
+    min-width: 0;
+    gap: 0.125rem;
+}
+
+.zz-ft-id b {
+    overflow: hidden;
+    color: var(--ol-ink);
+    font-size: 0.875rem;
+    font-weight: 750;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.zz-ft-id span {
+    overflow: hidden;
+    color: var(--ol-muted);
+    font-size: 0.75rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.zz-ft-route {
+    display: flex;
+    align-items: center;
+    gap: 0.3125rem;
+    min-width: 0;
+    color: var(--ol-ink2);
+    font-size: 0.75rem;
+}
+
+.zz-ft-route span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.zz-ft-arrow {
+    flex: none;
+    width: 0.875rem;
+    height: 0.875rem;
+    color: var(--ol-muted);
+}
+
+.zz-ft-money {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    min-width: 0;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+}
+
+.zz-ft-money b {
+    color: var(--ol-ink);
+    font-size: 0.875rem;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.zz-ft-money span {
+    color: var(--ol-muted);
+    font-size: 0.6875rem;
+    white-space: nowrap;
+}
+
+.zz-ft-status {
+    justify-self: start;
+    padding: 0.1875rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.6875rem;
+    font-weight: 650;
+    white-space: nowrap;
+}
+
+.zz-ft-status-ok { background: var(--ol-okbg); color: var(--ol-okink); }
+.zz-ft-status-warn { background: var(--ol-warnbg); color: var(--ol-warnink); }
+.zz-ft-status-bad { background: var(--ol-badbg); color: var(--ol-badink); }
+
+.zz-ft-actions {
+    display: flex;
+    justify-self: end;
+    align-items: center;
+    gap: 0.375rem;
+}
+
+.zz-ft-approve {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    height: 1.75rem;
+    padding: 0 0.5rem;
+    border: 0;
+    border-radius: 0.5rem;
+    background: var(--ol-accent);
+    color: var(--ol-onaccent);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.zz-ft-approve:hover {
+    filter: brightness(0.95);
+}
+
+.zz-ft-more {
+    display: grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    padding: 0;
+    border: 1px solid var(--ol-line);
+    border-radius: 0.5rem;
+    background: var(--ol-surface);
+    color: var(--ol-muted);
+    cursor: pointer;
+}
+
+.zz-ft-more:hover {
+    background: var(--ol-hover);
+    color: var(--ol-ink);
+}
+
+.zz-ft-empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 1.25rem 0.875rem;
+    color: var(--ol-muted);
+    font-size: 0.75rem;
+}
+
+.zz-ft-footer {
+    display: flex;
+    justify-content: center;
+    padding: 0.5rem 0.875rem;
+    border-top: 1px solid var(--ol-rowline);
+}
+
+.zz-ft-footer button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3125rem;
+    padding: 0.1875rem 0.375rem;
+    border: 0;
+    border-radius: 0.375rem;
+    background: transparent;
+    color: var(--ol-muted);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.zz-ft-footer button:hover {
+    background: var(--ol-hover);
+    color: var(--ol-ink);
+}
+
+.zz-ft-count {
+    padding: 0.0625rem 0.3125rem;
+    border-radius: 999px;
+    background: var(--ol-chip);
+    color: var(--ol-chipink);
+    font-size: 0.625rem;
+}
+
+@media (max-width: 767px) {
+    .zz-ft-head {
+        align-items: flex-start;
+        padding: 0.75rem;
+    }
+
+    .zz-ft-toggle {
+        align-items: flex-start;
+        gap: 0.5rem;
+    }
+
+    .zz-ft-title-wrap {
+        padding-top: 0.0625rem;
+    }
+
+    .zz-ft-summary {
+        font-size: 0.6875rem;
+    }
+
+    .zz-ft-head-actions {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+    }
+
+    .zz-ft-new {
+        width: 1.75rem;
+        height: 1.75rem;
+        padding: 0;
+    }
+
+    .zz-ft-new span {
+        display: none;
+    }
+
+    .zz-ft-row {
+        grid-template-areas:
+            "id status"
+            "route route"
+            "money actions";
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 0.375rem 0.5rem;
+        padding: 0.75rem;
+    }
+
+    .zz-ft-id { grid-area: id; }
+    .zz-ft-route { grid-area: route; }
+    .zz-ft-money { grid-area: money; align-items: baseline; flex-direction: row; gap: 0.375rem; }
+    .zz-ft-status { grid-area: status; align-self: start; }
+    .zz-ft-actions { grid-area: actions; align-self: end; }
+}
+
+/* The Vouchers table is followed by the Fund Transfers fold, so the table's
+   own 5rem phone gap for the fixed dock would leave a hole before the fold. */
+@media (max-width: 767px) {
+    .fi-resource-vouchers.zz-list-page .fi-pagination {
+        padding-bottom: 0.25rem;
+    }
 }

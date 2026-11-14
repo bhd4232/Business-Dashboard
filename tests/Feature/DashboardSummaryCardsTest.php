@@ -25,16 +25,17 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * Dashboard-style summary cards the owner asked for on three list pages:
- * Vouchers (Credit/Debit/Fund Transfer x Requested/Approved/Rejected
- * counts), Accounts (one card per account showing its live balance), and
- * Expenses (one card per expense category showing its total spend).
+ * Dashboard-style summary cards the owner asked for on list pages:
+ * Accounts (one card per account showing its live balance) and Expenses
+ * (one card per expense category showing its total spend). Vouchers now
+ * uses its four approved KPI cards; the old drilldown widget is tested
+ * directly but is no longer rendered on the Vouchers list.
  */
 class DashboardSummaryCardsTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_voucher_summary_cards_show_correct_counts_per_type_and_status(): void
+    public function test_voucher_list_shows_the_four_approved_kpis(): void
     {
         $company = $this->company();
         $user = $this->admin();
@@ -71,15 +72,11 @@ class DashboardSummaryCardsTest extends TestCase
             ->withSession(['current_company_id' => $company->getKey(), 'current_company_selection_explicit' => true])
             ->get(VoucherResource::getUrl('index'))
             ->assertOk()
-            ->assertSee('Credit Voucher - Requested')
-            ->assertSee('Credit Voucher - Approved')
-            ->assertSee('Credit Voucher - Rejected')
-            ->assertSee('Debit Voucher - Requested')
-            ->assertSee('Debit Voucher - Approved')
-            ->assertSee('Debit Voucher - Rejected')
-            ->assertSee('Fund Transfer - Requested')
-            ->assertSee('Fund Transfer - Approved')
-            ->assertSee('Fund Transfer - Rejected');
+            ->assertSee('zz-ol-cards', false)
+            ->assertSee('Needs review')
+            ->assertSee('Ready to approve')
+            ->assertSee('Approved vouchers')
+            ->assertSee('Created this month');
     }
 
     /**
@@ -88,7 +85,7 @@ class DashboardSummaryCardsTest extends TestCase
      * look awkwardly tall on mobile. Compacted the same way BusinessOverview
      * already compacts the main Dashboard's own stat cards.
      */
-    public function test_voucher_summary_cards_use_the_compact_stat_style(): void
+    public function test_voucher_list_kpis_use_the_compact_card_style(): void
     {
         $company = $this->company();
         $user = $this->admin();
@@ -97,7 +94,8 @@ class DashboardSummaryCardsTest extends TestCase
             ->withSession(['current_company_id' => $company->getKey(), 'current_company_selection_explicit' => true])
             ->get(VoucherResource::getUrl('index'))
             ->assertOk()
-            ->assertSee('zz-voucher-summary-stat', false);
+            ->assertSee('zz-ol-cards', false)
+            ->assertSee('zz-ol-card', false);
     }
 
     public function test_voucher_card_link_filters_the_table_to_that_type_and_status(): void

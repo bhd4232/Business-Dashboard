@@ -1127,8 +1127,9 @@ tests/Feature/PermanentSystemAccountsTest.php
 - Voucher form fields do not display helper/instruction text beneath the controls.
 - Selecting Fund Transfer shows `From Account`, `To Account`, and `Transaction Cost` in the same Voucher section; transaction-specific voucher fields, including the Debit Refund `Order Invoice`, are hidden and not required.
 - Submitting that form creates a pending `FundTransfer`, not an invalid third value in the persisted credit/debit voucher enum.
-- Fund Transfers appear as a native Filament table on the Vouchers list page for history and approval.
-- Authorized users create transfers from the Voucher form and approve or reject them from the embedded table.
+- Fund Transfers appear as the owner-approved folded ledger below the Vouchers list: a live pending/month summary when closed and compact rows when opened. It is not a table.
+- Authorized users create transfers from the Voucher form and approve or reject them from the fold; the **New transfer** button opens the voucher form with Fund Transfer already selected (`?type=fund_transfer`).
+- `?ftStatus=pending|approved|rejected` opens the fold filtered, for the existing summary-card drilldown links.
 - On approval, the destination receives the transfer amount. The source is debited by the transfer amount plus `transaction_cost`; a non-zero cost creates a separate `fund_transfer_cost` ledger entry for audit visibility.
 - Existing transfers remain compatible because `transaction_cost` defaults to `0.00`.
 - The former standalone Fund Transfer resource has no registered Filament page.
@@ -1811,4 +1812,5 @@ Do not leave business-critical behavior only in code or conversation history.
 
 - `VoucherListData::cards()` + `filament/vouchers/list-kpis.blade.php` feed the four KPI cards; `ListVouchers::getTabs()` provides All/Pending/Verified/Paid; `filament/vouchers/list-card.blade.php` is the phone card.
 - `VoucherResource` form sections use `zz-pv zz-pf-card`; Notes & Attachments is a persisted fold. Workflow/permissions/saving remain in the existing resource/service.
-- Tests: `VouchersPilotTest` plus the existing voucher workflow, trash, isolation, translation and InfoTip suites.
+- The Fund Transfers fold lives in `FundTransfersWidget` + `resources/views/filament/vouchers/fund-transfers.blade.php` (`zz-ft-*` CSS), with `ftStatus`, approve/reject actions and the `?type=fund_transfer` form default.
+- Tests: `VouchersPilotTest`, `FundTransfersWidgetTest`, plus the existing voucher workflow, trash, isolation, translation and InfoTip suites.

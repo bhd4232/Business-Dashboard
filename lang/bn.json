@@ -6878,5 +6878,17 @@
     "Created this month": "এই মাসে তৈরি",
     "Parties & Account": "পক্ষ ও অ্যাকাউন্ট",
     "Notes & Attachments": "নোট ও সংযুক্তি",
-    "From → To": "থেকে → পর্যন্ত"
+    "From → To": "থেকে → পর্যন্ত",
+    ":count pending": ":count অপেক্ষমাণ",
+    ":count this month": "এই মাসে :count",
+    "New transfer": "নতুন ট্রান্সফার",
+    "No fund transfers found.": "কোনো ফান্ড ট্রান্সফার পাওয়া যায়নি।",
+    "Approve this fund transfer?": "এই ফান্ড ট্রান্সফার অনুমোদন করবেন?",
+    "Reject this fund transfer?": "এই ফান্ড ট্রান্সফার বাতিল করবেন?",
+    "Fund transfer approved.": "ফান্ড ট্রান্সফার অনুমোদিত হয়েছে।",
+    "Fund transfer rejected.": "ফান্ড ট্রান্সফার বাতিল হয়েছে।",
+    "Could not update the fund transfer": "ফান্ড ট্রান্সফার আপডেট করা যায়নি",
+    "This fund transfer is no longer available.": "এই ফান্ড ট্রান্সফার আর পাওয়া যাচ্ছে না।",
+    "You do not have permission to approve fund transfers.": "ফান্ড ট্রান্সফার অনুমোদনের অনুমতি নেই।",
+    "Clear filter": "ফিল্টার সরান"
 }

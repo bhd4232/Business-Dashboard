@@ -44,6 +44,8 @@ class VouchersPilotTest extends TestCase
         $this->assertStringContainsString('zz-voucher-card', $html);
         $this->assertStringContainsString('VCH-PILOT-1', $html);
         $this->assertStringContainsString('zz-list-page', $html);
+        $this->assertStringContainsString('zz-ft-widget', $html);
+        $this->assertStringContainsString('Fund Transfers', $html);
 
         $this->get('/admin/finance/vouchers/create')->assertOk()->assertSee('zz-pf-card', false);
     }
