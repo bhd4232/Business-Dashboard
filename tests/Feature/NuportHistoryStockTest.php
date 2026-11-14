@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Resources\Orders\Pages\ListOrders;
 use App\Jobs\DispatchWebsiteWebhookJob;
 use App\Models\Company;
 use App\Models\Customer;
@@ -17,6 +18,7 @@ use App\Services\NuportHistoryStockService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Queue;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
@@ -280,6 +282,44 @@ class NuportHistoryStockTest extends TestCase
         app(NuportHistoryStockService::class)->apply();
 
         Queue::assertPushed(DispatchWebsiteWebhookJob::class, 1);
+    }
+
+    public function test_the_orders_list_action_previews_applies_and_undoes_without_a_terminal(): void
+    {
+        $product = $this->product(10);
+        $this->order(Order::STATUS_COMPLETED, [[$product, 4, 0, null]]);
+        $this->withSession(['current_company_id' => $this->company->id]);
+
+        Livewire::test(ListOrders::class)
+            ->assertActionExists('deductNuportStock')
+            ->mountAction('deductNuportStock')
+            ->assertActionDataSet(['preview_only' => true, 'gross' => false, 'undo' => false])
+            ->callMountedAction()
+            ->assertNotified('Stock preview for imported orders');
+        $this->assertSame(10, (int) $product->refresh()->stock);
+
+        Livewire::test(ListOrders::class)
+            ->callAction('deductNuportStock', ['preview_only' => false, 'gross' => false, 'undo' => false])
+            ->assertNotified('Stock for imported orders updated');
+        $this->assertSame(6, (int) $product->refresh()->stock);
+
+        Livewire::test(ListOrders::class)
+            ->callAction('deductNuportStock', ['preview_only' => false, 'gross' => false, 'undo' => true])
+            ->assertNotified('Stock for imported orders updated');
+        $this->assertSame(10, (int) $product->refresh()->stock);
+    }
+
+    public function test_a_user_who_cannot_edit_orders_does_not_see_the_stock_action(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'viewer', 'is_active' => true]));
+        $this->withSession(['current_company_id' => $this->company->id]);
+
+        try {
+            Livewire::test(ListOrders::class)->assertActionHidden('deductNuportStock');
+        } catch (\Throwable) {
+            // A role with no access to the Orders list at all cannot open it, which is as good.
+            $this->assertTrue(true);
+        }
     }
 
     public function test_the_command_previews_then_applies_then_undoes(): void

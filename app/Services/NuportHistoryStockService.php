@@ -116,6 +116,10 @@ class NuportHistoryStockService
      */
     public function apply(bool $gross = false): array
     {
+        // About 1,300 orders take a while: let it finish even if the browser gives up (a second run only continues).
+        @set_time_limit(0);
+        ignore_user_abort(true);
+
         $plan = $this->plan($gross);
         $done = ['orders' => 0, 'movements' => 0, 'pieces' => 0, 'failed' => []];
         $touched = [];
@@ -205,7 +209,7 @@ class NuportHistoryStockService
      * @param  array<string, mixed>  $report  plan()
      * @return list<string>
      */
-    public function summary(array $report, bool $dryRun): array
+    public function summary(array $report, bool $dryRun, bool $cli = true): array
     {
         $lines = [
             __(':count Nuport orders were imported as history.', ['count' => $report['orders']]),
@@ -230,7 +234,9 @@ class NuportHistoryStockService
             : __(':orders orders (:lines lines, :pieces pieces, :products products) were taken out of stock.', $replace);
 
         if ($report['returned_pieces'] > 0) {
-            $lines[] = __(':count returned, cancelled or damaged pieces on delivered orders are not deducted (add --gross to deduct them too).', ['count' => $report['returned_pieces']]);
+            $lines[] = $cli
+                ? __(':count returned, cancelled or damaged pieces on delivered orders are not deducted (add --gross to deduct them too).', ['count' => $report['returned_pieces']])
+                : __(':count returned, cancelled or damaged pieces on delivered orders are not deducted (turn on "Also take the returned, cancelled or damaged pieces" to deduct them too).', ['count' => $report['returned_pieces']]);
         }
 
         if ($report['negative'] !== []) {
@@ -244,7 +250,9 @@ class NuportHistoryStockService
         }
 
         if ($dryRun && $report['deduct_orders'] > 0) {
-            $lines[] = __('Nothing was saved. Check that the stock figures in the ERP were NOT already counted after these sales, then run again with --apply. --undo --apply takes it back.');
+            $lines[] = $cli
+                ? __('Nothing was saved. Check that the stock figures in the ERP were NOT already counted after these sales, then run again with --apply. --undo --apply takes it back.')
+                : __('Nothing was saved. Check that the stock figures in the ERP were NOT already counted after these sales, then turn "Preview only" off and start again. "Take back an earlier deduction" undoes it.');
         }
 
         return $lines;

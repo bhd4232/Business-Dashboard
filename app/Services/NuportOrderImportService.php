@@ -73,8 +73,11 @@ use Throwable;
  *   the shelf even when the count says otherwise); the preview lists every
  *   product that is short. Once imported, such an order belongs to the ERP: a
  *   later import never refreshes it from the file.
- * - Every other imported order is history: it never creates stock movements (the command
- *   orders:deduct-nuport-stock takes them out of stock afterwards, NuportHistoryStockService, owner request 2026-11-14),
+ * - Every other imported order is history: it never creates stock movements by itself. Since the
+ *   owner confirmed on 2026-11-14 that the ERP's stock is the old total (before these orders), the
+ *   import form's "Take the imported orders out of stock" switch (on by default; run($deductStock)) and
+ *   the "Stock for imported orders" action / orders:deduct-nuport-stock take them out afterwards
+ *   (NuportHistoryStockService),
  *   alerts or risk checks (Order::isHistoricalImport()), and its payments are
  *   posted with no account, so no account balance changes.
  * - Customers are matched by phone (01XXXXXXXXX, +8801XXXXXXXXX and
@@ -154,7 +157,7 @@ class NuportOrderImportService
      * @param  bool  $openAsLive  import orders still open in Nuport (no courier parcel yet) as live orders that take stock
      * @return array<string, mixed> the report (see emptyReport())
      */
-    public function run(string $path, bool $dryRun = true, string $skuMap = '', bool $createMissing = false, bool $openAsLive = false): array
+    public function run(string $path, bool $dryRun = true, string $skuMap = '', bool $createMissing = false, bool $openAsLive = false, bool $deductStock = false): array
     {
         $company = app(CompanyContext::class)->company();
 
@@ -268,7 +271,19 @@ class NuportOrderImportService
 
         $this->listShortProducts($report);
 
+        // Owner request 2026-11-14: the ERP's stock is the old total, so every imported order must come off it.
+        $report['deduct_stock'] = $deductStock;
+
+        if ($deductStock && ! $dryRun && $report['errors'] === []) {
+            $report['stock'] = $this->historyStock()->apply();
+        }
+
         return $report;
+    }
+
+    protected function historyStock(): NuportHistoryStockService
+    {
+        return app(NuportHistoryStockService::class);
     }
 
     /**
@@ -414,6 +429,23 @@ class NuportOrderImportService
             ]);
         }
 
+        if (! empty($report['deduct_stock'])) {
+            if ($dryRun) {
+                $lines[] = __('The real import will also take the imported orders out of stock (Confirmed, Processing and Completed ones). Use "Stock for imported orders" to preview that.');
+            } elseif (is_array($report['stock'] ?? null)) {
+                $lines[] = __(':orders imported orders (:pieces pieces) were taken out of stock. Products that went below zero need a purchase or an adjustment.', [
+                    'orders' => $report['stock']['orders'],
+                    'pieces' => number_format($report['stock']['pieces']),
+                ]);
+
+                foreach ($report['stock']['failed'] as $orderId => $message) {
+                    $lines[] = __('Order #:id was not taken out of stock: :message', ['id' => $orderId, 'message' => Str::limit($message, 120)]);
+                }
+            } else {
+                $lines[] = __('The orders were imported, but they were not taken out of stock because the import had errors. Run "Stock for imported orders" when they are fixed.');
+            }
+        }
+
         $lines[] = __('New customers: :new. Customers found: :existing.', [
             'new' => $report['customers_new'],
             'existing' => $report['customers_existing'],
@@ -452,6 +484,8 @@ class NuportOrderImportService
     {
         return [
             'dry_run' => true,
+            'deduct_stock' => false,
+            'stock' => null,
             'orders_in_file' => $orders,
             'created' => 0,
             'refreshed' => 0,
