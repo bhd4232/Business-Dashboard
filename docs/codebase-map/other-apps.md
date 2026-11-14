@@ -1,5 +1,5 @@
 # Non-Laravel Apps & Folders
-> Last checked: 2026-11-13 (ShareBridge.shareFile for the order summary PDF), before that: 2026-10-20, commit 0e5316d
+> Last checked: 2026-11-13 (ShareBridge.shareFile for the order summary PDF), before that: 2026-11-13, branch `feature/self-hosted-runner` (the `tests`, `cut-release` and MySQL-migrations CI jobs run on the owner's own AWS runner; `build-android` stays on GitHub-hosted; earlier: 2026-10-20, commit 0e5316d)
 
 ## What it does
 The repository houses several auxiliary applications, standalone microservices, design specifications, workflow automations, and build tooling that operate outside the core Laravel PHP framework. These include an Android hybrid wrapper application providing native thermal POS printing and crash reporting, a lightweight Capacitor mobile shell, and a containerized Node.js Baileys WhatsApp Web microservice (`whatsapp-bridge`). It also stores n8n workflow definitions for external chatbot automations, comprehensive UI design systems and prototypes for storefront themes, deployment metadata generators for containerized releases, and GitHub Actions CI/CD workflows that validate MySQL migration compatibility.
@@ -71,8 +71,8 @@ The repository houses several auxiliary applications, standalone microservices, 
 | Path | What it does |
 | --- | --- |
 | `scripts/write-deployment-metadata.mjs` | Node.js script executed during builds to hash source files and write `deployment.json`. |
-| `.github/workflows/deploy.yml` | GitHub Actions CI workflow executing PHPUnit, frontend builds, and Coolify webhook deployment. |
-| `.github/workflows/mysql-migrations.yml` | GitHub Actions CI workflow running migrations against MySQL 8.4 service to catch dialect issues. |
+| `.github/workflows/deploy.yml` | GitHub Actions CI workflow executing PHPUnit, frontend builds, and Coolify webhook deployment. `tests` and `cut-release` run on the self-hosted runner (labels `self-hosted, linux, X64, zamzam`); `build-android` stays on `ubuntu-latest` (needs the Android SDK). |
+| `.github/workflows/mysql-migrations.yml` | GitHub Actions CI workflow running migrations against MySQL 8.4 service to catch dialect issues. Runs on the self-hosted runner; a newer push to the same ref cancels the unfinished older run (`concurrency`). |
 
 ## Routes and panels
 - **Native Android Endpoints**:

@@ -239,6 +239,21 @@ Commit status:
 
 - Committed on `feature/company-color-page-headers` and pushed to `main` as a plain fast-forward after merging `origin/main`; Coolify deploys `main`.
 
+## 2026-11-13 - `feature/self-hosted-runner`: CI jobs move to the owner's own runner
+
+Reason: owner report 2026-11-12 — the free GitHub Actions minutes were 96% used by the 12th (usage report: `deploy.yml` 1,130 min, `mysql-migrations.yml` 676, `docker-image.yml` 58, another repository 51; total 1,915 of 2,000). The owner set up a self-hosted runner on AWS (EC2 `t3.small`, Ubuntu 24.04, x86_64, Docker 29, labels `self-hosted, linux, X64, zamzam, aws`, running as a systemd service under the `ubuntu` user).
+
+Changed files:
+- `.github/workflows/deploy.yml`: `tests` and `cut-release` now `runs-on: [self-hosted, linux, X64, zamzam]`; `build-android` unchanged (`ubuntu-latest`, needs the Android SDK).
+- `.github/workflows/mysql-migrations.yml`: `migrate` on the self-hosted runner; new `concurrency` group `mysql-migrations-${{ github.ref }}` with `cancel-in-progress`.
+- `docs/codebase-map/other-apps.md`, `CHANGELOG.md` (Technical Notes), this file.
+
+Verification: both workflow files parse as valid YAML and show the expected `runs-on` per job. **Not yet run on the runner**: the first run (push to this branch triggers `mysql-migrations.yml`; `deploy.yml` can be started with Run workflow on this branch) may still need small fixes (`setup-php` with `imagick`, disk, speed of the `t3.small`). No application code changed, so `php artisan test` was not re-run locally.
+
+Commit status:
+
+- Committed and pushed to `feature/self-hosted-runner`. **2026-11-14: merged into `main` on the owner's explicit instruction** (GitHub-hosted minutes had run out, so the four pushes after v2.147.0 had no CI and no release cut). `origin/main` was merged into the branch first (conflicts only in `CHANGELOG.md` and `UPDATE_NOTES.md`, both sides kept). Checked before the push: full `php artisan test` 4540 passed, 2 skipped, 0 failed, and `npm run build` OK, on the merged tree with the vendor that `composer.lock` pins (Livewire 4.3.4; with a stray 4.4.8 one test, `ResellerPasswordResetByStaffTest`, fails, so a sandbox must `composer install` from the lock first). The first CI run on the runner after this push is the real check.
+
 ## 2026-11-12 (deploy) - `feature/warehouse-master` deployed to `main`
 
 Owner approval: "মেইনে ডিপ্লাই কর" (deploy to main), with no additional changes to include.
