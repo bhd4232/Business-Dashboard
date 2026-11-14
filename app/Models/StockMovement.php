@@ -7,6 +7,7 @@ use App\Services\StockMovementService;
 use App\Services\WebsiteWebhookDispatcher;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
@@ -71,6 +72,7 @@ class StockMovement extends Model
         'damage_source',
         'reference_type',
         'reference_id',
+        'transfer_group',
         'note',
     ];
 
@@ -195,6 +197,17 @@ class StockMovement extends Model
     public function productVariant()
     {
         return $this->belongsTo(ProductVariant::class);
+    }
+
+    /**
+     * The destination leg of a WarehouseTransferService pair. The out leg
+     * (negative quantity) is the record the transfer history lists; this
+     * relation reads its matching positive movement.
+     */
+    public function transferIn(): HasOne
+    {
+        return $this->hasOne(self::class, 'transfer_group', 'transfer_group')
+            ->where('quantity', '>', 0);
     }
 
     /**

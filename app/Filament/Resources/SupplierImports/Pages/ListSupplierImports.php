@@ -22,12 +22,6 @@ class ListSupplierImports extends ListRecords
     {
         return [
             $this->pairExtensionAction(),
-            Action::make('downloadExtension')
-                ->label(__('Download extension'))
-                ->icon('heroicon-o-arrow-down-tray')
-                ->color('gray')
-                ->url(route('admin.supplier-import.extension'))
-                ->openUrlInNewTab(),
             $this->refreshAction(),
         ];
     }

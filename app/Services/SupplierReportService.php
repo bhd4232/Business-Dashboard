@@ -95,9 +95,13 @@ class SupplierReportService
             ->when($from, fn ($query) => $query->whereDate('purchase_date', '>=', $from->toDateString()))
             ->when($to, fn ($query) => $query->whereDate('purchase_date', '<=', $to->toDateString()))
             ->when($productId, fn ($query) => $query->whereHas('items', fn ($items) => $items->where('product_id', $productId)))
-            ->with(['items' => fn ($items) => $items
-                ->when($productId, fn ($query) => $query->where('product_id', $productId))
-                ->orderBy('id'), 'items.product'])
+            ->with([
+                'warehouse',
+                'items' => fn ($items) => $items
+                    ->when($productId, fn ($query) => $query->where('product_id', $productId))
+                    ->orderBy('id'),
+                'items.product',
+            ])
             ->orderBy('purchase_date')
             ->orderBy('id')
             ->get();
@@ -387,6 +391,7 @@ class SupplierReportService
                     'purchase_id' => $purchase->getKey(),
                     'purchase_number' => $purchase->purchase_number,
                     'purchase_date' => $purchase->purchase_date,
+                    'warehouse' => $purchase->warehouse?->name,
                     'product_id' => $productId,
                     'product' => $item->product?->name,
                     'sku' => $item->product?->sku,
@@ -435,6 +440,7 @@ class SupplierReportService
                     'purchase_id' => $first['purchase_id'],
                     'purchase_number' => $first['purchase_number'],
                     'purchase_date' => $first['purchase_date'],
+                    'warehouse' => $first['warehouse'],
                     'products' => $rows->pluck('product')->filter()->unique()->values()->all(),
                     ...$this->totals($rows),
                 ];

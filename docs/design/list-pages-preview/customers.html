@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Customers — list design preview</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-mark">Z</div>
+            <div>
+                <div class="brand-name">ZamZam International</div>
+                <div class="brand-sub">Business Dashboard</div>
+            </div>
+        </div>
+
+        <nav class="nav">
+            <div class="nav-group">
+                <a class="nav-item" href="#"><svg class="icon"><use href="#i-grid"/></svg>Dashboard</a>
+            </div>
+            <div class="nav-group">
+                <div class="nav-label">Sales</div>
+                <a class="nav-item active" href="#"><svg class="icon"><use href="#i-users"/></svg>Customers</a>
+                <a class="nav-item" href="#"><svg class="icon"><use href="#i-bag"/></svg>Orders<span class="nav-badge">12</span></a>
+                <a class="nav-item" href="#"><svg class="icon"><use href="#i-doc"/></svg>Quotations</a>
+            </div>
+            <div class="nav-group">
+                <div class="nav-label">Catalog</div>
+                <a class="nav-item" href="#"><svg class="icon"><use href="#i-cube"/></svg>Products</a>
+                <a class="nav-item" href="#"><svg class="icon"><use href="#i-tag"/></svg>Categories</a>
+            </div>
+            <div class="nav-group">
+                <div class="nav-label">Finance</div>
+                <a class="nav-item" href="#"><svg class="icon"><use href="#i-receipt"/></svg>Vouchers</a>
+                <a class="nav-item" href="#"><svg class="icon"><use href="#i-wallet"/></svg>Expenses</a>
+            </div>
+            <div class="nav-group">
+                <div class="nav-label">Courier</div>
+                <a class="nav-item" href="#"><svg class="icon"><use href="#i-truck"/></svg>Courier bookings</a>
+            </div>
+            <div class="nav-group">
+                <div class="nav-label">Settings</div>
+                <a class="nav-item" href="#"><svg class="icon"><use href="#i-settings"/></svg>Settings</a>
+            </div>
+        </nav>
+
+        <div class="sidebar-foot">
+            <div class="help-card">
+                <div class="help-title">Need a hand?</div>
+                <div class="help-text">Watch the one-minute guide for this page.</div>
+                <button class="help-btn">Open guide</button>
+            </div>
+        </div>
+    </aside>
+
+    <div class="main">
+        <header class="topbar">
+            <button class="icon-btn mobile-menu" aria-label="Open menu"><svg class="icon"><use href="#i-menu"/></svg></button>
+            <div class="mobile-brand"><span class="mobile-brand-mark">Z</span>ZamZam</div>
+            <div class="crumb">
+                <span class="hide-mobile">Sales</span><span class="sep hide-mobile">/</span><strong>Customers</strong>
+            </div>
+            <div class="top-search">
+                <svg class="icon"><use href="#i-search"/></svg>
+                <span>Search anything...</span>
+                <kbd>⌘K</kbd>
+            </div>
+            <button class="icon-btn" aria-label="Language">EN</button>
+            <button class="icon-btn" aria-label="Notifications">
+                <svg class="icon"><use href="#i-bell"/></svg>
+                <span class="dot"></span>
+            </button>
+            <div class="avatar">SA</div>
+        </header>
+
+        <main class="page page-customers">
+            <div class="page-head">
+                <div>
+                    <div class="eyebrow">Sales</div>
+                    <h1>Customers</h1>
+                    <p class="subtitle">Every buyer, their balance and their risk — in one place.</p>
+                </div>
+                <div class="actions">
+                    <button class="btn">
+                        <svg class="icon"><use href="#i-upload"/></svg><span class="label">Import CSV</span>
+                    </button>
+                    <button class="btn btn-primary">
+                        <svg class="icon"><use href="#i-plus"/></svg><span class="label">New customer</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="kpis">
+                <div class="kpi">
+                    <div class="kpi-label">Total customers</div>
+                    <div class="kpi-value">1,248</div>
+                    <div class="kpi-note">+36 this month</div>
+                </div>
+                <div class="kpi bad">
+                    <div class="kpi-label">With due</div>
+                    <div class="kpi-value">৳2,84,500</div>
+                    <div class="kpi-note">86 customers</div>
+                </div>
+                <div class="kpi warn">
+                    <div class="kpi-label">High risk</div>
+                    <div class="kpi-value">23</div>
+                    <div class="kpi-note">Needs review</div>
+                </div>
+                <div class="kpi ok">
+                    <div class="kpi-label">New this month</div>
+                    <div class="kpi-value">96</div>
+                    <div class="kpi-note">+18% vs last month</div>
+                </div>
+            </div>
+
+            <section class="panel">
+                <div class="tabs">
+                    <button class="tab active">All <span class="count">1,248</span></button>
+                    <button class="tab">Active <span class="count">1,196</span></button>
+                    <button class="tab">Inactive <span class="count">52</span></button>
+                    <button class="tab">With due <span class="count">86</span></button>
+                </div>
+
+                <div class="toolbar">
+                    <label class="search">
+                        <svg class="icon"><use href="#i-search"/></svg>
+                        <input type="search" placeholder="Search name, phone or email...">
+                    </label>
+                    <button class="filter-pill">Type <svg class="icon"><use href="#i-chevron"/></svg></button>
+                    <button class="filter-pill">Source <svg class="icon"><use href="#i-chevron"/></svg></button>
+                    <button class="filter-pill">Risk <svg class="icon"><use href="#i-chevron"/></svg></button>
+                    <div class="toolbar-right">
+                        <button class="btn btn-sm"><svg class="icon"><use href="#i-filter"/></svg>More filters</button>
+                        <button class="icon-action" aria-label="Choose columns"><svg class="icon"><use href="#i-columns"/></svg></button>
+                    </div>
+                </div>
+
+                <div class="list">
+                    <div class="list-head">
+                        <div>Customer</div>
+                        <div>Type</div>
+                        <div>Balance</div>
+                        <div>Risk</div>
+                        <div>Status</div>
+                        <div class="right">Action</div>
+                    </div>
+
+                    <div class="list-row">
+                        <div class="cell c-name">
+                            <div class="primary-line">Rahim Uddin</div>
+                            <div class="secondary-line">01711-234567 · Mirpur, Dhaka</div>
+                        </div>
+                        <div class="cell c-type">
+                            <span class="pill plain">Retail</span>
+                            <div class="secondary-line">WhatsApp<span class="mobile-risk"> · Low risk</span></div>
+                        </div>
+                        <div class="cell c-balance">
+                            <div class="amount">৳12,400</div>
+                            <div class="secondary-line">Due <span class="amount bad">৳4,200</span></div>
+                        </div>
+                        <div class="cell c-risk"><span class="pill ok">Low risk</span></div>
+                        <div class="cell c-status"><span class="pill ok">Active</span></div>
+                        <div class="cell c-action row-actions">
+                            <button class="icon-action mobile-only" aria-label="Call"><svg class="icon"><use href="#i-phone"/></svg></button>
+                            <button class="icon-action mobile-only" aria-label="WhatsApp"><svg class="icon"><use href="#i-chat"/></svg></button>
+                            <button class="btn btn-sm row-primary">Open</button>
+                            <button class="icon-action" aria-label="More actions"><svg class="icon"><use href="#i-dots"/></svg></button>
+                        </div>
+                    </div>
+
+                    <div class="list-row">
+                        <div class="cell c-name">
+                            <div class="primary-line">Nusrat Jahan</div>
+                            <div class="secondary-line">01822-908877 · Gulshan, Dhaka</div>
+                        </div>
+                        <div class="cell c-type">
+                            <span class="pill plain">Wholesale</span>
+                            <div class="secondary-line">Storefront<span class="mobile-risk"> · Medium risk</span></div>
+                        </div>
+                        <div class="cell c-balance">
+                            <div class="amount">৳0</div>
+                            <div class="secondary-line ok">Paid in full</div>
+                        </div>
+                        <div class="cell c-risk"><span class="pill warn">Medium risk</span></div>
+                        <div class="cell c-status"><span class="pill ok">Active</span></div>
+                        <div class="cell c-action row-actions">
+                            <button class="icon-action mobile-only" aria-label="Call"><svg class="icon"><use href="#i-phone"/></svg></button>
+                            <button class="icon-action mobile-only" aria-label="WhatsApp"><svg class="icon"><use href="#i-chat"/></svg></button>
+                            <button class="btn btn-sm row-primary">Open</button>
+                            <button class="icon-action" aria-label="More actions"><svg class="icon"><use href="#i-dots"/></svg></button>
+                        </div>
+                    </div>
+
+                    <div class="list-row">
+                        <div class="cell c-name">
+                            <div class="primary-line">Chattogram Traders</div>
+                            <div class="secondary-line">01933-445566 · Agrabad, Chattogram</div>
+                        </div>
+                        <div class="cell c-type">
+                            <span class="pill plain">Wholesale</span>
+                            <div class="secondary-line">Phone<span class="mobile-risk"> · High risk</span></div>
+                        </div>
+                        <div class="cell c-balance">
+                            <div class="amount">৳84,000</div>
+                            <div class="secondary-line">Due <span class="amount bad">৳24,000</span></div>
+                        </div>
+                        <div class="cell c-risk"><span class="pill bad">High risk</span></div>
+                        <div class="cell c-status"><span class="pill ok">Active</span></div>
+                        <div class="cell c-action row-actions">
+                            <button class="icon-action mobile-only" aria-label="Call"><svg class="icon"><use href="#i-phone"/></svg></button>
+                            <button class="icon-action mobile-only" aria-label="WhatsApp"><svg class="icon"><use href="#i-chat"/></svg></button>
+                            <button class="btn btn-sm row-primary">Open</button>
+                            <button class="icon-action" aria-label="More actions"><svg class="icon"><use href="#i-dots"/></svg></button>
+                        </div>
+                    </div>
+
+                    <div class="list-row">
+                        <div class="cell c-name">
+                            <div class="primary-line">Sadia Akter</div>
+                            <div class="secondary-line">01677-112233 · Uttara, Dhaka</div>
+                        </div>
+                        <div class="cell c-type">
+                            <span class="pill plain">Retail</span>
+                            <div class="secondary-line">Facebook<span class="mobile-risk"> · Blacklisted</span></div>
+                        </div>
+                        <div class="cell c-balance">
+                            <div class="amount">৳3,200</div>
+                            <div class="secondary-line">Due <span class="amount bad">৳3,200</span></div>
+                        </div>
+                        <div class="cell c-risk"><span class="pill bad">Blacklisted</span></div>
+                        <div class="cell c-status"><span class="pill plain">Inactive</span></div>
+                        <div class="cell c-action row-actions">
+                            <button class="icon-action mobile-only" aria-label="Call"><svg class="icon"><use href="#i-phone"/></svg></button>
+                            <button class="icon-action mobile-only" aria-label="WhatsApp"><svg class="icon"><use href="#i-chat"/></svg></button>
+                            <button class="btn btn-sm row-primary">Open</button>
+                            <button class="icon-action" aria-label="More actions"><svg class="icon"><use href="#i-dots"/></svg></button>
+                        </div>
+                    </div>
+
+                    <div class="list-row">
+                        <div class="cell c-name">
+                            <div class="primary-line">Farhan Enterprise</div>
+                            <div class="secondary-line">01555-667788 · Sylhet</div>
+                        </div>
+                        <div class="cell c-type">
+                            <span class="pill plain">Wholesale</span>
+                            <div class="secondary-line">WhatsApp<span class="mobile-risk"> · Low risk</span></div>
+                        </div>
+                        <div class="cell c-balance">
+                            <div class="amount">৳42,000</div>
+                            <div class="secondary-line ok">Paid in full</div>
+                        </div>
+                        <div class="cell c-risk"><span class="pill ok">Low risk</span></div>
+                        <div class="cell c-status"><span class="pill ok">Active</span></div>
+                        <div class="cell c-action row-actions">
+                            <button class="icon-action mobile-only" aria-label="Call"><svg class="icon"><use href="#i-phone"/></svg></button>
+                            <button class="icon-action mobile-only" aria-label="WhatsApp"><svg class="icon"><use href="#i-chat"/></svg></button>
+                            <button class="btn btn-sm row-primary">Open</button>
+                            <button class="icon-action" aria-label="More actions"><svg class="icon"><use href="#i-dots"/></svg></button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pager">
+                    <div>Showing <strong>1–5</strong> of <strong>1,248</strong> customers</div>
+                    <div class="pages">
+                        <button class="page-btn" aria-label="Previous page"><svg class="icon"><use href="#i-arrow-left"/></svg></button>
+                        <button class="page-btn active">1</button>
+                        <button class="page-btn">2</button>
+                        <button class="page-btn">3</button>
+                        <span class="page-btn">…</span>
+                        <button class="page-btn">250</button>
+                        <button class="page-btn" aria-label="Next page"><svg class="icon"><use href="#i-arrow-right"/></svg></button>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+<script src="icons.js"></script>
+</body>
+</html>

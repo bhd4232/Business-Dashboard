@@ -77,6 +77,28 @@ class ResellerVariationPriceToolTest extends TestCase
             ->assertCanNotSeeTableRecords([$this->priced]);
     }
 
+    public function test_the_filter_shows_what_still_has_no_reseller_wholesale_rate(): void
+    {
+        $this->small->update(['reseller_wholesale_rate' => 350]);
+
+        Livewire::test(ListResellerVariationPrices::class)
+            ->filterTable('no_reseller_wholesale_rate')
+            ->assertCanSeeTableRecords([$this->medium, $this->priced])
+            ->assertCanNotSeeTableRecords([$this->small]);
+    }
+
+    public function test_a_reseller_wholesale_rate_typed_in_the_row_is_saved_and_a_blank_one_clears_it(): void
+    {
+        Livewire::test(ListResellerVariationPrices::class)
+            ->call('updateTableColumnState', 'reseller_wholesale_rate', (string) $this->small->getKey(), '350.5')
+            ->call('updateTableColumnState', 'reseller_wholesale_rate', (string) $this->medium->getKey(), '');
+
+        $this->assertSame(350.5, (float) $this->small->fresh()->reseller_wholesale_rate);
+        $this->assertNull($this->medium->fresh()->reseller_wholesale_rate);
+        // The wholesale price is never touched.
+        $this->assertSame(400.0, $this->small->fresh()->baseSalePrice());
+    }
+
     public function test_a_price_typed_in_the_row_is_saved_and_a_blank_one_clears_it(): void
     {
         Livewire::test(ListResellerVariationPrices::class)

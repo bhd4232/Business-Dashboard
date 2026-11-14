@@ -52,6 +52,51 @@ class PageHeaderMobileMenuTest extends TestCase
         $this->assertMatchesRegularExpression('/data-zz-header-menu.*Import Orders/s', $html);
     }
 
+    public function test_a_form_submit_action_stays_a_real_button_outside_the_phone_menu(): void
+    {
+        $this->signIn();
+
+        $html = $this->get('/admin/company-management/company-settings')->assertOk()->getContent();
+
+        // The real Save changes button keeps its form id and is pinned into the
+        // header on a phone; a cloned dropdown item would lose that form id.
+        preg_match('/<button[^>]*form="company-settings-form"[^>]*>/s', $html, $saveButton);
+
+        $this->assertNotEmpty($saveButton);
+        $this->assertStringContainsString('data-header-pinned', $saveButton[0]);
+
+        $menu = str($html)->after('data-zz-header-menu')->before('</header>')->toString();
+
+        $this->assertStringNotContainsString('Save changes', $menu);
+        $this->assertStringContainsString('View companies', $menu);
+    }
+
+    public function test_the_phone_floating_save_bar_is_rendered_and_styled(): void
+    {
+        $this->signIn();
+
+        $html = $this->get('/admin/company-management/company-settings')->assertOk()->getContent();
+
+        $this->assertStringContainsString('data-floating-save', $html);
+        $this->assertStringContainsString('data-floating-save-button', $html);
+
+        $theme = (string) file_get_contents(resource_path('css/filament/admin/theme.css'));
+
+        $this->assertStringContainsString('.zz-floating-save', $theme);
+        $this->assertStringContainsString('[data-floating-save-source]', $theme);
+    }
+
+    public function test_a_create_page_offers_save_and_create_another_on_the_floating_bar(): void
+    {
+        $this->signIn();
+
+        $html = $this->get('/admin/sales/customers/create')->assertOk()->getContent();
+
+        $this->assertStringContainsString('data-create-another="true"', $html);
+        $this->assertStringContainsString('data-floating-save-another', $html);
+        $this->assertStringContainsString('Save and create another', $html);
+    }
+
     public function test_the_storefront_settings_header_keeps_its_own_menu(): void
     {
         $this->signIn();

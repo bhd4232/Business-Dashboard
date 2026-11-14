@@ -7,6 +7,7 @@ use App\Models\ProductVariant;
 use App\Models\StockMovement;
 use App\Models\Warehouse;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -51,13 +52,14 @@ class WarehouseTransferService
         }
 
         $reference = 'warehouse_transfer';
+        $transferGroup = (string) Str::uuid();
         $reason = __('Warehouse transfer: :from → :to', [
             'from' => $from->name,
             'to' => $to->name,
         ]);
         $note = filled($note) ? trim((string) $note) : null;
 
-        DB::transaction(function () use ($product, $variant, $from, $to, $quantity, $reference, $reason, $note): void {
+        DB::transaction(function () use ($product, $variant, $from, $to, $quantity, $reference, $transferGroup, $reason, $note): void {
             StockMovement::query()->create([
                 'company_id' => $product->company_id,
                 'warehouse_id' => $from->getKey(),
@@ -67,6 +69,7 @@ class WarehouseTransferService
                 'quantity' => -$quantity,
                 'reason' => $reason,
                 'reference_type' => $reference,
+                'transfer_group' => $transferGroup,
                 'note' => $note,
             ]);
 
@@ -79,6 +82,7 @@ class WarehouseTransferService
                 'quantity' => $quantity,
                 'reason' => $reason,
                 'reference_type' => $reference,
+                'transfer_group' => $transferGroup,
                 'note' => $note,
             ]);
         });

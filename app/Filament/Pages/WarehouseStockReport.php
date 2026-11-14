@@ -13,6 +13,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
+use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -84,7 +85,7 @@ class WarehouseStockReport extends Page implements HasTable
                         'warehouse' => $this->selectedWarehouse()?->name ?? __('Warehouse'),
                     ]))
                     ->badge()
-                    ->color(fn (int $state): string => $state <= 0 ? 'danger' : 'success')
+                    ->color(fn (int $state, Product $record): string => $state <= (int) $record->reorder_level ? 'danger' : 'success')
                     ->getStateUsing(fn (Product $record): int => $this->warehouseStock($record)),
 
                 TextColumn::make('stock')
@@ -114,9 +115,55 @@ class WarehouseStockReport extends Page implements HasTable
                     // The value changes which column we read; the product
                     // query itself has no warehouse_id column.
                     ->query(fn (Builder $query): Builder => $query),
+
+                Filter::make('low_stock')
+                    ->label(__('Low stock only'))
+                    ->query(fn (Builder $query): Builder => $this->filterLowStock($query))
+                    ->toggle(),
             ])
             ->defaultSort('name')
             ->paginated([25, 50, 100]);
+    }
+
+    /**
+     * Filters on the same quantity the report column shows: the selected
+     * warehouse's ledger for simple products, the variation counters for
+     * variable products, and the pool-wide total for shared products.
+     */
+    protected function filterLowStock(Builder $query): Builder
+    {
+        $warehouseId = (int) ($this->tableFilters['warehouse_id']['value'] ?? 0);
+
+        if (! $warehouseId) {
+            return $query->whereColumn('stock', '<=', 'reorder_level');
+        }
+
+        $warehouseStock = <<<'SQL'
+            CASE
+                WHEN products.has_variants = 1 THEN (
+                    SELECT COALESCE(SUM(pvws.stock), 0)
+                    FROM product_variant_warehouse_stocks pvws
+                    INNER JOIN product_variants pv ON pv.id = pvws.product_variant_id
+                    WHERE pv.product_id = products.id
+                      AND pvws.warehouse_id = ?
+                )
+                WHEN products.stock_pool_id IS NOT NULL THEN products.stock
+                ELSE (
+                    SELECT COALESCE(SUM(
+                        CASE
+                            WHEN sm.type IN ('sale', 'damage') THEN -ABS(sm.quantity)
+                            WHEN sm.type IN ('adjustment', 'transfer') THEN sm.quantity
+                            ELSE ABS(sm.quantity)
+                        END
+                    ), 0)
+                    FROM stock_movements sm
+                    WHERE sm.product_id = products.id
+                      AND sm.warehouse_id = ?
+                )
+            END
+            SQL;
+
+        return $query->whereRaw("({$warehouseStock}) <= products.reorder_level", [$warehouseId, $warehouseId]);
     }
 
     protected function warehouseStock(Product $product): int

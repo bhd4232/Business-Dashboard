@@ -47,14 +47,14 @@ $('pair').addEventListener('click', async () => {
 
     $('code').value = '';
     $('paired').textContent = `Paired${response.data.company ? ` · ${response.data.company}` : ''}.`;
-    setStatus('Paired. Open an Alibaba or 1688 product page and press Capture this page.', 'ok');
+    setStatus('Paired. Open an Alibaba, 1688 or Amazon product page and press Capture this page.', 'ok');
 });
 
 $('capture').addEventListener('click', async () => {
     const [tab] = await api.tabs.query({ active: true, currentWindow: true });
 
-    if (!tab?.id || !/^https:\/\/([a-z0-9-]+\.)*(alibaba\.com|1688\.com)\//i.test(tab.url || '')) {
-        setStatus('Open a product page on alibaba.com or 1688.com first.', 'bad');
+    if (!tab?.id || !/^https:\/\/([a-z0-9-]+\.)*(alibaba\.com|1688\.com|amazon\.com|amazon\.ae|amazon\.co\.uk|amazon\.de|amazon\.in)\//i.test(tab.url || '')) {
+        setStatus('Open a product page on Alibaba, 1688 or Amazon first.', 'bad');
         return;
     }
 
@@ -68,10 +68,41 @@ $('capture').addEventListener('click', async () => {
     }
 
     const payload = extracted.payload;
-    const images = payload.items?.[0]?.images?.length || 0;
-    const videos = payload.items?.[0]?.videos?.length || 0;
+    const item = payload.items?.[0];
+    const images = item?.images || [];
+    const videos = item?.videos || [];
+    const media = [
+        ...images.slice(0, 12).map((url) => ({ url, kind: 'image' })),
+        ...videos.slice(0, 5).map((url) => ({ url, kind: 'video' })),
+    ];
+    const uploadedImages = [];
+    const uploadedVideos = [];
+    let serverFallback = 0;
 
-    setStatus(`Sending ${images} image(s), ${videos} video(s)…`);
+    for (let index = 0; index < media.length; index++) {
+        setStatus(`Uploading media ${index + 1}/${media.length}…`);
+
+        const mediaResponse = await send({
+            type: 'uploadMedia',
+            url: media[index].url,
+            kind: media[index].kind,
+            sourceUrl: tab.url,
+            sortOrder: index,
+        });
+
+        if (mediaResponse?.ok) {
+            (media[index].kind === 'image' ? uploadedImages : uploadedVideos).push(mediaResponse.data.id);
+        } else {
+            serverFallback++;
+        }
+    }
+
+    if (item) {
+        item.uploaded_images = uploadedImages;
+        item.uploaded_videos = uploadedVideos;
+    }
+
+    setStatus(`Sending ${images.length} image(s), ${videos.length} video(s)…`);
 
     const response = await send({ type: 'upload', payload });
 
@@ -80,7 +111,11 @@ $('capture').addEventListener('click', async () => {
         return;
     }
 
-    setStatus(`Captured. Open Purchasing → Supplier import to review it (capture #${response.data.id}).`, 'ok');
+    setStatus(
+        `Captured. Open Purchasing → Supplier import to review it (capture #${response.data.id}).`
+        + (serverFallback > 0 ? ` ${serverFallback} media file(s) will be tried by the server.` : ''),
+        'ok'
+    );
 });
 
 load();

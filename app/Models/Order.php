@@ -441,6 +441,12 @@ class Order extends Model
             if ($order->reseller_zero_condition && $order->wasChanged('status') && $order->status === self::STATUS_RETURNED) {
                 app(ResellerOwnCourierService::class)->creditReturn($order);
             }
+            // The store cost taken from the reseller's balance for a cash-on-delivery order comes back
+            // when it is delivered (the margin is paid as commission), cancelled or returned.
+            if ($order->reseller_customer_id && ($order->wasChanged('status') || $order->wasChanged('delivery_status'))
+                && in_array(app(ResellerCommissionService::class)->statusFor($order), [ResellerCommission::STATUS_PAYABLE, ResellerCommission::STATUS_CANCELLED], true)) {
+                app(ResellerOwnCourierService::class)->returnCostToBalance($order);
+            }
             // A returned reseller order takes the return charge from the reseller's deposit (once).
             if ($order->reseller_customer_id && $order->wasChanged('status') && $order->status === self::STATUS_RETURNED) {
                 app(ResellerOwnCourierService::class)->chargeReturn($order);
