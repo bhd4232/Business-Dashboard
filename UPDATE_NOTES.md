@@ -2,7 +2,55 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-13 (latest) - Amazon support and catalog-only supplier imports
+## 2026-11-13 (latest) - ZamZam Mail Android app: flavors, mail app mode, push, lock and release (plan steps 1-4, pilot step 5 left)
+
+Owner request: build the dedicated staff email Android app per `docs/mail-android-app-plan.md` (reviewed plan accepted by the owner in the doc). Branch `feature/mail-android-app`, cut from `main` at v2.146.0, worktree `zz-mail-app`.
+
+What changed:
+- **Two Gradle flavors, one code base:** `erp` (`com.zamzamint.erp`, ZamZam Dashboard) and `mail` (`com.zamzamint.mail`, ZamZam Mail). `android/app/src/mail/` holds the name, an adaptive mail icon and its own `assets/capacitor.config.json` (start URL `/admin/crm/email`, `appendUserAgent: ZamZamMail/1.0`).
+- **CI:** `deploy.yml` `build-android` builds only the erp flavor (`assembleErpDebug`, new APK path). New `android-mail.yml` builds the mail flavor only when `android/` changes on `main` or by hand, and without Firebase while the secret has no `com.zamzamint.mail` app.
+- **Mail app mode (server):** `App\Support\MailApp` detects `ZamZamMail` in the User-Agent. `RestrictMailAppToEmailPages` (admin panel middleware) redirects a signed-in user's GET for any non-email admin page to the inbox; sign-in, profile, language, company switch, notification open, push devices, app updates and attachment downloads stay open. `AdminPanelProvider` gives the mail app a sidebar with the five email pages only, each under its own `canAccess()`.
+
+- **Customer panel in the mail app:** details as text; no links to customer / order / lead / chat pages and no Create order / Create lead / Link to order (`contact()['erpLinks']`, `MailApp::showsErpLinks()`). `MAIL_APP_ERP_LINKS=true` (`config/mail_app.php`) brings them back. Phone and WhatsApp links stay.
+
+- **Bottom bar in the mail app:** Inbox, Search, Compose, Settings (each only with its permission) from `AdminBottomNavigation::mailViewData()`; Search/Compose open the inbox with `?do=search` / `?do=compose` (`EmailInbox::$entry`, one-shot).
+
+- **Push per app (step 3):** new `push_devices.app` column (`erp` default / `mail`, migration `2026_11_18_100000_add_app_to_push_devices_table.php`). `PushDeviceController::store()` sets it from the User-Agent (`MailApp::isRequest()`), ignoring any `app` field. `BusinessNotificationService::appWantsAlert()`: mail devices get `email.received` only; ERP devices skip `email.received` only while the same user has an active mail device. Open owner decision unchanged: who gets *unassigned* mail push (today `crm.manage` staff only; `crm.view`-only staff only for mail assigned to them).
+
+- **App lock (step 4):** `AppLock` (+ `AppLockPolicy`) in the `mail` flavor only (`BuildConfig.MAIL_APP`). Asks for the phone unlock (`BiometricPrompt`, strong biometric or screen lock, on Android 11+; the system PIN screen before that) on cold start and after 60 s away (`AppLockPolicy.GRACE_MS`). A cover view hides the page while locked; back sends the app away. No screen lock on the phone = no lock possible, app opens.
+- **Attachment download (step 4):** `AttachmentDownloader` (`webView.setDownloadListener`, mail flavor only) hands the file to `DownloadManager` with the WebView's cookie and User-Agent; `AttachmentDownloads.isAllowedUrl()` accepts only https on the app's own host. Android 10+: public Downloads; older: the app's own Downloads folder.
+- **Signed release + distribution (step 4):** `build.gradle` reads `ZZ_VERSION_CODE` and `ZZ_KEYSTORE_*` / `ZZ_KEY_*` from the environment; `android-mail.yml` runs `testMailDebugUnitTest`, then `assembleMailRelease` when the four `MAIL_*` secrets exist (artifact `zamzam-mail-release-apk`, version code = run number), else the debug APK. Distribution decision for the pilot: the owner downloads the release artifact and sends it to the 2-3 pilot staff; owner steps and the Bangla staff install steps are in `docs/mail-app-install.md`.
+
+Still to do (same plan): step 5 pilot with 2-3 staff on real phones (attachments, push on Xiaomi/Realme, the lock).
+
+Owner must do / decide:
+- Add `com.zamzamint.mail` as an Android app in the Firebase project and replace the `FIREBASE_ANDROID_GOOGLE_SERVICES_JSON_BASE64` secret with the file listing both packages (before push can work).
+- Create the release keystore, back it up in two places, and add the four `MAIL_KEYSTORE_*` / `MAIL_KEY_*` repository secrets (`docs/mail-app-install.md`). Until then CI builds only the debug APK, which cannot be updated by a release later.
+- Decide whether `crm.view`-only staff get push for unassigned mail in the mail app, and how long staff stay signed in (session lifetime).
+- Decide whether a phone with no screen lock may open the app (today: yes, nothing to ask), and whether 60 s away is the right lock delay.
+- Decide when an in-ERP, login-protected APK download page is worth building (not needed for the pilot).
+
+Important changed files:
+- `android/app/build.gradle`, `android/variables.gradle`, `android/app/src/mail/**`, `.github/workflows/deploy.yml`, `.github/workflows/android-mail.yml`, `package.json`, `mobile-shell/README.md`, `docs/mail-app-install.md`
+- `android/app/src/main/java/com/zamzamint/erp/{MainActivity,AppLock,AppLockPolicy,AttachmentDownloader,AttachmentDownloads}.java`, `android/app/src/main/res/{layout/zz_lock_cover.xml,values/zz_native_strings.xml,values-bn/zz_native_strings.xml}`, `android/app/src/test/java/com/zamzamint/erp/*Test.java`
+- `app/Support/MailApp.php`, `app/Http/Middleware/RestrictMailAppToEmailPages.php`, `app/Providers/Filament/AdminPanelProvider.php`
+- `database/migrations/2026_11_18_100000_add_app_to_push_devices_table.php`, `app/Models/PushDevice.php`, `app/Http/Controllers/Admin/PushDeviceController.php`, `app/Services/BusinessNotificationService.php`, `tests/Feature/MailAppPushTest.php`
+- `app/Filament/Pages/Concerns/ManagesEmailConversation.php`, `resources/views/filament/pages/email-inbox-customer.blade.php`, `config/mail_app.php`
+- `tests/Feature/MailAppModeTest.php`, `tests/Feature/EmailConversationPanelTest.php`, `docs/mail-android-app-plan.md`, `docs/codebase-map/other-apps.md`, `CHANGELOG.md`
+
+Verification:
+- `MailAppModeTest` 11 passed; related files (`EmailInboxPageTest`, `EmailConversationPanelTest`, `EmailComposePageTest`, `EmailsMenuTest`, `AdminBottomNavigationTest`, `TranslationParityTest`) 94 passed.
+- `MailAppPushTest`, `PushDeviceRegistrationTest`, `BusinessNotificationServiceTest`, `MailAppModeTest`: 33 passed.
+- Full `php artisan test` (run with no PHP memory limit; the default 512MB dies in the unrelated `StorefrontSeoTest`) ended with 167 failures/errors, taken before the push change. None are in the files this change touches. Causes seen: the dev machine's `vendor` lacks `zbateson/mail-mime-parser` (24 `InboundEmailTest` + other inbound-mail tests; no `composer` on this machine to install it), no `mysql` client binary (Backup tests), and portal/trade/investor tests not looked at. Not compared against a clean `main` run, so "not caused by this change" is unproven. CI is the real check.
+- Android Gradle build and the new JUnit tests (`AppLockPolicyTest`, `AttachmentDownloadsTest`) NOT run locally (no JDK/`javac` on this machine); CI compiles and runs them. The lock and the download were not tried on a phone (plan step 5). The test expectations were checked by hand against the code.
+
+Needs Bangla review: the six native Android strings in `android/app/src/main/res/values-bn/zz_native_strings.xml` (lock title/message/button, download started/failed/blocked) and the staff steps in `docs/mail-app-install.md`. The PHP side has no new strings.
+
+Commit status:
+
+- Not committed. Waiting for the owner's approval.
+
+## 2026-11-13 - Amazon support and catalog-only supplier imports
 
 Owner decisions: first site **Amazon.com** (also .ae/.co.uk/.de/.in), purpose **purchase + catalog research**, cost price entered manually in BDT, variation preview/toggle, all images + videos, and click-only capture (owner accepts ToS/account risk; no server scraping or captcha bypass). Catalog-only products stay internal drafts.
 

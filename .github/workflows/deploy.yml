@@ -156,10 +156,13 @@ jobs:
         working-directory: android
         run: |
           chmod +x ./gradlew
-          ./gradlew assembleDebug --no-daemon
+          # Only the "erp" flavor here. ZamZam Mail ("mail" flavor) builds in
+          # its own workflow (android-mail.yml) so a normal deploy does not
+          # pay for two Android builds.
+          ./gradlew assembleErpDebug --no-daemon
 
       - name: Upload APK
         uses: actions/upload-artifact@v6
         with:
           name: business-dashboard-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: android/app/build/outputs/apk/erp/debug/app-erp-debug.apk

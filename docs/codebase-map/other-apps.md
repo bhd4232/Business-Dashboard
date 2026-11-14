@@ -19,7 +19,13 @@ The repository houses several auxiliary applications, standalone microservices, 
 ### Android Native Wrapper (`android/`)
 | Path | What it does |
 | --- | --- |
-| `android/app/build.gradle` | Android Gradle build script configuring package ID `com.zamzamint.erp`, SDK versions, and Capacitor dependencies. |
+| `android/app/build.gradle` | Android Gradle build script: SDK versions, Capacitor dependencies and two product flavors sharing all Java code — `erp` (ZamZam Dashboard, `com.zamzamint.erp`) and `mail` (ZamZam Mail, `com.zamzamint.mail`). |
+| `android/app/src/mail/` | What differs in ZamZam Mail (staff email app): `res/values/strings.xml` (name), adaptive mail icon, and `assets/capacitor.config.json` (start URL `/admin/crm/email`, `ZamZamMail/1.0` appended to the User-Agent). `cap sync` does not update this config. |
+| `app/Support/MailApp.php`, `app/Http/Middleware/RestrictMailAppToEmailPages.php` | Server side of ZamZam Mail ("mail app mode"): a request whose User-Agent has `ZamZamMail` gets a sidebar with the email pages only (`AdminPanelProvider::navigation()`), and other admin pages redirect to the inbox. Plan: `docs/mail-android-app-plan.md`. |
+| `app/Models/PushDevice.php` (`app` column), `BusinessNotificationService::appWantsAlert()` | Push per app: the mail app gets `email.received` only; a user with both apps gets new-mail pushes in the mail app alone. |
+| `.github/workflows/android-mail.yml` | Runs the Android unit tests and builds the `mail` flavor when `android/` changes on `main` or by hand: signed release APK (`zamzam-mail-release-apk`, needs the four `MAIL_KEYSTORE_*` / `MAIL_KEY_*` secrets) else debug APK (`zamzam-mail-debug-apk`); `deploy.yml` `build-android` builds only the `erp` flavor. |
+| `android/.../erp/AppLock.java`, `AppLockPolicy.java`, `AttachmentDownloader.java`, `AttachmentDownloads.java` | ZamZam Mail only (`BuildConfig.MAIL_APP`): unlock with the phone's biometric / screen lock on start and after 60 s away; email attachment taps saved with `DownloadManager` (https, app host only). Wired in `MainActivity.load()`. Tests in `android/app/src/test/.../erp/`. |
+| `docs/mail-app-install.md` | Owner setup (release keystore, secrets, handing out a release) and the Bangla staff install steps for ZamZam Mail. |
 | `android/app/src/main/AndroidManifest.xml` | Android application manifest declaring permissions (Internet, Bluetooth, Camera, Notifications). |
 | `android/app/src/main/java/com/zamzamint/erp/MainActivity.java` | Main activity initializing Capacitor plugins, network monitors, and native JavaScript bridges. |
 | `android/app/src/main/java/com/zamzamint/erp/CrashReporter.java` | Native uncaught exception handler transmitting Android crash logs to `/webhooks/mobile-crash-reports`. |

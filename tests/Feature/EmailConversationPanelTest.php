@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Filament\Pages\EmailInbox;
+use App\Filament\Resources\Customers\CustomerResource;
+use App\Filament\Resources\Orders\OrderResource;
 use App\Filament\Resources\Orders\Pages\CreateOrder;
 use App\Models\Company;
 use App\Models\Customer;
@@ -231,6 +233,35 @@ class EmailConversationPanelTest extends TestCase
         }
 
         $this->assertEmpty(Livewire::actingAs($this->user)->test(CreateOrder::class)->get('data.customer_id'));
+    }
+
+    // --- ZamZam Mail (staff email app) ----------------------------------------------------------------
+
+    public function test_in_the_mail_app_the_panel_shows_details_as_text_without_erp_links_or_actions(): void
+    {
+        $customer = Customer::query()->create(['name' => 'Rahim Traders', 'phone' => '01711000000', 'email' => 'purchase@rahim.test', 'is_active' => true]);
+        $order = $this->makeOrder($customer, 'INV-2001', 1200, 'completed', now()->subDays(10));
+        $thread = $this->received('About my order', from: 'purchase@rahim.test', name: 'Rahim', customer: $customer);
+        $thread->forceFill(['order_id' => $order->getKey()])->save();
+
+        $mailApp = ['User-Agent' => 'Mozilla/5.0 (Linux; Android 14; wv) AppleWebKit/537.36 Chrome/126.0 Mobile Safari/537.36 ZamZamMail/1.0'];
+        // Opened by its address, as a notification tap does: the test harness sends the app's User-Agent with the page
+        // load only (a real phone sends it with every request).
+        $page = Livewire::withHeaders($mailApp)->withQueryParams(['thread' => $thread->getKey()])->test(EmailInbox::class);
+
+        // The details stay; the phone and WhatsApp links leave the app, so they stay too.
+        $page->assertSee('Rahim Traders')->assertSee('01711000000')->assertSee('INV-2001')->assertSee('Open WhatsApp chat')
+            ->assertSeeHtml('https://wa.me/8801711000000');
+
+        // Nothing leads to an ERP page the app does not have, and nothing creates ERP records.
+        $page->assertDontSeeHtml(CustomerResource::getUrl('view', ['record' => $customer]))
+            ->assertDontSee('Open customer')->assertDontSee('Create order')->assertDontSee('Create lead')->assertDontSee('Link to order')
+            ->assertDontSeeHtml(OrderResource::getUrl('view', ['record' => $order]));
+
+        // The flag brings them back for the mail app.
+        config(['mail_app.erp_links' => true]);
+        Livewire::withHeaders($mailApp)->withQueryParams(['thread' => $thread->getKey()])->test(EmailInbox::class)
+            ->assertSee('Open customer')->assertSee('Create order');
     }
 
     // --- Who may --------------------------------------------------------------------------------------

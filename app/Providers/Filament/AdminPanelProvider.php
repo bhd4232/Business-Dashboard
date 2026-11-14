@@ -16,6 +16,7 @@ use App\Filament\Widgets\TopBusinessPerformers;
 use App\Http\Controllers\AdminLocaleController;
 use App\Http\Middleware\PreventAdminPageCaching;
 use App\Http\Middleware\RedirectInvestmentsToImsOffice;
+use App\Http\Middleware\RestrictMailAppToEmailPages;
 use App\Http\Middleware\RestrictPortalHosts;
 use App\Http\Middleware\SetAdminLocale;
 use App\Http\Middleware\SetCurrentCompany;
@@ -27,6 +28,7 @@ use App\Services\CompanyContext;
 use App\Services\CompanySettingsService;
 use App\Services\DynamicColorService;
 use App\Services\ProductSetupService;
+use App\Support\MailApp;
 use App\Support\ModuleGuard;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
@@ -34,6 +36,7 @@ use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Navigation\NavigationBuilder;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
@@ -71,6 +74,11 @@ class AdminPanelProvider extends PanelProvider
                 '*/admin/reports/export/*',
                 '*/admin/reports/supplier/*',
             ])
+            // ZamZam Mail (staff email app): the sidebar lists the email pages
+            // only. Every other request keeps Filament's own navigation.
+            ->navigation(fn (NavigationBuilder $builder): NavigationBuilder|bool => MailApp::isRequest()
+                ? MailApp::navigation($builder)
+                : true)
             ->sidebarCollapsibleOnDesktop()
             ->sidebarWidth('18rem')
             ->collapsedSidebarWidth('4.5rem')
@@ -572,6 +580,8 @@ class AdminPanelProvider extends PanelProvider
                 SetCurrentCompany::class,
                 // IMS v2: a company on IMS runs its investor pages in the IMS office.
                 RedirectInvestmentsToImsOffice::class,
+                // ZamZam Mail (staff email app) opens the email pages only.
+                RestrictMailAppToEmailPages::class,
                 DisableBladeIconComponents::class,
                 DispatchServingFilamentEvent::class,
             ])
