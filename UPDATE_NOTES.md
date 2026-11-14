@@ -6,8 +6,8 @@ Owner approved the push to `main` and asked for the conflicts to be fixed. `orig
 - nginx: main's new `/api/v1/purchase-import/media` route (130 MB, for the extension's video upload) stays next to the audit's "only `/index.php` runs PHP" rule. The media route is an exact-match location that pins `SCRIPT_FILENAME` to `index.php`, so it cannot run an uploaded file. `SecurityHardeningTest::test_nginx_runs_only_the_front_controller_as_php` was written for one PHP handler; it now allows exactly these two exact-match handlers and fails for any pattern location that hands a file to PHP (checked by planting one). `nginx -t` on the merged `docker/nginx.conf`: syntax ok.
 - Extension manifests: main's new hosts (Amazon, alicdn, taobao, ...) stay; the `localhost` entries stay removed (SEC-22).
 - `composer.lock` had no conflict (main did not touch it): it keeps the SEC-06 security updates, Livewire 4.4.8.
-Verification: `npm run build` OK. Full `php artisan test` on the merged tree before the nginx test change: 4588 passed, 2 skipped, 1 failed (the nginx test above). Full run after the change is recorded in the next note.
-Commit status: pushed to `ccr-0351925f-dtxzem`. Not yet on `main`.
+Verification: `npm run build` OK. Full `php artisan test` on the merged tree before the nginx test change: 4588 passed, 2 skipped, 1 failed (the nginx test above). Full `php artisan test` after the change, on the merged tree: 4589 passed, 2 skipped, 0 failed (55101 assertions).
+Commit status: pushed to `ccr-0351925f-dtxzem`; put on `main` on the owner's explicit instruction (2026-11-14) after the fast-forward check.
 
 ## 2026-11-14 — SEC-02 step 2: unique invoice per online payment; SEC-01 live check done
 
