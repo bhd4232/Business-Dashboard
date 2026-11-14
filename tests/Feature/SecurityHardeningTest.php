@@ -197,8 +197,17 @@ class SecurityHardeningTest extends TestCase
         foreach (['nginx.template.conf', 'docker/nginx.conf'] as $file) {
             $config = (string) file_get_contents(base_path($file));
 
-            $this->assertSame(1, substr_count($config, 'fastcgi_pass'), "{$file}: one PHP handler only");
+            // PHP runs only from exact-match locations: the front controller
+            // and the supplier-import media route, which pins SCRIPT_FILENAME
+            // to index.php. No pattern location may hand a file to PHP.
+            preg_match_all('/location ([^{]+)\{[^}]*fastcgi_pass/', $config, $handlers);
+            foreach ($handlers[1] as $location) {
+                $this->assertStringStartsWith('=', trim($location), "{$file}: PHP handler '{$location}' must be an exact-match location");
+            }
+            $this->assertSame(2, count($handlers[1]), "{$file}: the front controller and the media route only");
+            $this->assertSame(1, substr_count($config, '$fastcgi_script_name'), "{$file}: only the front controller takes the file name from the address");
             $this->assertMatchesRegularExpression('/location = \/index\.php \{[^}]*fastcgi_pass/', $config, $file);
+            $this->assertMatchesRegularExpression('/location = \/api\/v1\/purchase-import\/media \{(?:(?!\n        \}\n).)*?SCRIPT_FILENAME \$realpath_root\/index\.php;/s', $config, $file);
             $this->assertMatchesRegularExpression('/location ~ \\\.php\$ \{\s*return 404;\s*\}/', $config, $file);
         }
     }

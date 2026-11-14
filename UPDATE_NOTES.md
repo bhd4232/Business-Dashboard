@@ -1,5 +1,14 @@
 # Update Notes
 
+## 2026-11-14 — Merge of `origin/main` into the security-audit branch, ahead of putting it on `main`
+
+Owner approved the push to `main` and asked for the conflicts to be fixed. `origin/main` (39 commits, incl. v2.148.0 and the self-hosted CI runner) was merged into `ccr-0351925f-dtxzem`; conflicts were in `CHANGELOG.md`, `UPDATE_NOTES.md`, `lang/en.json`, `lang/bn.json`, `docs/codebase-map/core-platform.md`, `docs/codebase-map/other-apps.md`, `nginx.template.conf`, `docker/nginx.conf`, both browser-extension manifests and `tests/Feature/SupplierImportTest.php`. All resolved by hand, both sides kept:
+- nginx: main's new `/api/v1/purchase-import/media` route (130 MB, for the extension's video upload) stays next to the audit's "only `/index.php` runs PHP" rule. The media route is an exact-match location that pins `SCRIPT_FILENAME` to `index.php`, so it cannot run an uploaded file. `SecurityHardeningTest::test_nginx_runs_only_the_front_controller_as_php` was written for one PHP handler; it now allows exactly these two exact-match handlers and fails for any pattern location that hands a file to PHP (checked by planting one). `nginx -t` on the merged `docker/nginx.conf`: syntax ok.
+- Extension manifests: main's new hosts (Amazon, alicdn, taobao, ...) stay; the `localhost` entries stay removed (SEC-22).
+- `composer.lock` had no conflict (main did not touch it): it keeps the SEC-06 security updates, Livewire 4.4.8.
+Verification: `npm run build` OK. Full `php artisan test` on the merged tree before the nginx test change: 4588 passed, 2 skipped, 1 failed (the nginx test above). Full run after the change is recorded in the next note.
+Commit status: pushed to `ccr-0351925f-dtxzem`. Not yet on `main`.
+
 ## 2026-11-14 — SEC-02 step 2: unique invoice per online payment; SEC-01 live check done
 
 Owner ran `find storage/app/public -iregex '.*\.\(php\|phtml\|phar\|html?\)$'` in the live container: no output, so no script was uploaded there (screenshot from the Coolify terminal).
