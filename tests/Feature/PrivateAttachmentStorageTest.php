@@ -245,10 +245,13 @@ class PrivateAttachmentStorageTest extends TestCase
         DB::table('users')->where('id', $userA->getKey())->update(['is_active' => false]);
         $userA->refresh();
         $this->actingAs($userA)->withSession(['current_company_id' => $companyA->getKey()]);
+        // A switched-off account is refused before the file is looked up, and signed out (SEC-09).
         $this->get(route('conversation-messages.media', ['message' => $messageA->getKey()]))
-            ->assertNotFound();
+            ->assertForbidden();
+        $this->assertGuest('web');
+        $this->actingAs($userA)->withSession(['current_company_id' => $companyA->getKey()]);
         $this->get(route('voucher-attachments.download', ['attachment' => $attachmentA->getKey()]))
-            ->assertNotFound();
+            ->assertForbidden();
 
         $superAdmin = User::factory()->create(['role' => 'super_admin', 'is_active' => true]);
         $this->actingAs($superAdmin)->withSession([

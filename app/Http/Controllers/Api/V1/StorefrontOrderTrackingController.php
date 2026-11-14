@@ -27,7 +27,7 @@ class StorefrontOrderTrackingController extends Controller
 {
     use MatchesCustomerPhone;
 
-    private const MAX_WRONG_GUESSES = 8;
+    public const MAX_WRONG_GUESSES = 8;
 
     public function __construct(protected CompanyContext $context) {}
 

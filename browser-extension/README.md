@@ -39,3 +39,7 @@ The extension only accepts page and media hosts on Alibaba/1688 properties (`ali
 - A capture can contain up to 5 products, 15 images and 8 videos. The review panel imports the first product.
 - Variation detection is best-effort because Alibaba/1688 change their markup; review the product after import.
 - The extension needs the product page reloaded after installation/update so its content script is present.
+
+## Local development
+
+The published manifests do not include `http://localhost/*` or `http://127.0.0.1/*` (audit SEC-22). To test against a local ERP, add those two entries to `host_permissions` in your own copy of the manifest; do not commit that change.

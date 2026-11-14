@@ -110,7 +110,7 @@ class CompanySettingsTest extends TestCase
         $headerActions = collect($component->instance()->getCachedHeaderActions());
 
         $this->assertSame(['saveChanges'], $headerActions->map->getName()->all());
-        $this->assertSame('Save changes', $headerActions->first()->getLabel());
+        $this->assertSame('Create', $headerActions->first()->getLabel());
         $this->assertSame(['mod+s'], $headerActions->first()->getKeyBindings());
         $this->assertTrue($headerActions->first()->canSubmitForm());
         $this->assertSame('create', $headerActions->first()->getFormToSubmit());

@@ -193,13 +193,22 @@ class ResellerOrderPlacementService
             $this->validateOwnCourier($reseller, $ownCourier, $quote['to_send'] > 0);
         }
 
-        if ($zeroCondition !== null && $quote['to_send'] > 0) {
+        $fromBalance = $zeroCondition !== null && ($zeroCondition['payment_method_id'] ?? null) === ResellerOwnCourierService::BALANCE;
+
+        if ($fromBalance && $quote['to_send'] > max(0.0, app(ResellerCommissionService::class)->balances($reseller)['available'])) {
+            throw ValidationException::withMessages(['data.payment_method_id' => __('Your balance is not enough: :need needed, :have available (deposit and earnings together).', [
+                'need' => MoneyFormatter::number($quote['total']),
+                'have' => MoneyFormatter::number(app(ResellerOwnCourierService::class)->balanceAvailable($reseller)),
+            ])]);
+        }
+
+        if ($zeroCondition !== null && $quote['to_send'] > 0 && ! $fromBalance) {
             if ($errors = $this->paymentErrors($reseller, $zeroCondition)) {
                 throw ValidationException::withMessages($errors);
             }
         }
 
-        return DB::transaction(function () use ($reseller, $buyer, $quote, $ownCourier, $zeroCondition): Order {
+        return DB::transaction(function () use ($reseller, $buyer, $quote, $ownCourier, $zeroCondition, $fromBalance): Order {
             $customer = $this->buyer($buyer);
             $payment = match (true) {
                 $zeroCondition !== null => 'Payment method: Zero condition (paid in advance by the reseller, nothing to collect)',
@@ -264,6 +273,14 @@ class ResellerOrderPlacementService
             if ($zeroCondition !== null) {
                 // Prepaid: no cash-on-delivery risk to check. The deposit pays first; the reseller sends the rest.
                 $courier = app(ResellerOwnCourierService::class);
+
+                if ($fromBalance) {
+                    // One voucher for everything taken: the deposit first, then the earnings.
+                    $courier->payFromBalance($order);
+
+                    return $order->refresh();
+                }
+
                 $courier->applyDeposit($order);
 
                 if ($courier->outstandingAmount($order) > 0) {

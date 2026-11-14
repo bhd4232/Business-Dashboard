@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\MobileCrashReportController;
 use App\Models\MobileCrashReport;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -91,5 +92,27 @@ class MobileCrashReportTest extends TestCase
         $this->actingAs($manager)
             ->get('/admin/settings/mobile-crash-reports')
             ->assertForbidden();
+    }
+
+    public function test_reports_past_the_daily_cap_are_acknowledged_but_not_stored(): void
+    {
+        $row = ['exception_class' => 'X', 'stack_trace' => 'trace', 'created_at' => now(), 'updated_at' => now()];
+        MobileCrashReport::query()->insert(array_fill(0, MobileCrashReportController::MAX_REPORTS_PER_DAY, $row));
+
+        $this->postJson(route('mobile-crash-reports.store'), ['exception_class' => 'Flood', 'stack_trace' => 'trace'])
+            ->assertCreated();
+
+        $this->assertDatabaseMissing('mobile_crash_reports', ['exception_class' => 'Flood']);
+    }
+
+    public function test_old_reports_are_pruned(): void
+    {
+        $old = MobileCrashReport::query()->create(['exception_class' => 'Old', 'stack_trace' => 'trace']);
+        $old->forceFill(['created_at' => now()->subDays(MobileCrashReport::KEEP_DAYS + 1)])->save();
+        MobileCrashReport::query()->create(['exception_class' => 'Recent', 'stack_trace' => 'trace']);
+
+        $this->artisan('model:prune', ['--model' => [MobileCrashReport::class]])->assertSuccessful();
+
+        $this->assertSame(['Recent'], MobileCrashReport::query()->pluck('exception_class')->all());
     }
 }

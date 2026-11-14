@@ -11,6 +11,7 @@ use App\Services\Meta\MetaGraphService;
 use App\Services\Ses\SesApiService;
 use App\Services\Ses\SesTrackingService;
 use App\Support\PhoneLinks;
+use App\Support\SafeHttp;
 use App\Support\SmsSegments;
 use Illuminate\Contracts\Mail\Mailer;
 use Illuminate\Mail\Mailable;
@@ -295,8 +296,12 @@ class StorefrontNotificationService
 
         $url = $this->smsRequestUrl($urlTemplate, $credentials, $phone, $message);
 
+        if (! SafeHttp::allows($url)) {
+            return ['ok' => false, 'reason' => 'gateway_unreachable', 'code' => null, 'meaning' => null, 'detail' => 'not a public address'];
+        }
+
         try {
-            $response = Http::timeout(20)->get($url);
+            $response = SafeHttp::client(20)->get($url);
         } catch (\Throwable $exception) {
             $error = self::scrubUrls($exception->getMessage());
             Log::warning('Storefront SMS send failed', ['error' => $error]);

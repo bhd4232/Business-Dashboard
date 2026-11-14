@@ -12,9 +12,15 @@ on:
   pull_request:
   workflow_dispatch:
 
+# Runs on the owner's own runner (AWS, labels zamzam/aws), not on GitHub-hosted minutes. One runner takes one job at a time,
+# so a newer push to the same ref cancels the older run that has not finished.
+concurrency:
+  group: mysql-migrations-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   migrate:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, X64, zamzam]
 
     services:
       mysql:

@@ -48,6 +48,7 @@ class OrderSummaryCardService
      *     tracking_url: ?string,
      *     customer_phone: ?string,
      *     file_name: string,
+     *     pdf_file_name: string,
      * }
      */
     public function build(Order $order): array
@@ -167,6 +168,7 @@ class OrderSummaryCardService
             // card image attached.
             'customer_phone' => PhoneLinks::internationalDigits($order->customer?->phone),
             'file_name' => 'order-'.str($order->order_number)->slug().'.png',
+            'pdf_file_name' => 'order-'.str($order->order_number)->slug().'.pdf',
         ];
     }
 

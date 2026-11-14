@@ -82,6 +82,17 @@ class OrderStatusWorkflowService
     }
 
     /**
+     * Throws when a draft order could not be confirmed because stock is short. A courier booking confirms a draft
+     * order (owner request 2026-11-13), so it asks this before the parcel is sent to the courier.
+     */
+    public function assertCanConfirm(Order $order): void
+    {
+        if ($order->status === Order::STATUS_DRAFT) {
+            $this->ensureStockFor($order, Order::STATUS_CONFIRMED);
+        }
+    }
+
+    /**
      * Moving an order into a status that takes stock (e.g. a draft from the
      * storefront or the reseller portal being confirmed) names every short
      * product, instead of failing on the first stock movement.

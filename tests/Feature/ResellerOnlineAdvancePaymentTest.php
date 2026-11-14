@@ -395,6 +395,20 @@ class ResellerOnlineAdvancePaymentTest extends TestCase
             ->assertTableActionHidden('resendPayment', $order);
     }
 
+    public function test_a_gateway_invoice_already_used_by_another_payment_fails_cleanly(): void
+    {
+        // Every create returns INV-777, as a misbehaving gateway might.
+        Http::fake(['api.zinipay.com/v1/payment/create' => Http::response(['payment_url' => 'https://pay.zinipay.com/checkout/INV-777'])]);
+        $order = $this->placeOnline();
+
+        try {
+            app(ResellerOwnCourierService::class)->startOnlinePayment($order);
+            $this->fail('A reused invoice must not start a second payment.');
+        } catch (\Illuminate\Validation\ValidationException) {
+            $this->assertSame(0, $order->resellerAdvancePayments()->where('status', StorefrontPayment::STATUS_PENDING)->count());
+        }
+    }
+
     public function test_choosing_pay_online_again_from_the_orders_list_goes_to_the_gateway(): void
     {
         $this->fakeGatewayCreate();
@@ -405,7 +419,7 @@ class ResellerOnlineAdvancePaymentTest extends TestCase
         Livewire::test(Orders::class)
             ->callTableAction('resendPayment', $order, ['payment_method_id' => ResellerOwnCourierService::ONLINE])
             ->assertHasNoTableActionErrors()
-            ->assertRedirect('https://pay.zinipay.com/checkout/INV-777');
+            ->assertRedirect('https://pay.zinipay.com/checkout/INV-778');
 
         $this->assertSame(StorefrontPayment::STATUS_FAILED, $first->fresh()->status);
         $this->assertSame(1, $order->resellerAdvancePayments()->where('status', StorefrontPayment::STATUS_PENDING)->count());
@@ -464,7 +478,13 @@ class ResellerOnlineAdvancePaymentTest extends TestCase
 
     protected function fakeGatewayCreate(): void
     {
-        Http::fake(['api.zinipay.com/v1/payment/create' => Http::response(['payment_url' => 'https://pay.zinipay.com/checkout/INV-777'])]);
+        // The real gateway gives every create its own invoice; the first is INV-777.
+        $sequence = Http::sequence();
+        foreach (range(777, 790) as $number) {
+            $sequence->push(['payment_url' => 'https://pay.zinipay.com/checkout/INV-'.$number]);
+        }
+
+        Http::fake(['api.zinipay.com/v1/payment/create' => $sequence]);
     }
 
     protected function fakeGatewayVerify(float $amount): void

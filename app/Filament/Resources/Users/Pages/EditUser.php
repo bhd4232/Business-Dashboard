@@ -5,8 +5,10 @@ namespace App\Filament\Resources\Users\Pages;
 use App\Filament\Concerns\HasStickyHeaderFormActions;
 use App\Filament\Resources\Users\UserResource;
 use App\Models\User;
+use App\Services\AuditLogService;
 use App\Services\CompanyContext;
 use App\Services\UserTrashService;
+use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\ViewAction;
 use Filament\Notifications\Notification;
@@ -28,6 +30,24 @@ class EditUser extends EditRecord
         return [
             ViewAction::make(),
             $this->getStickySaveFormAction(),
+            // A lost phone must not lock a staff member out for good: a Super
+            // Admin can switch their authenticator app off (audit SEC-13).
+            Action::make('resetTwoFactor')
+                ->label(__('Switch off authenticator app'))
+                ->icon('heroicon-o-shield-exclamation')
+                ->color('gray')
+                ->visible(fn (User $record): bool => (bool) auth()->user()?->isSuperAdmin() && filled($record->getAppAuthenticationSecret()))
+                ->requiresConfirmation()
+                ->modalDescription(__('This user will sign in with the password alone until they set the authenticator app up again from their profile.'))
+                ->action(function (User $record): void {
+                    abort_unless((bool) auth()->user()?->isSuperAdmin(), 403);
+
+                    $record->saveAppAuthenticationRecoveryCodes(null);
+                    $record->saveAppAuthenticationSecret(null);
+                    app(AuditLogService::class)->record('two_factor_reset', $record);
+
+                    Notification::make()->title(__('Authenticator app switched off'))->success()->send();
+                }),
             DeleteAction::make()
                 ->label('Move to trash')
                 ->using(function (User $record, DeleteAction $action): bool {
@@ -49,6 +69,11 @@ class EditUser extends EditRecord
         // else the stored role is kept, whatever the request says.
         if (! auth()->user()?->canChangePermissions()) {
             unset($data['role']);
+        }
+
+        // E-mail and password of a user with more permissions stay as they are.
+        if (! auth()->user()?->canChangeCredentialsOf($this->record)) {
+            unset($data['email'], $data['password']);
         }
 
         [$this->companyIds, $this->defaultCompanyId] = auth()->user()->resolveCompanyAccessChange(

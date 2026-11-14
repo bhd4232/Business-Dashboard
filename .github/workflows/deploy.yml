@@ -6,9 +6,11 @@ on:
       - main
   workflow_dispatch:
 
+# Runs on the owner's own runner (AWS, labels zamzam/aws) so the free GitHub-hosted minutes are not used up; build-android stays
+# on GitHub because it needs the Android SDK, which the runner does not have.
 jobs:
   tests:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, X64, zamzam]
 
     steps:
       - name: Checkout code
@@ -62,7 +64,7 @@ jobs:
 
   cut-release:
     name: Cut release from CHANGELOG.md
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, X64, zamzam]
     needs: tests
     if: github.ref == 'refs/heads/main'
     permissions:
