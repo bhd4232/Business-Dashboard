@@ -33,6 +33,7 @@ use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -59,7 +60,11 @@ class VoucherResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->columns(1)->components([
-            Section::make('Voucher')->columnSpanFull()->schema([
+            Section::make(__('Voucher'))
+                ->icon('heroicon-o-document-text')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
+                ->columnSpanFull()
+                ->schema([
                 Select::make('type')
                     ->label('Voucher Type')
                     ->options(function (string $operation): array {
@@ -187,7 +192,9 @@ class VoucherResource extends Resource
                         && $get('transaction_type') === 'customer_payment'),
             ])->columns(2),
 
-            Section::make('Parties & Account')
+            Section::make(__('Parties & Account'))
+                ->icon('heroicon-o-user-group')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                 ->columnSpanFull()
                 ->visible(fn (Get $get): bool => $get('type') === Voucher::TYPE_DEBIT
                     && in_array($get('transaction_type'), ['supplier_payment', 'business_expense'], true))
@@ -200,7 +207,13 @@ class VoucherResource extends Resource
                         ->required(fn (Get $get) => $get('transaction_type') === 'business_expense'),
                 ])->columns(2),
 
-            Section::make('Notes & Attachments')->columnSpanFull()->schema([
+            Section::make(__('Notes & Attachments'))
+                ->icon('heroicon-o-paper-clip')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
+                ->columnSpanFull()
+                ->collapsible()
+                ->persistCollapsed()
+                ->schema([
                 Textarea::make('purpose')->label('Notes')->rows(2),
                 Repeater::make('attachments')
                     ->relationship()
@@ -248,6 +261,11 @@ class VoucherResource extends Resource
                 }),
                 TextColumn::make('submitter.name')->label('Submitted By'),
                 TextColumn::make('created_at')->dateTime()->sortable(),
+
+                ViewColumn::make('phone_card')
+                    ->view('filament.vouchers.list-card')
+                    ->label('')
+                    ->extraAttributes(['class' => 'zz-voucher-card-cell']),
             ])
             ->filters([
                 SelectFilter::make('type')->options(Voucher::TYPES),

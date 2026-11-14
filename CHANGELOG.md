@@ -2,6 +2,8 @@
 
 ### Added
 
+- **Vouchers list and form pilot.** 2026-11-14. Vouchers list now uses the approved four KPI cards (Pending, Verified, Paid, This month), All/Pending/Verified/Paid tabs with live counts, the shared list-page layer and phone voucher cards (number/date, type/transaction, amount/account, status and actions). The voucher form uses the open-card/fold treatment with a Notes & Attachments fold; workflow, permissions, fields and saving are unchanged.
+
 - **Products list and form pilot.** 2026-11-14. Products list now uses the approved four KPI cards (Total SKU, Active SKU, Low stock, Stock value), All/Active/Inactive/Low stock tabs with live counts, the shared list-page layer and phone product cards (name/SKU/category, status, stock/reorder, price and a tap-through card). The product form sections now use the order-form open-card/fold treatment with consistent icons; fields, validation, stock rules and saving are unchanged.
 
 - **Customers list pilot and shared list-page layer.** 2026-11-14. Orders list now opts into a reusable `.zz-list-page` layer (same visual result), and Customers is the first pilot: four approved KPI cards (total, with due, high risk, new this month), All/Active/Inactive/With due tabs with live counts, two-line desktop rows and a phone customer card with contact, type/source, risk, balance and Open/Edit actions. Order History is now a compact card list (invoice/date, status, items, total/paid/due and open link), not the old wide table; the existing customer view keeps its approved identity/money/contact/risk cards; the customer form now uses the same open card + fold language (Customer Information/Balance open, Address fold). KPI values are company-scoped live counts; no migration, permissions or deep links changed.

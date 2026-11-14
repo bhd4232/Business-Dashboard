@@ -2,6 +2,24 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
+## 2026-11-14 (latest) - Vouchers list and form pilot
+
+Final page in the Customers -> Products -> Vouchers pilot order.
+
+What changed:
+- Vouchers list: four KPI cards (Pending, Verified, Paid, This month), All/Pending/Verified/Paid tabs with live counts, shared `.zz-list-page` layer and phone voucher cards.
+- Phone card: voucher number/date, submitter, type/transaction, amount/account, status and the existing row actions.
+- Voucher form: Voucher and Parties & Account are open cards; Notes & Attachments is a fold. Workflow, permissions, fields and saving are unchanged.
+- New bilingual keys for the KPI/card/form labels.
+
+Verification:
+- `VouchersPilotTest` + voucher workflow/trash/isolation/translation/InfoTip batch: 29 passed (27,660 assertions).
+- Browser checks at 1440px and 390px: voucher list cards and form cards.
+- `npm run build` passed with `NODE_OPTIONS=--max-old-space-size=8192`.
+
+Commit status:
+- Ready to commit on `feature/erp-pages-pilot`; the pilot is complete.
+
 ## 2026-11-14 (latest) - Products list and form pilot
 
 Next pilot after Customers (owner order: Customers -> Products -> Vouchers).

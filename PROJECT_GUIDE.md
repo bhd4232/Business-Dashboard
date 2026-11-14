@@ -1806,3 +1806,9 @@ Do not leave business-critical behavior only in code or conversation history.
 - Product list uses `ProductListData::cards()` + `filament/products/list-kpis.blade.php`, tabs in `ListProducts::getTabs()`, and `filament/products/list-card.blade.php` for phone cards. `ProductStatsOverview` remains available but is no longer the list header widget.
 - Product form sections use `zz-pv zz-pf-card` with consistent icons; all existing fields, validation, stock and saving rules stay in `ProductForm`.
 - Tests: `ProductsPilotTest`, `ProductStatsOverviewTest`, `TranslationParityTest`, `InfoTipGuardTest`.
+
+### Vouchers list and form pilot (2026-11-14)
+
+- `VoucherListData::cards()` + `filament/vouchers/list-kpis.blade.php` feed the four KPI cards; `ListVouchers::getTabs()` provides All/Pending/Verified/Paid; `filament/vouchers/list-card.blade.php` is the phone card.
+- `VoucherResource` form sections use `zz-pv zz-pf-card`; Notes & Attachments is a persisted fold. Workflow/permissions/saving remain in the existing resource/service.
+- Tests: `VouchersPilotTest` plus the existing voucher workflow, trash, isolation, translation and InfoTip suites.

@@ -144,6 +144,7 @@ The Core Platform provides the multi-tenant architectural foundation, role-based
 | `app/Filament/Resources/Companies/CompanyResource.php` | CRUD interface for managing companies, domains, and branding. |
 | `app/Filament/Resources/Customers/Support/CustomerListData.php` | Four approved Customers list KPI cards: total, with due, high risk and new this month, company-scoped inside ModuleGuard. |
 | `app/Filament/Resources/Products/Support/ProductListData.php` | Four approved Products list KPI cards: total SKU, active SKU, low stock and stock value, inside ModuleGuard. |
+| `app/Filament/Resources/Vouchers/Support/VoucherListData.php` | Four approved Vouchers list KPI cards: pending, verified, paid and this month, inside ModuleGuard. |
 | `app/Filament/Resources/CompanyFaqs/CompanyFaqResource.php` | Manages customer-facing FAQ items per company. |
 | `app/Filament/Resources/Users/UserResource.php` | Manages staff accounts, assigned companies, roles, and status. |
 | `app/Filament/Resources/UserRoles/UserRoleResource.php` | Defines permission roles and access matrices. |
@@ -233,6 +234,8 @@ The Core Platform provides the multi-tenant architectural foundation, role-based
 | `resources/views/filament/customers/list-card.blade.php` | Phone customer card: identity/contact, type/source, risk, balance and status. |
 | `resources/views/filament/products/list-kpis.blade.php` | Products KPI strip above the shared list tabs/table. |
 | `resources/views/filament/products/list-card.blade.php` | Phone product card: name/SKU/category, status, stock/reorder, price and tap-through. |
+| `resources/views/filament/vouchers/list-kpis.blade.php` | Vouchers KPI strip above the shared list tabs/table. |
+| `resources/views/filament/vouchers/list-card.blade.php` | Phone voucher card: number/date, type/transaction, amount/account, status and actions. |
 | `resources/views/filament/partials/floating-save.blade.php` | The phone floating save/create bar (`BODY_END`): finds the real header submit button, copies its label and form id, shows only while the form differs from its first values, submits the real form, and resets on Filament's success notification. A create page also gets the non-highlighted **Save and create another** button, which calls the page's own `createAnother` action (`data-create-another`). CSS `.zz-floating-save`; the header button is hidden on phones by `[data-floating-save-source]` only after the script finds the form. |
 
 ### Config
@@ -266,6 +269,7 @@ The Core Platform provides the multi-tenant architectural foundation, role-based
 | `tests/Feature/ListPageDesignTest.php` | Orders opts into the generic `.zz-list-page` layer without changing its reference design. |
 | `tests/Feature/CustomersPilotTest.php` | Customers KPI/tabs/phone card and shared list page class. |
 | `tests/Feature/ProductsPilotTest.php` | Products KPI/tabs/phone card and shared list page class. |
+| `tests/Feature/VouchersPilotTest.php` | Vouchers KPI/tabs/phone card and form pilot. |
 | `tests/Feature/AdminBottomNavigationTest.php` | The L+ phone dock: four tabs + More, company favicon/initial and equal quick-create size, company sheet, More groups, app-error profile state, popup partial placement, and creating an order, product, purchase and expense through the four popups (with validation, the stock-shortage stop and permission gating). |
 | `tests/Feature/QuickSearchTest.php` | Phone quick search returns pages/company records, rejects short queries and redirects guests. |
 | `tests/Feature/CompanyScopedUniquenessTest.php` | Tests unique constraint validation within individual tenant boundaries. |
