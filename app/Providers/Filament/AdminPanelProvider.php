@@ -29,6 +29,7 @@ use App\Services\DynamicColorService;
 use App\Services\ProductSetupService;
 use App\Support\ModuleGuard;
 use Filament\Actions\Action;
+use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Facades\Filament;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -61,6 +62,9 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->login(AdminLogin::class)
+            // Optional authenticator-app step (audit SEC-13). On every staff panel,
+            // so a user who switched it on cannot skip it through another panel.
+            ->multiFactorAuthentication([AppAuthentication::make()->recoverable()])
             ->profile(isSimple: false)
             ->spa()
             // A link to a file (report PDF / CSV) must be a normal browser

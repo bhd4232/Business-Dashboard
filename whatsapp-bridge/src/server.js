@@ -6,11 +6,13 @@ import path from 'node:path'
 import pino from 'pino'
 import { describeBrowser, resolveBrowser } from './browser.js'
 import { Session } from './session.js'
+import { parseAllowedHosts, validWebhookUrl } from './webhook-url.js'
 
 const logger = pino({ level: process.env.LOG_LEVEL ?? 'info' })
 const port = Number(process.env.PORT ?? 3100)
 const apiKey = process.env.BRIDGE_API_KEY ?? ''
 const dataDir = path.resolve(process.env.DATA_DIR ?? './data')
+const allowedWebhookHosts = parseAllowedHosts(process.env.ALLOWED_WEBHOOK_HOSTS)
 const maxMediaBytes = Number(process.env.MAX_MEDIA_MB ?? 64) * 1024 * 1024
 const SESSION_ID = /^[A-Za-z0-9_-]{1,64}$/
 
@@ -64,22 +66,13 @@ async function readJson (request) {
   return raw === '' ? {} : JSON.parse(raw)
 }
 
-function validWebhookUrl (value) {
-  try {
-    const url = new URL(String(value))
-
-    return ['http:', 'https:'].includes(url.protocol)
-  } catch {
-    return false
-  }
-}
-
 const server = http.createServer(async (request, response) => {
   try {
     const url = new URL(request.url ?? '/', 'http://bridge.local')
 
     if (url.pathname === '/health') {
-      return send(response, 200, { ok: true, sessions: sessions.size, browser: describeBrowser(browser) })
+      // No key needed, so nothing about the sessions is told here (audit SEC-25).
+      return send(response, 200, { ok: true })
     }
 
     if (!authorized(request)) {
@@ -97,7 +90,7 @@ const server = http.createServer(async (request, response) => {
     if (request.method === 'PUT') {
       const body = await readJson(request)
 
-      if (!validWebhookUrl(body.webhook_url) || String(body.webhook_secret ?? '').length < 24) {
+      if (!validWebhookUrl(body.webhook_url, allowedWebhookHosts) || String(body.webhook_secret ?? '').length < 24) {
         return send(response, 422, { error: 'webhook_url and webhook_secret (24+ chars) are required.' })
       }
 

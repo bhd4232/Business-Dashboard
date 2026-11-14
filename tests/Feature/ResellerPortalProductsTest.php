@@ -645,4 +645,28 @@ class ResellerPortalProductsTest extends TestCase
         Filament::setCurrentPanel(Filament::getPanel('reseller'));
         $this->actingAs($reseller, 'customer');
     }
+
+    public function test_the_photo_download_needs_an_approved_reseller_and_a_product_the_list_offers(): void
+    {
+        Storage::fake('public');
+        [$company, $reseller] = $this->setUpCompany('products-photo-gate.example.test');
+        $product = $this->makeProduct($company, 'Gate Product');
+        $main = "companies/{$company->storage_key}/public/products/gate.jpg";
+        Storage::disk('public')->put($main, 'main-bytes');
+        $product->update(['image' => $main, 'gallery_images' => []]);
+        $url = 'http://reseller.products-photo-gate.example.test/portal/products/'.$product->getKey().'/photos';
+
+        $this->actingAs($reseller, 'customer');
+        app(CompanyContext::class)->set($company);
+        $this->get($url)->assertOk();
+
+        $product->update(['is_active' => false]);
+        $this->get($url)->assertNotFound();
+        $product->update(['is_active' => true]);
+
+        $reseller->forceFill(['reseller_status' => 'pending'])->save();
+        $this->actingAs($reseller->fresh(), 'customer');
+        app(CompanyContext::class)->set($company);
+        $this->get($url)->assertForbidden();
+    }
 }

@@ -97,6 +97,21 @@ class WebsiteApiOrderTest extends TestCase
         )->assertStatus(422);
     }
 
+    public function test_an_api_price_below_the_product_cost_is_rejected(): void
+    {
+        $this->postJson(
+            '/api/v1/orders',
+            $this->orderPayload(['items' => [['sku' => 'YARN-001', 'quantity' => 1, 'unit_price' => 100]]]),
+            $this->auth(),
+        )->assertStatus(422);
+
+        $this->postJson(
+            '/api/v1/orders',
+            $this->orderPayload(['items' => [['sku' => 'YARN-001', 'quantity' => 1, 'unit_price' => 450]]]),
+            $this->auth(),
+        )->assertCreated();
+    }
+
     public function test_it_reports_order_status(): void
     {
         $response = $this->postJson('/api/v1/orders', $this->orderPayload(), $this->auth())->assertCreated();

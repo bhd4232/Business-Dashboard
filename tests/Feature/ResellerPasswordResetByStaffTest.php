@@ -17,7 +17,6 @@ use App\Services\CompanyContext;
 use App\Services\CustomerAccountService;
 use App\Services\ResellerPasswordResetService;
 use Filament\Facades\Filament;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -369,10 +368,12 @@ class ResellerPasswordResetByStaffTest extends TestCase
         $this->asAdmin();
         $foreign = $this->makeReseller($this->other, '01799000001');
 
-        // The admin only ever loads this company's resellers.
-        $this->expectException(ModelNotFoundException::class);
-
-        Livewire::test(ViewReseller::class, ['record' => $foreign->getKey()]);
+        // The admin only ever loads this company's resellers. Livewire 4.4
+        // answers the missing record with a 404 page instead of letting the
+        // ModelNotFoundException reach the test.
+        Livewire::test(ViewReseller::class, ['record' => $foreign->getKey()])
+            ->assertStatus(404)
+            ->assertDontSee($foreign->phone);
     }
 
     /** Sends the link as staff would, and returns the URL the reseller gets. */

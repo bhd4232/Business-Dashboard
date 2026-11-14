@@ -60,6 +60,14 @@ class ExchangeRateResource extends Resource
         return __('Exchange Rates');
     }
 
+    /** The list was open to every signed-in staff member (audit SEC-04): it needs the investments module. */
+    public static function canViewAny(): bool
+    {
+        $user = auth()->user();
+
+        return $user !== null && ($user->isSuperAdmin() || $user->hasPermission('investments.view') || $user->hasPermission('investments.manage'));
+    }
+
     public static function canManage(): bool
     {
         return auth()->user()?->hasPermission('investments.manage') ?? false;

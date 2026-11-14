@@ -1,5 +1,50 @@
 # Update Notes
 
+## 2026-11-14 — Merge of `origin/main` into the security-audit branch, ahead of putting it on `main`
+
+Owner approved the push to `main` and asked for the conflicts to be fixed. `origin/main` (39 commits, incl. v2.148.0 and the self-hosted CI runner) was merged into `ccr-0351925f-dtxzem`; conflicts were in `CHANGELOG.md`, `UPDATE_NOTES.md`, `lang/en.json`, `lang/bn.json`, `docs/codebase-map/core-platform.md`, `docs/codebase-map/other-apps.md`, `nginx.template.conf`, `docker/nginx.conf`, both browser-extension manifests and `tests/Feature/SupplierImportTest.php`. All resolved by hand, both sides kept:
+- nginx: main's new `/api/v1/purchase-import/media` route (130 MB, for the extension's video upload) stays next to the audit's "only `/index.php` runs PHP" rule. The media route is an exact-match location that pins `SCRIPT_FILENAME` to `index.php`, so it cannot run an uploaded file. `SecurityHardeningTest::test_nginx_runs_only_the_front_controller_as_php` was written for one PHP handler; it now allows exactly these two exact-match handlers and fails for any pattern location that hands a file to PHP (checked by planting one). `nginx -t` on the merged `docker/nginx.conf`: syntax ok.
+- Extension manifests: main's new hosts (Amazon, alicdn, taobao, ...) stay; the `localhost` entries stay removed (SEC-22).
+- `composer.lock` had no conflict (main did not touch it): it keeps the SEC-06 security updates, Livewire 4.4.8.
+Verification: `npm run build` OK. Full `php artisan test` on the merged tree before the nginx test change: 4588 passed, 2 skipped, 1 failed (the nginx test above). Full `php artisan test` after the change, on the merged tree: 4589 passed, 2 skipped, 0 failed (55101 assertions).
+Commit status: pushed to `ccr-0351925f-dtxzem`; put on `main` on the owner's explicit instruction (2026-11-14) after the fast-forward check.
+
+## 2026-11-14 — SEC-02 step 2: unique invoice per online payment; SEC-01 live check done
+
+Owner ran `find storage/app/public -iregex '.*\.\(php\|phtml\|phar\|html?\)$'` in the live container: no output, so no script was uploaded there (screenshot from the Coolify terminal).
+New migration `2026_11_17_100000_add_unique_invoice_to_storefront_payments.php` and `tests/Feature/StorefrontPaymentInvoiceIndexTest.php`. Verification: both tests pass; the duplicate test fails without the migration; `MigrationIdentifierLengthTest` passes. Full suite not re-run for this commit.
+**Follow-up (same day):** the full run showed two reseller online-payment tests failing, because their fake gateway returned one invoice for every create (a real gateway gives each create its own). The fake now returns a new invoice per create. The app also now handles a reused invoice at create time: the new payment is marked failed and the user sees the usual "payment page could not be opened" message instead of a 500 (`StorefrontCheckoutService`, `ResellerOwnCourierService`; a new test covers the reseller path, the checkout path uses the same code and has no test of its own). `Reseller`, `StorefrontPayment`, `StorefrontCheckout`, `PayStation` and `ZiniPay` tests: 603 passed. Full `php artisan test` after the fix (2026-11-14): 4551 passed, 2 skipped, 0 failed (54741 assertions).
+Deploy note: after the deploy, check the Laravel log for "unique invoice index skipped". If it is there, some invoice is on two payments; look at them, then run `php artisan migrate` again.
+Commit status: committed and pushed to `ccr-0351925f-dtxzem`; not on `main`.
+
+## 2026-11-13 — Audit: SEC-03 guard, SEC-21, SEC-22, SEC-25
+
+Reason: the owner asked for the remaining items one by one.
+Files: `tests/Unit/NoCommittedSecretsTest.php`; `android/app/src/main/res/xml/file_paths.xml`; `browser-extension/manifest.json`, `manifest.firefox.json`, `README.md`; `whatsapp-bridge/src/server.js`, `src/webhook-url.js`, `test/webhook-url.test.js`, `README.md`.
+Verification: the secrets test passes and fails when a token-shaped value is planted in a tracked file; the two new bridge tests pass (`node --test`); `node --check src/server.js` passes. The FileProvider folders were checked against Capacitor's `BridgeWebChromeClient` (photos go to the app's external `Pictures` folder) and `ShareBridge` (`cache/shared-images`). Not verified: an Android build and a photo taken on a device; the bridge running with a real session (its other two test files need `npm install`, not done here); the extension loaded in a browser. Still open on purpose: release minify (SEC-21), SEC-18 (CompanyScope default), the payments unique index, mandatory 2FA, enforcing `script-src`, HSTS `includeSubDomains`, fixed `TRUSTED_PROXIES`, the Next.js side of SEC-15.
+Deploy note: set `ALLOWED_WEBHOOK_HOSTS=app.zamzamint.com` (the ERP host) on the bridge to switch the limit on.
+Commit status: committed and pushed to `ccr-0351925f-dtxzem`; not on `main`.
+
+## 2026-11-13 — Optional authenticator app for staff (audit SEC-13)
+
+Reason: the owner chose 2FA from the open audit items. Filament's built-in app authentication, optional per user, on the three staff panels so it cannot be skipped through another panel.
+Files: `app/Models/User.php`, `app/Providers/Filament/{Admin,ImsOffice,TradePortal}PanelProvider.php`, `app/Filament/Resources/Users/Pages/EditUser.php` (Super Admin reset), migration `2026_11_16_100000_add_app_authentication_to_users.php`, `tests/Feature/StaffTwoFactorTest.php`, `lang/en.json`, `lang/bn.json`.
+Verification: `StaffTwoFactorTest` (6 tests; the three panel tests fail without the panel setting), UserManagement, TranslationParity and InfoTip tests pass. Full `php artisan test` after all of these changes (2026-11-13): 4548 passed, 2 skipped, 0 failed. Not verified: the set-up screen in a real browser with a real authenticator app; office-only or trade-only staff have no profile page in their own panel and set it up in `/admin`. Not made mandatory for anyone.
+Commit status: committed and pushed to `ccr-0351925f-dtxzem`; not on `main`.
+
+## 2026-11-12 — Remove the n8n Workflows folder
+
+Reason: the owner added these exports while planning; they are not part of the product. Removed `n8n Workflows/` (README and five JSON files) and every pointer to it in `PROJECT_GUIDE.md`, `CODEBASE_MAP.md`, `docs/codebase-map/other-apps.md`. The reference note in `02_LEAD_CRM_MODULE_PLAN.md` now says the folder is gone. History keeps the old files, including the revoked-to-be Meta token.
+Verification: no code or test referenced the folder (searched). Tests not re-run: documentation and non-code files only.
+Commit status: committed and pushed to `ccr-0351925f-dtxzem`; not on `main`.
+
+## 2026-11-12 — Audit: SEC-13 (token), SEC-19, SEC-20, SEC-23, SEC-26 and the BUG-02 message
+
+Owner decisions: keep the reseller-order address rule (only an admin edits a customer's address); keep 12 MB with a "compress and upload again" message; do the remaining Low items that cannot break live traffic.
+Done: `INSTALL_TOKEN` for `/install`; API price floor at cost; warning log for unsigned courier webhooks; `Content-Security-Policy-Report-Only`; production env example. Not done on purpose: 2FA (changes every staff login), HSTS `includeSubDomains` (needs all subdomains on HTTPS), enforcing `script-src` (watch the report-only output on live first), a fixed `TRUSTED_PROXIES` (needs the Coolify proxy IP).
+Verification: the new tests fail without their fix and pass with it; WebsiteApiOrder, Courier, PhaseThreeProductization, SecurityHardening, TranslationParity and InfoTip tests pass. Full suite not re-run for this commit.
+Commit status: committed and pushed to `ccr-0351925f-dtxzem`; not on `main`.
+
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
 ## 2026-11-14 (latest) - Orders imported from Nuport are taken out of stock, from the app
@@ -66,6 +111,120 @@ Commit status:
 - Committed and pushed to `claude/order-management-features-nafks7`. Not on `main`: waiting for the owner's approval (and the "any additional changes to include?" question).
 
 ## 2026-11-13 - Order ledger cards match the sections above
+
+## 2026-11-12 - SEC-04 (rest), SEC-10 and SEC-11 fixed on the owner's go-ahead
+
+Reason: owner said to do the remaining items by my recommendations.
+
+Important files: `app/Providers/AppServiceProvider.php` (`Gate::before`: Lead, LeadActivity, Quotation → `crm.view` to open, `crm.manage` otherwise; CompanyFaq, QuickReply → `crm.manage`; Media → `settings.manage`), `app/Models/User.php` (`MODEL_MODULES`: Shipment, Container → purchasing; new `canChangeCredentialsOf()`; `updated` hook writing `password_changed` to the audit log), `ExchangeRateResource::canViewAny()`, `VoucherResource::canViewAny()`, `Users/Schemas/UserForm.php` (`AdminPassword::rule()`, e-mail and password locked), `Users/Pages/EditUser.php` (drops e-mail and password when not allowed), `Storefront/OfferCheckoutController.php` (account only for a phone with no customer record). New `tests/Feature/ResourceAccessGuardTest.php`.
+
+Changed tests: `UserManagementEscalationTest` (the user manager in the password test now holds the sales-staff permissions; new takeover and weak-password tests), `BusinessNotificationServiceTest` (test password meets the new rule).
+
+Correction to the audit: SEC-11 part 2 said a reseller order overwrites an existing customer's name, address and active state. It does not: `customers.reseller_status` defaults to `none`, so `ResellerOrderPlacementService::buyer()` returns every existing record unchanged. No code change was made there. Side observation, not changed: because of that early return a repeat buyer's address on the customer record is not updated by a reseller order (the new address is only in the order note), and `Order` reads the shipping fee from the customer's address. Whether that is intended is a question for the owner.
+
+Not done: creating a user as a user manager still gives the default role (unchanged rule); Media Hub upload from other forms is unaffected (only the Media Hub screen is gated).
+
+Verification: every new test fails without its fix and passes with it; tests matching User, OfferCheckout, Voucher, InfoTip and TranslationParity pass. Full `php artisan test`: 4539 passed, 2 skipped, 0 failed (54674 assertions). Not verified: the screens in a browser with a real limited role; the live roles' permissions.
+
+Commit status: committed and pushed to `ccr-0351925f-dtxzem`.
+
+## 2026-11-12 - Low audit findings (SEC-13 … SEC-28), BUG-02 and the SEC-03 file
+
+Reason: owner asked to finish the remaining audit work. Done only where no business decision was needed.
+
+Important files: `app/Support/StorefrontPreviewAccess.php` (new; used by `preparePreview()` in the three storefront account controllers, SEC-14); `SupportChatController` (per-address limit, Blade route only, because the Next.js site calls the API from one server address, SEC-15); `routes/web.php` (`/health/version` without role fields; version and deployment fields stay because the in-app updater and the deploy checks read them, SEC-16); `ResellerProductPhotosController` (SEC-17); `Api/V1/SupplierImportPairController` (`MAX_WRONG_CODES`, SEC-24); `MobileCrashReportController` (`MAX_REPORTS_PER_DAY`), `MobileCrashReport` (`MassPrunable`, `KEEP_DAYS`), `bootstrap/app.php` (daily `model:prune` for that model at 03:40, SEC-27); `WooCommerceWebhookController` (SEC-28); `InstallController` (`AdminPassword::rule()`, SEC-13 part); `android/app/src/main/AndroidManifest.xml` (`allowBackup="false"`, SEC-21 part); the n8n Messenger 2.0 export (SEC-03 file part); `Reseller/Pages/Orders.php` and `ExtraShipmentsRelationManager` (`maxSize(12288)`, BUG-02).
+
+Side effects to know: someone sending 20 wrong pairing codes can pause extension pairing for ten minutes for everyone; a visitor behind a shared office address shares the 60 messages an hour on the Blade storefront chat; staff must be signed in to the ERP to open the account preview pages on production.
+
+Not done, on purpose (reasons in the audit file): SEC-13 two-factor and install token, SEC-18, SEC-19, SEC-20, SEC-21 FileProvider paths and minify (camera capture uses that provider and no device build was possible here), SEC-22, SEC-23, SEC-25, SEC-26. SEC-04 remainder, SEC-10 and SEC-11 still wait for owner decisions.
+
+Verification: each new test fails without its fix and passes with it (`ResellerPortalProductsTest`, `SupplierImportTest`, `MobileCrashReportTest`, `SupportChatTest`, `StorefrontFoundationTest`, `SecurityHardeningTest`, `ExampleTest`, `PhaseThreeProductizationTest`); InfoTip and TranslationParity pass. Full `php artisan test`: 4533 passed, 2 skipped, 0 failed. Not verified: an Android build with `allowBackup="false"`, the n8n workflow run with the environment variable, the live server.
+
+Commit status: committed and pushed to `ccr-0351925f-dtxzem`.
+
+## 2026-11-12 - SEC-12 fixed: CSV exports write formula-like text as text
+
+New `App\Support\CsvSafe` (`row()`, `cell()`): a string cell starting with `=`, `+`, `-`, `@`, tab or CR gets a leading apostrophe, unless it is only digits, separators and an optional sign or `%`. Applied to the data rows of `CustomerCsvService`, `SupplierCsvService`, `ProductCsvService`, `ReportExportService` and the Conversation Activity export. Heading and sample rows are fixed text and unchanged; `PayoutBatchService` keeps its own existing guard. Side effect: a name that really starts with one of those characters is exported with the apostrophe, and importing that file back would keep the apostrophe in the name.
+
+Verification: new test in `CustomerCsvTest` fails without the fix and passes with it; tests matching Csv, Report and ConversationActivity pass (185, 1 skipped). Full `php artisan test` (also covers the SEC-09 test change): 4525 passed, 2 skipped, 0 failed. Not verified: opening an exported file in Excel.
+
+Commit status: committed and pushed to `ccr-0351925f-dtxzem`.
+
+## 2026-11-12 - SEC-09 fixed: a switched-off staff account loses its open sessions
+
+`User::isSuperAdmin()` returns false when `is_active` is false. New middleware `SignOutInactiveStaff`, appended to the `web` group in `bootstrap/app.php`: a signed-in staff user (guard `web`) whose account is switched off is logged out and gets 403. Not done: deleting the user's stored sessions at the moment of deactivation (depends on the session driver; the middleware gives the same result on the next request).
+
+Verification: new test in `BackupSystemTest` fails without the fix and passes with it. Full `php artisan test` (run after the first SEC-09 commit): 4523 passed, 2 skipped, 1 failed. The failure was `PrivateAttachmentStorageTest`, which expected 404 for a switched-off user opening a private file; such a user now gets 403 and is signed out before the file is looked up, so the test asserts that instead (the file passes). The full suite was not run again after that one-test change.
+
+Commit status: committed and pushed to `ccr-0351925f-dtxzem`.
+
+## 2026-11-12 - SEC-08 fixed: Blade order tracking limits guessing
+
+`Storefront\OrderTrackController::storefrontOrderForRequest()` counts a wrong phone for an order number with the API's limiter key (`storefront-track:{company}:{order number}`, 8 tries, 15 minutes; `MAX_WRONG_GUESSES` on the API controller is now public so both use one value) and answers 429 when the limit is reached. The route `storefront.track.show` gets `throttle:30,1`. The preview route (staff only) has the counter but no route throttle.
+
+Verification: new test in `StorefrontFoundationTest` fails without the fix and passes with it; the other three order-tracking tests pass. The full `php artisan test` run that covers this change is the one recorded under SEC-09. Not verified: the 429 page in a real browser.
+
+Commit status: committed and pushed to `ccr-0351925f-dtxzem`.
+
+## 2026-11-12 - SEC-07 fixed: outgoing requests to data-supplied addresses must be public
+
+New `App\Support\SafeHttp`: `allows($url)` (http/https only; every IP the host resolves to must be public; `localhost` and number-only hosts count as loopback) and `client($timeout)` (at most 3 redirects, each checked the same way). Used in `WooCommerceImportService::downloadImage()`, `StorefrontNotificationService` (SMS send; a refused address is reported as `gateway_unreachable`, detail "not a public address"), `OpenAiImageProvider::downloadUrl()` and `CustomVideoProvider` (video download). `ImportSupplierMediaJob` already had its own allow-list and is unchanged.
+
+Known limits: a host that does not resolve is allowed (no connection is possible); the check and the request resolve DNS separately, so a DNS answer that changes between the two is not covered; no size limit or MIME check was added to these downloads.
+
+Verification: new `tests/Feature/SafeHttpTest.php` (12 tests; the WooCommerce one fails without the fix); tests matching WooCommerce, Sms, VideoGeneration, ImageGeneration and StorefrontNotification pass (249). Full `php artisan test`: 4522 passed, 2 skipped, 0 failed. Not verified: a real WooCommerce import, a real SMS send and real provider downloads.
+
+Commit status: committed and pushed to `ccr-0351925f-dtxzem`.
+
+## 2026-11-12 - SEC-05 fixed: an uploaded SVG cannot run a script on the ERP's domain
+
+Both nginx files get a `location ~* ^/storage/.*\.svgz?$` block that adds `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; sandbox` (and repeats the two server-level headers, which a location-level `add_header` would otherwise drop). `config/livewire.php`: `svg` removed from `preview_mimes`. New test in `SecurityHardeningTest`.
+
+Not done, on purpose: rewriting (sanitizing) the SVG at upload, which needs a new package, and banning SVG upload, which is the owner's choice (the favicon field accepts SVG). The policy is limited to SVG files because a `sandbox` policy on PDFs can stop the browser's PDF viewer. Limit: the header exists only where nginx serves the file; files on R2 / S3 are on another domain and were never affected.
+
+Verification: a real nginx with the new `docker/nginx.conf` serves `/storage/a.svg` with the policy header and `/storage/b.png` without it; the new test fails without the change and passes with it. Full `php artisan test`: 4510 passed, 2 skipped, 0 failed. Not verified: the live server after deploy, and the favicon upload field in a real browser without the SVG preview.
+
+Commit status: committed and pushed to `ccr-0351925f-dtxzem`.
+
+## 2026-11-12 - SEC-04 (first part): the voucher view page checks who may see the voucher
+
+`VoucherResource::canView()` now returns true only for the voucher's submitter or a user with `voucher.view_all` (the list's existing rule; no new business rule). New test in `VoucherTrashTest` (fails without the fix): a staff user without View All gets 403 on someone else's voucher, 200 on their own; a Super Admin gets 200. **Still open in SEC-04, waiting for the owner:** which permission opens Media, Leads, Quotations, Company FAQs, Quick Replies, Shipments and Containers; the guard test for all resources is written after that.
+
+Verification: all tests matching `Voucher` pass (57). Full `php artisan test`: 4509 passed, 2 skipped, 0 failed (this run also covers the SEC-06 package update and its one changed test).
+
+Commit status: committed and pushed to `ccr-0351925f-dtxzem`.
+
+## 2026-11-12 - SEC-06 fixed: packages with security advisories updated
+
+Third fix from `docs/security-audit-2026-11-11.md`. `composer update livewire/livewire "symfony/*" --with-dependencies` (37 packages: Livewire 4.3.4 → 4.4.8, Symfony 8.1 patch releases, polyfills, `league/uri`, `laravel/prompts`, `doctrine/lexer`); Laravel and Filament versions did not change. `npm audit fix` (no `--force`): 16 packages in `package-lock.json`. `composer.json` and `package.json` are unchanged. The update script rewrote the file modes of the published Filament assets in `public/`; that was reverted, so the commit holds the two lock files only. New `.github/workflows/dependency-audit.yml` (Mondays and by hand, not part of the deploy).
+
+Left open on purpose: 2 moderate npm advisories in `postcss-selector-parser` (build-time only; the offered fix downgrades `@tailwindcss/typography`).
+
+Verification: `composer audit` 0 advisories (was 15); `npm audit --audit-level=high` passes (was 2 critical, 9 high); `whatsapp-bridge` has none; `npm run build` succeeds. Full `php artisan test`: 4507 passed, 2 skipped, 1 failed, and that one was then fixed: `ResellerPasswordResetByStaffTest::test_a_reseller_of_another_company_cannot_be_reset_from_this_company` expected a `ModelNotFoundException`, but Livewire 4.4 answers a missing record with a 404 page inside its test helper. The test now asserts the 404 and that the other company's reseller is not shown (checked: the record is not loaded); the file passes (19 tests). The full suite was not run a second time after that one-test change. Not verified: the screens in a real browser after the Livewire minor update, and an Android build with the updated Capacitor lock.
+
+Commit status: committed and pushed to `ccr-0351925f-dtxzem`.
+
+## 2026-11-12 - SEC-02 and BUG-01 fixed: a payment reference cannot be reused; PayStation webhook exempt from CSRF
+
+Second fix from `docs/security-audit-2026-11-11.md`. `StorefrontPaymentService::verifyAndFinalize()` now (1) always verifies with the invoice stored on the payment and ignores a different one sent by the caller, (2) refuses an invoice that belongs to another payment of the same company and gateway, (3) refuses a gateway transaction id that already completed another payment, and (4) holds a cache lock on the reference while it verifies, so two requests with the same reference cannot both pass. `bootstrap/app.php` adds `webhooks/paystation/*` to the CSRF exemption list. The webhook controllers are unchanged.
+
+Not done, on purpose: the unique database index the audit suggested (existing duplicate rows on the live database would make the migration, and so the deploy, fail; the checks above cover the attack), and comparing gateway metadata (neither gateway's verify response is documented to return it).
+
+Verification: three new tests in `StorefrontPaystationPaymentTest` fail without the fix and pass with it; the existing ZiniPay, PayStation and reseller online-advance tests pass. Not verified: a real ZiniPay or PayStation call (no live keys here). Full `php artisan test`: 4508 passed, 2 skipped, 0 failed.
+
+Commit status: committed and pushed to `ccr-0351925f-dtxzem`.
+
+## 2026-11-11 - SEC-01 fixed: an uploaded image can no longer be stored or run as a PHP script
+
+First fix from `docs/security-audit-2026-11-11.md`. Three layers: (1) `ImageOptimizerService::randomFilename()` takes the extension from the content type the server detects (`svg` / `gif` / `webp`), never from the uploaded file's name; (2) `docker/nginx.conf` and `nginx.template.conf` run only `location = /index.php` as PHP and return 404 for every other `.php` address; (3) the reseller portal's logo / banner upload (`Reseller\Pages\MyStore::logoUpload()`) accepts JPEG, PNG and WebP only (no SVG, no GIF). Admin uploads still accept SVG; cleaning SVG content is SEC-05 and is not part of this commit.
+
+Verification: three new tests (`ImageOptimizerTest`, `SecurityHardeningTest`, `ResellerStoreLookTest`) fail without the fix and pass with it. `docker/nginx.conf` was run in a real nginx + PHP-FPM: with the old config `/storage/evil.php` printed the script's output, with the new one it is answered by the front controller with 404, while `/`, a normal route, `/index.php` and a static `.gif` behave as before. `nginx.template.conf` uses Nixpacks syntax and could not be run directly; it carries the same edit and `LivewireTemporaryUploadConfigurationTest` still renders it. Full `php artisan test`: 4505 passed, 2 skipped, 0 failed (finished after the fix commit `6cf0662`; no code changed in between).
+
+**Owner action:** run `find storage/app/public -iregex '.*\.\(php\|phtml\|phar\)$'` on the live server. A result means a script was uploaded before this fix: tell the agent, and rotate `APP_KEY`, the database password and the API keys.
+
+Commit status: committed and pushed to `ccr-0351925f-dtxzem`.
+
+## 2026-11-13 - Order ledger cards match the sections above (duplicate heading kept from main)
 
 Owner report after the stacked-ledger change: the lower sections still did not match the cards at the top of the order page.
 

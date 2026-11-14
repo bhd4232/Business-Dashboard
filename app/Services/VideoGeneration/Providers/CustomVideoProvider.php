@@ -6,6 +6,7 @@ use App\Services\VideoGeneration\VideoGenerationException;
 use App\Services\VideoGeneration\VideoGenerationRequest;
 use App\Services\VideoGeneration\VideoPollResult;
 use App\Services\VideoGeneration\VideoSubmissionResult;
+use App\Support\SafeHttp;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
 
@@ -131,7 +132,11 @@ class CustomVideoProvider extends AbstractVideoProvider
         rewind($sink);
         ftruncate($sink, 0);
 
-        $videoResponse = $this->attempt(fn () => Http::timeout($this->pollTimeoutSeconds)->sink($sink)->get((string) $videoUrl));
+        if (! SafeHttp::allows((string) $videoUrl)) {
+            return VideoPollResult::failed("{$this->providerName()}'s video URL is not a public address.");
+        }
+
+        $videoResponse = $this->attempt(fn () => SafeHttp::client($this->pollTimeoutSeconds)->sink($sink)->get((string) $videoUrl));
 
         if ($videoResponse->failed()) {
             throw new VideoGenerationException(

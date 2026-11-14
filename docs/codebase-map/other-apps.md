@@ -1,5 +1,5 @@
 # Non-Laravel Apps & Folders
-> Last checked: 2026-11-13 (ShareBridge.shareFile for the order summary PDF), before that: 2026-11-13, branch `feature/self-hosted-runner` (the `tests`, `cut-release` and MySQL-migrations CI jobs run on the owner's own AWS runner; `build-android` stays on GitHub-hosted; earlier: 2026-10-20, commit 0e5316d)
+> Last checked: 2026-11-14 (merge with main; ShareBridge.shareFile for the order summary PDF). Before that: 2026-11-14 (merge with main; audit branch: bridge `webhook-url.js` added, `n8n Workflows/` removed). Main: 2026-11-13, branch `feature/self-hosted-runner` (the `tests`, `cut-release` and MySQL-migrations CI jobs run on the owner's own AWS runner; `build-android` stays on GitHub-hosted; earlier: 2026-10-20, commit 0e5316d)
 
 ## What it does
 The repository houses several auxiliary applications, standalone microservices, design specifications, workflow automations, and build tooling that operate outside the core Laravel PHP framework. These include an Android hybrid wrapper application providing native thermal POS printing and crash reporting, a lightweight Capacitor mobile shell, and a containerized Node.js Baileys WhatsApp Web microservice (`whatsapp-bridge`). It also stores n8n workflow definitions for external chatbot automations, comprehensive UI design systems and prototypes for storefront themes, deployment metadata generators for containerized releases, and GitHub Actions CI/CD workflows that validate MySQL migration compatibility.
@@ -46,17 +46,8 @@ The repository houses several auxiliary applications, standalone microservices, 
 | `whatsapp-bridge/src/session.js` | Manages Baileys multi-device socket lifecycle, authentication state, and reconnection. |
 | `whatsapp-bridge/src/normalize.js` | Normalizes Baileys message objects into standardized JSON payloads for Laravel webhooks. |
 | `whatsapp-bridge/src/outbox.js` | Disk-backed, ordered event delivery queue persisting outbound events to disk until ERP responds with 2xx. |
+| `whatsapp-bridge/src/webhook-url.js` | Checks a session's `webhook_url` (http/https, and the `ALLOWED_WEBHOOK_HOSTS` list when set). |
 | `whatsapp-bridge/src/browser.js` | Emulates browser user-agent and platform signatures for WhatsApp Web pairing. |
-
-### n8n Automation Workflows (`n8n Workflows/`)
-| Path | What it does |
-| --- | --- |
-| `n8n Workflows/README.md` | Operational notes explaining how exported n8n workflows trigger ERP APIs and webhooks. |
-| `n8n Workflows/Whatsapp Chatbot + Order Notification.json` | n8n workflow recipe connecting WhatsApp triggers to automated customer order updates. |
-| `n8n Workflows/whatsapp image send.json` | Workflow automation dispatching product images over WhatsApp. |
-| `n8n Workflows/messenger n8n workflows/Advanced  Messenger 2.0.json` | Complex conversational sales workflow for Facebook Messenger. |
-| `n8n Workflows/messenger n8n workflows/Casual image send 2.0.json` | Messenger bot recipe handling customer photo requests. |
-| `n8n Workflows/messenger n8n workflows/Image Send tool.json` | Automated image search and delivery tool for Messenger leads. |
 
 ### Design Systems & Storefront Specifications
 | Path | What it does |
@@ -117,4 +108,3 @@ The repository houses several auxiliary applications, standalone microservices, 
 - `docs/deployment.md` — Coolify deployment guides and build instructions.
 - `mobile-shell/README.md` — Guide for building and running the Capacitor Android application.
 - `whatsapp-bridge/README.md` — Setup, environment variables, and Docker deployment guide for the Baileys bridge.
-- `n8n Workflows/README.md` — Guide for importing and running external n8n automation workflows.

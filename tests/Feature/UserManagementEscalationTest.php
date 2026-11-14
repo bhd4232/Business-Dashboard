@@ -93,7 +93,7 @@ class UserManagementEscalationTest extends TestCase
                 'email' => 'sneaky@example.test',
                 'role' => 'super_admin',
                 'is_active' => true,
-                'password' => 'Sneaky-Password-123',
+                'password' => 'Sneaky-Password-123!',
             ])
             ->call('create');
 
@@ -117,16 +117,56 @@ class UserManagementEscalationTest extends TestCase
 
     public function test_a_user_manager_can_edit_a_normal_user_but_not_their_role(): void
     {
-        $this->actingAs($this->userManager());
+        // The manager's role covers everything sales staff can do, so the password may change too.
+        $manager = $this->userManager();
+        UserRole::query()->where('slug', 'user_manager')->firstOrFail()->update(['permissions' => [...User::ROLE_PERMISSIONS['sales_staff'], 'users.manage']]);
+        $this->actingAs($manager);
         $staff = User::factory()->create(['role' => 'sales_staff', 'is_active' => true]);
 
         Livewire::test(EditUser::class, ['record' => $staff->getKey()])
-            ->fillForm(['role' => 'inventory_staff', 'password' => 'New-Staff-Password-123'])
+            ->fillForm(['role' => 'inventory_staff', 'password' => 'New-Staff-Password-123!'])
             ->call('save')
             ->assertHasNoFormErrors();
 
         $this->assertSame('sales_staff', $staff->fresh()->role);
-        $this->assertTrue(Hash::check('New-Staff-Password-123', $staff->fresh()->password));
+        $this->assertTrue(Hash::check('New-Staff-Password-123!', $staff->fresh()->password));
+        $this->assertDatabaseHas('audit_logs', ['action' => 'password_changed', 'auditable_id' => $staff->getKey(), 'user_id' => $manager->getKey()]);
+    }
+
+    public function test_a_user_manager_cannot_take_over_a_user_with_more_permissions(): void
+    {
+        // Audit SEC-10: users.manage alone must not be a way to sign in as an accountant.
+        $this->actingAs($manager = $this->userManager());
+        $accountant = User::factory()->create(['role' => 'accountant', 'is_active' => true, 'email' => 'books@example.test']);
+        $oldHash = $accountant->password;
+
+        $this->assertFalse($manager->canChangeCredentialsOf($accountant));
+
+        Livewire::test(EditUser::class, ['record' => $accountant->getKey()])
+            ->assertFormFieldIsDisabled('email')
+            ->assertFormFieldIsDisabled('password')
+            ->set('data.email', 'mine@example.test')
+            ->set('data.password', 'Taken-Over-Password-123!')
+            ->set('data.name', 'Renamed Accountant')
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $accountant->refresh();
+        $this->assertSame('books@example.test', $accountant->email);
+        $this->assertSame($oldHash, $accountant->password);
+        // Everything else about the account is still theirs to manage.
+        $this->assertSame('Renamed Accountant', $accountant->name);
+    }
+
+    public function test_a_weak_password_is_refused_on_the_user_form(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'super_admin', 'is_active' => true]));
+        $staff = User::factory()->create(['role' => 'sales_staff', 'is_active' => true]);
+
+        Livewire::test(EditUser::class, ['record' => $staff->getKey()])
+            ->fillForm(['password' => 'password1'])
+            ->call('save')
+            ->assertHasFormErrors(['password']);
     }
 
     public function test_a_super_admin_can_still_promote_a_user(): void

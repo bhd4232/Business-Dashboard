@@ -52,7 +52,6 @@ class WooCommerceWebhookController extends Controller
                 'company' => $company->getKey(),
                 'topic' => (string) $request->header('X-WC-Webhook-Topic'),
                 'signature_header_present' => $receivedSignature !== '',
-                'computed_signature' => $signature,
                 'received_signature' => $receivedSignature,
             ]);
 

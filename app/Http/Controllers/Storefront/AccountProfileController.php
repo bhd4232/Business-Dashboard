@@ -9,6 +9,7 @@ use App\Models\StorefrontCustomerActivity;
 use App\Services\CompanyContext;
 use App\Services\CustomerAccountService;
 use App\Services\StorefrontCustomerActivityService;
+use App\Support\StorefrontPreviewAccess;
 use App\Support\StorefrontThemeRegistry;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -135,6 +136,7 @@ class AccountProfileController extends Controller
 
     protected function preparePreview(Request $request, Company $company): void
     {
+        StorefrontPreviewAccess::authorize($company);
         abort_unless($company->storefrontSetting?->is_published, 404);
 
         $request->attributes->set('storefront_company', $company);

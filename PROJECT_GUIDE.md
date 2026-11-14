@@ -507,17 +507,6 @@ skips filesystem setup for `:memory:`. This prevents CLI migration checks from
 falling back to a persisted local/demo database; `TestingEnvironmentSafetyTest`
 locks that contract.
 
-### External n8n Workflow Exports
-
-The repository includes importable Meta Messenger and WhatsApp workflow exports under `n8n Workflows/`. Live tokens must never be embedded in these JSON files. The HTTP nodes resolve their authorization values from n8n host environment variables:
-
-- `META_MESSENGER_ACCESS_TOKEN`
-- `META_MESSENGER_COMMENT_ACCESS_TOKEN`
-- `META_MESSENGER_IMAGE_ACCESS_TOKEN`
-- `META_WHATSAPP_ACCESS_TOKEN`
-
-The committed JSON files are inactive public-safe templates: stored n8n credential references, instance/workflow IDs, generated webhook IDs, and pinned sample data are removed. After import, replace every `configure-*-webhook` path with a unique value, reconnect the destination instance's credentials, and verify its webhook URLs before activation. See `n8n Workflows/README.md` for the import checklist. Verify future export updates with a secret scan before committing.
-
 ### Storefront Foundation
 
 The project includes a native Laravel Blade storefront foundation. Do not install Lunar or create a duplicate ecommerce model layer. Storefront work must reuse the existing ERP `Company`, `Product`, `Category`, `Customer`, `Order`, stock, risk, and courier flows.

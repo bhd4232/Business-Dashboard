@@ -17,8 +17,6 @@
     "https://*.taobao.com/*",
     "https://*.tbcdn.cn/*",
     "https://*.126.net/*",
-    "http://localhost/*",
-    "http://127.0.0.1/*",
     "https://*.amazon.com/*",
     "https://*.amazon.ae/*",
     "https://*.amazon.co.uk/*",

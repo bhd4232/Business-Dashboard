@@ -23,6 +23,8 @@ use Illuminate\Support\Facades\Route;
  */
 class SupportChatController extends Controller
 {
+    public const WEBSITE_MESSAGES_PER_HOUR_PER_ADDRESS = 60;
+
     public const VISITOR_TOKEN = '/^[A-Za-z0-9_-]{16,80}$/';
 
     public function __construct(
@@ -64,6 +66,18 @@ class SupportChatController extends Controller
             return response()->json(['message' => __('You are sending messages too fast. Please wait a moment.')], 429);
         }
         RateLimiter::hit($throttle, 60);
+
+        // A website visitor picks their own token, so a fresh token per request
+        // would slip past the limit above. The address is counted as well, on
+        // the Blade storefront only: the Next.js site calls the API from its own
+        // server, so every visitor there arrives from one address.
+        if ($surface === SupportSurface::WEBSITE && ! $request->is('api/*')) {
+            $perAddress = "support-chat-ip:{$company->getKey()}:".sha1((string) $request->ip());
+            if (RateLimiter::tooManyAttempts($perAddress, self::WEBSITE_MESSAGES_PER_HOUR_PER_ADDRESS)) {
+                return response()->json(['message' => __('You are sending messages too fast. Please wait a moment.')], 429);
+            }
+            RateLimiter::hit($perAddress, 60 * 60);
+        }
 
         $thread = $this->chat->openThread($company, $surface, $ownerKey, $profile);
 

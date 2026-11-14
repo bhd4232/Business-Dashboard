@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\MassPrunable;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -17,6 +19,10 @@ use Illuminate\Database\Eloquent\Model;
  */
 class MobileCrashReport extends Model
 {
+    use MassPrunable;
+
+    public const KEEP_DAYS = 90;
+
     protected $fillable = [
         'exception_class',
         'message',
@@ -33,4 +39,10 @@ class MobileCrashReport extends Model
     protected $casts = [
         'occurred_at' => 'datetime',
     ];
+
+    /** Old reports are removed by the daily `model:prune` run. */
+    public function prunable(): Builder
+    {
+        return static::query()->where('created_at', '<', now()->subDays(self::KEEP_DAYS));
+    }
 }
