@@ -678,6 +678,9 @@ full suite, record the exact failing test and do not force a main push.
 8. **ERP page waves** — only after the owner signs off the page order and KPI
    numbers; run the audit / shared design-system / Customers–Products–Vouchers
    pilot in that order.
+9. **ERP page audit** — done 2026-11-14 in `docs/design/erp-page-audit.md`:
+   159 surfaces, Tier A/B/C assignments, proposed waves and the KPI questions
+   for the owner. The next gate is the KPI + wave approval, not more code.
 
 No production code is changed by this plan file; implementation follows in the
 approved feature branch.

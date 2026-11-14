@@ -2,6 +2,23 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
+## 2026-11-14 (latest) - ERP page audit
+
+Next plan step after the phone shell: the full admin page inventory is now documented.
+
+What changed:
+- `docs/design/erp-page-audit.md` (new): 82 resources + 77 registered pages = 159 surfaces, sorted by area and Tier A/B/C/exception.
+- Tier A: Orders, Customers, Products, Vouchers, Expenses, Purchases, Courier bookings, Resellers, Quotations.
+- KPI candidates are listed but explicitly left for owner approval; no numbers were invented.
+- Proposed pilot: Customers, Products, Vouchers; then daily sales, fulfilment/partners, master data, money/insight, system/settings/exceptions.
+- Shared-layer requirements and reference-freeze rules are listed before the pilot.
+- No page code changed; owner gates are the KPI numbers and wave order.
+
+Verification:
+- Inventory generated from the admin panel navigation/resource/page registries with a super-admin session.
+- No PHP/CSS/JS changed in this audit.
+- Commit status: ready to commit with the audit document.
+
 ## 2026-11-14 (latest) - Phone shell L+: navigation, header, search and profile alerts
 
 Owner request: finish the approved phone design. The phone shell now uses the L+ dock, the company favicon switcher, the minimal header and the profile menu for notifications, app errors and language.
