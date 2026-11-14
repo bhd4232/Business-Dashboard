@@ -6853,5 +6853,13 @@
     "No results": "কোনো ফলাফল নেই",
     "Searching…": "খোঁজা হচ্ছে…",
     "Search is unavailable right now.": "এখন সার্চ পাওয়া যাচ্ছে না।",
-    "Customers": "কাস্টমার"
+    "Customers": "কাস্টমার",
+    "Total customers": "মোট কাস্টমার",
+    "With due": "বাকি আছে",
+    "New this month": "এই মাসে নতুন",
+    "Needs review": "পর্যালোচনা দরকার",
+    ":count active": ":count সক্রিয়",
+    ":count customers": ":count কাস্টমার",
+    "Risk": "ঝুঁকি",
+    "No phone": "ফোন নেই"
 }

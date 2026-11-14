@@ -1794,3 +1794,9 @@ Do not leave business-critical behavior only in code or conversation history.
 - Profile menu additions live in `resources/views/filament/partials/mobile-profile-menu-items.blade.php`; alert state is written by `profile-alert-state.blade.php`. App errors are persistent (DeploymentError log), app updates use the existing updater + floating notice, and the language switch is the two-option control.
 - The order view's own `.zz-ov-dock` is excluded from the global dock; verify `mobile-view.blade.php` has no diff.
 - Tests: `AdminBottomNavigationTest`, `QuickSearchTest`, `AdminLanguageSwitchTest`, `PageHeaderMobileMenuTest`; build with `NODE_OPTIONS=--max-old-space-size=8192 npm run build`.
+
+### Customers list pilot / shared list layer (2026-11-14)
+
+- `App\Filament\Concerns\HasListPageDesign` adds `zz-list-page` to a Filament list page. Orders is the visual reference and opts in first; the old Order-list CSS selectors are now generic `.zz-list-page` rules.
+- Customers list uses `CustomerListData::cards()` and `filament/customers/list-kpis.blade.php` for the four approved KPIs; `ListCustomers::getTabs()` adds All/Active/Inactive/With due; `CustomersTable` builds two-line rows and `filament/customers/list-card.blade.php` supplies the phone card.
+- Tests: `ListPageDesignTest`, `CustomersPilotTest`; verify at 1440/390px and in both locales. No migration.

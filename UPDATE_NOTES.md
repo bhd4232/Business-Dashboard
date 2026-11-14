@@ -2,6 +2,25 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
+## 2026-11-14 (latest) - Customers list pilot + shared list layer
+
+Owner selected the plan's four Customers KPIs and the Customers -> Products -> Vouchers pilot order.
+
+What changed:
+- Orders list now uses the generic `.zz-list-page` layer via `HasListPageDesign`; visual freeze confirmed on desktop/phone.
+- Customers list: KPI cards (Total customers, With due, High risk, New this month), tabs (All, Active, Inactive, With due) with live counts, two-line desktop rows, risk/status badges, and phone customer cards with contact, type/source, risk, balance and actions.
+- Customer list query eager-loads `riskProfile`; KPI queries are company-scoped and wrapped in ModuleGuard. No business logic, permissions or routes changed.
+- New bilingual keys for the KPI labels/notes and card labels.
+
+Verification:
+- `CustomersPilotTest` 1 passed (12 assertions); `ListPageDesignTest` 1 passed (4 assertions).
+- Combined pilot batch: 37 passed (27,649 assertions), including `TranslationParityTest` and `InfoTipGuardTest`.
+- Browser checks at 1440px and 390px; empty state and customer cards reviewed.
+- `npm run build` passed with `NODE_OPTIONS=--max-old-space-size=8192`; deployment metadata regenerated.
+
+Commit status:
+- Ready to commit on `feature/erp-pages-pilot`; Customers view and form remain for the next pass.
+
 ## 2026-11-14 (latest) - ERP page audit
 
 Next plan step after the phone shell: the full admin page inventory is now documented.

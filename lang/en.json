@@ -6853,5 +6853,13 @@
     "No results": "No results",
     "Searching…": "Searching…",
     "Search is unavailable right now.": "Search is unavailable right now.",
-    "Customers": "Customers"
+    "Customers": "Customers",
+    "Total customers": "Total customers",
+    "With due": "With due",
+    "New this month": "New this month",
+    "Needs review": "Needs review",
+    ":count active": ":count active",
+    ":count customers": ":count customers",
+    "Risk": "Risk",
+    "No phone": "No phone"
 }
