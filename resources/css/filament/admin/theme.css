@@ -5957,3 +5957,242 @@ body:has(.zz-ov-dock) .fi-main-ctn {
 .zz-customer-card-money .is-clear {
     color: var(--ol-okink);
 }
+
+/* Customer view: Order History is a card list, never the old wide table. */
+.fi-resource-customers .fi-ta-header-ctn {
+    display: block !important;
+    padding: 0.75rem 0.75rem 0.5rem;
+    border-bottom: 1px solid var(--gray-200);
+}
+
+.dark .fi-resource-customers .fi-ta-header-ctn {
+    border-bottom-color: rgb(255 255 255 / 0.1);
+}
+
+.fi-resource-customers .fi-ta-header-toolbar,
+.fi-resource-customers .fi-ta-search-field,
+.fi-resource-customers .fi-ta-filters-dropdown,
+.fi-resource-customers .fi-ta-col-manager-dropdown,
+.fi-resource-customers .fi-ta-header-ctn .fi-ta-actions,
+.fi-resource-customers .fi-ta-table > thead {
+    display: none !important;
+}
+
+.fi-resource-customers .fi-ta-row {
+    display: block;
+    padding: 0.25rem 0.75rem;
+    border-bottom: 1px solid var(--gray-200);
+}
+
+.dark .fi-resource-customers .fi-ta-row {
+    border-bottom-color: rgb(255 255 255 / 0.1);
+}
+
+.fi-resource-customers .fi-ta-row > td {
+    display: none;
+}
+
+.fi-resource-customers .fi-ta-row > .fi-ta-cell-customer-order-card {
+    display: block;
+    padding: 0;
+}
+
+.fi-resource-customers .fi-ta-empty-state {
+    padding: 1rem;
+}
+
+.zz-customer-order-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) auto minmax(0, 1.8fr) auto 1.25rem;
+    grid-template-areas: "id status items money chevron";
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 3.5rem;
+    padding: 0.5rem;
+    color: var(--gray-950);
+    text-decoration: none;
+    transition: background 120ms ease;
+}
+
+.dark .zz-customer-order-row {
+    color: var(--gray-100);
+}
+
+.zz-customer-order-row:hover {
+    background: var(--gray-50);
+    border-radius: 0.625rem;
+}
+
+.dark .zz-customer-order-row:hover {
+    background: rgb(255 255 255 / 0.05);
+}
+
+.zz-customer-order-top {
+    grid-area: id;
+    display: grid;
+    gap: 0.125rem;
+    min-width: 0;
+}
+
+.zz-customer-order-id {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    min-width: 0;
+}
+
+.zz-customer-order-id b {
+    overflow: hidden;
+    font-size: 0.875rem;
+    font-weight: 750;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.zz-customer-order-id span {
+    color: var(--gray-500);
+    font-size: 0.6875rem;
+}
+
+.zz-customer-order-status {
+    justify-self: start;
+    width: fit-content;
+    padding: 0.1875rem 0.5rem;
+    border-radius: 999px;
+    background: var(--gray-100);
+    color: var(--gray-600);
+    font-size: 0.6875rem;
+    font-weight: 650;
+}
+
+.zz-customer-order-status-ok { background: var(--success-50); color: var(--success-700); }
+.zz-customer-order-status-warn { background: var(--warning-50); color: var(--warning-800); }
+.zz-customer-order-status-bad { background: var(--danger-50); color: var(--danger-700); }
+
+.zz-customer-order-items {
+    grid-area: items;
+    display: block;
+    overflow: hidden;
+    color: var(--gray-600);
+    font-size: 0.75rem;
+    line-height: 1.4;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.dark .zz-customer-order-items {
+    color: var(--gray-400);
+}
+
+.zz-customer-order-money {
+    grid-area: money;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    white-space: nowrap;
+}
+
+.zz-customer-order-money span {
+    display: grid;
+    gap: 0.0625rem;
+    text-align: end;
+}
+
+.zz-customer-order-money small {
+    color: var(--gray-500);
+    font-size: 0.625rem;
+}
+
+.zz-customer-order-money b {
+    color: var(--gray-950);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.dark .zz-customer-order-money b {
+    color: var(--gray-100);
+}
+
+.zz-customer-order-money b.is-due {
+    color: var(--danger-700);
+}
+
+.zz-customer-order-money b.is-clear {
+    color: var(--success-700);
+}
+
+.zz-customer-order-chevron {
+    grid-area: chevron;
+    width: 1rem;
+    height: 1rem;
+    color: var(--gray-400);
+}
+
+@media (max-width: 767px) {
+    .fi-resource-customers .fi-ta-row {
+        padding: 0.5rem 0.75rem;
+    }
+
+    .zz-customer-order-row {
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas:
+            "id status"
+            "items items"
+            "money chevron";
+        align-items: start;
+        gap: 0.5rem;
+        padding: 0.25rem;
+    }
+
+    .zz-customer-order-top {
+        grid-area: id;
+        gap: 0.25rem;
+    }
+
+    .zz-customer-order-status {
+        grid-area: status;
+        justify-self: end;
+    }
+
+    .zz-customer-order-items {
+        grid-area: items;
+        white-space: normal;
+    }
+
+    .zz-customer-order-money {
+        grid-area: money;
+        justify-content: flex-start;
+        gap: 0.75rem;
+    }
+
+    .zz-customer-order-money span,
+    .zz-customer-order-money b {
+        text-align: start;
+    }
+
+    .zz-customer-order-chevron {
+        grid-area: chevron;
+        align-self: end;
+        justify-self: end;
+    }
+}
+
+/* Customer order history: a quiet empty state, not the generic table icon. */
+.fi-resource-customers .fi-ta-empty-state-icon-ctn,
+.fi-resource-customers .fi-ta-empty-state-icon-bg,
+.fi-resource-customers .fi-ta-empty-state-description {
+    display: none;
+}
+
+.fi-resource-customers .fi-ta-empty-state {
+    padding: 1.25rem 1rem;
+    text-align: center;
+}
+
+.fi-resource-customers .fi-ta-empty-state-heading {
+    color: var(--gray-500);
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
