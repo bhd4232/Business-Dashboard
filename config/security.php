@@ -20,4 +20,9 @@ return [
     // visitors (audit SEC-15). Raise it for a very busy store.
     'support_chat_website_messages_per_day_per_company' => (int) env('SUPPORT_CHAT_WEBSITE_MESSAGES_PER_DAY', 2000),
 
+    // A query that runs before any company was chosen returns nothing instead of
+    // every company's rows (audit SEC-18). Off until the whole test suite and the
+    // live jobs have been checked with it on; see UPDATE_NOTES for the measurement.
+    'company_scope_fail_closed' => (bool) env('COMPANY_SCOPE_FAIL_CLOSED', false),
+
 ];

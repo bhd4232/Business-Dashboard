@@ -1,5 +1,10 @@
 # Update Notes
 
+## 2026-11-14 — SEC-18 step 1: `COMPANY_SCOPE_FAIL_CLOSED` switch
+
+`app/Scopes/CompanyScope.php` and `config/security.php`: with `COMPANY_SCOPE_FAIL_CLOSED=true` an unset company context returns nothing (`1 = 0`) instead of every company. Default off: behaviour unchanged. A full `php artisan test` with the switch ON was started to count how much code still relies on the unset context; its result is written in the next note. Nothing turns the switch on.
+Commit status: committed and pushed to `ccr-0351925f-dtxzem`; not on `main`.
+
 ## 2026-11-14 — Open audit items: switches for 2FA, HSTS; support-chat limits (SEC-13, SEC-15, SEC-20, SEC-23)
 
 Owner said "do these" for the list of open items. Done here, only what can be done without breaking the live site:
