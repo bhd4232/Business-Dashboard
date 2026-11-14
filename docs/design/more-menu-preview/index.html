@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>L+ More — navigation sheet levels</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 11 9-8 9 8"/><path d="M5 10v10h14V10"/></symbol>
+    <symbol id="i-orders" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2"/><path d="M8 9h8M8 13h6M8 17h4"/></symbol>
+    <symbol id="i-cube" viewBox="0 0 24 24"><path d="m21 16-9 5-9-5V8l9-5 9 5Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="i-building" viewBox="0 0 24 24"><path d="M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"/><path d="M16 9h2a2 2 0 0 1 2 2v10"/><path d="M8 7h4M8 11h4M8 15h4"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+    <symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></symbol>
+    <symbol id="i-tag" viewBox="0 0 24 24"><path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82Z"/><circle cx="7" cy="7" r="1.5"/></symbol>
+    <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M20 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h15v12H5a2 2 0 0 1-2-2V5"/><path d="M16 13h2"/></symbol>
+    <symbol id="i-truck" viewBox="0 0 24 24"><path d="M10 17h4V5H2v12h3"/><path d="M20 17h2v-3.34a2 2 0 0 0-.59-1.42L18 9h-4v8h1"/><circle cx="7.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-6"/><path d="M22 20H2"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.55 1.7 1.7 0 0 0-1.88.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.88 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1.11 1.7 1.7 0 0 0-.34-1.88l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.88.34H9a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.88-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.88V9a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1Z"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12"/><path d="m18 6-12 12"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></symbol>
+    <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8M8 11h8M8 15h5"/></symbol>
+</svg>
+
+<div class="board">
+    <div class="eyebrow">Business Dashboard · L+ More · Navigation sheet</div>
+    <h1>More is a navigation sheet, not a menu bar.</h1>
+    <p class="lede">
+        Inside the L+ design, More opens a sheet above the floating dock. It drills down in place: groups first,
+        then the pages in a group, then a report or settings sub-group. The dock stays visible and the breadcrumb/back
+        button is the way up.
+    </p>
+    <div class="rules">
+        <div class="rule"><i></i>Level 1 · groups</div>
+        <div class="rule"><i></i>Level 2 · pages</div>
+        <div class="rule"><i></i>Level 3 · reports</div>
+        <div class="rule"><i></i>Breadcrumb + back</div>
+        <div class="rule"><i></i>Dock stays visible</div>
+    </div>
+
+    <div class="phones">
+        <section class="phone-wrap">
+            <div class="cap"><b>1 · More home</b><span>groups + search</span></div>
+            <div class="phone">
+                <div class="statusbar"><span>8:03</span><span>●●●  ▮</span></div>
+                <div class="topbar"><button class="icon-btn"><svg class="icon"><use href="#i-menu"/></svg></button><div class="search"><svg class="icon sm"><use href="#i-search"/></svg>Search</div><div class="avatar">ZA</div></div>
+                <div class="page"><h2>Orders</h2><p>Thursday, 13 November</p><div class="card"><div class="card-head"><b>MAIN-20261113-03</b><span>৳ 5,000</span></div><div class="card-meta">Floating Create Customer · 2 pcs</div></div></div>
+                <div class="scrim"></div>
+                <div class="sheet">
+                    <div class="sheet-grab"></div>
+                    <div class="sheet-head"><div class="sheet-title"><b>Menu</b><small>All sections</small></div><button class="sheet-close"><svg class="icon sm"><use href="#i-close"/></svg></button></div>
+                    <div class="sheet-search"><svg class="icon sm"><use href="#i-search"/></svg>Search pages, reports, settings</div>
+                    <div class="sheet-body">
+                        <div class="section-label">Quick create <span>frequent actions</span></div>
+                        <div class="quick-row">
+                            <button class="quick-chip primary"><svg class="icon"><use href="#i-plus"/></svg>New order</button>
+                            <button class="quick-chip"><svg class="icon"><use href="#i-truck"/></svg>Book courier</button>
+                            <button class="quick-chip"><svg class="icon"><use href="#i-wallet"/></svg>Payment</button>
+                        </div>
+                        <div class="section-label" style="margin-top:8px">Browse all <span>8 groups</span></div>
+                        <div class="group-grid">
+                            <button class="group"><span class="group-icon"><svg class="icon sm"><use href="#i-users"/></svg></span><span class="group-copy"><b>Sales</b><span>24 pages</span></span></button>
+                            <button class="group"><span class="group-icon"><svg class="icon sm"><use href="#i-cube"/></svg></span><span class="group-copy"><b>Catalog</b><span>18 pages</span></span></button>
+                            <button class="group"><span class="group-icon"><svg class="icon sm"><use href="#i-wallet"/></svg></span><span class="group-copy"><b>Finance</b><span>12 pages</span></span></button>
+                            <button class="group"><span class="group-icon"><svg class="icon sm"><use href="#i-receipt"/></svg></span><span class="group-copy"><b>Purchases</b><span>9 pages</span></span></button>
+                            <button class="group"><span class="group-icon"><svg class="icon sm"><use href="#i-cube"/></svg></span><span class="group-copy"><b>Inventory</b><span>8 pages</span></span></button>
+                            <button class="group"><span class="group-icon"><svg class="icon sm"><use href="#i-users"/></svg></span><span class="group-copy"><b>CRM</b><span>6 pages</span></span></button>
+                            <button class="group"><span class="group-icon"><svg class="icon sm"><use href="#i-chart"/></svg></span><span class="group-copy"><b>Reports</b><span>11 pages</span></span></button>
+                            <button class="group"><span class="group-icon"><svg class="icon sm"><use href="#i-settings"/></svg></span><span class="group-copy"><b>Settings</b><span>14 pages</span></span></button>
+                        </div>
+                    </div>
+                </div>
+                <nav class="dock-l" aria-label="Quick navigation"><div class="rail-l"><button class="tab"><span class="tab-icon"><svg class="icon"><use href="#i-home"/></svg></span><span class="tab-label">Dashboard</span></button><button class="tab"><span class="tab-icon"><svg class="icon"><use href="#i-orders"/></svg></span><span class="tab-label">Orders</span></button><button class="tab"><span class="tab-icon"><svg class="icon"><use href="#i-cube"/></svg></span><span class="tab-label">Products</span></button><button class="tab is-active"><span class="tab-icon"><svg class="icon"><use href="#i-grid"/></svg></span><span class="tab-label">More</span></button></div><button class="fab"><svg class="icon"><use href="#i-plus"/></svg></button></nav>
+            </div>
+            <div class="note"><b>Level 1 · browse groups</b><p>Search is global. Quick create stays at the top; the eight groups are large tap targets, not a long menu list.</p></div>
+        </section>
+
+        <section class="phone-wrap">
+            <div class="cap"><b>2 · Sales submenu</b><span>group → pages</span></div>
+            <div class="phone">
+                <div class="statusbar"><span>8:03</span><span>●●●  ▮</span></div>
+                <div class="topbar"><button class="icon-btn"><svg class="icon"><use href="#i-menu"/></svg></button><div class="search"><svg class="icon sm"><use href="#i-search"/></svg>Search</div><div class="avatar">ZA</div></div>
+                <div class="page"><h2>Orders</h2><p>Thursday, 13 November</p><div class="card"><div class="card-head"><b>MAIN-20261113-03</b><span>৳ 5,000</span></div><div class="card-meta">Floating Create Customer · 2 pcs</div></div></div>
+                <div class="scrim"></div>
+                <div class="sheet">
+                    <div class="sheet-grab"></div>
+                    <div class="sheet-head"><button class="back"><svg class="icon sm"><use href="#i-back"/></svg></button><div class="sheet-title"><b>Sales</b><small>Orders, customers, quotations, resellers</small></div><button class="sheet-close"><svg class="icon sm"><use href="#i-close"/></svg></button></div>
+                    <div class="crumbs"><span>More</span><svg class="icon" style="width:10px;height:10px"><use href="#i-chev"/></svg><b>Sales</b></div>
+                    <div class="sheet-search"><svg class="icon sm"><use href="#i-search"/></svg>Search in Sales</div>
+                    <div class="sheet-body">
+                        <div class="section-label">Pages <span>6 pages</span></div>
+                        <div class="row-list">
+                            <button class="row active"><span class="row-icon"><svg class="icon sm"><use href="#i-orders"/></svg></span><span class="row-copy"><b>Orders</b><span>All orders, status and courier</span></span><span class="row-count">42</span><svg class="icon row-chevron"><use href="#i-chev"/></svg></button>
+                            <button class="row"><span class="row-icon"><svg class="icon sm"><use href="#i-users"/></svg></span><span class="row-copy"><b>Customers</b><span>People, balances and risk</span></span><span class="row-count">128</span><svg class="icon row-chevron"><use href="#i-chev"/></svg></button>
+                            <button class="row"><span class="row-icon"><svg class="icon sm"><use href="#i-doc"/></svg></span><span class="row-copy"><b>Quotations</b><span>Draft and sent quotes</span></span><span class="row-count">6</span><svg class="icon row-chevron"><use href="#i-chev"/></svg></button>
+                            <button class="row"><span class="row-icon"><svg class="icon sm"><use href="#i-users"/></svg></span><span class="row-copy"><b>Resellers</b><span>Applications and stores</span></span><span class="row-count">12</span><svg class="icon row-chevron"><use href="#i-chev"/></svg></button>
+                            <button class="row"><span class="row-icon"><svg class="icon sm"><use href="#i-wallet"/></svg></span><span class="row-copy"><b>Customer payments</b><span>Money received from customers</span></span><span class="row-count">8</span><svg class="icon row-chevron"><use href="#i-chev"/></svg></button>
+                            <button class="row"><span class="row-icon"><svg class="icon sm"><use href="#i-chart"/></svg></span><span class="row-copy"><b>Sales reports</b><span>Daily sales and breakdowns</span></span><svg class="icon row-chevron"><use href="#i-chev"/></svg></button>
+                        </div>
+                    </div>
+                </div>
+                <nav class="dock-l" aria-label="Quick navigation"><div class="rail-l"><button class="tab"><span class="tab-icon"><svg class="icon"><use href="#i-home"/></svg></span><span class="tab-label">Dashboard</span></button><button class="tab"><span class="tab-icon"><svg class="icon"><use href="#i-orders"/></svg></span><span class="tab-label">Orders</span></button><button class="tab"><span class="tab-icon"><svg class="icon"><use href="#i-cube"/></svg></span><span class="tab-label">Products</span></button><button class="tab is-active"><span class="tab-icon"><svg class="icon"><use href="#i-grid"/></svg></span><span class="tab-label">More</span></button></div><button class="fab"><svg class="icon"><use href="#i-plus"/></svg></button></nav>
+            </div>
+            <div class="note"><b>Level 2 · pages in Sales</b><p>Back button and breadcrumb return to More. Rows with a chevron open another level; others open the page directly.</p></div>
+        </section>
+
+        <section class="phone-wrap">
+            <div class="cap"><b>3 · Sales reports</b><span>page → sub-pages</span></div>
+            <div class="phone">
+                <div class="statusbar"><span>8:03</span><span>●●●  ▮</span></div>
+                <div class="topbar"><button class="icon-btn"><svg class="icon"><use href="#i-menu"/></svg></button><div class="search"><svg class="icon sm"><use href="#i-search"/></svg>Search</div><div class="avatar">ZA</div></div>
+                <div class="page"><h2>Orders</h2><p>Thursday, 13 November</p><div class="card"><div class="card-head"><b>MAIN-20261113-03</b><span>৳ 5,000</span></div><div class="card-meta">Floating Create Customer · 2 pcs</div></div></div>
+                <div class="scrim"></div>
+                <div class="sheet">
+                    <div class="sheet-grab"></div>
+                    <div class="sheet-head"><button class="back"><svg class="icon sm"><use href="#i-back"/></svg></button><div class="sheet-title"><b>Sales reports</b><small>Reports · Sales</small></div><button class="sheet-close"><svg class="icon sm"><use href="#i-close"/></svg></button></div>
+                    <div class="crumbs"><span>More</span><svg class="icon" style="width:10px;height:10px"><use href="#i-chev"/></svg><span>Reports</span><svg class="icon" style="width:10px;height:10px"><use href="#i-chev"/></svg><b>Sales reports</b></div>
+                    <div class="sheet-search"><svg class="icon sm"><use href="#i-search"/></svg>Search reports</div>
+                    <div class="sheet-body">
+                        <div class="section-label">Report pages <span>4 reports</span></div>
+                        <div class="row-list">
+                            <button class="row"><span class="row-icon"><svg class="icon sm"><use href="#i-chart"/></svg></span><span class="row-copy"><b>Daily sales</b><span>Orders, items and money by day</span></span><svg class="icon row-chevron"><use href="#i-chev"/></svg></button>
+                            <button class="row"><span class="row-icon"><svg class="icon sm"><use href="#i-cube"/></svg></span><span class="row-copy"><b>Sales by product</b><span>Units, revenue and profit</span></span><svg class="icon row-chevron"><use href="#i-chev"/></svg></button>
+                            <button class="row"><span class="row-icon"><svg class="icon sm"><use href="#i-truck"/></svg></span><span class="row-copy"><b>Sales by courier</b><span>Delivery performance and COD</span></span><svg class="icon row-chevron"><use href="#i-chev"/></svg></button>
+                            <button class="row"><span class="row-icon"><svg class="icon sm"><use href="#i-tag"/></svg></span><span class="row-copy"><b>Discounts &amp; returns</b><span>Discount usage and returns</span></span><svg class="icon row-chevron"><use href="#i-chev"/></svg></button>
+                        </div>
+                        <button class="row" type="button" style="width:100%;margin-top:8px;background:var(--surface-2)"><span class="row-icon"><svg class="icon sm"><use href="#i-back"/></svg></span><span class="row-copy"><b>Back to Reports</b><span>All report groups</span></span></button>
+                    </div>
+                </div>
+                <nav class="dock-l" aria-label="Quick navigation"><div class="rail-l"><button class="tab"><span class="tab-icon"><svg class="icon"><use href="#i-home"/></svg></span><span class="tab-label">Dashboard</span></button><button class="tab"><span class="tab-icon"><svg class="icon"><use href="#i-orders"/></svg></span><span class="tab-label">Orders</span></button><button class="tab"><span class="tab-icon"><svg class="icon"><use href="#i-cube"/></svg></span><span class="tab-label">Products</span></button><button class="tab is-active"><span class="tab-icon"><svg class="icon"><use href="#i-grid"/></svg></span><span class="tab-label">More</span></button></div><button class="fab"><svg class="icon"><use href="#i-plus"/></svg></button></nav>
+            </div>
+            <div class="note"><b>Level 3 · report pages</b><p>The breadcrumb shows the full path. Selecting a report opens the report page and closes the sheet; back returns to Reports.</p></div>
+        </section>
+    </div>
+
+    <div class="flow"><b>More</b><span class="arrow">→</span><span class="pill">Sales</span><span class="arrow">→</span><span class="pill">Sales reports</span><span class="arrow">→</span><b>Daily sales</b><span style="margin-left:auto">Breadcrumb + back at every level</span></div>
+
+    <div class="foot">
+        <div><small>Sheet</small><div>One near-full-height sheet above the L+ dock; scrim dims the page but the dock stays.</div></div>
+        <div><small>Drill-down</small><div>Group → page list → report list. No nested popovers, no generic dropdown.</div></div>
+        <div><small>Back</small><div>Back arrow, breadcrumb, Android back and the More tab all return one level.</div></div>
+    </div>
+</div>
+</body>
+</html>

@@ -1786,3 +1786,11 @@ Do not leave business-critical behavior only in code or conversation history.
 - `MetaGraphService::testAndSubscribe` records subscription failures with Messenger-specific permission guidance. Chat Channels Last Error shows the saved error.
 - `RefreshMessengerProfileJob` records sanitized profile failures without overwriting other channel errors. Requests are throttled five minutes per conversation/token; a different token allows the next chat selection/inbound message to retry immediately. A running queue worker is required; staff names remain protected.
 - Verify with `php artisan test tests/Feature/MetaMessagingReliabilityTest.php tests/Feature/CrmSalesAutomationTest.php`. After deployment, run Test & Subscribe and inspect Last Error, then open a nameless conversation. No live Meta permissions are changed; name availability still depends on Meta returning a name.
+
+### Phone shell (2026-11-14)
+
+- The admin phone shell is L+: `App\Livewire\AdminBottomNavigation` + `resources/views/filament/partials/admin-bottom-navigation.blade.php`. Four fixed tabs (Dashboard, Orders, Products, More), company favicon at the left, quick-create at the right; More and quick-create open sheets above the dock.
+- The topbar is overridden by CSS in `resources/css/filament/admin/theme.css`: below 1024px it shows the full logo, search icon and profile avatar only. The search icon opens the fetch-backed top sheet from `App\Http\Controllers\Admin\QuickSearchController` at `GET /admin/quick-search`.
+- Profile menu additions live in `resources/views/filament/partials/mobile-profile-menu-items.blade.php`; alert state is written by `profile-alert-state.blade.php`. App errors are persistent (DeploymentError log), app updates use the existing updater + floating notice, and the language switch is the two-option control.
+- The order view's own `.zz-ov-dock` is excluded from the global dock; verify `mobile-view.blade.php` has no diff.
+- Tests: `AdminBottomNavigationTest`, `QuickSearchTest`, `AdminLanguageSwitchTest`, `PageHeaderMobileMenuTest`; build with `NODE_OPTIONS=--max-old-space-size=8192 npm run build`.

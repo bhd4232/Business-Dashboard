@@ -4601,3 +4601,1210 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
 }
 .zz-pf-invoice .fi-section-header > .fi-icon,
 .zz-pf-note .fi-section-header > .fi-icon { display: none; }
+
+/*
+ * Phone bottom navigation, L+ (resources/views/filament/partials/admin-bottom-navigation.blade.php,
+ * App\Livewire\AdminBottomNavigation): the current company's favicon, four fixed
+ * destinations + More, and quick create. The order-view action dock is separate
+ * and is never styled here.
+ */
+.zz-bottom-nav {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 45;
+    padding: 0 0.5rem calc(0.5rem + env(safe-area-inset-bottom, 0px));
+    pointer-events: none;
+}
+
+.zz-bottom-dock {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    max-width: 30rem;
+    margin-inline: auto;
+    pointer-events: auto;
+}
+
+.zz-bottom-company-slot {
+    flex: 0 0 3.375rem;
+}
+
+.zz-bottom-company,
+.zz-bottom-fab {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 3.375rem;
+    height: 3.375rem;
+    flex: none;
+    padding: 0;
+    border: 3px solid #f7f6f3;
+    border-radius: 999px;
+    background: #fff;
+    box-shadow: 0 0 0 1px var(--gray-200), 0 4px 10px rgb(180 83 9 / 0.18);
+}
+
+.dark .zz-bottom-company,
+.dark .zz-bottom-fab {
+    border-color: var(--gray-900);
+    background: var(--gray-900);
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.12), 0 4px 12px rgb(0 0 0 / 0.35);
+}
+
+.zz-bottom-company {
+    cursor: pointer;
+    overflow: visible;
+}
+
+.zz-bottom-company.is-static {
+    cursor: default;
+}
+
+.zz-bottom-company:focus-visible,
+.zz-bottom-fab:focus-visible,
+.zz-bottom-tab:focus-visible,
+.zz-sheet-close:focus-visible,
+.zz-sheet-back:focus-visible {
+    outline: 2px solid var(--primary-500);
+    outline-offset: 2px;
+}
+
+.zz-bottom-company-dot {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    width: 7px;
+    height: 7px;
+    border: 1.5px solid #fff;
+    border-radius: 999px;
+    background: var(--success-500);
+}
+
+.zz-company-avatar {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--primary-50);
+    color: var(--primary-700);
+    font-size: 0.8125rem;
+    font-weight: 800;
+    line-height: 1;
+}
+
+.dark .zz-company-avatar {
+    background: rgb(245 158 11 / 0.14);
+    color: var(--primary-300);
+}
+
+.zz-company-avatar img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 999px;
+    object-fit: cover;
+}
+
+.zz-company-avatar.is-all {
+    background: var(--gray-100);
+    color: var(--gray-600);
+}
+
+.dark .zz-company-avatar.is-all {
+    background: rgb(255 255 255 / 0.08);
+    color: var(--gray-300);
+}
+
+.zz-bottom-rail {
+    display: grid;
+    flex: 1 1 auto;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    align-items: center;
+    min-width: 0;
+    height: 3.75rem;
+    padding: 0.25rem;
+    border: 1px solid var(--gray-200);
+    border-radius: 1.1875rem;
+    background: #fff;
+    box-shadow: 0 10px 28px rgb(28 25 23 / 0.14);
+}
+
+.dark .zz-bottom-rail {
+    border-color: rgb(255 255 255 / 0.1);
+    background: var(--gray-900);
+    box-shadow: 0 10px 28px rgb(0 0 0 / 0.4);
+}
+
+.zz-bottom-tab {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.125rem;
+    min-width: 0;
+    padding: 0.125rem 0.0625rem;
+    border: 0;
+    border-radius: 0.5rem;
+    background: transparent;
+    color: var(--gray-500);
+    font-size: 0.5625rem;
+    font-weight: 500;
+    line-height: 1.15;
+}
+
+.zz-bottom-tab:hover {
+    color: var(--gray-700);
+}
+
+.dark .zz-bottom-tab {
+    color: var(--gray-400);
+}
+
+.dark .zz-bottom-tab:hover {
+    color: var(--gray-200);
+}
+
+.zz-bottom-tab.is-active {
+    color: var(--primary-600);
+}
+
+.dark .zz-bottom-tab.is-active {
+    color: var(--primary-400);
+}
+
+.zz-bottom-tab-icon {
+    display: grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.5rem;
+    border-radius: 0.4375rem;
+}
+
+.zz-bottom-tab.is-active .zz-bottom-tab-icon {
+    background: var(--primary-50);
+}
+
+.dark .zz-bottom-tab.is-active .zz-bottom-tab-icon {
+    background: rgb(245 158 11 / 0.14);
+}
+
+.zz-bottom-tab-label {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.zz-bottom-fab {
+    border-width: 4px;
+    border-color: #f7f6f3;
+    background: var(--primary-600);
+    color: #fff;
+    box-shadow: 0 8px 18px rgb(37 99 235 / 0.3);
+}
+
+.dark .zz-bottom-fab {
+    border-color: var(--gray-900);
+    background: var(--primary-500);
+}
+
+body:has(.zz-bottom-nav) .fi-main-ctn {
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+}
+
+/* A 320px phone keeps the same circles but a 50px diameter; labels collapse. */
+@media (max-width: 359px) {
+    .zz-bottom-company-slot,
+    .zz-bottom-company,
+    .zz-bottom-fab {
+        flex-basis: 3.125rem;
+        width: 3.125rem;
+        height: 3.125rem;
+    }
+
+    .zz-bottom-rail {
+        height: 3.5rem;
+    }
+
+    .zz-bottom-tab {
+        font-size: 0.5rem;
+    }
+
+    .zz-bottom-tab-label {
+        display: none;
+    }
+
+    .zz-bottom-tab.is-active .zz-bottom-tab-label,
+    .zz-bottom-tab[data-bottom-nav="more"] .zz-bottom-tab-label {
+        display: block;
+    }
+}
+
+/* The company switcher and quick-create are 44px+ targets, never clipped by the dock. */
+.zz-bottom-company,
+.zz-bottom-fab {
+    min-width: 3.125rem;
+    min-height: 3.125rem;
+}
+
+.zz-bottom-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 35;
+    background: rgb(15 23 42 / 0.38);
+    backdrop-filter: blur(1px);
+}
+
+.zz-bottom-sheet {
+    position: fixed;
+    z-index: 40;
+    right: 0.5rem;
+    bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+    left: 0.5rem;
+    max-height: min(70vh, 34rem);
+    overflow: auto;
+    padding: 0.5rem 0.75rem 0.875rem;
+    border: 1px solid var(--gray-200);
+    border-radius: 1.375rem 1.375rem 1rem 1rem;
+    background: #fff;
+    box-shadow: 0 18px 48px rgb(15 23 42 / 0.28);
+    overscroll-behavior: contain;
+}
+
+.dark .zz-bottom-sheet {
+    border-color: rgb(255 255 255 / 0.1);
+    background: var(--gray-900);
+}
+
+.zz-sheet-grab {
+    width: 2.25rem;
+    height: 0.25rem;
+    margin: 0.125rem auto 0.625rem;
+    border-radius: 999px;
+    background: var(--gray-300);
+}
+
+.dark .zz-sheet-grab {
+    background: var(--gray-700);
+}
+
+.zz-sheet-head {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+}
+
+.zz-sheet-head h2 {
+    flex: 1;
+    margin: 0;
+    color: var(--gray-950);
+    font-size: 1rem;
+    font-weight: 800;
+    letter-spacing: -0.015em;
+}
+
+.dark .zz-sheet-head h2 {
+    color: #fff;
+}
+
+.zz-sheet-close,
+.zz-sheet-back {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    flex: none;
+    border: 1px solid var(--gray-200);
+    border-radius: 0.625rem;
+    background: #fff;
+    color: var(--gray-500);
+}
+
+.dark .zz-sheet-close,
+.dark .zz-sheet-back {
+    border-color: rgb(255 255 255 / 0.12);
+    background: var(--gray-900);
+    color: var(--gray-300);
+}
+
+.zz-sheet-search {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    margin: 0.5rem 0 0.625rem;
+    padding: 0 0.75rem;
+    border: 1px solid var(--gray-200);
+    border-radius: 0.625rem;
+    background: var(--gray-50);
+    color: var(--gray-500);
+}
+
+.dark .zz-sheet-search {
+    border-color: rgb(255 255 255 / 0.1);
+    background: rgb(255 255 255 / 0.04);
+}
+
+.zz-sheet-search input {
+    width: 100%;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--gray-950);
+    font-size: 0.875rem;
+}
+
+.dark .zz-sheet-search input {
+    color: #fff;
+}
+
+.zz-company-list,
+.zz-more-list,
+.zz-quick-list {
+    display: grid;
+    gap: 0.125rem;
+}
+
+.zz-company-row {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    width: 100%;
+    min-height: 3rem;
+    padding: 0.375rem 0.5rem;
+    border: 1px solid transparent;
+    border-radius: 0.625rem;
+    background: transparent;
+    color: var(--gray-950);
+    text-align: start;
+}
+
+.zz-company-row:hover,
+.zz-company-row.is-current {
+    border-color: var(--gray-200);
+    background: var(--gray-50);
+}
+
+.dark .zz-company-row {
+    color: var(--gray-100);
+}
+
+.dark .zz-company-row:hover,
+.dark .zz-company-row.is-current {
+    border-color: rgb(255 255 255 / 0.1);
+    background: rgb(255 255 255 / 0.05);
+}
+
+.zz-company-row .zz-company-avatar {
+    width: 2rem;
+    height: 2rem;
+    flex: none;
+}
+
+.zz-company-row-copy {
+    flex: 1;
+    min-width: 0;
+}
+
+.zz-company-row-copy b {
+    display: block;
+    overflow: hidden;
+    font-size: 0.875rem;
+    font-weight: 650;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.zz-company-current {
+    flex: none;
+    padding: 0.125rem 0.375rem;
+    border-radius: 999px;
+    background: var(--primary-50);
+    color: var(--primary-700);
+    font-size: 0.625rem;
+    font-weight: 700;
+}
+
+.zz-company-row > .fi-icon {
+    flex: none;
+    color: var(--primary-600);
+}
+
+.zz-quick-row,
+.zz-more-row {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.375rem 0.5rem;
+    border: 1px solid transparent;
+    border-radius: 0.625rem;
+    background: transparent;
+    color: var(--gray-950);
+    text-align: start;
+}
+
+.zz-quick-row:hover,
+.zz-more-row:hover,
+.zz-more-row.is-active {
+    border-color: var(--gray-200);
+    background: var(--gray-50);
+}
+
+.dark .zz-quick-row,
+.dark .zz-more-row {
+    color: var(--gray-100);
+}
+
+.dark .zz-quick-row:hover,
+.dark .zz-more-row:hover,
+.dark .zz-more-row.is-active {
+    border-color: rgb(255 255 255 / 0.1);
+    background: rgb(255 255 255 / 0.05);
+}
+
+.zz-quick-icon,
+.zz-more-icon {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    flex: none;
+    border-radius: 0.5rem;
+    background: var(--primary-50);
+    color: var(--primary-600);
+}
+
+.dark .zz-quick-icon,
+.dark .zz-more-icon {
+    background: rgb(245 158 11 / 0.14);
+    color: var(--primary-400);
+}
+
+.zz-more-copy {
+    flex: 1;
+    min-width: 0;
+}
+
+.zz-more-copy b {
+    display: block;
+    overflow: hidden;
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.zz-more-count,
+.zz-more-badge {
+    flex: none;
+    padding: 0.125rem 0.375rem;
+    border-radius: 999px;
+    background: var(--gray-100);
+    color: var(--gray-600);
+    font-size: 0.625rem;
+    font-weight: 700;
+}
+
+.dark .zz-more-count,
+.dark .zz-more-badge {
+    background: rgb(255 255 255 / 0.08);
+    color: var(--gray-300);
+}
+
+.zz-more-row > .fi-icon:last-child {
+    flex: none;
+    color: var(--gray-400);
+}
+
+.zz-sheet-enter {
+    transition: opacity 160ms ease, transform 160ms ease;
+}
+
+.zz-sheet-enter-start {
+    opacity: 0;
+    transform: translateY(0.75rem);
+}
+
+.zz-sheet-leave {
+    transition: opacity 120ms ease, transform 120ms ease;
+}
+
+.zz-sheet-leave-end {
+    opacity: 0;
+    transform: translateY(0.5rem);
+}
+
+@media (min-width: 1024px) {
+    .zz-bottom-scrim,
+    .zz-bottom-sheet {
+        display: none !important;
+    }
+}
+
+
+/*
+ * Minimal phone header: full vertical company logo on the left, one search
+ * icon and the profile avatar on the right. The sidebar toggle, company
+ * dropdown and bell are gone; navigation lives in the bottom dock. The real
+ * Filament global search slides in from the top when the search icon is used.
+ */
+@media (max-width: 1023px) {
+    .fi-topbar {
+        position: relative;
+        z-index: 40;
+        gap: 0.5rem;
+        padding-inline: 0.75rem;
+    }
+
+    .fi-topbar-open-sidebar-btn,
+    .fi-topbar-close-sidebar-btn,
+    .fi-topbar-open-collapse-sidebar-btn,
+    .fi-topbar-close-collapse-sidebar-btn,
+    .fi-topbar-collapse-sidebar-btn-ctn {
+        display: none !important;
+    }
+
+    .fi-topbar-start {
+        display: flex !important;
+        flex: 1 1 auto;
+        min-width: 0;
+        max-width: none;
+        margin-inline-end: 0;
+        overflow: visible;
+    }
+
+    .fi-topbar-start > a {
+        display: flex;
+        align-items: center;
+        min-width: 0;
+        max-width: 5.75rem;
+    }
+
+    .fi-topbar .fi-logo {
+        display: block;
+        width: auto !important;
+        max-width: 5.75rem !important;
+        height: 2.75rem !important;
+        object-fit: contain;
+        overflow: visible !important;
+        white-space: normal;
+        text-overflow: clip;
+        font-size: 0.6875rem;
+        line-height: 1.05;
+    }
+
+    .fi-topbar .zz-company-switcher {
+        display: none !important;
+    }
+
+    .fi-topbar-end {
+        flex: 0 0 auto;
+        gap: 0.125rem;
+        margin-inline-start: auto;
+        padding-inline-end: 0;
+    }
+
+    .zz-phone-search-trigger {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 2.5rem;
+        height: 2.5rem;
+        flex: none;
+        border: 1px solid var(--gray-200);
+        border-radius: 0.625rem;
+        background: #fff;
+        color: var(--gray-600);
+    }
+
+    .dark .zz-phone-search-trigger {
+        border-color: rgb(255 255 255 / 0.12);
+        background: var(--gray-900);
+        color: var(--gray-300);
+    }
+
+    .zz-phone-search-trigger:focus-visible {
+        outline: 2px solid var(--primary-500);
+        outline-offset: 2px;
+    }
+
+    .fi-topbar .fi-global-search-ctn {
+        position: fixed;
+        inset-inline: 0;
+        top: 0;
+        z-index: 80;
+        padding: 0.5rem 0.75rem 0.75rem;
+        background: var(--gray-50);
+        box-shadow: 0 14px 30px rgb(15 23 42 / 0.18);
+        transform: translateY(-120%);
+        transition: transform 180ms ease;
+    }
+
+    .dark .fi-topbar .fi-global-search-ctn {
+        background: var(--gray-950);
+        box-shadow: 0 14px 30px rgb(0 0 0 / 0.45);
+    }
+
+    .fi-topbar .fi-global-search-ctn.zz-phone-search-open {
+        transform: translateY(0);
+    }
+
+    .fi-topbar .fi-global-search,
+    .fi-topbar .fi-global-search-field {
+        width: 100%;
+    }
+
+    .fi-topbar .fi-global-search-field {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .fi-topbar .fi-global-search-field > .fi-input-wrp {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .zz-phone-search-cancel {
+        flex: none;
+        min-height: 2.5rem;
+        padding-inline: 0.75rem;
+        border: 1px solid var(--gray-200);
+        border-radius: 0.625rem;
+        background: #fff;
+        color: var(--gray-700);
+        font-size: 0.8125rem;
+        font-weight: 650;
+    }
+
+    .dark .zz-phone-search-cancel {
+        border-color: rgb(255 255 255 / 0.12);
+        background: var(--gray-900);
+        color: var(--gray-200);
+    }
+
+    .fi-topbar .fi-global-search-results-ctn {
+        position: fixed;
+        top: 4.5rem;
+        right: 0.75rem;
+        left: 0.75rem;
+        max-height: calc(100vh - 5.5rem);
+        overflow: auto;
+        z-index: 90;
+    }
+}
+
+@media (min-width: 1024px) {
+    .zz-phone-search-trigger {
+        display: none !important;
+    }
+}
+
+/* Profile alert state: notification count, app-update ring, app-error ring. */
+.fi-user-menu-trigger {
+    position: relative;
+    border-radius: 999px;
+}
+
+.fi-user-menu-trigger.zz-profile-has-update {
+    box-shadow: 0 0 0 2px #f59e0b;
+}
+
+.fi-user-menu-trigger.zz-profile-has-errors {
+    box-shadow: 0 0 0 2px #dc2626;
+}
+
+.fi-user-menu-trigger.zz-profile-has-notifications::after,
+.fi-user-menu-trigger.zz-profile-has-errors:not(.zz-profile-has-notifications)::after {
+    position: absolute;
+    top: -0.25rem;
+    right: -0.25rem;
+    display: grid;
+    place-items: center;
+    min-width: 1rem;
+    height: 1rem;
+    padding-inline: 0.1875rem;
+    border: 1.5px solid #fff;
+    border-radius: 999px;
+    background: #dc2626;
+    color: #fff;
+    font-size: 0.5625rem;
+    font-weight: 800;
+    line-height: 1;
+    content: attr(data-zz-notification-count);
+}
+
+.fi-user-menu-trigger.zz-profile-has-errors:not(.zz-profile-has-notifications)::after {
+    content: '!';
+}
+
+.dark .fi-user-menu-trigger.zz-profile-has-notifications::after,
+.dark .fi-user-menu-trigger.zz-profile-has-errors:not(.zz-profile-has-notifications)::after {
+    border-color: var(--gray-900);
+}
+
+/* Two-option language switch inside the profile menu. */
+.zz-language-switch {
+    margin: 0.25rem 0.25rem 0.5rem;
+    padding: 0.625rem 0.75rem 0.75rem;
+    border: 1px solid var(--gray-200);
+    border-radius: 0.75rem;
+    background: var(--gray-50);
+}
+
+.dark .zz-language-switch {
+    border-color: rgb(255 255 255 / 0.1);
+    background: rgb(255 255 255 / 0.04);
+}
+
+.zz-language-switch-label {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    margin-bottom: 0.5rem;
+    color: var(--gray-500);
+    font-size: 0.6875rem;
+    font-weight: 650;
+}
+
+.zz-language-options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.25rem;
+}
+
+.zz-language-option {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    min-height: 2.75rem;
+    padding: 0.25rem 0.5rem;
+    border: 1px solid var(--gray-200);
+    border-radius: 0.5rem;
+    background: #fff;
+    color: var(--gray-600);
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+
+.dark .zz-language-option {
+    border-color: rgb(255 255 255 / 0.12);
+    background: var(--gray-900);
+    color: var(--gray-300);
+}
+
+.zz-language-option.is-active {
+    border-color: var(--primary-400);
+    background: var(--primary-50);
+    color: var(--primary-700);
+}
+
+.dark .zz-language-option.is-active {
+    border-color: var(--primary-500);
+    background: rgb(245 158 11 / 0.14);
+    color: var(--primary-300);
+}
+
+.zz-language-pending {
+    width: 0.875rem;
+    height: 0.875rem;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 999px;
+    animation: zz-language-spin 0.65s linear infinite;
+}
+
+@keyframes zz-language-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.zz-mobile-notifications-item {
+    display: none;
+}
+
+@media (max-width: 640px) {
+    .zz-mobile-notifications-item {
+        display: flex;
+    }
+}
+
+/* Floating app-upgrade notice: desktop bottom-right, phone above the dock. */
+.zz-app-upgrade-notice {
+    position: fixed;
+    right: 1.25rem;
+    bottom: 1.25rem;
+    z-index: 44;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: min(24rem, calc(100vw - 2rem));
+    padding: 0.75rem;
+    border: 1px solid #fcd34d;
+    border-radius: 0.875rem;
+    background: #fffbeb;
+    box-shadow: 0 14px 34px rgb(120 53 15 / 0.2);
+    color: #78350f;
+    opacity: 0;
+    transform: translateY(0.75rem);
+    transition: opacity 180ms ease, transform 180ms ease;
+}
+
+.zz-app-upgrade-notice[hidden] {
+    display: none !important;
+}
+
+.zz-app-upgrade-notice.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.dark .zz-app-upgrade-notice {
+    border-color: rgb(245 158 11 / 0.35);
+    background: rgb(69 26 3 / 0.96);
+    color: #fef3c7;
+}
+
+.zz-app-upgrade-notice-icon {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    flex: none;
+    border-radius: 999px;
+    background: #fef3c7;
+    color: #b45309;
+}
+
+.dark .zz-app-upgrade-notice-icon {
+    background: rgb(245 158 11 / 0.2);
+    color: #fbbf24;
+}
+
+.zz-app-upgrade-notice-copy {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    gap: 0.125rem;
+    font-size: 0.75rem;
+    line-height: 1.35;
+}
+
+.zz-app-upgrade-notice-copy b {
+    font-size: 0.8125rem;
+    font-weight: 800;
+}
+
+.zz-app-upgrade-notice-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    flex: none;
+}
+
+.zz-app-upgrade-notice-primary {
+    min-height: 2.25rem;
+    padding-inline: 0.75rem;
+    border: 0;
+    border-radius: 0.5rem;
+    background: #b45309;
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 750;
+}
+
+.zz-app-upgrade-notice-close {
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border: 0;
+    border-radius: 0.5rem;
+    background: transparent;
+    color: inherit;
+}
+
+.zz-app-upgrade-notice-close:hover {
+    background: rgb(180 83 9 / 0.1);
+}
+
+@media (max-width: 1023px) {
+    .zz-app-upgrade-notice {
+        right: 0.75rem;
+        bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px));
+        left: 0.75rem;
+        width: auto;
+    }
+
+    body:has(.zz-floating-save.is-visible) .zz-app-upgrade-notice {
+        bottom: calc(9.75rem + env(safe-area-inset-bottom, 0px));
+    }
+}
+
+/* Keep page content from showing through the transparent L+ dock. */
+.zz-bottom-nav {
+    background: linear-gradient(to top, var(--gray-50) 0%, rgb(249 250 251 / 0.96) 68%, rgb(249 250 251 / 0) 100%);
+}
+
+.dark .zz-bottom-nav {
+    background: linear-gradient(to top, var(--gray-950) 0%, rgb(3 7 18 / 0.96) 68%, rgb(3 7 18 / 0) 100%);
+}
+
+@media (max-width: 1023px) {
+    .fi-topbar-database-notifications-btn {
+        display: none !important;
+    }
+
+    .zz-mobile-notifications-item {
+        display: flex;
+    }
+}
+
+/* Phone universal search: a top sheet driven by /admin/quick-search. */
+@media (max-width: 1023px) {
+    .fi-topbar .fi-global-search-ctn {
+        display: none !important;
+    }
+
+    .zz-phone-search-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 95;
+        padding: 0.5rem 0.75rem 1rem;
+        background: rgb(15 23 42 / 0.18);
+        backdrop-filter: blur(1px);
+        overflow: auto;
+    }
+
+    .zz-phone-search-overlay[hidden] {
+        display: none !important;
+    }
+
+    .zz-phone-search-bar {
+        width: 100%;
+        max-width: 42rem;
+        margin-inline: auto;
+    }
+
+    .zz-phone-search-field {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        min-height: 3rem;
+        padding: 0 0.5rem 0 0.75rem;
+        border: 1px solid var(--gray-200);
+        border-radius: 0.75rem;
+        background: #fff;
+        box-shadow: 0 12px 30px rgb(15 23 42 / 0.18);
+        color: var(--gray-500);
+    }
+
+    .dark .zz-phone-search-field {
+        border-color: rgb(255 255 255 / 0.12);
+        background: var(--gray-900);
+        color: var(--gray-300);
+    }
+
+    .zz-phone-search-field input {
+        flex: 1;
+        min-width: 0;
+        border: 0;
+        outline: 0;
+        background: transparent;
+        color: var(--gray-950);
+        font-size: 0.9375rem;
+    }
+
+    .dark .zz-phone-search-field input {
+        color: #fff;
+    }
+
+    .zz-phone-search-cancel {
+        min-height: 2.25rem;
+        padding-inline: 0.5rem;
+        border: 0;
+        border-radius: 0.5rem;
+        background: transparent;
+        color: var(--primary-600);
+        font-size: 0.8125rem;
+        font-weight: 650;
+    }
+
+    .zz-phone-search-results {
+        width: 100%;
+        max-width: 42rem;
+        margin: 0.5rem auto 0;
+        overflow: hidden;
+        border: 1px solid var(--gray-200);
+        border-radius: 0.875rem;
+        background: #fff;
+        box-shadow: 0 18px 40px rgb(15 23 42 / 0.2);
+    }
+
+    .dark .zz-phone-search-results {
+        border-color: rgb(255 255 255 / 0.12);
+        background: var(--gray-900);
+    }
+
+    .zz-phone-search-group {
+        padding: 0.375rem;
+    }
+
+    .zz-phone-search-group + .zz-phone-search-group {
+        border-top: 1px solid var(--gray-100);
+    }
+
+    .dark .zz-phone-search-group + .zz-phone-search-group {
+        border-top-color: rgb(255 255 255 / 0.08);
+    }
+
+    .zz-phone-search-group h3 {
+        margin: 0;
+        padding: 0.375rem 0.5rem;
+        color: var(--gray-500);
+        font-size: 0.625rem;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+
+    .zz-phone-search-result {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        min-height: 2.75rem;
+        padding: 0.375rem 0.5rem;
+        border-radius: 0.5rem;
+        color: var(--gray-950);
+        text-decoration: none;
+    }
+
+    .dark .zz-phone-search-result {
+        color: var(--gray-100);
+    }
+
+    .zz-phone-search-result:hover {
+        background: var(--gray-50);
+    }
+
+    .dark .zz-phone-search-result:hover {
+        background: rgb(255 255 255 / 0.06);
+    }
+
+    .zz-phone-search-result-copy {
+        display: grid;
+        flex: 1;
+        min-width: 0;
+        gap: 0.125rem;
+    }
+
+    .zz-phone-search-result-copy b {
+        overflow: hidden;
+        font-size: 0.8125rem;
+        font-weight: 700;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .zz-phone-search-result-copy span {
+        overflow: hidden;
+        color: var(--gray-500);
+        font-size: 0.6875rem;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .zz-phone-search-result-arrow {
+        flex: none;
+        color: var(--gray-400);
+        font-size: 1.25rem;
+        line-height: 1;
+    }
+
+    .zz-phone-search-empty,
+    .zz-phone-search-loading {
+        margin: 0;
+        padding: 1rem;
+        color: var(--gray-500);
+        font-size: 0.8125rem;
+        text-align: center;
+    }
+
+    body.zz-phone-search-active {
+        overflow: hidden;
+    }
+}
+
+@media (min-width: 1024px) {
+    .zz-phone-search-overlay {
+        display: none !important;
+    }
+}
+
+.zz-desktop-language-switch {
+    display: none;
+}
+
+@media (min-width: 1024px) {
+    .zz-desktop-language-switch {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.125rem;
+        padding: 0.1875rem;
+        border: 1px solid var(--gray-200);
+        border-radius: 0.625rem;
+        background: var(--gray-50);
+    }
+
+    .dark .zz-desktop-language-switch {
+        border-color: rgb(255 255 255 / 0.12);
+        background: rgb(255 255 255 / 0.04);
+    }
+
+    .zz-desktop-language-option {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        min-height: 2rem;
+        padding-inline: 0.5rem;
+        border-radius: 0.4375rem;
+        color: var(--gray-600);
+        font-size: 0.75rem;
+        font-weight: 600;
+    }
+
+    .dark .zz-desktop-language-option {
+        color: var(--gray-300);
+    }
+
+    .zz-desktop-language-option.is-active {
+        background: #fff;
+        color: var(--primary-700);
+        box-shadow: 0 1px 2px rgb(15 23 42 / 0.08);
+    }
+
+    .dark .zz-desktop-language-option.is-active {
+        background: var(--gray-800);
+        color: var(--primary-300);
+    }
+}
+
+/* The order view has its own frozen action dock; never draw the global L+ dock there. */
+body:has(.zz-ov-dock) .zz-bottom-nav-root {
+    display: none !important;
+}
+
+body:has(.zz-ov-dock) .fi-main-ctn {
+    padding-bottom: 0;
+}

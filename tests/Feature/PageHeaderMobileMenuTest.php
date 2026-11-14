@@ -38,7 +38,20 @@ class PageHeaderMobileMenuTest extends TestCase
         $html = $this->get(ProductResource::getUrl('index', panel: 'admin'))->assertOk()->getContent();
 
         $this->assertStringContainsString('zz-header-has-menu', $html);
-        $this->assertMatchesRegularExpression('/data-zz-header-menu.*Import CSV.*Sample CSV.*Bulk Update Stock.*Export CSV/s', $html);
+
+        $menuStart = strpos($html, 'data-zz-header-menu');
+        $this->assertNotFalse($menuStart);
+
+        $menu = substr($html, $menuStart);
+        $positions = array_map(
+            fn (string $label): int|false => strpos($menu, $label),
+            ['Import CSV', 'Sample CSV', 'Bulk Update Stock', 'Export CSV'],
+        );
+
+        $this->assertNotContains(false, $positions);
+        $sorted = $positions;
+        sort($sorted);
+        $this->assertSame($sorted, $positions);
     }
 
     public function test_the_orders_import_button_is_called_import_orders(): void

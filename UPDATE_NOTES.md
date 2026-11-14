@@ -2,6 +2,49 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
+## 2026-11-14 (latest) - Phone shell L+: navigation, header, search and profile alerts
+
+Owner request: finish the approved phone design. The phone shell now uses the L+ dock, the company favicon switcher, the minimal header and the profile menu for notifications, app errors and language.
+
+What changed:
+- Bottom dock: four fixed tabs (Dashboard, Orders, Products, More), company favicon at the left with green status dot, quick-create at the right. Company and quick-create both 54px at 390px and 50px at 320px. More is a hierarchical sheet (groups -> pages -> child items); quick create is a bottom sheet that opens the existing create actions.
+- Company sheet: search, All Companies (super admin), current check and the other companies. The favicon comes from Company Settings (`CompanySettingsService::faviconUrl()`); the initial is only a fallback.
+- Phone header: full vertical logo at natural ratio, one search icon and the profile avatar. The hamburger, company dropdown and bell are hidden below 1024px. The search icon opens a top sheet backed by `Admin\QuickSearchController` (`GET /admin/quick-search`) for pages, orders, products and customers.
+- Profile menu: notifications (with unread count), persistent App errors row (super admin) and a two-option English/Bangla switch. Avatar rings: red for app errors, amber for an available app update, red count badge for unread notifications. App errors stay highlighted until the deployment-error log is clear.
+- App upgrade: floating bottom notice with Upgrade/Later; desktop bottom-right, phone above the dock, stacked above the visible dirty save bar.
+- The order-view action dock is hidden from the global L+ dock and was not changed.
+
+Changed files:
+- `app/Livewire/AdminBottomNavigation.php`, `app/Providers/Filament/AdminPanelProvider.php`
+- `app/Http/Controllers/Admin/QuickSearchController.php` (new)
+- `resources/views/filament/partials/admin-bottom-navigation.blade.php`, `admin-bottom-navigation-tab.blade.php`
+- New partials: `company-avatar`, `mobile-profile-menu-items`, `phone-search-trigger`, `profile-alert-state`
+- `resources/views/filament/partials/app-updater.blade.php`, `resources/views/livewire/mobile-database-notifications-menu-item.blade.php`
+- `resources/js/app-updater.js`, `resources/css/filament/admin/theme.css`
+- `app/Filament/Resources/{Orders,Products,Customers}/*Resource.php`
+- `lang/en.json`, `lang/bn.json`
+- `tests/Feature/AdminBottomNavigationTest.php`, `AdminLanguageSwitchTest.php`, `PageHeaderMobileMenuTest.php`, `QuickSearchTest.php` (new)
+- `docs/design/erp-design-rollout-plan.md`, `PROJECT_GUIDE.md`, `docs/codebase-map/core-platform.md`
+- `CHANGELOG.md`, `UPDATE_NOTES.md`
+
+Verification:
+- `AdminBottomNavigationTest`: 17 passed (114 assertions).
+- `AdminLanguageSwitchTest`: 4 passed; `QuickSearchTest`: 3 passed.
+- Combined targeted run: 76 passed (27,857 assertions); `PageHeaderMobileMenuTest`: 7 passed after removing a backtracking regex.
+- `TranslationParityTest`: 2 passed (27,430 assertions); `InfoTipGuardTest`: 2 passed.
+- `npm run build` passed with `NODE_OPTIONS=--max-old-space-size=8192`; deployment metadata regenerated.
+- Full `php artisan test` was attempted; the sandbox stopped it with `free(): invalid pointer` / `[qroot-CRASH] signal=6` after the CourierHandoverSheetTest block, with no failed assertion recorded. Targeted suites above are green; this is the known qroot/libc sandbox blocker, not a test failure.
+- Browser checks at 390px and 320px: dock, More company/quick sheets, search results, profile alert/language, app-upgrade notice, 390 desktop header.
+- `mobile-view.blade.php` and `.zz-ov-dock` / `.zz-ov-dk` / `.zz-ov-go` are unchanged.
+
+Deferred:
+- App-wide 90/95% zoom is still preview-only; production zoom would also scale the frozen order action dock and needs an explicit exception.
+- The full ERP page wave order and Tier A KPI numbers remain owner-gated.
+
+Commit status:
+- Ready to commit on `feature/phone-shell`; targeted suites and build are green, and the full-suite attempt hit the known qroot/libc crash with no failed assertion.
+
+
 ## 2026-11-13 (latest) - New order page: same card language as the order view
 
 Owner request: the order create page should use the same design concept as the approved order view.

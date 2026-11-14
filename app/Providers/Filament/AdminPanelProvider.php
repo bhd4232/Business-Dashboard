@@ -83,14 +83,11 @@ class AdminPanelProvider extends PanelProvider
             ->databaseNotificationsPolling('15s')
             ->routes(function (): void {
                 Route::get('language/{locale}', AdminLocaleController::class)->whereIn('locale', SetAdminLocale::LOCALES)->name('language');
+                Route::get('quick-search', \App\Http\Controllers\Admin\QuickSearchController::class)
+                    ->middleware([Authenticate::class])
+                    ->name('quick-search');
             })
             ->userMenuItems([
-                // English / বাংলা (ⓘ plan Phase 4.0): English is the default.
-                Action::make('language')
-                    ->label(fn (): string => app()->getLocale() === 'bn' ? __('Switch to English') : __('Switch to Bangla'))
-                    ->icon(Heroicon::OutlinedLanguage)
-                    ->url(fn (): string => route('filament.admin.language', ['locale' => app()->getLocale() === 'bn' ? 'en' : 'bn']))
-                    ->sort(PHP_INT_MAX - 2),
                 'profile' => fn (Action $action): Action => $action
                     ->label('Profile Settings')
                     ->icon(Heroicon::OutlinedUserCircle),
@@ -490,6 +487,10 @@ class AdminPanelProvider extends PanelProvider
             )
             ->renderHook(
                 PanelsRenderHook::BODY_END,
+                fn (): HtmlString => new HtmlString(view('filament.partials.profile-alert-state')->render()),
+            )
+            ->renderHook(
+                PanelsRenderHook::BODY_END,
                 fn (): HtmlString => new HtmlString(view('filament.partials.floating-save')->render()),
             )
             ->renderHook(
@@ -506,8 +507,12 @@ class AdminPanelProvider extends PanelProvider
                 fn (): HtmlString => new HtmlString(view('filament.partials.company-switcher')->render()),
             )
             ->renderHook(
+                PanelsRenderHook::GLOBAL_SEARCH_AFTER,
+                fn (): HtmlString => new HtmlString(view('filament.partials.phone-search-trigger')->render()),
+            )
+            ->renderHook(
                 PanelsRenderHook::USER_MENU_PROFILE_AFTER,
-                fn (): HtmlString => new HtmlString(view('filament.partials.mobile-notifications-menu-item')->render()),
+                fn (): HtmlString => new HtmlString(view('filament.partials.mobile-profile-menu-items')->render()),
             )
             // Phone-width bottom bar (owner request 2026-11-01): Dashboard and
             // the company switch, a "+" that opens the quick-create popups,

@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Company switcher — bottom dock</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 11 9-8 9 8"/><path d="M5 10v10h14V10"/></symbol>
+    <symbol id="i-orders" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2"/><path d="M8 9h8M8 13h6M8 17h4"/></symbol>
+    <symbol id="i-cube" viewBox="0 0 24 24"><path d="m21 16-9 5-9-5V8l9-5 9 5Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12"/><path d="m18 6-12 12"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m20 6-11 11-5-5"/></symbol>
+    <symbol id="i-building" viewBox="0 0 24 24"><path d="M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"/><path d="M16 9h2a2 2 0 0 1 2 2v10"/><path d="M8 7h4M8 11h4M8 15h4"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+</svg>
+
+<div class="board">
+    <div class="eyebrow">Business Dashboard · L+ / B+ · Company switcher</div>
+    <h1>The company switcher stays at the bottom.</h1>
+    <p class="lede">
+        The selected company is always visible in the bottom dock. Tapping its favicon opens a company sheet above the
+        dock — search, current company, All Companies (super admin) and the rest. The dock stays visible; the page
+        behind is dimmed.
+    </p>
+    <div class="rules">
+        <div class="rule"><i></i>Company in the dock</div>
+        <div class="rule"><i></i>Favicon + status dot</div>
+        <div class="rule"><i></i>Sheet above dock</div>
+        <div class="rule"><i></i>Current company checked</div>
+        <div class="rule"><i></i>No top-bar switch</div>
+        <div class="rule"><i></i>Screen crops: 320px 90% · others 95%</div>
+    </div>
+
+    <div class="phones">
+        <section class="phone-wrap">
+            <div class="cap"><b>B+ · company sheet open</b><span>company inside the dock</span></div>
+            <div class="phone">
+                <div class="statusbar"><span>8:03</span><span>●●●  ▮</span></div>
+                <div class="topbar"><button class="icon-btn"><svg class="icon"><use href="#i-menu"/></svg></button><div class="search"><svg class="icon sm"><use href="#i-search"/></svg>Search</div><div class="avatar">ZA</div></div>
+                <div class="page"><h2>Orders</h2><p>Thursday, 13 November</p><div class="card"><div class="card-head"><b>MAIN-20261113-03</b><span>৳ 5,000</span></div><div class="card-meta">Floating Create Customer · 2 pcs</div></div></div>
+                <div class="scrim"></div>
+                <div class="sheet-co">
+                    <div class="sheet-grab"></div>
+                    <div class="sheet-head"><div style="flex:1"><b>Switch company</b><span>The whole dashboard follows this choice</span></div><button class="sheet-close"><svg class="icon sm"><use href="#i-close"/></svg></button></div>
+                    <div class="sheet-search"><svg class="icon sm"><use href="#i-search"/></svg>Search companies</div>
+                    <div class="company-list">
+                        <button class="company-row"><span class="company-logo gray"><svg class="icon sm"><use href="#i-grid"/></svg></span><span class="company-copy"><b>All Companies</b><span>Super admin view</span></span><svg class="icon company-check"><use href="#i-chev"/></svg></button>
+                        <button class="company-row is-current"><img src="company-favicon.svg" class="company-logo company-favicon" alt=""><span class="company-copy"><b>ZamZam International</b><span>Wholesale · current</span></span><span class="current-badge">Current</span><svg class="icon company-check"><use href="#i-check"/></svg></button>
+                        <button class="company-row"><span class="company-logo">G</span><span class="company-copy"><b>ZamZam Gadget</b><span>Retail store</span></span><svg class="icon company-check"><use href="#i-chev"/></svg></button>
+                        <button class="company-row"><span class="company-logo">M</span><span class="company-copy"><b>Main Company Floating Save</b><span>Preview company</span></span><svg class="icon company-check"><use href="#i-chev"/></svg></button>
+                    </div>
+                </div>
+                <nav class="dock-b" aria-label="Quick navigation">
+                    <button class="tab"><span class="tab-icon"><svg class="icon"><use href="#i-home"/></svg></span><span class="tab-label">Dashboard</span></button>
+                    <button class="company-btn is-open" aria-label="Switch company"><img src="company-favicon.svg" class="company-favicon" alt=""><span class="dot"></span></button>
+                    <div><button class="fab" aria-label="Quick create"><svg class="icon"><use href="#i-plus"/></svg></button></div>
+                    <button class="tab is-active"><span class="tab-icon"><svg class="icon"><use href="#i-orders"/></svg></span><span class="tab-label">Orders</span></button>
+                    <button class="tab"><span class="tab-icon"><svg class="icon"><use href="#i-cube"/></svg></span><span class="tab-label">Products</span></button>
+                </nav>
+            </div>
+            <div class="note"><b>B+ keeps the company slot</b><p>The company button replaces the old building icon with the current company's favicon from Company Settings; it falls back to an initial and keeps the green status dot. The sheet lists All Companies and every company.</p></div>
+        </section>
+
+        <section class="phone-wrap">
+            <div class="cap"><b>L+ · company at the left</b><span>company + 4 tabs + FAB</span></div>
+            <div class="phone">
+                <div class="statusbar"><span>8:03</span><span>●●●  ▮</span></div>
+                <div class="topbar"><button class="icon-btn"><svg class="icon"><use href="#i-menu"/></svg></button><div class="search"><svg class="icon sm"><use href="#i-search"/></svg>Search</div><div class="avatar">ZA</div></div>
+                <div class="page"><h2>Orders</h2><p>Thursday, 13 November</p><div class="card"><div class="card-head"><b>MAIN-20261113-03</b><span>৳ 5,000</span></div><div class="card-meta">Floating Create Customer · 2 pcs</div></div></div>
+                <div class="scrim"></div>
+                <div class="sheet-co">
+                    <div class="sheet-grab"></div>
+                    <div class="sheet-head"><div style="flex:1"><b>Switch company</b><span>The whole dashboard follows this choice</span></div><button class="sheet-close"><svg class="icon sm"><use href="#i-close"/></svg></button></div>
+                    <div class="sheet-search"><svg class="icon sm"><use href="#i-search"/></svg>Search companies</div>
+                    <div class="company-list">
+                        <button class="company-row"><span class="company-logo gray"><svg class="icon sm"><use href="#i-grid"/></svg></span><span class="company-copy"><b>All Companies</b><span>Super admin view</span></span><svg class="icon company-check"><use href="#i-chev"/></svg></button>
+                        <button class="company-row is-current"><img src="company-favicon.svg" class="company-logo company-favicon" alt=""><span class="company-copy"><b>ZamZam International</b><span>Wholesale · current</span></span><span class="current-badge">Current</span><svg class="icon company-check"><use href="#i-check"/></svg></button>
+                        <button class="company-row"><span class="company-logo">G</span><span class="company-copy"><b>ZamZam Gadget</b><span>Retail store</span></span><svg class="icon company-check"><use href="#i-chev"/></svg></button>
+                    </div>
+                </div>
+                <nav class="dock-l" aria-label="Quick navigation">
+                    <button class="company-btn is-open" aria-label="Switch company"><img src="company-favicon.svg" class="company-favicon" alt=""><span class="dot"></span></button>
+                    <div class="rail-l">
+                        <button class="tab"><span class="tab-icon"><svg class="icon"><use href="#i-home"/></svg></span><span class="tab-label">Dashboard</span></button>
+                        <button class="tab is-active"><span class="tab-icon"><svg class="icon"><use href="#i-orders"/></svg></span><span class="tab-label">Orders</span></button>
+                        <button class="tab"><span class="tab-icon"><svg class="icon"><use href="#i-cube"/></svg></span><span class="tab-label">Products</span></button>
+                        <button class="tab"><span class="tab-icon"><svg class="icon"><use href="#i-grid"/></svg></span><span class="tab-label">More</span></button>
+                    </div>
+                    <button class="fab" aria-label="Quick create"><svg class="icon"><use href="#i-plus"/></svg></button>
+                </nav>
+            </div>
+            <div class="note"><b>L+ company at the left edge</b><p>The company favicon sits before the four fixed tabs. It matches the quick-create diameter: 54px here, 50px at 320px.</p></div>
+        </section>
+
+        <section class="phone-wrap">
+            <div class="cap"><b>L+ · 320px closed</b><span>compact company button</span></div>
+            <div class="phone sm">
+                <div class="statusbar"><span>8:03</span><span>●●●  ▮</span></div>
+                <div class="topbar"><button class="icon-btn"><svg class="icon"><use href="#i-menu"/></svg></button><div class="search"><svg class="icon sm"><use href="#i-search"/></svg>Search</div><div class="avatar">ZA</div></div>
+                <div class="page"><h2>Orders</h2><p>Thursday, 13 November</p><div class="card"><div class="card-head"><b>MAIN-20261113-03</b><span>৳ 5,000</span></div><div class="card-meta">Floating Create Customer</div></div></div>
+                <nav class="dock-l" aria-label="Quick navigation">
+                    <button class="company-btn" aria-label="Switch company"><img src="company-favicon.svg" class="company-favicon" alt=""><span class="dot"></span></button>
+                    <div class="rail-l">
+                        <button class="tab"><span class="tab-icon"><svg class="icon"><use href="#i-home"/></svg></span><span class="tab-label">Dashboard</span></button>
+                        <button class="tab is-active"><span class="tab-icon"><svg class="icon"><use href="#i-orders"/></svg></span><span class="tab-label">Orders</span></button>
+                        <button class="tab"><span class="tab-icon"><svg class="icon"><use href="#i-cube"/></svg></span><span class="tab-label">Products</span></button>
+                        <button class="tab"><span class="tab-icon"><svg class="icon"><use href="#i-grid"/></svg></span><span class="tab-label">More</span></button>
+                    </div>
+                    <button class="fab" aria-label="Quick create"><svg class="icon"><use href="#i-plus"/></svg></button>
+                </nav>
+            </div>
+            <div class="note"><b>320px still fits</b><p>The company button shrinks to 50px; inactive tab labels hide. It stays equal to the 50px quick-create button.</p></div>
+        </section>
+    </div>
+
+    <div class="foot">
+        <div><small>Company</small><div>Company favicon + green dot; same diameter as quick-create. No top-bar switch.</div></div>
+        <div><small>Sheet</small><div>Search, All Companies, current check; above the dock with scrim.</div></div>
+        <div><small>Responsive</small><div>54px favicon at 390px, 50px at 320px, matching quick-create; tabs compact.</div></div>
+    </div>
+</div>
+</body>
+</html>
