@@ -6482,3 +6482,182 @@ body:has(.zz-ov-dock) .fi-main-ctn {
     text-overflow: ellipsis;
     white-space: nowrap;
 }
+
+/* Fund Transfers widget: compact rows, card list on phones. */
+.fi-resource-vouchers .fi-wi-table .fi-ta-search-field,
+.fi-resource-vouchers .fi-wi-table .fi-ta-filters-dropdown,
+.fi-resource-vouchers .fi-wi-table .fi-ta-col-manager-dropdown,
+.fi-resource-vouchers .fi-wi-table .fi-ta-header-toolbar,
+.fi-resource-vouchers .fi-wi-table .fi-ta-table > thead {
+    display: none !important;
+}
+
+.fi-resource-vouchers .fi-wi-table .fi-ta-header-ctn {
+    padding: 0.75rem 0.75rem 0.5rem;
+    border-bottom: 1px solid var(--gray-200);
+}
+
+.dark .fi-resource-vouchers .fi-wi-table .fi-ta-header-ctn {
+    border-bottom-color: rgb(255 255 255 / 0.1);
+}
+
+.fi-resource-vouchers .fi-wi-table .zz-fund-transfer-card-cell,
+.fi-resource-vouchers .fi-wi-table .fi-ta-cell-phone-card,
+.fi-resource-vouchers .fi-wi-table .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+.fi-resource-vouchers .fi-wi-table .zz-fund-transfer-card-cell {
+    display: block;
+    padding: 0.75rem;
+}
+
+.fi-resource-vouchers .fi-wi-table .fi-ta-row {
+    display: block;
+    padding: 0;
+    border-bottom: 1px solid var(--gray-200);
+}
+
+.dark .fi-resource-vouchers .fi-wi-table .fi-ta-row {
+    border-bottom-color: rgb(255 255 255 / 0.1);
+}
+
+.fi-resource-vouchers .fi-wi-table .fi-ta-row > td {
+    display: none;
+}
+
+.fi-resource-vouchers .fi-wi-table .fi-ta-row > .zz-fund-transfer-card-cell,
+.fi-resource-vouchers .fi-wi-table .fi-ta-row > .fi-ta-cell-phone-card {
+    display: block;
+}
+
+.fi-resource-vouchers .fi-wi-table .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+    display: block;
+    padding: 0.25rem 0.75rem 0.75rem;
+}
+
+.fi-resource-vouchers .fi-wi-table .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+    justify-content: flex-end;
+}
+
+.zz-fund-transfer-card {
+    display: grid;
+    gap: 0.5rem;
+}
+
+.zz-fund-transfer-card-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+}
+
+.zz-fund-transfer-card-identity {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    gap: 0.125rem;
+}
+
+.zz-fund-transfer-card-identity b {
+    font-size: 0.9375rem;
+    font-weight: 750;
+}
+
+.zz-fund-transfer-card-identity span {
+    color: var(--gray-500);
+    font-size: 0.75rem;
+}
+
+.zz-fund-transfer-card-status {
+    flex: none;
+    padding: 0.1875rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.6875rem;
+    font-weight: 650;
+}
+
+.zz-fund-transfer-card-status-ok { background: var(--success-50); color: var(--success-700); }
+.zz-fund-transfer-card-status-warn { background: var(--warning-50); color: var(--warning-800); }
+.zz-fund-transfer-card-status-bad { background: var(--danger-50); color: var(--danger-700); }
+
+.zz-fund-transfer-card-route {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    color: var(--gray-600);
+    font-size: 0.75rem;
+}
+
+.zz-fund-transfer-card-money {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+}
+
+.zz-fund-transfer-card-money b {
+    font-size: 1rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+.zz-fund-transfer-card-money span {
+    color: var(--gray-500);
+    font-size: 0.6875rem;
+}
+
+@media (max-width: 767px) {
+    .fi-resource-vouchers .fi-wi-table .fi-ta-header-toolbar,
+    .fi-resource-vouchers .fi-wi-table .fi-ta-search-field,
+    .fi-resource-vouchers .fi-wi-table .fi-ta-filters-dropdown {
+        display: none !important;
+    }
+}
+
+/* The Fund Transfers card rows must use the whole widget width, not the old table columns. */
+.fi-resource-vouchers .fi-wi-table .fi-ta-table,
+.fi-resource-vouchers .fi-wi-table .fi-ta-table > tbody,
+.fi-resource-vouchers .fi-wi-table .fi-ta-row {
+    display: block;
+    width: 100% !important;
+    max-width: none !important;
+}
+
+.fi-resource-vouchers .fi-wi-table .zz-fund-transfer-card-cell,
+.fi-resource-vouchers .fi-wi-table .fi-ta-cell-phone-card,
+.fi-resource-vouchers .fi-wi-table .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+    display: block;
+    width: 100% !important;
+    max-width: none !important;
+}
+
+/* Footer widget: Fund Transfers spans the full list width. */
+.fi-resource-vouchers .fi-wi-table {
+    grid-column: 1 / -1 !important;
+    width: 100% !important;
+    max-width: none !important;
+}
+
+.fi-resource-vouchers .fi-wi-table .fi-ta-content-ctn,
+.fi-resource-vouchers .fi-wi-table .fi-ta-table,
+.fi-resource-vouchers .fi-wi-table .fi-ta-row {
+    width: 100% !important;
+    max-width: none !important;
+}
+
+/* The footer widget column must take the full page width on every breakpoint. */
+.fi-resource-vouchers .fi-page-content > .fi-grid > .fi-grid-col:has(.fi-wi-table) {
+    flex: 1 1 100% !important;
+    width: 100% !important;
+    max-width: none !important;
+}
+
+/* Keep the Fund Transfers section title visible on a phone. */
+.fi-resource-vouchers .fi-wi-table .fi-ta-header {
+    display: block !important;
+    padding: 0.75rem;
+    border-bottom: 1px solid var(--gray-200);
+}
+
+.dark .fi-resource-vouchers .fi-wi-table .fi-ta-header {
+    border-bottom-color: rgb(255 255 255 / 0.1);
+}

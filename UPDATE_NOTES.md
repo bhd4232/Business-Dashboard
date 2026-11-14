@@ -8,7 +8,7 @@ Final page in the Customers -> Products -> Vouchers pilot order.
 
 What changed:
 - Vouchers list: four KPI cards (Pending, Verified, Paid, This month), All/Pending/Verified/Paid tabs with live counts, shared `.zz-list-page` layer and phone voucher cards.
-- Phone card: voucher number/date, submitter, type/transaction, amount/account, status and **Open + ellipsis**; desktop rows use the same compact two-line shape, one primary Open and an ellipsis action menu.
+- Phone card: voucher number/date, submitter, type/transaction, amount/account, status and **Open + ellipsis**; desktop rows use the same compact two-line shape, one primary Open and an ellipsis action menu. The Fund Transfers widget is a full-width compact card list too, with its section heading kept on phone and an ellipsis action menu.
 - Voucher form: Voucher and Parties & Account are open cards; Notes & Attachments is a fold. Workflow, permissions, fields and saving are unchanged.
 - New bilingual keys for the KPI/card/form labels.
 

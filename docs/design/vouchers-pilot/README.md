@@ -7,4 +7,6 @@ Screenshots from the Vouchers pilot (2026-11-14).
 - `vouchers-form-desktop.png` — Voucher card and Notes & Attachments fold.
 - `vouchers-form-phone.png` — the same form on a phone.
 
+The Fund Transfers widget below the vouchers list is a compact card list as well.
+
 KPI values are live company-scoped counts. Voucher workflow, permissions, fields and saving rules are unchanged.
