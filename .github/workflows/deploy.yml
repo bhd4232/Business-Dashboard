@@ -6,8 +6,9 @@ on:
       - main
   workflow_dispatch:
 
-# Runs on the owner's own runner (AWS, labels zamzam/aws) so the free GitHub-hosted minutes are not used up; build-android stays
-# on GitHub because it needs the Android SDK, which the runner does not have.
+# Runs on the owner's own runner (AWS, labels zamzam/aws) so the free GitHub-hosted minutes are not used up. build-android runs
+# there too since 2026-11-15 (the GitHub-hosted minutes ran out and the job failed before it started): the runner has no Android
+# SDK, so that job installs it once into ~/android-sdk (the runner keeps it for the next builds).
 jobs:
   tests:
     runs-on: [self-hosted, linux, X64, zamzam]
@@ -120,7 +121,7 @@ jobs:
           git push origin HEAD:main
 
   build-android:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, X64, zamzam]
     needs: tests
     env:
       FIREBASE_ANDROID_GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.FIREBASE_ANDROID_GOOGLE_SERVICES_JSON_BASE64 }}
@@ -143,6 +144,29 @@ jobs:
 
       - name: Install npm dependencies
         run: npm ci
+
+      # Google's own command-line tools, downloaded once and kept in ~/android-sdk. Licences are accepted so Gradle can fetch any
+      # other part it asks for. (A pipe from `yes` ends with SIGPIPE, hence the `|| true`.)
+      - name: Install Android SDK
+        run: |
+          export ANDROID_HOME="$HOME/android-sdk"
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            mkdir -p "$ANDROID_HOME/cmdline-tools"
+            curl -fsSL -o "$RUNNER_TEMP/cmdline-tools.zip" "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip"
+            rm -rf "$RUNNER_TEMP/cmdline-tools"
+            if command -v unzip > /dev/null; then
+              unzip -q "$RUNNER_TEMP/cmdline-tools.zip" -d "$RUNNER_TEMP/cmdline-tools"
+            else
+              python3 -m zipfile -e "$RUNNER_TEMP/cmdline-tools.zip" "$RUNNER_TEMP/cmdline-tools"
+            fi
+            mv "$RUNNER_TEMP/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
+            chmod +x "$ANDROID_HOME"/cmdline-tools/latest/bin/*
+          fi
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
 
       - name: Configure Firebase Android
         if: env.FIREBASE_ANDROID_GOOGLE_SERVICES_JSON_BASE64 != ''

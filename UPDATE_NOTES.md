@@ -1,5 +1,17 @@
 # Update Notes
 
+## 2026-11-15 - The Android build runs on the owner's runner
+
+Owner asked for the app's download link. There was none for the new version: `build-android` failed in 2 seconds on every CI run since 2026-11-13 10:55 (no runner, no log; most likely the GitHub-hosted free minutes are used up), so the last APK is the one from 2026-11-13 10:11 (v2.147.0, without `shareFile`). The owner pointed out the runner is connected as self-hosted.
+
+What changed: `build-android` in `.github/workflows/deploy.yml` now runs on `[self-hosted, linux, X64, zamzam]` and installs the Android SDK on first use (`~/android-sdk`). Verified here by running the same steps in a clean folder: SDK install (with the `python3 -m zipfile` fallback), `npx cap sync android`, `./gradlew assembleErpDebug` = BUILD SUCCESSFUL in 2 minutes, APK 4.9 MB, `shareFile` and `application/pdf` inside. Not run on the real runner yet: the first run happens when this reaches `main`.
+
+Not changed: `android-mail.yml` (ZamZam Mail) still uses `ubuntu-latest`; the debug APK is built without `google-services.json` here (the CI has the secret), so it was not shared.
+
+Commit status:
+
+- Committed on `claude/order-management-features-nafks7`; goes to `main` only with the owner's approval.
+
 ## 2026-11-14 — Merge of `origin/main` into the security-audit branch, ahead of putting it on `main`
 
 Owner approved the push to `main` and asked for the conflicts to be fixed. `origin/main` (39 commits, incl. v2.148.0 and the self-hosted CI runner) was merged into `ccr-0351925f-dtxzem`; conflicts were in `CHANGELOG.md`, `UPDATE_NOTES.md`, `lang/en.json`, `lang/bn.json`, `docs/codebase-map/core-platform.md`, `docs/codebase-map/other-apps.md`, `nginx.template.conf`, `docker/nginx.conf`, both browser-extension manifests and `tests/Feature/SupplierImportTest.php`. All resolved by hand, both sides kept:

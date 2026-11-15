@@ -371,7 +371,7 @@ The migration creates the native device and delivery ledgers plus the user's ack
 
 The first FCM-enabled APK cannot send a push back in time to an installation that has never registered. Each device must install/open that updated APK, sign in, and grant notification permission once; only then can later deployments reach it while the app is backgrounded or closed. Receiving or tapping the push reveals the pending upgrade after server verification but does not acknowledge or reload the app.
 
-The current GitHub workflow builds a debug APK for validation. A production
+The current GitHub workflow builds a debug APK for validation (the `build-android` job runs on the self-hosted runner and installs the Android SDK into `~/android-sdk` on its first run; the APK is the artifact `business-dashboard-debug-apk`). A production
 release still needs the normal signed APK/AAB build and distribution process.
 If `FIREBASE_ANDROID_GOOGLE_SERVICES_JSON_BASE64` is absent, the Android build
 continues without applying Google Services, so that artifact cannot register an
