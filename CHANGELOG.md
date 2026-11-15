@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [2.150.1] - 2026-11-15
+
+**Release type:** Patch/Fix Update
+
 ### Fixed
 
 - **The Android app (APK) builds again, on the owner's own runner.** Owner report 2026-11-15: there was no download for the new app. Since 2026-11-13 the `build-android` job of the CI workflow failed after 2 seconds on every push (it never got a GitHub-hosted runner: the free monthly minutes were used up, which is why the tests had already moved to the owner's runner), so no APK was made after v2.147.0 and the app version with the PDF share buttons (`ZzShareBridge.shareFile`) could not be installed. The job now runs on the same self-hosted runner (labels `self-hosted, linux, X64, zamzam`) and installs the Android SDK itself the first time (about 1 GB into `~/android-sdk`, kept for the next builds). The APK is still the artifact `business-dashboard-debug-apk` of the CI run. Not changed: the separate ZamZam Mail workflow (`android-mail.yml`) is still on GitHub-hosted runners.
@@ -9,7 +13,6 @@
 
 - `.github/workflows/deploy.yml`: `build-android` `runs-on: [self-hosted, linux, X64, zamzam]`; new step "Install Android SDK" (Google's command-line tools 11076708 from `dl.google.com`, `sdkmanager --licenses`, `platforms;android-35`, `build-tools;35.0.0`, `ANDROID_HOME` exported through `GITHUB_ENV`; the zip is opened with `unzip` or, if the runner has none, `python3 -m zipfile`). The same commands were run in a clean folder here: `npx cap sync android` and `./gradlew assembleErpDebug` finished in 2 minutes and the APK holds `ShareBridge.shareFile`. Needs on the runner: `curl`, `unzip` or `python3`, Java comes from `actions/setup-java`. No application code changed.
 - `AdminPanelProvider` user menu: `languageEnglish` and `languageBangla` actions replace the single `language` action; new keys `English` and `Bangla` in both lang files; `AdminLanguageSwitchTest` checks both links are present in each language.
-
 ## [2.150.0] - 2026-11-14
 
 **Release type:** Minor Feature Update
