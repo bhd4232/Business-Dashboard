@@ -6343,6 +6343,494 @@ body:has(.zz-ov-dock) .fi-main-ctn {
     color: var(--primary-600);
 }
 
+/* Product view: the approved open-card/fold language. */
+.zz-pd-head {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--pv-line);
+    border-inline-start: 0.25rem solid var(--pv-accent);
+    border-radius: 1rem;
+    background: var(--pv-surface);
+    box-shadow: 0 1px 2px rgb(9 9 11 / 0.05);
+}
+
+.zz-pd-media {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 5.5rem;
+    height: 5.5rem;
+    overflow: hidden;
+    border: 1px solid var(--pv-line);
+    border-radius: 0.875rem;
+    background: var(--pv-soft);
+    color: var(--pv-softink);
+}
+
+.zz-pd-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.zz-pd-media-empty {
+    display: grid;
+    place-items: center;
+}
+
+.zz-pd-id {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.zz-pd-kicker {
+    margin: 0 0 0.1875rem;
+    color: var(--pv-muted);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.075em;
+    text-transform: uppercase;
+}
+
+.zz-pd-id h2 {
+    margin: 0;
+    color: var(--pv-heading);
+    font-size: 1.5rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+}
+
+.zz-pd-sub {
+    margin: 0.3125rem 0 0;
+    color: var(--pv-muted);
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+.zz-pd-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    margin-top: 0.625rem;
+}
+
+.zz-pd-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.1875rem 0.5rem;
+    border-radius: 999px;
+    background: var(--pv-hover);
+    color: var(--pv-muted);
+    font-size: 0.6875rem;
+    font-weight: 650;
+    white-space: nowrap;
+}
+
+.zz-pd-chip-ok { background: var(--pv-okbg); color: var(--pv-okink); }
+.zz-pd-chip-warn { background: var(--pv-warnbg); color: var(--pv-warnink); }
+.zz-pd-chip-bad { background: var(--pv-badbg); color: var(--pv-badink); }
+
+.zz-pd-facts {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.75rem;
+}
+
+.zz-pd-fact {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: center;
+    align-items: baseline;
+    gap: 0 0.5rem;
+    min-width: 0;
+    padding: 0.75rem 0.875rem;
+    border: 1px solid var(--pv-line);
+    border-radius: 0.75rem;
+    background: var(--pv-surface);
+}
+
+.zz-pd-fact > span {
+    flex: 1 0 100%;
+    color: var(--pv-muted);
+    font-size: 0.6875rem;
+    font-weight: 650;
+    letter-spacing: 0.045em;
+    text-transform: uppercase;
+}
+
+.zz-pd-fact b {
+    color: var(--pv-ink);
+    font-size: 1.0625rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+.zz-pd-fact small {
+    color: var(--pv-muted);
+    font-size: 0.6875rem;
+}
+
+.zz-pd-fact.is-low b {
+    color: var(--pv-badink);
+}
+
+.zz-pd-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.zz-pd-card {
+    min-width: 0;
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--pv-line);
+    border-radius: 1rem;
+    background: var(--pv-surface);
+    box-shadow: 0 1px 2px rgb(9 9 11 / 0.05);
+}
+
+.zz-pd-h {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0 0 0.75rem;
+    color: var(--pv-muted);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.zz-pd-hi {
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+}
+
+.zz-pd-count {
+    margin-inline-start: 0.125rem;
+    padding: 0.0625rem 0.4375rem;
+    border-radius: 999px;
+    background: var(--pv-hover);
+    color: var(--pv-muted);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0;
+}
+
+.zz-pd-kv {
+    display: grid;
+    gap: 0;
+    margin: 0;
+}
+
+.zz-pd-kv > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    padding: 0.5rem 0;
+    border-top: 1px solid var(--pv-line);
+}
+
+.zz-pd-kv > div:first-child {
+    padding-top: 0;
+    border-top: 0;
+}
+
+.zz-pd-kv dt {
+    flex: none;
+    color: var(--pv-muted);
+    font-size: 0.8125rem;
+}
+
+.zz-pd-kv dd {
+    min-width: 0;
+    margin: 0;
+    color: var(--pv-ink);
+    font-size: 0.8125rem;
+    font-weight: 650;
+    text-align: end;
+    overflow-wrap: anywhere;
+}
+
+.zz-pd-subhead {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    margin-top: 0.875rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--pv-line);
+    color: var(--pv-muted);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.zz-pd-tiers {
+    display: grid;
+    gap: 0;
+    margin: 0.375rem 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.zz-pd-tiers li {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    padding: 0.375rem 0;
+    border-top: 1px solid var(--pv-line);
+    font-size: 0.8125rem;
+}
+
+.zz-pd-tiers li:first-child {
+    border-top: 0;
+}
+
+.zz-pd-tiers span {
+    color: var(--pv-muted);
+}
+
+.zz-pd-tiers b {
+    color: var(--pv-ink);
+    font-variant-numeric: tabular-nums;
+}
+
+.zz-pd-empty {
+    margin: 0.375rem 0 0;
+    color: var(--pv-muted);
+    font-size: 0.8125rem;
+}
+
+.zz-pd-variants {
+    display: grid;
+    gap: 0;
+}
+
+.zz-pd-variant-head,
+.zz-pd-variant-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.8fr) minmax(0, 0.8fr) 4.5rem 5.5rem;
+    gap: 0.75rem;
+    align-items: center;
+    padding: 0.5625rem 0;
+    border-top: 1px solid var(--pv-line);
+    font-size: 0.8125rem;
+}
+
+.zz-pd-variant-head {
+    padding-top: 0;
+    border-top: 0;
+    color: var(--pv-muted);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.045em;
+    text-transform: uppercase;
+}
+
+.zz-pd-variant-row > span,
+.zz-pd-variant-row > b {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.zz-pd-variant-label {
+    color: var(--pv-ink);
+    font-weight: 650;
+}
+
+.zz-pd-variant-row > b {
+    color: var(--pv-ink);
+    font-variant-numeric: tabular-nums;
+}
+
+.zz-pd-low {
+    color: var(--pv-badink);
+    font-weight: 700;
+}
+
+.zz-pd-gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
+    gap: 0.5rem;
+}
+
+.zz-pd-shot {
+    display: block;
+    overflow: hidden;
+    aspect-ratio: 1;
+    border: 1px solid var(--pv-line);
+    border-radius: 0.625rem;
+    background: var(--pv-hover);
+}
+
+.zz-pd-shot img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.zz-pd-fold {
+    overflow: hidden;
+    border: 1px solid var(--pv-line);
+    border-radius: 1rem;
+    background: var(--pv-surface);
+}
+
+.zz-pd-fold > summary,
+.zz-pd-ledger > summary {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 3rem;
+    padding: 0 1.25rem;
+    color: var(--pv-ink);
+    cursor: pointer;
+    list-style: none;
+}
+
+.zz-pd-fold > summary::-webkit-details-marker,
+.zz-pd-ledger > summary::-webkit-details-marker {
+    display: none;
+}
+
+.zz-pd-fold > summary .zz-pd-h,
+.zz-pd-ledger > summary .zz-pd-h {
+    flex: 1;
+    margin: 0;
+}
+
+.zz-pd-fold-chevron {
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+    color: var(--pv-muted);
+    transition: transform 150ms ease;
+}
+
+.zz-pd-fold[open] > summary .zz-pd-fold-chevron,
+.zz-pd-ledger[open] > summary .zz-pd-fold-chevron {
+    transform: rotate(180deg);
+}
+
+.zz-pd-fold-body,
+.zz-pd-ledger-body {
+    padding: 0.75rem 1.25rem 1.25rem;
+    border-top: 1px solid var(--pv-line);
+}
+
+.zz-pd-description {
+    color: var(--pv-ink);
+    font-size: 0.875rem;
+    line-height: 1.65;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.zz-pd-ledger {
+    overflow: hidden;
+    border: 1px solid var(--pv-line);
+    border-radius: 1rem;
+    background: var(--pv-surface);
+}
+
+.zz-pd-ledger > summary {
+    padding-inline-end: 1rem;
+}
+
+.zz-pd-ledger-summary {
+    flex: none;
+    color: var(--pv-muted);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.zz-pd-relations {
+    display: grid;
+    gap: 0.75rem;
+}
+
+.zz-pd-ledger-body .fi-ta-ctn {
+    border: 0;
+    box-shadow: none;
+}
+
+.zz-pd-ledger-body .fi-ta-header-ctn {
+    background: transparent;
+}
+
+@media (max-width: 767px) {
+    .zz-pd-head {
+        align-items: flex-start;
+        padding: 0.875rem;
+    }
+
+    .zz-pd-media {
+        width: 4.25rem;
+        height: 4.25rem;
+    }
+
+    .zz-pd-id h2 {
+        font-size: 1.25rem;
+    }
+
+    .zz-pd-facts {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.5rem;
+    }
+
+    .zz-pd-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.75rem;
+    }
+
+    .zz-pd-card {
+        padding: 0.875rem;
+    }
+
+    .zz-pd-kv > div {
+        gap: 0.75rem;
+    }
+
+    .zz-pd-variant-head {
+        display: none;
+    }
+
+    .zz-pd-variant-row {
+        grid-template-areas:
+            "label status"
+            "sku sku"
+            "price stock";
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 0.25rem 0.5rem;
+        padding: 0.625rem 0;
+    }
+
+    .zz-pd-variant-row > span:nth-child(1) { grid-area: label; }
+    .zz-pd-variant-row > span:nth-child(2) { grid-area: sku; color: var(--pv-muted); font-size: 0.75rem; }
+    .zz-pd-variant-row > b { grid-area: price; justify-self: start; }
+    .zz-pd-variant-row > span:nth-child(4) { grid-area: stock; justify-self: end; color: var(--pv-muted); font-size: 0.75rem; }
+    .zz-pd-variant-row > span:last-child { grid-area: status; justify-self: end; }
+
+    .zz-pd-fold > summary,
+    .zz-pd-ledger > summary {
+        padding-inline: 0.875rem;
+    }
+
+    .zz-pd-fold-body,
+    .zz-pd-ledger-body {
+        padding: 0.75rem 0.875rem 1rem;
+    }
+}
+
 /* Vouchers pilot: desktop table, phone voucher cards. */
 .fi-resource-vouchers.zz-list-page .zz-voucher-card-cell,
 .fi-resource-vouchers.zz-list-page .fi-ta-cell-phone-card,

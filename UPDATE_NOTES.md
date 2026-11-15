@@ -80,6 +80,23 @@ Commit status: committed and pushed to `ccr-0351925f-dtxzem`; not on `main`.
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
+## 2026-11-15 — Product view page card/fold design
+
+Owner asked whether the product view was in the plan, then asked to implement it. The audit lists Products as Tier A (`view` included); the earlier Products pilot covered only list + form.
+
+What changed:
+- `ProductInfolist` now draws the approved product page: identity header (image, category, status/stock chips), four facts, product details, wholesale/reseller rules, variations, media, description fold.
+- `ViewProduct` stacks the Stock Movement History and Videos relation managers as folds (`ProductLedgerRelationManager`), instead of leaving them behind tabs.
+- Existing Edit action, route, permissions, field values, pricing, stock rules and relation-manager tables are unchanged.
+- Screenshots: `docs/design/products-pilot/product-view-desktop.png`, `product-view-phone.png`, `product-view-phone-320.png`, `product-view-bangla.png`.
+
+Verification:
+- `ProductViewDesignTest` 2 passed (20 assertions); `ProductsPilotTest` and `TranslationParityTest` pass.
+- Browser checks at 1440px, 390px and 320px, English and Bangla, dark tokens inherited from `.zz-pv`.
+- `npm run build` passed with `NODE_OPTIONS=--max-old-space-size=8192`.
+
+Commit status:
+- Ready to commit on `feature/erp-pages-pilot`.
 ## 2026-11-15 (latest) - Reseller order invoice always shows the reseller's sale rate
 
 Owner request: on a zero-condition reseller order the ERP showed the store's reseller rate and the invoice could print it; whatever the condition, the invoice must carry the rate the reseller set for their customer.
