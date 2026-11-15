@@ -27,6 +27,7 @@
 
 ### Technical Notes
 
+- Saved the remaining design review captures and plan links for the phone shell, company switcher and order-ledger work (`docs/design/`); documentation only, no code.
 - Fund Transfers fold: `FundTransfersWidget` is a guarded custom `Widget` with `HasActions`/`HasSchemas`; `resources/views/filament/vouchers/fund-transfers.blade.php`; `.zz-ft-*` in `theme.css`. It keeps `ftStatus` deep links, supports View all beyond five rows, and renders approve/reject actions through Filament action modals. `VoucherResource` reads `?type=fund_transfer` in the form type default, so the **New transfer** link lands on the transfer fields. The old `filament/vouchers/fund-transfer-card.blade.php` and the Vouchers-specific `fi-wi-table` rules were removed. Tests: `FundTransfersWidgetTest` (5), `VouchersPilotTest` (KPI/table + widget), `TranslationParityTest`, `InfoTipGuardTest`; `DashboardSummaryCardsTest` now asserts the four approved Vouchers KPIs. No migration.
 - List-page pilot: `app/Filament/Concerns/HasListPageDesign.php`; `.zz-list-page` replaces the Orders-list selectors in `theme.css`; `Customers/Support/CustomerListData.php`, `filament/customers/list-kpis.blade.php`, `filament/customers/list-card.blade.php`; `CustomersTable` adds the two-line rows, status badge, eager-loaded risk profile and phone card; `ListCustomers` adds `content()` + `getTabs()`. Tests: `ListPageDesignTest`, `CustomersPilotTest`, `TranslationParityTest`, `InfoTipGuardTest`. No migration.
 

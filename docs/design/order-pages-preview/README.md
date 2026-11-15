@@ -29,7 +29,7 @@ Production files:
 | `order-pages-design-board.png` | Both pages together, desktop + phone |
 | `order-view-desktop.png` / `order-view-mobile.png` | Order view reference captures |
 | `create-desktop.png` | New order on desktop |
-| `create-mobile.png` | New order on a phone with the Create / Save and create another bar |
+| `create-mobile.png` / `create-mobile-top.png` | New order on a phone with the Create / Save and create another bar |
 | `create-mobile-full.png` | Full phone form without the fixed bar |
 | `create-mobile-bottom.png` | Phone form lower sections |
 

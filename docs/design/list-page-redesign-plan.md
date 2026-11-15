@@ -1,6 +1,7 @@
 # List Page Redesign Plan
 
 > Status: active plan, last refreshed 2026-11-13.
+> Master plan: `docs/design/erp-design-rollout-plan.md` (all ERP pages; this file stays the detailed list-page playbook).
 > Reference page: **Admin → Sales → Orders** (`/admin/sales/orders`).
 > Scope: every admin list page except Orders itself.
 > Related: **Order view page redesign** → `docs/design/order-view-redesign-plan.md`

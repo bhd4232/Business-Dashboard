@@ -2,6 +2,20 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
+## 2026-11-15 - Design review captures
+
+The owner asked to include all work done so far.
+
+What changed:
+- Added the remaining design review images for the phone shell, company switcher and order-ledger work.
+- Linked the list-page plan to the master ERP rollout plan and added the new-order phone capture to the order preview index.
+- Documentation only; no application code.
+
+Verification:
+- Files are the design captures already reviewed in the earlier work.
+
+Commit status:
+- Ready to commit on `feature/erp-pages-pilot`; no runtime change.
 ## 2026-11-14 (latest) - Fund Transfers folded ledger
 
 Owner approved the design preview and asked to implement it.
