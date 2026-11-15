@@ -330,6 +330,9 @@ class ResellerOwnCourierOrderTest extends TestCase
                 ->assertSee('Reseller\'s sale rate (customer pays)')
                 ->assertSee('310')
                 ->assertSee('777');
+            // The phone layout of the order page (same component) names both rates too.
+            $page = Livewire::test(ViewOrder::class, ['record' => $order->getKey()])->html();
+            $this->assertGreaterThanOrEqual(2, substr_count($page, 'Store rate (reseller'));
         }
     }
 

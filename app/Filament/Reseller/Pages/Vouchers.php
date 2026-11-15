@@ -12,6 +12,7 @@ use Filament\Pages\Page;
 use Filament\Support\Enums\Size;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
@@ -61,14 +62,23 @@ class Vouchers extends Page implements HasTable
             ->query(fn (): Builder => ResellerBalanceVoucher::query()
                 ->with('order')
                 ->where('customer_id', $this->reseller()->getKey()))
+            ->extraAttributes(['class' => 'rp-card-table rp-list-table'])
             ->columns([
+                // Phone: one card per voucher with its own Download button (the other columns show from md up).
+                ViewColumn::make('card')
+                    ->label('')
+                    ->view('filament.reseller.columns.voucher-card')
+                    ->viewData(['currency' => $currency])
+                    ->hiddenFrom('md'),
                 TextColumn::make('voucher_number')
                     ->label(__('Voucher'))
                     ->searchable()
-                    ->weight('bold'),
+                    ->weight('bold')
+                    ->visibleFrom('md'),
                 TextColumn::make('order.order_number')
                     ->label(__('Order'))
-                    ->searchable(),
+                    ->searchable()
+                    ->visibleFrom('md'),
                 TextColumn::make('created_at')
                     ->label(__('Date'))
                     ->dateTime('d M Y, h:i A')
@@ -93,7 +103,8 @@ class Vouchers extends Page implements HasTable
                 TextColumn::make('total')
                     ->label(__('Total taken'))
                     ->state(fn (ResellerBalanceVoucher $record): string => MoneyFormatter::currency($record->totalAmount(), $currency))
-                    ->weight('bold'),
+                    ->weight('bold')
+                    ->visibleFrom('md'),
             ])
             ->recordActions([
                 Action::make('download')

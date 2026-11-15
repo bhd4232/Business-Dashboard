@@ -1,0 +1,18 @@
+@php
+    use App\Models\ResellerBalanceVoucher;
+    use App\Support\MoneyFormatter;
+
+    /** @var ResellerBalanceVoucher $record */
+    $record = $getRecord();
+@endphp
+
+<div class="rp-card-cell w-full flex items-start gap-3 p-3.5" data-voucher-card>
+    <div class="min-w-0 flex-1">
+        <div class="flex items-center justify-between gap-2">
+            <span class="font-semibold">{{ $record->voucher_number }}</span>
+            <span class="font-semibold tabular-nums">{{ MoneyFormatter::currency($record->totalAmount(), $currency) }}</span>
+        </div>
+        <div class="truncate text-sm text-gray-500 dark:text-gray-400">{{ __('Order') }} {{ $record->order?->order_number }} · {{ $record->created_at?->translatedFormat('j F, Y') }}</div>
+        <div class="text-sm text-gray-500 dark:text-gray-400">{{ __('From deposit') }} {{ MoneyFormatter::currency((float) $record->from_deposit, $currency) }} · {{ __('From earnings') }} {{ MoneyFormatter::currency((float) $record->from_earnings, $currency) }}</div>
+    </div>
+</div>

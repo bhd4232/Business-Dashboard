@@ -47,7 +47,25 @@ Commit status: committed and pushed to `ccr-0351925f-dtxzem`; not on `main`.
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-15 (latest) - Reseller order invoice always shows the reseller's sale rate
+## 2026-11-15 (latest) - Reseller balance screens: browser check and four fixes
+
+Owner request: check the reseller-balance screens that went live (item 1 of the improvement list).
+
+Checked in a real browser on a throw-away database (360 px and 1366 px, Bangla and English, light and dark): portal Vouchers page, voucher PDF, ERP order page of a zero-condition and a COD reseller order, printed invoice. No sideways overflow; the invoice prints the reseller's sale rate on both orders.
+
+Faults found and fixed:
+- Voucher PDF: Bangla company name and the taka sign were empty boxes (dompdf). Now mPDF + Anek Bangla, in the portal's language (`ResellerBalanceVoucherPdfController`, `reseller/balance-voucher-pdf.blade.php`).
+- Vouchers list on a phone: the Download button was off-screen. Now a card per voucher (`columns/voucher-card.blade.php`, `rp-card-table`).
+- ERP order page, phone layout: only the store rate showed on a reseller order (`filament/orders/mobile-view.blade.php`).
+- Order activity: raw event keys for the two balance actions (`OrderActivityFeedService`).
+
+Verification: full `php artisan test` on the final code: 4642 passed, 2 skipped, no failures.
+
+Commit status:
+
+- Committed and pushed to `claude/reseller-module-status-v9tobe`; `main` only with the owner's approval.
+
+## 2026-11-15 - Reseller order invoice always shows the reseller's sale rate
 
 Owner request: on a zero-condition reseller order the ERP showed the store's reseller rate and the invoice could print it; whatever the condition, the invoice must carry the rate the reseller set for their customer.
 

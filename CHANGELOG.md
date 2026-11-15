@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### Fixed
+
+- **Reseller balance screens after a browser check (2026-11-15).** Looking at the new screens on a phone, in Bangla and in dark mode found four faults, all fixed: (1) the reseller's voucher PDF printed Bangla names and the taka sign as empty boxes — it is now drawn by mPDF in Anek Bangla and follows the portal's language; (2) on a phone the Vouchers list pushed the **Download** button off the screen — each voucher is now a card with the button under it; (3) the phone layout of the ERP order page showed only the store rate on a reseller order — it now names the store rate and the reseller's sale rate like the desktop table; (4) the order's activity showed the raw keys `Reseller_order_paid_from_balance` / `Reseller_order_cost_taken_from_balance` — it now reads as a sentence with the voucher number and the deposit / earnings parts.
+
 ## [2.150.0] - 2026-11-14
 
 **Release type:** Minor Feature Update

@@ -292,7 +292,9 @@ class ResellerBalanceVoucherTest extends TestCase
         $this->asPortal();
         Livewire::test(Vouchers::class)
             ->assertCanSeeTableRecords([$voucher])
-            ->assertCanNotSeeTableRecords([$foreign]);
+            ->assertCanNotSeeTableRecords([$foreign])
+            // Phone: one card per voucher, so the Download button is not pushed off the screen.
+            ->assertSeeHtml('data-voucher-card');
 
         $this->company->forceFill(['reseller_portal_domain' => 'reseller.parcel-co.example.test'])->save();
         $host = 'http://reseller.parcel-co.example.test';
@@ -300,6 +302,15 @@ class ResellerBalanceVoucherTest extends TestCase
         $response = $this->get($host.route('reseller.portal.vouchers.pdf', $voucher, false));
         $response->assertOk();
         $this->assertStringContainsString('application/pdf', (string) $response->headers->get('content-type'));
+        // Drawn by mPDF in Anek Bangla (dompdf printed Bangla names and the taka sign as boxes).
+        $this->assertStringStartsWith('%PDF', (string) $response->getContent());
+        $this->assertStringContainsString('AnekBangla', (string) $response->getContent());
+
+        // The order's activity names what happened instead of a raw event key.
+        $feed = app(\App\Services\OrderActivityFeedService::class)->narrate($order->fresh());
+        $text = json_encode($feed);
+        $this->assertStringContainsString('paid from the reseller', $text);
+        $this->assertStringNotContainsString('Reseller_order_paid_from_balance', $text);
         // Another reseller's voucher is not theirs to download.
         $this->get($host.route('reseller.portal.vouchers.pdf', $foreign, false))->assertNotFound();
     }
