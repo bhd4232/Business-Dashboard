@@ -1913,7 +1913,15 @@ Verification (2026-11-01, plain `php artisan test`, in a worktree of `origin/mai
 
 Commit status: committed on `fix/woocommerce-description-repair`, merged into `main` on the owner's approval ("মেইনে মারজ করে দেও") and pushed to `origin/main` on the owner's approval ("হ্যাঁ, পুশ করো"). Nothing is run on the live products yet: deploy, then dry run on the server, then `--apply`. Files: `app/Support/WooCommerceDescription.php`, `app/Services/WooCommerceImportService.php`, `tests/Feature/WooCommerceImportTest.php`, `CHANGELOG.md`, `UPDATE_NOTES.md`, `PROJECT_GUIDE.md` (changed); `app/Services/WooCommerceDescriptionRepairService.php`, `app/Console/Commands/RepairWooCommerceDescriptions.php`, `tests/Feature/WooCommerceDescriptionDecideTest.php`, `tests/Feature/WooCommerceDescriptionRepairTest.php` (new).
 
-## 2026-11-07 (latest) - Language menu: always a way back to English
+## 2026-11-15 (latest) - Trash plan T9: supplier orders, goods receipts and account entries
+
+Owner: "1 দিয়ে শুরু কর" (the supplier models `main` added had no Trash). `SupplierOrder`, `PurchaseReceipt`, `SupplierAccountAdjustment` are soft-deleted with a Trash page each; `SupplierPayment` already was (T6c). Stock and the supplier account follow the Trash exactly as a delete did; Restore re-books the stock in one transaction and refuses with the reason when it cannot. Details: `docs/delete-and-trash-plan.md` T9.
+- **Files:** migration `2026_11_15_100000_add_soft_deletes_to_supplier_account_tables.php`; the three models and their two item models; `SupplierAccountService`, `SupplierWorkbookImportService`; three `Trashed*` pages, the three Resources and two list pages; `tests/Feature/SupplierRecordsTrashTest.php` (14 tests); plan, code map, CHANGELOG.
+- **Needs the owner's eye:** (1) a receipt cannot go to Trash while its pieces are sold (unchanged rule, now also shown from Trash's side); (2) restoring an order needs enough stock, otherwise it stays in Trash with the reason; (3) no new lang keys (the existing texts are reused), so no Bangla review for this step.
+- **Checked:** `SupplierRecordsTrashTest`, the supplier / receipt / order / import / report tests, `InfoTipGuardTest`, `MultiCompanyIsolationTest`. Full suite: see the commit status line below.
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr`; full suite 4651 passed, 7 skipped, 0 failed. `main` only on the owner's go-ahead.
+
+## 2026-11-07 - Language menu: always a way back to English
 
 Owner report (screenshot of Sales → Orders): after "Switch to Bangla" there was no way back to English. The cause could not be reproduced on the server (a Bangla session shows "Switch to English"), but the menu offered only one link chosen from the current language, so any wrong reading left no way back. The user menu now lists **English** and **বাংলা** together, the one in use with a tick. 2 new keys (`English`, `Bangla`) in both lang files. Checked: `AdminLanguageSwitchTest`, `TranslationParityTest`, `InfoTipGuardTest`.
 - Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr`; `main` only on the owner's go-ahead.

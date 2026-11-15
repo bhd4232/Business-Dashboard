@@ -3,7 +3,9 @@
 namespace App\Filament\Resources\SupplierAccountAdjustments;
 
 use App\Filament\Clusters\Purchasing;
+use App\Filament\Concerns\TrashFollowsDelete;
 use App\Filament\Resources\SupplierAccountAdjustments\Pages\ManageSupplierAccountAdjustments;
+use App\Filament\Resources\SupplierAccountAdjustments\Pages\TrashedSupplierAccountAdjustments;
 use App\Models\SupplierAccountAdjustment;
 use BackedEnum;
 use Filament\Actions\CreateAction;
@@ -19,6 +21,8 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Database\Eloquent\Model;
 
 /**
  * Cash, shipping and ad cost of a supplier account that live outside the
@@ -35,7 +39,26 @@ class SupplierAccountAdjustmentResource extends Resource
 
     protected static ?int $navigationSort = 5;
 
+    use TrashFollowsDelete;
+
     protected static ?string $recordTitleAttribute = 'external_reference';
+
+    /** An entry has no name of its own (a typed-in one has no reference): the supplier, the type and the amount name it. */
+    public static function hasRecordTitle(?Model $record = null): bool
+    {
+        return true;
+    }
+
+    public static function getRecordTitle(?Model $record): string|Htmlable|null
+    {
+        if (! $record instanceof SupplierAccountAdjustment) {
+            return null;
+        }
+
+        return filled($record->external_reference)
+            ? (string) $record->external_reference
+            : trim(($record->supplier?->name ?? __('Supplier')).' · '.__(SupplierAccountAdjustment::TYPES[$record->type] ?? (string) $record->type).' · '.number_format((float) $record->amount, 2));
+    }
 
     public static function getNavigationLabel(): string
     {
@@ -123,6 +146,7 @@ class SupplierAccountAdjustmentResource extends Resource
     {
         return [
             'index' => ManageSupplierAccountAdjustments::route('/'),
+            'trash' => TrashedSupplierAccountAdjustments::route('/trash'),
         ];
     }
 }

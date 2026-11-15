@@ -1,5 +1,11 @@
 ## [Unreleased]
 
+### Added
+- **Supplier orders, goods receipts and supplier account entries now go to Trash** (Purchasing → Supplier Orders / Goods Receipts / Account Entries, each with a Trash button). Deleting one still asks for its name first, then moves it to Trash. A **receipt** in Trash has taken its pieces out of stock and is out of the supplier's account (refused, as before, when those pieces were already sold); **Restore** puts the stock and the account back. An **order** in Trash has given its pieces back to stock; **Restore** takes them out again, and if the stock is no longer enough it says so and the order stays in Trash. **Delete permanently** removes it for good. An account entry in Trash is out of the supplier's account until restored. The Trash and the buttons follow the Purchasing delete permission.
+
+### Technical Notes
+- Migration `2026_11_15_100000_add_soft_deletes_to_supplier_account_tables` (`deleted_at` on `supplier_orders`, `purchase_receipts`, `supplier_account_adjustments`; the unique number / reference indexes are unchanged, so a row in Trash still holds its number). `PurchaseReceipt` and `SupplierOrder` release / re-book stock line by line in `deleting` / `restored`, `restore()` runs in one transaction; the lines are hidden with their parent by the global scopes `receiptNotInTrash` / `orderNotInTrash`; `SupplierAccountService`'s raw joins skip `deleted_at`; the supplier workbook import's "replace" force-deletes the earlier import's rows. New pages `TrashedPurchaseReceipts`, `TrashedSupplierOrders`, `TrashedSupplierAccountAdjustments`; `SupplierAccountAdjustmentResource` defines its record title. Tests: `SupplierRecordsTrashTest`.
+
 ### Fixed
 - The ERP admin's user menu now lists both **English** and **বাংলা** all the time (the one in use shows a tick), so there is always a way back to English. Before, it showed only one "Switch to …" link chosen from the current language, and after switching to Bangla some screens had no way back.
 

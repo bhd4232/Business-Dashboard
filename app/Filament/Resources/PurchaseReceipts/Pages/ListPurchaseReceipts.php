@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\PurchaseReceipts\Pages;
 
+use App\Filament\Resources\Pages\TrashedRecords;
 use App\Filament\Resources\PurchaseReceipts\PurchaseReceiptResource;
 use App\Models\PurchaseReceipt;
 use App\Models\Supplier;
@@ -27,6 +28,7 @@ class ListPurchaseReceipts extends ListRecords
     {
         return [
             $this->importWorkbookAction(),
+            TrashedRecords::linkAction(PurchaseReceiptResource::class),
             CreateAction::make(),
         ];
     }

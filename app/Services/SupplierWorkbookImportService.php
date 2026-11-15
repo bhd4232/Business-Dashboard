@@ -550,20 +550,23 @@ class SupplierWorkbookImportService
         PurchaseReceipt::query()
             ->where('supplier_id', $supplier->getKey())
             ->where('reference', self::RECEIPT_REFERENCE)
+            ->withTrashed()
             ->get()
-            ->each->delete();
+            ->each->forceDelete();
 
         SupplierOrder::query()
             ->where('supplier_id', $supplier->getKey())
             ->where('external_reference', 'like', self::KEY_PREFIX.'%')
+            ->withTrashed()
             ->get()
-            ->each->delete();
+            ->each->forceDelete();
 
         SupplierAccountAdjustment::query()
             ->where('supplier_id', $supplier->getKey())
             ->where('external_reference', 'like', self::KEY_PREFIX.'%')
+            ->withTrashed()
             ->get()
-            ->each->delete();
+            ->each->forceDelete();
     }
 
     /**
