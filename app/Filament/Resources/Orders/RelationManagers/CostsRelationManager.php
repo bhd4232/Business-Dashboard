@@ -15,6 +15,7 @@ use Filament\Tables\Columns\Summarizers\Sum;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 
 /**
  * Order-level "Associated Costs" ledger (OrderCost) — Purchase / Courier
@@ -28,21 +29,26 @@ class CostsRelationManager extends RelationManager
 
     protected static ?string $title = 'Associated Costs';
 
+    public static function getTitle(Model $ownerRecord, string $pageClass): string
+    {
+        return __('Associated Costs');
+    }
+
     public function form(Schema $schema): Schema
     {
         return $schema->components([
             Select::make('cost_head')
-                ->label('Cost Head')
+                ->label(__('Cost Head'))
                 ->options(OrderCost::HEADS)
                 ->default(OrderCost::HEAD_OTHER)
                 ->native(false)
                 ->required(),
-            TextInput::make('amount')
+            TextInput::make('amount')->label(__('Amount'))
                 ->numeric()
                 ->prefix('৳')
                 ->minValue(0)
                 ->required(),
-            Textarea::make('note')
+            Textarea::make('note')->label(__('Note'))
                 ->rows(2)
                 ->columnSpanFull(),
         ]);
@@ -59,16 +65,16 @@ class CostsRelationManager extends RelationManager
                     ->view('filament.orders.relation-cards.cost')
                     ->hiddenFrom('md'),
                 TextColumn::make('cost_head')
-                    ->label('Cost Head')
+                    ->label(__('Cost Head'))
                     ->badge()
                     ->visibleFrom('md')
                     ->formatStateUsing(fn (string $state): string => OrderCost::HEADS[$state] ?? str($state)->headline()->toString()),
-                TextColumn::make('amount')
+                TextColumn::make('amount')->label(__('Amount'))
                     ->moneyWithoutTrailingZeroes('BDT')
                     ->visibleFrom('md')
                     ->summarize(Sum::make()->moneyWithoutTrailingZeroes('BDT')),
-                TextColumn::make('note')->limit(40)->placeholder('-')->visibleFrom('md'),
-                TextColumn::make('updated_at')->dateTime()->label('Updated At')->visibleFrom('md'),
+                TextColumn::make('note')->label(__('Note'))->limit(40)->placeholder('-')->visibleFrom('md'),
+                TextColumn::make('updated_at')->dateTime()->label(__('Updated At'))->visibleFrom('md'),
             ])
             ->defaultSort('created_at', 'desc')
             ->headerActions([CreateAction::make()])

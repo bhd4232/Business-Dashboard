@@ -1,5 +1,11 @@
 ## [Unreleased]
 
+### Fixed
+- **The Orders pages now read in Bangla all the way through when the admin is switched to Bangla.** The screenshot of Sales → Orders mixed both languages. Now the order statuses and delivery states (tabs, filters, badges, the history table), the sources, the sales channels, the risk levels and review states, the column and filter names (Status, Source, Phone, Paid amount…), the section headings of an order's page and form (Items, Totals, Invoice Details, Note, Payments History, Status History, Associated Costs), the courier booking fields, the notifications ("N orders updated"), the delivery zone message, the customer type chip and the order's history lines ("Order viewed by …") are translated. English stays as it was.
+
+### Technical Notes
+- `Order::translated(array $labels)` translates one of the constant label maps (`STATUSES`, `DELIVERY_STATUSES`, `WORKFLOW_STAGES`, `SOURCES`) for a Select, filter or tab; the places that print one label wrap it in `__()`. `OrderResource` defines `getModelLabel()` / `getPluralModelLabel()`; the three relation managers define `getTitle()`; components that had no `->label()` (Filament would have printed the English field name) now have one; `OrderActivityFeedService` builds its sentences with `__()` and named placeholders; `Customer::typeLabel()` translates the type. About 160 new keys in both lang files. Test: `OrdersPageBanglaTest`.
+
 ### Added
 - **Supplier orders, goods receipts and supplier account entries now go to Trash** (Purchasing → Supplier Orders / Goods Receipts / Account Entries, each with a Trash button). Deleting one still asks for its name first, then moves it to Trash. A **receipt** in Trash has taken its pieces out of stock and is out of the supplier's account (refused, as before, when those pieces were already sold); **Restore** puts the stock and the account back. An **order** in Trash has given its pieces back to stock; **Restore** takes them out again, and if the stock is no longer enough it says so and the order stays in Trash. **Delete permanently** removes it for good. An account entry in Trash is out of the supplier's account until restored. The Trash and the buttons follow the Purchasing delete permission.
 

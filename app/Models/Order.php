@@ -853,6 +853,18 @@ class Order extends Model
     }
 
     /** "Courier", "Instant delivery · Pathao Parcel" or "Office pickup". */
+    /**
+     * The labels of one of the constant maps above (STATUSES, DELIVERY_STATUSES, WORKFLOW_STAGES, SOURCES, ...),
+     * translated for the language of the screen, for a Select / filter / tab that lists them.
+     *
+     * @param  array<string, string>  $labels
+     * @return array<string, string>
+     */
+    public static function translated(array $labels): array
+    {
+        return array_map(fn (string $label): string => __($label), $labels);
+    }
+
     public function deliveryMethodLabel(): string
     {
         $method = $this->delivery_method ?? self::DELIVERY_COURIER;

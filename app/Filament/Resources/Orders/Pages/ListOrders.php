@@ -279,11 +279,11 @@ class ListOrders extends ListRecords
             ->pluck('aggregate', 'status');
 
         $tabs = [
-            'all' => Tab::make('All')->badge($counts->sum()),
+            'all' => Tab::make(__('All'))->badge($counts->sum()),
         ];
 
         foreach (Order::STATUSES as $value => $label) {
-            $tabs[$value] = Tab::make($label)
+            $tabs[$value] = Tab::make(__($label))
                 ->badge($counts->get($value, 0))
                 ->badgeColor(self::statusTabColor($value))
                 ->modifyQueryUsing(fn (Builder $query): Builder => $query->where('status', $value));

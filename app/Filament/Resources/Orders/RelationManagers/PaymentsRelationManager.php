@@ -18,6 +18,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Livewire\Attributes\On;
 
 /**
@@ -45,6 +46,11 @@ class PaymentsRelationManager extends RelationManager
 
     protected static ?string $title = 'Payments History';
 
+    public static function getTitle(Model $ownerRecord, string $pageClass): string
+    {
+        return __('Payments History');
+    }
+
     /**
      * The edit page changes the ledger when staff type a new Advance / paid amount (OrderPaidAmountService); having a
      * listener makes this table draw itself again so the rows shown are the rows saved.
@@ -55,7 +61,7 @@ class PaymentsRelationManager extends RelationManager
     public function form(Schema $schema): Schema
     {
         return $schema->components([
-            Select::make('type')
+            Select::make('type')->label(__('Type'))
                 ->options(OrderPayment::TYPES)
                 ->default(OrderPayment::TYPE_ADVANCE)
                 ->native(false)
@@ -73,22 +79,22 @@ class PaymentsRelationManager extends RelationManager
                 ->visible(fn (): bool => OrderPayment::accountOptions() !== [])
                 ->required(fn (): bool => OrderPayment::accountOptions() !== [])
                 ->infoTip(__('The account the payment was received into. Its balance updates automatically.')),
-            Select::make('method')
+            Select::make('method')->label(__('Method'))
                 ->options(OrderPayment::METHODS)
                 ->default('cash')
                 ->native(false)
                 ->visible(fn (): bool => OrderPayment::accountOptions() === [])
                 ->required(fn (): bool => OrderPayment::accountOptions() === []),
-            TextInput::make('amount')
+            TextInput::make('amount')->label(__('Amount'))
                 ->numeric()
                 ->prefix('৳')
                 ->minValue(0.01)
                 ->required(),
-            DatePicker::make('paid_at')
+            DatePicker::make('paid_at')->label(__('Paid at'))
                 ->default(now())
                 ->native(false)
                 ->required(),
-            Textarea::make('note')
+            Textarea::make('note')->label(__('Note'))
                 ->rows(2)
                 ->columnSpanFull(),
         ]);
@@ -107,7 +113,7 @@ class PaymentsRelationManager extends RelationManager
                     ->label('')
                     ->view('filament.orders.relation-cards.payment')
                     ->hiddenFrom('md'),
-                TextColumn::make('type')
+                TextColumn::make('type')->label(__('Type'))
                     ->badge()
                     ->visibleFrom('md')
                     ->formatStateUsing(fn (string $state): string => OrderPayment::TYPES[$state] ?? str($state)->headline()->toString()),
@@ -118,13 +124,13 @@ class PaymentsRelationManager extends RelationManager
                     ->formatStateUsing(fn (OrderPayment $record, string $state): string => $record->account?->name
                         ?? OrderPayment::METHODS[$state]
                         ?? str($state)->headline()->toString()),
-                TextColumn::make('amount')
+                TextColumn::make('amount')->label(__('Amount'))
                     ->moneyWithoutTrailingZeroes('BDT')
                     ->visibleFrom('md')
                     ->summarize(Sum::make()->moneyWithoutTrailingZeroes('BDT')->hidden(fn (): bool => $this->showTrash)),
-                TextColumn::make('paid_at')->date()->visibleFrom('md'),
-                TextColumn::make('receivedBy.name')->label('Received By')->placeholder('System')->visibleFrom('md'),
-                TextColumn::make('note')->limit(40)->placeholder('-')->visibleFrom('md')->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('paid_at')->label(__('Paid at'))->date()->visibleFrom('md'),
+                TextColumn::make('receivedBy.name')->label(__('Received By'))->placeholder(__('System'))->visibleFrom('md'),
+                TextColumn::make('note')->label(__('Note'))->limit(40)->placeholder('-')->visibleFrom('md')->toggleable(isToggledHiddenByDefault: true),
             ])
             ->defaultSort('paid_at', 'desc')
             ->headerActions([

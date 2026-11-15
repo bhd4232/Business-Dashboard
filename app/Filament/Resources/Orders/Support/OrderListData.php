@@ -193,7 +193,7 @@ class OrderListData
     public static function deliveryLabel(Order $order): string
     {
         return $order->usesCourier()
-            ? (Order::DELIVERY_STATUSES[$order->delivery_status ?? CourierBooking::STATUS_NOT_BOOKED] ?? str($order->delivery_status)->headline()->toString())
+            ? (__(Order::DELIVERY_STATUSES[$order->delivery_status ?? CourierBooking::STATUS_NOT_BOOKED] ?? str($order->delivery_status)->headline()->toString()))
             : $order->deliveryStatusLabel();
     }
 

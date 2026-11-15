@@ -7,12 +7,18 @@ use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 
 class StatusTransitionsRelationManager extends RelationManager
 {
     protected static string $relationship = 'statusTransitions';
 
     protected static ?string $title = 'Status History';
+
+    public static function getTitle(Model $ownerRecord, string $pageClass): string
+    {
+        return __('Status History');
+    }
 
     public function table(Table $table): Table
     {
@@ -24,44 +30,44 @@ class StatusTransitionsRelationManager extends RelationManager
                     ->view('filament.orders.relation-cards.status')
                     ->hiddenFrom('md'),
                 TextColumn::make('created_at')
-                    ->label('Changed At')
+                    ->label(__('Changed At'))
                     ->dateTime()
                     ->sortable()
                     ->visibleFrom('md'),
                 TextColumn::make('stage')
-                    ->label('Workflow Stage')
+                    ->label(__('Workflow Stage'))
                     ->badge()
                     ->visibleFrom('md')
-                    ->formatStateUsing(fn (?string $state): string => Order::WORKFLOW_STAGES[$state ?? ''] ?? ($state ? str($state)->headline()->toString() : 'Direct update'))
-                    ->placeholder('Direct update'),
+                    ->formatStateUsing(fn (?string $state): string => __(Order::WORKFLOW_STAGES[$state ?? ''] ?? ($state ? str($state)->headline()->toString() : 'Direct update')))
+                    ->placeholder(__('Direct update')),
                 TextColumn::make('from_status')
-                    ->label('From Order Status')
+                    ->label(__('From Order Status'))
                     ->visibleFrom('md')
-                    ->formatStateUsing(fn (?string $state): string => Order::STATUSES[$state ?? ''] ?? ($state ? str($state)->headline()->toString() : '-')),
+                    ->formatStateUsing(fn (?string $state): string => __(Order::STATUSES[$state ?? ''] ?? ($state ? str($state)->headline()->toString() : '-'))),
                 TextColumn::make('to_status')
-                    ->label('To Order Status')
+                    ->label(__('To Order Status'))
                     ->badge()
                     ->visibleFrom('md')
-                    ->formatStateUsing(fn (string $state): string => Order::STATUSES[$state] ?? str($state)->headline()->toString()),
+                    ->formatStateUsing(fn (string $state): string => __(Order::STATUSES[$state] ?? str($state)->headline()->toString())),
                 TextColumn::make('from_delivery_status')
-                    ->label('From Delivery')
+                    ->label(__('From Delivery'))
                     ->visibleFrom('md')
-                    ->formatStateUsing(fn (?string $state): string => Order::DELIVERY_STATUSES[$state ?? ''] ?? ($state ? str($state)->headline()->toString() : '-'))
+                    ->formatStateUsing(fn (?string $state): string => __(Order::DELIVERY_STATUSES[$state ?? ''] ?? ($state ? str($state)->headline()->toString() : '-')))
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('to_delivery_status')
-                    ->label('To Delivery')
+                    ->label(__('To Delivery'))
                     ->visibleFrom('md')
-                    ->formatStateUsing(fn (?string $state): string => Order::DELIVERY_STATUSES[$state ?? ''] ?? ($state ? str($state)->headline()->toString() : '-')),
+                    ->formatStateUsing(fn (?string $state): string => __(Order::DELIVERY_STATUSES[$state ?? ''] ?? ($state ? str($state)->headline()->toString() : '-'))),
                 TextColumn::make('changedBy.name')
-                    ->label('Changed By')
-                    ->placeholder('System')
+                    ->label(__('Changed By'))
+                    ->placeholder(__('System'))
                     ->visibleFrom('md'),
-                TextColumn::make('source')
+                TextColumn::make('source')->label(__('Source'))
                     ->badge()
                     ->visibleFrom('md')
                     ->formatStateUsing(fn (string $state): string => str($state)->headline()->toString())
                     ->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('reason')
+                TextColumn::make('reason')->label(__('Reason'))
                     ->wrap()
                     ->placeholder('-')
                     ->visibleFrom('md'),

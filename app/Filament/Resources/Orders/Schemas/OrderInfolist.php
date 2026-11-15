@@ -128,48 +128,48 @@ class OrderInfolist
                             ->color('danger'),
                     ]),
 
-                Section::make('Invoice')
+                Section::make(__('Invoice'))
                     ->columnSpanFull()
                     ->schema([
-                        TextEntry::make('order_number')->label('Invoice Number'),
+                        TextEntry::make('order_number')->label(__('Invoice Number')),
                         // The name opens the customer's page: details, every order and the money cards (owner request 2026-11-01).
                         TextEntry::make('customer.name')
-                            ->label('Customer')
+                            ->label(__('Customer'))
                             ->url(fn (Order $record): ?string => self::customerUrl($record))
                             ->color(fn (Order $record): ?string => self::customerUrl($record) !== null ? 'primary' : null)
                             ->icon(fn (Order $record): ?string => self::customerUrl($record) !== null ? 'heroicon-o-user-circle' : null),
                         TextEntry::make('customer.customer_type')
-                            ->label('Customer Type')
+                            ->label(__('Customer Type'))
                             ->badge()
-                            ->placeholder('Regular')
+                            ->placeholder(__('Regular'))
                             ->formatStateUsing(fn (?string $state): ?string => Customer::typeLabel($state) ?? 'Regular'),
                         TextEntry::make('customer.phone')
-                            ->label('Phone')
+                            ->label(__('Phone'))
                             ->placeholder('-')
                             ->icon('heroicon-o-chat-bubble-left-right')
                             // wa.me needs a leading country code, not the local
                             // 0-prefixed format phone numbers are stored in.
                             ->url(fn (Order $record): ?string => PhoneLinks::whatsappUrl($record->customer?->phone))
                             ->openUrlInNewTab(),
-                        TextEntry::make('order_date')->date(),
+                        TextEntry::make('order_date')->label(__('Order date'))->date(),
                         TextEntry::make('warehouse.name')
                             ->label(__('Fulfillment warehouse'))
                             ->placeholder('-'),
                         TextEntry::make('reseller.name')
                             ->label(__('Reseller'))
                             ->visible(fn (Order $record): bool => (bool) $record->reseller_customer_id),
-                        TextEntry::make('source')
+                        TextEntry::make('source')->label(__('Source'))
                             ->badge()
-                            ->formatStateUsing(fn (?string $state): string => Order::SOURCES[$state ?? Order::SOURCE_ADMIN] ?? str($state)->headline()->toString()),
+                            ->formatStateUsing(fn (?string $state): string => __(Order::SOURCES[$state ?? Order::SOURCE_ADMIN] ?? str($state)->headline()->toString())),
                         TextEntry::make('sales_channel')
                             ->label(__('Sales channel'))
                             ->badge()
                             ->color('gray')
                             ->formatStateUsing(fn (?string $state): string => Order::salesChannelLabel($state))
                             ->visible(fn (Order $record): bool => filled($record->sales_channel)),
-                        TextEntry::make('status')
+                        TextEntry::make('status')->label(__('Status'))
                             ->badge()
-                            ->formatStateUsing(fn (string $state): string => Order::STATUSES[$state] ?? str($state)->headline()->toString())
+                            ->formatStateUsing(fn (string $state): string => __(Order::STATUSES[$state] ?? str($state)->headline()->toString()))
                             ->color(fn (string $state): string => match ($state) {
                                 Order::STATUS_CONFIRMED, Order::STATUS_COMPLETED => 'success',
                                 Order::STATUS_PROCESSING => 'warning',
@@ -177,9 +177,9 @@ class OrderInfolist
                                 default => 'gray',
                             }),
                         TextEntry::make('delivery_status')
-                            ->label('Delivery')
+                            ->label(__('Delivery'))
                             ->badge()
-                            ->formatStateUsing(fn (?string $state): string => Order::DELIVERY_STATUSES[$state ?? CourierBooking::STATUS_NOT_BOOKED] ?? str($state)->headline()->toString()),
+                            ->formatStateUsing(fn (?string $state): string => __(Order::DELIVERY_STATUSES[$state ?? CourierBooking::STATUS_NOT_BOOKED] ?? str($state)->headline()->toString())),
                     ])
                     ->columns(4),
 
@@ -251,21 +251,21 @@ class OrderInfolist
                             ->numeric(decimalPlaces: 2),
                     ]),
 
-                Section::make('Courier')
+                Section::make(__('Courier'))
                     ->columnSpanFull()
                     ->hidden(fn (Order $record): bool => (bool) $record->reseller_own_courier)
                     ->schema([
                         TextEntry::make('latestCourierBooking.provider.name')
-                            ->label('Provider')
-                            ->placeholder('Not booked'),
+                            ->label(__('Provider'))
+                            ->placeholder(__('Not booked')),
                         TextEntry::make('latestCourierBooking.tracking_id')
-                            ->label('Tracking ID')
+                            ->label(__('Tracking ID'))
                             ->copyable()
-                            ->placeholder('Not booked'),
+                            ->placeholder(__('Not booked')),
                         TextEntry::make('latestCourierBooking.provider_reference')
-                            ->label('Parcel ID')
+                            ->label(__('Parcel ID'))
                             ->copyable()
-                            ->placeholder('Not booked'),
+                            ->placeholder(__('Not booked')),
                         TextEntry::make('courier_tracking_link')
                             ->label(__('Tracking link'))
                             ->state(fn (Order $record): ?string => $record->latestCourierBooking?->provider
@@ -278,37 +278,37 @@ class OrderInfolist
                             ->visible(fn (Order $record): bool => $record->latestCourierBooking?->provider !== null
                                 && filled(rescue(fn () => app(CourierManager::class)->adapter($record->latestCourierBooking->provider)->trackingUrl($record->latestCourierBooking), null, false))),
                         TextEntry::make('latestCourierBooking.status')
-                            ->label('Courier Status')
+                            ->label(__('Courier Status'))
                             ->badge()
                             ->formatStateUsing(fn (?string $state): string => CourierBooking::STATUSES[$state ?? ''] ?? 'Not booked'),
                         TextEntry::make('latestCourierBooking.cod_amount')
-                            ->label('COD')
+                            ->label(__('COD'))
                             ->moneyWithoutTrailingZeroes('BDT')
                             ->placeholder('৳ 0'),
                     ])
                     ->columns(4),
 
-                Section::make('Customer Success & Risk Score')
+                Section::make(__('Customer Success & Risk Score'))
                     ->columnSpanFull()
                     ->schema([
-                        TextEntry::make('latestFraudCheck.risk_score')->label('Score')->placeholder('Not checked'),
-                        TextEntry::make('latestFraudCheck.risk_level')->label('Risk Level')->badge()->placeholder('Not checked')
-                            ->formatStateUsing(fn (?string $state): string => CustomerRiskProfile::LEVELS[$state ?? ''] ?? 'Not checked'),
-                        TextEntry::make('latestFraudCheck.created_at')->label('Checked At')->dateTime()->placeholder('Never'),
-                        TextEntry::make('latestRiskReview.status')->label('Review Status')->badge()->placeholder('Not required')
-                            ->formatStateUsing(fn (?string $state): string => CustomerRiskReview::STATUSES[$state ?? ''] ?? 'Not required'),
-                        TextEntry::make('latestRiskReview.approval_type')->label('Approval Type')->badge()->placeholder('Not required')
-                            ->formatStateUsing(fn (?string $state): string => CustomerRiskReview::TYPES[$state ?? ''] ?? 'Not required'),
-                        TextEntry::make('latestRiskReview.review_note')->label('Review Note')->placeholder('-'),
+                        TextEntry::make('latestFraudCheck.risk_score')->label(__('Score'))->placeholder(__('Not checked')),
+                        TextEntry::make('latestFraudCheck.risk_level')->label(__('Risk Level'))->badge()->placeholder(__('Not checked'))
+                            ->formatStateUsing(fn (?string $state): string => __(CustomerRiskProfile::LEVELS[$state ?? ''] ?? 'Not checked')),
+                        TextEntry::make('latestFraudCheck.created_at')->label(__('Checked At'))->dateTime()->placeholder(__('Never')),
+                        TextEntry::make('latestRiskReview.status')->label(__('Review Status'))->badge()->placeholder(__('Not required'))
+                            ->formatStateUsing(fn (?string $state): string => __(CustomerRiskReview::STATUSES[$state ?? ''] ?? 'Not required')),
+                        TextEntry::make('latestRiskReview.approval_type')->label(__('Approval Type'))->badge()->placeholder(__('Not required'))
+                            ->formatStateUsing(fn (?string $state): string => __(CustomerRiskReview::TYPES[$state ?? ''] ?? 'Not required')),
+                        TextEntry::make('latestRiskReview.review_note')->label(__('Review Note'))->placeholder('-'),
                     ])
                     ->columns(3),
 
-                Section::make('Totals')
+                Section::make(__('Totals'))
                     ->columnSpanFull()
                     ->schema([
-                        TextEntry::make('subtotal')->moneyWithoutTrailingZeroes('BDT'),
-                        TextEntry::make('discount')->moneyWithoutTrailingZeroes('BDT'),
-                        TextEntry::make('vat')->moneyWithoutTrailingZeroes('BDT'),
+                        TextEntry::make('subtotal')->label(__('Subtotal'))->moneyWithoutTrailingZeroes('BDT'),
+                        TextEntry::make('discount')->label(__('Discount'))->moneyWithoutTrailingZeroes('BDT'),
+                        TextEntry::make('vat')->label(__('VAT'))->moneyWithoutTrailingZeroes('BDT'),
                         TextEntry::make('packaging_fee')
                             ->label(__('Packaging charge'))
                             ->moneyWithoutTrailingZeroes('BDT')
@@ -317,19 +317,19 @@ class OrderInfolist
                             ->label(__('Grand total'))
                             ->moneyWithoutTrailingZeroes('BDT'),
                         TextEntry::make('total_weight')
-                            ->label('Total Weight')
+                            ->label(__('Total Weight'))
                             ->state(fn (Order $record): string => number_format(
                                 $record->items->sum(fn (OrderItem $item): float => (int) $item->quantity * ($item->unitWeightKg() ?? 0.0)),
                                 3
                             ).' kg'),
                         TextEntry::make('total_cost')
-                            ->label('Associated Costs')
+                            ->label(__('Associated Costs'))
                             ->state(fn (Order $record): float => $record->totalCost())
                             ->moneyWithoutTrailingZeroes('BDT'),
                         // total_amount minus per-line COGS (OrderItem::unit_cost) minus
                         // the Associated Costs ledger below — see Order::profit().
                         TextEntry::make('profit')
-                            ->label('Profit')
+                            ->label(__('Profit'))
                             ->state(fn (Order $record): float => $record->profit())
                             ->moneyWithoutTrailingZeroes('BDT')
                             ->color(fn (Order $record): string => $record->profit() >= 0 ? 'success' : 'danger'),
@@ -354,14 +354,14 @@ class OrderInfolist
                     ])
                     ->columns(2),
 
-                Section::make('Items')
+                Section::make(__('Items'))
                     ->columnSpanFull()
                     ->schema([
                         RepeatableEntry::make('items')
                             ->label('')
                             ->schema([
                                 TextEntry::make('product.name')
-                                    ->label('Product')
+                                    ->label(__('Product'))
                                     // Admin-only tag: nothing the customer sees shows it.
                                     // info-tip:keep (a badge label for an upsell line, not an instruction)
                                     ->belowContent(Text::make(__('Upsell'))
@@ -370,10 +370,10 @@ class OrderInfolist
                                         ->visible(fn (?OrderItem $record): bool => (bool) $record?->is_upsell)),
 
                                 TextEntry::make('variant_label')
-                                    ->label('Variant')
+                                    ->label(__('Variant'))
                                     ->placeholder('-'),
 
-                                TextEntry::make('quantity')
+                                TextEntry::make('quantity')->label(__('Quantity'))
                                     ->badge(),
 
                                 // Only imported history fills it (Nuport's returned / damaged pieces).
@@ -384,15 +384,15 @@ class OrderInfolist
                                     ->visible(fn (?OrderItem $record): bool => (int) $record?->returned_quantity > 0),
 
                                 TextEntry::make('unit_weight')
-                                    ->label('Weight (kg)')
+                                    ->label(__('Weight (kg)'))
                                     ->state(fn (OrderItem $record): ?float => $record->unitWeightKg())
                                     ->placeholder('-'),
 
-                                TextEntry::make('unit_price')
+                                TextEntry::make('unit_price')->label(__('Unit price'))
                                     ->moneyWithoutTrailingZeroes('BDT')
                                     ->visible(fn (OrderItem $record): bool => ! $record->order?->showsResellerSaleRates()),
 
-                                TextEntry::make('subtotal')
+                                TextEntry::make('subtotal')->label(__('Subtotal'))
                                     ->moneyWithoutTrailingZeroes('BDT'),
 
                                 // A reseller's order shows both rates side by side (owner rule 2026-11-15):
@@ -416,9 +416,9 @@ class OrderInfolist
                             ->columnSpanFull(),
                     ]),
 
-                TextEntry::make('note')->columnSpanFull(),
+                TextEntry::make('note')->label(__('Note'))->columnSpanFull(),
 
-                Section::make('Activity')
+                Section::make(__('Activity'))
                     ->columnSpanFull()
                     ->collapsible()
                     ->persistCollapsed()

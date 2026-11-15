@@ -468,7 +468,7 @@ class Customer extends Model implements AuthenticatableContract, FilamentUser, H
         }
 
         if (array_key_exists($type, self::TYPES)) {
-            return self::TYPES[$type];
+            return __(self::TYPES[$type]);
         }
 
         if (str_contains($type, ' ') && preg_match('/[A-Z]/', $type)) {

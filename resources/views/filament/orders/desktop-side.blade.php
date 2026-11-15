@@ -138,7 +138,7 @@
 
     {{-- folded figures --}}
     <details class="zz-od-card zz-od-fold">
-        <summary><span>{{ __('Customer risk score') }}</span><b>{{ $risk?->risk_score !== null ? $risk->risk_score.' · '.(CustomerRiskProfile::LEVELS[$risk->risk_level ?? ''] ?? $risk->risk_level) : __('Not checked') }}</b></summary>
+        <summary><span>{{ __('Customer risk score') }}</span><b>{{ $risk?->risk_score !== null ? $risk->risk_score.' · '.__(CustomerRiskProfile::LEVELS[$risk->risk_level ?? ''] ?? $risk->risk_level) : __('Not checked') }}</b></summary>
         <div class="zz-od-kv">
             <div><span>{{ __('Checked At') }}</span><b>{{ $risk?->created_at?->format('d M Y, h:i A') ?? __('Never') }}</b></div>
             <div><span>{{ __('Review Status') }}</span><b>{{ CustomerRiskReview::STATUSES[$review?->status ?? ''] ?? __('Not required') }}</b></div>

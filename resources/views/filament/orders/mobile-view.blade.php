@@ -81,7 +81,7 @@
         @endif
 
         <div class="zz-ov-chips">
-            <span class="zz-ov-chip zz-ov-chip-{{ $statusTone }}">{{ Order::STATUSES[$order->status] ?? str($order->status)->headline() }}</span>
+            <span class="zz-ov-chip zz-ov-chip-{{ $statusTone }}">{{ __(Order::STATUSES[$order->status] ?? str($order->status)->headline()) }}</span>
             <span class="zz-ov-chip">{{ __('Delivery') }}: {{ $order->deliveryStatusLabel() }}</span>
             @if (! $order->usesCourier())
                 <span class="zz-ov-chip zz-ov-chip-pri">{{ $order->deliveryMethodLabel() }}</span>
@@ -90,7 +90,7 @@
             @if (filled($order->sales_channel))
                 <span class="zz-ov-chip">{{ Order::salesChannelLabel($order->sales_channel) }}</span>
             @endif
-            <span class="zz-ov-chip">{{ Order::SOURCES[$order->source ?? Order::SOURCE_ADMIN] ?? str($order->source)->headline() }}</span>
+            <span class="zz-ov-chip">{{ __(Order::SOURCES[$order->source ?? Order::SOURCE_ADMIN] ?? str($order->source)->headline()) }}</span>
             @if ($order->reseller)
                 <span class="zz-ov-chip zz-ov-chip-pri">{{ __('Reseller') }}: {{ $order->reseller->business_name ?: $order->reseller->name }}</span>
             @endif
@@ -250,7 +250,7 @@
         </details>
 
         <details class="zz-ov-card zz-ov-fold">
-            <summary><span>{{ __('Customer risk score') }}</span><b>{{ $risk?->risk_score !== null ? $risk->risk_score.' · '.(CustomerRiskProfile::LEVELS[$risk->risk_level ?? ''] ?? $risk->risk_level) : __('Not checked') }}</b></summary>
+            <summary><span>{{ __('Customer risk score') }}</span><b>{{ $risk?->risk_score !== null ? $risk->risk_score.' · '.__(CustomerRiskProfile::LEVELS[$risk->risk_level ?? ''] ?? $risk->risk_level) : __('Not checked') }}</b></summary>
             <div class="zz-ov-kv">
                 <div><span>{{ __('Checked At') }}</span><b>{{ $risk?->created_at?->format('d M Y, h:i A') ?? __('Never') }}</b></div>
                 <div><span>{{ __('Review Status') }}</span><b>{{ \App\Models\CustomerRiskReview::STATUSES[$order->latestRiskReview?->status ?? ''] ?? __('Not required') }}</b></div>

@@ -60,14 +60,14 @@ class OrdersTable
                 TextColumn::make('order_number')
                     ->label(__('Invoice'))
                     ->weight('bold')
-                    ->description(fn (Order $record): string => trim(($record->order_date?->format('d M') ?? '').' · '.(Order::SOURCES[$record->source ?? Order::SOURCE_ADMIN] ?? str($record->source)->headline()->toString()), ' ·'))
+                    ->description(fn (Order $record): string => trim(($record->order_date?->format('d M') ?? '').' · '.(__(Order::SOURCES[$record->source ?? Order::SOURCE_ADMIN] ?? str($record->source)->headline()->toString())), ' ·'))
                     ->searchable()
                     ->sortable(),
 
                 // Call and WhatsApp icons under the name: tapping them opens the phone's dialer / WhatsApp chat
                 // directly. disabledClick() stops the row's "open order" link wrapping the icons.
                 TextColumn::make('customer.name')
-                    ->label('Customer')
+                    ->label(__('Customer'))
                     ->weight('semibold')
                     ->description(fn (Order $record): ?HtmlString => self::customerSubline($record))
                     ->disabledClick()
@@ -75,7 +75,7 @@ class OrdersTable
                     ->sortable(),
 
                 TextColumn::make('items_summary')
-                    ->label('Items')
+                    ->label(__('Items'))
                     ->state(fn (Order $record): string => OrderListData::itemsText($record))
                     ->placeholder('-')
                     ->wrap()
@@ -85,7 +85,7 @@ class OrdersTable
 
                 // Phone only: every item with its photo and piece count (owner request 2026-11-07). A computer shows the column above.
                 TextColumn::make('items_visual')
-                    ->label('Items')
+                    ->label(__('Items'))
                     ->state(fn (Order $record): HtmlString => new HtmlString(view('filament.orders.list-items-visual', OrderListData::itemLines($record))->render()))
                     ->html()
                     ->hiddenFrom('md'),
@@ -107,14 +107,14 @@ class OrdersTable
                     ->hiddenFrom('md'),
 
                 TextColumn::make('status')
-                    ->label('Status')
+                    ->label(__('Status'))
                     ->badge()
-                    ->formatStateUsing(fn (string $state): string => Order::STATUSES[$state] ?? str($state)->headline()->toString())
+                    ->formatStateUsing(fn (string $state): string => __(Order::STATUSES[$state] ?? str($state)->headline()->toString()))
                     ->color(fn (string $state): string => OrderListData::statusColor($state))
                     ->visibleFrom('md'),
 
                 TextColumn::make('delivery_status')
-                    ->label('Delivery')
+                    ->label(__('Delivery'))
                     ->badge()
                     ->formatStateUsing(fn (?string $state, Order $record): string => OrderListData::deliveryLabel($record))
                     ->color(fn (?string $state): string => OrderListData::deliveryColor($state))
@@ -132,7 +132,7 @@ class OrdersTable
                 // Phone only: the order status, the courier status and the courier with its parcel ID on one row under
                 // the invoice and date (owner request 2026-11-07). A computer shows the two badge columns above.
                 TextColumn::make('phone_status_row')
-                    ->label('Status')
+                    ->label(__('Status'))
                     ->state(fn (Order $record): HtmlString => self::phoneStatusRow($record))
                     ->html()
                     ->disabledClick()
@@ -141,7 +141,7 @@ class OrdersTable
                 // Still searchable (the search box finds a phone number or a tracking ID) but out of the way: the
                 // phone sits under the name and the tracking under the delivery chip.
                 TextColumn::make('customer.phone')
-                    ->label('Phone')
+                    ->label(__('Phone'))
                     ->placeholder('-')
                     ->searchable()
                     ->copyable()
@@ -155,7 +155,7 @@ class OrdersTable
                     ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('latestCourierBooking.tracking_id')
-                    ->label('Tracking ID')
+                    ->label(__('Tracking ID'))
                     ->placeholder('-')
                     ->searchable()
                     ->copyable()
@@ -174,7 +174,7 @@ class OrdersTable
                     ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('order_date')
-                    ->label('Sale Date')
+                    ->label(__('Sale Date'))
                     ->date()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
@@ -185,9 +185,9 @@ class OrdersTable
                     ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('source')
-                    ->label('Source')
+                    ->label(__('Source'))
                     ->badge()
-                    ->formatStateUsing(fn (?string $state): string => Order::SOURCES[$state ?? Order::SOURCE_ADMIN] ?? str($state)->headline()->toString())
+                    ->formatStateUsing(fn (?string $state): string => __(Order::SOURCES[$state ?? Order::SOURCE_ADMIN] ?? str($state)->headline()->toString()))
                     ->color(fn (?string $state): string => match ($state) {
                         Order::SOURCE_STOREFRONT => 'warning',
                         Order::SOURCE_OFFER => 'success',
@@ -206,31 +206,31 @@ class OrdersTable
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
 
-                TextColumn::make('paid_amount')
+                TextColumn::make('paid_amount')->label(__('Paid amount'))
                     ->moneyWithoutTrailingZeroes('BDT')
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
 
-                TextColumn::make('due_amount')
+                TextColumn::make('due_amount')->label(__('Due amount'))
                     ->moneyWithoutTrailingZeroes('BDT')
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('latestFraudCheck.risk_level')
-                    ->label('Risk')
+                    ->label(__('Risk'))
                     ->badge()
-                    ->placeholder('Not checked')
-                    ->formatStateUsing(fn (?string $state): string => CustomerRiskProfile::LEVELS[$state ?? ''] ?? 'Not checked')
+                    ->placeholder(__('Not checked'))
+                    ->formatStateUsing(fn (?string $state): string => __(CustomerRiskProfile::LEVELS[$state ?? ''] ?? 'Not checked'))
                     ->color(fn (?string $state): string => match ($state) {
                         'low' => 'success', 'medium' => 'warning', 'high', 'blacklisted' => 'danger', default => 'gray',
                     })
                     ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('latestRiskReview.status')
-                    ->label('Risk Review')
+                    ->label(__('Risk Review'))
                     ->badge()
-                    ->placeholder('Not required')
-                    ->formatStateUsing(fn (?string $state): string => CustomerRiskReview::STATUSES[$state ?? ''] ?? 'Not required')
+                    ->placeholder(__('Not required'))
+                    ->formatStateUsing(fn (?string $state): string => __(CustomerRiskReview::STATUSES[$state ?? ''] ?? 'Not required'))
                     ->color(fn (?string $state): string => match ($state) {
                         CustomerRiskReview::STATUS_APPROVED => 'success',
                         CustomerRiskReview::STATUS_REJECTED => 'danger',
@@ -239,30 +239,30 @@ class OrdersTable
                     })
                     ->toggleable(isToggledHiddenByDefault: true),
 
-                TextColumn::make('created_at')
+                TextColumn::make('created_at')->label(__('Created at'))
                     ->dateTime()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
 
-                TextColumn::make('updated_at')
+                TextColumn::make('updated_at')->label(__('Updated at'))
                     ->dateTime()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
-                SelectFilter::make('status')
-                    ->options(Order::STATUSES),
+                SelectFilter::make('status')->label(__('Status'))
+                    ->options(Order::translated(Order::STATUSES)),
 
                 SelectFilter::make('delivery_status')
-                    ->label('Delivery')
-                    ->options(Order::DELIVERY_STATUSES),
+                    ->label(__('Delivery'))
+                    ->options(Order::translated(Order::DELIVERY_STATUSES)),
 
                 SelectFilter::make('delivery_method')
                     ->label(__('How it is delivered'))
                     ->options(fn (): array => collect(Order::DELIVERY_METHODS)->map(fn (string $label): string => __($label))->all()),
 
-                SelectFilter::make('source')
-                    ->options(Order::SOURCES),
+                SelectFilter::make('source')->label(__('Source'))
+                    ->options(Order::translated(Order::SOURCES)),
 
                 SelectFilter::make('sales_channel')
                     ->label(__('Sales channel'))
@@ -285,7 +285,7 @@ class OrdersTable
                     ),
 
                 SelectFilter::make('customer_id')
-                    ->label('Customer')
+                    ->label(__('Customer'))
                     ->relationship('customer', 'name')
                     ->searchable(),
 
@@ -298,9 +298,9 @@ class OrdersTable
             // Three buttons next to the search box, as in the design: Delivery, Source and Date narrow the list in one
             // tap. They set the same filters the Filters menu holds, so both always agree.
             ->headerActions([
-                self::quickFilter('delivery_status', __('Delivery'), Order::DELIVERY_STATUSES),
+                self::quickFilter('delivery_status', __('Delivery'), Order::translated(Order::DELIVERY_STATUSES)),
                 self::quickFilter('delivery_method', __('Method'), collect(Order::DELIVERY_METHODS)->map(fn (string $label): string => __($label))->all()),
-                self::quickFilter('source', __('Source'), Order::SOURCES),
+                self::quickFilter('source', __('Source'), Order::translated(Order::SOURCES)),
                 self::quickFilter('order_period', __('Date'), self::periodOptions()),
             ])
             ->filtersTriggerAction(fn (Action $action): Action => $action
@@ -315,7 +315,7 @@ class OrdersTable
                 // order has none, Track once a parcel is on its way, Open for everything else. The rest sits in the
                 // ⋯ menu after it.
                 Action::make('bookCourier')
-                    ->label('Book courier')
+                    ->label(__('Book courier'))
                     ->icon('heroicon-o-truck')
                     ->color('primary')
                     ->button()
@@ -418,18 +418,18 @@ class OrdersTable
             ->toolbarActions([
                 BulkActionGroup::make([
                     BulkAction::make('changeWorkflowStatus')
-                        ->label('Change status')
+                        ->label(__('Change status'))
                         ->icon('heroicon-o-arrow-path-rounded-square')
                         ->visible(fn (): bool => Auth::user()?->hasPermission('sales.update') ?? false)
                         ->schema([
                             Select::make('stage')
-                                ->label('Next stage')
-                                ->options(Order::WORKFLOW_STAGES)
+                                ->label(__('Next stage'))
+                                ->options(Order::translated(Order::WORKFLOW_STAGES))
                                 ->required()
                                 ->live()
                                 ->native(false),
                             Textarea::make('reason')
-                                ->label('Reason / note')
+                                ->label(__('Reason / note'))
                                 ->rows(3)
                                 ->maxLength(1000)
                                 ->required(fn (Get $get): bool => in_array($get('stage'), Order::REASON_REQUIRED_STAGES, true))
@@ -458,7 +458,7 @@ class OrdersTable
                             }
 
                             $notification = Notification::make()
-                                ->title("{$updated} order(s) updated")
+                                ->title(__(':count order(s) updated', ['count' => $updated]))
                                 ->body($skipped !== [] ? __(':count order(s) were skipped:', ['count' => count($skipped)]).' '.implode(' | ', $skipped) : null);
 
                             if ($updated === 0) {
@@ -472,7 +472,7 @@ class OrdersTable
                             $notification->send();
                         }),
                     BulkAction::make('bookCourierBulk')
-                        ->label('Book courier')
+                        ->label(__('Book courier'))
                         ->icon('heroicon-o-truck')
                         ->color('primary')
                         ->visible(fn (): bool => Auth::user()?->hasPermission('sales.update') ?? false)
@@ -482,7 +482,7 @@ class OrdersTable
                         ->deselectRecordsAfterCompletion()
                         ->action(fn (Collection $records, array $data) => self::bookCourierBulk($records, $data)),
                     BulkAction::make('printInvoicesBulk')
-                        ->label('Print invoices')
+                        ->label(__('Print invoices'))
                         ->icon('heroicon-o-printer')
                         ->color('gray')
                         // Deliberately NOT ->url(): a bulk action's trigger
@@ -499,23 +499,23 @@ class OrdersTable
                         // action's directness.
                         ->action(fn (Collection $records, $livewire) => self::printInvoicesBulk($records, $livewire)),
                     DeleteBulkAction::make()
-                        ->label('Move to trash')
+                        ->label(__('Move to trash'))
                         ->icon('heroicon-o-trash')
                         // A returned or refunded order is never trashed (OrderResource::canDelete()); it is skipped and reported.
                         ->authorizeIndividualRecords(fn (Order $record): bool => OrderResource::canDelete($record))
-                        ->modalHeading('Move selected orders to trash?')
-                        ->modalDescription('The selected orders will leave the active order list and remain available in Trash until they are permanently deleted. Returned and refunded orders cannot be moved to trash.')
-                        ->modalSubmitActionLabel('Move to trash')
-                        ->successNotificationTitle('Selected orders moved to trash'),
+                        ->modalHeading(__('Move selected orders to trash?'))
+                        ->modalDescription(__('The selected orders will leave the active order list and remain available in Trash until they are permanently deleted. Returned and refunded orders cannot be moved to trash.'))
+                        ->modalSubmitActionLabel(__('Move to trash'))
+                        ->successNotificationTitle(__('Selected orders moved to trash')),
                 ]),
                 Action::make('trash')
-                    ->label('Trash')
+                    ->label(__('Trash'))
                     ->icon('heroicon-o-trash')
                     ->color('gray')
                     ->badge(fn (): ?string => ($count = self::trashedOrdersQuery()->count()) > 0 ? (string) $count : null)
                     ->authorize(fn (): bool => self::canManageTrash())
                     ->visible(fn (): bool => self::canManageTrash())
-                    ->modalHeading('Trashed orders')
+                    ->modalHeading(__('Trashed orders'))
                     ->modalIcon('heroicon-o-trash')
                     ->modalDescription(fn (): string => self::trashModalDescription())
                     ->modalWidth(Width::FiveExtraLarge)
@@ -527,7 +527,7 @@ class OrdersTable
                     ])
                     ->requiresConfirmation()
                     ->modalSubmitAction(fn (Action $action): Action => $action
-                        ->label('Delete permanently')
+                        ->label(__('Delete permanently'))
                         ->icon('heroicon-o-trash')
                         ->color('danger')
                         ->disabled(fn (): bool => self::trashedOrdersQuery()->doesntExist()))
@@ -624,7 +624,7 @@ class OrdersTable
 
         if ($count === 0) {
             Notification::make()
-                ->title('Trash is already empty')
+                ->title(__('Trash is already empty'))
                 ->info()
                 ->send();
 
@@ -638,7 +638,7 @@ class OrdersTable
         });
 
         Notification::make()
-            ->title("{$count} order(s) permanently deleted")
+            ->title(__(':count order(s) permanently deleted', ['count' => $count]))
             ->success()
             ->send();
 
@@ -681,7 +681,7 @@ class OrdersTable
 
         return [
             Select::make('courier_provider_id')
-                ->label('Courier')
+                ->label(__('Courier'))
                 ->options(fn (): array => self::providerOptions($companyId, self::BULK_SAFE_DRIVERS))
                 ->default(function () use ($companyId): ?int {
                     $default = CourierProvider::defaultForCompany($companyId);
@@ -843,7 +843,7 @@ class OrdersTable
             // skips component ->default() once a ->fillForm() payload is set,
             // so new defaultable fields must be added there too.
             Select::make('courier_provider_id')
-                ->label('Courier')
+                ->label(__('Courier'))
                 ->options(fn (): array => self::providerOptions($companyId))
                 ->required()
                 ->live()
@@ -851,124 +851,124 @@ class OrdersTable
                 ->infoTip(__('Defaults to this order\'s assigned courier (or the company default) — change it here if this order needs a different one.')),
 
             Placeholder::make('risk_notice')
-                ->label('Customer Risk Check')
+                ->label(__('Customer Risk Check'))
                 ->content(function () use ($record): string {
                     $profile = app(CustomerRiskService::class)->evaluateCustomer($record->customer, $record);
 
                     return "{$profile->risk_score}/100 — ".(CustomerRiskProfile::LEVELS[$profile->risk_level] ?? $profile->risk_level);
                 }),
             TextInput::make('tracking_id')
-                ->label('Tracking ID')
+                ->label(__('Tracking ID'))
                 ->infoTip(__('Leave blank to auto-generate a manual tracking ID.'))
                 ->maxLength(255),
-            TextInput::make('recipient_name')
+            TextInput::make('recipient_name')->label(__('Recipient name'))
                 ->required()
                 ->maxLength(255),
-            TextInput::make('recipient_phone')
+            TextInput::make('recipient_phone')->label(__('Recipient phone'))
                 ->tel()
                 ->maxLength(255),
-            Textarea::make('recipient_address')
+            Textarea::make('recipient_address')->label(__('Recipient address'))
                 ->rows(3),
-            TextInput::make('cod_amount')
+            TextInput::make('cod_amount')->label(__('COD amount'))
                 ->numeric()
                 ->prefix('৳')
                 ->minValue(0)
                 // info-tip:keep (a computed amount)
                 ->helperText(fn (): string => app(CourierService::class)->codHelperText($record)),
-            Textarea::make('note')
+            Textarea::make('note')->label(__('Note'))
                 ->rows(2),
 
             // Steadfast-only
             TextInput::make('sf_alternative_phone')
-                ->label('Alternative Phone')
+                ->label(__('Alternative Phone'))
                 ->tel()
                 ->maxLength(255)
                 ->visible(fn (Get $get): bool => $driverOf($get) === CourierProvider::DRIVER_STEADFAST),
             TextInput::make('sf_recipient_email')
-                ->label('Recipient Email')
+                ->label(__('Recipient Email'))
                 ->email()
                 ->maxLength(255)
                 ->visible(fn (Get $get): bool => $driverOf($get) === CourierProvider::DRIVER_STEADFAST),
             TextInput::make('sf_item_description')
-                ->label('Item Description')
+                ->label(__('Item Description'))
                 ->maxLength(255)
                 ->visible(fn (Get $get): bool => $driverOf($get) === CourierProvider::DRIVER_STEADFAST),
             TextInput::make('sf_total_lot')
-                ->label('Total Lot')
+                ->label(__('Total Lot'))
                 ->numeric()
                 ->minValue(1)
                 ->visible(fn (Get $get): bool => $driverOf($get) === CourierProvider::DRIVER_STEADFAST),
             Select::make('sf_delivery_type')
-                ->label('Delivery Type')
+                ->label(__('Delivery Type'))
                 ->options([0 => 'Home Delivery', 1 => 'Point Delivery / Hub Pickup'])
                 ->native(false)
                 ->visible(fn (Get $get): bool => $driverOf($get) === CourierProvider::DRIVER_STEADFAST),
 
             // Pathao-only
             TextInput::make('ph_store_id')
-                ->label('Store ID')
+                ->label(__('Store ID'))
                 ->numeric()
                 ->infoTip(__('Leave blank to use the provider default store.'))
                 ->visible(fn (Get $get): bool => $driverOf($get) === CourierProvider::DRIVER_PATHAO),
             TextInput::make('ph_recipient_city')
-                ->label('City ID')
+                ->label(__('City ID'))
                 ->numeric()
                 ->infoTip(__('Pathao city/zone/area IDs from the merchant panel or API city list.'))
                 ->visible(fn (Get $get): bool => $driverOf($get) === CourierProvider::DRIVER_PATHAO),
             TextInput::make('ph_recipient_zone')
-                ->label('Zone ID')
+                ->label(__('Zone ID'))
                 ->numeric()
                 ->visible(fn (Get $get): bool => $driverOf($get) === CourierProvider::DRIVER_PATHAO),
             TextInput::make('ph_recipient_area')
-                ->label('Area ID')
+                ->label(__('Area ID'))
                 ->numeric()
                 ->visible(fn (Get $get): bool => $driverOf($get) === CourierProvider::DRIVER_PATHAO),
             Select::make('ph_delivery_type')
-                ->label('Delivery Type')
+                ->label(__('Delivery Type'))
                 ->options([48 => 'Normal Delivery', 12 => 'On-Demand Delivery'])
                 ->native(false)
                 ->visible(fn (Get $get): bool => $driverOf($get) === CourierProvider::DRIVER_PATHAO),
             TextInput::make('ph_item_weight')
-                ->label('Weight (kg)')
+                ->label(__('Weight (kg)'))
                 ->numeric()
                 ->minValue(0.1)
                 ->visible(fn (Get $get): bool => $driverOf($get) === CourierProvider::DRIVER_PATHAO),
 
             // RedX-only
             TextInput::make('rx_delivery_area')
-                ->label('Delivery Area Name')
+                ->label(__('Delivery Area Name'))
                 ->infoTip(__('RedX area name, e.g. from the RedX areas list.'))
                 ->required(fn (Get $get): bool => $driverOf($get) === CourierProvider::DRIVER_REDX)
                 ->visible(fn (Get $get): bool => $driverOf($get) === CourierProvider::DRIVER_REDX),
             TextInput::make('rx_delivery_area_id')
-                ->label('Delivery Area ID')
+                ->label(__('Delivery Area ID'))
                 ->numeric()
                 ->required(fn (Get $get): bool => $driverOf($get) === CourierProvider::DRIVER_REDX)
                 ->visible(fn (Get $get): bool => $driverOf($get) === CourierProvider::DRIVER_REDX),
             TextInput::make('rx_parcel_weight')
-                ->label('Weight (grams)')
+                ->label(__('Weight (grams)'))
                 ->numeric()
                 ->minValue(1)
                 ->visible(fn (Get $get): bool => $driverOf($get) === CourierProvider::DRIVER_REDX),
 
             // E-Courier-only
             TextInput::make('ec_recipient_city')
-                ->label('City')
+                ->label(__('City'))
                 ->required(fn (Get $get): bool => $driverOf($get) === CourierProvider::DRIVER_ECOURIER)
                 ->visible(fn (Get $get): bool => $driverOf($get) === CourierProvider::DRIVER_ECOURIER),
             TextInput::make('ec_recipient_thana')
-                ->label('Thana')
+                ->label(__('Thana'))
                 ->required(fn (Get $get): bool => $driverOf($get) === CourierProvider::DRIVER_ECOURIER)
                 ->visible(fn (Get $get): bool => $driverOf($get) === CourierProvider::DRIVER_ECOURIER),
             TextInput::make('ec_recipient_zip')
-                ->label('Post Code')
+                ->label(__('Post Code'))
                 ->required(fn (Get $get): bool => $driverOf($get) === CourierProvider::DRIVER_ECOURIER)
                 ->visible(fn (Get $get): bool => $driverOf($get) === CourierProvider::DRIVER_ECOURIER),
             TextInput::make('ec_recipient_area')
-                ->label('Area')
+                ->label(__('Area'))
                 ->visible(fn (Get $get): bool => $driverOf($get) === CourierProvider::DRIVER_ECOURIER),
             TextInput::make('ec_package_code')
-                ->label('Package Code')
+                ->label(__('Package Code'))
                 ->infoTip(__('Leave blank to use the provider default package.'))
                 ->visible(fn (Get $get): bool => $driverOf($get) === CourierProvider::DRIVER_ECOURIER),
         ];
@@ -1055,7 +1055,7 @@ class OrdersTable
 
         return new HtmlString(view('filament.orders.list-phone-row', [
             'statusColor' => OrderListData::statusColor($record->status),
-            'statusLabel' => Order::STATUSES[$record->status] ?? str($record->status)->headline()->toString(),
+            'statusLabel' => __(Order::STATUSES[$record->status] ?? str($record->status)->headline()->toString()),
             'deliveryColor' => OrderListData::deliveryColor($record->delivery_status),
             'deliveryLabel' => OrderListData::deliveryLabel($record),
             'usesCourier' => $record->usesCourier(),
