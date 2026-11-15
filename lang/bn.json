@@ -6833,5 +6833,7 @@
     "Turn this off to save only a catalog product: no purchase, supplier, quantity or warehouse is needed. It stays inactive until you publish it.": "এটি বন্ধ করলে শুধু ক্যাটালগ প্রোডাক্ট সংরক্ষণ হবে: purchase, supplier, quantity বা warehouse লাগবে না। আপনি publish না করা পর্যন্ত এটি inactive থাকবে।",
     "Product :name saved as an internal draft.": ":name প্রোডাক্টটি internal draft হিসেবে সংরক্ষণ হয়েছে।",
     "Create": "তৈরি করুন",
-    "Save and create another": "সংরক্ষণ করে আরেকটি তৈরি করুন"
+    "Save and create another": "সংরক্ষণ করে আরেকটি তৈরি করুন",
+    "Store rate (reseller's cost)": "স্টোর রেট (রিসেলারের খরচ)",
+    "Reseller's sale rate (customer pays)": "রিসেলারের বিক্রয়-রেট (কাস্টমার দেবে)"
 }

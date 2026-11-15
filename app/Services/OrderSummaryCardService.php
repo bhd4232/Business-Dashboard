@@ -85,10 +85,8 @@ class OrderSummaryCardService
                 'name' => trim(($item->product?->name ?? __('Item')).($item->variant_label ? ' ('.$item->variant_label.')' : '')),
                 'quantity' => (int) $item->quantity,
                 'image' => $this->itemImage($item, $order),
-                'price' => $money($buyerView ? $item->buyerUnitPrice() : (float) $item->unit_price),
-                'amount' => $money($buyerView
-                    ? $item->buyerSubtotal()
-                    : ((float) $item->subtotal ?: (int) $item->quantity * (float) $item->unit_price)),
+                'price' => $money($order->lineUnitPrice($item)),
+                'amount' => $money($order->lineSubtotal($item)),
             ])
             ->values()
             ->all();

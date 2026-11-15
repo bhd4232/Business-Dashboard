@@ -6,6 +6,7 @@
 
 ### Changed
 
+- **A reseller order's invoice always prints the reseller's sale rate; staff see both rates.** Owner request 2026-11-15. On every reseller order — zero condition, own courier or cash on delivery — the printed invoice, PDF, summary card and tracking page price each line at the rate the reseller set for their customer (`Order::lineUnitPrice()` / `lineSubtotal()`), never the rate the store charged. The ERP order page lists two columns for such an order, **Store rate (reseller's cost)** and **Reseller's sale rate (customer pays)** (`Order::resellerCostRate()`), for old orders too. Totals, shipping and due keep their rules.
 - **The order page's ledgers are stacked, not tabs.** Owner request 2026-11-13. Payments History, Associated Costs, Extra shipments and Status History now sit as separate sections below the order, without the tab strip. On phones every ledger row is a compact card with its actions underneath; desktop keeps the table.
 - **The ledger sections now use the same card as the sections above.** The stacked ledgers take the order page's surface, line, 1rem radius and small uppercase heading, with the empty table toolbar removed; a phone row is a separated item inside that card, not a second layer of cards.
 

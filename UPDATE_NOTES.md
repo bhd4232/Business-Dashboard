@@ -2,7 +2,24 @@
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-13 (latest) - Order ledger cards match the sections above
+## 2026-11-15 (latest) - Reseller order invoice always shows the reseller's sale rate
+
+Owner request: on a zero-condition reseller order the ERP showed the store's reseller rate and the invoice could print it; whatever the condition, the invoice must carry the rate the reseller set for their customer.
+
+What changed:
+- `Order::lineUnitPrice()` / `lineSubtotal()` give every line's customer-facing price on a reseller order (`reseller_retail_price`, else `unit_price`). The invoice, bulk print, PDF, summary card and tracking page use them; totals, shipping and due are untouched.
+- `Order::resellerCostRate()` gives the store rate (prepaid: line `unit_price`; COD: `reseller_base_price`). The ERP order page shows **Store rate (reseller's cost)** and **Reseller's sale rate (customer pays)** side by side for reseller orders, old ones included.
+- Two lang keys (en + bn).
+
+Changed files: `app/Models/Order.php`, `OrderSummaryCardService.php`, `StorefrontTrackPage.php`, `OrderInfolist.php`, `orders/partials/invoice.blade.php`, `orders/pdf.blade.php`, `filament/orders/desktop-main.blade.php`, `tests/Feature/ResellerOwnCourierOrderTest.php`, lang files, `CHANGELOG.md`, `docs/codebase-map/reseller.md`.
+
+Needs Bangla review: the two new labels.
+
+Commit status:
+
+- Full suite: 4540 passed, 1 failure (own-courier track-page test without a reseller id) fixed and re-run with the related suites (215 passed). Commit on `claude/reseller-module-status-v9tobe`; `main` only with the owner's approval.
+
+## 2026-11-13 - Order ledger cards match the sections above
 
 Owner report after the stacked-ledger change: the lower sections still did not match the cards at the top of the order page.
 
