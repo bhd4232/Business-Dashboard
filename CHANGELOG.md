@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [2.151.0] - 2026-11-15
+
+**Release type:** Minor Feature Update
+
 ### Added
 
 - **Product view page uses the approved card/fold language.** 2026-11-15. The product details page now has an identity header with image/category/status chips, four live facts (sale price, cost price, stock, stock value), product and wholesale cards, variation rows, a media gallery, a description fold and two stacked support folds for stock movements and videos. The existing Edit action, route, permissions, values, relation managers and pricing/stock rules are unchanged.
@@ -47,7 +51,6 @@
 - `HasStickyHeaderFormActions` adds `data-create-another="true"` to the sticky save action when the page is a `CreateRecord` with `canCreateAnother()`. `floating-save.blade.php` reads it, shows the secondary button, and calls `Livewire.find(componentId).call('createAnother')`; the deferred form fields are sent, the record is created, and Filament resets the form. New bilingual key `Save and create another`. `PageHeaderMobileMenuTest` (+1).
 
 - Order form card language: section classes `zz-pv zz-pf-card` in `OrderForm::mainSections()` / `sideSections()`, selected-customer markup in `resources/views/filament/orders/form-customer-address.blade.php`, and `.zz-pf-*` rules in `resources/css/filament/admin/theme.css` scoped to `.fi-resource-orders`. Tests: `OrderFormRedesignTest` (+4 assertions) plus the combined order form/view run. No migration; no change to the form's fields, saving rules or bottom action bar.
-
 ## [2.150.1] - 2026-11-15
 
 **Release type:** Patch/Fix Update
