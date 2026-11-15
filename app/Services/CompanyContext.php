@@ -49,6 +49,20 @@ class CompanyContext
         return $this;
     }
 
+    /** @return array{0: ?Company, 1: bool, 2: bool} the context as it is now, to hand back to restore() */
+    public function snapshot(): array
+    {
+        return [$this->company, $this->allCompanies, $this->noCompanyAccess];
+    }
+
+    /** @param  array{0: ?Company, 1: bool, 2: bool}  $snapshot */
+    public function restore(array $snapshot): self
+    {
+        [$this->company, $this->allCompanies, $this->noCompanyAccess] = $snapshot;
+
+        return $this;
+    }
+
     /**
      * Runs $callback with $company open, then puts the context back exactly as
      * it was (a company, all, none or cleared).
