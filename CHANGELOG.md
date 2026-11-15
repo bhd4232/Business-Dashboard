@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [2.151.0] - 2026-11-15
+
+**Release type:** Minor Feature Update
+
 ### Added
 
 - **Fund Transfers is now the approved folded ledger under Vouchers.** 2026-11-14. The old wide Fund Transfers table is replaced by one fold below the vouchers list: a live pending/month summary when closed, compact rows when opened (transfer/date/requester, from → to, amount/cost, status), one primary **Approve** with **Reject** under `⋯`, and stacked cards on a phone. `?ftStatus=pending|approved|rejected` opens the fold filtered for the summary-card drilldowns, and **New transfer** opens the voucher form with Fund Transfer already selected. Transfer rules, permissions, accounts and ledger posting are unchanged.
@@ -41,7 +45,6 @@
 - `HasStickyHeaderFormActions` adds `data-create-another="true"` to the sticky save action when the page is a `CreateRecord` with `canCreateAnother()`. `floating-save.blade.php` reads it, shows the secondary button, and calls `Livewire.find(componentId).call('createAnother')`; the deferred form fields are sent, the record is created, and Filament resets the form. New bilingual key `Save and create another`. `PageHeaderMobileMenuTest` (+1).
 
 - Order form card language: section classes `zz-pv zz-pf-card` in `OrderForm::mainSections()` / `sideSections()`, selected-customer markup in `resources/views/filament/orders/form-customer-address.blade.php`, and `.zz-pf-*` rules in `resources/css/filament/admin/theme.css` scoped to `.fi-resource-orders`. Tests: `OrderFormRedesignTest` (+4 assertions) plus the combined order form/view run. No migration; no change to the form's fields, saving rules or bottom action bar.
-
 ## [2.150.1] - 2026-11-15
 
 **Release type:** Patch/Fix Update
