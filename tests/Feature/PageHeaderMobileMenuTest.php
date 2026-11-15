@@ -134,4 +134,16 @@ class PageHeaderMobileMenuTest extends TestCase
         $this->assertMatchesRegularExpression('/\.fi-header\.zz-header-has-menu:not\(\.zz-header-has-pinned\) > \.fi-header-actions-ctn\s*\{\s*display:\s*none;/', $theme);
         $this->assertMatchesRegularExpression('/\.fi-header\.zz-header-has-pinned > \.fi-header-actions-ctn \.fi-btn:not\(\[data-header-pinned\]\)\s*\{\s*display:\s*none;/', $theme);
     }
+
+    public function test_the_phone_header_does_not_override_light_and_dark_logo_display(): void
+    {
+        $theme = (string) file_get_contents(resource_path('css/filament/admin/theme.css'));
+
+        preg_match('/\.fi-topbar \.fi-logo\s*\{(?<body>[^}]*)\}/', $theme, $match);
+
+        $this->assertNotEmpty($match['body'] ?? null);
+        // Filament shows one of its fi-logo-light / fi-logo-dark images by
+        // setting display; a phone-header rule must not force both visible.
+        $this->assertStringNotContainsString('display:', $match['body']);
+    }
 }

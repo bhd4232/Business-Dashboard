@@ -30,6 +30,10 @@
 
 - **Customer phone copy is back on the compact Customers list.** The phone card's phone number is a copy control again (`fi-copyable`) with the same copied confirmation; the desktop name line still carries the phone in its second line. This regression came from the Customers pilot and is covered by `CopyableColumnsTest`.
 
+### Fixed
+
+- **The phone header shows one logo again, not both theme variants.** The mobile topbar CSS forced `display: block` on every `.fi-logo`, overriding Filament's `fi-logo-light` / `fi-logo-dark` visibility classes; dark mode therefore showed the light and dark logos side by side. The display override is gone, so white mode uses the light logo and dark mode uses the dark logo. Covered by `PageHeaderMobileMenuTest`.
+
 ### Technical Notes
 
 - Product view: `app/Filament/Resources/Products/Support/ProductViewData.php`, `resources/views/filament/products/view-*.blade.php`, `.zz-pd-*` in `theme.css`; `ViewProduct::getRelationManagersContentComponent()` stacks the relation managers, and `ProductLedgerRelationManager` + `resources/views/filament/products/ledger-relation-manager.blade.php` provide the folds. Tests: `ProductViewDesignTest` (2). No migration.

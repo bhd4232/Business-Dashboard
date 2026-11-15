@@ -80,6 +80,24 @@ Commit status: committed and pushed to `ccr-0351925f-dtxzem`; not on `main`.
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
+## 2026-11-15 — Phone header light/dark logo fix
+
+Owner screenshot showed both the light and dark company logos side by side in the phone header (Deployment Errors, dark mode).
+
+Cause:
+- The phone topbar override in `theme.css` set `display: block` on every `.fi-topbar .fi-logo`. Filament's `fi-logo-light` / `fi-logo-dark` classes use display to show only the logo for the active theme, so the override made both visible.
+
+Fix:
+- Removed only that display override; the existing width/height/max-width and full vertical-logo sizing stay.
+- Added a CSS regression test so a future phone-header rule cannot force the logo display again.
+
+Verification:
+- Browser check with separate light and dark logo images at 390px: dark mode showed only `fi-logo-dark`, white mode only `fi-logo-light`.
+- `PageHeaderMobileMenuTest` 8 passed (34 assertions).
+- `npm run build` passed.
+
+Commit status:
+- Ready to commit on `feature/erp-pages-pilot`; main untouched until the owner approves.
 ## 2026-11-15 — Product view page card/fold design
 
 Owner asked whether the product view was in the plan, then asked to implement it. The audit lists Products as Tier A (`view` included); the earlier Products pilot covered only list + form.

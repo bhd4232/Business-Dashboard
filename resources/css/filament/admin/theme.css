@@ -5190,7 +5190,8 @@ body:has(.zz-bottom-nav) .fi-main-ctn {
     }
 
     .fi-topbar .fi-logo {
-        display: block;
+        /* Do not set display here: Filament's fi-logo-light/fi-logo-dark
+           classes use display to show only the logo for the current theme. */
         width: auto !important;
         max-width: 5.75rem !important;
         height: 2.75rem !important;
