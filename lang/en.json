@@ -6624,6 +6624,8 @@
     "Tracking link": "Tracking link",
     "Courier logo": "Courier logo",
     "Shown instead of the courier's name on the Orders list. The order summary card and its PDF always say the courier's name, because a customer cannot tell what a logo means. A small square or wide logo on a transparent or white background works best.": "Shown instead of the courier's name on the Orders list. The order summary card and its PDF always say the courier's name, because a customer cannot tell what a logo means. A small square or wide logo on a transparent or white background works best.",
+    "English": "English",
+    "Bangla": "Bangla",
     "The store has already received your payment for this order, so it cannot go back to store delivery. Contact the store.": "The store has already received your payment for this order, so it cannot go back to store delivery. Contact the store.",
     "Reseller name": "Reseller name",
     "Customer the order is for": "Customer the order is for",
