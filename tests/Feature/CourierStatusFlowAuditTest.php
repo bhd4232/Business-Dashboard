@@ -134,6 +134,8 @@ class CourierStatusFlowAuditTest extends TestCase
         $order->refresh();
         $this->assertSame(Order::STATUS_COMPLETED, $order->status);
         $this->assertSame(CourierBooking::STATUS_DELIVERED, $order->delivery_status);
+        // The webhook job clears the company when it finishes; look again as this company.
+        app(CompanyContext::class)->set($this->company);
         $this->assertSame(2, CourierWebhookLog::query()->where('status', 'processed')->count());
     }
 
