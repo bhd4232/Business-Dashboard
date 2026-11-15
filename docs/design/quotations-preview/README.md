@@ -1,6 +1,6 @@
 # Quotations — design preview
 
-Owner review draft, 2026-11-15. **No production page has been changed.**
+Owner review draft, 2026-11-15. **No production page has been changed.** The board covers every admin Quotations page: list, new form, edit form and Trash.
 
 ## Direction
 
@@ -19,7 +19,7 @@ form language:
 - form: Quotation and Totals beside Items on desktop, stacked open cards on a
   phone; no new fields or rules.
 
-Quotations has no view route, so the primary action is **Edit**, not Open.
+Quotations has no view route, so the primary action is **Edit**, not Open. Trash uses **Restore** as its primary action. The customer-facing public quotation link is outside this admin-page board.
 
 ## Files
 
@@ -29,6 +29,9 @@ Quotations has no view route, so the primary action is **Edit**, not Open.
 - `quotations-list-phone.png`
 - `quotations-form-desktop.png`
 - `quotations-form-phone.png`
+- `quotations-edit-desktop.png`
+- `quotations-trash-desktop.png`
+- `quotations-trash-phone.png`
 
 ## Needs owner approval
 
