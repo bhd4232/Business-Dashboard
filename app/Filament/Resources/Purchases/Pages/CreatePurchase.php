@@ -6,11 +6,13 @@ use App\Filament\Resources\Purchases\Pages\Concerns\SummarisesPurchaseForm;
 use App\Filament\Resources\Purchases\PurchaseResource;
 use App\Filament\Resources\Purchases\Schemas\PurchaseWizard;
 use App\Filament\Resources\Purchases\Support\PurchaseWizardData;
+use App\Filament\Resources\SupplierImports\SupplierImportResource;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
 use Filament\Resources\Pages\CreateRecord\Concerns\HasWizard;
 use Filament\Schemas\Components\Component;
+use Filament\Schemas\Components\Wizard\Step;
 use Illuminate\Support\HtmlString;
 use Illuminate\Validation\ValidationException;
 
@@ -20,15 +22,15 @@ use Illuminate\Validation\ValidationException;
  */
 class CreatePurchase extends CreateRecord
 {
-    use SummarisesPurchaseForm;
     use HasWizard {
         getWizardComponent as protected wizardWithoutExtraActions;
     }
+    use SummarisesPurchaseForm;
 
     protected static string $resource = PurchaseResource::class;
 
     /**
-     * @return array<int, \Filament\Schemas\Components\Wizard\Step>
+     * @return array<int, Step>
      */
     public function getSteps(): array
     {
@@ -40,7 +42,7 @@ class CreatePurchase extends CreateRecord
     {
         return $this->wizardWithoutExtraActions()
             ->submitAction(new HtmlString(
-                $this->getCreateAnotherFormAction()->toHtml() . $this->getCreateFormAction()->toHtml()
+                $this->getCreateAnotherFormAction()->toHtml().$this->getCreateFormAction()->toHtml()
             ));
     }
 
@@ -66,6 +68,12 @@ class CreatePurchase extends CreateRecord
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('supplierImport')
+                ->label(__('Import from supplier link'))
+                ->icon('heroicon-o-arrow-down-tray')
+                ->color('gray')
+                ->visible(fn (): bool => SupplierImportResource::canViewAny())
+                ->url(SupplierImportResource::getUrl('index')),
             Action::make('saveDraft')
                 ->label(__('Save as draft'))
                 ->icon('heroicon-o-document-arrow-down')

@@ -3,6 +3,7 @@
 namespace App\Providers\Filament;
 
 use App\Filament\Auth\AdminLogin;
+use App\Filament\Pages\Dashboard;
 use App\Filament\Resources\Investors\InvestorResource;
 use App\Filament\Resources\Investors\Pages\ListInvestors;
 use App\Filament\Widgets\BusinessOverview;
@@ -15,6 +16,7 @@ use App\Filament\Widgets\TopBusinessPerformers;
 use App\Http\Controllers\AdminLocaleController;
 use App\Http\Middleware\PreventAdminPageCaching;
 use App\Http\Middleware\RedirectInvestmentsToImsOffice;
+use App\Http\Middleware\RestrictMailAppToEmailPages;
 use App\Http\Middleware\RestrictPortalHosts;
 use App\Http\Middleware\SetAdminLocale;
 use App\Http\Middleware\SetCurrentCompany;
@@ -26,14 +28,16 @@ use App\Services\CompanyContext;
 use App\Services\CompanySettingsService;
 use App\Services\DynamicColorService;
 use App\Services\ProductSetupService;
+use App\Support\MailApp;
 use App\Support\ModuleGuard;
 use Filament\Actions\Action;
+use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Facades\Filament;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
-use Filament\Pages\Dashboard;
+use Filament\Navigation\NavigationBuilder;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
@@ -47,8 +51,8 @@ use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
-use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\HtmlString;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
@@ -61,6 +65,9 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->login(AdminLogin::class)
+            // Optional authenticator-app step (audit SEC-13). On every staff panel,
+            // so a user who switched it on cannot skip it through another panel.
+            ->multiFactorAuthentication([AppAuthentication::make()->recoverable()])
             ->profile(isSimple: false)
             ->spa()
             // A link to a file (report PDF / CSV) must be a normal browser
@@ -71,6 +78,11 @@ class AdminPanelProvider extends PanelProvider
                 '*/admin/reports/export/*',
                 '*/admin/reports/supplier/*',
             ])
+            // ZamZam Mail (staff email app): the sidebar lists the email pages
+            // only. Every other request keeps Filament's own navigation.
+            ->navigation(fn (NavigationBuilder $builder): NavigationBuilder|bool => MailApp::isRequest()
+                ? MailApp::navigation($builder)
+                : true)
             ->sidebarCollapsibleOnDesktop()
             ->sidebarWidth('18rem')
             ->collapsedSidebarWidth('4.5rem')
@@ -150,12 +162,30 @@ class AdminPanelProvider extends PanelProvider
                         : null;
 
                     $hex = $company?->dashboard_color ?: DynamicColorService::DEFAULT_COLOR;
+                    $foreground = $company?->dashboard_color_foreground ?: DynamicColorService::FOREGROUND_AUTO;
+                    $colors = app(DynamicColorService::class);
 
-                    $declarations = implode('; ', app(DynamicColorService::class)->cssVariables($hex));
+                    $declarations = implode('; ', [
+                        ...$colors->cssVariables($hex, 'primary', $foreground),
+                        // The exact colour the owner picked, used by the filled
+                        // primary buttons so a white company colour really is white.
+                        '--company-color: '.$colors->color($hex),
+                    ]);
 
-                    return new HtmlString(
-                        '<style>:root { '.e($declarations).'; }</style>'
-                    );
+                    $html = '<style>:root { '.e($declarations).'; }</style>';
+
+                    // The Android app runs the admin panel in a WebView, and
+                    // the dense Filament layout is cramped at 100% on a phone.
+                    // Default the app to 90% zoom, but keep the page width at
+                    // exactly 100% of the screen (a wider root pushed content
+                    // outside the screen). A normal mobile browser does not
+                    // carry the WebView "; wv)" marker, so it keeps the page's
+                    // own 100% viewport.
+                    if (preg_match('/;\s*wv\b/i', (string) request()->userAgent()) === 1) {
+                        $html .= '<style id="zz-app-webview-zoom">html { zoom: 0.9; width: 100%; }</style>';
+                    }
+
+                    return new HtmlString($html);
                 },
             )
             ->renderHook(
@@ -167,7 +197,8 @@ class AdminPanelProvider extends PanelProvider
                             top: 4rem;
                             z-index: 20;
                             margin-inline: -1rem;
-                            padding: 1rem;
+                            padding: 0.5rem 1rem;
+                            gap: 0.5rem;
                             background-color: rgb(249 250 251 / 0.94);
                             backdrop-filter: blur(10px);
                             border-bottom: 1px solid rgb(229 231 235 / 0.75);
@@ -479,6 +510,10 @@ class AdminPanelProvider extends PanelProvider
             )
             ->renderHook(
                 PanelsRenderHook::BODY_END,
+                fn (): HtmlString => new HtmlString(view('filament.partials.floating-save')->render()),
+            )
+            ->renderHook(
+                PanelsRenderHook::BODY_END,
                 fn (): HtmlString => new HtmlString(view('filament.partials.sidebar-navigation')->render()),
             )
             ->renderHook(
@@ -561,6 +596,8 @@ class AdminPanelProvider extends PanelProvider
                 SetCurrentCompany::class,
                 // IMS v2: a company on IMS runs its investor pages in the IMS office.
                 RedirectInvestmentsToImsOffice::class,
+                // ZamZam Mail (staff email app) opens the email pages only.
+                RestrictMailAppToEmailPages::class,
                 DisableBladeIconComponents::class,
                 DispatchServingFilamentEvent::class,
             ])

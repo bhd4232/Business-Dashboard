@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Customer;
+use App\Support\CsvSafe;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -33,7 +34,7 @@ class CustomerCsvService
                 ->orderBy('name')
                 ->chunk(200, function (Collection $customers) use ($handle): void {
                     foreach ($customers as $customer) {
-                        fputcsv($handle, $this->customerRow($customer));
+                        fputcsv($handle, CsvSafe::row($this->customerRow($customer)));
                     }
                 });
 

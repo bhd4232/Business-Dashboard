@@ -1,13 +1,27 @@
 apply plugin: 'com.android.application'
 
+// Release signing and the version number come from the environment so no
+// secret and no per-release edit lives in git. CI (android-mail.yml) sets
+// them; a local or debug build leaves them out and still works.
+//   ZZ_VERSION_CODE      must rise with every APK handed to staff (Android
+//                        refuses an install with a lower or equal code)
+//   ZZ_KEYSTORE_FILE     path of the release keystore (.jks)
+//   ZZ_KEYSTORE_PASSWORD, ZZ_KEY_ALIAS, ZZ_KEY_PASSWORD
+def zzVersionCode = (System.getenv('ZZ_VERSION_CODE') ?: '1').toInteger()
+def zzKeystoreFile = System.getenv('ZZ_KEYSTORE_FILE')
+
 android {
     namespace "com.zamzamint.erp"
     compileSdk rootProject.ext.compileSdkVersion
+    buildFeatures {
+        // MainActivity reads BuildConfig.MAIL_APP.
+        buildConfig true
+    }
     defaultConfig {
         applicationId "com.zamzamint.erp"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
+        versionCode zzVersionCode
         versionName "1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
@@ -16,10 +30,42 @@ android {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // Two apps from one code base. "erp" is the full ZamZam Dashboard;
+    // "mail" is ZamZam Mail, the staff email app. Both share the Java code
+    // in src/main; src/mail only overrides the name, icon and Capacitor
+    // config (start URL + the "ZamZamMail" User-Agent the server looks for).
+    flavorDimensions "app"
+    productFlavors {
+        erp {
+            dimension "app"
+            applicationId "com.zamzamint.erp"
+            // MAIL_APP switches on the app lock and attachment downloads (MainActivity).
+            buildConfigField "boolean", "MAIL_APP", "false"
+        }
+        mail {
+            dimension "app"
+            applicationId "com.zamzamint.mail"
+            buildConfigField "boolean", "MAIL_APP", "true"
+        }
+    }
+    signingConfigs {
+        release {
+            if (zzKeystoreFile) {
+                storeFile file(zzKeystoreFile)
+                storePassword System.getenv('ZZ_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('ZZ_KEY_ALIAS')
+                keyPassword System.getenv('ZZ_KEY_PASSWORD')
+            }
+        }
+    }
     buildTypes {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            // Without a keystore the release APK is built unsigned (it cannot be installed).
+            if (zzKeystoreFile) {
+                signingConfig signingConfigs.release
+            }
         }
     }
 }
@@ -35,6 +81,8 @@ dependencies {
     implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    // The ZamZam Mail app lock (AppLock.java): fingerprint/face, else the screen lock.
+    implementation "androidx.biometric:biometric:$androidxBiometricVersion"
     implementation project(':capacitor-android')
     // capacitor-push-notifications depends on this as "implementation",
     // which isn't exposed to this module's compile classpath -- needed

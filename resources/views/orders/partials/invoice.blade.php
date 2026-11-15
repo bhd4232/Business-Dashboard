@@ -66,7 +66,7 @@
     $websiteLabel = preg_replace('#^https?://#', '', rtrim((string) ($invoice['website'] ?? ''), '/'));
 @endphp
 <div class="invoice-page">
-    <main class="invoice">
+    <main @class(['invoice', 'invoice-half' => $order->showsResellerBranding()])>
         <header class="inv-header">
             <div class="logo">
                 @if (filled($invoiceLogoUrl))
@@ -152,9 +152,9 @@
                                 {{ $item->unitWeightKg() ? rtrim(rtrim(number_format($item->unitWeightKg(), 3), '0'), '.').' kg' : '—' }}
                             </td>
                         @endif
-                        <td class="num">{{ $money($buyerView ? $item->buyerUnitPrice() : (float) $item->unit_price) }}</td>
+                        <td class="num">{{ $money($order->lineUnitPrice($item)) }}</td>
                         <td class="center">{{ $item->quantity }}</td>
-                        <td class="num">{{ $money($buyerView ? $item->buyerSubtotal() : (float) $item->subtotal) }}</td>
+                        <td class="num">{{ $money($order->lineSubtotal($item)) }}</td>
                     </tr>
                 @endforeach
             </tbody>
@@ -240,7 +240,8 @@
                 <div class="thank-you">{{ $invoice['thank_you'] }}</div>
             @endif
 
-            @if (! empty($invoice['show_slip']))
+            {{-- A reseller order prints a half-page invoice with no courier cut-slip (owner request 2026-11-07). --}}
+            @if (! empty($invoice['show_slip']) && ! $order->showsResellerBranding())
                 <div class="cut-line-wrap">
                     <hr class="cut-line">
                     <span class="scissors">&#9986;</span>

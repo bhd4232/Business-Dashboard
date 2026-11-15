@@ -22,6 +22,10 @@ use App\Support\BulkSmsBdPolicy;
  * - Order and project messages have no built-in wording: while a template is
  *   blank nothing is sent, so nobody is texted before the owner has written it.
  *   Each has a suggested wording the page can fill in.
+ * - The messages a reseller gets about the orders they placed have built-in
+ *   wording in English and Bangla (owner request 2026-11-07: resellers are
+ *   supposed to hear about their orders), so they work before anything is
+ *   written; a saved text replaces the built-in one.
  *
  * Every message follows BulkSmsBdPolicy (no single quotation mark, at most 3
  * SMS parts). Customer-facing wording is one text per message: the owner writes
@@ -34,6 +38,9 @@ class SmsTemplateService
     public const GROUP_CODE = 'code';
 
     public const GROUP_PROJECT = 'investor_project';
+
+    /** The SMS a reseller gets about the orders they placed (owner request 2026-11-07). */
+    public const GROUP_RESELLER = 'reseller';
 
     /** IMS v2 news to investors (App\Ims\Notifications\ImsNotifier). */
     public const GROUP_IMS = 'ims';
@@ -108,6 +115,25 @@ class SmsTemplateService
         Order::STAGE_REFUNDED => 'Dear :name, the refund for your order :order has been processed. - :company',
     ];
 
+    /**
+     * What a reseller is texted about an order they placed. Unlike the customer's messages these have built-in
+     * wording, so a reseller hears about their order before the owner has written anything; a text the owner saves
+     * replaces it. Plain English, one SMS, no link and no single quotation mark (BulkSMSBD); a masking sender ID
+     * sends the Bangla translation instead (languageForSender()).
+     */
+    public const BUILT_IN_RESELLER_ORDER_PLACED = 'Dear :name, we received your order :order for :customer. Total Tk :total. We will confirm it soon. - :company';
+
+    public const BUILT_IN_RESELLER_ORDER = [
+        Order::STAGE_CONFIRMED => 'Dear :name, your order :order for :customer is confirmed. - :company',
+        Order::STAGE_PROCESSING => 'Dear :name, your order :order for :customer is being prepared. - :company',
+        Order::STAGE_SHIPPING => 'Dear :name, your order :order for :customer is on its way. Tracking: :tracking. - :company',
+        Order::STAGE_DELIVERED => 'Dear :name, your order :order for :customer has been delivered. - :company',
+        Order::STAGE_COMPLETED => 'Dear :name, your order :order for :customer is complete. - :company',
+        Order::STAGE_CANCELLED => 'Dear :name, your order :order for :customer has been cancelled. - :company',
+        Order::STAGE_RETURNED => 'Dear :name, your order :order for :customer has been marked as returned. - :company',
+        Order::STAGE_REFUNDED => 'Dear :name, the refund for your order :order has been processed. - :company',
+    ];
+
     /** Suggested wording for an investor project status (same rules as above). */
     public const SUGGESTED_PROJECT = [
         self::PROJECT_RUNNING => 'Dear :name, Project :project has started with your investment of Tk :amount. - :company',
@@ -127,6 +153,12 @@ class SmsTemplateService
         return 'ims.'.$event;
     }
 
+    /** The reseller's twin of a customer order message key (order.placed, order.confirmed, ...). */
+    public static function resellerKey(string $customerKey): string
+    {
+        return 'reseller.'.$customerKey;
+    }
+
     /**
      * Every message, in the order the page shows them.
      *
@@ -144,6 +176,7 @@ class SmsTemplateService
             'tracking' => __('Courier tracking ID (empty until a parcel is booked)'),
             'company' => __('Company name'),
         ];
+        $resellerOrder = ['name' => __('Reseller name'), 'customer' => __('Customer the order is for')] + $order;
         $customerCode = [
             'company' => __('Company name'),
             'code' => __('The one-time code'),
@@ -176,6 +209,26 @@ class SmsTemplateService
                 'required' => [],
                 'default' => null,
                 'suggested' => self::SUGGESTED_ORDER[$stage],
+            ];
+        }
+
+        $definitions[self::resellerKey(self::ORDER_PLACED)] = [
+            'group' => self::GROUP_RESELLER,
+            'label' => __('Order placed'),
+            'placeholders' => $resellerOrder,
+            'required' => [],
+            'default' => self::BUILT_IN_RESELLER_ORDER_PLACED,
+            'suggested' => null,
+        ];
+
+        foreach (self::ORDER_STAGES as $stage) {
+            $definitions[self::resellerKey(self::orderKey($stage))] = [
+                'group' => self::GROUP_RESELLER,
+                'label' => __(Order::WORKFLOW_STAGES[$stage]),
+                'placeholders' => $resellerOrder,
+                'required' => [],
+                'default' => self::BUILT_IN_RESELLER_ORDER[$stage],
+                'suggested' => null,
             ];
         }
 
@@ -285,8 +338,9 @@ class SmsTemplateService
      * goes out in the format the gateway accepts.
      *
      * @param  array<string, scalar|null>  $values  placeholder name (without the colon) => value
+     * @param  string|null  $language  the language of a built-in text that has translations (a reseller message)
      */
-    public function render(int $companyId, string $key, array $values): ?string
+    public function render(int $companyId, string $key, array $values, ?string $language = null): ?string
     {
         $definition = $this->definitions()[$key] ?? null;
 
@@ -300,9 +354,43 @@ class SmsTemplateService
             $custom = null;
         }
 
-        $template = $custom ?? $definition['default'];
+        $template = $custom ?? $this->builtIn($key, $language);
 
         return $template === null ? null : BulkSmsBdPolicy::clean($this->fill($template, $values));
+    }
+
+    /** The built-in wording of a message (null when it has none), in $language for the messages that have translations. */
+    public function builtIn(string $key, ?string $language = null): ?string
+    {
+        $definition = $this->definitions()[$key] ?? null;
+        $default = $definition['default'] ?? null;
+
+        if ($default === null) {
+            return null;
+        }
+
+        return $definition['group'] === self::GROUP_RESELLER ? __($default, [], $language) : $default;
+    }
+
+    /** Whether something would be sent for this message: the company's wording or a built-in text. */
+    public function hasWording(int $companyId, string $key): bool
+    {
+        return $this->body($companyId, $key) !== null || $this->builtIn($key) !== null;
+    }
+
+    /**
+     * The language of a built-in text for a sender ID: BulkSMSBD sends masking SMS only in Bangla (error 1012), so a
+     * masking sender gets Bangla; a numeric sender gets the site's own language.
+     */
+    public function languageForSender(?string $senderId): string
+    {
+        return BulkSmsBdPolicy::isMaskingSender($senderId) ? 'bn' : (string) config('app.locale', 'en');
+    }
+
+    /** The language of a built-in text sent through $setting's gateway. */
+    public function languageFor(?StorefrontSetting $setting): string
+    {
+        return $this->languageForSender($setting ? data_get($setting->notification_credentials, 'sms_sender_id') : null);
     }
 
     /** @param array<string, scalar|null> $values */

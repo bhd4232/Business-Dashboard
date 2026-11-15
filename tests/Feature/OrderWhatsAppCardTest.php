@@ -135,7 +135,8 @@ class OrderWhatsAppCardTest extends TestCase
         $reseller = Customer::query()->create(['name' => 'A Reseller', 'phone' => '01799999999']);
         Order::query()->create(['customer_id' => $this->customer()->id, 'reseller_customer_id' => $reseller->id, 'status' => Order::STATUS_DRAFT]);
         Order::query()->create(['customer_id' => $this->customer()->id, 'source' => Order::SOURCE_NUPORT_IMPORT, 'status' => Order::STATUS_DRAFT]);
-        Queue::assertNothingPushed();
+        // The reseller is texted about their own order (SendOrderPlacedSmsJob), but no card goes to anyone.
+        Queue::assertNotPushed(SendOrderWhatsAppCardJob::class);
 
         // Opted out: queued is fine, but the send itself refuses.
         $quiet = Order::query()->create(['customer_id' => Customer::query()->create(['name' => 'Quiet', 'phone' => '01733333333', 'opted_out_at' => now()])->id, 'status' => Order::STATUS_DRAFT]);

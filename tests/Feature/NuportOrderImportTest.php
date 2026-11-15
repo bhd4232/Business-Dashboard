@@ -1010,6 +1010,85 @@ class NuportOrderImportTest extends TestCase
         $this->assertSame(1, Order::query()->count());
     }
 
+    /** The ledger behind the Key Chain's stock of 100 (the setUp row alone is only the cached figure). */
+    protected function stockUpKeyChain(): void
+    {
+        StockMovement::query()->create(['product_id' => $this->keyChain->id, 'type' => 'purchase', 'quantity' => 100]);
+        $this->assertSame(100, (int) $this->keyChain->refresh()->stock);
+    }
+
+    /** Owner request 2026-11-14: the ERP's stock is the old total, so imported orders must come off it. */
+    public function test_the_import_can_take_the_imported_orders_out_of_stock_straight_away(): void
+    {
+        $this->stockUpKeyChain();
+        $rows = array_merge(
+            $this->order('SO-7001', ['Sales Amount' => '200.00', 'Delivery Fee' => '0.00', 'Payments/Paid Amount' => '200.00'], [['sku' => 'ZMKMQ', 'name' => 'Key Chain', 'qty' => 10, 'unit' => 20]]),
+            $this->order('SO-7002', ['Sales Amount' => '1000.00', 'Delivery Fee' => '0.00', 'Payments/Paid Amount' => '1000.00'], [['sku' => 'ZMTFX05B', 'name' => 'X05 Fan - Black', 'qty' => 2, 'unit' => 500]]),
+            $this->order('SO-7003', ['Status' => 'CANCELLED', 'Sub-Status' => '', 'Cancelled/Flagged Reason' => 'Customer Unreachable', 'Sales Amount' => '100.00', 'Delivery Fee' => '0.00'], [['sku' => 'ZMKMQ', 'name' => 'Key Chain', 'qty' => 5, 'unit' => 20]]),
+        );
+
+        // A preview saves nothing and says the real import will take stock.
+        $preview = app(NuportOrderImportService::class)->run($this->csv($rows), dryRun: true, deductStock: true);
+        $this->assertSame(0, StockMovement::query()->where('type', 'sale')->count());
+        $this->assertTrue(collect(app(NuportOrderImportService::class)->summary($preview))->contains(fn (string $line): bool => str_contains($line, 'will also take the imported orders out of stock')));
+
+        $report = app(NuportOrderImportService::class)->run($this->csv($rows), dryRun: false, deductStock: true);
+
+        $this->assertSame([], $report['errors']);
+        $this->assertSame(2, $report['stock']['orders']);
+        $this->assertSame(90, (int) $this->keyChain->refresh()->stock);
+        $this->assertSame(38, (int) $this->blackFan->refresh()->stock);
+        $this->assertSame(0, StockMovement::query()->where('type', 'sale')->whereHas('product', fn ($query) => $query->where('sku', 'ZMKMQ'))->where('quantity', 5)->count(), 'The cancelled order took nothing.');
+        $this->assertTrue(collect(app(NuportOrderImportService::class)->summary($report))->contains(fn (string $line): bool => str_contains($line, 'were taken out of stock')));
+
+        // Importing the same file again deducts nothing more.
+        app(NuportOrderImportService::class)->run($this->csv($rows), dryRun: false, deductStock: true);
+        $this->assertSame(90, (int) $this->keyChain->refresh()->stock);
+    }
+
+    public function test_without_the_option_the_import_still_leaves_stock_alone(): void
+    {
+        $this->import($this->order('SO-7101', ['Sales Amount' => '200.00', 'Delivery Fee' => '0.00', 'Payments/Paid Amount' => '200.00'], [['sku' => 'ZMKMQ', 'name' => 'Key Chain', 'qty' => 10, 'unit' => 20]]), dryRun: false);
+
+        $this->assertSame(100, (int) $this->keyChain->refresh()->stock);
+    }
+
+    public function test_the_import_form_takes_stock_by_default_and_the_switch_turns_it_off(): void
+    {
+        $this->stockUpKeyChain();
+        Storage::fake('local');
+        $admin = User::factory()->create(['role' => 'super_admin', 'is_active' => true]);
+        $this->actingAs($admin)->withSession(['current_company_id' => $this->company->id]);
+
+        Livewire::test(ListOrders::class)->mountAction('importNuportOrders')->assertActionDataSet(['deduct_stock' => true, 'preview_only' => true]);
+
+        $csv = file_get_contents($this->csv($this->order('SO-7201', ['Sales Amount' => '200.00', 'Delivery Fee' => '0.00', 'Payments/Paid Amount' => '200.00'], [['sku' => 'ZMKMQ', 'name' => 'Key Chain', 'qty' => 10, 'unit' => 20]])));
+
+        Livewire::test(ListOrders::class)
+            ->callAction('importNuportOrders', ['csv' => UploadedFile::fake()->createWithContent('nuport.csv', $csv), 'preview_only' => false, 'deduct_stock' => true])
+            ->assertNotified('Nuport orders imported');
+
+        $this->assertSame(90, (int) $this->keyChain->refresh()->stock);
+
+        $csv = file_get_contents($this->csv($this->order('SO-7202', ['Sales Amount' => '200.00', 'Delivery Fee' => '0.00', 'Payments/Paid Amount' => '200.00'], [['sku' => 'ZMKMQ', 'name' => 'Key Chain', 'qty' => 10, 'unit' => 20]])));
+
+        Livewire::test(ListOrders::class)
+            ->callAction('importNuportOrders', ['csv' => UploadedFile::fake()->createWithContent('nuport.csv', $csv), 'preview_only' => false, 'deduct_stock' => false])
+            ->assertNotified('Nuport orders imported');
+
+        $this->assertSame(90, (int) $this->keyChain->refresh()->stock, 'Switched off: the second order took nothing.');
+    }
+
+    public function test_the_command_can_take_stock_while_importing(): void
+    {
+        $this->stockUpKeyChain();
+        $path = $this->csv($this->order('SO-7301', ['Sales Amount' => '200.00', 'Delivery Fee' => '0.00', 'Payments/Paid Amount' => '200.00'], [['sku' => 'ZMKMQ', 'name' => 'Key Chain', 'qty' => 10, 'unit' => 20]]));
+
+        $this->artisan('orders:import-nuport', ['file' => $path, 'company' => $this->company->slug, '--apply' => true, '--deduct-stock' => true])->assertSuccessful();
+
+        $this->assertSame(90, (int) $this->keyChain->refresh()->stock);
+    }
+
     /** @param  array<int, array<string, string>>  $rows */
     protected function import(array $rows, bool $dryRun): array
     {

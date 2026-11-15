@@ -1,0 +1,61 @@
+{
+  "manifest_version": 3,
+  "name": "ZamZam Purchase Import",
+  "version": "1.2.0",
+  "description": "Captures Alibaba and 1688 product pages for the ERP purchase import.",
+  "permissions": [
+    "storage",
+    "tabs",
+    "activeTab",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://app.zamzamint.com/*",
+    "https://*.alibaba.com/*",
+    "https://*.1688.com/*",
+    "https://*.alicdn.com/*",
+    "https://*.taobao.com/*",
+    "https://*.tbcdn.cn/*",
+    "https://*.126.net/*",
+    "https://*.amazon.com/*",
+    "https://*.amazon.ae/*",
+    "https://*.amazon.co.uk/*",
+    "https://*.amazon.de/*",
+    "https://*.amazon.in/*",
+    "https://*.media-amazon.com/*",
+    "https://*.ssl-images-amazon.com/*",
+    "https://*.images-amazon.com/*"
+  ],
+  "action": {
+    "default_title": "ZamZam Purchase Import",
+    "default_popup": "popup.html"
+  },
+  "background": {
+    "scripts": [
+      "background.js"
+    ]
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "purchase-import@zamzamint.com",
+      "strict_min_version": "109.0"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.alibaba.com/*",
+        "https://*.1688.com/*",
+        "https://*.amazon.com/*",
+        "https://*.amazon.ae/*",
+        "https://*.amazon.co.uk/*",
+        "https://*.amazon.de/*",
+        "https://*.amazon.in/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}

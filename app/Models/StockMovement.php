@@ -6,6 +6,9 @@ use App\Models\Concerns\BelongsToCompany;
 use App\Services\StockMovementService;
 use App\Services\WebsiteWebhookDispatcher;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
 class StockMovement extends Model
@@ -31,7 +34,7 @@ class StockMovement extends Model
      */
     public static function userSelectableTypes(): array
     {
-        return \Illuminate\Support\Arr::except(self::TYPES, ['transfer']);
+        return Arr::except(self::TYPES, ['transfer']);
     }
 
     public const DAMAGE_SOURCE_CUSTOMER_RETURN = 'customer_return';
@@ -60,6 +63,7 @@ class StockMovement extends Model
 
     protected $fillable = [
         'company_id',
+        'warehouse_id',
         'product_id',
         'product_variant_id',
         'type',
@@ -68,6 +72,7 @@ class StockMovement extends Model
         'damage_source',
         'reference_type',
         'reference_id',
+        'transfer_group',
         'note',
     ];
 
@@ -84,13 +89,22 @@ class StockMovement extends Model
      */
     public bool $allowNegativeStock = false;
 
+    /**
+     * Set by a one-off bulk job (NuportHistoryStockService) that sends the website one stock update per product
+     * itself, instead of one `product.updated` webhook for every movement it saves. Not fillable, not persisted.
+     */
+    public bool $skipWebsiteWebhook = false;
+
     protected static function booted(): void
     {
         static::creating(function (StockMovement $movement): void {
             $movement->company_id ??= $movement->product?->company_id;
+            $movement->warehouse_id ??= Warehouse::defaultIdForCompany((int) $movement->company_id);
         });
 
         static::saving(function (StockMovement $movement): void {
+            $movement->warehouse_id ??= Warehouse::defaultIdForCompany((int) ($movement->company_id ?? $movement->product?->company_id));
+
             app(StockMovementService::class)->prepareForSave($movement);
         });
 
@@ -109,7 +123,7 @@ class StockMovement extends Model
             // must NOT echo a webhook straight back to the company that just
             // caused it — every other movement (admin edits, purchases,
             // sales, WooCommerce sync, ...) does need to reach the website.
-            if ($movement->reference_type !== CompanyApiKey::class && $movement->product) {
+            if ($movement->reference_type !== CompanyApiKey::class && ! $movement->skipWebsiteWebhook && $movement->product) {
                 app(WebsiteWebhookDispatcher::class)->dispatchProductUpdated($movement->product);
             }
         });
@@ -181,9 +195,25 @@ class StockMovement extends Model
         return $this->belongsTo(Product::class)->withTrashed();
     }
 
+    public function warehouse(): BelongsTo
+    {
+        return $this->belongsTo(Warehouse::class);
+    }
+
     public function productVariant()
     {
         return $this->belongsTo(ProductVariant::class);
+    }
+
+    /**
+     * The destination leg of a WarehouseTransferService pair. The out leg
+     * (negative quantity) is the record the transfer history lists; this
+     * relation reads its matching positive movement.
+     */
+    public function transferIn(): HasOne
+    {
+        return $this->hasOne(self::class, 'transfer_group', 'transfer_group')
+            ->where('quantity', '>', 0);
     }
 
     /**
@@ -204,6 +234,33 @@ class StockMovement extends Model
                 (string) $this->getOriginal('type', $this->type),
                 (int) $this->getOriginal('quantity', 0),
             );
+        $oldWarehouseId = (int) ($this->getOriginal('warehouse_id') ?: $this->warehouse_id);
+        $newWarehouseId = (int) ($this->warehouse_id ?: $oldWarehouseId);
+
+        $variant = ProductVariant::withoutGlobalScopes()->find($this->product_variant_id);
+
+        if (! $variant) {
+            return;
+        }
+
+        // Moving a recorded line to another warehouse reverses it from the
+        // old shelf and books it on the new one; otherwise only the net
+        // change goes to the movement's own warehouse.
+        if (! $this->wasRecentlyCreated && $oldWarehouseId > 0 && $oldWarehouseId !== $newWarehouseId) {
+            if ($oldSigned !== 0) {
+                ProductVariantWarehouseStock::adjust($variant, $oldWarehouseId, -$oldSigned);
+            }
+
+            if ($newSigned !== 0) {
+                ProductVariantWarehouseStock::adjust($variant, $newWarehouseId, $newSigned);
+            }
+        } else {
+            $delta = $newSigned - $oldSigned;
+
+            if ($delta !== 0 && $newWarehouseId > 0) {
+                ProductVariantWarehouseStock::adjust($variant, $newWarehouseId, $delta);
+            }
+        }
 
         $delta = $newSigned - $oldSigned;
 
@@ -211,8 +268,9 @@ class StockMovement extends Model
             return;
         }
 
-        $variant = ProductVariant::withoutGlobalScopes()->find($this->product_variant_id);
-        $variant?->update(['stock' => max(0, (int) $variant->stock + $delta)]);
+        $variant->skipWarehouseReconciliation = true;
+        $variant->update(['stock' => max(0, (int) $variant->stock + $delta)]);
+        $variant->skipWarehouseReconciliation = false;
     }
 
     public function restoreVariantStock(): void
@@ -228,7 +286,20 @@ class StockMovement extends Model
         }
 
         $variant = ProductVariant::withoutGlobalScopes()->find($this->product_variant_id);
-        $variant?->update(['stock' => max(0, (int) $variant->stock - $signed)]);
+
+        if (! $variant) {
+            return;
+        }
+
+        $warehouseId = (int) ($this->warehouse_id ?: Warehouse::defaultIdForCompany((int) $this->company_id));
+
+        if ($warehouseId > 0) {
+            ProductVariantWarehouseStock::adjust($variant, $warehouseId, -$signed);
+        }
+
+        $variant->skipWarehouseReconciliation = true;
+        $variant->update(['stock' => max(0, (int) $variant->stock - $signed)]);
+        $variant->skipWarehouseReconciliation = false;
     }
 
     /**

@@ -7,6 +7,7 @@ use App\Services\ResellerPricing;
 use App\Support\StorefrontListingCache;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ProductVariant extends Model
 {
@@ -19,6 +20,7 @@ class ProductVariant extends Model
         'options',
         'cost_price',
         'sale_price',
+        'reseller_wholesale_rate',
         'reseller_suggested_price',
         'stock',
         'weight_kg',
@@ -32,12 +34,20 @@ class ProductVariant extends Model
         'images' => 'array',
         'cost_price' => 'decimal:2',
         'sale_price' => 'decimal:2',
+        'reseller_wholesale_rate' => 'decimal:2',
         'reseller_suggested_price' => 'decimal:2',
         'weight_kg' => 'decimal:3',
         'stock' => 'integer',
         'is_active' => 'boolean',
         'sort_order' => 'integer',
     ];
+
+    /**
+     * Set while a stock movement is already changing both the variation's
+     * total and its warehouse shelf, so the saved hook must not apply the
+     * change a second time.
+     */
+    public bool $skipWarehouseReconciliation = false;
 
     protected static function booted(): void
     {
@@ -50,13 +60,28 @@ class ProductVariant extends Model
         });
 
         // Keep parent product stock in sync with the sum of variant stock.
-        static::saved(fn (ProductVariant $variant) => $variant->syncProductStock());
-        static::deleted(fn (ProductVariant $variant) => $variant->syncProductStock());
+        static::saved(function (ProductVariant $variant): void {
+            $variant->syncProductStock();
+            $variant->syncDefaultWarehouseStock();
+        });
+
+        static::deleted(function (ProductVariant $variant): void {
+            ProductVariantWarehouseStock::withoutGlobalScopes()
+                ->where('product_variant_id', $variant->getKey())
+                ->delete();
+
+            $variant->syncProductStock();
+        });
     }
 
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class)->withTrashed();
+    }
+
+    public function warehouseStocks(): HasMany
+    {
+        return $this->hasMany(ProductVariantWarehouseStock::class, 'product_variant_id');
     }
 
     /**
@@ -87,14 +112,15 @@ class ProductVariant extends Model
     }
 
     /**
-     * What a reseller pays for this variation (owner decision 2026-10-14):
-     * its wholesale rate -- the variation's own price -- plus the company's
-     * reseller cost per unit, the same as a product's lowest wholesale tier
-     * price plus that cost. Null when the variation has no price.
+     * What a reseller pays for this variation: its explicit reseller wholesale
+     * rate when one is set, else its own sale price, plus the company's
+     * reseller cost per unit (the same rule as a product's wholesale tier
+     * price plus that cost). Null when neither rate is set.
      */
     public function resellerCost(float $costPerUnit = 0.0): ?float
     {
-        $rate = $this->baseSalePrice();
+        $explicit = (float) ($this->reseller_wholesale_rate ?? 0);
+        $rate = $explicit > 0 ? $explicit : $this->baseSalePrice();
 
         return $rate > 0 ? round($rate + max(0, $costPerUnit), 2) : null;
     }
@@ -150,5 +176,35 @@ class ProductVariant extends Model
             ->update(['stock' => $stock]);
 
         StorefrontListingCache::forgetCompanyIfAvailabilityChanged($product->company_id, (int) $product->stock, $stock);
+    }
+
+    /**
+     * A variation's stock typed directly on the product form lands in the
+     * company's default warehouse; stock movements book their own warehouse.
+     * The shelf split always follows the variation's total this way.
+     */
+    public function syncDefaultWarehouseStock(): void
+    {
+        if ($this->skipWarehouseReconciliation || $this->getAttribute('stock') === null) {
+            return;
+        }
+
+        if (! $this->wasRecentlyCreated && ! $this->wasChanged('stock')) {
+            return;
+        }
+
+        $delta = $this->wasRecentlyCreated
+            ? (int) $this->stock
+            : (int) $this->stock - (int) $this->getOriginal('stock');
+
+        if ($delta === 0) {
+            return;
+        }
+
+        $warehouseId = Warehouse::defaultIdForCompany((int) $this->company_id);
+
+        if ($warehouseId) {
+            ProductVariantWarehouseStock::adjust($this, $warehouseId, $delta);
+        }
     }
 }

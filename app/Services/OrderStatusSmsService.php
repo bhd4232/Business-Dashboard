@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Jobs\SendOrderPlacedSmsJob;
 use App\Jobs\SendOrderStatusSmsJob;
 use App\Models\CourierBooking;
+use App\Models\Customer;
 use App\Models\Order;
 use App\Models\OrderStatusTransition;
 use App\Models\SmsLog;
@@ -19,9 +20,14 @@ use Illuminate\Support\Str;
  * 2026-10-17). A stage with no wording sends nothing, so the SMS only starts
  * once the owner has written one.
  *
- * Not sent for: an import of past orders, a reseller's store order (the
- * reseller's own customer, who knows the reseller, not this company), a
- * customer without a phone, or a number on the opt-out list.
+ * An order a reseller placed is texted to the reseller, not to the order's
+ * customer (the reseller's own buyer, who knows the reseller, not this
+ * company), with the reseller's own wording (SmsTemplateService::GROUP_RESELLER),
+ * which has built-in text (owner request 2026-11-07: resellers hear about
+ * their orders).
+ *
+ * Not sent for: an import of past orders, a person without a phone, or a
+ * number on the opt-out list.
  */
 class OrderStatusSmsService
 {
@@ -43,14 +49,14 @@ class OrderStatusSmsService
      */
     public function dispatchForOrderPlaced(Order $order): void
     {
-        if ($order->isHistoricalImport() || filled($order->reseller_customer_id)) {
+        if ($order->isHistoricalImport()) {
             return;
         }
 
         $companyId = (int) $order->company_id;
-        $phone = trim((string) $order->customer?->phone) ?: null;
+        $phone = $this->recipient($order)['phone'] ?: null;
 
-        if ($this->templates->body($companyId, SmsTemplateService::ORDER_PLACED) === null) {
+        if (! $this->templates->hasWording($companyId, $this->keyFor($order, SmsTemplateService::ORDER_PLACED))) {
             $this->logs->skipped($companyId, SmsLog::KIND_ORDER_PLACED, (int) $order->getKey(), null, 'no_wording', $phone);
 
             return;
@@ -73,8 +79,14 @@ class OrderStatusSmsService
         $companyId = (int) $transition->company_id;
         $orderId = (int) $transition->order_id;
         $reference = (string) $transition->getKey();
+        $key = SmsTemplateService::orderKey($stage);
 
-        if ($this->templates->body($companyId, SmsTemplateService::orderKey($stage)) === null) {
+        // A reseller's order is texted to the reseller with the reseller's own wording.
+        if (filled(Order::withoutGlobalScopes()->whereKey($orderId)->value('reseller_customer_id'))) {
+            $key = SmsTemplateService::resellerKey($key);
+        }
+
+        if (! $this->templates->hasWording($companyId, $key)) {
             $this->logs->skipped($companyId, SmsLog::KIND_ORDER_STATUS, $orderId, $reference, 'no_wording', null, __(Order::WORKFLOW_STAGES[$stage]));
 
             return;
@@ -132,11 +144,12 @@ class OrderStatusSmsService
         $log = $this->logs->claim($companyId, SmsLog::KIND_ORDER_STATUS, (int) $order->getKey(), (string) $transition->getKey());
 
         // A Delivery Challan sale was handed over in the shop: the order-status texts (shipped, delivered…) do not fit it.
-        if ($order->isHistoricalImport() || filled($order->reseller_customer_id) || $order->source === Order::SOURCE_TRADE_CHALLAN) {
+        if ($order->isHistoricalImport() || $order->source === Order::SOURCE_TRADE_CHALLAN) {
             return $this->closeLog($log, SmsLog::STATUS_SKIPPED, 'excluded');
         }
 
-        $phone = trim((string) $order->customer?->phone);
+        $recipient = $this->recipient($order);
+        $phone = $recipient['phone'];
 
         if ($phone === '') {
             return $this->closeLog($log, SmsLog::STATUS_SKIPPED, 'no_phone');
@@ -146,9 +159,9 @@ class OrderStatusSmsService
             return $this->closeLog($log, SmsLog::STATUS_SKIPPED, 'opted_out', ['phone' => $phone]);
         }
 
-        $values = $this->values($order, __(Order::WORKFLOW_STAGES[$stage]));
-        $message = $this->templates->render($companyId, SmsTemplateService::orderKey($stage), $values);
+        $values = $this->values($order, __(Order::WORKFLOW_STAGES[$stage]), $recipient['name']);
         $setting = $this->templates->gatewayFor($companyId, $order->siteSetting());
+        $message = $this->templates->render($companyId, $this->keyFor($order, SmsTemplateService::orderKey($stage)), $values, $this->templates->languageFor($setting));
 
         // A retried job must never text the same change twice, and a courier sending the same news twice
         // in a row must not text the customer twice.
@@ -179,11 +192,12 @@ class OrderStatusSmsService
         $companyId = (int) $order->company_id;
         $log = $this->logs->claim($companyId, SmsLog::KIND_ORDER_PLACED, (int) $order->getKey());
 
-        if ($order->isHistoricalImport() || filled($order->reseller_customer_id)) {
+        if ($order->isHistoricalImport()) {
             return $this->closeLog($log, SmsLog::STATUS_SKIPPED, 'excluded');
         }
 
-        $phone = trim((string) $order->customer?->phone);
+        $recipient = $this->recipient($order);
+        $phone = $recipient['phone'];
 
         if ($phone === '') {
             return $this->closeLog($log, SmsLog::STATUS_SKIPPED, 'no_phone');
@@ -194,8 +208,8 @@ class OrderStatusSmsService
         }
 
         $status = Order::STATUSES[$order->status] ?? (string) str((string) $order->status)->headline();
-        $message = $this->templates->render($companyId, SmsTemplateService::ORDER_PLACED, $this->values($order, __($status)));
         $setting = $this->templates->gatewayFor($companyId, $order->siteSetting());
+        $message = $this->templates->render($companyId, $this->keyFor($order, SmsTemplateService::ORDER_PLACED), $this->values($order, __($status), $recipient['name']), $this->templates->languageFor($setting));
 
         $skip = match (true) {
             blank($message) => 'no_wording',
@@ -237,11 +251,35 @@ class OrderStatusSmsService
     }
 
     /**
+     * Who is texted: the customer, or for a reseller's order the reseller (the order's customer is the reseller's own
+     * buyer, who knows the reseller, not this company; the reseller is the one who follows the order).
+     *
+     * @return array{phone: string, name: string}
+     */
+    protected function recipient(Order $order): array
+    {
+        if (filled($order->reseller_customer_id)) {
+            $reseller = Customer::withoutGlobalScopes()->find($order->reseller_customer_id);
+
+            return ['phone' => trim((string) $reseller?->phone), 'name' => (string) ($reseller?->business_name ?: $reseller?->name)];
+        }
+
+        return ['phone' => trim((string) $order->customer?->phone), 'name' => (string) ($order->customer?->name ?? $order->customer_name)];
+    }
+
+    /** The message key of an order: a reseller's order uses the reseller's wording. */
+    protected function keyFor(Order $order, string $customerKey): string
+    {
+        return filled($order->reseller_customer_id) ? SmsTemplateService::resellerKey($customerKey) : $customerKey;
+    }
+
+    /**
      * What the owner's wording can use. `items` is "Product x2, Other x1", short enough to leave room in one SMS.
+     * `name` is who is texted; `customer` is the order's own customer (the reseller's buyer on a reseller's order).
      *
      * @return array<string, string>
      */
-    protected function values(Order $order, string $status): array
+    protected function values(Order $order, string $status, string $name): array
     {
         $order->loadMissing(['items.product', 'items.productVariant']);
         $items = $order->items
@@ -249,7 +287,8 @@ class OrderStatusSmsService
             ->implode(', ');
 
         return [
-            'name' => (string) ($order->customer?->name ?? $order->customer_name),
+            'name' => $name,
+            'customer' => (string) ($order->customer?->name ?? $order->customer_name),
             'order' => (string) ($order->order_number ?: $order->getKey()),
             'status' => $status,
             'items' => Str::limit($items, 100, '...'),

@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\InvestmentReportController;
 use App\Http\Controllers\Admin\InvestorContractDownloadController;
 use App\Http\Controllers\Admin\InvestorPortalOpenController;
 use App\Http\Controllers\Admin\LegacyAdminClusterRedirectController;
+use App\Http\Controllers\Admin\NotificationOpenController;
 use App\Http\Controllers\Admin\OrderPdfController;
 use App\Http\Controllers\Admin\OrderSummaryCardPdfController;
 use App\Http\Controllers\Admin\ProductCsvController;
@@ -22,7 +23,9 @@ use App\Http\Controllers\Admin\ReportExportController;
 use App\Http\Controllers\Admin\ReportPdfController;
 use App\Http\Controllers\Admin\ReportPrintController;
 use App\Http\Controllers\Admin\ReportXlsxController;
+use App\Http\Controllers\Admin\ResellerPortalOpenController;
 use App\Http\Controllers\Admin\SupplierCsvController;
+use App\Http\Controllers\Admin\SupplierImportExtensionDownloadController;
 use App\Http\Controllers\Admin\SupplierReportPdfController;
 use App\Http\Controllers\Admin\VoucherAttachmentDownloadController;
 use App\Http\Controllers\Admin\VoucherReceiptController;
@@ -38,9 +41,11 @@ use App\Http\Controllers\MetaWebhookController;
 use App\Http\Controllers\MobileCrashReportController;
 use App\Http\Controllers\PayStationWebhookController;
 use App\Http\Controllers\QuotationPublicController;
+use App\Http\Controllers\Reseller\ResellerBalanceVoucherPdfController;
 use App\Http\Controllers\Reseller\ResellerGuideController;
 use App\Http\Controllers\Reseller\ResellerOnlinePaymentReturnController;
 use App\Http\Controllers\Reseller\ResellerProductPhotosController;
+use App\Http\Controllers\Reseller\ResellerStaffEntryController;
 use App\Http\Controllers\SesWebhookController;
 use App\Http\Controllers\Storefront\AccountAuthController as StorefrontAccountAuthController;
 use App\Http\Controllers\Storefront\AccountController as StorefrontAccountController;
@@ -63,20 +68,19 @@ use App\Http\Controllers\Storefront\ProductShowController as StorefrontProductSh
 use App\Http\Controllers\Storefront\ResellerController;
 use App\Http\Controllers\Storefront\ResellerStoreController;
 use App\Http\Controllers\Storefront\SeoFilesController;
+use App\Http\Controllers\SupportChatController;
 use App\Http\Controllers\TlsAskController;
 use App\Http\Controllers\WhatsAppWebWebhookController;
 use App\Http\Controllers\WooCommerceWebhookController;
 use App\Http\Controllers\ZiniPayWebhookController;
-use App\Http\Controllers\SupportChatController;
 use App\Http\Middleware\ResolveCompanyFromDomain;
 use App\Http\Middleware\ResolveCompanyFromResellerPortalDomain;
 use App\Http\Middleware\ResolveResellerFromSlug;
-use App\Services\SupportChat\SupportSurface;
 use App\Models\Order;
-use App\Models\User;
 use App\Services\AppUpdateService;
 use App\Services\AuditLogService;
 use App\Services\CompanySettingsService;
+use App\Services\SupportChat\SupportSurface;
 use App\Support\AppDeployment;
 use App\Support\AppRelease;
 use Illuminate\Http\Request;
@@ -350,6 +354,7 @@ Route::middleware(ResolveCompanyFromDomain::class)->group(function (): void {
         ->name('storefront.track.index');
 
     Route::get('/track/{orderNo}', [StorefrontOrderTrackController::class, 'show'])
+        ->middleware('throttle:30,1')
         ->name('storefront.track.show');
 
     Route::get('/account/orders', [StorefrontAccountOrdersController::class, 'index'])
@@ -499,12 +504,22 @@ Route::get('/portal/products/{product}/photos', ResellerProductPhotosController:
     ->middleware([ResolveCompanyFromResellerPortalDomain::class, 'auth:customer'])
     ->name('reseller.portal.products.photos');
 
+// A reseller downloads a voucher (the receipt of an order the store paid from their balance) as a PDF.
+Route::get('/portal/vouchers/{voucher}/pdf', ResellerBalanceVoucherPdfController::class)
+    ->middleware([ResolveCompanyFromResellerPortalDomain::class, 'auth:customer'])
+    ->name('reseller.portal.vouchers.pdf');
+
 // Where the online gateway sends a reseller back after paying an own-courier
 // advance. Signed, so no login is needed to land here; the page it ends on
 // (the portal's Orders) asks for one.
 Route::get('/portal/orders/payment/{payment}/return', ResellerOnlinePaymentReturnController::class)
     ->middleware(ResolveCompanyFromResellerPortalDomain::class)
     ->name('reseller.portal.orders.payment-return');
+
+// Staff entry: the portal end of "Open portal as reseller" (one-time token, see ResellerStaffEntryService).
+Route::get('/portal/staff-entry/{token}', ResellerStaffEntryController::class)
+    ->middleware([ResolveCompanyFromResellerPortalDomain::class, 'throttle:20,1'])
+    ->name('reseller.portal.staff-entry');
 
 // The public reseller guide (rules before applying), on the portal host only;
 // RestrictPortalHosts keeps "/portal/*" off every other host.
@@ -523,7 +538,6 @@ Route::get('/guides', [DocumentationGuideController::class, 'index'])->name('gui
 Route::get('/guides/{category}/{article}', [DocumentationGuideController::class, 'show'])->name('guides.show');
 
 Route::get('/health/version', function () {
-    $roleOptions = User::roleOptions();
     $release = AppRelease::current();
     $publishedRelease = AppRelease::latestPublished();
     $deployment = AppDeployment::current();
@@ -546,8 +560,6 @@ Route::get('/health/version', function () {
             'built_at' => $deployment['built_at'],
             'source_id' => $deployment['source_id'],
             'assets_id' => $deployment['assets_id'],
-            'role_option_keys' => array_keys($roleOptions),
-            'has_sales_staff_role' => array_key_exists('sales_staff', $roleOptions),
         ])
         ->withHeaders([
             'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
@@ -714,6 +726,12 @@ Route::middleware('auth')
     ->name('reports.supplier.pdf');
 
 Route::middleware('auth')->group(function (): void {
+    Route::get('/admin/notifications/open', NotificationOpenController::class)
+        ->name('admin.notifications.open');
+
+    Route::get('/admin/purchasing/supplier-import/extension.zip', SupplierImportExtensionDownloadController::class)
+        ->name('admin.supplier-import.extension');
+
     Route::post('/admin/push-devices', [PushDeviceController::class, 'store'])
         ->middleware('throttle:12,1')
         ->name('admin.push-devices.store');
@@ -791,6 +809,12 @@ Route::middleware('auth')->group(function (): void {
         ->whereNumber('document')
         ->name('investment-documents.download');
 
+    // "Open portal as reseller" on the Resellers pages: opens in a new tab and sends it on to the portal host with a one-time token.
+    Route::get('/admin/resellers/{reseller}/portal-open', ResellerPortalOpenController::class)
+        ->whereNumber('reseller')
+        ->middleware('throttle:30,1')
+        ->name('reseller.portal-open');
+
     // "Open investor portal" on an investor's / channel partner's page: opens in a new tab and sends it on to the portal host with a one-time token.
     Route::get('/admin/investor-portal/investors/{investor}/open', [InvestorPortalOpenController::class, 'investor'])
         ->whereNumber('investor')
@@ -827,6 +851,15 @@ Route::middleware('auth')->group(function (): void {
     ))
         ->whereIn('page', ['email-inbox', 'email-delivery', 'email-templates', 'amazon-ses'])
         ->name('admin.settings.legacy-email-pages');
+
+    // The inbox page itself lives at /admin/crm/email since the same move.
+    // Old bell/push notifications stored /admin/email, which is not a route
+    // at all (a bare nginx 404), so keep those links working.
+    Route::redirect('/admin/email', '/admin/crm/email', 301)
+        ->name('admin.email.legacy');
+
+    Route::redirect('/admin/email-inbox', '/admin/crm/email-inbox', 301)
+        ->name('admin.email-inbox.legacy');
 
     Route::get('/admin/{legacy}/{path?}', LegacyAdminClusterRedirectController::class)
         ->whereIn('legacy', LegacyAdminClusterRedirectController::legacySegments())

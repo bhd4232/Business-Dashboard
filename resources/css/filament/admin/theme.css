@@ -4,27 +4,173 @@
 @source '../../../../app/Filament/**/*';
 @source '../../../../resources/views/filament/**/*';
 
-/* Keep every Filament page title consistent from Dashboard through Release Notes. */
+/* Every page header follows the approved Orders list header (owner request
+   2026-11-13): a compact 20/22px title, 13px subheading, 8px vertical rhythm
+   and one 40px action row. The same rules are used by the Orders list, so the
+   whole ERP now has one header instead of an Orders-only variant. */
 .fi-header-heading {
-    font-size: 20px;
-}
-
-@media (min-width: 40rem) {
-    .fi-header-heading {
-        font-size: 22px;
-    }
+    font-size: 1.25rem;
+    line-height: 1.5rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
 }
 
 @media (min-width: 64rem) {
     .fi-header-heading {
-        font-size: 25px;
+        font-size: 1.375rem;
+        line-height: 1.75rem;
     }
 }
 
-/* Keep the space above and below every Filament page header at 5px. */
+.fi-header-subheading {
+    margin-top: 0.125rem;
+    color: var(--gray-500);
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
+}
+
+.dark .fi-header-subheading {
+    color: var(--gray-400);
+}
+
 .fi-page-header-main-ctn {
-    gap: 5px;
-    padding-block: 5px;
+    gap: 0.5rem;
+    padding-block: 0 0.5rem;
+}
+
+.fi-page-header-main-ctn > .fi-header {
+    gap: 0.5rem;
+    padding-block: 0.5rem;
+}
+
+.fi-header-actions-ctn .fi-btn {
+    height: 2.5rem;
+    padding-inline: 1rem;
+    border-radius: 0.625rem;
+    font-size: 0.84375rem;
+    font-weight: 600;
+}
+
+.fi-header-actions-ctn .fi-btn.fi-color-gray,
+.fi-header-actions-ctn .fi-btn:not([class*='fi-color-']) {
+    border: 1px solid var(--gray-200);
+    background: var(--gray-50);
+    color: var(--gray-950);
+    box-shadow: none;
+}
+
+.dark .fi-header-actions-ctn .fi-btn.fi-color-gray,
+.dark .fi-header-actions-ctn .fi-btn:not([class*='fi-color-']) {
+    border-color: rgb(255 255 255 / 0.12);
+    background: rgb(255 255 255 / 0.05);
+    color: var(--gray-50);
+}
+
+.fi-header-actions-ctn .fi-btn.fi-color-primary {
+    border: 0;
+    background: var(--company-color, var(--primary-600));
+    color: var(--primary-foreground, #fff);
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.18);
+    padding-inline: 1.125rem;
+    font-weight: 700;
+}
+
+.fi-header-actions-ctn .fi-btn.fi-color-primary:hover {
+    background: color-mix(in oklab, var(--company-color, var(--primary-600)) 88%, black);
+    color: var(--primary-foreground, #fff);
+}
+
+.fi-header-actions-ctn .fi-btn.fi-color-primary .fi-icon {
+    color: var(--primary-foreground, #fff);
+}
+
+/* Filled primary buttons across the panel use the company's default colour
+   and the white/dark foreground chosen in the company colour settings. */
+.fi-btn.fi-color-primary:not(.fi-outlined) {
+    --text: var(--primary-foreground, #fff);
+    --hover-text: var(--primary-foreground, #fff);
+    background-color: var(--company-color, var(--primary-600));
+    color: var(--primary-foreground, #fff);
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.18);
+}
+
+.fi-btn.fi-color-primary:not(.fi-outlined):hover {
+    background-color: color-mix(in oklab, var(--company-color, var(--primary-600)) 88%, black);
+    color: var(--primary-foreground, #fff);
+}
+
+.fi-btn.fi-color-primary:not(.fi-outlined) .fi-icon {
+    color: var(--primary-foreground, #fff);
+}
+
+/* Floating save bar on phones (owner request 2026-11-13). The header save
+   button steps aside below 1024px; this bar slides up from the bottom only
+   while the form is different from its first values. The button submits the
+   real form by id. JS: resources/views/filament/partials/floating-save.blade.php. */
+.zz-floating-save {
+    display: none;
+}
+
+@media (max-width: 1023px) {
+    .zz-floating-save {
+        position: fixed;
+        inset-inline: 0;
+        bottom: calc(5.25rem + env(safe-area-inset-bottom));
+        z-index: 45;
+        display: flex;
+        justify-content: center;
+        padding-inline: 1rem;
+        pointer-events: none;
+        opacity: 0;
+        transform: translateY(1rem);
+        transition: opacity 180ms ease, transform 180ms ease;
+    }
+
+    .zz-floating-save.is-visible {
+        opacity: 1;
+        transform: translateY(0);
+        pointer-events: auto;
+    }
+
+    .zz-floating-save-inner {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        width: min(100%, 30rem);
+    }
+
+    .zz-floating-save-btn,
+    .zz-floating-save-secondary {
+        width: 100%;
+        min-height: 3rem;
+        border-radius: 0.75rem;
+        font-weight: 700;
+    }
+
+    .zz-floating-save-btn {
+        box-shadow: 0 14px 34px rgb(0 0 0 / 0.24);
+    }
+
+    .zz-floating-save-secondary {
+        border: 1px solid var(--gray-200);
+        background: var(--gray-50);
+        color: var(--gray-950);
+        box-shadow: 0 8px 22px rgb(0 0 0 / 0.16);
+    }
+
+    .dark .zz-floating-save-secondary {
+        border-color: rgb(255 255 255 / 0.12);
+        background: var(--gray-800);
+        color: var(--gray-50);
+    }
+
+    .zz-floating-save-secondary[hidden] {
+        display: none !important;
+    }
+
+    [data-floating-save-source] {
+        display: none !important;
+    }
 }
 
 /* CRM -> Emails -> Amazon SES. Section headings break evenly and every button is a
@@ -2107,6 +2253,17 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
     background: #fff;
 }
 
+.zz-mail-frame.is-dark {
+    background: transparent;
+}
+
+.zz-mail-empty {
+    margin: 0;
+    padding: 10px 0;
+    color: var(--m-ink3);
+    font-style: italic;
+}
+
 .zz-mail-text {
     overflow-wrap: anywhere;
     white-space: normal;
@@ -2991,7 +3148,8 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
    resources/views/filament/orders/desktop-*.blade.php, .zz-og wrappers and .zz-od-* styles below). Colours come from
    the panel's own palette so both themes follow. */
 .zz-ov,
-.zz-og {
+.zz-og,
+.zz-ov-relations {
     --ov-surface: #fff;
     --ov-surface-2: var(--gray-50);
     --ov-line: var(--gray-200);
@@ -3012,7 +3170,8 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
 .zz-og { display: none; }
 
 .dark .zz-ov,
-.dark .zz-og {
+.dark .zz-og,
+.dark .zz-ov-relations {
     --ov-surface: var(--gray-900);
     --ov-surface-2: var(--gray-800);
     --ov-line: rgb(255 255 255 / 0.1);
@@ -3132,6 +3291,93 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
     .zz-ov-tone-danger { color: var(--ov-bad); } .zz-ov-tone-danger .zz-ov-ic { background: var(--ov-bad-soft); }
     .zz-ov-tone-warning { color: var(--ov-warn); } .zz-ov-tone-warning .zz-ov-ic { background: var(--ov-warn-soft); }
     .zz-ov-tone-primary { color: var(--ov-primary); } .zz-ov-tone-primary .zz-ov-ic { background: var(--ov-primary-soft); }
+}
+
+/* Order page ledgers, stacked instead of the old relation-manager tabs (owner
+   request 2026-11-13). Each ledger is the same card as the sections above:
+   surface, line, 1rem radius, a small uppercase heading; below 768px the rows
+   are separated items inside that card, not a second layer of cards. */
+.zz-ov-relations { display: grid; gap: 1rem; min-width: 0; }
+.zz-ov-relations > * { min-width: 0; }
+.zz-ov-relations .fi-resource-relation-manager {
+    padding: 0.875rem;
+    border: 1px solid var(--ov-line);
+    border-radius: 1rem;
+    background: var(--ov-surface);
+    color: var(--ov-fg);
+}
+.zz-ov-relations .fi-resource-relation-manager > .fi-grid { gap: 0; }
+.zz-ov-relations .fi-ta-ctn {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    --tw-ring-shadow: 0 0 #0000;
+}
+.zz-ov-relations .fi-ta-header-ctn {
+    padding: 0 0 0.625rem;
+    border: 0;
+    background: transparent;
+}
+.zz-ov-relations .fi-ta-header { border-bottom: 0; }
+.zz-ov-relations .fi-ta-header-heading {
+    margin: 0;
+    color: var(--ov-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    line-height: 1rem;
+    text-transform: uppercase;
+}
+.zz-ov-relations .fi-ta-header-description { display: none; }
+.zz-ov-relations .fi-ta-header-toolbar:not(:has(.fi-ta-actions .fi-btn)) { display: none !important; }
+.zz-ov-relations .fi-ta-header-cell {
+    background: transparent;
+    color: var(--ov-muted);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+.zz-ov-relations .fi-ta-row { border-color: var(--ov-line); background: transparent; }
+.zz-ov-relations .fi-ta-row:hover { background: var(--ov-surface-2); }
+.zz-ov-relations .fi-ta-cell { color: var(--ov-fg); }
+.zz-ov-relations .fi-pagination { border-color: var(--ov-line); color: var(--ov-muted); }
+.zz-rm-table .zz-rm-card { border: 0; background: transparent; padding: 0; }
+
+@media (max-width: 767px) {
+    .zz-ov-relations .fi-resource-relation-manager { padding: 0.875rem; }
+    .zz-rm-table .fi-ta-ctn { padding: 0; }
+    .zz-rm-table .fi-ta-header-ctn { padding: 0 0 0.5rem; }
+    .zz-rm-table .fi-ta-table,
+    .zz-rm-table .fi-ta-table > tbody { display: block; width: 100%; }
+    .zz-rm-table .fi-ta-table > thead { display: none; }
+    .zz-rm-table .fi-ta-table > tbody { display: block; }
+    .zz-rm-table .fi-ta-row {
+        display: block;
+        padding: 0.75rem 0;
+        border: 0;
+        border-top: 1px solid var(--ov-line);
+        border-radius: 0;
+        background: transparent;
+    }
+    .zz-rm-table .fi-ta-row:first-child { padding-top: 0; border-top: 0; }
+    .zz-rm-table .fi-ta-row > td { display: block; padding: 0 !important; border: 0 !important; min-width: 0; width: auto !important; }
+    /* Filament's `visibleFrom('md')` cells carry only md:fi-visible; the
+       card layout would otherwise show every desktop column under the card. */
+    .zz-rm-table .fi-ta-row > td[class*="md:fi-visible"] { display: none !important; }
+    .zz-rm-table .fi-ta-summary-row { display: none !important; }
+    .zz-rm-table .fi-ta-col-manager-dropdown,
+    .zz-rm-table .fi-pagination-records-per-page-select-ctn { display: none !important; }
+    .zz-rm-table .fi-ta-row > td .fi-ta-col,
+    .zz-rm-table .fi-ta-row > td .fi-ta-text,
+    .zz-rm-table .fi-ta-row > td .fi-ta-text-item { padding: 0 !important; }
+    .zz-rm-table .fi-ta-row > td:has(> .fi-ta-actions) { padding-top: 0.5rem !important; border-top: 1px solid var(--ov-line) !important; }
+    .zz-rm-table .fi-ta-actions { justify-content: flex-start; flex-wrap: wrap; gap: 0.5rem; }
+    .zz-rm-table .fi-ta-actions .fi-btn { flex: 1 1 auto; justify-content: center; }
+    .zz-rm-table .fi-ta-actions .fi-dropdown-trigger .fi-icon-btn { width: 2.75rem; height: 2.75rem; }
+    .zz-rm-table .fi-ta-empty-state { padding: 1rem 0; border: 0 !important; background: transparent; }
+    .zz-rm-table .fi-pagination { padding-top: 0.5rem; border-top: 1px solid var(--ov-line); }
 }
 
 /* Order page on a wide screen (owner request 2026-11-04; markup in resources/views/filament/orders/desktop-*.blade.php).
@@ -3764,8 +4010,8 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
     --ol-infoink: #1e4fa3;
     --ol-sel: #fff8ee;
     --ol-page: #f7f6f3;
-    --ol-accent: #b45309;
-    --ol-onaccent: #fff;
+    --ol-accent: var(--company-color, var(--primary-600));
+    --ol-onaccent: var(--primary-foreground, #fff);
     --ol-tab-on: #1c1917;
     --ol-tab-onink: #fff;
     --ol-tab-ink: #5b564e;
@@ -3792,26 +4038,12 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
     --ol-infoink: var(--info-300);
     --ol-sel: color-mix(in oklab, var(--primary-500) 10%, transparent);
     --ol-page: rgb(255 255 255 / 0.05);
-    --ol-accent: var(--primary-500);
-    --ol-onaccent: var(--gray-950);
+    --ol-accent: var(--company-color, var(--primary-500));
+    --ol-onaccent: var(--primary-foreground, #1c1917);
     --ol-tab-on: var(--gray-50);
     --ol-tab-onink: var(--gray-950);
     --ol-tab-ink: var(--gray-400);
 }
-
-/* page title and the two buttons beside it */
-/* compact header on the 8-point grid (owner request 2026-11-06): 8px above and below the title block, 4px between title and
-   line, 8px to the cards; the side padding stays Filament's 16px so the title lines up with the cards */
-.fi-resource-orders.fi-resource-list-records-page .fi-page-header-main-ctn { gap: 0.5rem; padding-block: 0 0.5rem; }
-.fi-resource-orders.fi-resource-list-records-page .fi-header { padding-block: 0.5rem; gap: 0.5rem; }
-.fi-resource-orders.fi-resource-list-records-page .fi-header-heading { font-size: 1.25rem; line-height: 1.5rem; font-weight: 700; letter-spacing: -0.01em; }
-.fi-resource-orders.fi-resource-list-records-page .fi-header-subheading { margin-top: 0.125rem; font-size: 0.8125rem; line-height: 1.125rem; color: var(--ol-muted); }
-@media (min-width: 64rem) { .fi-resource-orders.fi-resource-list-records-page .fi-header-heading { font-size: 1.375rem; line-height: 1.75rem; } }
-.fi-resource-orders.fi-resource-list-records-page .fi-header-actions-ctn .fi-btn { height: 2.5rem; border-radius: 0.625rem; padding-inline: 1rem; font-size: 0.84375rem; font-weight: 600; }
-.fi-resource-orders.fi-resource-list-records-page .fi-header-actions-ctn .fi-btn.fi-color-gray,
-.fi-resource-orders.fi-resource-list-records-page .fi-header-actions-ctn .fi-btn:not(.fi-color-primary) { background: var(--ol-surface); color: var(--ol-ink); border: 1px solid var(--ol-line); box-shadow: none; --tw-ring-shadow: 0 0 #0000; }
-.fi-resource-orders.fi-resource-list-records-page .fi-header-actions-ctn .fi-btn.fi-color-primary { background: var(--ol-accent); color: var(--ol-onaccent); border: 0; font-weight: 700; padding-inline: 1.125rem; }
-.fi-resource-orders.fi-resource-list-records-page .fi-header-actions-ctn .fi-btn.fi-color-primary:hover { filter: brightness(1.08); }
 
 /* the four cards: small, one row of four */
 .zz-ol-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
@@ -3888,6 +4120,12 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
 .zz-ol-cust { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 0.5rem; }
 .zz-ol-phone { font-variant-numeric: tabular-nums; }
 .zz-ol-copy { cursor: copy; }
+/* Customer address (owner request 2026-11-10): its own line, copied on click, a long address wraps instead of widening the table. */
+.zz-ol-custbox { display: block; min-width: 0; }
+.zz-ol-addr { display: block; max-width: 18rem; margin-top: 0.125rem; font-size: 0.75rem; line-height: 1.25rem; white-space: normal; overflow-wrap: anywhere; }
+.zz-addr-row { display: flex; flex-wrap: wrap; gap: 0.25rem 0.5rem; align-items: baseline; font-size: 0.875rem; line-height: 1.25rem; }
+.zz-addr-label { font-weight: 600; flex: none; }
+.zz-addr-text { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
 .zz-ol-copy:hover { text-decoration: underline dotted; }
 /* the courier line (name, parcel ID with its copy icon, tracking-link copy button): phone card and computer table */
 .fi-resource-orders.fi-resource-list-records-page .zz-ol-courier { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; min-width: 0; font-size: 0.75rem; color: var(--ol-ink2); }
@@ -4030,6 +4268,7 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
 }
 
 @media (max-width: 47.999rem) {
+    .fi-resource-orders.fi-resource-list-records-page .zz-ol-addr { display: none; }
     .fi-resource-orders.fi-resource-list-records-page .fi-ta-row > .fi-ta-cell-money-summary { grid-area: amount; }
     .fi-resource-orders.fi-resource-list-records-page .fi-ta-row > [class~="fi-ta-cell-customer.name"] .zz-ol-phone,
     .fi-resource-orders.fi-resource-list-records-page .fi-ta-row > [class~="fi-ta-cell-customer.name"] .zz-ol-ic { display: none; }
@@ -4114,3 +4353,15 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
 .zz-od-kv .zz-ol-parcel, .zz-ov-kv .zz-ol-parcel { display: inline-flex; align-items: center; gap: 0.3rem; max-width: 100%; }
 .zz-od-kv .zz-ol-copy-i, .zz-ov-kv .zz-ol-copy-i { width: 0.875rem; height: 0.875rem; flex: none; opacity: 0.7; }
 .zz-od-kv .zz-ol-linkopen, .zz-ov-kv .zz-ol-linkopen { margin-left: 0.5rem; font-weight: 600; color: var(--color-primary-600, #2563eb); text-decoration: underline; text-underline-offset: 2px; }
+
+/* Purchase import progress: the eight physical milestones and the status history. */
+.zz-pv-flow { display: flex; flex-wrap: wrap; gap: 0.375rem; list-style: none; margin: 0; padding: 0; }
+.zz-pv-step { display: inline-flex; align-items: center; gap: 0.375rem; padding: 0.3rem 0.65rem; border: 1px solid var(--pv-line); border-radius: 999px; font-size: 0.75rem; color: var(--pv-muted); background: var(--pv-surface); }
+.zz-pv-stepdot { width: 0.5rem; height: 0.5rem; border-radius: 999px; background: currentColor; opacity: 0.45; }
+.zz-pv-step-done { color: var(--pv-ok, #15803d); border-color: color-mix(in srgb, currentColor 35%, transparent); }
+.zz-pv-step-done .zz-pv-stepdot { opacity: 1; }
+.zz-pv-step-current { color: var(--pv-ink, #18181b); border-color: currentColor; font-weight: 700; }
+.zz-pv-step-current .zz-pv-stepdot { opacity: 1; box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 18%, transparent); }
+.zz-pv-history { margin-top: 0.75rem; }
+.zz-pv-history summary { cursor: pointer; font-size: 0.8125rem; font-weight: 600; color: var(--pv-ink2); }
+.zz-pv-history .zz-pv-kv { margin-top: 0.5rem; }

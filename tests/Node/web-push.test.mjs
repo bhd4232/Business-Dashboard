@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
     canAttemptWebPush,
+    isMobileBrowser,
     readFirebaseWebConfig,
     webInstallationId,
     WEB_PUSH_INSTALLATION_STORAGE_KEY,
@@ -87,6 +88,29 @@ test('canAttemptWebPush refuses to run inside the native Android WebView', () =>
         capacitor: androidCapacitor,
         navigatorObject: { serviceWorker: {} },
         notificationApi: { permission: 'default' },
+        documentObject,
+    }), false);
+});
+
+test('phone browsers never register web push; the APK is the mobile channel', () => {
+    const documentObject = documentWithDataset({
+        firebaseWebConfigured: 'true',
+        firebaseVapidKey: 'vapid-key',
+        pushRegisterUrl: '/admin/push-devices',
+    });
+
+    assert.equal(isMobileBrowser({ userAgent: 'Mozilla/5.0 (Linux; Android 14) Chrome/131 Mobile Safari/537.36' }), true);
+    assert.equal(isMobileBrowser({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)' }), true);
+    assert.equal(isMobileBrowser({ userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131 Safari/537.36' }), false);
+    assert.equal(isMobileBrowser({ platform: 'MacIntel', maxTouchPoints: 5 }), true);
+
+    assert.equal(canAttemptWebPush({
+        capacitor: webCapacitor,
+        navigatorObject: {
+            userAgent: 'Mozilla/5.0 (Linux; Android 14) Chrome/131 Mobile Safari/537.36',
+            serviceWorker: {},
+        },
+        notificationApi: { permission: 'granted' },
         documentObject,
     }), false);
 });

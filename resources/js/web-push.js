@@ -59,6 +59,13 @@ export function webInstallationId(
     }
 }
 
+export function isMobileBrowser(navigatorObject = globalThis.navigator) {
+    const userAgent = navigatorObject?.userAgent || '';
+
+    return /Android|iPhone|iPad|iPod|Mobile|IEMobile|Opera Mini/i.test(userAgent)
+        || (navigatorObject?.platform === 'MacIntel' && (navigatorObject?.maxTouchPoints ?? 0) > 1);
+}
+
 export function canAttemptWebPush({
     capacitor,
     navigatorObject = globalThis.navigator,
@@ -69,6 +76,13 @@ export function canAttemptWebPush({
         // The native Android app registers via FCM's Android SDK directly
         // (push-notifications.js); running the Web SDK inside that same
         // WebView would double-register the same user on two token types.
+        return false;
+    }
+
+    // Web push is the desktop/browser channel. On a phone it is a second
+    // notification for the same event, and tapping it always opens Chrome
+    // instead of the installed Android app -- so keep phones on the APK.
+    if (isMobileBrowser(navigatorObject)) {
         return false;
     }
 
@@ -85,6 +99,47 @@ export function canAttemptWebPush({
     return configured && Boolean(vapidKey) && Boolean(pushRegisterUrl);
 }
 
+/**
+ * Deactivates a web token previously registered on this device. Called when
+ * the device is a phone browser, so an old Chrome token cannot keep showing
+ * a second notification that opens Chrome instead of the Android app.
+ */
+export async function unregisterWebPushDevice({
+    documentObject = globalThis.document,
+    windowObject = globalThis.window,
+    fetchImplementation = globalThis.fetch,
+    storage = globalThis.localStorage,
+    cryptoImplementation = globalThis.crypto,
+} = {}) {
+    const { pushRegisterUrl } = readFirebaseWebConfig(documentObject);
+    const registerUrl = sameOriginUrl(pushRegisterUrl, windowObject.location?.origin);
+    const csrfToken = documentObject.querySelector('meta[name="csrf-token"]')?.content;
+    const deviceId = webInstallationId(storage, cryptoImplementation);
+
+    if (!registerUrl || !csrfToken || !deviceId) {
+        return false;
+    }
+
+    try {
+        const response = await fetchImplementation(registerUrl, {
+            method: 'DELETE',
+            cache: 'no-store',
+            credentials: 'same-origin',
+            headers: {
+                Accept: 'application/json',
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': csrfToken,
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+            body: JSON.stringify({ device_id: deviceId }),
+        });
+
+        return response.ok;
+    } catch {
+        return false;
+    }
+}
+
 export async function registerWebPushToken({
     documentObject = globalThis.document,
     windowObject = globalThis.window,
@@ -95,6 +150,18 @@ export async function registerWebPushToken({
     notificationApi = globalThis.Notification,
     capacitor,
 } = {}) {
+    if (!isNativeAndroid(capacitor) && isMobileBrowser(navigatorObject)) {
+        await unregisterWebPushDevice({
+            documentObject,
+            windowObject,
+            fetchImplementation,
+            storage,
+            cryptoImplementation,
+        });
+
+        return false;
+    }
+
     if (!canAttemptWebPush({ capacitor, navigatorObject, notificationApi, documentObject })) {
         return false;
     }

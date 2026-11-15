@@ -16,6 +16,7 @@ use App\Models\OrderItem;
 use App\Models\OrderPayment;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Models\Warehouse;
 use App\Services\CompanyContext;
 use App\Services\ExternalCourierFraudService;
 use App\Services\OrderAutofill\OrderAutofillService;
@@ -176,6 +177,11 @@ class OrderForm
                         }),
 
                     Hidden::make('customer_name'),
+
+                    // The customer's address, shown under the customer and copied with one click (owner request 2026-11-10).
+                    Html::make(fn (Get $get): HtmlString => new HtmlString(view('filament.orders.form-customer-address', [
+                        'address' => filled($get('customer_id')) ? Customer::query()->whereKey($get('customer_id'))->value('address') : null,
+                    ])->render())),
 
                     Flex::make([
                         Actions::make([
@@ -383,6 +389,31 @@ class OrderForm
                         ->default(now())
                         ->required(),
 
+                    Select::make('warehouse_id')
+                        ->label(__('Fulfillment warehouse'))
+                        ->options(function (?Order $record): array {
+                            $companyId = app(CompanyContext::class)->id();
+
+                            return Warehouse::query()
+                                ->where('company_id', $companyId)
+                                ->where(fn ($query) => $query
+                                    ->where('is_active', true)
+                                    ->when($record?->warehouse_id, fn ($query, $warehouseId) => $query->orWhere('id', $warehouseId)))
+                                ->orderByDesc('is_default')
+                                ->orderBy('sort_order')
+                                ->orderBy('name')
+                                ->get()
+                                ->mapWithKeys(fn (Warehouse $warehouse): array => [
+                                    $warehouse->getKey() => $warehouse->name.($warehouse->is_default ? ' ('.__('Default').')' : ''),
+                                ])
+                                ->all();
+                        })
+                        ->default(fn (): ?int => Warehouse::defaultIdForCompany(app(CompanyContext::class)->id()))
+                        ->searchable()
+                        ->native(false)
+                        ->required()
+                        ->infoTip(__('The warehouse this order takes its stock from. Changing it on a saved order moves the booked sale to the newly chosen warehouse.')),
+
                     // Owner request 2026-11-05: staff can give the order to a reseller; it then
                     // appears in that reseller's own portal with the profit booked in their Earnings.
                     Select::make('reseller_customer_id')
@@ -497,6 +528,8 @@ class OrderForm
                 ->collapsible()
                 ->persistCollapsed(),
 
+            self::courierParcelSection(),
+
             Section::make('Note')
                 ->icon('heroicon-o-pencil-square')
                 ->schema([
@@ -508,6 +541,52 @@ class OrderForm
                 ->collapsible()
                 ->persistCollapsed(),
         ];
+    }
+
+    /**
+     * The parcel a staff member entered by hand at the courier (owner request 2026-11-10): Parcel ID, Tracking ID and
+     * tracking link are recorded on the order's manual booking, so the order, the list and the PDF carry them. Shown
+     * on the edit page of an order that goes by courier and has no courier-API booking (CourierService::recordManualParcel).
+     */
+    protected static function courierParcelSection(): Section
+    {
+        return Section::make(__('Courier parcel (entered by hand)'))
+            ->icon('heroicon-o-truck')
+            ->infoTip(__('Booked the parcel on the courier\'s own website or app? Write its Parcel ID, Tracking ID and tracking link here so the order keeps the record. Parcels booked with Steadfast or another connected courier fill these by themselves.'))
+            ->visible(fn (?Order $record): bool => $record !== null
+                && $record->usesCourier()
+                && ($record->latestCourierBooking === null || $record->latestCourierBooking->provider?->driver === CourierProvider::DRIVER_MANUAL))
+            ->schema([
+                Select::make('manual_courier_provider_id')
+                    ->label(__('Courier'))
+                    // Active manual couriers, plus the one the booking already has (it may be switched off by now).
+                    ->options(fn (?Order $record): array => CourierProvider::query()
+                        ->where('driver', CourierProvider::DRIVER_MANUAL)
+                        ->where(fn ($providers) => $providers
+                            ->where('is_active', true)
+                            ->when($record?->latestCourierBooking?->courier_provider_id, fn ($providers, $id) => $providers->orWhere('id', $id)))
+                        ->orderBy('name')
+                        ->pluck('name', 'id')
+                        ->all())
+                    ->searchable()
+                    ->dehydrated(false),
+                TextInput::make('manual_parcel_id')
+                    ->label(__('Parcel ID'))
+                    ->maxLength(255)
+                    ->dehydrated(false),
+                TextInput::make('manual_tracking_id')
+                    ->label(__('Tracking ID'))
+                    ->maxLength(255)
+                    ->dehydrated(false),
+                TextInput::make('manual_tracking_link')
+                    ->label(__('Tracking link'))
+                    ->url()
+                    ->maxLength(1000)
+                    ->columnSpanFull()
+                    ->dehydrated(false),
+            ])
+            ->columns(['default' => 1, 'md' => 3])
+            ->collapsible();
     }
 
     /**

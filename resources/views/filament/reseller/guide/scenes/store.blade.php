@@ -141,7 +141,7 @@
         <div class="fi-sc-section">
             
             
-            <section class="fi-section fi-section-has-header">
+            <section class="fi-section fi-section-has-header" id="rg-details">
                                     <header class="fi-section-header">
                         
                                                     <div class="fi-section-header-text-ctn">
@@ -362,7 +362,453 @@
         <div class="fi-sc-section">
             
             
-            <section class="fi-section fi-section-has-header">
+            <section class="fi-section fi-section-has-header" id="rg-look">
+                                    <header class="fi-section-header">
+                        
+                                                    <div class="fi-section-header-text-ctn">
+                                                                    <h2 class="fi-section-header-heading">
+                                        {{ __('Store look') }}                                    </h2>
+                                
+                                                                    <p class="fi-section-header-description">
+                                        {{ __('The banner and welcome text sit above your product list. Your colour is used for buttons and links.') }}                                    </p>
+                                                            </div>
+                        
+                        
+                                            </header>
+                
+                                    <div class="fi-section-content-ctn">
+                        
+        <div class="fi-section-content fi-grid  fi-sc  fi-sc-has-gap" style="--cols-default: repeat(1, minmax(0, 1fr));">
+                                                
+        <div class="fi-grid-col" style="--col-span-default: span 1 / span 1;">
+                            <div class="fi-sc-component">
+                    
+        <div data-field-wrapper="" class="fi-fo-field">
+            
+                            <div class="fi-fo-field-label-col">
+                    
+                    <div class="fi-fo-field-label-ctn">
+                        
+                                                    <div class="fi-fo-field-label">
+                                
+                                                                    <span class="fi-fo-field-label-content">
+                                        {{ __('Banner') }}                                    </span>
+                                
+                                                            </div>
+                        
+                                            </div>
+
+                                    </div>
+            
+                            <div class="fi-fo-field-content-col">
+                    
+                                            
+        <div role="group" class="fi-fo-file-upload fi-align-start">
+            <div class="fi-fo-file-upload-input-ctn">
+                <div class="filepond--root filepond--hopper" data-style-panel-layout="compact" data-style-button-remove-item-position="left" data-style-button-process-item-position="right" data-style-load-indicator-position="right" data-style-progress-indicator-position="right" data-style-button-remove-item-align="false" data-style-image-edit-button-edit-item-position="bottom center" style="height: 67px;"><input class="filepond--browser" type="file" accept="image/*" readonly=""><div class="filepond--drop-label" style="transform: translate3d(0px, 0px, 0px); opacity: 1;"><label>Drag &amp; Drop your files or <span class="filepond--label-action"> Browse </span></label></div><div class="filepond--list-scroller" style="transform: translate3d(0px, 0px, 0px);"><ul class="filepond--list" role="list"></ul></div><div class="filepond--panel filepond--panel-root" data-scalable="true"><div class="filepond--panel-top filepond--panel-root"></div><div class="filepond--panel-center filepond--panel-root" style="transform: translate3d(0px, 8px, 0px) scale3d(1, 0.51, 1);"></div><div class="filepond--panel-bottom filepond--panel-root" style="transform: translate3d(0px, 59px, 0px);"></div></div><span class="filepond--assistant" role="alert" aria-live="polite" aria-relevant="additions"></span><fieldset class="filepond--data"><legend>{{ __('Files') }}</legend></fieldset><div class="filepond--drip"></div></div>
+            </div>
+
+            
+
+                            
+                    </div>
+
+                            
+                    
+        <div class="fi-sc fi-inline  fi-sc-has-gap fi-sc-dense">
+                                                
+        <div>
+                            <div class="fi-sc-component">
+                    
+        <span class="fi-sc-text">
+            {{ __('A wide picture (about 1200 x 400) shown above your products. Optional.') }}        </span>
+
+                        </div>
+                    </div>
+
+                                            </div>
+
+        
+                                    </div>
+                    </div>
+
+                        </div>
+                    </div>
+
+                                                                        
+        <div class="fi-grid-col" style="--col-span-default: span 1 / span 1;">
+                            <div class="fi-sc-component">
+                    
+        <div data-field-wrapper="" class="fi-fo-field">
+            
+                            <div class="fi-fo-field-label-col">
+                    
+                    <div class="fi-fo-field-label-ctn">
+                        
+                                                    <label class="fi-fo-field-label">
+                                
+                                                                    <span class="fi-fo-field-label-content">
+                                        {{ __('Welcome text') }}                                    </span>
+                                
+                                                            </label>
+                        
+                                            </div>
+
+                                    </div>
+            
+                            <div class="fi-fo-field-content-col">
+                    
+                                            
+        <div class="fi-fo-text-input fi-input-wrp">
+            
+                        <div class="fi-input-wrp-content-ctn">
+                
+        <input maxlength="300" type="text" class="fi-input" readonly="">
+
+        
+                    </div>
+
+                    </div>
+
+                            
+                    
+        <div class="fi-sc fi-inline  fi-sc-has-gap fi-sc-dense">
+                                                
+        <div>
+                            <div class="fi-sc-component">
+                    
+        <span class="fi-sc-text">
+            {{ __('One or two lines shown with the banner, for example "Quality gadgets, delivered to your door."') }}        </span>
+
+                        </div>
+                    </div>
+
+                                            </div>
+
+        
+                                    </div>
+                    </div>
+
+                        </div>
+                    </div>
+
+                                                                        
+        <div class="fi-grid-col" style="--col-span-default: span 1 / span 1;">
+                            <div class="fi-sc-component">
+                    
+        <div data-field-wrapper="" class="fi-fo-field">
+            
+                            <div class="fi-fo-field-label-col">
+                    
+                    <div class="fi-fo-field-label-ctn">
+                        
+                                                    <label class="fi-fo-field-label">
+                                
+                                                                    <span class="fi-fo-field-label-content">
+                                        {{ __('Your colour') }}                                    </span>
+                                
+                                                            </label>
+                        
+                                            </div>
+
+                                    </div>
+            
+                            <div class="fi-fo-field-content-col">
+                    
+                                            
+        <div class="fi-fo-color-picker fi-input-wrp">
+            
+                        <div class="fi-input-wrp-content-ctn">
+                
+        <div class="fi-input-wrp-content">
+            <input type="text" class="fi-input" readonly="">
+
+            <div aria-hidden="true" class="fi-fo-color-picker-preview my-auto me-3 size-5 shrink-0 rounded-full select-none fi-empty"></div>
+
+            
+        </div>
+
+                    </div>
+
+                    </div>
+
+                            
+                    
+        <div class="fi-sc fi-inline  fi-sc-has-gap fi-sc-dense">
+                                                
+        <div>
+                            <div class="fi-sc-component">
+                    
+        <span class="fi-sc-text">
+            {{ __('Leave it empty to keep the standard colour.') }}        </span>
+
+                        </div>
+                    </div>
+
+                                            </div>
+
+        
+                                    </div>
+                    </div>
+
+                        </div>
+                    </div>
+
+                                            </div>
+
+        
+                                            </div>
+                            </section>
+
+                    </div>
+
+                        </div>
+                    </div>
+
+                                                                        
+        <div class="fi-grid-col" style="--col-span-default: span 1 / span 1;">
+                            <div class="fi-sc-component">
+                    
+        <div class="fi-sc-section">
+            
+            
+            <section class="fi-section fi-section-has-header" id="rg-footer">
+                                    <header class="fi-section-header">
+                        
+                                                    <div class="fi-section-header-text-ctn">
+                                                                    <h2 class="fi-section-header-heading">
+                                        {{ __('Footer') }}                                    </h2>
+                                
+                                                                    <p class="fi-section-header-description">
+                                        {{ __('Shown at the bottom of every page of your store. Until you fill it in, your store shows a plain footer with links that do nothing.') }}                                    </p>
+                                                            </div>
+                        
+                        
+                                            </header>
+                
+                                    <div class="fi-section-content-ctn">
+                        
+        <div class="fi-section-content fi-grid  fi-sc  fi-sc-has-gap" style="--cols-default: repeat(1, minmax(0, 1fr));">
+                                                
+        <div class="fi-grid-col" style="--col-span-default: span 1 / span 1;">
+                            <div class="fi-sc-component">
+                    
+        <div data-field-wrapper="" class="fi-fo-textarea-wrp fi-fo-field">
+            
+                            <div class="fi-fo-field-label-col">
+                    
+                    <div class="fi-fo-field-label-ctn">
+                        
+                                                    <label class="fi-fo-field-label">
+                                
+                                                                    <span class="fi-fo-field-label-content">
+                                        {{ __('About your store') }}                                    </span>
+                                
+                                                            </label>
+                        
+                                            </div>
+
+                                    </div>
+            
+                            <div class="fi-fo-field-content-col">
+                    
+                                            
+        <div class="fi-fo-textarea fi-input-wrp">
+            
+                        <div class="fi-input-wrp-content-ctn">
+                
+        <div>
+            <textarea maxlength="500" rows="3"></textarea>
+        </div>
+
+                    </div>
+
+                    </div>
+
+                            
+                    
+        <div class="fi-sc fi-inline  fi-sc-has-gap fi-sc-dense">
+                                                
+        <div>
+                            <div class="fi-sc-component">
+                    
+        <span class="fi-sc-text">
+            {{ __('A few lines about you and what you sell.') }}        </span>
+
+                        </div>
+                    </div>
+
+                                            </div>
+
+        
+                                    </div>
+                    </div>
+
+                        </div>
+                    </div>
+
+                                                                        
+        <div class="fi-grid-col" style="--col-span-default: span 1 / span 1;">
+                            <div class="fi-sc-component">
+                    
+        <div data-field-wrapper="" class="fi-fo-field">
+            
+                            <div class="fi-fo-field-label-col">
+                    
+                    <div class="fi-fo-field-label-ctn">
+                        
+                                                    <label class="fi-fo-field-label">
+                                
+                                                                    <span class="fi-fo-field-label-content">
+                                        {{ __('WhatsApp number') }}                                    </span>
+                                
+                                                            </label>
+                        
+                                            </div>
+
+                                    </div>
+            
+                            <div class="fi-fo-field-content-col">
+                    
+                                            
+        <div class="fi-fo-text-input fi-input-wrp">
+            
+                        <div class="fi-input-wrp-content-ctn">
+                
+        <input maxlength="40" placeholder="01XXXXXXXXX" type="tel" class="fi-input" readonly="">
+
+        
+                    </div>
+
+                    </div>
+
+                            
+                    
+        <div class="fi-sc fi-inline  fi-sc-has-gap fi-sc-dense">
+                                                
+        <div>
+                            <div class="fi-sc-component">
+                    
+        <span class="fi-sc-text">
+            {{ __('Customers tap it to chat with you.') }}        </span>
+
+                        </div>
+                    </div>
+
+                                            </div>
+
+        
+                                    </div>
+                    </div>
+
+                        </div>
+                    </div>
+
+                                                                        
+        <div class="fi-grid-col" style="--col-span-default: span 1 / span 1;">
+                            <div class="fi-sc-component">
+                    
+        <div data-field-wrapper="" class="fi-fo-field">
+            
+                            <div class="fi-fo-field-label-col">
+                    
+                    <div class="fi-fo-field-label-ctn">
+                        
+                                                    <label class="fi-fo-field-label">
+                                
+                                                                    <span class="fi-fo-field-label-content">
+                                        {{ __('Phone number') }}                                    </span>
+                                
+                                                            </label>
+                        
+                                            </div>
+
+                                    </div>
+            
+                            <div class="fi-fo-field-content-col">
+                    
+                                            
+        <div class="fi-fo-text-input fi-input-wrp">
+            
+                        <div class="fi-input-wrp-content-ctn">
+                
+        <input maxlength="40" placeholder="01XXXXXXXXX" type="tel" class="fi-input" readonly="">
+
+        
+                    </div>
+
+                    </div>
+
+                            
+                    
+                                    </div>
+                    </div>
+
+                        </div>
+                    </div>
+
+                                                                        
+        <div class="fi-grid-col" style="--col-span-default: span 1 / span 1;">
+                            <div class="fi-sc-component">
+                    
+        <div data-field-wrapper="" class="fi-fo-field">
+            
+                            <div class="fi-fo-field-label-col">
+                    
+                    <div class="fi-fo-field-label-ctn">
+                        
+                                                    <label class="fi-fo-field-label">
+                                
+                                                                    <span class="fi-fo-field-label-content">
+                                        {{ __('Facebook page link') }}                                    </span>
+                                
+                                                            </label>
+                        
+                                            </div>
+
+                                    </div>
+            
+                            <div class="fi-fo-field-content-col">
+                    
+                                            
+        <div class="fi-fo-text-input fi-input-wrp">
+            
+                        <div class="fi-input-wrp-content-ctn">
+                
+        <input maxlength="255" placeholder="https://facebook.com/yourpage" type="url" class="fi-input" readonly="">
+
+        
+                    </div>
+
+                    </div>
+
+                            
+                    
+                                    </div>
+                    </div>
+
+                        </div>
+                    </div>
+
+                                            </div>
+
+        
+                                            </div>
+                            </section>
+
+                    </div>
+
+                        </div>
+                    </div>
+
+                                                                        
+        <div class="fi-grid-col" style="--col-span-default: span 1 / span 1;">
+                            <div class="fi-sc-component">
+                    
+        <div class="fi-sc-section">
+            
+            
+            <section class="fi-section fi-section-has-header" id="rg-logo">
                                     <header class="fi-section-header">
                         
                                                     <div class="fi-section-header-text-ctn">

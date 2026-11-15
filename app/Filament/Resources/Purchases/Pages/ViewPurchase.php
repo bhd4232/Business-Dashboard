@@ -6,13 +6,16 @@ use App\Filament\Resources\Purchases\PurchaseResource;
 use App\Filament\Resources\Purchases\Support\PurchaseDocumentActions;
 use App\Filament\Resources\Purchases\Support\PurchaseViewData;
 use App\Models\Purchase;
+use App\Services\PurchaseWorkflowService;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
+use Illuminate\Validation\ValidationException;
 
 class ViewPurchase extends ViewRecord
 {
@@ -66,61 +69,96 @@ class ViewPurchase extends ViewRecord
             PurchaseDocumentActions::make('ci'),
             PurchaseDocumentActions::make('pl'),
             EditAction::make(),
-            $this->markReceivedAction(),
+            $this->advanceStatusAction(),
             $this->cancelPurchaseAction(),
         ];
     }
 
-    /** Same as setting Status to Received in the edit form: stock goes up when the purchase is saved as received. */
-    protected function markReceivedAction(): Action
+    /**
+     * One click moves the purchase to the next physical milestone. Only the
+     * last step (Received) books stock; the earlier steps are progress marks.
+     */
+    protected function advanceStatusAction(): Action
     {
-        return Action::make('markReceived')
-            ->label(__('Mark as received'))
-            ->icon('heroicon-o-check')
-            ->color('success')
-            ->visible(fn (): bool => $this->getRecord()->status === 'draft' && PurchaseResource::canEdit($this->getRecord()))
-            ->requiresConfirmation()
-            ->modalHeading(__('Mark this purchase as received?'))
-            ->modalDescription(function (): string {
-                // Only units that arrived in sellable shape reach stock (PurchaseWorkflowService::syncStockMovements()).
-                $sellable = $this->getRecord()->items()->get()->groupBy('product_id')
-                    ->map(fn ($lines): int => $lines->sum(fn ($line): int => $line->sellableQuantity()))
-                    ->filter(fn (int $quantity): bool => $quantity > 0);
+        return Action::make('advanceStatus')
+            ->label(function (): string {
+                $next = $this->getRecord()->nextStatus();
 
-                return __('Stock goes up by :quantity pcs across :products products. Shipment records stay as read-only history.', [
-                    'quantity' => number_format($sellable->sum()),
-                    'products' => $sellable->count(),
+                return $next
+                    ? __('Move to :status', ['status' => __(Purchase::STATUSES[$next] ?? $next)])
+                    : __('Move to next step');
+            })
+            ->icon('heroicon-o-arrow-right-circle')
+            ->color(fn (): string => $this->getRecord()->nextStatus() === Purchase::STATUS_RECEIVED ? 'success' : 'primary')
+            ->visible(fn (): bool => $this->getRecord()->nextStatus() !== null && PurchaseResource::canEdit($this->getRecord()))
+            ->schema([
+                Textarea::make('note')
+                    ->label(__('Note'))
+                    ->rows(2)
+                    ->maxLength(500),
+            ])
+            ->modalHeading(function (): string {
+                $next = $this->getRecord()->nextStatus();
+
+                return __('Move this purchase to :status?', [
+                    'status' => __(Purchase::STATUSES[$next] ?? (string) $next),
                 ]);
             })
-            ->modalSubmitActionLabel(__('Mark as received'))
-            ->action(function (): void {
+            ->modalDescription(function (): string {
+                $next = $this->getRecord()->nextStatus();
+
+                if ($next === Purchase::STATUS_RECEIVED) {
+                    $sellable = $this->getRecord()->items()->get()->groupBy('product_id')
+                        ->map(fn ($lines): int => $lines->sum(fn ($line): int => $line->sellableQuantity()))
+                        ->filter(fn (int $quantity): bool => $quantity > 0);
+
+                    return __('This is the last step: stock goes up by :quantity pcs across :products products in :warehouse.', [
+                        'quantity' => number_format($sellable->sum()),
+                        'products' => $sellable->count(),
+                        'warehouse' => $this->getRecord()->warehouse?->name ?? __('the default warehouse'),
+                    ]);
+                }
+
+                return __('This records the milestone and keeps the purchase on the import timeline. No stock moves yet.');
+            })
+            ->modalSubmitActionLabel(fn (): string => __('Move to next step'))
+            ->action(function (array $data): void {
                 /** @var Purchase $purchase */
                 $purchase = $this->getRecord();
+                $next = $purchase->nextStatus();
 
-                if ($purchase->status !== 'draft') {
+                if (! $next) {
                     return;
                 }
 
-                if ($purchase->items()->doesntExist()) {
-                    Notification::make()->title(__('Add a supplier and at least one item first.'))->warning()->send();
+                try {
+                    app(PurchaseWorkflowService::class)->transition($purchase, $next, $data['note'] ?? null);
+                } catch (ValidationException $exception) {
+                    Notification::make()
+                        ->title(collect($exception->errors())->flatten()->first() ?? __('The purchase could not move to the next step.'))
+                        ->danger()
+                        ->send();
 
                     return;
                 }
 
-                $purchase->update(['status' => 'received']);
-                Notification::make()->title(__('Purchase marked as received.'))->success()->send();
+                Notification::make()
+                    ->title(__('Purchase moved to :status.', ['status' => __(Purchase::STATUSES[$next] ?? $next)]))
+                    ->success()
+                    ->send();
+
                 $this->reloadAfterStatusChange();
             });
     }
 
-    /** Same as setting Status to Cancelled in the edit form: the purchase's stock movements are removed. */
+    /** Cancel an open purchase; cancelled purchases remove the related stock movements. */
     protected function cancelPurchaseAction(): Action
     {
         return Action::make('cancelPurchase')
             ->label(__('Cancel purchase'))
             ->icon('heroicon-o-x-mark')
             ->color('danger')
-            ->visible(fn (): bool => $this->getRecord()->status === 'draft' && PurchaseResource::canEdit($this->getRecord()))
+            ->visible(fn (): bool => ! in_array($this->getRecord()->status, [Purchase::STATUS_RECEIVED, Purchase::STATUS_CANCELLED], true) && PurchaseResource::canEdit($this->getRecord()))
             ->requiresConfirmation()
             ->modalHeading(__('Cancel this purchase?'))
             ->modalDescription(__('Cancelled purchases remove the related stock movements. Shipment records are kept for audit.'))
@@ -129,11 +167,17 @@ class ViewPurchase extends ViewRecord
             ->action(function (): void {
                 $purchase = $this->getRecord();
 
-                if ($purchase->status !== 'draft') {
+                try {
+                    app(PurchaseWorkflowService::class)->transition($purchase, Purchase::STATUS_CANCELLED);
+                } catch (ValidationException $exception) {
+                    Notification::make()
+                        ->title(collect($exception->errors())->flatten()->first() ?? __('The purchase could not be cancelled.'))
+                        ->danger()
+                        ->send();
+
                     return;
                 }
 
-                $purchase->update(['status' => 'cancelled']);
                 Notification::make()->title(__('Purchase cancelled.'))->success()->send();
                 $this->reloadAfterStatusChange();
             });

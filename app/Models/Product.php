@@ -50,8 +50,12 @@ class Product extends Model
         'pcs_per_carton',
         'weight_kg',
         'brand',
+        'supplier_url',
+        'awaiting_purchase_id',
         'cost_price',
         'sale_price',
+        'reseller_wholesale_rate',
+        'reseller_suggested_price',
         'price',
         'stock',
         'reorder_level',
@@ -74,6 +78,8 @@ class Product extends Model
     protected $casts = [
         'cost_price' => 'decimal:2',
         'sale_price' => 'decimal:2',
+        'reseller_wholesale_rate' => 'decimal:2',
+        'reseller_suggested_price' => 'decimal:2',
         'price' => 'decimal:2',
         'vat_rate' => 'decimal:2',
         'weight_kg' => 'decimal:3',
@@ -82,6 +88,7 @@ class Product extends Model
         'tier_prices' => 'array',
         'is_preorder' => 'boolean',
         'preorder_advance_percent' => 'integer',
+        'awaiting_purchase_id' => 'integer',
         'gallery_images' => 'array',
         'variant_attributes' => 'array',
         'has_variants' => 'boolean',
@@ -142,6 +149,11 @@ class Product extends Model
     public function variants()
     {
         return $this->hasMany(ProductVariant::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    public function videos()
+    {
+        return $this->hasMany(ProductVideo::class)->orderBy('sort_order')->orderBy('id');
     }
 
     public function reviews()
@@ -230,14 +242,34 @@ class Product extends Model
     }
 
     /**
-     * A reseller's wholesale buying rate: the lowest wholesale tier price.
-     * Null when the product has no tiers or has variants (variant lines
-     * keep their own variant price, so they aren't reseller-priced).
+     * The selling (market) price the admin suggests to resellers for this
+     * product: what a reseller's customers pay unless the reseller sets their
+     * own price. Falls back to the product's own selling price when the admin
+     * set none.
+     */
+    public function resellerSuggestedPrice(): float
+    {
+        $price = (float) ($this->reseller_suggested_price ?? 0);
+
+        return $price > 0 ? round($price, 2) : $this->baseSellingPrice();
+    }
+
+    /**
+     * A reseller's wholesale buying rate: the rate the admin set for resellers,
+     * else the lowest wholesale tier price. Null when neither is set or the
+     * product has variants (variant lines keep their own rate, so they aren't
+     * reseller-priced at product level).
      */
     public function resellerWholesaleRate(): ?float
     {
         if ($this->has_variants) {
             return null;
+        }
+
+        $explicit = (float) ($this->reseller_wholesale_rate ?? 0);
+
+        if ($explicit > 0) {
+            return round($explicit, 2);
         }
 
         $tiers = $this->rawNormalizedTiers();
@@ -262,6 +294,12 @@ class Product extends Model
      */
     public function effectiveMoq(): int
     {
+        // A reseller's store sells to the reseller's own retail customers, so the wholesale minimum does not apply
+        // there (owner decision 2026-11-07). The portal and the main store are not in a reseller context and keep it.
+        if (app(ResellerPricing::class)->reseller() !== null) {
+            return 1;
+        }
+
         return max(1, (int) ($this->moq ?? 1));
     }
 
@@ -379,6 +417,7 @@ class Product extends Model
         ?int $referenceId = null,
         ?string $reason = null,
         ?string $note = null,
+        ?int $warehouseId = null,
     ): void {
         $this->refresh();
 
@@ -388,9 +427,12 @@ class Product extends Model
             return;
         }
 
+        $warehouseId ??= Warehouse::defaultIdForCompany((int) $this->company_id);
+
         if ($currentStock === 0 && $targetStock > 0 && ! $this->stockMovements()->exists()) {
             StockMovement::query()->create([
                 'product_id' => $this->getKey(),
+                'warehouse_id' => $warehouseId,
                 'type' => 'opening',
                 'quantity' => $targetStock,
                 'reference_type' => $referenceType ?? self::class,
@@ -404,6 +446,7 @@ class Product extends Model
 
         StockMovement::query()->create([
             'product_id' => $this->getKey(),
+            'warehouse_id' => $warehouseId,
             'type' => 'adjustment',
             'quantity' => $targetStock - $currentStock,
             'reference_type' => $referenceType ?? self::class,

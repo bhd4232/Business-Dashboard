@@ -90,8 +90,39 @@
                 </div>
             </div>
             @if ($courierInfo['url'])
-                <a href="{{ $courierInfo['url'] }}" target="_blank" rel="noopener" class="fi-btn fi-color-gray fi-size-md inline-flex w-full items-center justify-center rounded-lg px-3 py-2 text-sm font-semibold text-gray-950 ring-1 ring-gray-950/10 dark:text-white dark:ring-white/20">{{ __('Track parcel') }}</a>
+                <div class="flex flex-wrap items-center gap-2">
+                    <a href="{{ $courierInfo['url'] }}" target="_blank" rel="noopener" class="fi-btn fi-color-gray fi-size-md inline-flex flex-1 items-center justify-center rounded-lg px-3 py-2 text-sm font-semibold text-gray-950 ring-1 ring-gray-950/10 dark:text-white dark:ring-white/20">{{ __('Track parcel') }}</a>
+                    @include('filament.reseller.partials.copy-tracking-link', ['url' => $courierInfo['url']])
+                </div>
             @endif
+        </section>
+    @endif
+
+    {{-- Extra shipments: what was sent to the customer afterwards, with proof --}}
+    @if ($order->extraShipments->isNotEmpty())
+        <section class="{{ $card }}">
+            <div class="{{ $head }}">{{ __('Extra shipments') }}</div>
+            <div class="divide-y divide-gray-100 dark:divide-white/10">
+                @foreach ($order->extraShipments as $shipment)
+                    <div class="space-y-2 p-4 text-sm">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="font-semibold">{{ __(\App\Models\OrderExtraShipment::REASONS[$shipment->reason] ?? $shipment->reason) }}</span>
+                            <span class="text-xs text-gray-500 dark:text-gray-400">{{ $shipment->sent_on?->translatedFormat('j F Y') }}</span>
+                        </div>
+                        <div>{{ $shipment->itemsText() }}</div>
+                        @if ($shipment->charge_paid_by !== 'none')
+                            <div class="text-gray-600 dark:text-gray-300">{{ __(\App\Models\OrderExtraShipment::PAID_BY[$shipment->charge_paid_by] ?? $shipment->charge_paid_by) }}: <b>{{ MoneyFormatter::currency((float) $shipment->delivery_charge, $currency) }}</b>@if ((float) $shipment->reseller_charged > 0) · {{ __('taken from your balance') }}@endif</div>
+                        @endif
+                        @if (filled($shipment->courier_name) || filled($shipment->tracking_id))
+                            <div class="text-gray-600 dark:text-gray-300">{{ $shipment->courier_name }} {{ $shipment->tracking_id }}</div>
+                        @endif
+                        @if (filled($shipment->note))
+                            <div class="text-gray-600 dark:text-gray-300">{{ $shipment->note }}</div>
+                        @endif
+                        @include('filament.orders.extra-shipment-proofs', ['shipment' => $shipment])
+                    </div>
+                @endforeach
+            </div>
         </section>
     @endif
 

@@ -114,6 +114,12 @@ class ResellerVariationPricingTest extends TestCase
         $this->assertSame(100.0, (new ProductVariant(['sale_price' => 100]))->resellerCost(-5)); // a negative cost is ignored
     }
 
+    public function test_an_explicit_reseller_wholesale_rate_is_used_for_a_variation(): void
+    {
+        $this->assertSame(320.0, (new ProductVariant(['sale_price' => 0, 'reseller_wholesale_rate' => 300]))->resellerCost(20));
+        $this->assertSame(300.0, (new ProductVariant(['sale_price' => 999, 'reseller_wholesale_rate' => 300]))->resellerCost(0));
+    }
+
     public function test_a_price_below_what_the_reseller_pays_is_raised_to_it(): void
     {
         ResellerProduct::query()->where('customer_id', $this->reseller->getKey())->update([
@@ -292,6 +298,25 @@ class ResellerVariationPricingTest extends TestCase
         $this->assertSame(691.0, (float) $item->unit_price);
         $this->assertNull($item->reseller_base_price);
         $this->assertSame(0, ResellerCommission::query()->count());
+    }
+
+    public function test_staff_enter_an_explicit_reseller_wholesale_rate_on_a_variation(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'super_admin', 'is_active' => true]))
+            ->withSession(['current_company_id' => $this->company->getKey()]);
+        app(CompanyContext::class)->set($this->company);
+
+        $mediumKey = 'record-'.$this->medium->getKey();
+
+        Livewire::test(EditProduct::class, ['record' => $this->product->getKey()])
+            ->set("data.variants.{$mediumKey}.reseller_wholesale_rate", 650)
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $medium = $this->medium->fresh();
+        $this->assertSame('650.00', $medium->reseller_wholesale_rate);
+        $this->assertSame(670.0, $medium->resellerCost(20.0)); // explicit rate + the company's 20 per unit
+        $this->assertSame('691.00', $medium->sale_price); // the wholesale/sale price is untouched
     }
 
     public function test_staff_enter_the_wholesale_rate_and_the_suggested_selling_price_of_a_variation(): void

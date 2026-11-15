@@ -12,6 +12,7 @@ use App\Services\ResellerOwnCourierService;
 use App\Support\MoneyFormatter;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Hidden;
+use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -91,6 +92,7 @@ class EditOrder extends Page
             'name' => $order->customer?->name ?? $order->customer_name,
             'phone' => $order->customer?->phone,
             'address' => $order->customer?->address,
+            'delivery_method' => app(ResellerOrderPlacementService::class)->currentMethod($order),
             'courier_name' => $order->reseller_courier_name,
             'parcel_id' => $order->reseller_parcel_id,
             'items' => $order->items->map(fn (OrderItem $item): array => [
@@ -121,8 +123,10 @@ class EditOrder extends Page
         ])->union($items->mapWithKeys(fn (OrderItem $item): array => [
             $item->product_id => $item->product?->name ?? __('Product'),
         ]))->all();
-        $prepaid = $order->isResellerPrepaid();
-        $ownCourier = (bool) $order->reseller_own_courier;
+        // The delivery method the form is set to (the order's own until the reseller picks another).
+        $method = $this->method();
+        $prepaid = $method !== 'store';
+        $ownCourier = $method === 'own';
         $paymentMethods = app(ResellerOwnCourierService::class)->paymentMethods($reseller->company)->keyBy('id');
         // The send-money numbers plus the store's active online gateway.
         $paymentOptions = app(ResellerOwnCourierService::class)->paymentOptions($reseller->company);
@@ -133,9 +137,17 @@ class EditOrder extends Page
             : null;
         $hasVariants = fn (Get $get): bool => $existing($get) ? $existing($get)->product_variant_id !== null : (bool) $catalog->get((int) $get('product_id'))?->has_variants;
         // Lowest customer price on a line: the store price it was or will be charged at (a store-delivered order: the base price it was sold at).
-        $minPrice = function (Get $get) use ($existing, $catalog, $service, $reseller, $lineVariant, $hasVariants, $prepaid): ?float {
+        $minPrice = function (Get $get) use ($existing, $catalog, $service, $reseller, $lineVariant, $hasVariants, $prepaid, $order): ?float {
             if ($item = $existing($get)) {
-                return $prepaid ? (float) $item->unit_price : ($item->reseller_base_price !== null ? (float) $item->reseller_base_price : null);
+                if ($prepaid) {
+                    // The store price it is (or will be) charged at.
+                    return (float) ($item->reseller_base_price ?? $item->unit_price);
+                }
+
+                // Back to store delivery from an order paid in advance: today's base price.
+                return $order->isResellerPrepaid()
+                    ? $service->basePrice($reseller, $item->product, $item->productVariant)
+                    : ($item->reseller_base_price !== null ? (float) $item->reseller_base_price : null);
             }
 
             $product = $catalog->get((int) $get('product_id'));
@@ -149,19 +161,20 @@ class EditOrder extends Page
             return round($service->basePrice($reseller, $product, $variant) ?? $service->suggestedPrice($product, $variant) ?? 0.0, 2);
         };
         $owesExtra = fn (): bool => ($this->summary()['to_send'] ?? 0) > 0;
-        // A store-delivered order sells a product that has no base price at its normal price, so its price is not typed.
-        $priceLocked = function (Get $get) use ($existing, $catalog, $prepaid, $hasVariants, $service, $reseller): bool {
+        // A store-delivered line that was sold before its product got a base
+        // price keeps the price it was sold at; new lines can be priced.
+        $priceLocked = function (Get $get) use ($existing, $catalog, $prepaid, $hasVariants, $service, $reseller, $order): bool {
             if ($prepaid) {
                 return false;
             }
 
             if ($item = $existing($get)) {
-                return $item->reseller_base_price === null;
+                return $order->isResellerPrepaid()
+                    ? $service->basePrice($reseller, $item->product, $item->productVariant) === null
+                    : $item->reseller_base_price === null;
             }
 
-            $product = $catalog->get((int) $get('product_id'));
-
-            return $product !== null && ! $hasVariants($get) && $service->basePrice($reseller, $product) === null;
+            return false;
         };
         // The - and + buttons of a line's quantity; a line never goes below one piece.
         $stepper = fn (string $name, Heroicon $icon, int $by, \Closure $existing): Action => Action::make($name)
@@ -175,6 +188,27 @@ class EditOrder extends Page
         return $schema
             ->statePath('data')
             ->components([
+                Section::make(__('Delivery method'))
+                    ->schema([
+                        Radio::make('delivery_method')
+                            ->hiddenLabel()
+                            ->options([
+                                'store' => __('The store delivers'),
+                                'own' => __('My own courier'),
+                                'zero' => __('Zero condition'),
+                            ])
+                            ->descriptions([
+                                'store' => __('Cash on delivery. The store collects the money from your customer and makes your profit payable.'),
+                                'own' => __('I pay the full amount in advance and send the parcel with my own courier.'),
+                                'zero' => __('My customer already paid. I pay the store price and the delivery charge in advance and the store delivers with nothing to collect.'),
+                            ])
+                            ->extraAttributes(['class' => 'rp-radio-cards rp-radio-cards-row'])
+                            ->disableOptionWhen(fn (string $value): bool => in_array($value, ['own', 'zero'], true) && $paymentOptions === [] && ! $order->isResellerPrepaid())
+                            ->required()
+                            ->live()
+                            ->columnSpanFull(),
+                    ]),
+
                 Section::make(__('Customer'))
                     ->schema([
                         TextInput::make('name')
@@ -196,7 +230,7 @@ class EditOrder extends Page
                     ->columns(2),
 
                 Section::make(__('Courier'))
-                    ->visible($ownCourier)
+                    ->visible(fn (): bool => $this->method() === 'own')
                     ->schema([
                         TextInput::make('courier_name')
                             ->label(__('Courier name'))
@@ -204,7 +238,7 @@ class EditOrder extends Page
                         TextInput::make('parcel_id')
                             ->label(__('Parcel ID'))
                             ->infoTip(__('The parcel or consignment ID from your courier. The store puts it on the package.'))
-                            ->required($ownCourier)
+                            ->required()
                             ->maxLength(100),
                     ])
                     ->columns(2),
@@ -333,6 +367,16 @@ class EditOrder extends Page
             ]);
     }
 
+    /** The delivery method the form is set to: store, own or zero. */
+    public function method(): string
+    {
+        $chosen = $this->data['delivery_method'] ?? null;
+
+        return in_array($chosen, ['store', 'own', 'zero'], true)
+            ? $chosen
+            : app(ResellerOrderPlacementService::class)->currentMethod($this->order());
+    }
+
     /**
      * Live totals after the change, or null while a line is not complete
      * enough to price.
@@ -349,14 +393,14 @@ class EditOrder extends Page
             return null;
         }
 
-        $key = md5(json_encode([$lines, $this->data['address'] ?? null]));
+        $key = md5(json_encode([$lines, $this->data['address'] ?? null, $this->method()]));
 
         if (($this->summaryCache['key'] ?? null) === $key) {
             return $this->summaryCache['summary'];
         }
 
         try {
-            $summary = app(ResellerOrderPlacementService::class)->quoteEdit($this->reseller(), $this->order(), $lines, filled($this->data['address'] ?? null) ? trim((string) $this->data['address']) : null);
+            $summary = app(ResellerOrderPlacementService::class)->quoteEdit($this->reseller(), $this->order(), $lines, filled($this->data['address'] ?? null) ? trim((string) $this->data['address']) : null, $this->method());
         } catch (ValidationException) {
             $summary = null;
         }
@@ -382,7 +426,7 @@ class EditOrder extends Page
             'sender' => (string) ($data['sender'] ?? ''),
             'transaction_id' => (string) ($data['transaction_id'] ?? ''),
             'amount' => $data['amount'] ?? null,
-        ]);
+        ], $data['delivery_method'] ?? null);
 
         $onlinePayment = app(ResellerOwnCourierService::class)->pendingOnlinePayment($this->order());
 

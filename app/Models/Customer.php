@@ -76,6 +76,14 @@ class Customer extends Model implements AuthenticatableContract, FilamentUser, H
         'reseller_store_name',
         'reseller_logo',
         'reseller_logo_dark',
+        'reseller_banner_image',
+        'reseller_welcome_text',
+        'reseller_brand_color',
+        'reseller_about',
+        'reseller_whatsapp',
+        'reseller_phone',
+        'reseller_facebook',
+        'reseller_setup_snoozed_until',
         'opening_balance',
         'current_balance',
         'is_active',
@@ -101,6 +109,7 @@ class Customer extends Model implements AuthenticatableContract, FilamentUser, H
         'current_balance' => 'decimal:2',
         'is_active' => 'boolean',
         'password_reset_expires_at' => 'datetime',
+        'reseller_setup_snoozed_until' => 'datetime',
         'login_otp_expires_at' => 'datetime',
         'login_otp_sent_at' => 'datetime',
         'login_otp_attempts' => 'integer',
@@ -289,6 +298,12 @@ class Customer extends Model implements AuthenticatableContract, FilamentUser, H
     public function resellerLogoDarkUrl(): ?string
     {
         return filled($this->reseller_logo) ? $this->logoUrl($this->reseller_logo_dark) : null;
+    }
+
+    /** Public URL of the banner shown above the store's product list. */
+    public function resellerBannerUrl(): ?string
+    {
+        return $this->logoUrl($this->reseller_banner_image);
     }
 
     protected function logoUrl(?string $path): ?string

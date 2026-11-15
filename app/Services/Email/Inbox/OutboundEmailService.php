@@ -508,7 +508,7 @@ class OutboundEmailService
                 'email.scheduled_failed',
                 __('A scheduled email was not sent'),
                 trim((string) $message->subject) !== '' ? (string) $message->subject.' — '.(string) $message->error : (string) $message->error,
-                ['thread_id' => (string) $message->thread_id],
+                ['thread_id' => (string) $message->thread_id, 'company_id' => (string) $message->company_id],
                 $url,
                 __('Open email'),
             );

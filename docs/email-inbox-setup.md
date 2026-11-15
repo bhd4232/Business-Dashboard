@@ -45,6 +45,19 @@ sender --> Cloudflare Email Routing --> Email Worker --POST raw message--> ERP  
    account. The mail appears in **CRM → Email** within a few seconds, and the status on the Connection card changes from
    "Waiting for the first email" to "Receiving, last mail …".
 
+`COPY_TO` (optional, a **Text** variable, a verified Email Routing address such as a Gmail): every message goes to the ERP **and** a copy goes to this address, so one Worker serves both the ERP inbox and a Gmail. It is separate from `FALLBACK`, which is only used when the ERP cannot take the mail (the same address may be used for both). The Worker logs `a copy was forwarded to …` when the copy left. Gmail hides a copy of a mail you sent from the very same Gmail account, so test with a different sender, and look in Spam too.
+
+**Several mailboxes, one Worker (`ROUTES`).** Every mailbox in the ERP has its own forwarding address and token, so each needs its own entry. Add one **Secret** variable `ROUTES` with JSON that names each receiving address, its mailbox's forwarding address and, if wanted, its own copy and fallback address:
+
+```json
+{
+  "admin@example.com": { "url": "https://erp.example.com/webhooks/email/1/TOKEN1", "copy": "me@gmail.com" },
+  "sales@example.com": { "url": "https://erp.example.com/webhooks/email/2/TOKEN2", "copy": "sales@gmail.com" }
+}
+```
+
+An address that is not in `ROUTES` uses `INBOX_URL`, `COPY_TO` and `FALLBACK`. Point every address's routing rule (step 5) to this same Worker. **New token** on a mailbox changes its address, so update that entry too.
+
 Without `FALLBACK` the Worker tells the sender the message did not arrive when the ERP is down, instead of losing
 it quietly. With it, the message lands in the fallback mailbox and nobody is told anything went wrong.
 

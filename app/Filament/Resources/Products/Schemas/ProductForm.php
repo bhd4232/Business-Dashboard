@@ -146,6 +146,22 @@ class ProductForm
                             ->minValue(0)
                             ->required(),
 
+                        TextInput::make('reseller_wholesale_rate')
+                            ->label(__('Reseller wholesale rate'))
+                            ->numeric()
+                            ->prefix('৳')
+                            ->minValue(0)
+                            ->visible(fn ($get): bool => ! $get('has_variants') && ResellerResource::resellerModuleEnabledForCurrentContext())
+                            ->infoTip(__('The rate the reseller pays the store for one unit, before the company\'s reseller cost per unit is added. Leave empty to use the lowest wholesale tier price.')),
+
+                        TextInput::make('reseller_suggested_price')
+                            ->label(__('Suggested selling price for resellers'))
+                            ->numeric()
+                            ->prefix('৳')
+                            ->minValue(0)
+                            ->visible(fn ($get): bool => ! $get('has_variants') && ResellerResource::resellerModuleEnabledForCurrentContext())
+                            ->infoTip(__('The market price resellers see for this product. Their customers pay it unless the reseller sets their own price, which can be anything at or above what the reseller pays. Leave empty to suggest the Sale Price.')),
+
                         TextInput::make('stock')
                             ->label('Stock Quantity')
                             ->integer()
@@ -300,6 +316,14 @@ class ProductForm
                                     ->prefix('৳')
                                     ->minValue(0)
                                     ->infoTip(__('Leave empty to use the product sale price.')),
+                                TextInput::make('reseller_wholesale_rate')
+                                    ->label(__('Reseller wholesale rate'))
+                                    ->numeric()
+                                    ->prefix('৳')
+                                    ->minValue(0)
+                                    ->visible(fn (): bool => ResellerResource::resellerModuleEnabledForCurrentContext())
+                                    ->infoTip(__('The rate the reseller pays the store for this variation, before the company\'s reseller cost per unit is added. Leave empty to use the variation Sale Price.')),
+
                                 TextInput::make('reseller_suggested_price')
                                     ->label(__('Suggested selling price for resellers'))
                                     ->numeric()

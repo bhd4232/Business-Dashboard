@@ -126,8 +126,8 @@
                         <td class="right">{{ $item->unitWeightKg() ? rtrim(rtrim(number_format($item->unitWeightKg(), 3), '0'), '.').' kg' : '—' }}</td>
                     @endif
                     <td class="right">{{ $item->quantity }}</td>
-                    <td class="right">{{ $currency }} {{ \App\Support\MoneyFormatter::number($buyerView ? $item->buyerUnitPrice() : (float) $item->unit_price) }}</td>
-                    <td class="right">{{ $currency }} {{ \App\Support\MoneyFormatter::number($buyerView ? $item->buyerSubtotal() : (float) $item->subtotal) }}</td>
+                    <td class="right">{{ $currency }} {{ \App\Support\MoneyFormatter::number($order->lineUnitPrice($item)) }}</td>
+                    <td class="right">{{ $currency }} {{ \App\Support\MoneyFormatter::number($order->lineSubtotal($item)) }}</td>
                 </tr>
             @endforeach
         </tbody>
@@ -159,7 +159,7 @@
         @if (! empty($invoice['website'])) &nbsp; {{ $invoice['website'] }}@endif
     </div>
 
-    @if (! empty($invoice['show_slip']))
+    @if (! empty($invoice['show_slip']) && ! $order->showsResellerBranding())
         <div class="cut-slip">
             <div class="cut-slip-brand">
                 @if (filled($invoiceLogoPath))

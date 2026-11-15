@@ -2,6 +2,8 @@
 
 namespace App\Livewire;
 
+use App\Filament\Pages\EmailInbox;
+use App\Filament\Pages\EmailInboxSettings;
 use App\Filament\Resources\Expenses\ExpenseResource;
 use App\Filament\Resources\Orders\OrderResource;
 use App\Filament\Resources\Products\ProductResource;
@@ -12,6 +14,7 @@ use App\Models\Product;
 use App\Models\Purchase;
 use App\Services\OrderStockCheckService;
 use App\Support\CompanySwitcher;
+use App\Support\MailApp;
 use App\Support\ModuleGuard;
 use Filament\Actions\Action;
 use Filament\Actions\Concerns\InteractsWithActions;
@@ -77,6 +80,10 @@ class AdminBottomNavigation extends Component implements HasActions, HasSchemas
      */
     protected function viewData(): array
     {
+        if (MailApp::isRequest()) {
+            return $this->mailViewData();
+        }
+
         $tabs = [
             'dashboard' => [
                 'label' => __('Dashboard'),
@@ -114,9 +121,49 @@ class AdminBottomNavigation extends Component implements HasActions, HasSchemas
         ];
     }
 
+    /**
+     * ZamZam Mail's bar: Inbox, Search, Compose and Settings, each only when the user may open it. Search and Compose
+     * open the inbox with ?do=search / ?do=compose (EmailInbox::mount()).
+     *
+     * @return array<string, mixed>
+     */
+    protected function mailViewData(): array
+    {
+        $inbox = EmailInbox::getUrl(panel: self::PANEL);
+        $canManage = auth()->user()?->hasPermission('crm.manage') ?? false;
+
+        $tabs = array_filter([
+            'inbox' => ['label' => __('Inbox'), 'icon' => 'heroicon-o-inbox', 'url' => $inbox, 'visible' => EmailInbox::canAccess()],
+            'search' => ['label' => __('Search'), 'icon' => 'heroicon-o-magnifying-glass', 'url' => $inbox.'?do=search', 'visible' => EmailInbox::canAccess()],
+            'compose' => ['label' => __('Compose'), 'icon' => 'heroicon-o-pencil-square', 'url' => $inbox.'?do=compose', 'visible' => $canManage],
+            'settings' => ['label' => __('Settings'), 'icon' => 'heroicon-o-cog-6-tooth', 'url' => EmailInboxSettings::getUrl(panel: self::PANEL), 'visible' => EmailInboxSettings::canAccess()],
+        ], fn (array $tab): bool => $tab['visible']);
+
+        return [
+            'hidden' => false,
+            'mailMode' => true,
+            'tabs' => $tabs,
+            'activeTab' => $this->activeTab,
+            'quickActions' => [],
+            'company' => null,
+        ];
+    }
+
     protected function resolveActiveTab(): string
     {
         $current = rtrim(url()->current(), '/');
+
+        if (MailApp::isRequest()) {
+            return match (true) {
+                $current === rtrim(EmailInboxSettings::getUrl(panel: self::PANEL), '/') => 'settings',
+                $current === rtrim(EmailInbox::getUrl(panel: self::PANEL), '/') => match (request()->query('do')) {
+                    'search' => 'search',
+                    'compose' => 'compose',
+                    default => 'inbox',
+                },
+                default => '',
+            };
+        }
 
         $isAt = fn (string $url): bool => $current === rtrim($url, '/')
             || str_starts_with($current, rtrim($url, '/').'/');

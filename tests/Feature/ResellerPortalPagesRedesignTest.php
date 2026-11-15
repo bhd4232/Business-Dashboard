@@ -105,6 +105,81 @@ class ResellerPortalPagesRedesignTest extends TestCase
         $this->assertNull(Orders::courierFor($this->makeOrder($company, $reseller, 'RS-311', Order::STATUS_CONFIRMED, null, '2026-11-05', 100, 0)));
     }
 
+    public function test_a_reseller_records_an_extra_shipment_with_proof_and_sees_it_in_the_order_sheet(): void
+    {
+        [$company, $reseller] = $this->setUpCompany('orders-extra.example.test');
+        $own = $this->makeOrder($company, $reseller, 'RS-330', Order::STATUS_CONFIRMED, null, '2026-11-05', 950, 0);
+        $own->forceFill(['reseller_own_courier' => true])->save();
+        $store = $this->makeOrder($company, $reseller, 'RS-331', Order::STATUS_CONFIRMED, null, '2026-11-05', 950, 0);
+        $this->asPortal($company, $reseller);
+
+        $page = Livewire::test(Orders::class)
+            ->assertTableActionVisible('extraShipment', $own)
+            ->assertTableActionHidden('extraShipment', $store);
+
+        $page->callTableAction('extraShipment', $own, data: [
+            'reason' => 'accessory',
+            'items' => [['name' => 'Gift bag', 'quantity' => 1]],
+            'charge_paid_by' => 'reseller',
+            'delivery_charge' => 60,
+            'sent_on' => '2026-11-15',
+            'proofs' => [$company->storageRoot().'/public/extra-shipment-proofs/pack.mp4'],
+        ])->assertHasNoTableActionErrors();
+
+        $shipment = $own->extraShipments()->first();
+        $this->assertSame('1 × Gift bag', $shipment->itemsText());
+        $this->assertSame($reseller->id, (int) $shipment->recorded_by_customer_id);
+        $this->assertEquals(0, $shipment->reseller_charged);
+
+        $page->assertTableActionVisible('editExtraShipment', $own)
+            ->callTableAction('editExtraShipment', $own, data: [
+                'shipment_id' => $shipment->id,
+                'reason' => 'gift',
+                'items' => [['name' => 'Gift box', 'quantity' => 2]],
+                'charge_paid_by' => 'none',
+                'sent_on' => '2026-11-15',
+                'proofs' => [$company->storageRoot().'/public/extra-shipment-proofs/pack.mp4'],
+            ])->assertHasNoTableActionErrors();
+        $this->assertSame('2 × Gift box', $shipment->fresh('items')->itemsText());
+
+        $sheet = view('filament.reseller.pages.partials.order-detail', ['order' => $own->fresh(['items.product', 'customer', 'latestCourierBooking.provider', 'statusTransitions', 'resellerCommission', 'resellerAdvancePayments.paymentMethod', 'extraShipments.items']), 'currency' => 'BDT'])->render();
+        $this->assertStringContainsString('2 × Gift box', $sheet);
+        $this->assertStringContainsString('<video', $sheet);
+    }
+
+    public function test_the_tracking_link_can_be_copied_in_the_order_list_and_the_order_sheet(): void
+    {
+        [$company, $reseller] = $this->setUpCompany('orders-copy-link.example.test');
+        $order = $this->makeOrder($company, $reseller, 'RS-320', Order::STATUS_CONFIRMED, CourierBooking::STATUS_IN_TRANSIT, '2026-11-05', 1550, 250);
+        $provider = \App\Models\CourierProvider::query()->create([
+            'company_id' => $company->id, 'name' => 'Steadfast', 'slug' => 'steadfast-'.uniqid(), 'driver' => 'steadfast',
+            'credentials' => [], 'settings' => [], 'is_active' => true,
+        ]);
+        CourierBooking::query()->create([
+            'company_id' => $company->id, 'courier_provider_id' => $provider->id, 'order_id' => $order->id,
+            'tracking_id' => 'SFR261105ST5026EEBBD', 'tracking_link' => 'https://steadfast.com.bd/tl/a1b2c3d4', 'provider_reference' => '317159862',
+            'recipient_name' => 'Rahim', 'recipient_phone' => '01800000000', 'recipient_address' => 'Dhaka',
+            'cod_amount' => 500, 'status' => CourierBooking::STATUS_BOOKED, 'booked_at' => now(),
+        ]);
+        $order = $order->fresh(['items.product', 'customer', 'latestCourierBooking.provider', 'statusTransitions', 'resellerCommission', 'resellerAdvancePayments.paymentMethod']);
+        $this->asPortal($company, $reseller);
+
+        $sheet = view('filament.reseller.pages.partials.order-detail', ['order' => $order, 'currency' => 'BDT'])->render();
+        $this->assertStringContainsString('https://steadfast.com.bd/tl/a1b2c3d4', $sheet);
+        $this->assertStringContainsString('Copy tracking link', $sheet);
+
+        foreach (['filament.reseller.columns.order-parcel', 'filament.reseller.columns.order-card-parcel'] as $view) {
+            $html = view($view, ['getRecord' => fn () => $order])->render();
+            $this->assertStringContainsString('steadfast.com.bd', $html, $view);
+            $this->assertStringContainsString('Copy tracking link', $html, $view);
+        }
+
+        // No stored link (an older booking): no copy button, nothing broken.
+        CourierBooking::query()->where('order_id', $order->id)->update(['tracking_link' => null]);
+        $html = view('filament.reseller.columns.order-parcel', ['getRecord' => fn () => $order->fresh('latestCourierBooking.provider')])->render();
+        $this->assertStringNotContainsString('Copy tracking link', $html);
+    }
+
     public function test_create_order_has_numbered_sections_radio_cards_and_a_sticky_bar(): void
     {
         [$company, $reseller] = $this->setUpCompany('create-bar.example.test');

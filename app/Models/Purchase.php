@@ -13,6 +13,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 class Purchase extends Model
@@ -46,14 +48,70 @@ class Purchase extends Model
         'Other cost',
     ];
 
+    public const STATUS_DRAFT = 'draft';
+
+    public const STATUS_CHINA_PURCHASED = 'china_purchased';
+
+    public const STATUS_FACTORY_PICKUP = 'factory_pickup';
+
+    public const STATUS_CHINA_PORT_SHIPPED = 'china_port_shipped';
+
+    public const STATUS_CHITTAGONG_ARRIVED = 'chittagong_arrived';
+
+    public const STATUS_CHITTAGONG_UNLOADED = 'chittagong_unloaded';
+
+    public const STATUS_IN_TRANSIT_TO_WAREHOUSE = 'in_transit_to_warehouse';
+
+    public const STATUS_WAREHOUSE_UNLOADED = 'warehouse_unloaded';
+
+    public const STATUS_RECEIVED = 'received';
+
+    public const STATUS_CANCELLED = 'cancelled';
+
     public const STATUSES = [
-        'draft' => 'Draft',
-        'received' => 'Received',
-        'cancelled' => 'Cancelled',
+        self::STATUS_DRAFT => 'Draft',
+        self::STATUS_CHINA_PURCHASED => 'China purchased',
+        self::STATUS_FACTORY_PICKUP => 'Factory pickup',
+        self::STATUS_CHINA_PORT_SHIPPED => 'China port shipped',
+        self::STATUS_CHITTAGONG_ARRIVED => 'Chittagong arrived',
+        self::STATUS_CHITTAGONG_UNLOADED => 'Chittagong unload / truck loading',
+        self::STATUS_IN_TRANSIT_TO_WAREHOUSE => 'On the way to warehouse',
+        self::STATUS_WAREHOUSE_UNLOADED => 'Warehouse unloaded',
+        self::STATUS_RECEIVED => 'Received',
+        self::STATUS_CANCELLED => 'Cancelled',
+    ];
+
+    /**
+     * The eight-step import flow after a purchase leaves Draft. Only the
+     * last step books stock; the earlier ones are physical milestones.
+     */
+    public const FLOW = [
+        self::STATUS_CHINA_PURCHASED,
+        self::STATUS_FACTORY_PICKUP,
+        self::STATUS_CHINA_PORT_SHIPPED,
+        self::STATUS_CHITTAGONG_ARRIVED,
+        self::STATUS_CHITTAGONG_UNLOADED,
+        self::STATUS_IN_TRANSIT_TO_WAREHOUSE,
+        self::STATUS_WAREHOUSE_UNLOADED,
+        self::STATUS_RECEIVED,
+    ];
+
+    public const TRANSITIONS = [
+        self::STATUS_DRAFT => [self::STATUS_CHINA_PURCHASED, self::STATUS_CANCELLED],
+        self::STATUS_CHINA_PURCHASED => [self::STATUS_FACTORY_PICKUP, self::STATUS_CANCELLED],
+        self::STATUS_FACTORY_PICKUP => [self::STATUS_CHINA_PORT_SHIPPED, self::STATUS_CANCELLED],
+        self::STATUS_CHINA_PORT_SHIPPED => [self::STATUS_CHITTAGONG_ARRIVED, self::STATUS_CANCELLED],
+        self::STATUS_CHITTAGONG_ARRIVED => [self::STATUS_CHITTAGONG_UNLOADED, self::STATUS_CANCELLED],
+        self::STATUS_CHITTAGONG_UNLOADED => [self::STATUS_IN_TRANSIT_TO_WAREHOUSE, self::STATUS_CANCELLED],
+        self::STATUS_IN_TRANSIT_TO_WAREHOUSE => [self::STATUS_WAREHOUSE_UNLOADED, self::STATUS_CANCELLED],
+        self::STATUS_WAREHOUSE_UNLOADED => [self::STATUS_RECEIVED, self::STATUS_CANCELLED],
+        self::STATUS_RECEIVED => [],
+        self::STATUS_CANCELLED => [],
     ];
 
     protected $fillable = [
         'company_id',
+        'warehouse_id',
         'purchase_number',
         'supplier_id',
         'purchase_date',
@@ -132,11 +190,44 @@ class Purchase extends Model
         'update_cost_price' => 'boolean',
     ];
 
+    /** Set by the action/service making a status change, so the history row carries why. */
+    public ?string $statusTransitionNote = null;
+
+    public string $statusTransitionSource = 'workflow';
+
+    public function nextStatus(): ?string
+    {
+        return self::TRANSITIONS[$this->status][0] ?? null;
+    }
+
+    public function canTransitionTo(string $status): bool
+    {
+        return in_array($status, self::TRANSITIONS[$this->status] ?? [], true);
+    }
+
     protected static function booted(): void
     {
         static::creating(function (Purchase $purchase): void {
             $purchase->purchase_number ??= static::nextPurchaseNumber($purchase->company);
             $purchase->purchase_date ??= now()->toDateString();
+            $purchase->warehouse_id ??= Warehouse::defaultIdForCompany((int) $purchase->company_id);
+        });
+
+        static::updated(function (Purchase $purchase): void {
+            if (! $purchase->wasChanged('status') || ! Schema::hasTable('purchase_status_transitions')) {
+                return;
+            }
+
+            $purchase->statusTransitions()->create([
+                'company_id' => $purchase->company_id,
+                'changed_by' => Auth::id(),
+                'from_status' => $purchase->getRawOriginal('status'),
+                'to_status' => $purchase->status,
+                'source' => $purchase->statusTransitionSource,
+                'note' => $purchase->statusTransitionNote,
+            ]);
+
+            $purchase->statusTransitionNote = null;
         });
 
         static::saved(function (Purchase $purchase): void {
@@ -153,6 +244,16 @@ class Purchase extends Model
     public function supplier(): BelongsTo
     {
         return $this->belongsTo(Supplier::class)->withTrashed();
+    }
+
+    public function warehouse(): BelongsTo
+    {
+        return $this->belongsTo(Warehouse::class);
+    }
+
+    public function statusTransitions(): HasMany
+    {
+        return $this->hasMany(PurchaseStatusTransition::class);
     }
 
     public function items(): HasMany

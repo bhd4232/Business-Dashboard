@@ -8,12 +8,22 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class PushDevice extends Model
 {
+    /** The full ERP app (and every device registered before ZamZam Mail existed). */
+    public const APP_ERP = 'erp';
+
+    /** ZamZam Mail, the staff email app (docs/mail-android-app-plan.md). */
+    public const APP_MAIL = 'mail';
+
+    /** The only alert kinds ZamZam Mail is sent. */
+    public const MAIL_APP_ALERT_KINDS = ['email.received'];
+
     protected $fillable = [
         'user_id',
         'token',
         'token_hash',
         'device_id',
         'platform',
+        'app',
         'app_version',
         'is_active',
         'last_seen_at',

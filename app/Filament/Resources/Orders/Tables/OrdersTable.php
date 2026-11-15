@@ -179,6 +179,11 @@ class OrdersTable
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
 
+                TextColumn::make('warehouse.name')
+                    ->label(__('Fulfillment warehouse'))
+                    ->placeholder('-')
+                    ->toggleable(isToggledHiddenByDefault: true),
+
                 TextColumn::make('source')
                     ->label('Source')
                     ->badge()
@@ -374,40 +379,40 @@ class OrdersTable
                     ViewAction::make(),
                     EditAction::make(),
                     ChangeOrderWorkflowAction::make(),
-                // "Mark …": a bare green "Delivered" button next to a freshly
-                // booked order read like its status (owner report 2026-10-06).
-                Action::make('markDelivered')
-                    ->label(__('Mark delivered'))
-                    ->icon('heroicon-o-check-circle')
-                    ->color('success')
-                    ->visible(fn (Order $record): bool => filled($record->latestCourierBooking) && ! in_array($record->delivery_status, [
-                        CourierBooking::STATUS_DELIVERED,
-                        CourierBooking::STATUS_RETURNED,
-                        CourierBooking::STATUS_CANCELLED,
-                    ], true))
-                    ->requiresConfirmation()
-                    ->modalDescription(__('Only when the customer has received the parcel. This moves the order to Delivered without asking the courier.'))
-                    ->action(function (Action $action, Order $record): void {
-                        CourierBookingFeedback::run($action, fn () => app(CourierService::class)->updateStatus($record->latestCourierBooking, CourierBooking::STATUS_DELIVERED, 'Marked delivered from order list.'), __('Marked delivered'));
-                    }),
-                Action::make('markReturned')
-                    ->label(__('Mark returned'))
-                    ->icon('heroicon-o-arrow-uturn-left')
-                    ->color('danger')
-                    ->visible(fn (Order $record): bool => filled($record->latestCourierBooking) && ! in_array($record->delivery_status, [
-                        CourierBooking::STATUS_DELIVERED,
-                        CourierBooking::STATUS_RETURNED,
-                        CourierBooking::STATUS_CANCELLED,
-                    ], true))
-                    ->requiresConfirmation()
-                    ->action(function (Action $action, Order $record): void {
-                        CourierBookingFeedback::run($action, fn () => app(CourierService::class)->updateStatus($record->latestCourierBooking, CourierBooking::STATUS_RETURNED, 'Marked returned from order list.'), __('Marked returned'));
-                    }),
-                Action::make('print')
-                    ->label(__('Print'))
-                    ->icon('heroicon-o-printer')
-                    ->url(fn (Order $record): string => route('orders.print', ['order' => $record, 'print' => 1]))
-                    ->openUrlInNewTab(),
+                    // "Mark …": a bare green "Delivered" button next to a freshly
+                    // booked order read like its status (owner report 2026-10-06).
+                    Action::make('markDelivered')
+                        ->label(__('Mark delivered'))
+                        ->icon('heroicon-o-check-circle')
+                        ->color('success')
+                        ->visible(fn (Order $record): bool => filled($record->latestCourierBooking) && ! in_array($record->delivery_status, [
+                            CourierBooking::STATUS_DELIVERED,
+                            CourierBooking::STATUS_RETURNED,
+                            CourierBooking::STATUS_CANCELLED,
+                        ], true))
+                        ->requiresConfirmation()
+                        ->modalDescription(__('Only when the customer has received the parcel. This moves the order to Delivered without asking the courier.'))
+                        ->action(function (Action $action, Order $record): void {
+                            CourierBookingFeedback::run($action, fn () => app(CourierService::class)->updateStatus($record->latestCourierBooking, CourierBooking::STATUS_DELIVERED, 'Marked delivered from order list.'), __('Marked delivered'));
+                        }),
+                    Action::make('markReturned')
+                        ->label(__('Mark returned'))
+                        ->icon('heroicon-o-arrow-uturn-left')
+                        ->color('danger')
+                        ->visible(fn (Order $record): bool => filled($record->latestCourierBooking) && ! in_array($record->delivery_status, [
+                            CourierBooking::STATUS_DELIVERED,
+                            CourierBooking::STATUS_RETURNED,
+                            CourierBooking::STATUS_CANCELLED,
+                        ], true))
+                        ->requiresConfirmation()
+                        ->action(function (Action $action, Order $record): void {
+                            CourierBookingFeedback::run($action, fn () => app(CourierService::class)->updateStatus($record->latestCourierBooking, CourierBooking::STATUS_RETURNED, 'Marked returned from order list.'), __('Marked returned'));
+                        }),
+                    Action::make('print')
+                        ->label(__('Print'))
+                        ->icon('heroicon-o-printer')
+                        ->url(fn (Order $record): string => route('orders.print', ['order' => $record, 'print' => 1]))
+                        ->openUrlInNewTab(),
                 ])->label(__('More actions'))->icon('heroicon-m-ellipsis-horizontal')->iconButton()->color('gray'),
             ])
             ->toolbarActions([
@@ -1026,15 +1031,17 @@ class OrdersTable
     protected static function customerSubline(Order $record): ?HtmlString
     {
         $phone = $record->customer?->phone;
+        $address = $record->customer?->address;
         $level = $record->latestFraudCheck?->risk_level;
         $highRisk = in_array($level, ['high', 'blacklisted'], true);
 
-        if (blank($phone) && ! $highRisk) {
+        if (blank($phone) && blank($address) && ! $highRisk) {
             return null;
         }
 
         return new HtmlString(view('filament.orders.list-customer', [
             'phone' => $phone,
+            'address' => filled($address) ? trim((string) $address) : null,
             'telUrl' => PhoneLinks::telUrl($phone),
             'whatsappUrl' => PhoneLinks::whatsappUrl($phone),
             'highRisk' => $highRisk,

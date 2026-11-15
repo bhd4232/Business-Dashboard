@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">ZamZam Mail</string>
+    <string name="title_activity_main">ZamZam Mail</string>
+    <string name="package_name">com.zamzamint.mail</string>
+    <string name="custom_url_scheme">com.zamzamint.mail</string>
+</resources>

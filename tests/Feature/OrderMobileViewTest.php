@@ -8,7 +8,9 @@ use App\Models\CourierBooking;
 use App\Models\CourierProvider;
 use App\Models\Customer;
 use App\Models\Order;
+use App\Models\OrderCost;
 use App\Models\OrderItem;
+use App\Models\OrderPayment;
 use App\Models\Product;
 use App\Models\StockMovement;
 use App\Models\User;
@@ -60,18 +62,38 @@ class OrderMobileViewTest extends TestCase
             ->assertSee('Grand total');
     }
 
-    public function test_the_wide_layout_has_the_header_two_columns_and_the_shared_tabs(): void
+    public function test_the_wide_layout_has_the_header_two_columns_and_the_stacked_ledgers(): void
     {
         Livewire::test(ViewOrder::class, ['record' => $this->order->getKey()])
             ->assertSeeHtml('zz-og-head')
             ->assertSeeHtml('zz-og-main')
             ->assertSeeHtml('zz-og-side')
             ->assertSeeHtml('zz-od-bar')
+            ->assertSeeHtml('zz-ov-relations')
             ->assertSee('Mobile Earbuds')
             ->assertSee('Customer risk score')
             ->assertSee('Weight, costs and profit')
-            ->assertSee('Payments History')
             ->assertSee('Activity');
+    }
+
+    public function test_the_ledgers_are_stacked_and_their_mobile_cards_render(): void
+    {
+        $this->order->payments()->create([
+            'type' => OrderPayment::TYPE_ADVANCE,
+            'method' => 'cash',
+            'amount' => 500,
+            'paid_at' => now()->toDateString(),
+        ]);
+        $this->order->costs()->create([
+            'cost_head' => OrderCost::HEAD_OTHER,
+            'amount' => 100,
+            'note' => 'Test cost',
+        ]);
+
+        Livewire::test(ViewOrder::class, ['record' => $this->order->getKey()])
+            ->assertSeeHtml('zz-ov-relations')
+            ->assertSeeHtml('zz-rm-card')
+            ->assertSee('Test cost');
     }
 
     public function test_the_wide_action_row_has_the_main_actions_and_the_rest_sit_under_the_menu(): void

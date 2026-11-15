@@ -193,7 +193,9 @@ class ResellerOwnCourierOrderTest extends TestCase
         $this->assertStringNotContainsString('Parcel Co', $html);
         $this->assertStringNotContainsString('office@parcel-co', $html);
         $this->assertMatchesRegularExpression('/Due Amount<\/td>\s*<td class="num">[^<]*1,300/', $html);
-        $this->assertMatchesRegularExpression('/Due Amount: [^<]*1,300/', $html);
+        // Half-page invoice, no courier cut-slip on a reseller order (owner request 2026-11-07).
+        $this->assertStringContainsString('invoice-half', $html);
+        $this->assertStringNotContainsString('id="courier-slip"', $html);
 
         $card = app(OrderSummaryCardService::class)->build($order->fresh());
         $this->assertStringContainsString('1,300', $card['text']);
@@ -287,6 +289,48 @@ class ResellerOwnCourierOrderTest extends TestCase
         ])->render();
         $this->assertStringContainsString('<h1>Rima Fashion</h1>', $pdf);
         $this->assertStringNotContainsString('Parcel Co', $pdf);
+    }
+
+    public function test_every_reseller_order_is_invoiced_at_the_resellers_sale_rate_and_staff_see_both_rates(): void
+    {
+        // Owner rule (2026-11-15): whatever the condition, the invoice carries the rate the
+        // reseller set for their customer; the ERP order screen shows the store rate beside it.
+        $this->reseller->update(['reseller_store_name' => 'Rima Fashion']);
+        $ring = $this->pickProduct('Ring', tier: 300, stock: 40, price: 450);
+        $buyer = ['name' => 'Buyer', 'phone' => '01722000009', 'address' => 'Dhaka, Mirpur', 'note' => null];
+        $line = [['product_id' => $ring->getKey(), 'quantity' => 2, 'price' => 777]];
+
+        $zero = app(ResellerOrderPlacementService::class)->place($this->reseller, $buyer, $line, null, [
+            'payment_method_id' => $this->bkash->getKey(), 'sender' => '01999999999', 'transaction_id' => 'TRX9',
+        ]);
+        $cod = app(ResellerOrderPlacementService::class)->place($this->reseller, $buyer, $line);
+
+        $this->assertTrue($zero->reseller_zero_condition);
+        $this->assertFalse($cod->isResellerPrepaid());
+
+        foreach ([$zero, $cod] as $order) {
+            $order = $order->fresh()->load('items');
+            $item = $order->items->sole();
+            $this->assertSame(777.0, $order->lineUnitPrice($item));
+            $this->assertSame(1554.0, $order->lineSubtotal($item));
+            // The reseller's cost: the store rate, whichever way the line keeps it.
+            $this->assertSame(310.0, $order->resellerCostRate($item));
+        }
+
+        $this->asStaff();
+        foreach ([$zero, $cod] as $order) {
+            $html = $this->get(route('orders.print', ['order' => $order]))->assertOk()->getContent();
+            $this->assertStringContainsString('777', $html);
+            $this->assertStringContainsString('1,554', $html);
+            $this->assertStringNotContainsString('310', $html);
+            $this->assertStringNotContainsString('620', $html);
+
+            Livewire::test(ViewOrder::class, ['record' => $order->getKey()])
+                ->assertSee('Store rate (reseller\'s cost)')
+                ->assertSee('Reseller\'s sale rate (customer pays)')
+                ->assertSee('310')
+                ->assertSee('777');
+        }
     }
 
     public function test_orders_without_a_reseller_keep_the_company_invoice(): void

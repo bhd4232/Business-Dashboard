@@ -129,6 +129,7 @@ class PutReturnedGoodsBackInStockAction
     {
         StockMovement::query()->create([
             'company_id' => $order->company_id,
+            'warehouse_id' => $order->warehouse_id,
             'product_id' => $item->product_id,
             'product_variant_id' => $item->product_variant_id,
             'type' => $type,

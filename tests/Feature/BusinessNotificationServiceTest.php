@@ -66,6 +66,39 @@ class BusinessNotificationServiceTest extends TestCase
         $this->assertSame('order.created', $managerA->fresh()->notifications()->first()->data['alert_kind']);
     }
 
+    public function test_a_super_admin_receives_another_companys_order_without_a_company_pivot(): void
+    {
+        $homeCompany = $this->company('Super Admin Home Co');
+        $orderCompany = $this->company('Remote Order Co');
+
+        $superAdmin = User::factory()->create(['role' => 'super_admin', 'is_active' => true]);
+        $superAdmin->companies()->attach($homeCompany->getKey(), [
+            'role' => 'super_admin',
+            'is_default' => true,
+        ]);
+        $this->device($superAdmin, 'super-admin-token');
+
+        $this->mock(FirebaseHttpV1Sender::class, function (MockInterface $mock) use ($orderCompany): void {
+            $mock->shouldReceive('isConfigured')->once()->andReturnTrue();
+            $mock->shouldReceive('send')
+                ->once()
+                ->withArgs(fn (string $token, string $title, string $body, array $data): bool => $token === 'super-admin-token'
+                    && $data['kind'] === 'business-alert'
+                    && $data['alert_kind'] === 'order.created'
+                    && $data['company_id'] === (string) $orderCompany->getKey())
+                ->andReturn(FirebasePushResult::sent('msg-super'));
+        });
+
+        $this->order($orderCompany);
+
+        $notification = $superAdmin->notifications()
+            ->withoutGlobalScope('company')
+            ->first();
+
+        $this->assertNotNull($notification);
+        $this->assertSame((int) $orderCompany->getKey(), (int) $notification->company_id);
+    }
+
     public function test_order_created_skips_users_without_the_orders_permission(): void
     {
         $company = $this->company('No Orders Perm Co');
@@ -190,7 +223,7 @@ class BusinessNotificationServiceTest extends TestCase
                 'email' => 'new-hire@example.test',
                 'role' => 'sales_staff',
                 'is_active' => true,
-                'password' => 'a-strong-password-1',
+                'password' => 'A-strong-password-1',
                 'company_ids' => [$companyA->getKey()],
                 'default_company_id' => $companyA->getKey(),
             ])

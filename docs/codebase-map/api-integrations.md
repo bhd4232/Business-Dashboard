@@ -1,5 +1,5 @@
 # API & Integrations
-> Last checked: 2026-10-20, commit 0e5316d
+> Last checked: 2026-11-12 (Amazon source plus catalog-only imports on the purchase-import API; before it, 2026-11-11: browser-side media upload fallback; before it, 2026-11-10: pairing/capture API and token middleware; before it, 2026-10-20, commit 0e5316d)
 
 ## What it does
 The API & Integrations module manages machine-to-machine integrations, headless commerce endpoints, external e-commerce synchronizations, and inbound carrier/payment webhooks. It serves the `/api/v1/storefront/*` headless REST API powering the decoupled Next.js web application, providing cart quotations, server-side checkout, order tracking, and customer account portals. It exposes the `/api/v1/*` website API for external corporate sites to sync catalog SKUs, submit sales leads, and push orders using tenant Bearer API keys. Additionally, it handles bidirectional WooCommerce catalog imports and order status synchronization, Nuport order imports, outbound website change webhooks, and CSRF-exempt webhook endpoints for logistics couriers and online payment gateways.
@@ -42,6 +42,9 @@ The API & Integrations module manages machine-to-machine integrations, headless 
 | `app/Http/Controllers/Api/V1/StorefrontOrderTrackingController.php` | Next.js API: tracks parcel status using order number and phone or secure token. |
 | `app/Http/Controllers/Api/V1/StorefrontAccountAuthController.php` | Next.js API: customer registration, login, OTP verification, and password resets. |
 | `app/Http/Controllers/Api/V1/StorefrontAccountController.php` | Next.js API: customer profile management, past orders, reviews, and reorder requests. |
+| `app/Http/Controllers/Api/V1/SupplierImportPairController.php` | Exchanges the ERP’s one-time six-digit extension code for a long token (hashes only). |
+| `app/Http/Controllers/Api/V1/SupplierImportController.php` | Receives an Alibaba/1688/Amazon page capture from the paired extension, validates the configured source, attaches its uploaded media ids and stores it for review. |
+| `app/Http/Controllers/Api/V1/SupplierImportMediaController.php` | Receives one image/video the extension read in the owner's browser and stores it privately until import. |
 
 ### Webhook Controllers (`routes/web.php`)
 | Path | What it does |
@@ -115,6 +118,7 @@ The API & Integrations module manages machine-to-machine integrations, headless 
   - `POST api/v1/orders` -> `App\Http\Controllers\Api\V1\OrderController@store`
   - `GET|HEAD api/v1/orders/{order_number}` -> `App\Http\Controllers\Api\V1\OrderController@show`
   - `POST api/v1/leads` -> `App\Http\Controllers\Api\V1\LeadController@store`
+- **Purchase Import API** (`routes/api.php`, extension token): `POST api/v1/purchase-import/pair` (six-digit code, 10/min/IP), `POST api/v1/purchase-import/items` (source `alibaba`, `1688` or `amazon`) and `POST api/v1/purchase-import/media` (`AuthenticateSupplierImportToken`; sets `CompanyContext`). The media endpoint takes a multipart image/video the extension downloaded in the browser, so a CDN that blocks the server does not leave the product without pictures. Contract `docs/api/purchase-import-api.md`; client `browser-extension/`.
 - **Headless Next.js Storefront API Routes** (`routes/api.php`, Bearer Key Auth):
   - `GET|HEAD api/v1/storefront/site` -> `App\Http\Controllers\Api\V1\StorefrontController@site`
   - `GET|HEAD api/v1/storefront/categories` -> `App\Http\Controllers\Api\V1\StorefrontController@categories`

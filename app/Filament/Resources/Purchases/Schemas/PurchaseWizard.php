@@ -24,7 +24,10 @@ use Filament\Schemas\Components\Wizard\Step;
 class PurchaseWizard extends PurchaseForm
 {
     /** Status choices on a new purchase — Cancelled makes no sense before anything exists. */
-    public const NEW_STATUSES = ['draft' => 'Draft', 'received' => 'Received'];
+    public const NEW_STATUSES = [
+        Purchase::STATUS_DRAFT => 'Draft',
+        Purchase::STATUS_CHINA_PURCHASED => 'China purchased',
+    ];
 
     /**
      * @return array<int, Step>
@@ -54,6 +57,8 @@ class PurchaseWizard extends PurchaseForm
                     ->label(__('Purchase Date'))
                     ->default(now())
                     ->required(),
+
+                self::warehouseField(),
 
                 TextInput::make('purchase_number')
                     ->label(__('Purchase Number'))

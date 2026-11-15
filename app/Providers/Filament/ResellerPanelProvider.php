@@ -16,6 +16,7 @@ use App\Filament\Reseller\Pages\Orders;
 use App\Filament\Reseller\Pages\PayoutAccounts;
 use App\Filament\Reseller\Pages\Products;
 use App\Filament\Reseller\Pages\Profile;
+use App\Filament\Reseller\Pages\Vouchers;
 use App\Filament\Reseller\Pages\Withdrawals;
 use App\Http\Controllers\Reseller\ResellerPortalGuideController;
 use App\Http\Controllers\SupportChatController;
@@ -31,6 +32,7 @@ use App\Services\ResellerOwnCourierService;
 use App\Services\SupportChat\SupportSurface;
 use App\Support\ModuleGuard;
 use App\Support\ResellerPortalGuide;
+use App\Support\ResellerStaffPreview;
 use App\Support\SupportChatWidget;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
@@ -39,6 +41,7 @@ use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Pages\Page;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\View\PanelsRenderHook;
@@ -88,6 +91,7 @@ class ResellerPanelProvider extends PanelProvider
                 Earnings::class,
                 Withdrawals::class,
                 PayoutAccounts::class,
+                Vouchers::class,
                 MyStore::class,
                 Profile::class,
             ])
@@ -111,6 +115,8 @@ class ResellerPanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::TOPBAR_LOGO_AFTER, fn (): View|string => $this->topbarTitle())
             // The video guide (owner request 2026-11-09): the player and the first-login welcome pop-up on every page,
             // and a Guide button in each page's header that plays that page's steps (Products draws its own header strip, so its button is in that page).
+            // Staff signed in as this reseller ("Open portal as reseller"): a strip says so, with a way out.
+            ->renderHook(PanelsRenderHook::CONTENT_START, fn (): View|string => ResellerStaffPreview::isFor(Filament::auth()->user()) ? view('filament.reseller.staff-preview-banner') : '')
             ->renderHook(PanelsRenderHook::BODY_END, fn (): View|string => $this->guideOverlay())
             ->renderHook(PanelsRenderHook::PAGE_HEADER_ACTIONS_AFTER, fn (): View|string => $this->guideButton('dashboard'), scopes: Dashboard::class)
             ->renderHook(PanelsRenderHook::PAGE_HEADER_ACTIONS_AFTER, fn (): View|string => $this->guideButton('my-store'), scopes: MyStore::class)
@@ -252,7 +258,7 @@ class ResellerPanelProvider extends PanelProvider
         return ModuleGuard::run('reseller-portal.topbar-title', function (): View|string {
             $page = request()->route()?->getActionName();
 
-            if (! is_string($page) || ! is_subclass_of($page, \Filament\Pages\Page::class)) {
+            if (! is_string($page) || ! is_subclass_of($page, Page::class)) {
                 return '';
             }
 

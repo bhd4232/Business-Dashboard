@@ -187,7 +187,7 @@ class AdminNavigationClustersTest extends TestCase
             ->map(fn ($item): string => $item->getLabel())
             ->all();
 
-        $this->assertSame(['Products', 'Categories', 'Stock Movement', 'Shared Stock Pools'], $productModuleLabels);
+        $this->assertSame(['Products', 'Categories', 'Stock Movement', 'Shared Stock Pools', 'Warehouses', 'Stock by warehouse', 'Transfer history'], $productModuleLabels);
     }
 
     public function test_storefront_cluster_uses_concise_site_navigation_labels(): void
@@ -411,6 +411,22 @@ class AdminNavigationClustersTest extends TestCase
         $this->actingAs($admin)
             ->get('/admin/orders/99/edit?tab=items')
             ->assertRedirect('/admin/sales/orders/99/edit?tab=items');
+
+        $this->actingAs($admin)
+            ->get('/admin/companies/99')
+            ->assertRedirect('/admin/company-management/companies/99');
+    }
+
+    public function test_legacy_email_inbox_links_redirect_to_crm(): void
+    {
+        $admin = User::factory()->create([
+            'role' => 'super_admin',
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($admin)
+            ->get('/admin/email')
+            ->assertRedirect('/admin/crm/email');
     }
 
     public function test_legacy_fund_pages_redirect_to_their_merged_finance_destinations(): void

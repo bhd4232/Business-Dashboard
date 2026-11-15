@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Support\StorefrontErrorPages;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -28,7 +29,8 @@ class SecurityHardeningTest extends TestCase
 
         $this->get('/_test/csp')
             ->assertOk()
-            ->assertHeader('Content-Security-Policy', "frame-ancestors 'self'; base-uri 'self'; object-src 'none'");
+            ->assertHeader('Content-Security-Policy', "frame-ancestors 'self'; base-uri 'self'; object-src 'none'")
+            ->assertHeader('Content-Security-Policy-Report-Only');
     }
 
     public function test_a_response_that_sets_its_own_content_security_policy_keeps_it(): void
@@ -146,7 +148,7 @@ class SecurityHardeningTest extends TestCase
 
     public function test_storefront_error_page_status_falls_back_to_500_for_anything_not_in_the_covered_list(): void
     {
-        $this->assertSame(404, StorefrontErrorPages::statusFor(new NotFoundHttpException()));
+        $this->assertSame(404, StorefrontErrorPages::statusFor(new NotFoundHttpException));
         $this->assertSame(500, StorefrontErrorPages::statusFor(new \RuntimeException('whatever')));
     }
 
@@ -173,7 +175,7 @@ class SecurityHardeningTest extends TestCase
 
         // CSRF exemption for real webhook routes is tested elsewhere
         // (bootstrap/app.php's validateCsrfTokens list) — irrelevant here.
-        $this->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class);
+        $this->withoutMiddleware(PreventRequestForgery::class);
 
         Route::post('/webhooks/_test-boom', function (): never {
             abort(403);
@@ -184,5 +186,72 @@ class SecurityHardeningTest extends TestCase
         $response->assertStatus(403);
         $response->assertDontSeeText('Access denied');
         $response->assertDontSeeText("You don't have permission to view this page.");
+    }
+
+    /**
+     * SEC-01: nginx runs only the front controller as PHP. A ".php" file that
+     * reaches public/storage through an upload must never be executed.
+     */
+    public function test_nginx_runs_only_the_front_controller_as_php(): void
+    {
+        foreach (['nginx.template.conf', 'docker/nginx.conf'] as $file) {
+            $config = (string) file_get_contents(base_path($file));
+
+            // PHP runs only from exact-match locations: the front controller
+            // and the supplier-import media route, which pins SCRIPT_FILENAME
+            // to index.php. No pattern location may hand a file to PHP.
+            preg_match_all('/location ([^{]+)\{[^}]*fastcgi_pass/', $config, $handlers);
+            foreach ($handlers[1] as $location) {
+                $this->assertStringStartsWith('=', trim($location), "{$file}: PHP handler '{$location}' must be an exact-match location");
+            }
+            $this->assertSame(2, count($handlers[1]), "{$file}: the front controller and the media route only");
+            $this->assertSame(1, substr_count($config, '$fastcgi_script_name'), "{$file}: only the front controller takes the file name from the address");
+            $this->assertMatchesRegularExpression('/location = \/index\.php \{[^}]*fastcgi_pass/', $config, $file);
+            $this->assertMatchesRegularExpression('/location = \/api\/v1\/purchase-import\/media \{(?:(?!\n        \}\n).)*?SCRIPT_FILENAME \$realpath_root\/index\.php;/s', $config, $file);
+            $this->assertMatchesRegularExpression('/location ~ \\\.php\$ \{\s*return 404;\s*\}/', $config, $file);
+        }
+    }
+
+    /**
+     * SEC-05: an uploaded SVG can carry a script. Opened by its own address it
+     * must be served with a policy that stops scripts, and Livewire must not
+     * show a temporary SVG upload from this domain.
+     */
+    public function test_an_uploaded_svg_cannot_run_a_script_on_this_domain(): void
+    {
+        foreach (['nginx.template.conf', 'docker/nginx.conf'] as $file) {
+            $config = (string) file_get_contents(base_path($file));
+
+            $this->assertMatchesRegularExpression(
+                '/location ~\* \^\/storage\/\.\*\\\.svgz\?\$ \{[^}]*Content-Security-Policy "[^"]*sandbox[^"]*" always;[^}]*nosniff/',
+                $config,
+                $file,
+            );
+        }
+
+        $this->assertNotContains('svg', config('livewire.temporary_file_upload.preview_mimes'));
+    }
+
+    public function test_no_upload_field_promises_more_than_the_server_accepts(): void
+    {
+        // Livewire's temporary-upload rule (and nginx / PHP behind it) is the
+        // real ceiling; a field with a higher maxSize() just fails to upload.
+        preg_match('/max:(\d+)/', implode(',', (array) config('livewire.temporary_file_upload.rules')), $limit);
+        $ceiling = (int) $limit[1];
+        $this->assertGreaterThan(0, $ceiling);
+
+        $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(app_path('Filament'), \FilesystemIterator::SKIP_DOTS));
+
+        foreach ($files as $file) {
+            if ($file->getExtension() !== 'php') {
+                continue;
+            }
+
+            preg_match_all('/->maxSize\((\d+)\)/', (string) file_get_contents($file->getPathname()), $sizes);
+
+            foreach ($sizes[1] as $size) {
+                $this->assertLessThanOrEqual($ceiling, (int) $size, $file->getPathname().' allows '.$size.' KB.');
+            }
+        }
     }
 }

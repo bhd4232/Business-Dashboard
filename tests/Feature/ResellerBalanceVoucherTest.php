@@ -1,0 +1,414 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Filament\Reseller\Pages\Vouchers;
+use App\Filament\Resources\Orders\Pages\ViewOrder;
+use App\Models\Company;
+use App\Models\Customer;
+use App\Models\Order;
+use App\Models\OrderPayment;
+use App\Models\Product;
+use App\Models\ResellerBalanceVoucher;
+use App\Models\ResellerCommission;
+use App\Models\ResellerDepositEntry;
+use App\Models\ResellerProduct;
+use App\Models\StockMovement;
+use App\Models\StorefrontPayment;
+use App\Models\StorefrontPaymentMethod;
+use App\Models\StorefrontSetting;
+use App\Models\User;
+use App\Services\CompanyContext;
+use App\Services\ResellerCommissionService;
+use App\Services\ResellerOrderPlacementService;
+use App\Services\ResellerOwnCourierService;
+use Filament\Facades\Filament;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+/**
+ * Owner request (2026-11-13): staff pay a reseller's zero-condition order from
+ * the reseller's own balance (deposit first, then earnings) and a voucher with
+ * the products and delivery charge reaches the reseller's portal, where it can
+ * be downloaded.
+ */
+class ResellerBalanceVoucherTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected Company $company;
+
+    protected Customer $reseller;
+
+    protected StorefrontPaymentMethod $bkash;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->company = Company::query()->create([
+            'name' => 'Parcel Co', 'slug' => 'parcel-co', 'domain' => 'parcel-co.example.test',
+            'domain_verified' => true, 'invoice_prefix' => 'PCL', 'currency' => 'BDT',
+            'timezone' => 'Asia/Dhaka', 'is_active' => true, 'reseller_module_enabled' => true,
+        ])->fresh();
+        StorefrontSetting::query()->create([
+            'company_id' => $this->company->getKey(), 'theme_color' => '#0F766E', 'is_published' => true,
+            'new_customer_delivery_advance_enabled' => false, 'reseller_cost_per_unit' => 10,
+            'delivery_first_kg_inside' => 70, 'delivery_first_kg_outside' => 110, 'delivery_additional_per_kg' => 20,
+        ]);
+        app(CompanyContext::class)->set($this->company);
+        $this->bkash = StorefrontPaymentMethod::query()->create([
+            'company_id' => $this->company->getKey(), 'type' => StorefrontPaymentMethod::TYPE_MANUAL,
+            'name' => 'bKash', 'account_number' => '01800000000', 'instructions' => 'Send money', 'is_active' => true,
+        ]);
+        $this->reseller = $this->makeReseller('01711000001');
+        Queue::fake();
+    }
+
+    public function test_the_deposit_pays_the_order_and_a_voucher_is_made(): void
+    {
+        $order = $this->unpaidOrder();
+        $this->creditDeposit(5000);
+        $service = app(ResellerOwnCourierService::class);
+
+        $voucher = $service->payFromBalance($order, $this->staff()->getKey());
+
+        $total = (float) $order->total_amount;
+        $this->assertSame($total, (float) $voucher->from_deposit);
+        $this->assertSame(0.0, (float) $voucher->from_earnings);
+        $this->assertEqualsWithDelta((float) $order->shipping_fee, (float) $voucher->delivery_charge, 0.001);
+        $this->assertEqualsWithDelta($total - (float) $order->shipping_fee, (float) $voucher->product_amount, 0.001);
+        $this->assertStringStartsWith('RV-', $voucher->voucher_number);
+        $this->assertSame(5000 - $total, $service->depositBalance($this->reseller));
+        $this->assertSame('verified', $service->paymentState($order->fresh()->load('resellerAdvancePayments')));
+        // The payment the reseller had sent and was still waiting is closed.
+        $this->assertSame(StorefrontPayment::STATUS_FAILED, StorefrontPayment::query()->where('gateway', StorefrontPaymentMethod::TYPE_MANUAL)->first()->status);
+        $this->assertSame(0.0, (float) $order->fresh()->due_amount);
+        $this->assertFalse($service->canPayFromBalance($order->fresh()));
+    }
+
+    public function test_the_earnings_cover_what_the_deposit_cannot(): void
+    {
+        $order = $this->unpaidOrder();
+        $total = (float) $order->total_amount;
+        $this->earn(800);
+        $this->creditDeposit(100);
+        $service = app(ResellerOwnCourierService::class);
+
+        $voucher = $service->payFromBalance($order);
+
+        $this->assertSame(100.0, (float) $voucher->from_deposit);
+        $this->assertSame(round($total - 100, 2), (float) $voucher->from_earnings);
+        $this->assertSame(0.0, $service->depositBalance($this->reseller));
+        $balances = app(ResellerCommissionService::class)->balances($this->reseller);
+        $this->assertSame(round($total - 100, 2), $balances['spent']);
+        $this->assertSame(round(800 - ($total - 100), 2), $balances['available']);
+        $this->assertSame(1, OrderPayment::query()->where('order_id', $order->getKey())->where('note', 'like', '%earnings%')->count());
+    }
+
+    public function test_nothing_is_taken_when_the_two_balances_together_are_not_enough(): void
+    {
+        $order = $this->unpaidOrder();
+        $this->earn(50);
+        $this->creditDeposit(100);
+        $service = app(ResellerOwnCourierService::class);
+
+        $this->expectException(ValidationException::class);
+
+        try {
+            $service->payFromBalance($order);
+        } finally {
+            $this->assertSame(0, ResellerBalanceVoucher::query()->count());
+            $this->assertSame(100.0, $service->depositBalance($this->reseller));
+            $this->assertSame(50.0, app(ResellerCommissionService::class)->balances($this->reseller)['available']);
+            $this->assertSame(StorefrontPayment::STATUS_PENDING, StorefrontPayment::query()->first()->status);
+        }
+    }
+
+    public function test_it_cannot_be_paid_twice_and_only_zero_condition_orders_qualify(): void
+    {
+        $order = $this->unpaidOrder();
+        $this->creditDeposit(5000);
+        $service = app(ResellerOwnCourierService::class);
+        $service->payFromBalance($order);
+
+        $this->assertSame([], array_diff([true], [! $service->canPayFromBalance($order->fresh())]));
+        $this->expectException(ValidationException::class);
+        $service->payFromBalance($order->fresh());
+    }
+
+    public function test_a_cancelled_order_gives_back_the_deposit_and_the_earnings(): void
+    {
+        $order = $this->unpaidOrder();
+        $total = (float) $order->total_amount;
+        $this->earn(800);
+        $this->creditDeposit(100);
+        $service = app(ResellerOwnCourierService::class);
+        $service->payFromBalance($order);
+
+        $order->fresh()->update(['status' => Order::STATUS_CANCELLED]);
+
+        $this->assertSame(100.0, $service->depositBalance($this->reseller));
+        $this->assertSame(800.0, app(ResellerCommissionService::class)->balances($this->reseller)['available']);
+        $this->assertSame(round($total - 100, 2), (float) ResellerBalanceVoucher::query()->first()->earnings_returned);
+    }
+
+    public function test_the_reseller_pays_a_new_zero_condition_order_from_their_own_balance(): void
+    {
+        $this->unpaidOrder();
+        $this->earn(1000);
+        $this->creditDeposit(100);
+        $ring = Product::query()->first();
+
+        $order = $this->placeZero(
+            [['product_id' => $ring->getKey(), 'quantity' => 1, 'price' => 500]],
+            ['payment_method_id' => ResellerOwnCourierService::BALANCE, 'sender' => '', 'transaction_id' => ''],
+        );
+
+        $voucher = ResellerBalanceVoucher::query()->where('order_id', $order->getKey())->firstOrFail();
+        $this->assertSame('verified', app(ResellerOwnCourierService::class)->paymentState($order->load('resellerAdvancePayments')));
+        $this->assertSame(0.0, app(ResellerOwnCourierService::class)->depositBalance($this->reseller));
+        $this->assertEqualsWithDelta((float) $order->total_amount, $voucher->totalAmount() + 0.0, 0.01);
+        $this->assertNull($voucher->created_by);
+        $this->assertSame(0, $order->resellerAdvancePayments()->where('status', StorefrontPayment::STATUS_PENDING)->count());
+    }
+
+    public function test_the_balance_option_is_refused_when_the_balance_is_not_enough(): void
+    {
+        $this->unpaidOrder();
+        $ring = Product::query()->first();
+
+        $this->expectException(ValidationException::class);
+        $before = Order::query()->count();
+
+        try {
+            $this->placeZero(
+                [['product_id' => $ring->getKey(), 'quantity' => 1, 'price' => 500]],
+                ['payment_method_id' => ResellerOwnCourierService::BALANCE, 'sender' => '', 'transaction_id' => ''],
+            );
+        } finally {
+            $this->assertSame($before, Order::query()->count());
+        }
+    }
+
+    public function test_the_store_cost_of_a_cod_order_is_taken_and_given_back_on_delivery(): void
+    {
+        $order = $this->codOrder();
+        $service = app(ResellerOwnCourierService::class);
+        $this->earn(500);
+        $this->creditDeposit(100);
+        $cost = $service->storeCost($order);
+
+        $this->assertSame(310.0, $cost['products']);
+        $this->assertGreaterThan(0, $cost['delivery']);
+        $this->assertTrue($service->canTakeCostFromBalance($order));
+
+        $voucher = $service->takeCostFromBalance($order);
+
+        $this->assertTrue($voucher->is_cod);
+        $this->assertEqualsWithDelta($cost['total'], $voucher->totalAmount(), 0.001);
+        $this->assertSame(100.0, (float) $voucher->from_deposit);
+        $this->assertSame(0.0, $service->depositBalance($this->reseller));
+        // Still cash on delivery: nothing recorded as paid on the order, and it cannot be taken twice or edited.
+        $this->assertSame(0, OrderPayment::query()->where('order_id', $order->getKey())->count());
+        $this->assertFalse($service->canTakeCostFromBalance($order->fresh()));
+        $this->assertFalse($service->canEdit($order->fresh()));
+        $this->assertEqualsWithDelta(500 - ($cost['total'] - 100), app(ResellerCommissionService::class)->balances($this->reseller)['available'], 0.01);
+
+        $order->fresh()->update(['delivery_status' => \App\Models\CourierBooking::STATUS_DELIVERED]);
+
+        $this->assertSame(100.0, $service->depositBalance($this->reseller));
+        // The cost is back and the margin (500 - 310) is now payable on top of the 500 earned before.
+        $this->assertSame(690.0, app(ResellerCommissionService::class)->balances($this->reseller)['available']);
+        $this->assertFalse($voucher->fresh()->isOpenCost());
+        // Delivering again gives nothing back twice.
+        $order->fresh()->touch();
+        $this->assertSame(100.0, $service->depositBalance($this->reseller));
+    }
+
+    public function test_a_cod_cost_is_given_back_when_the_order_is_cancelled_and_refused_when_short(): void
+    {
+        $order = $this->codOrder();
+        $service = app(ResellerOwnCourierService::class);
+
+        try {
+            $service->takeCostFromBalance($order);
+            $this->fail('Expected a validation error.');
+        } catch (ValidationException) {
+            $this->assertSame(0, ResellerBalanceVoucher::query()->count());
+        }
+
+        $this->creditDeposit(5000);
+        $service->takeCostFromBalance($order);
+        $this->assertLessThan(5000, $service->depositBalance($this->reseller));
+
+        $order->fresh()->update(['status' => Order::STATUS_CANCELLED]);
+
+        $this->assertSame(5000.0, $service->depositBalance($this->reseller));
+    }
+
+    public function test_the_cost_option_is_not_for_zero_condition_or_booked_orders(): void
+    {
+        $service = app(ResellerOwnCourierService::class);
+        $this->assertFalse($service->canTakeCostFromBalance($this->unpaidOrder()));
+
+        $cod = $this->codOrder();
+        $cod->forceFill(['delivery_status' => \App\Models\CourierBooking::STATUS_BOOKED])->save();
+        $this->assertFalse($service->canTakeCostFromBalance($cod->fresh()));
+    }
+
+    public function test_staff_pay_from_the_order_page(): void
+    {
+        $order = $this->unpaidOrder();
+        $this->creditDeposit(5000);
+        $this->actAsStaff();
+
+        Livewire::test(ViewOrder::class, ['record' => $order->getKey()])
+            ->assertActionVisible('payFromResellerBalance')
+            ->callAction('payFromResellerBalance')
+            ->assertNotified()
+            ->assertActionHidden('payFromResellerBalance');
+
+        $this->assertSame(1, ResellerBalanceVoucher::query()->count());
+    }
+
+    public function test_the_reseller_sees_only_their_vouchers_and_downloads_a_pdf(): void
+    {
+        $order = $this->unpaidOrder();
+        $this->creditDeposit(5000);
+        $voucher = app(ResellerOwnCourierService::class)->payFromBalance($order);
+
+        $other = $this->makeReseller('01711000002');
+        $foreign = ResellerBalanceVoucher::query()->create([
+            'company_id' => $this->company->getKey(), 'customer_id' => $other->getKey(), 'order_id' => $order->getKey(),
+            'voucher_number' => 'RV-999999', 'product_amount' => 10, 'delivery_charge' => 5, 'from_deposit' => 15, 'from_earnings' => 0,
+        ]);
+
+        $this->asPortal();
+        Livewire::test(Vouchers::class)
+            ->assertCanSeeTableRecords([$voucher])
+            ->assertCanNotSeeTableRecords([$foreign]);
+
+        $this->company->forceFill(['reseller_portal_domain' => 'reseller.parcel-co.example.test'])->save();
+        $host = 'http://reseller.parcel-co.example.test';
+
+        $response = $this->get($host.route('reseller.portal.vouchers.pdf', $voucher, false));
+        $response->assertOk();
+        $this->assertStringContainsString('application/pdf', (string) $response->headers->get('content-type'));
+        // Another reseller's voucher is not theirs to download.
+        $this->get($host.route('reseller.portal.vouchers.pdf', $foreign, false))->assertNotFound();
+    }
+
+    protected function placeZero(array $lines, ?array $payment = null): Order
+    {
+        return app(ResellerOrderPlacementService::class)->place($this->reseller, [
+            'name' => 'Buyer', 'phone' => '01722000009', 'address' => 'Dhaka, Mirpur', 'note' => null,
+        ], $lines, null, $payment ?? [
+            'payment_method_id' => $this->bkash->getKey(), 'sender' => '01999999999', 'transaction_id' => 'TRX1',
+        ]);
+    }
+
+    protected function errorsFor(callable $callback): array
+    {
+        try {
+            $callback();
+        } catch (ValidationException $exception) {
+            return $exception->errors();
+        }
+
+        $this->fail('Expected a validation error.');
+    }
+
+    protected function expectsValidation(callable $callback): void
+    {
+        $this->assertNotSame([], $this->errorsFor($callback));
+    }
+
+    protected function asPortal(): void
+    {
+        app(CompanyContext::class)->set($this->company);
+        Filament::setCurrentPanel(Filament::getPanel('reseller'));
+        $this->actingAs($this->reseller, 'customer');
+    }
+
+    protected function staff(): User
+    {
+        return User::factory()->create(['role' => 'super_admin', 'is_active' => true]);
+    }
+
+    protected function actAsStaff(): void
+    {
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        $this->actingAs($this->staff())->withSession(['current_company_id' => $this->company->getKey()]);
+    }
+
+    /** A cash-on-delivery order the reseller placed from the portal (store delivers, the customer pays on delivery). */
+    protected function codOrder(): Order
+    {
+        $ring = $this->pickProduct('Ring', tier: 300, stock: 20, price: 450);
+
+        return app(ResellerOrderPlacementService::class)->place($this->reseller, [
+            'name' => 'Buyer', 'phone' => '01722000009', 'address' => 'Dhaka, Mirpur', 'note' => null,
+        ], [['product_id' => $ring->getKey(), 'quantity' => 1, 'price' => 500]]);
+    }
+
+    /** A zero-condition order whose payment is still waiting (no deposit at the time). */
+    protected function unpaidOrder(): Order
+    {
+        $ring = $this->pickProduct('Ring', tier: 300, stock: 20, price: 450);
+
+        return $this->placeZero([['product_id' => $ring->getKey(), 'quantity' => 1, 'price' => 500]]);
+    }
+
+    /** Payable earnings (a delivered order's commission). */
+    protected function earn(float $amount): void
+    {
+        $other = $this->placeZero([['product_id' => Product::query()->first()->getKey(), 'quantity' => 1, 'price' => 500]]);
+        ResellerCommission::query()->create([
+            'company_id' => $this->company->getKey(), 'order_id' => $other->getKey(), 'customer_id' => $this->reseller->getKey(),
+            'sales_amount' => $amount, 'base_amount' => 0, 'amount' => $amount, 'status' => ResellerCommission::STATUS_PAYABLE, 'payable_at' => now(),
+        ]);
+    }
+
+    protected function creditDeposit(float $amount): void
+    {
+        ResellerDepositEntry::query()->create([
+            'company_id' => $this->company->getKey(), 'customer_id' => $this->reseller->getKey(),
+            'type' => ResellerDepositEntry::TYPE_OVERPAYMENT, 'amount' => $amount,
+        ]);
+    }
+
+    protected function makeReseller(string $phone): Customer
+    {
+        $customer = new Customer([
+            'name' => 'Reseller '.$phone, 'phone' => $phone, 'reseller_status' => 'approved',
+            'reseller_slug' => 'r-'.Str::random(6), 'business_name' => 'Shop', 'is_active' => true,
+        ]);
+        $customer->company_id = $this->company->getKey();
+        $customer->forceFill(['password' => Hash::make('secret-password')])->save();
+
+        return $customer;
+    }
+
+    protected function pickProduct(string $name, ?float $tier, int $stock, float $price): Product
+    {
+        $product = Product::query()->create([
+            'company_id' => $this->company->getKey(), 'name' => $name, 'sku' => 'OC-'.Str::random(6),
+            'price' => $price, 'sale_price' => $price, 'cost_price' => 200, 'stock' => 0, 'unit' => 'pcs',
+            'reorder_level' => 1, 'vat_rate' => 0,
+            'tier_prices' => $tier === null ? [] : [['min_qty' => 1, 'price' => $tier]],
+            'is_active' => true, 'status' => Product::STATUS_AVAILABLE,
+        ])->fresh();
+        StockMovement::query()->create(['product_id' => $product->getKey(), 'type' => 'opening', 'quantity' => $stock]);
+        ResellerProduct::query()->create([
+            'customer_id' => $this->reseller->getKey(), 'product_id' => $product->getKey(), 'is_active' => true,
+        ]);
+
+        return $product->fresh();
+    }
+}

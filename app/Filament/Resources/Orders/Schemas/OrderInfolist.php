@@ -11,8 +11,8 @@ use App\Models\CustomerRiskReview;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\StorefrontPayment;
-use App\Services\CourierService;
 use App\Services\CourierManager;
+use App\Services\CourierService;
 use App\Services\OrderActivityFeedService;
 use App\Services\ResellerOwnCourierService;
 use App\Support\MoneyFormatter;
@@ -152,6 +152,9 @@ class OrderInfolist
                             ->url(fn (Order $record): ?string => PhoneLinks::whatsappUrl($record->customer?->phone))
                             ->openUrlInNewTab(),
                         TextEntry::make('order_date')->date(),
+                        TextEntry::make('warehouse.name')
+                            ->label(__('Fulfillment warehouse'))
+                            ->placeholder('-'),
                         TextEntry::make('reseller.name')
                             ->label(__('Reseller'))
                             ->visible(fn (Order $record): bool => (bool) $record->reseller_customer_id),
@@ -386,12 +389,29 @@ class OrderInfolist
                                     ->placeholder('-'),
 
                                 TextEntry::make('unit_price')
-                                    ->moneyWithoutTrailingZeroes('BDT'),
+                                    ->moneyWithoutTrailingZeroes('BDT')
+                                    ->visible(fn (OrderItem $record): bool => ! $record->order?->showsResellerSaleRates()),
 
                                 TextEntry::make('subtotal')
                                     ->moneyWithoutTrailingZeroes('BDT'),
+
+                                // A reseller's order shows both rates side by side (owner rule 2026-11-15):
+                                // what the line costs the reseller, and the sale rate the reseller set
+                                // for their customer -- the one the invoice prints.
+                                TextEntry::make('reseller_cost_rate')
+                                    ->label(__('Store rate (reseller\'s cost)'))
+                                    ->state(fn (OrderItem $record): ?float => $record->order?->resellerCostRate($record))
+                                    ->moneyWithoutTrailingZeroes('BDT')
+                                    ->placeholder('-')
+                                    ->visible(fn (OrderItem $record): bool => (bool) $record->order?->showsResellerSaleRates()),
+
+                                TextEntry::make('reseller_sale_rate')
+                                    ->label(__('Reseller\'s sale rate (customer pays)'))
+                                    ->state(fn (OrderItem $record): float => $record->order->lineUnitPrice($record))
+                                    ->moneyWithoutTrailingZeroes('BDT')
+                                    ->visible(fn (OrderItem $record): bool => (bool) $record->order?->showsResellerSaleRates()),
                             ])
-                            ->columns(6)
+                            ->columns(fn (Order $record): int => $record->showsResellerSaleRates() ? 7 : 6)
                             ->contained(false)
                             ->columnSpanFull(),
                     ]),

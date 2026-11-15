@@ -112,7 +112,7 @@ class SaveVideoToDriveJob implements ShouldQueue
             $success
                 ? __('A copy of your video is in the company’s Google Drive folder.')
                 : ($record->drive_error ?: __('The upload to Google Drive failed.')),
-            ['generated_video_id' => (string) $record->getKey()],
+            ['generated_video_id' => (string) $record->getKey(), 'company_id' => (string) $record->company_id],
             $success ? $record->drive_url : $url,
             $success ? __('Open in Google Drive') : ($url ? __('Open Video Library') : null),
         );

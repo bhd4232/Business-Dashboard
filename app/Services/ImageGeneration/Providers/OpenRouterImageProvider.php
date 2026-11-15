@@ -51,8 +51,12 @@ class OpenRouterImageProvider extends AbstractImageProvider
         ], fn ($value): bool => $value !== null && $value !== '');
 
         if ($request->operation === ImageGenerationRequest::OP_IMAGE_TO_IMAGE) {
+            // OpenRouter's schema requires { type: "image_url", image_url: { url } }.
             $payload['input_references'] = [[
-                'url' => 'data:image/png;base64,'.base64_encode((string) $request->referenceImage),
+                'type' => 'image_url',
+                'image_url' => [
+                    'url' => 'data:image/png;base64,'.base64_encode((string) $request->referenceImage),
+                ],
             ]];
         }
 

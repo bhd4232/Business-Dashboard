@@ -14,6 +14,7 @@ use App\Services\ResellerCommissionService;
 use App\Support\ClipboardCopy;
 use App\Support\CompanyMedia;
 use App\Support\QrCodeSvg;
+use App\Support\ResellerStoreSetup;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
@@ -315,42 +316,44 @@ class Dashboard extends Page
      * The first things a new reseller sets up, each with whether it is done and
      * where to do it. The checklist disappears once everything is done.
      *
-     * @return list<array{key: string, label: string, hint: string, done: bool, url: string}>
+     * @return list<array{key: string, label: string, hint: string, done: bool, state: string, url: string}>
      */
     public function firstSteps(): array
     {
         $reseller = $this->reseller();
+        $store = ResellerStoreSetup::states($reseller);
 
-        return [
-            [
-                'key' => 'store-name',
-                'label' => __('Name your store'),
-                'hint' => __('Your customers see this name, not ours.'),
-                'done' => filled($reseller->reseller_store_name),
-                'url' => MyStore::getUrl(),
-            ],
-            [
-                'key' => 'products',
-                'label' => __('Add products to your store'),
-                'hint' => __('Pick what you sell and set your prices.'),
-                'done' => $reseller->resellerProducts()->where('is_active', true)->exists(),
-                'url' => Products::getUrl(),
-            ],
-            [
-                'key' => 'payout-account',
-                'label' => __('Add a payout account'),
-                'hint' => __('This is where your profit is sent when you withdraw.'),
-                'done' => $reseller->resellerPayoutAccounts()->exists(),
-                'url' => PayoutAccounts::getUrl(),
-            ],
-            [
-                'key' => 'first-order',
-                'label' => __('Get your first order'),
-                'hint' => __('Share your store link, or create an order yourself.'),
-                'done' => $reseller->resellerOrders()->exists(),
-                'url' => CreateOrder::getUrl(),
-            ],
+        $steps = [
+            ['store-name', __('Name your store'), __('Your customers see this name, not ours.'), filled($reseller->reseller_store_name), MyStore::getUrl()],
+            ['header', __('Set up your store header'), __('Your store name and logo, shown at the top of every page.'), $store['header'] === ResellerStoreSetup::DONE, MyStore::getUrl(), $store['header']],
+            ['footer', __('Set up your store footer'), __('A few lines about you, and your WhatsApp or phone, shown at the bottom of every page.'), $store['footer'] === ResellerStoreSetup::DONE, MyStore::getUrl(), $store['footer']],
+            ['look', __('Add a banner and your colour'), __('A banner and welcome text above your products, in your own colour.'), $store['look'] === ResellerStoreSetup::DONE, MyStore::getUrl(), $store['look']],
+            ['products', __('Add products to your store'), __('Pick what you sell and set your prices.'), $reseller->resellerProducts()->where('is_active', true)->exists(), Products::getUrl()],
+            ['payout-account', __('Add a payout account'), __('This is where your profit is sent when you withdraw.'), $reseller->resellerPayoutAccounts()->exists(), PayoutAccounts::getUrl()],
+            ['first-order', __('Get your first order'), __('Share your store link, or create an order yourself.'), $reseller->resellerOrders()->exists(), CreateOrder::getUrl()],
         ];
+
+        // state: done = green, partial = yellow (started), none = red (not touched yet).
+        return array_map(fn (array $step): array => [
+            'key' => $step[0],
+            'label' => $step[1],
+            'hint' => $step[2],
+            'done' => $step[3],
+            'state' => $step[3] ? ResellerStoreSetup::DONE : ($step[5] ?? ResellerStoreSetup::NONE),
+            'url' => $step[4],
+        ], $steps);
+    }
+
+    /** The store set-up reminder (header, footer, look) is due: something is not done and "later" was not pressed today. */
+    public function storeSetupReminderDue(): bool
+    {
+        return ResellerStoreSetup::reminderDue($this->reseller());
+    }
+
+    /** "Remind me later": hides the reminder for a day. The red steps in the list stay. */
+    public function snoozeStoreSetup(): void
+    {
+        ResellerStoreSetup::snooze($this->reseller());
     }
 
     /**

@@ -61,6 +61,7 @@ class Company extends Model
         'is_active',
         'settings',
         'dashboard_color',
+        'dashboard_color_foreground',
         'reseller_module_enabled',
         'reseller_portal_domain',
         'reseller_subdomains_enabled',
@@ -124,6 +125,7 @@ class Company extends Model
 
         static::created(function (Company $company): void {
             Account::ensureSystemAccountsForCompany($company);
+            Warehouse::ensureMainFor($company);
         });
     }
 

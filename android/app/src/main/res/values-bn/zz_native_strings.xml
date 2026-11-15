@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="zz_lock_title">ZamZam Mail আনলক করুন</string>
+    <string name="zz_lock_message">মেইল খুলতে নিজের পরিচয় নিশ্চিত করুন।</string>
+    <string name="zz_lock_button">আনলক করুন</string>
+    <string name="zz_download_started">ডাউনলোড শুরু হয়েছে। ফাইল খুলতে নোটিফিকেশনে ট্যাপ করুন।</string>
+    <string name="zz_download_failed">ফাইলটি ডাউনলোড করা যায়নি।</string>
+    <string name="zz_download_blocked">শুধু ZamZam থেকে ফাইল ডাউনলোড করা যায়।</string>
+</resources>

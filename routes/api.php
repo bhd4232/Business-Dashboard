@@ -8,8 +8,12 @@ use App\Http\Controllers\Api\V1\StorefrontAccountController;
 use App\Http\Controllers\Api\V1\StorefrontCheckoutController;
 use App\Http\Controllers\Api\V1\StorefrontController;
 use App\Http\Controllers\Api\V1\StorefrontOrderTrackingController;
+use App\Http\Controllers\Api\V1\SupplierImportController;
+use App\Http\Controllers\Api\V1\SupplierImportMediaController;
+use App\Http\Controllers\Api\V1\SupplierImportPairController;
 use App\Http\Controllers\SupportChatController;
 use App\Http\Middleware\AuthenticateStorefrontCustomer;
+use App\Http\Middleware\AuthenticateSupplierImportToken;
 use App\Http\Middleware\EnsureNextjsSiteEnabled;
 use App\Http\Middleware\EnsureStorefrontAccountsEnabled;
 use App\Http\Middleware\ForceJsonResponse;
@@ -44,6 +48,28 @@ Route::prefix('v1')
         Route::get('orders/{order_number}', [OrderController::class, 'show']);
 
         Route::post('leads', [LeadController::class, 'store']);
+    });
+
+/*
+|--------------------------------------------------------------------------
+| Supplier purchase import API (v1) — Alibaba / 1688 browser extension
+|--------------------------------------------------------------------------
+|
+| The extension pairs once with a 6-digit code from Purchasing → Supplier
+| import, then posts product pages with its Bearer token. No scraping runs
+| on the server; the extension reads the page the owner is already looking
+| at. See browser-extension/README.md.
+*/
+
+Route::prefix('v1/purchase-import')
+    ->middleware(['throttle:60,1', ForceJsonResponse::class])
+    ->group(function (): void {
+        Route::post('pair', SupplierImportPairController::class)->middleware('throttle:10,1');
+
+        Route::middleware(AuthenticateSupplierImportToken::class)->group(function (): void {
+            Route::post('items', [SupplierImportController::class, 'store']);
+            Route::post('media', [SupplierImportMediaController::class, 'store']);
+        });
     });
 
 /*

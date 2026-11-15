@@ -8,6 +8,7 @@ use App\Filament\Resources\Orders\Pages\EditOrder;
 use App\Filament\Resources\Orders\Pages\ListOrders;
 use App\Filament\Resources\Orders\Pages\ViewOrder;
 use App\Filament\Resources\Orders\RelationManagers\CostsRelationManager;
+use App\Filament\Resources\Orders\RelationManagers\ExtraShipmentsRelationManager;
 use App\Filament\Resources\Orders\RelationManagers\PaymentsRelationManager;
 use App\Filament\Resources\Orders\RelationManagers\StatusTransitionsRelationManager;
 use App\Filament\Resources\Orders\Schemas\OrderForm;
@@ -79,6 +80,7 @@ class OrderResource extends Resource
         return [
             PaymentsRelationManager::class,
             CostsRelationManager::class,
+            ExtraShipmentsRelationManager::class,
             StatusTransitionsRelationManager::class,
         ];
     }

@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Products — list design preview</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-mark">Z</div>
+            <div>
+                <div class="brand-name">ZamZam International</div>
+                <div class="brand-sub">Business Dashboard</div>
+            </div>
+        </div>
+
+        <nav class="nav">
+            <div class="nav-group">
+                <a class="nav-item" href="#"><svg class="icon"><use href="#i-grid"/></svg>Dashboard</a>
+            </div>
+            <div class="nav-group">
+                <div class="nav-label">Sales</div>
+                <a class="nav-item" href="#"><svg class="icon"><use href="#i-users"/></svg>Customers</a>
+                <a class="nav-item" href="#"><svg class="icon"><use href="#i-bag"/></svg>Orders<span class="nav-badge">12</span></a>
+                <a class="nav-item" href="#"><svg class="icon"><use href="#i-doc"/></svg>Quotations</a>
+            </div>
+            <div class="nav-group">
+                <div class="nav-label">Catalog</div>
+                <a class="nav-item active" href="#"><svg class="icon"><use href="#i-cube"/></svg>Products</a>
+                <a class="nav-item" href="#"><svg class="icon"><use href="#i-tag"/></svg>Categories</a>
+            </div>
+            <div class="nav-group">
+                <div class="nav-label">Finance</div>
+                <a class="nav-item" href="#"><svg class="icon"><use href="#i-receipt"/></svg>Vouchers</a>
+                <a class="nav-item" href="#"><svg class="icon"><use href="#i-wallet"/></svg>Expenses</a>
+            </div>
+            <div class="nav-group">
+                <div class="nav-label">Courier</div>
+                <a class="nav-item" href="#"><svg class="icon"><use href="#i-truck"/></svg>Courier bookings</a>
+            </div>
+            <div class="nav-group">
+                <div class="nav-label">Settings</div>
+                <a class="nav-item" href="#"><svg class="icon"><use href="#i-settings"/></svg>Settings</a>
+            </div>
+        </nav>
+
+        <div class="sidebar-foot">
+            <div class="help-card">
+                <div class="help-title">Need a hand?</div>
+                <div class="help-text">Watch the one-minute guide for this page.</div>
+                <button class="help-btn">Open guide</button>
+            </div>
+        </div>
+    </aside>
+
+    <div class="main">
+        <header class="topbar">
+            <button class="icon-btn mobile-menu" aria-label="Open menu"><svg class="icon"><use href="#i-menu"/></svg></button>
+            <div class="mobile-brand"><span class="mobile-brand-mark">Z</span>ZamZam</div>
+            <div class="crumb">
+                <span class="hide-mobile">Catalog</span><span class="sep hide-mobile">/</span><strong>Products</strong>
+            </div>
+            <div class="top-search">
+                <svg class="icon"><use href="#i-search"/></svg>
+                <span>Search anything...</span>
+                <kbd>⌘K</kbd>
+            </div>
+            <button class="icon-btn" aria-label="Language">EN</button>
+            <button class="icon-btn" aria-label="Notifications">
+                <svg class="icon"><use href="#i-bell"/></svg>
+                <span class="dot"></span>
+            </button>
+            <div class="avatar">SA</div>
+        </header>
+
+        <main class="page page-products">
+            <div class="page-head">
+                <div>
+                    <div class="eyebrow">Catalog</div>
+                    <h1>Products</h1>
+                    <p class="subtitle">Catalog, stock and pricing — with the next step on every row.</p>
+                </div>
+                <div class="actions">
+                    <button class="btn">
+                        <svg class="icon"><use href="#i-upload"/></svg><span class="label">Import CSV</span>
+                    </button>
+                    <button class="btn btn-primary">
+                        <svg class="icon"><use href="#i-plus"/></svg><span class="label">New product</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="kpis">
+                <div class="kpi">
+                    <div class="kpi-label">Total SKU</div>
+                    <div class="kpi-value">642</div>
+                    <div class="kpi-note">120 variants</div>
+                </div>
+                <div class="kpi ok">
+                    <div class="kpi-label">Active SKU</div>
+                    <div class="kpi-value">598</div>
+                    <div class="kpi-note">93% of catalog</div>
+                </div>
+                <div class="kpi warn">
+                    <div class="kpi-label">Low stock</div>
+                    <div class="kpi-value">17</div>
+                    <div class="kpi-note">Needs restock</div>
+                </div>
+                <div class="kpi">
+                    <div class="kpi-label">Stock value</div>
+                    <div class="kpi-value">৳18.42L</div>
+                    <div class="kpi-note">At cost price</div>
+                </div>
+            </div>
+
+            <section class="panel">
+                <div class="tabs">
+                    <button class="tab active">All <span class="count">642</span></button>
+                    <button class="tab">Active <span class="count">598</span></button>
+                    <button class="tab">Inactive <span class="count">44</span></button>
+                    <button class="tab">Low stock <span class="count">17</span></button>
+                </div>
+
+                <div class="toolbar">
+                    <label class="search">
+                        <svg class="icon"><use href="#i-search"/></svg>
+                        <input type="search" placeholder="Search name or SKU...">
+                    </label>
+                    <button class="filter-pill">Category <svg class="icon"><use href="#i-chevron"/></svg></button>
+                    <button class="filter-pill">Stock <svg class="icon"><use href="#i-chevron"/></svg></button>
+                    <button class="filter-pill">Price <svg class="icon"><use href="#i-chevron"/></svg></button>
+                    <div class="toolbar-right">
+                        <button class="btn btn-sm"><svg class="icon"><use href="#i-filter"/></svg>More filters</button>
+                        <button class="icon-action" aria-label="Choose columns"><svg class="icon"><use href="#i-columns"/></svg></button>
+                    </div>
+                </div>
+
+                <div class="list">
+                    <div class="list-head">
+                        <div>Product</div>
+                        <div>Category</div>
+                        <div>Stock</div>
+                        <div>Price</div>
+                        <div>Status</div>
+                        <div>Updated</div>
+                        <div class="right">Action</div>
+                    </div>
+
+                    <div class="list-row">
+                        <div class="cell c-product">
+                            <div class="product">
+                                <span class="thumb thumb-1"><svg class="icon"><use href="#i-diamond"/></svg></span>
+                                <div>
+                                    <div class="primary-line">Rose Pearl Necklace</div>
+                                    <div class="secondary-line">RPN-1042</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="cell c-category"><span class="pill plain">Jewelry</span></div>
+                        <div class="cell c-stock stock">
+                            <div class="primary-line"><strong>42 pcs</strong></div>
+                            <div class="secondary-line">Reorder at 10</div>
+                        </div>
+                        <div class="cell c-price">
+                            <div class="amount">৳540</div>
+                            <div class="secondary-line">Cost ৳310</div>
+                        </div>
+                        <div class="cell c-status"><span class="pill ok">Active</span></div>
+                        <div class="cell c-updated"><div class="secondary-line">2h ago</div></div>
+                        <div class="cell c-action row-actions">
+                            <button class="btn btn-sm row-primary">Edit</button>
+                            <button class="icon-action" aria-label="More actions"><svg class="icon"><use href="#i-dots"/></svg></button>
+                        </div>
+                    </div>
+
+                    <div class="list-row">
+                        <div class="cell c-product">
+                            <div class="product">
+                                <span class="thumb thumb-2"><svg class="icon"><use href="#i-headphones"/></svg></span>
+                                <div>
+                                    <div class="primary-line">Wireless Earbuds Pro</div>
+                                    <div class="secondary-line">WEP-220</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="cell c-category"><span class="pill plain">Electronics</span></div>
+                        <div class="cell c-stock stock low">
+                            <div class="primary-line"><strong>8 pcs</strong></div>
+                            <div class="secondary-line">Reorder at 15</div>
+                        </div>
+                        <div class="cell c-price">
+                            <div class="amount">৳1,850</div>
+                            <div class="secondary-line">Cost ৳1,240</div>
+                        </div>
+                        <div class="cell c-status"><span class="pill warn">Low stock</span></div>
+                        <div class="cell c-updated"><div class="secondary-line">5h ago</div></div>
+                        <div class="cell c-action row-actions">
+                            <button class="btn btn-sm row-cta">Restock</button>
+                            <button class="icon-action" aria-label="More actions"><svg class="icon"><use href="#i-dots"/></svg></button>
+                        </div>
+                    </div>
+
+                    <div class="list-row">
+                        <div class="cell c-product">
+                            <div class="product">
+                                <span class="thumb thumb-3"><svg class="icon"><use href="#i-device"/></svg></span>
+                                <div>
+                                    <div class="primary-line">Phone Stand</div>
+                                    <div class="secondary-line">PST-031</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="cell c-category"><span class="pill plain">Accessories</span></div>
+                        <div class="cell c-stock stock">
+                            <div class="primary-line"><strong>126 pcs</strong></div>
+                            <div class="secondary-line">Reorder at 20</div>
+                        </div>
+                        <div class="cell c-price">
+                            <div class="amount">৳220</div>
+                            <div class="secondary-line">Cost ৳95</div>
+                        </div>
+                        <div class="cell c-status"><span class="pill ok">Active</span></div>
+                        <div class="cell c-updated"><div class="secondary-line">1d ago</div></div>
+                        <div class="cell c-action row-actions">
+                            <button class="btn btn-sm row-primary">Edit</button>
+                            <button class="icon-action" aria-label="More actions"><svg class="icon"><use href="#i-dots"/></svg></button>
+                        </div>
+                    </div>
+
+                    <div class="list-row">
+                        <div class="cell c-product">
+                            <div class="product">
+                                <span class="thumb thumb-4"><svg class="icon"><use href="#i-sun"/></svg></span>
+                                <div>
+                                    <div class="primary-line">Noor Solar Lamp</div>
+                                    <div class="secondary-line">NSL-009</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="cell c-category"><span class="pill plain">Solar</span></div>
+                        <div class="cell c-stock stock out">
+                            <div class="primary-line"><strong>0 pcs</strong></div>
+                            <div class="secondary-line">Reorder at 5</div>
+                        </div>
+                        <div class="cell c-price">
+                            <div class="amount">৳3,200</div>
+                            <div class="secondary-line">Cost ৳2,100</div>
+                        </div>
+                        <div class="cell c-status"><span class="pill bad">Out of stock</span></div>
+                        <div class="cell c-updated"><div class="secondary-line">1d ago</div></div>
+                        <div class="cell c-action row-actions">
+                            <button class="btn btn-sm row-cta">Restock</button>
+                            <button class="icon-action" aria-label="More actions"><svg class="icon"><use href="#i-dots"/></svg></button>
+                        </div>
+                    </div>
+
+                    <div class="list-row">
+                        <div class="cell c-product">
+                            <div class="product">
+                                <span class="thumb thumb-5"><svg class="icon"><use href="#i-shirt"/></svg></span>
+                                <div>
+                                    <div class="primary-line">Cotton Panjabi</div>
+                                    <div class="secondary-line">CPJ-77</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="cell c-category"><span class="pill plain">Fashion</span></div>
+                        <div class="cell c-stock stock">
+                            <div class="primary-line"><strong>64 pcs</strong></div>
+                            <div class="secondary-line">Reorder at 12</div>
+                        </div>
+                        <div class="cell c-price">
+                            <div class="amount">৳1,250</div>
+                            <div class="secondary-line">Cost ৳720</div>
+                        </div>
+                        <div class="cell c-status"><span class="pill ok">Active</span></div>
+                        <div class="cell c-updated"><div class="secondary-line">2d ago</div></div>
+                        <div class="cell c-action row-actions">
+                            <button class="btn btn-sm row-primary">Edit</button>
+                            <button class="icon-action" aria-label="More actions"><svg class="icon"><use href="#i-dots"/></svg></button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pager">
+                    <div>Showing <strong>1–5</strong> of <strong>642</strong> products</div>
+                    <div class="pages">
+                        <button class="page-btn" aria-label="Previous page"><svg class="icon"><use href="#i-arrow-left"/></svg></button>
+                        <button class="page-btn active">1</button>
+                        <button class="page-btn">2</button>
+                        <button class="page-btn">3</button>
+                        <span class="page-btn">…</span>
+                        <button class="page-btn">129</button>
+                        <button class="page-btn" aria-label="Next page"><svg class="icon"><use href="#i-arrow-right"/></svg></button>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+<script src="icons.js"></script>
+</body>
+</html>

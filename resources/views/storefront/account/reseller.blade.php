@@ -167,7 +167,7 @@
                 @php
                     $isPicked = in_array($product->id, $pickedProductIds, true);
                     $basePrice = \App\Services\ResellerPricing::basePrice($product, $costPerUnit);
-                    $suggestedPrice = $product->baseSellingPrice();
+                    $suggestedPrice = $product->resellerSuggestedPrice();
                     $ownPrice = $pickedPrices[$product->id] ?? null;
                     $toggleUrl = \App\Support\StorefrontUrl::route('account.reseller.products.toggle', [$product->id], $previewSlug ?? null);
                     $priceUrl = \App\Support\StorefrontUrl::route('account.reseller.products.price', [$product->id], $previewSlug ?? null);

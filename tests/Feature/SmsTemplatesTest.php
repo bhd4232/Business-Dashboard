@@ -93,17 +93,15 @@ class SmsTemplatesTest extends TestCase
         Http::assertNothingSent();
     }
 
-    public function test_reseller_orders_past_imports_and_opted_out_numbers_are_not_texted(): void
+    public function test_past_imports_and_opted_out_numbers_are_not_texted(): void
     {
         $this->write([SmsTemplateService::orderKey(Order::STAGE_CONFIRMED) => 'Order :order confirmed']);
-        $reseller = Customer::query()->create(['name' => 'A Reseller', 'phone' => '01799999999']);
 
-        $resellerOrder = Order::query()->create(['customer_id' => Customer::query()->create(['name' => 'Buyer', 'phone' => '01711111111'])->id, 'reseller_customer_id' => $reseller->id, 'status' => Order::STATUS_DRAFT]);
         $import = Order::query()->create(['customer_id' => Customer::query()->create(['name' => 'Old', 'phone' => '01722222222'])->id, 'source' => Order::SOURCE_NUPORT_IMPORT, 'status' => Order::STATUS_DRAFT]);
         $optedOut = Order::query()->create(['customer_id' => Customer::query()->create(['name' => 'Quiet', 'phone' => '01733333333', 'opted_out_at' => now()])->id, 'status' => Order::STATUS_DRAFT]);
         $noPhone = Order::query()->create(['customer_id' => Customer::query()->create(['name' => 'No Phone'])->id, 'status' => Order::STATUS_DRAFT]);
 
-        foreach ([$resellerOrder, $import, $optedOut, $noPhone] as $order) {
+        foreach ([$import, $optedOut, $noPhone] as $order) {
             $order->update(['status' => Order::STATUS_CONFIRMED]);
         }
 
@@ -149,15 +147,13 @@ class SmsTemplatesTest extends TestCase
         $this->assertCount(1, $this->sent());
     }
 
-    public function test_a_new_order_texts_nothing_without_wording_and_never_for_resellers_imports_or_opted_out_numbers(): void
+    public function test_a_new_order_texts_nothing_without_wording_and_never_for_imports_or_opted_out_numbers(): void
     {
         Queue::fake();
         $this->orderWithBooking();
         Queue::assertNothingPushed();
 
         $this->write([SmsTemplateService::ORDER_PLACED => 'Order :order received']);
-        $reseller = Customer::query()->create(['name' => 'A Reseller', 'phone' => '01799999999']);
-        Order::query()->create(['customer_id' => Customer::query()->create(['name' => 'Buyer', 'phone' => '01711111111'])->id, 'reseller_customer_id' => $reseller->id, 'status' => Order::STATUS_DRAFT]);
         Order::query()->create(['customer_id' => Customer::query()->create(['name' => 'Old', 'phone' => '01722222222'])->id, 'source' => Order::SOURCE_NUPORT_IMPORT, 'status' => Order::STATUS_DRAFT]);
         Queue::assertNothingPushed();
 

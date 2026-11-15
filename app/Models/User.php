@@ -4,17 +4,23 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Models\Concerns\ValidatesEmailAddress;
+use App\Services\AuditLogService;
 use App\Services\ImsOfficeCompanies;
 use App\Services\TradePortalCompanies;
 use App\Support\AppDeployment;
 use App\Support\AppRelease;
 use Database\Factories\UserFactory;
+use Filament\Auth\MultiFactor\App\Concerns\InteractsWithAppAuthentication;
+use Filament\Auth\MultiFactor\App\Concerns\InteractsWithAppAuthenticationRecovery;
+use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthentication;
+use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthenticationRecovery;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -22,13 +28,21 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
-class User extends Authenticatable implements FilamentUser
+class User extends Authenticatable implements FilamentUser, HasAppAuthentication, HasAppAuthenticationRecovery
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable, SoftDeletes, ValidatesEmailAddress;
+    use HasFactory, InteractsWithAppAuthentication, InteractsWithAppAuthenticationRecovery, Notifiable, SoftDeletes, ValidatesEmailAddress;
 
     protected static function booted(): void
     {
+        // The audit observer leaves hidden fields out, so a password change alone
+        // would leave no trace: record that it happened, never the value.
+        static::updated(function (User $user): void {
+            if ($user->wasChanged('password')) {
+                app(AuditLogService::class)->record('password_changed', $user);
+            }
+        });
+
         static::creating(function (User $user): void {
             if (
                 Schema::hasColumn('users', 'acknowledged_app_deployment_id')
@@ -404,9 +418,12 @@ class User extends Authenticatable implements FilamentUser
         SupplierOrderItem::class => 'purchasing',
         SupplierAccountAdjustment::class => 'purchasing',
         SupplierPayment::class => 'purchasing',
+        Shipment::class => 'purchasing',
+        Container::class => 'purchasing',
         Product::class => 'inventory',
         Category::class => 'inventory',
         StockMovement::class => 'inventory',
+        Warehouse::class => 'inventory',
         Account::class => 'accounts',
         Expense::class => 'accounts',
         ExpenseCategory::class => 'accounts',
@@ -446,7 +463,8 @@ class User extends Authenticatable implements FilamentUser
 
     public function isSuperAdmin(): bool
     {
-        return $this->effectiveRole() === 'super_admin';
+        // A switched-off account has no powers, whatever its role.
+        return $this->is_active !== false && $this->effectiveRole() === 'super_admin';
     }
 
     public function hasPermission(string $permission): bool
@@ -616,6 +634,27 @@ class User extends Authenticatable implements FilamentUser
         return ! $target->isSuperAdmin() || $this->isSuperAdmin();
     }
 
+    /**
+     * Changing someone's e-mail or password is a way to sign in as them, so
+     * "Users: Manage" allows it only for a user who can do nothing the editor
+     * cannot already do (audit SEC-10, owner decision 2026-11-12). A Super
+     * Admin may change anyone's; everyone may change their own.
+     */
+    public function canChangeCredentialsOf(User $target): bool
+    {
+        if ($this->isSuperAdmin() || $this->is($target)) {
+            return true;
+        }
+
+        if ($target->isSuperAdmin() || in_array('*', $target->rolePermissions(), true)) {
+            return false;
+        }
+
+        $own = $this->rolePermissions();
+
+        return in_array('*', $own, true) || array_diff($target->rolePermissions(), $own) === [];
+    }
+
     public function canEditPayments(): bool
     {
         return $this->isSuperAdmin() || $this->effectiveRole() === 'accountant';
@@ -753,6 +792,16 @@ class User extends Authenticatable implements FilamentUser
     public function pushDevices(): HasMany
     {
         return $this->hasMany(PushDevice::class);
+    }
+
+    /**
+     * Overrides Notifiable's relation so every notification query (Filament's
+     * bell, the unread badge, the mobile menu item, mark-all-read/clear) is
+     * filtered to the active company by DatabaseNotification's global scope.
+     */
+    public function notifications(): MorphMany
+    {
+        return $this->morphMany(DatabaseNotification::class, 'notifiable')->latest();
     }
 
     public function accessibleCompanies(): Builder|BelongsToMany

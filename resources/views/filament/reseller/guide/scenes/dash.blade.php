@@ -122,10 +122,19 @@
             
             
             <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Good morning') }},</p>
+                <p class="text-sm text-gray-500 dark:text-gray-400">Good evening,</p>
                 <p class="text-base font-semibold">{{ __('Karim Uddin') }}</p>
                             </div>
 
+            
+                            <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-danger-50 p-4 text-sm text-danger-700 ring-1 ring-danger-600/20 dark:bg-danger-400/10 dark:text-danger-300 dark:ring-danger-400/20" data-reseller-setup-reminder="">
+                    <span class="font-medium">{{ __('Your store is not ready yet. Set up its header, footer and look so customers trust it.') }}</span>
+                    <span class="flex items-center gap-3">
+                        <a href="#" class="font-semibold underline">{{ __('Set up now') }}</a>
+                        <button type="button" class="text-xs font-medium opacity-80 hover:opacity-100">{{ __('Remind me later') }}</button>
+                    </span>
+                </div>
+            
             
                             <section class="fi-section fi-section-has-header" data-reseller-first-steps="data-reseller-first-steps" id="rg-first">
             <header class="fi-section-header">
@@ -137,7 +146,7 @@
                         </h2>
                     
                                             <p class="fi-section-header-description">
-                            {{ __(':done of :total steps done', ['done' => 0, 'total' => 4]) }}
+                            {{ __(':done of :total steps done', ['done' => 2, 'total' => 7]) }}
                         </p>
                                     </div>
             
@@ -146,13 +155,16 @@
     
             <div class="fi-section-content-ctn">
                             <div class="fi-section-content">
-                    <div class="mb-4 h-2 overflow-hidden rounded-full bg-gray-100 dark:bg-white/10" role="progressbar" aria-valuemin="0" aria-valuemax="4" aria-valuenow="0">
-                        <div class="h-full rounded-full bg-primary-500" style="width: 0%"></div>
+                    <div class="mb-4 h-2 overflow-hidden rounded-full bg-gray-100 dark:bg-white/10" role="progressbar" aria-valuemin="0" aria-valuemax="7" aria-valuenow="2">
+                        <div class="h-full rounded-full bg-primary-500" style="width: 29%"></div>
                     </div>
                     <ol class="grid gap-3 sm:grid-cols-2">
                                                     <li>
-                                <a href="#" data-first-step="store-name" data-done="0" class="flex items-start gap-3 rounded-xl p-3 ring-1 ring-gray-950/5 transition hover:ring-primary-500/50 dark:ring-white/10">
-                                                                            <span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 border-gray-300 dark:border-white/20"></span>
+                                <a href="#" data-first-step="store-name" data-done="0" data-state="none" class="flex items-start gap-3 rounded-xl p-3 ring-1 ring-gray-950/5 transition hover:ring-primary-500/50 dark:ring-white/10">
+                                                                            
+                                        <svg class="fi-icon fi-size-md mt-0.5 h-6 w-6 shrink-0 text-danger-500" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" data-slot="icon">
+  <path fill-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-8-5a.75.75 0 0 1 .75.75v4.5a.75.75 0 0 1-1.5 0v-4.5A.75.75 0 0 1 10 5Zm0 10a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z" clip-rule="evenodd"></path>
+</svg>
                                                                         <span class="min-w-0">
                                         <span class="block text-sm font-semibold">{{ __('Name your store') }}</span>
                                         {{-- info-tip:keep (checklist row caption in a guide mock-up of the dashboard) --}}
@@ -161,8 +173,50 @@
                                 </a>
                             </li>
                                                     <li>
-                                <a href="#" data-first-step="products" data-done="0" class="flex items-start gap-3 rounded-xl p-3 ring-1 ring-gray-950/5 transition hover:ring-primary-500/50 dark:ring-white/10">
-                                                                            <span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 border-gray-300 dark:border-white/20"></span>
+                                <a href="#" data-first-step="header" data-done="0" data-state="none" class="flex items-start gap-3 rounded-xl p-3 ring-1 ring-gray-950/5 transition hover:ring-primary-500/50 dark:ring-white/10">
+                                                                            
+                                        <svg class="fi-icon fi-size-md mt-0.5 h-6 w-6 shrink-0 text-danger-500" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" data-slot="icon">
+  <path fill-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-8-5a.75.75 0 0 1 .75.75v4.5a.75.75 0 0 1-1.5 0v-4.5A.75.75 0 0 1 10 5Zm0 10a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z" clip-rule="evenodd"></path>
+</svg>
+                                                                        <span class="min-w-0">
+                                        <span class="block text-sm font-semibold">{{ __('Set up your store header') }}</span>
+                                        {{-- info-tip:keep (checklist row caption in a guide mock-up of the dashboard) --}}
+                                        <span class="block text-xs text-gray-500 dark:text-gray-400">{{ __('Your store name and logo, shown at the top of every page.') }}</span>
+                                    </span>
+                                </a>
+                            </li>
+                                                    <li>
+                                <a href="#" data-first-step="footer" data-done="0" data-state="none" class="flex items-start gap-3 rounded-xl p-3 ring-1 ring-gray-950/5 transition hover:ring-primary-500/50 dark:ring-white/10">
+                                                                            
+                                        <svg class="fi-icon fi-size-md mt-0.5 h-6 w-6 shrink-0 text-danger-500" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" data-slot="icon">
+  <path fill-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-8-5a.75.75 0 0 1 .75.75v4.5a.75.75 0 0 1-1.5 0v-4.5A.75.75 0 0 1 10 5Zm0 10a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z" clip-rule="evenodd"></path>
+</svg>
+                                                                        <span class="min-w-0">
+                                        <span class="block text-sm font-semibold">{{ __('Set up your store footer') }}</span>
+                                        {{-- info-tip:keep (checklist row caption in a guide mock-up of the dashboard) --}}
+                                        <span class="block text-xs text-gray-500 dark:text-gray-400">{{ __('A few lines about you, and your WhatsApp or phone, shown at the bottom of every page.') }}</span>
+                                    </span>
+                                </a>
+                            </li>
+                                                    <li>
+                                <a href="#" data-first-step="look" data-done="0" data-state="none" class="flex items-start gap-3 rounded-xl p-3 ring-1 ring-gray-950/5 transition hover:ring-primary-500/50 dark:ring-white/10">
+                                                                            
+                                        <svg class="fi-icon fi-size-md mt-0.5 h-6 w-6 shrink-0 text-danger-500" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" data-slot="icon">
+  <path fill-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-8-5a.75.75 0 0 1 .75.75v4.5a.75.75 0 0 1-1.5 0v-4.5A.75.75 0 0 1 10 5Zm0 10a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z" clip-rule="evenodd"></path>
+</svg>
+                                                                        <span class="min-w-0">
+                                        <span class="block text-sm font-semibold">{{ __('Add a banner and your colour') }}</span>
+                                        {{-- info-tip:keep (checklist row caption in a guide mock-up of the dashboard) --}}
+                                        <span class="block text-xs text-gray-500 dark:text-gray-400">{{ __('A banner and welcome text above your products, in your own colour.') }}</span>
+                                    </span>
+                                </a>
+                            </li>
+                                                    <li>
+                                <a href="#" data-first-step="products" data-done="0" data-state="none" class="flex items-start gap-3 rounded-xl p-3 ring-1 ring-gray-950/5 transition hover:ring-primary-500/50 dark:ring-white/10">
+                                                                            
+                                        <svg class="fi-icon fi-size-md mt-0.5 h-6 w-6 shrink-0 text-danger-500" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" data-slot="icon">
+  <path fill-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-8-5a.75.75 0 0 1 .75.75v4.5a.75.75 0 0 1-1.5 0v-4.5A.75.75 0 0 1 10 5Zm0 10a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z" clip-rule="evenodd"></path>
+</svg>
                                                                         <span class="min-w-0">
                                         <span class="block text-sm font-semibold">{{ __('Add products to your store') }}</span>
                                         {{-- info-tip:keep (checklist row caption in a guide mock-up of the dashboard) --}}
@@ -171,20 +225,24 @@
                                 </a>
                             </li>
                                                     <li>
-                                <a href="#" data-first-step="payout-account" data-done="0" class="flex items-start gap-3 rounded-xl p-3 ring-1 ring-gray-950/5 transition hover:ring-primary-500/50 dark:ring-white/10">
-                                                                            <span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 border-gray-300 dark:border-white/20"></span>
+                                <a href="#" data-first-step="payout-account" data-done="1" data-state="done" class="flex items-start gap-3 rounded-xl p-3 ring-1 ring-gray-950/5 transition hover:ring-primary-500/50 dark:ring-white/10">
+                                                                            <svg class="fi-icon fi-size-md mt-0.5 h-6 w-6 shrink-0 text-success-500" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" data-slot="icon">
+  <path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.857-9.809a.75.75 0 0 0-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 1 0-1.06 1.061l2.5 2.5a.75.75 0 0 0 1.137-.089l4-5.5Z" clip-rule="evenodd"></path>
+</svg>
                                                                         <span class="min-w-0">
-                                        <span class="block text-sm font-semibold">{{ __('Add a payout account') }}</span>
+                                        <span class="block text-sm font-semibold text-gray-400 line-through dark:text-gray-500">{{ __('Add a payout account') }}</span>
                                         {{-- info-tip:keep (checklist row caption in a guide mock-up of the dashboard) --}}
                                         <span class="block text-xs text-gray-500 dark:text-gray-400">{{ __('This is where your profit is sent when you withdraw.') }}</span>
                                     </span>
                                 </a>
                             </li>
                                                     <li>
-                                <a href="#" data-first-step="first-order" data-done="0" class="flex items-start gap-3 rounded-xl p-3 ring-1 ring-gray-950/5 transition hover:ring-primary-500/50 dark:ring-white/10">
-                                                                            <span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 border-gray-300 dark:border-white/20"></span>
+                                <a href="#" data-first-step="first-order" data-done="1" data-state="done" class="flex items-start gap-3 rounded-xl p-3 ring-1 ring-gray-950/5 transition hover:ring-primary-500/50 dark:ring-white/10">
+                                                                            <svg class="fi-icon fi-size-md mt-0.5 h-6 w-6 shrink-0 text-success-500" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" data-slot="icon">
+  <path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.857-9.809a.75.75 0 0 0-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 1 0-1.06 1.061l2.5 2.5a.75.75 0 0 0 1.137-.089l4-5.5Z" clip-rule="evenodd"></path>
+</svg>
                                                                         <span class="min-w-0">
-                                        <span class="block text-sm font-semibold">{{ __('Get your first order') }}</span>
+                                        <span class="block text-sm font-semibold text-gray-400 line-through dark:text-gray-500">{{ __('Get your first order') }}</span>
                                         {{-- info-tip:keep (checklist row caption in a guide mock-up of the dashboard) --}}
                                         <span class="block text-xs text-gray-500 dark:text-gray-400">{{ __('Share your store link, or create an order yourself.') }}</span>
                                     </span>
@@ -239,7 +297,7 @@
         </div>
 
                     <div class="fi-wi-stats-overview-stat-value">
-                {{ $m(0) }}
+                {{ $m(320) }}
             </div>
         
             </div>
@@ -264,7 +322,7 @@
         </div>
 
                     <div class="fi-wi-stats-overview-stat-value">
-                {{ $m(0) }}
+                {{ $m(630) }}
             </div>
         
             </div>
@@ -314,7 +372,7 @@
         </div>
 
                     <div class="fi-wi-stats-overview-stat-value">
-                {{ $m(0) }}
+                {{ $m(100) }}
             </div>
         
             </div>
@@ -339,7 +397,7 @@
         </div>
 
                     <div class="fi-wi-stats-overview-stat-value">
-                0
+                2
             </div>
         
             </div>
@@ -364,7 +422,7 @@
         </div>
 
                     <div class="fi-wi-stats-overview-stat-value">
-                0
+                3
             </div>
         
                     <div class="fi-color fi-color-primary fi-text-color-700 dark:fi-text-color-400 fi-wi-stats-overview-stat-description">
@@ -408,7 +466,7 @@
         </div>
 
                     <div class="fi-wi-stats-overview-stat-value">
-                {{ $m(0) }}
+                {{ $m(4800) }}
             </div>
         
                     <div class="fi-color fi-color-info fi-text-color-600 dark:fi-text-color-400 fi-wi-stats-overview-stat-description">
@@ -452,7 +510,7 @@
         </div>
 
                     <div class="fi-wi-stats-overview-stat-value">
-                {{ $m(0) }}
+                {{ $m(420) }}
             </div>
         
                     <div class="fi-color fi-color-success fi-text-color-700 dark:fi-text-color-400 fi-wi-stats-overview-stat-description">
@@ -510,30 +568,169 @@
                         </p>
                                     </div>
             
+                            <div class="fi-section-header-after-ctn">
+                    <a href="#" class="text-xs font-semibold text-primary-600 hover:underline dark:text-primary-400">{{ __('View all') }}</a>
+                </div>
             
                     </header>
     
             <div class="fi-section-content-ctn">
                             <div class="fi-section-content">
-                    
-                                    <div class="flex flex-col items-center gap-3 py-8 text-center">
-                        <span class="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary-50 text-primary-600 dark:bg-primary-500/10 dark:text-primary-400">
-                            <svg class="fi-icon fi-size-md h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true" data-slot="icon">
-  <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.059.435 1.119 1.007ZM8.625 10.5a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm7.5 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z"></path>
+                                                         
+                                    <ul class="divide-y divide-gray-100 dark:divide-white/10">
+                                                                                <li class="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
+                                                                    <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gray-100 text-gray-600 dark:bg-white/10 dark:text-gray-300">
+                                        <svg class="fi-icon fi-size-md h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true" data-slot="icon">
+  <path stroke-linecap="round" stroke-linejoin="round" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z"></path>
 </svg>
-                        </span>
-                        <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('No orders yet.') }}</p>
-                        
-<a href="#" class="fi-color fi-color-primary fi-bg-color-400 hover:fi-bg-color-300 dark:fi-bg-color-600 dark:hover:fi-bg-color-500 fi-text-color-900 hover:fi-text-color-800 dark:fi-text-color-950 dark:hover:fi-text-color-950 fi-btn fi-size-sm">
+                                    </span>
+                                
+                                <div class="min-w-0 flex-1">
+                                    <div class="truncate text-sm font-semibold">
+                                        {{ __('Wireless earbuds') }}
+                                                                                    <span class="font-normal text-gray-500 dark:text-gray-400">+1</span>
+                                                                            </div>
+                                    <div class="truncate text-xs text-gray-500 dark:text-gray-400">
+                                        RS-1038 · 06 Nov 2026
+                                    </div>
+                                </div>
+
+                                <div class="flex shrink-0 flex-col items-end gap-1">
+                                    <span class="text-sm font-semibold">{{ $m(2180) }}</span>
+                                    <span class="fi-badge fi-size-sm">
             
-        
             
-                        {{ __('Create order') }}
+    <span class="fi-badge-label-ctn">
+        <span class="fi-badge-label">
+            {{ __('Draft') }}
+        </span>
+    </span>
+
+    </span>
+                                </div>
+                            </li>
+                                                                                <li class="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
+                                                                    <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gray-100 text-gray-600 dark:bg-white/10 dark:text-gray-300">
+                                        <svg class="fi-icon fi-size-md h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true" data-slot="icon">
+  <path stroke-linecap="round" stroke-linejoin="round" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z"></path>
+</svg>
+                                    </span>
+                                
+                                <div class="min-w-0 flex-1">
+                                    <div class="truncate text-sm font-semibold">
+                                        {{ __('Wireless earbuds') }}
+                                                                                    <span class="font-normal text-gray-500 dark:text-gray-400">+1</span>
+                                                                            </div>
+                                    <div class="truncate text-xs text-gray-500 dark:text-gray-400">
+                                        RS-1039 · 06 Nov 2026
+                                    </div>
+                                </div>
+
+                                <div class="flex shrink-0 flex-col items-end gap-1">
+                                    <span class="text-sm font-semibold">{{ $m(2250) }}</span>
+                                    <span class="fi-badge fi-size-sm">
             
-    
-    
-    </a>
-                    </div>
+            
+    <span class="fi-badge-label-ctn">
+        <span class="fi-badge-label">
+            {{ __('Draft') }}
+        </span>
+    </span>
+
+    </span>
+                                </div>
+                            </li>
+                                                                                <li class="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
+                                                                    <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gray-100 text-gray-600 dark:bg-white/10 dark:text-gray-300">
+                                        <svg class="fi-icon fi-size-md h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true" data-slot="icon">
+  <path stroke-linecap="round" stroke-linejoin="round" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z"></path>
+</svg>
+                                    </span>
+                                
+                                <div class="min-w-0 flex-1">
+                                    <div class="truncate text-sm font-semibold">
+                                        Ordered Product
+                                                                            </div>
+                                    <div class="truncate text-xs text-gray-500 dark:text-gray-400">
+                                        RS-1042 · 05 Nov 2026
+                                    </div>
+                                </div>
+
+                                <div class="flex shrink-0 flex-col items-end gap-1">
+                                    <span class="text-sm font-semibold">{{ $m(950) }}</span>
+                                    <span class="fi-badge fi-size-sm">
+            
+            
+    <span class="fi-badge-label-ctn">
+        <span class="fi-badge-label">
+            {{ __('Confirmed') }}
+        </span>
+    </span>
+
+    </span>
+                                </div>
+                            </li>
+                                                                                <li class="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
+                                                                    <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gray-100 text-gray-600 dark:bg-white/10 dark:text-gray-300">
+                                        <svg class="fi-icon fi-size-md h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true" data-slot="icon">
+  <path stroke-linecap="round" stroke-linejoin="round" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z"></path>
+</svg>
+                                    </span>
+                                
+                                <div class="min-w-0 flex-1">
+                                    <div class="truncate text-sm font-semibold">
+                                        Ordered Product
+                                                                            </div>
+                                    <div class="truncate text-xs text-gray-500 dark:text-gray-400">
+                                        RS-1043 · 05 Nov 2026
+                                    </div>
+                                </div>
+
+                                <div class="flex shrink-0 flex-col items-end gap-1">
+                                    <span class="text-sm font-semibold">{{ $m(1550) }}</span>
+                                    <span class="fi-color fi-color-info fi-text-color-600 dark:fi-text-color-200 fi-badge fi-size-sm">
+            
+            
+    <span class="fi-badge-label-ctn">
+        <span class="fi-badge-label">
+            {{ __('Shipping') }}
+        </span>
+    </span>
+
+    </span>
+                                </div>
+                            </li>
+                                                                                <li class="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
+                                                                    <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gray-100 text-gray-600 dark:bg-white/10 dark:text-gray-300">
+                                        <svg class="fi-icon fi-size-md h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true" data-slot="icon">
+  <path stroke-linecap="round" stroke-linejoin="round" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z"></path>
+</svg>
+                                    </span>
+                                
+                                <div class="min-w-0 flex-1">
+                                    <div class="truncate text-sm font-semibold">
+                                        Ordered Product
+                                                                            </div>
+                                    <div class="truncate text-xs text-gray-500 dark:text-gray-400">
+                                        RS-1041 · 03 Nov 2026
+                                    </div>
+                                </div>
+
+                                <div class="flex shrink-0 flex-col items-end gap-1">
+                                    <span class="text-sm font-semibold">{{ $m(2300) }}</span>
+                                    <span class="fi-color fi-color-success fi-text-color-700 dark:fi-text-color-300 fi-badge fi-size-sm">
+            
+            
+    <span class="fi-badge-label-ctn">
+        <span class="fi-badge-label">
+            {{ __('Completed') }}
+        </span>
+    </span>
+
+    </span>
+                                </div>
+                            </li>
+                                            </ul>
                 
                 </div>
             
@@ -623,7 +820,7 @@
   <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"></path>
 </svg>
                                         </span>
-                                        <span class="text-2xl font-bold">0</span>
+                                        <span class="text-2xl font-bold">1</span>
                                     </div>
                                     <div class="mt-2 text-xs font-medium text-gray-500 group-hover:text-primary-600 dark:text-gray-400 dark:group-hover:text-primary-400">{{ __('Confirmed') }}</div>
                                 </a>
@@ -650,7 +847,7 @@
   <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 18.75a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 0 1-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 0 0-3.213-9.193 2.056 2.056 0 0 0-1.58-.86H14.25M16.5 18.75h-2.25m0-11.177v-.958c0-.568-.422-1.048-.987-1.106a48.554 48.554 0 0 0-10.026 0 1.106 1.106 0 0 0-.987 1.106v7.635m12-6.677v6.677m0 4.5v-4.5m0 0h-12"></path>
 </svg>
                                         </span>
-                                        <span class="text-2xl font-bold">0</span>
+                                        <span class="text-2xl font-bold">1</span>
                                     </div>
                                     <div class="mt-2 text-xs font-medium text-gray-500 group-hover:text-primary-600 dark:text-gray-400 dark:group-hover:text-primary-400">{{ __('Shipping') }}</div>
                                 </a>
@@ -663,13 +860,19 @@
   <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 0 1-1.043 3.296 3.745 3.745 0 0 1-3.296 1.043A3.745 3.745 0 0 1 12 21c-1.268 0-2.39-.63-3.068-1.593a3.746 3.746 0 0 1-3.296-1.043 3.745 3.745 0 0 1-1.043-3.296A3.745 3.745 0 0 1 3 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 0 1 1.043-3.296 3.746 3.746 0 0 1 3.296-1.043A3.746 3.746 0 0 1 12 3c1.268 0 2.39.63 3.068 1.593a3.746 3.746 0 0 1 3.296 1.043 3.746 3.746 0 0 1 1.043 3.296A3.745 3.745 0 0 1 21 12Z"></path>
 </svg>
                                         </span>
-                                        <span class="text-2xl font-bold">0</span>
+                                        <span class="text-2xl font-bold">1</span>
                                     </div>
                                     <div class="mt-2 text-xs font-medium text-gray-500 group-hover:text-primary-600 dark:text-gray-400 dark:group-hover:text-primary-400">{{ __('Completed') }}</div>
                                 </a>
                             </li>
                                             </ol>
 
+                                            <div class="mt-3 flex flex-wrap gap-2 text-xs">
+                                                            <a href="#" class="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-2.5 py-1 font-medium text-gray-600 hover:bg-gray-200 dark:bg-white/10 dark:text-gray-300 dark:hover:bg-white/20">
+                                    {{ __('Cancelled') }}
+                                    <span class="font-bold">1</span>
+                                </a>
+                                                    </div>
                     
                 </div>
             
@@ -678,6 +881,67 @@
             </div>
 
             
+                            <section class="fi-section fi-section-has-header" data-reseller-best-sellers="data-reseller-best-sellers">
+            <header class="fi-section-header">
+            
+
+                            <div class="fi-section-header-text-ctn">
+                                            <h2 class="fi-section-header-heading">
+                            {{ __('Best-selling products') }}
+                        </h2>
+                    
+                                            <p class="fi-section-header-description">
+                            {{ __('Pieces sold in the last 30 days.') }}
+                        </p>
+                                    </div>
+            
+            
+                    </header>
+    
+            <div class="fi-section-content-ctn">
+                            <div class="fi-section-content">
+                    <ol class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                                                    <li class="flex items-center gap-3 rounded-xl p-3 ring-1 ring-gray-950/5 dark:ring-white/10">
+                                <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary-50 text-xs font-bold text-primary-700 dark:bg-primary-500/10 dark:text-primary-400">1</span>
+                                                                    <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gray-100 text-gray-600 dark:bg-white/10 dark:text-gray-300">
+                                        <svg class="fi-icon fi-size-md h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true" data-slot="icon">
+  <path stroke-linecap="round" stroke-linejoin="round" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z"></path>
+</svg>
+                                    </span>
+                                                                <div class="min-w-0 flex-1">
+                                    <div class="truncate text-sm font-semibold">Ordered Product</div>
+                                    <div class="text-xs text-gray-500 dark:text-gray-400">1 piece</div>
+                                </div>
+                            </li>
+                                                    <li class="flex items-center gap-3 rounded-xl p-3 ring-1 ring-gray-950/5 dark:ring-white/10">
+                                <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary-50 text-xs font-bold text-primary-700 dark:bg-primary-500/10 dark:text-primary-400">2</span>
+                                                                    <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gray-100 text-gray-600 dark:bg-white/10 dark:text-gray-300">
+                                        <svg class="fi-icon fi-size-md h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true" data-slot="icon">
+  <path stroke-linecap="round" stroke-linejoin="round" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z"></path>
+</svg>
+                                    </span>
+                                                                <div class="min-w-0 flex-1">
+                                    <div class="truncate text-sm font-semibold">Ordered Product</div>
+                                    <div class="text-xs text-gray-500 dark:text-gray-400">1 piece</div>
+                                </div>
+                            </li>
+                                                    <li class="flex items-center gap-3 rounded-xl p-3 ring-1 ring-gray-950/5 dark:ring-white/10">
+                                <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary-50 text-xs font-bold text-primary-700 dark:bg-primary-500/10 dark:text-primary-400">3</span>
+                                                                    <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gray-100 text-gray-600 dark:bg-white/10 dark:text-gray-300">
+                                        <svg class="fi-icon fi-size-md h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true" data-slot="icon">
+  <path stroke-linecap="round" stroke-linejoin="round" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z"></path>
+</svg>
+                                    </span>
+                                                                <div class="min-w-0 flex-1">
+                                    <div class="truncate text-sm font-semibold">Ordered Product</div>
+                                    <div class="text-xs text-gray-500 dark:text-gray-400">1 piece</div>
+                                </div>
+                            </li>
+                                            </ol>
+                </div>
+            
+                    </div>
+    </section>
             
             
                             <section class="fi-section fi-section-has-header">

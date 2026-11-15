@@ -122,6 +122,7 @@
                                 <tr class="text-gray-500 dark:text-gray-400">
                                     <th class="py-1.5 pe-3 text-left font-medium">{{ __('Date') }}</th>
                                     <th class="py-1.5 pe-3 text-left font-medium">{{ __('Purchase') }}</th>
+                                    <th class="py-1.5 pe-3 text-left font-medium">{{ __('Warehouse') }}</th>
                                     <th class="{{ $th }}">{{ __('Billed qty') }}</th>
                                     <th class="{{ $th }}">{{ __('Short') }}</th>
                                     <th class="{{ $th }}">{{ __('Damaged') }}</th>
@@ -137,6 +138,7 @@
                                     <tr class="border-t border-gray-200 dark:border-white/10">
                                         <td class="py-1.5 pe-3">{{ $row['purchase_date']?->format('d M Y') }}</td>
                                         <td class="py-1.5 pe-3">{{ $row['purchase_number'] }}</td>
+                                        <td class="py-1.5 pe-3">{{ $row['warehouse'] ?? '-' }}</td>
                                         <td class="{{ $td }}">{{ $this->number($row['ordered']) }}</td>
                                         <td class="{{ $td }}">{{ $this->number($row['short']) }}</td>
                                         <td class="{{ $td }}">{{ $this->number($row['damaged']) }}</td>

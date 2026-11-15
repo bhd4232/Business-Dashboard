@@ -38,8 +38,8 @@ use App\Models\CustomerRiskReview;
 use App\Models\DeliveryChallan;
 use App\Models\DeliveryChallanItem;
 use App\Models\EmailAiRun;
-use App\Models\EmailImport;
 use App\Models\EmailAttachment;
+use App\Models\EmailImport;
 use App\Models\EmailLabel;
 use App\Models\EmailLog;
 use App\Models\EmailMailbox;
@@ -96,6 +96,8 @@ use App\Models\Offer;
 use App\Models\OfferItem;
 use App\Models\Order;
 use App\Models\OrderCost;
+use App\Models\OrderExtraShipment;
+use App\Models\OrderExtraShipmentItem;
 use App\Models\OrderItem;
 use App\Models\OrderPayment;
 use App\Models\PayoutBatch;
@@ -103,6 +105,8 @@ use App\Models\PayoutBatchItem;
 use App\Models\Product;
 use App\Models\ProductCarousel;
 use App\Models\ProductReview;
+use App\Models\ProductVariantWarehouseStock;
+use App\Models\ProductVideo;
 use App\Models\ProfitProposal;
 use App\Models\ProjectCostItem;
 use App\Models\ProjectMilestone;
@@ -114,9 +118,11 @@ use App\Models\Purchase;
 use App\Models\PurchaseItem;
 use App\Models\PurchaseReceipt;
 use App\Models\PurchaseReceiptItem;
+use App\Models\PurchaseStatusTransition;
 use App\Models\QuickReply;
 use App\Models\Quotation;
 use App\Models\QuotationItem;
+use App\Models\ResellerBalanceVoucher;
 use App\Models\ResellerCommission;
 use App\Models\ResellerDepositEntry;
 use App\Models\ResellerLevel;
@@ -140,6 +146,9 @@ use App\Models\StorefrontSetting;
 use App\Models\StorefrontSlide;
 use App\Models\Supplier;
 use App\Models\SupplierAccountAdjustment;
+use App\Models\SupplierImport;
+use App\Models\SupplierImportMedia;
+use App\Models\SupplierImportToken;
 use App\Models\SupplierOrder;
 use App\Models\SupplierOrderItem;
 use App\Models\SupplierPayment;
@@ -151,6 +160,7 @@ use App\Models\TransactionLedger;
 use App\Models\User;
 use App\Models\Voucher;
 use App\Models\VoucherAttachment;
+use App\Models\Warehouse;
 use App\Models\WhatsAppContact;
 use App\Scopes\CompanyScope;
 use App\Services\CompanyContext;
@@ -171,7 +181,8 @@ class MultiCompanyIsolationTest extends TestCase
             CustomerRiskProfile::class, CustomerRiskEvent::class, CustomerRiskReview::class, FraudCheck::class,
             Order::class, OrderItem::class, OrderPayment::class, OrderCost::class,
             DeliveryChallan::class, DeliveryChallanItem::class, LcFile::class, LandedCostLine::class, MachineSerial::class,
-            Product::class, Purchase::class, PurchaseItem::class, PurchaseReceipt::class, PurchaseReceiptItem::class,
+            Product::class, Warehouse::class, ProductVariantWarehouseStock::class, ProductVideo::class, Purchase::class, PurchaseItem::class, PurchaseReceipt::class, PurchaseReceiptItem::class,
+            PurchaseStatusTransition::class, SupplierImport::class, SupplierImportMedia::class, SupplierImportToken::class,
             SupplierOrder::class, SupplierOrderItem::class, SupplierAccountAdjustment::class,
             StockMovement::class, Supplier::class, SupplierPayment::class, TransactionLedger::class,
             Container::class, Shipment::class, StorefrontPage::class, StorefrontSetting::class,
@@ -196,7 +207,7 @@ class MultiCompanyIsolationTest extends TestCase
             Offer::class, OfferItem::class, ProductReview::class,
             Broadcast::class, Media::class, GeneratedImage::class, GeneratedVideo::class,
             ExpenseScan::class, ExpenseScanItem::class,
-            ResellerCommission::class, ResellerPayoutRequest::class, ResellerPayoutAccount::class, ResellerDepositEntry::class, ResellerLevel::class,
+            ResellerCommission::class, ResellerPayoutRequest::class, ResellerPayoutAccount::class, ResellerDepositEntry::class, ResellerBalanceVoucher::class, OrderExtraShipment::class, OrderExtraShipmentItem::class, ResellerLevel::class,
             WhatsAppContact::class,
             // IMS v2
             InvestorNominee::class, InvestorKycDocument::class, InvestorInvite::class, InvestorOtpCode::class,

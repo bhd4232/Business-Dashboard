@@ -20,6 +20,7 @@ use App\Services\CompanyContext;
 use App\Services\CourierService;
 use App\Services\CustomerRiskService;
 use App\Services\OrderSummaryCardService;
+use App\Services\ResellerCommissionService;
 use App\Services\ResellerOwnCourierService;
 use App\Services\ShortShipmentService;
 use App\Support\MoneyFormatter;
@@ -31,7 +32,10 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
+use Filament\Resources\RelationManagers\RelationManagerConfiguration;
+use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Group;
+use Filament\Schemas\Components\Livewire;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
@@ -84,6 +88,53 @@ class ViewOrder extends ViewRecord
             Group::make([$this->getRelationManagersContentComponent()])->extraAttributes(['class' => 'zz-og-rm']),
             Group::make([View::make('filament.orders.desktop-activity')])->extraAttributes(['class' => 'zz-og zz-og-act']),
         ]);
+    }
+
+    /**
+     * The order's ledgers used to sit behind Filament's relation-manager tabs.
+     * They are now stacked as separate sections (owner request 2026-11-13), so
+     * Payments History, Associated Costs, Extra shipments and Status History
+     * are all visible without switching a tab.
+     */
+    public function getRelationManagersContentComponent(): Component
+    {
+        $managers = $this->getCachedRelationManagers();
+        $ownerRecord = $this->getRecord();
+        $managerLivewireData = ['ownerRecord' => $ownerRecord, 'pageClass' => static::class];
+
+        if ($activeLocale = (property_exists($this, 'activeLocale') ? $this->activeLocale : null)) {
+            $managerLivewireData['activeLocale'] = $activeLocale;
+        }
+
+        return Group::make(
+            collect($managers)
+                ->map(function ($manager) use ($managerLivewireData): Livewire {
+                    $normalizedManagerClass = $this->normalizeRelationManagerClass($manager);
+                    $managerProperties = $manager instanceof RelationManagerConfiguration
+                        ? [...$manager->relationManager::getDefaultProperties(), ...$manager->getProperties()]
+                        : $manager::getDefaultProperties();
+
+                    // Relation managers are lazy by default. Their `lazy`
+                    // property must be removed from the child data too, not
+                    // only switched off on the schema component.
+                    unset($managerProperties['lazy']);
+
+                    return Livewire::make(
+                        $normalizedManagerClass,
+                        [
+                            ...$managerLivewireData,
+                            ...$managerProperties,
+                        ],
+                    )
+                        ->key($normalizedManagerClass)
+                        // Relation managers are lazy by default. The old tabs only
+                        // mounted the active one; these sections are all visible,
+                        // so render each one instead of leaving a "Loading..." card.
+                        ->lazy(false);
+                })
+                ->values()
+                ->all(),
+        )->extraAttributes(['class' => 'zz-ov-relations']);
     }
 
     /**
@@ -414,6 +465,13 @@ class ViewOrder extends ViewRecord
                 ->label('Tracking ID')
                 ->infoTip(__('Leave blank to auto-generate a manual tracking ID.'))
                 ->maxLength(255),
+            TextInput::make('parcel_id')
+                ->label(__('Parcel ID'))
+                ->maxLength(255),
+            TextInput::make('tracking_link')
+                ->label(__('Tracking link'))
+                ->url()
+                ->maxLength(1000),
             // Prefilled by the action's ->fillForm() from
             // CourierService::bookingFormDefaults() — the single source of
             // truth for recipient + COD defaults.
@@ -549,6 +607,86 @@ class ViewOrder extends ViewRecord
                             isset($data['amount_received']) ? (float) $data['amount_received'] : null,
                         );
                     }
+                    $this->record->refresh();
+                }),
+            Action::make('payFromResellerBalance')
+                ->label(__('Pay from reseller balance'))
+                ->icon('heroicon-o-wallet')
+                ->color('success')
+                ->visible(fn (): bool => app(ResellerOwnCourierService::class)->canPayFromBalance($this->record))
+                ->requiresConfirmation()
+                ->modalHeading(__('Pay this order from the reseller\'s balance?'))
+                ->modalDescription(function (): string {
+                    $service = app(ResellerOwnCourierService::class);
+                    $reseller = $this->record->reseller;
+                    $need = $service->unpaidAmount($this->record);
+
+                    return __('Takes :need (products and delivery charge) from the reseller\'s deposit first, then from their earnings, and makes a voucher the reseller sees and can download in their portal. Deposit :deposit, earnings :earnings. A payment the reseller sent that is still waiting is closed.', [
+                        'need' => number_format($need, 2),
+                        'deposit' => number_format($reseller ? $service->spendableDeposit($reseller) : 0, 2),
+                        'earnings' => number_format($reseller ? max(0.0, app(ResellerCommissionService::class)->balances($reseller)['available']) : 0, 2),
+                    ]);
+                })
+                ->action(function (Action $action): void {
+                    try {
+                        $voucher = app(ResellerOwnCourierService::class)->payFromBalance($this->record, auth()->id());
+                    } catch (ValidationException $exception) {
+                        Notification::make()
+                            ->title(__('Could not pay from the reseller\'s balance'))
+                            ->body(collect($exception->errors())->flatten()->implode(' '))
+                            ->danger()
+                            ->send();
+                        $action->halt();
+
+                        return;
+                    }
+
+                    Notification::make()
+                        ->title(__('Paid from the reseller\'s balance'))
+                        ->body(__('Voucher :number is now in the reseller\'s portal.', ['number' => $voucher->voucher_number]))
+                        ->success()
+                        ->send();
+                    $this->record->refresh();
+                }),
+            Action::make('takeCostFromResellerBalance')
+                ->label(__('Take store cost from reseller balance'))
+                ->icon('heroicon-o-wallet')
+                ->color('warning')
+                ->visible(fn (): bool => app(ResellerOwnCourierService::class)->canTakeCostFromBalance($this->record))
+                ->requiresConfirmation()
+                ->modalHeading(__('Take the store cost of this order from the reseller\'s balance?'))
+                ->modalDescription(function (): string {
+                    $service = app(ResellerOwnCourierService::class);
+                    $reseller = $this->record->reseller;
+                    $cost = $service->storeCost($this->record);
+
+                    return __('Takes :total (the reseller\'s price of the products :products plus the delivery charge :delivery) from the reseller\'s deposit first, then from their earnings, and makes a voucher. The order stays cash on delivery. The amount is given back when the order is delivered (the reseller\'s margin is paid as usual), cancelled or returned. Deposit :deposit, earnings :earnings.', [
+                        'total' => number_format($cost['total'], 2),
+                        'products' => number_format($cost['products'], 2),
+                        'delivery' => number_format($cost['delivery'], 2),
+                        'deposit' => number_format($reseller ? $service->spendableDeposit($reseller) : 0, 2),
+                        'earnings' => number_format($reseller ? max(0.0, app(ResellerCommissionService::class)->balances($reseller)['available']) : 0, 2),
+                    ]);
+                })
+                ->action(function (Action $action): void {
+                    try {
+                        $voucher = app(ResellerOwnCourierService::class)->takeCostFromBalance($this->record, auth()->id());
+                    } catch (ValidationException $exception) {
+                        Notification::make()
+                            ->title(__('Could not take the cost from the reseller\'s balance'))
+                            ->body(collect($exception->errors())->flatten()->implode(' '))
+                            ->danger()
+                            ->send();
+                        $action->halt();
+
+                        return;
+                    }
+
+                    Notification::make()
+                        ->title(__('Cost taken from the reseller\'s balance'))
+                        ->body(__('Voucher :number is now in the reseller\'s portal.', ['number' => $voucher->voucher_number]))
+                        ->success()
+                        ->send();
                     $this->record->refresh();
                 }),
             Action::make('rejectResellerPayment')

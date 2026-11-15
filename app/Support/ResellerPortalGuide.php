@@ -2,6 +2,18 @@
 
 namespace App\Support;
 
+use App\Filament\Reseller\Pages\CreateOrder;
+use App\Filament\Reseller\Pages\Dashboard;
+use App\Filament\Reseller\Pages\Earnings;
+use App\Filament\Reseller\Pages\EditOrder;
+use App\Filament\Reseller\Pages\FraudChecker;
+use App\Filament\Reseller\Pages\MyStore;
+use App\Filament\Reseller\Pages\Orders;
+use App\Filament\Reseller\Pages\PayoutAccounts;
+use App\Filament\Reseller\Pages\Products;
+use App\Filament\Reseller\Pages\Profile;
+use App\Filament\Reseller\Pages\Withdrawals;
+
 /**
  * The video guide of the reseller portal (owner request 2026-11-09): one list
  * of short steps that is played in two ways -- the whole list in about a minute
@@ -26,17 +38,17 @@ class ResellerPortalGuide
 
     /** @var array<string, string> panel page class => page key */
     public const PAGES = [
-        \App\Filament\Reseller\Pages\Dashboard::class => 'dashboard',
-        \App\Filament\Reseller\Pages\MyStore::class => 'my-store',
-        \App\Filament\Reseller\Pages\Products::class => 'products',
-        \App\Filament\Reseller\Pages\CreateOrder::class => 'create-order',
-        \App\Filament\Reseller\Pages\Orders::class => 'orders',
-        \App\Filament\Reseller\Pages\EditOrder::class => 'orders',
-        \App\Filament\Reseller\Pages\FraudChecker::class => 'fraud',
-        \App\Filament\Reseller\Pages\PayoutAccounts::class => 'payout',
-        \App\Filament\Reseller\Pages\Profile::class => 'profile',
-        \App\Filament\Reseller\Pages\Earnings::class => 'earnings',
-        \App\Filament\Reseller\Pages\Withdrawals::class => 'withdrawals',
+        Dashboard::class => 'dashboard',
+        MyStore::class => 'my-store',
+        Products::class => 'products',
+        CreateOrder::class => 'create-order',
+        Orders::class => 'orders',
+        EditOrder::class => 'orders',
+        FraudChecker::class => 'fraud',
+        PayoutAccounts::class => 'payout',
+        Profile::class => 'profile',
+        Earnings::class => 'earnings',
+        Withdrawals::class => 'withdrawals',
     ];
 
     /** @return list<string> */
@@ -56,10 +68,13 @@ class ResellerPortalGuide
         $step = fn (string $id, string $scene, string $target, ?string $act, array $pages, bool $overview, string $title, string $text, ?string $pre = null): array => compact('id', 'scene', 'target', 'act', 'pre', 'pages', 'overview', 'title', 'text');
 
         return [
-            $step('first-steps', 'dash', '#rg-first', null, ['dashboard'], true, __('Start here'), __('The Get started list has four steps. Do them from top to bottom.')),
+            $step('first-steps', 'dash', '#rg-first', null, ['dashboard'], true, __('Start here'), __('The Get started list shows what to do. Red is not started, yellow is started and green is done.')),
             $step('quick-buttons', 'dash', '#rg-qa,#rg-qb', null, ['dashboard'], false, __('Quick buttons'), __('Create an order or share your store link from here.')),
             $step('store-name', 'store', '#rg-name', 'fill', ['my-store'], true, __('Name your store'), __('Your customers see this name. Type it and save.')),
             $step('store-link', 'store', '#rg-link', null, ['my-store'], true, __('Share your store link'), __('Copy this link and post it on Facebook or WhatsApp. Customers can order by themselves.')),
+            $step('store-header', 'store', '#rg-details,#rg-logo', null, ['my-store'], false, __('Set up the header'), __('The header is the top of your store. Your store name and logo show there. Add both.')),
+            $step('store-footer', 'store', '#rg-footer', null, ['my-store'], false, __('Set up the footer'), __('The footer is the bottom of every page. Add a few lines about you, your WhatsApp or phone and your Facebook page. Until then customers see a plain footer with links that do nothing.')),
+            $step('store-look', 'store', '#rg-look', null, ['my-store'], false, __('Banner and colour'), __('Add a banner and a welcome text above your products, and pick your own colour. Press Save when done.')),
             $step('products-find', 'products', '#rg-search', 'fill', ['products'], false, __('Find a product'), __('Type a name or SKU. The Filters button picks a category.')),
             $step('products-on', 'products', '#rg-sw0', 'show:a', ['products'], true, __('Switch on what you sell'), __('Turn the switch on and the product is in your store.')),
             $step('products-profit', 'products', '#rg-profitbox', null, ['products'], false, __('See your profit'), __('Suggested price minus your cost is your profit. You decide the price your customer pays.'), 'show:a'),

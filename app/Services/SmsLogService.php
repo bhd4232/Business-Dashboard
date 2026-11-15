@@ -33,7 +33,7 @@ class SmsLogService
             'bad_gateway_url' => __('The SMS gateway URL of the site named in the brackets has no {phone} or no {message} in it, so nothing was sent. Open Integrations → SMS Gateway, choose that site in the Site picker and replace the sample words (Receiver, TestSMS) with {phone} and {message}.'),
             'no_api_key' => __('The SMS API key is empty. Enter it in Integrations → SMS Gateway → SMS API key and save.'),
             'duplicate' => __('The same message was already sent, so it was not sent twice.'),
-            'excluded' => __('Not sent for imported past orders or reseller store orders.'),
+            'excluded' => __('Not sent for imported past orders or Delivery Challan sales.'),
             'gateway_refused' => __('The SMS gateway refused the message.'),
             'gateway_unreachable' => __('The SMS gateway could not be reached or sent an error.'),
         ];

@@ -6,9 +6,11 @@ on:
       - main
   workflow_dispatch:
 
+# Runs on the owner's own runner (AWS, labels zamzam/aws) so the free GitHub-hosted minutes are not used up; build-android stays
+# on GitHub because it needs the Android SDK, which the runner does not have.
 jobs:
   tests:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, X64, zamzam]
 
     steps:
       - name: Checkout code
@@ -62,7 +64,7 @@ jobs:
 
   cut-release:
     name: Cut release from CHANGELOG.md
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, X64, zamzam]
     needs: tests
     if: github.ref == 'refs/heads/main'
     permissions:
@@ -156,10 +158,13 @@ jobs:
         working-directory: android
         run: |
           chmod +x ./gradlew
-          ./gradlew assembleDebug --no-daemon
+          # Only the "erp" flavor here. ZamZam Mail ("mail" flavor) builds in
+          # its own workflow (android-mail.yml) so a normal deploy does not
+          # pay for two Android builds.
+          ./gradlew assembleErpDebug --no-daemon
 
       - name: Upload APK
         uses: actions/upload-artifact@v6
         with:
           name: business-dashboard-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: android/app/build/outputs/apk/erp/debug/app-erp-debug.apk

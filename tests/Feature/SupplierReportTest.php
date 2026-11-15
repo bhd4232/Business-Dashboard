@@ -13,6 +13,7 @@ use App\Models\PurchaseItem;
 use App\Models\StockMovement;
 use App\Models\Supplier;
 use App\Models\User;
+use App\Models\Warehouse;
 use App\Services\SupplierReportService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
@@ -32,11 +33,19 @@ class SupplierReportTest extends TestCase
         $purchase = $this->purchase($supplier, '2026-09-01', ['misc' => 100, 'product_costs' => [
             ['product_id' => $product->id, 'label' => 'Packaging cost', 'amount' => 200],
         ]]);
+        $warehouse = Warehouse::query()->create([
+            'company_id' => $purchase->company_id,
+            'name' => 'Report Warehouse',
+            'code' => 'REPORT-1',
+        ]);
+        $purchase->update(['warehouse_id' => $warehouse->getKey()]);
         $this->item($purchase, $product, 100, 10, short: 5, damaged: 5);
-        $this->sell($product, 40, 25, '2026-09-10');
+        $this->sell($product, 40, 25, '2026-09-10', ['warehouse_id' => $warehouse->getKey()]);
 
         $report = app(SupplierReportService::class)->build($supplier);
         $summary = $report['summary'];
+
+        $this->assertSame('Report Warehouse', $report['purchases'][0]['warehouse']);
 
         $this->assertSame(1, $summary['purchase_count']);
         $this->assertSame(100, $summary['ordered']);
@@ -360,8 +369,8 @@ class SupplierReportTest extends TestCase
             ->assertSee('Costs After Arrival');
 
         $purchase = Purchase::query()->create(['supplier_id' => $this->supplier('Form Supplier')->id, 'status' => 'draft']);
-        $product = \App\Models\Product::query()->create(['name' => 'Form Product', 'sku' => 'FRM-1', 'price' => 10, 'sale_price' => 10, 'stock' => 0]);
-        \App\Models\PurchaseItem::query()->create(['purchase_id' => $purchase->id, 'product_id' => $product->id, 'quantity' => 1, 'unit_cost' => 5]);
+        $product = Product::query()->create(['name' => 'Form Product', 'sku' => 'FRM-1', 'price' => 10, 'sale_price' => 10, 'stock' => 0]);
+        PurchaseItem::query()->create(['purchase_id' => $purchase->id, 'product_id' => $product->id, 'quantity' => 1, 'unit_cost' => 5]);
 
         $this->get('/admin/purchasing/purchases/'.$purchase->id.'/edit')
             ->assertOk()
