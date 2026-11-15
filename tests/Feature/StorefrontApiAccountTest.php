@@ -683,7 +683,12 @@ class StorefrontApiAccountTest extends TestCase
             $headers['X-Customer-Token'] = $customerToken;
         }
 
-        return $this->json($method, '/api/v1/storefront'.$path, $data, $headers);
+        $response = $this->json($method, '/api/v1/storefront'.$path, $data, $headers);
+
+        // The API clears its company when the call ends; the test goes on as that company's admin.
+        app(CompanyContext::class)->set($this->company);
+
+        return $response;
     }
 
     protected function register(array $overrides = []): TestResponse
@@ -714,7 +719,7 @@ class StorefrontApiAccountTest extends TestCase
             $headers['X-Customer-Token'] = $customerToken;
         }
 
-        return $this->postJson('/api/v1/storefront/checkout', array_merge([
+        $response = $this->postJson('/api/v1/storefront/checkout', array_merge([
             'items' => $items ?? [['slug' => 'item', 'quantity' => 1]],
             'name' => 'Rahim',
             'phone' => '01712345678',
@@ -723,6 +728,11 @@ class StorefrontApiAccountTest extends TestCase
             'return_url' => 'https://zamzamint.com/checkout/payment/return',
             'cancel_url' => 'https://zamzamint.com/cart',
         ], $overrides), $headers);
+
+        // The API clears its company when the call ends; the test goes on as that company's admin.
+        app(CompanyContext::class)->set($this->company);
+
+        return $response;
     }
 
     protected function configureSms(): void

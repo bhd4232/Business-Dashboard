@@ -637,7 +637,11 @@ class StorefrontApiTest extends TestCase
 
     protected function api(string $path, ?string $token = null): TestResponse
     {
-        return $this->getJson('/api/v1/storefront/'.$path, ['Authorization' => 'Bearer '.($token ?? $this->token)]);
+        $response = $this->getJson('/api/v1/storefront/'.$path, ['Authorization' => 'Bearer '.($token ?? $this->token)]);
+        // The API clears its company when the call ends; the test goes on as that company's admin.
+        app(CompanyContext::class)->set($this->company);
+
+        return $response;
     }
 
     /** @return array{0: Company, 1: string} */
