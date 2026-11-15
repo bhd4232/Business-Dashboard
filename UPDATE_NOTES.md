@@ -85,12 +85,12 @@ This file is a working update log for changes that may become commits. Use it to
 Owner asked to see the Quotations design before implementation.
 
 What changed:
-- Added `docs/design/quotations-preview/`: list and form board, desktop and phone crops.
+- Added `docs/design/quotations-preview/`: list, new form, edit form and Trash, desktop and phone crops.
 - Proposed four KPIs: Open quotations, Expiring this week, Converted this month, Total value.
 - Tabs use the real statuses: All, Draft, Sent, Accepted, Rejected, Expired.
 - Desktop rows are compact; phone uses cards; the primary action is Edit because Quotations has no view route.
 - Form keeps Quotation → Items → Totals, with open cards and no new fields.
-- **No production page changed.**
+- **No production page changed.** The customer-facing public quotation link is outside this admin-page board.
 
 Verification:
 - Static preview opened at 1560px and cropped at desktop/phone widths; no runtime code touched.

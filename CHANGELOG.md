@@ -41,7 +41,7 @@
 
 ### Technical Notes
 
-- **Quotations design preview.** 2026-11-15. Added the desktop/phone list and form review board for Quotations: proposed KPI cards, real-status tabs, compact two-line rows and phone cards, and the Quotation/Items/Totals form cards. No production page was changed; KPI definitions and the primary-action choice await owner approval.
+- **Quotations design preview.** 2026-11-15. Added the desktop/phone review board for all admin Quotations pages (list, new form, edit form and Trash): proposed KPI cards, real-status tabs, compact two-line rows and phone cards, and the Quotation/Items/Totals form cards. No production page was changed; KPI definitions, the tab grouping and the primary-action choice await owner approval.
 - Voucher view: `app/Filament/Resources/Vouchers/Support/VoucherViewData.php`, `VoucherInfolist`, `resources/views/filament/vouchers/view-*.blade.php`, `.zz-vd-*` in `theme.css`; `VoucherResource` now exposes the infolist. Tests: `VoucherViewDesignTest` (2). No migration.
 - Product view: `app/Filament/Resources/Products/Support/ProductViewData.php`, `resources/views/filament/products/view-*.blade.php`, `.zz-pd-*` in `theme.css`; `ViewProduct::getRelationManagersContentComponent()` stacks the relation managers, and `ProductLedgerRelationManager` + `resources/views/filament/products/ledger-relation-manager.blade.php` provide the folds. Tests: `ProductViewDesignTest` (2). No migration.
 - Saved the remaining design review captures and plan links for the phone shell, company switcher and order-ledger work (`docs/design/`); documentation only, no code.
