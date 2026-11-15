@@ -1,4 +1,5 @@
 # Accounts & Finance
+> Last checked: 2026-11-15, branch `feature/erp-pages-pilot` (Voucher view page now uses the identity/fact/approval-trail/notes/attachments design; Fund Transfers folded ledger and prior list/form pilot unchanged)
 > Last checked: 2026-11-14, branch `feature/erp-pages-pilot` (Vouchers: Fund Transfers is an owner-approved folded ledger under the list with a closed summary, compact rows, a `⋯` action menu, phone stacking, `ftStatus` deep links and a New transfer link that preselects the transfer voucher form); before it 2026-11-07 (T6c: a payment is deleted only as a test payment — `GuardedDelete::bulkAction(testOption: true)`, `LinkedRecordsGuard::refusal($record, $testDelete)`; an opening balance is no longer a link); before it 2026-11-06 (T6: accounts, expense categories and customer / supplier payments are soft-deleted with a Trash page; `LinkedRecordsGuard` refuses to delete a record other modules or the books rely on); before it 2026-11-01 (Expenses got a Trash page; type-the-name on Voucher / Order trash); before it 2026-10-24, `feature/ims-fund-source-accounts` (fund sources made from money accounts); before it 2026-10-23, `feature/trade-portal-cash-book` (Trade Portal cash book)
 
 ## What it does
@@ -56,7 +57,6 @@ The Accounts & Finance module manages tenant-level financial accounting, multi-s
 | `app/Filament/Resources/Vouchers/Pages/ListVouchers.php` | Tabbed voucher listing with status tabs (Pending, Verified, Approved, Rejected). |
 | `app/Filament/Resources/Vouchers/Pages/CreateVoucher.php` | Creation form for credit/debit vouchers with invoice and supplier linkers. |
 | `app/Filament/Resources/Vouchers/Pages/EditVoucher.php` | Edit page for adjusting pending voucher details before verification. |
-| `app/Filament/Resources/Vouchers/Pages/ViewVoucher.php` | Infolist displaying voucher metadata, audit trail, and print actions. |
 | `app/Filament/Resources/Vouchers/Pages/TrashedVouchers.php` | Dedicated page for viewing trashed vouchers with restore or force-delete options. |
 | `app/Filament/Resources/FundSources/FundSourceResource.php` | Retired (no pages, hidden from navigation since July 2026); kept for its form/table definition only. |
 | `app/Filament/Resources/FundTransfers/FundTransferResource.php` | Manages transfer requests between internal bank and cash accounts. |
@@ -73,6 +73,8 @@ The Accounts & Finance module manages tenant-level financial accounting, multi-s
 | `app/Filament/Pages/SupplierReport.php` | Supplier ledger statement generator and PDF export interface. |
 | `app/Filament/Pages/ExpenseScanSettings.php` | Settings page for configuring receipt scan model providers and prompts. |
 | `app/Filament/Resources/Vouchers/Widgets/VoucherSummaryWidget.php` | Summary widget displaying total credits, total debits, and pending approvals. |
+| `app/Filament/Resources/Vouchers/Pages/ViewVoucher.php` | Voucher view page with identity/amount facts, details, approval trail, notes and attachment downloads. |
+| `app/Filament/Resources/Vouchers/Support/VoucherViewData.php` | Read-only voucher view values, workflow trail and attachment URLs. |
 | `app/Filament/Resources/Vouchers/Widgets/FundTransfersWidget.php` | Owner-approved folded Fund Transfers ledger under the Vouchers list: live pending/month summary, compact rows, approve/reject actions, `ftStatus` deep links and phone stacking. Also supplies the **New transfer** link to the voucher form. |
 | `app/Filament/Resources/Accounts/Widgets/AccountSummaryWidget.php` | Widget detailing total cash on hand, bank balances, and customer credit dues. |
 | `app/Filament/Resources/Expenses/Widgets/ExpenseCategorySummaryWidget.php` | Breakdown of current month expenditures grouped by expense category. |

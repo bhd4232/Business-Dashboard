@@ -80,6 +80,24 @@ Commit status: committed and pushed to `ccr-0351925f-dtxzem`; not on `main`.
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
+## 2026-11-15 — Voucher view page card/approval-trail design
+
+Owner asked for the voucher view page to get the same design treatment as the product view.
+
+What changed:
+- Added `VoucherInfolist` + `VoucherViewData` and six view partials: identity/amount header, four facts, voucher details, approval trail, notes and attachments.
+- Attachments use the existing authenticated download route and keep their labels/types.
+- The page now shows submitted/verified/approved people and timestamps, result and rejection reason when present.
+- Edit, Move to trash, route, permissions, workflow and recorded values are unchanged.
+- Screenshots: `docs/design/vouchers-pilot/voucher-view-desktop.png`, `voucher-view-phone.png`, `voucher-view-phone-320.png`, `voucher-view-bangla.png`.
+
+Verification:
+- `VoucherViewDesignTest` 2 passed (23 assertions); `VouchersPilotTest`, `TranslationParityTest`, `InfoTipGuardTest` pass.
+- Browser checks at 1440px, 390px and 320px, English and Bangla.
+- `npm run build` passed with `NODE_OPTIONS=--max-old-space-size=8192`.
+
+Commit status:
+- Ready to commit on `feature/erp-pages-pilot`.
 ## 2026-11-15 — Phone header light/dark logo fix
 
 Owner screenshot showed both the light and dark company logos side by side in the phone header (Deployment Errors, dark mode).

@@ -6832,6 +6832,414 @@ body:has(.zz-ov-dock) .fi-main-ctn {
     }
 }
 
+/* Voucher view: the approved card/fold language. */
+.zz-vd-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--pv-line);
+    border-inline-start: 0.25rem solid var(--pv-accent);
+    border-radius: 1rem;
+    background: var(--pv-surface);
+    box-shadow: 0 1px 2px rgb(9 9 11 / 0.05);
+}
+
+.zz-vd-id {
+    min-width: 0;
+}
+
+.zz-vd-kicker {
+    margin: 0 0 0.1875rem;
+    color: var(--pv-muted);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.075em;
+    text-transform: uppercase;
+}
+
+.zz-vd-id h2 {
+    margin: 0;
+    color: var(--pv-heading);
+    font-size: 1.5rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+}
+
+.zz-vd-sub {
+    margin: 0.3125rem 0 0;
+    color: var(--pv-muted);
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.zz-vd-chips,
+.zz-vd-chipgroup {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    margin-top: 0.625rem;
+}
+
+.zz-vd-chipgroup {
+    margin-top: 0;
+}
+
+.zz-vd-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.1875rem 0.5rem;
+    border-radius: 999px;
+    background: var(--pv-hover);
+    color: var(--pv-muted);
+    font-size: 0.6875rem;
+    font-weight: 650;
+    white-space: nowrap;
+}
+
+.zz-vd-chip-ok { background: var(--pv-okbg); color: var(--pv-okink); }
+.zz-vd-chip-info { background: var(--pv-infobg); color: var(--pv-infoink); }
+.zz-vd-chip-warn { background: var(--pv-warnbg); color: var(--pv-warnink); }
+.zz-vd-chip-bad { background: var(--pv-badbg); color: var(--pv-badink); }
+
+.zz-vd-amount {
+    display: grid;
+    flex: none;
+    gap: 0.125rem;
+    text-align: end;
+}
+
+.zz-vd-amount span {
+    color: var(--pv-muted);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.zz-vd-amount b {
+    color: var(--pv-heading);
+    font-size: 1.5rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.zz-vd-facts {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.75rem;
+}
+
+.zz-vd-fact {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: center;
+    align-items: baseline;
+    gap: 0 0.5rem;
+    min-width: 0;
+    padding: 0.75rem 0.875rem;
+    border: 1px solid var(--pv-line);
+    border-radius: 0.75rem;
+    background: var(--pv-surface);
+}
+
+.zz-vd-fact > span {
+    flex: 1 0 100%;
+    color: var(--pv-muted);
+    font-size: 0.6875rem;
+    font-weight: 650;
+    letter-spacing: 0.045em;
+    text-transform: uppercase;
+}
+
+.zz-vd-fact b {
+    overflow: hidden;
+    color: var(--pv-ink);
+    font-size: 0.9375rem;
+    font-weight: 800;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.zz-vd-fact small {
+    overflow: hidden;
+    color: var(--pv-muted);
+    font-size: 0.6875rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.zz-vd-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.zz-vd-card {
+    min-width: 0;
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--pv-line);
+    border-radius: 1rem;
+    background: var(--pv-surface);
+    box-shadow: 0 1px 2px rgb(9 9 11 / 0.05);
+}
+
+.zz-vd-h {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0 0 0.75rem;
+    color: var(--pv-muted);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.zz-vd-hi {
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+}
+
+.zz-vd-count {
+    margin-inline-start: 0.125rem;
+    padding: 0.0625rem 0.4375rem;
+    border-radius: 999px;
+    background: var(--pv-hover);
+    color: var(--pv-muted);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0;
+}
+
+.zz-vd-kv {
+    display: grid;
+    gap: 0;
+    margin: 0;
+}
+
+.zz-vd-kv > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    padding: 0.5rem 0;
+    border-top: 1px solid var(--pv-line);
+}
+
+.zz-vd-kv > div:first-child {
+    padding-top: 0;
+    border-top: 0;
+}
+
+.zz-vd-kv dt {
+    flex: none;
+    color: var(--pv-muted);
+    font-size: 0.8125rem;
+}
+
+.zz-vd-kv dd {
+    min-width: 0;
+    margin: 0;
+    color: var(--pv-ink);
+    font-size: 0.8125rem;
+    font-weight: 650;
+    text-align: end;
+    overflow-wrap: anywhere;
+}
+
+.zz-vd-trail {
+    display: grid;
+    gap: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.zz-vd-trail li {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.625rem;
+    padding: 0.5625rem 0;
+    border-top: 1px solid var(--pv-line);
+}
+
+.zz-vd-trail li:first-child {
+    padding-top: 0;
+    border-top: 0;
+}
+
+.zz-vd-trail-dot {
+    flex: none;
+    width: 0.5625rem;
+    height: 0.5625rem;
+    margin-top: 0.375rem;
+    border-radius: 50%;
+    background: var(--pv-hover);
+    box-shadow: 0 0 0 0.25rem var(--pv-surface);
+}
+
+.zz-vd-trail-done {
+    background: var(--pv-okfill);
+}
+
+.zz-vd-trail li > div {
+    display: grid;
+    gap: 0.125rem;
+    min-width: 0;
+}
+
+.zz-vd-trail b {
+    color: var(--pv-ink);
+    font-size: 0.8125rem;
+}
+
+.zz-vd-trail span {
+    color: var(--pv-muted);
+    font-size: 0.75rem;
+    overflow-wrap: anywhere;
+}
+
+.zz-vd-rejection {
+    margin-top: 0.75rem;
+    padding: 0.625rem 0.75rem;
+    border-radius: 0.625rem;
+    background: var(--pv-badbg);
+    color: var(--pv-badink);
+}
+
+.zz-vd-rejection b {
+    font-size: 0.75rem;
+}
+
+.zz-vd-rejection p {
+    margin: 0.25rem 0 0;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    white-space: pre-line;
+}
+
+.zz-vd-note {
+    margin: 0;
+    color: var(--pv-ink);
+    font-size: 0.875rem;
+    line-height: 1.65;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.zz-vd-note + .zz-vd-note {
+    margin-top: 0.75rem;
+}
+
+.zz-vd-note-muted {
+    color: var(--pv-muted);
+    font-size: 0.8125rem;
+}
+
+.zz-vd-empty {
+    margin: 0;
+    color: var(--pv-muted);
+    font-size: 0.8125rem;
+}
+
+.zz-vd-attachments {
+    display: grid;
+    gap: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.zz-vd-attachments li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5625rem 0;
+    border-top: 1px solid var(--pv-line);
+    font-size: 0.8125rem;
+}
+
+.zz-vd-attachments li:first-child {
+    padding-top: 0;
+    border-top: 0;
+}
+
+.zz-vd-attach-icon {
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+    color: var(--pv-muted);
+}
+
+.zz-vd-attach-name {
+    flex: 1 1 10rem;
+    min-width: 0;
+    color: var(--pv-ink);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.zz-vd-attach-type {
+    flex: none;
+    color: var(--pv-muted);
+    font-size: 0.6875rem;
+}
+
+.zz-vd-attach-download {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 0.25rem;
+    margin-inline-start: auto;
+    color: var(--pv-link);
+    font-size: 0.75rem;
+    font-weight: 650;
+    text-decoration: none;
+}
+
+.zz-vd-attach-download:hover {
+    text-decoration: underline;
+}
+
+@media (max-width: 767px) {
+    .zz-vd-head {
+        align-items: flex-start;
+        padding: 0.875rem;
+    }
+
+    .zz-vd-id h2 {
+        font-size: 1.25rem;
+    }
+
+    .zz-vd-amount b {
+        font-size: 1.25rem;
+    }
+
+    .zz-vd-facts {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.5rem;
+    }
+
+    .zz-vd-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.75rem;
+    }
+
+    .zz-vd-card {
+        padding: 0.875rem;
+    }
+
+    .zz-vd-kv > div {
+        gap: 0.75rem;
+    }
+}
 /* Vouchers pilot: desktop table, phone voucher cards. */
 .fi-resource-vouchers.zz-list-page .zz-voucher-card-cell,
 .fi-resource-vouchers.zz-list-page .fi-ta-cell-phone-card,
