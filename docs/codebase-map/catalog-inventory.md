@@ -1,4 +1,5 @@
 # Catalog & Inventory
+> Last checked: 2026-11-15, branch `feature/erp-pages-pilot` (Products view page now uses the card/fold design: identity/fact cards, details, wholesale, variations, media, description, and stacked Stock Movement History/Videos folds; list/form pilot from 2026-11-14 is unchanged)
 > Last checked: 2026-11-12, branch `feature/amazon-supplier-import` (Amazon.com/.ae/.co.uk/.de/.in support through the config source registry; Amazon Twister parser; catalog-only imports with inactive products; before it: review popup variation preview; before it: browser-side media upload fallback; before it: Phase 6 warehouse reports)
 > Last checked: 2026-11-05, branch `claude/order-management-features-nafks7` (Purchase view page, Create purchase wizard, Edit purchase redesign, out-of-stock products hidden from the storefront and resellers)
 > Last checked: 2026-11-03, branch `claude/upbeat-franklin-hy6fhr` (T5b: `Product` is soft-deleted; `ProductTrashService` moves its orders and purchases to Trash with it, `TrashedProducts` page; T5a: purchases and stock pools are soft-deleted; `PurchaseItem` and `LcFile` hide the rows of a purchase in Trash; `StockPoolMembership`; `StockMovementService::syncProductStock` works by product id; the stock movements list has no bulk delete); before it: 2026-11-01 (T4a: suppliers soft-deleted; delete = Trash, phase T3: soft deletes on this module's catalog / storefront / CRM rows); before it: 2026-10-25, branch `feature/trade-portal-landed-cost` (Trade Portal landed cost and machine serials)
@@ -78,8 +79,11 @@ The Catalog & Inventory module manages products, variants, categories, digital m
 | `app/Filament/Resources/Products/Pages/ListProducts.php` | Product listing table with search, category filtering, and export actions. |
 | `app/Filament/Resources/Products/Pages/CreateProduct.php` | Create form for new simple or variable catalog items. |
 | `app/Filament/Resources/Products/Pages/EditProduct.php` | Edit page for product data, variant matrices, and media. |
-| `app/Filament/Resources/Products/Pages/ViewProduct.php` | Infolist page displaying product specifications and stock summaries. |
-| `app/Filament/Resources/Products/RelationManagers/ProductVideosRelationManager.php` | Read-only product **Videos** tab listing every imported clip (`product_videos`) with an Open action. |
+| `app/Filament/Resources/Products/Pages/ViewProduct.php` | Product view page with the approved identity/fact/card/fold layout; relation managers render as stacked folds. |
+| `app/Filament/Resources/Products/Support/ProductViewData.php` | Read-only product view data: image/gallery URLs, prices, stock facts, tiers, variants, status and labels. |
+| `resources/views/filament/products/view-*.blade.php` | Product view head, facts, details/wholesale, variations, media and description partials. |
+| `resources/views/filament/products/ledger-relation-manager.blade.php` | Product support-table fold used by Stock Movement History and Videos. |
+| `app/Filament/Resources/Products/RelationManagers/ProductVideosRelationManager.php` | Read-only product **Videos** fold listing every imported clip (`product_videos`) with an Open action. |
 | `app/Filament/Resources/Products/Pages/BulkUpdateStock.php` | Bulk inventory update tool allowing rapid tabular stock level adjustments. |
 | `app/Filament/Resources/Products/Widgets/ProductStatsOverview.php` | Dashboard widget showing total catalog count, out-of-stock items, and low-stock counts. |
 | `app/Filament/Resources/Categories/CategoryResource.php` | Category taxonomy management with hierarchy and icon selection. Has a Trash page (`Pages/TrashedCategories.php`, T3). |

@@ -10,6 +10,9 @@
     $money = fn ($amount): string => MoneyFormatter::currency($amount, 'BDT');
     $items = $order->items;
     $showReturned = $items->contains(fn ($item): bool => (int) $item->returned_quantity > 0);
+    // A reseller's order shows what each unit costs the reseller (the store rate) beside the sale rate the
+    // reseller set for their customer -- the rate the invoice prints (owner rule 2026-11-15).
+    $resellerRates = $order->showsResellerSaleRates();
 @endphp
 
 <div class="zz-od-card">
@@ -24,7 +27,12 @@
                     @if ($showReturned)
                         <th class="zz-od-n">{{ __('Returned') }}</th>
                     @endif
-                    <th class="zz-od-n">{{ __('Unit price') }}</th>
+                    @if ($resellerRates)
+                        <th class="zz-od-n">{{ __('Store rate (reseller\'s cost)') }}</th>
+                        <th class="zz-od-n">{{ __('Reseller\'s sale rate (customer pays)') }}</th>
+                    @else
+                        <th class="zz-od-n">{{ __('Unit price') }}</th>
+                    @endif
                     <th class="zz-od-n">{{ __('Weight (kg)') }}</th>
                     <th class="zz-od-n">{{ __('Subtotal') }}</th>
                 </tr>
@@ -52,7 +60,13 @@
                         @if ($showReturned)
                             <td class="zz-od-n">{{ (int) $item->returned_quantity > 0 ? $item->returned_quantity : '—' }}</td>
                         @endif
-                        <td class="zz-od-n">{{ $money($item->unit_price) }}</td>
+                        @if ($resellerRates)
+                            @php($costRate = $order->resellerCostRate($item))
+                            <td class="zz-od-n">{{ $costRate !== null ? $money($costRate) : '—' }}</td>
+                            <td class="zz-od-n"><b>{{ $money($order->lineUnitPrice($item)) }}</b></td>
+                        @else
+                            <td class="zz-od-n">{{ $money($item->unit_price) }}</td>
+                        @endif
                         <td class="zz-od-n">{{ $item->unitWeightKg() !== null ? number_format($item->unitWeightKg(), 3) : '—' }}</td>
                         <td class="zz-od-n"><b>{{ $money($item->subtotal) }}</b></td>
                     </tr>

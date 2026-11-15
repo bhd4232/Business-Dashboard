@@ -4,9 +4,9 @@
     icon="heroicon-o-bell"
     :badge="$unreadCount ?: null"
     :aria-label="$unreadCount
-        ? 'Open notifications ('.$unreadCount.' unread)'
-        : 'Open notifications'"
+        ? __('Open notifications (:count unread)', ['count' => $unreadCount])
+        : __('Open notifications')"
     x-on:click="$dispatch('open-modal', { id: 'database-notifications' })"
 >
-    Notifications
+    {{ __('Notifications') }}
 </x-filament::dropdown.list.item>

@@ -48,6 +48,7 @@ class OrderSummaryCardService
      *     tracking_url: ?string,
      *     customer_phone: ?string,
      *     file_name: string,
+     *     pdf_file_name: string,
      * }
      */
     public function build(Order $order): array
@@ -85,10 +86,8 @@ class OrderSummaryCardService
                 'name' => trim(($item->product?->name ?? __('Item')).($item->variant_label ? ' ('.$item->variant_label.')' : '')),
                 'quantity' => (int) $item->quantity,
                 'image' => $this->itemImage($item, $order),
-                'price' => $money($buyerView ? $item->buyerUnitPrice() : (float) $item->unit_price),
-                'amount' => $money($buyerView
-                    ? $item->buyerSubtotal()
-                    : ((float) $item->subtotal ?: (int) $item->quantity * (float) $item->unit_price)),
+                'price' => $money($order->lineUnitPrice($item)),
+                'amount' => $money($order->lineSubtotal($item)),
             ])
             ->values()
             ->all();
@@ -167,6 +166,7 @@ class OrderSummaryCardService
             // card image attached.
             'customer_phone' => PhoneLinks::internationalDigits($order->customer?->phone),
             'file_name' => 'order-'.str($order->order_number)->slug().'.png',
+            'pdf_file_name' => 'order-'.str($order->order_number)->slug().'.pdf',
         ];
     }
 

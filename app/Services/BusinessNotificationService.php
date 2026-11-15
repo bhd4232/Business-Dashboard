@@ -153,10 +153,33 @@ class BusinessNotificationService
                 continue;
             }
 
-            foreach ($user->pushDevices()->where('is_active', true)->get() as $device) {
+            $devices = $user->pushDevices()->where('is_active', true)->get();
+
+            foreach ($devices as $device) {
+                if (! $this->appWantsAlert($device, $devices, $alertKind)) {
+                    continue;
+                }
+
                 $this->sendToDevice($device, $alertKind, $title, $body, $data, $actionUrl);
             }
         }
+    }
+
+    /**
+     * Which app gets which alert. ZamZam Mail gets email alerts only. The ERP app gets everything, except that a
+     * person who also has ZamZam Mail gets new-mail alerts there alone, so one email is not announced twice.
+     *
+     * @param  Collection<int, PushDevice>  $devices  The user's active devices.
+     */
+    protected function appWantsAlert(PushDevice $device, Collection $devices, string $alertKind): bool
+    {
+        $isMailAlert = in_array($alertKind, PushDevice::MAIL_APP_ALERT_KINDS, true);
+
+        if ($device->app === PushDevice::APP_MAIL) {
+            return $isMailAlert;
+        }
+
+        return ! ($isMailAlert && $devices->contains('app', PushDevice::APP_MAIL));
     }
 
     /**

@@ -1,0 +1,686 @@
+# ERP Design Rollout Plan
+
+> Status: **draft for owner approval**, 2026-11-13.
+> Reference pages: **Order view** and **New order** (approved and implemented).
+> Detailed list-page playbook: `docs/design/list-page-redesign-plan.md`.
+> Detailed order-view plan: `docs/design/order-view-redesign-plan.md`.
+> Static design previews: `docs/design/order-ledger-redesign/`,
+> `docs/design/order-pages-preview/`.
+
+## 0. Approval and execution
+
+- **2026-11-14 — owner approved the design language and asked to finish the work.**
+  The approved set is: the order list / order view / new-order design, the L+
+  phone shell (four fixed tabs + More), the bottom company favicon switcher,
+  the minimal header (full vertical logo + search + profile), notifications and
+  app errors inside the profile, the responsive language switch, the floating
+  app-upgrade notice, and the screen crops at 90% (320px) / 95% (other phones).
+- **Production status:** the approved phone shell is implemented on
+  `feature/phone-shell` (L+ dock, More, company favicon switcher, minimal
+  header, universal phone search, profile notifications/errors/language and the
+  floating app-upgrade notice). Verification and release notes are in this
+  branch.
+- **Still owner-gated:** the full ERP page wave order and the KPI numbers for
+  Tier A list pages. Those are separate from the shell work and are not
+  implemented until the owner signs off the numbers.
+- **Frozen:** the order-view `Print / Card / Edit / Change status / Action`
+  dock. A global app zoom would scale it; do not apply production zoom without
+  a specific exception.
+
+### Implementation status — 2026-11-14
+
+- [x] L+ phone dock: four fixed tabs + More, company favicon, quick-create.
+- [x] Company sheet with search, All Companies, current check and favicon/initial.
+- [x] More sheet: groups → pages → child items, with search and back.
+- [x] Minimal header: full vertical logo, search icon, profile avatar; no sidebar
+  button, company dropdown or bell on the phone.
+- [x] Phone universal search route `/admin/quick-search` for pages, orders,
+  products and customers.
+- [x] Profile notifications, persistent app-error highlight/row, language switch.
+- [x] Floating app-upgrade notice with Later/close and save-bar stacking.
+- [x] Quick search/lang/notice icons and all new strings in English + Bangla.
+- [x] Targeted tests, `TranslationParityTest`, `InfoTipGuardTest` and
+  `npm run build`.
+- [ ] App-wide 90/95% zoom in the production shell — needs the order-dock
+  exception.
+- [ ] ERP page wave order and Tier A KPI numbers — owner-gated.
+
+## 1. Goal
+
+Apply one design language to every ERP screen so the system feels like one
+product, not a collection of separately styled Filament pages.
+
+The approved order pages are the reference:
+
+- compact page header;
+- one card system with uppercase muted section headings;
+- 48px collapsible fold rows with a muted title, short value and chevron;
+- flat rows with a single separator; no nested cards;
+- company-coloured primary action, neutral secondary actions;
+- company button-text setting (Auto / White / Dark);
+- compact phone gutters, phone cards and the existing dirty-only save bar;
+- the order view's phone bottom action bar stays **frozen**;
+- light and dark mode, Bangla and English.
+
+Business logic, permissions, company isolation, routes and saving rules must
+not change.
+
+## 2. Scope
+
+### In scope
+
+Every internal ERP screen:
+
+| Panel | Examples |
+| --- | --- |
+| Admin | Sales, Catalog, Finance, Purchases, Inventory, CRM, Site, Courier, Reports, Settings, System |
+| IMS Office | IMS resources and reports |
+| Trade | Trade portal screens |
+| Investor | Investor portal screens |
+| Reseller | Reseller portal screens |
+
+Both desktop and phone layouts, list / create / edit / view / dashboard /
+settings / report screens.
+
+### Out of scope
+
+- The public Blade storefront and Next.js storefront pages.
+- The order view's phone bottom action bar.
+- The existing dirty-only floating save/create behaviour.
+- Business rules, field names, validation, permission logic or company scope.
+
+## 3. Design contract
+
+### 3.1 Page header
+
+- Title: 20px on a phone, 22px from 1024px.
+- Subheading: 13px muted.
+- Vertical rhythm: 8px.
+- Header actions: 40px high.
+- One primary action in the company colour; secondary actions neutral.
+- The header stays sticky.
+- **Phone:** no hamburger, no sidebar button and no separate navigation row.
+  The header keeps the full vertical company logo at its natural ratio, the
+  search icon and the profile avatar. The bottom dock + More sheet are the only
+  navigation. A back arrow appears only on a detail page.
+- **Desktop:** the sidebar and header stay as they are; the bottom dock is
+  phone-only.
+- Page-specific headers (order view, purchase view, Inbox, Trade) keep their
+  existing special layout unless the owner approves a change.
+
+### 3.2 Cards
+
+- One surface, 1px line, 1rem radius.
+- Uppercase 12px muted heading with a 16px icon for always-open cards.
+- No shadow-heavy cards; no card inside a card.
+- Rows are flat with one line between them.
+- Empty state is a short line, never a giant decorative empty card.
+
+### 3.3 Folds
+
+- 48px summary row.
+- Muted 13px title, short value, chevron.
+- The chevron rotates when open.
+- Filled sections open by default; empty sections stay collapsed.
+- Used for secondary sections such as Invoice details, Note, Activity and the
+  order ledgers.
+
+### 3.4 Tables and lists
+
+- Five to seven main columns.
+- Two-line cells, for example identity + date, customer + phone, amount + due.
+- One primary next-step action per row; the rest in `⋯`.
+- Low-value columns stay toggleable and hidden by default.
+- Phone: one card per row; identity and status first, money and actions last.
+- Do not add decorative KPI cards to log/system pages.
+
+### 3.5 Forms
+
+- Main column + side column on desktop; one column on phone.
+- Open cards for Customer, Items, Totals and Payment.
+- Folds for optional sections such as Invoice details and Note.
+- Selected customer/entity card with a copyable address where relevant.
+- Soft neutral field surfaces; labels are 11px muted.
+- Keep the current save buttons and the dirty-only floating bar. Do not invent
+  a second save flow.
+
+### 3.6 Phone
+
+- Compact page gutters, consistent card edge and row alignment.
+- Cards stack in reading order.
+- The floating save bar only appears when the form is dirty.
+- The order view bottom action bar remains unchanged.
+- Touch targets: at least 44px for primary actions, 40px minimum elsewhere.
+
+### 3.7 Language switcher
+
+The language switch is a first-class part of the header, not a single
+ambiguous menu item.
+
+- Always show **both** languages: English and বাংলা. Never only
+  “Switch to Bangla/English”.
+- **≥ 1024px:** compact two-option segmented control in the top bar, before
+  notifications and the profile avatar.
+- **< 1024px:** no cramped top-bar control; use a full-width segmented control
+  inside the profile menu/sheet.
+- Each option is equal width, 36px high on desktop and at least 44px on a phone.
+- The active option uses the primary-soft surface, primary text and a check
+  icon; never rely on colour alone.
+- Switching state: disable both options and show a small spinner on the selected
+  one until the page reloads.
+- Keep `role="group"`, `aria-label="Language"` and `aria-pressed` on the options;
+  keep a visible focus ring.
+- Both labels must fit without layout shift in Bangla and English; dark mode uses
+  the same tokens.
+- HTML preview: `docs/design/language-switcher-preview/index.html`.
+- Review board: `docs/design/language-switcher-preview/language-switcher-board.png`.
+- Desktop / phone crops: `language-switcher-desktop.png`, `language-switcher-mobile.png`.
+
+### 3.8 App upgrade notice
+
+When a deployment is ready, the upgrade must be visible without opening the
+profile menu.
+
+- Show a floating notice only when an update is actually available.
+- **Desktop:** bottom-right card, 384px max-width, above page content; no layout
+  shift.
+- **Phone:** compact bar above the bottom navigation, safe-area aware.
+- If the dirty-only floating save bar is visible, the upgrade notice stacks
+  **above** it; the save bar keeps priority and neither covers the other.
+- Show the available version, a short line, one **Upgrade** primary action and a
+  **Later**/close dismiss. Upgrade opens the existing confirmation modal and
+  route; do not create a second update flow.
+- Keep the existing profile-menu Upgrade App row as a fallback.
+- Reuse `data-zz-app-upgrade-action` so the existing updater JS reveals the
+  notice; do not add a second polling loop.
+- Keep the screen-reader status line; the visual notice is additional.
+- Dark mode uses the same warning/primary tokens.
+- HTML preview: `docs/design/app-upgrade-preview/index.html`.
+- Review board: `docs/design/app-upgrade-preview/app-upgrade-board.png`.
+
+### 3.9 Bottom navigation
+
+The **global phone bottom bar** is being redesigned. It is separate from the
+order view's action dock; that dock stays frozen.
+
+- B used five slots: Dashboard, company switch, quick create, Orders, Products.
+  The final L+ uses four fixed tabs + More, with the company favicon at the left
+  and quick-create at the right.
+- The long company name is not printed in the dock; the company favicon is the
+  identity, with the status dot.
+- Safe-area inset at the bottom; each tab at least 44px high.
+- Active tab must be obvious without relying on colour alone.
+- Quick-create menu opens above the bar, never clipped by the safe area.
+- Keyboard/focus states and dark mode follow the shared tokens.
+- Twelve design directions are ready for owner selection:
+  - **A — Classic elevated:** full-width bar, soft active pill, raised `+`.
+  - **B — Floating dock:** detached blurred dock, raised `+`.
+  - **C — Minimal indicator:** flat bar, top indicator, compact inset `+`.
+  - **D — Notch bar:** curved cutout around the raised `+`, active pill + underline.
+  - **E — Morphing tab:** inactive tabs icon-only; the active tab expands to a label pill.
+  - **F — Split islands:** two small floating docks with a separate centre `+`.
+  - **G — Command pill:** a wide labelled Create pill replaces the circular `+`.
+  - **H — Right FAB:** four-tab dock with the quick-create at the right thumb.
+  - **I — Arc shelf:** a curved floating shelf with the `+` lifted in the centre.
+  - **J — Command sheet:** a compact current-section pill opens a full navigation grid.
+  - **K — Bento dock:** uneven tiles give the bar a bento layout; the centre tile creates.
+  - **L — Scroll rail:** a horizontally scrollable pill rail with a fixed `+`.
+- B and L were the owner's preferred directions; the final phone shell is L+ with B+'s compact company treatment.
+- **B+ refinement:** keep the floating dock, remove the long company name
+  (company favicon + status dot), and collapse inactive labels under 360px. The
+  company favicon and the quick-create button use the same diameter: 54px at
+  390px and 50px at 320px.
+- **L+ refinement:** replace horizontal scrolling with four fixed tabs + a
+  **More** sheet; keep the **company switcher in the bottom dock** as the
+  current company's favicon at the left, the same diameter as quick-create
+  (54px at 390px, 50px at 320px). This scales without hidden destinations and
+  removes the top-bar company switch.
+- **More sheet:** More is a hierarchical navigation sheet, not a generic
+  dropdown. It opens above the L+ dock (dock stays visible) with three levels:
+  groups → pages → reports/settings. Use breadcrumb + back, global search at
+  level 1, scoped search below, and 44px rows. No nested popovers. Selecting a
+  leaf opens the page and closes the sheet.
+- Alternative browsing models are also designed: split pane, accordion and
+  search-first command palette. They all keep the L+ dock and the same
+  group → page → sub-page hierarchy.
+- **Company switcher:** lives in the bottom dock as a circle containing the
+  current company's **favicon uploaded in Company Settings** (`CompanySettingsService::faviconUrl()`),
+  with a green status dot. Fall back to the company initial only when no
+  favicon is set. The circle has the same diameter as quick-create: 54px at
+  390px and 50px at 320px. Tapping it opens a company sheet above the dock with
+  search, All Companies (super admin), the current company check and the rest.
+  It does not open a top-bar menu.
+- The header logo and the dock switcher are different assets: the header uses
+  the **full vertical company logo at its natural ratio** (never a favicon and
+  never cropped into a square or circle); the dock switcher uses the company
+  favicon. Company sheet logos are circles; each row uses that company's
+  favicon when set, otherwise its initial.
+- The HTML previews use a placeholder Z favicon. Production reads the current
+  company's uploaded favicon (`CompanySettingsService::faviconUrl()`) and uses
+  **one shared size token** for the company and quick-create circles, so the
+  two cannot drift apart.
+- **Implemented:** the company circle is the favicon (initial fallback); it is
+  54px at 390px and 50px at 320px, exactly the quick-create diameter.
+- More previews: `docs/design/more-menu-preview/index.html` and
+  `docs/design/more-menu-preview/alternatives.html`.
+- Company preview: `docs/design/company-switcher-bottom/index.html`.
+- Minimal header preview: `docs/design/minimal-header-preview/index.html`.
+- Do not change the order view's `Print / Card / Edit / Change status / Action`
+  dock.
+- HTML previews: `docs/design/bottom-nav-preview/index.html`,
+  `more-styles.html`, `more-styles-2.html`, `more-styles-3.html`,
+  `docs/design/bottom-nav-refinement/index.html`.
+- Review boards: `bottom-nav-board.png`, `bottom-nav-more-board.png`,
+  `bottom-nav-more2-board.png`, `bottom-nav-more3-board.png`,
+  `bottom-nav-refinement-board.png`.
+
+### 3.10 Universal search and profile notifications
+
+- The phone header shows the **full vertical company logo only** — no separate
+  company name and no page title. Use the actual vertical logo asset at its
+  natural aspect ratio (about 44px high, max-width 88px), `object-fit:
+  contain`, never a favicon and never cropped into a square or circle.
+- The bottom company switcher is a **circle** showing the current company's
+  **favicon from Company Settings**, with the company initial as fallback. It is
+  the same diameter as quick-create: **54px at 390px and 50px at 320px** — the
+  two circles must never differ in size. Company sheet logos are circles too.
+- One **search icon on the right**, next to the profile avatar, is the universal entry point; the full vertical company logo stays on the left.
+- Tapping it slides a floating search bar down from the top, over the current
+  page (below the status bar), with:
+  - a focused search field and Cancel/close;
+  - recent searches;
+  - grouped results across pages, orders, customers, products, reports and
+    settings;
+  - the full path under each result, so a deep page is understandable;
+  - Escape/back/Cancel closes it without moving the page.
+- No permanent search field in the header.
+- The **notification bell is inside the profile menu**, with an unread badge;
+  the header has no bell. The profile menu also holds language, settings,
+  upgrade and logout.
+- The profile avatar carries the header alert states:
+  - no alert: plain avatar;
+  - unread notifications: red count badge (for example `3`);
+  - app update ready: amber ring around the avatar;
+  - both: red badge + amber ring.
+  These are only indicators; the profile menu explains them.
+
+### 3.11 App errors and persistent alerts
+
+- An app error is **not a one-off toast**. It creates a persistent alert.
+- The profile avatar gets a **danger ring** and a red alert badge (`!` or the
+  unread count); it stays highlighted until the error is resolved or
+  acknowledged.
+- The profile menu pins an **App errors** row in danger colour above ordinary
+  notifications; the row opens an error center.
+- A critical error may also show a compact banner below the header. The banner
+  can be dismissed; the profile highlight cannot.
+- The error center lists each error with module, time, status and per-error
+  **Retry / Details** actions. The highlight clears only when no open errors
+  remain or they are acknowledged.
+- Error state takes precedence over the update ring; unread notification count
+  can still be shown.
+- Errors must be surfaced by the module guard/error logging layer, never
+  swallowed silently. No generic menu or toast-only treatment.
+- Preview: `docs/design/error-alert-preview/index.html`.
+- **Implemented in the phone shell (2026-11-14):** the avatar ring, the pinned
+  App errors row with its count, and a link to the deployment-error log. The
+  per-error Retry/Details centre remains future work because `DeploymentError`
+  has no retry contract yet.
+
+### 3.12 Colour and language
+
+- Primary actions use the company colour and the company button-text setting.
+- Secondary actions stay neutral.
+- Every new visible string goes through `__()` and both `lang/en.json` and
+  `lang/bn.json`.
+- Instruction text goes in the shared ⓘ component, not grey paragraphs.
+
+### 3.13 Screen zoom
+
+- **Owner request 2026-11-13:** the 320px phone screen uses **90% zoom**; every
+  other phone screen uses **95% zoom**. Desktop is not part of this decision
+  unless the owner extends it.
+- Use one shell-level rule, never a different zoom per page.
+- Preview screen crops apply the zoom; the review boards stay at 100% so
+  spacing and alignment can be inspected.
+- The screen crops (PNG deliverable) use 90% at 320px and 95% elsewhere; the
+  review boards stay at 100%. Production app-wide zoom is **not applied yet**:
+  it would also scale the frozen order-view action dock and needs an explicit
+  owner exception.
+- Verify no clipped dock, search overlay, sheet, toast or safe-area control at
+  both zoom levels.
+
+## 4. Page archetypes
+
+| Archetype | Treatment |
+| --- | --- |
+| List / index | Header, KPI strip where meaningful, tabs for real workflows, quick filters, two-line rows, one primary action, phone cards |
+| Create / edit | Header, summary card, main/side cards, folds for optional sections, existing save behaviour |
+| View / detail | Summary header, main cards, side cards, stacked ledgers, activity |
+| Dashboard | KPI cards, chart cards, short lists; no dense screen-sized table |
+| Settings | Section cards, labelled fields, toggles, save bar; no heavy table |
+| Report | Filter bar, summary cards, table, export; print layout separate |
+| Relation manager / embedded table | Flat rows inside the parent card; no second card layer |
+| Log / system | Filter-first, dense rows, copyable IDs, no decorative KPIs |
+| Exception | Inbox, POS and chat keep their specialised layout; unify tokens, header and buttons only |
+
+## 5. Tiers
+
+### Tier A — high-traffic operational pages
+
+Full treatment: header, KPI cards, tabs, quick filters, two-line rows, primary
+action, phone cards, empty/loading states.
+
+Examples: Orders, Customers, Products, Vouchers, Expenses, Purchases, Courier
+Bookings, Resellers, Quotations.
+
+### Tier B — master/support pages
+
+Cards, compact rows, quick filters, Edit/Open only; fewer or no KPI cards.
+
+Examples: Categories, Warehouses, Suppliers, Accounts, Users, Roles, Expense
+Categories, Offers, Product Carousels, Stock Pools, Settings pages.
+
+### Tier C — logs/system pages
+
+No decorative cards; filter-first, dense rows, copyable IDs.
+
+Examples: Audit Logs, SMS/Email/Webhook Logs, Deployment Errors, Meta Events,
+Crash Reports.
+
+### Exceptions
+
+Inbox, POS, Dashboard, Reports, Auth screens and relation managers: use the
+shared tokens and header/buttons, but keep their purpose-built layouts.
+
+## 6. Phase 0 — Audit
+
+Create `docs/design/erp-page-audit.md` with one row per page:
+
+| Field | What to record |
+| --- | --- |
+| Panel | Admin / IMS / Trade / Investor / Reseller |
+| Cluster | Sales, Catalog, Finance, … |
+| Resource / page | Class and route |
+| Archetype | List, form, view, dashboard, settings, report, exception |
+| Tier | A / B / C |
+| Current layout | Table, cards, custom Blade, infolist |
+| Mobile today | Cards, horizontal scroll, unusable |
+| Actions | Primary and secondary actions |
+| Filters / tabs | Existing real workflow only |
+| Empty / loading | Current behaviour |
+| Risks | Custom JS, charts, special layout |
+| Owner decision | KPIs and any page-specific rules |
+
+The audit is the gate before any page work.
+
+## 7. Phase 1 — Shared foundation
+
+### 7.1 CSS layer
+
+- Add `resources/css/filament/admin/design-system.css`.
+- Extract the approved card, fold, row, badge, empty-state and header tokens
+  from `theme.css` into one layer.
+- Keep aliases for the existing `--ov-*` / `--pv-*` tokens during migration so
+  reference pages do not break.
+- Page-specific CSS is allowed only for a genuine exception.
+- Do not copy the same card CSS into each resource.
+
+### 7.2 Blade components
+
+Create shared components under `resources/views/components/zz/`:
+
+- `page-header`
+- `card`
+- `fold`
+- `summary-row`
+- `data-row`
+- `kpi-card`
+- `empty-state`
+- `form-section`
+- `action-bar` (display only; existing save logic stays)
+- `language-switch` (shared by the top bar and the profile sheet)
+- `app-upgrade-notice` (floating bottom notice; uses the existing updater)
+- `bottom-navigation` (retheme the existing Livewire component; do not fork it)
+
+### 7.3 Filament helpers
+
+- `HasDesignPage` trait: adds the page wrapper class and optional summary view.
+- `ListTablePreset`: two-line columns, action column, phone-card hooks.
+- `FormLayoutPreset`: main/side grid, open cards, optional folds.
+- `ViewLayoutPreset`: summary header, side cards, stacked sections.
+- `ModuleGuard::run()` around every new KPI/summary query.
+
+### 7.4 Language switch
+
+- Build one shared `language-switch` component with the same markup in the top
+  bar and the profile sheet; approved HTML preview:
+  `docs/design/language-switcher-preview/index.html`.
+- Register it through the panel’s user-menu render hook; keep the existing
+  language route and locale middleware.
+- Add the compact control to the admin top bar at ≥1024px and the full-width
+  control to the profile menu below that.
+- Do not change how the locale is stored or how the page reloads.
+
+### 7.5 App upgrade notice
+
+- Add one floating notice to the app shell, not to every page.
+- Reuse the existing `app-updater` JS and `data-zz-app-upgrade-action`; the
+  profile-menu row remains the fallback.
+- Add the “Later/close” state so a dismissed notice does not return until the
+  next page load; keep the profile row available.
+- Stack above the dirty save bar and above the phone bottom navigation; do not
+  touch the order view's bottom dock.
+- Use the existing confirmation modal and upgrade route.
+
+### 7.6 Bottom navigation
+
+- Final phone shell: L+ with four fixed tabs (Dashboard, Orders, Products, More),
+  the company favicon switcher at the left and quick-create at the right, both
+  the same diameter (54px at 390px, 50px at 320px).
+- Retheme the existing `AdminBottomNavigation` partial; keep the existing quick
+  actions, company switch, `wire:ignore` and popup behaviour.
+- More opens one navigation sheet with three drill-down levels (groups → pages
+  → reports/settings), breadcrumb/back and search; do not nest popovers.
+- The company switcher stays in the bottom dock; do not move it to the top bar.
+- The split-pane, accordion and command-palette alternatives are explorations;
+  owner picks one browsing model before implementation.
+- Remove the phone hamburger/sidebar button and any duplicate header nav; keep
+  the desktop sidebar.
+- Header: full vertical company logo only (not a favicon), one search icon,
+  profile avatar. Notifications move into the profile menu. Tapping search opens
+  the floating universal search bar.
+- Keep the company switcher in the bottom dock, not the header; use the Company
+  Settings favicon with an initial fallback and keep it the same diameter as
+  quick-create.
+- Keep the order view's action dock separate and untouched.
+- Verify safe-area, favicon/fallback, equal company/quick-create sizes,
+  quick-create positioning, More drill-down, company sheet and dark mode.
+- HTML previews: `docs/design/bottom-nav-preview/index.html` and
+  `docs/design/more-menu-preview/index.html`.
+
+### 7.7 Reference freeze
+
+Orders list, Order view and New order must look identical after the shared
+layer is introduced. Take before/after screenshots and compare.
+
+## 8. Phase 2 — Pilot
+
+Pilot three pages first; owner approval is the gate before any wave:
+
+1. **Customers** — list + view + form.
+2. **Products** — list + form.
+3. **Vouchers** — list + form.
+
+Each pilot gets desktop and phone screenshots, dark mode, empty state, and the
+full test set. Static previews already exist in
+`docs/design/list-pages-preview/` and must be refreshed after implementation.
+
+## 9. Phase 3 — Rollout waves
+
+Three to five pages per wave, one pull request per wave.
+
+| Wave | Pages |
+| --- | --- |
+| 0 | Shared foundation; Orders reference freeze; no visual change |
+| 1 | Customers, Products, Vouchers, Quotations, Resellers |
+| 2 | Expenses, Purchases, Suppliers, Purchase Receipts, Supplier Orders |
+| 3 | Courier Bookings, Courier Providers, Complaints, Leads, Broadcasts |
+| 4 | Accounts, Customer Payments, Transaction Ledgers, Fund Sources, Fund Transfers |
+| 5 | Categories, Warehouses, Stock Movements, Stock Pools, Offers, Reviews, Carousels |
+| 6 | Users, Roles, Companies, Storefront Settings, Site Theme, Menus, Pages |
+| 7 | Dashboards, Reports, Investor / Reseller / IMS / Trade portal pages |
+| 8 | Audit Logs, SMS/Email/Webhook Logs, Deployment Errors, Crash Reports, Meta Events |
+
+## 10. Per-page recipe
+
+1. Read the resource, page, table, form and model.
+2. Classify the archetype and tier.
+3. Choose the KPI numbers and get owner approval (lists only).
+4. Add tabs only for real status/workflow.
+5. Reuse two to four existing filters as quick filters.
+6. Reduce tables to five to seven main columns.
+7. Turn related fields into two-line cells.
+8. Choose one primary next-step action; move the rest to `⋯`.
+9. Map phone card areas and the save/action bar.
+10. Reuse the shared cards/folds; no page-specific copies.
+11. Keep empty and loading states compact.
+12. Add tests for cards, filters, actions, phone markup and permissions.
+13. Take screenshots at 375, 768, 1024 and 1440px, light and dark.
+14. Update `CHANGELOG.md`, `UPDATE_NOTES.md`, `PROJECT_GUIDE.md` and the
+    matching codebase-map file.
+
+## 11. What must not change
+
+- Business logic, queries, calculations and money movement.
+- Field names, validation, saving rules and route/deep-link behaviour.
+- Permissions, company scope and Trash/delete rules.
+- Existing translations and their parity.
+- The order view's phone bottom action bar.
+- The dirty-only floating save bar's behaviour.
+- Existing production action icons and labels; only their visual container may
+  align with the shared cards.
+
+## 12. QA matrix
+
+| Check | How |
+| --- | --- |
+| 375 / 768 / 1024 / 1440px | Browser resize |
+| Dark mode | Theme toggle |
+| Bangla / English | Language switch |
+| Empty list | Filter with no rows |
+| One row / 100+ rows | Pagination and performance |
+| Keyboard only | Tab, Enter, Escape, focus rings |
+| 200% zoom | Browser zoom |
+| Limited role | Permission test |
+| All Companies | Super admin |
+| Deep link with filters | Paste URL |
+| Search, sort, filters, bulk actions | Every control |
+| Phone save bar | Dirty, save, validation, create another |
+| Phone bottom bar | Order view must show the unchanged dock |
+| Language switch | 320 / 375 / 768 / 1024 / 1440px, both locales, active/pending, keyboard, dark |
+| App upgrade notice | Availability, version, Later/close, modal, dirty save bar stacking, bottom nav, dark |
+| Bottom navigation | 320 / 375 / 430px, company favicon/fallback, equal company/quick-create, active tab, safe area, dark |
+| Header | Full vertical company logo at natural ratio (not a favicon, not square/circle-cropped); no name/page title/bell/hamburger; search icon on the right; profile avatar |
+| Universal search | Open/close, recent, grouped results, deep paths, Escape/Cancel, keyboard |
+| Profile | Notifications with unread badge, language, settings, upgrade, logout; avatar alert badge/ring |
+| App errors | Persistent avatar ring/badge, pinned App errors row, banner, error center, Retry/Details, resolve/acknowledge |
+| Company switcher | Bottom Company Settings favicon (fallback initial), equal to quick-create at 390/320, sheet search, All Companies, current check, 320px |
+| Screen zoom | 320px=90%, other phone screens=95%; crops match, boards 100%, no clipped dock/sheet/toast |
+| More sheet | Level 1/2/3, breadcrumb/back, search, leaf navigation, close, 320px |
+| Order action dock | Frozen; no diff |
+| Console errors | Devtools |
+| N+1 | Query-count test |
+
+Automated:
+
+```bash
+php artisan test --filter=OrderMobileViewTest
+php artisan test --filter=OrderFormRedesignTest
+php artisan test --filter=TranslationParityTest
+php artisan test
+npm run build
+```
+
+The full suite must be green before a `main` push. If the sandbox cannot run the
+full suite, record the exact failing test and do not force a main push.
+
+## 13. Risks
+
+| Risk | Mitigation |
+| --- | --- |
+| Each page gets its own card CSS | Build the shared design-system layer first |
+| Filament DOM changes | Visual regression screenshots; pin Filament |
+| Global CSS breaks unrelated pages | Scope by page class/archetype; no broad tag selectors |
+| Phone bottom bars change | Freeze the order dock; diff guard |
+| Forms look different from the mock | Pilot one form, then reuse the shared form preset |
+| KPIs are invented | Owner-approved numbers only |
+| Slow card queries | Grouped counts, indexes, eager loading |
+| Translation drift | Parity test in every PR |
+| Scope grows | Tier rules and one wave at a time |
+| Full test suite unavailable | Targeted tests plus recorded blocker; no force push |
+
+## 14. Definition of Done
+
+- [ ] Shared design-system CSS and Blade components exist.
+- [ ] Orders list, Order view and New order have no visual regression.
+- [ ] Every in-scope page uses a shared archetype.
+- [ ] Tier A pages have approved KPIs, tabs, filters and one primary action.
+- [ ] Phone layouts are carded and usable.
+- [ ] The language switch shows both languages and is responsive at every breakpoint.
+- [ ] A ready app upgrade appears as a floating bottom notice and stacks correctly.
+- [ ] The global bottom navigation uses L+ (four fixed tabs + More), the company favicon switcher and quick-create, and works at 320px.
+- [ ] The phone header has no hamburger or duplicate navigation.
+- [ ] The header shows only the full vertical logo, search icon and profile; notifications are in the profile menu.
+- [ ] The profile avatar shows a notification badge and/or update ring when needed.
+- [ ] An app error keeps the profile highlighted until resolved/acknowledged and opens the error center.
+- [ ] Search opens a floating top bar with useful grouped results.
+- [ ] The company switcher lives in the bottom dock, shows the Company Settings favicon (fallback initial), matches the quick-create diameter, and opens its sheet.
+- [ ] More drills down through groups, pages and reports without a generic menu.
+- [ ] The order view action dock is still frozen.
+- [ ] Dark mode and Bangla/English are checked.
+- [ ] Empty/loading states are compact and consistent.
+- [ ] The order view bottom action bar is byte-for-byte unchanged.
+- [ ] Permissions and company scope are unchanged.
+- [ ] Tests and screenshots are attached to every wave.
+- [ ] CHANGELOG, UPDATE_NOTES, PROJECT_GUIDE and codebase maps are current.
+- [ ] No duplicated page-specific card CSS.
+
+## 15. Approval gates
+
+1. ~~Owner approves this master plan, the tiers and the wave order.~~ Approved
+   2026-11-14 for the design language and phone shell; the page wave order is
+   still to be scheduled.
+2. Owner approves the KPI numbers for each Tier A list page. **Still open.**
+3. ~~Owner reviews the pilot screenshots before the first rollout wave.~~
+   Order pages and the phone-shell previews are approved.
+4. Owner reviews each page wave before it is merged to `main`.
+5. `main` moves only by fast-forward with explicit owner approval; no force.
+
+## 16. Execution order — finish all approved work
+
+1. **Shared shell tokens and guardrails** — one size token for company /
+   quick-create circles, the profile alert hierarchy, focus/safe-area rules, and
+   a diff guard for the frozen order dock.
+2. **Phone shell** — L+ dock (four tabs + More), company favicon switcher,
+   quick-create, More sheet at 2–3 levels, no hamburger/nav row.
+3. **Header and search** — full vertical logo, search icon, floating universal
+   search, profile avatar state.
+4. **Profile menu** — notifications, app errors, language switch, profile
+   settings, upgrade, logout; bell removed from the header.
+5. **Global feedback** — persistent app-error alert center, floating app-upgrade
+   notice stacking, language pending/active states.
+6. **Responsive pass** — 320 / 390 / 768 / 1024 / 1440px, dark mode, both
+   locales, keyboard/focus, safe area.
+7. **Verification and release** — targeted tests, full suite, `npm run build`,
+   screenshots, CHANGELOG/UPDATE_NOTES/PROJECT_GUIDE/codebase map, feature
+   branch commit and push. Never force.
+8. **ERP page waves** — only after the owner signs off the page order and KPI
+   numbers; run the audit / shared design-system / Customers–Products–Vouchers
+   pilot in that order.
+9. **ERP page audit** — done 2026-11-14 in `docs/design/erp-page-audit.md`:
+   159 surfaces, Tier A/B/C assignments, proposed waves and the KPI questions
+   for the owner. The next gate is the KPI + wave approval, not more code.
+
+No production code is changed by this plan file; implementation follows in the
+approved feature branch.

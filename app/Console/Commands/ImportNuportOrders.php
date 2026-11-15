@@ -16,6 +16,7 @@ class ImportNuportOrders extends Command
         {--map= : Text file with lines of "NUPORT-SKU = ERP-SKU" for Nuport SKUs the ERP does not have}
         {--create-missing : Create products that no SKU or mapping finds (inactive, stock 0, cost price 0)}
         {--open-live : Bring orders still open in Nuport (no courier parcel yet) in as live orders that take stock}
+        {--deduct-stock : After saving, also take the imported orders out of stock (see orders:deduct-nuport-stock)}
         {--apply : Save the orders. Without it the command only previews and saves nothing}';
 
     protected $description = 'Copy past orders (customer, products, payment, status) from a Nuport order export into a company';
@@ -59,6 +60,7 @@ class ImportNuportOrders extends Command
                 skuMap: $map,
                 createMissing: (bool) $this->option('create-missing'),
                 openAsLive: (bool) $this->option('open-live'),
+                deductStock: (bool) $this->option('deduct-stock'),
             );
         } catch (ValidationException $exception) {
             $this->error(collect($exception->errors())->flatten()->implode(' '));

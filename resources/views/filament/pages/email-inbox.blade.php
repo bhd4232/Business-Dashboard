@@ -101,7 +101,7 @@
 
                 <label class="zz-mail-search">
                     <x-filament::icon icon="heroicon-o-magnifying-glass" class="zz-mail-i" aria-hidden="true" />
-                    <input type="search" wire:model.live.debounce.400ms="search" placeholder="{{ __('Search mail, customers and order numbers') }}" aria-label="{{ __('Search mail') }}" autocomplete="off">
+                    <input type="search" @if ($this->focusSearch) autofocus @endif wire:model.live.debounce.400ms="search" placeholder="{{ __('Search mail, customers and order numbers') }}" aria-label="{{ __('Search mail') }}" autocomplete="off">
                 </label>
 
                 <span class="zz-mail-spacer"></span>

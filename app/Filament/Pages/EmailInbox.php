@@ -87,6 +87,12 @@ class EmailInbox extends Page
 
     public int $limit = self::PAGE_SIZE;
 
+    /** ZamZam Mail's bottom bar opens the page with ?do=search (focus the search box) or ?do=compose (a new message). */
+    #[Url(as: 'do', except: '')]
+    public string $entry = '';
+
+    public bool $focusSearch = false;
+
     /** @var array<int, int> Messages the person opened (or closed) by hand in the open conversation. */
     public array $opened = [];
 
@@ -141,6 +147,14 @@ class EmailInbox extends Page
         if ($this->threadId !== null) {
             $this->openThread($this->threadId);
         }
+
+        match ($this->entry) {
+            'search' => $this->focusSearch = true,
+            'compose' => $this->canManage() ? $this->composeNew() : null,
+            default => null,
+        };
+        // One-shot: drop it from the address so a reload does not open a second draft.
+        $this->entry = '';
     }
 
     // --- What is on the screen --------------------------------------------------------------------------

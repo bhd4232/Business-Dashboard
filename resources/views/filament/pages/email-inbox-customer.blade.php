@@ -62,7 +62,8 @@
                 <ul class="zz-mail-orders">
                     @foreach ($contact['orders'] as $order)
                         <li wire:key="cust-order-{{ $order->id }}">
-                            <a href="{{ \App\Filament\Resources\Orders\OrderResource::getUrl('view', ['record' => $order]) }}" target="_blank" rel="noopener">
+                            {{-- ZamZam Mail has no order page: there the row has no href, so it is text, not a link (same styling). --}}
+                            <a @if ($contact['erpLinks']) href="{{ \App\Filament\Resources\Orders\OrderResource::getUrl('view', ['record' => $order]) }}" target="_blank" rel="noopener" @endif>
                                 <span><b>{{ $order->order_number }}</b><small>{{ $order->order_date?->translatedFormat('M j, Y') }} · {{ __(\App\Models\Order::STATUSES[$order->status] ?? ucfirst((string) $order->status)) }}</small></span>
                                 <span>{{ $this->money($order->total_amount) }}</span>
                             </a>
@@ -71,13 +72,19 @@
                 </ul>
             @endif
         @else
-            <p class="zz-mail-hint">{{ __('This address is not one of your customers. You can still make a lead of it or tie the conversation to an order.') }}</p>
+            @if ($contact['erpLinks'])
+                <p class="zz-mail-hint">{{ __('This address is not one of your customers. You can still make a lead of it or tie the conversation to an order.') }}</p>
+            @endif
         @endif
 
         @if ($contact['order'])
             <div class="zz-mail-linked">
                 <span>{{ __('Linked order') }}</span>
-                <a href="{{ $contact['orderUrl'] }}" target="_blank" rel="noopener"><b>{{ $contact['order']->order_number }}</b></a>
+                @if ($contact['orderUrl'])
+                    <a href="{{ $contact['orderUrl'] }}" target="_blank" rel="noopener"><b>{{ $contact['order']->order_number }}</b></a>
+                @else
+                    <b>{{ $contact['order']->order_number }}</b>
+                @endif
                 @if ($canManage)
                     <button type="button" class="zz-mail-chipx" wire:click="unlinkOrder" aria-label="{{ __('Unlink order') }}">×</button>
                 @endif
@@ -87,11 +94,15 @@
         @if ($contact['lead'])
             <div class="zz-mail-linked">
                 <span>{{ __('Lead') }}</span>
-                <a href="{{ $contact['leadUrl'] }}" target="_blank" rel="noopener"><b>{{ $contact['lead']->name }}</b></a>
+                @if ($contact['leadUrl'])
+                    <a href="{{ $contact['leadUrl'] }}" target="_blank" rel="noopener"><b>{{ $contact['lead']->name }}</b></a>
+                @else
+                    <b>{{ $contact['lead']->name }}</b>
+                @endif
             </div>
         @endif
 
-        @if ($canManage)
+        @if ($canManage && $contact['erpLinks'])
             <div class="zz-mail-cust-actions">
                 <a class="zz-mail-btn2" href="{{ $contact['createOrderUrl'] }}" target="_blank" rel="noopener">
                     <x-filament::icon icon="heroicon-o-shopping-bag" class="zz-mail-i" aria-hidden="true" />{{ __('Create order') }}

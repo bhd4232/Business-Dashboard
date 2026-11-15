@@ -16,6 +16,7 @@ use App\Filament\Widgets\TopBusinessPerformers;
 use App\Http\Controllers\AdminLocaleController;
 use App\Http\Middleware\PreventAdminPageCaching;
 use App\Http\Middleware\RedirectInvestmentsToImsOffice;
+use App\Http\Middleware\RestrictMailAppToEmailPages;
 use App\Http\Middleware\RestrictPortalHosts;
 use App\Http\Middleware\SetAdminLocale;
 use App\Http\Middleware\SetCurrentCompany;
@@ -27,6 +28,7 @@ use App\Services\CompanyContext;
 use App\Services\CompanySettingsService;
 use App\Services\DynamicColorService;
 use App\Services\ProductSetupService;
+use App\Support\MailApp;
 use App\Support\ModuleGuard;
 use Filament\Actions\Action;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
@@ -35,6 +37,7 @@ use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Navigation\NavigationBuilder;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
@@ -75,6 +78,11 @@ class AdminPanelProvider extends PanelProvider
                 '*/admin/reports/export/*',
                 '*/admin/reports/supplier/*',
             ])
+            // ZamZam Mail (staff email app): the sidebar lists the email pages
+            // only. Every other request keeps Filament's own navigation.
+            ->navigation(fn (NavigationBuilder $builder): NavigationBuilder|bool => MailApp::isRequest()
+                ? MailApp::navigation($builder)
+                : true)
             ->sidebarCollapsibleOnDesktop()
             ->sidebarWidth('18rem')
             ->collapsedSidebarWidth('4.5rem')
@@ -87,14 +95,13 @@ class AdminPanelProvider extends PanelProvider
             ->databaseNotificationsPolling('15s')
             ->routes(function (): void {
                 Route::get('language/{locale}', AdminLocaleController::class)->whereIn('locale', SetAdminLocale::LOCALES)->name('language');
+                Route::get('quick-search', \App\Http\Controllers\Admin\QuickSearchController::class)
+                    ->middleware([Authenticate::class])
+                    ->name('quick-search');
             })
             ->userMenuItems([
-                // English / বাংলা (ⓘ plan Phase 4.0): English is the default.
-                Action::make('language')
-                    ->label(fn (): string => app()->getLocale() === 'bn' ? __('Switch to English') : __('Switch to Bangla'))
-                    ->icon(Heroicon::OutlinedLanguage)
-                    ->url(fn (): string => route('filament.admin.language', ['locale' => app()->getLocale() === 'bn' ? 'en' : 'bn']))
-                    ->sort(PHP_INT_MAX - 2),
+                // English / বাংলা live in the custom profile-menu switch (resources/views/filament/partials/
+                // mobile-profile-menu-items.blade.php): one two-option control instead of two separate menu rows.
                 'profile' => fn (Action $action): Action => $action
                     ->label('Profile Settings')
                     ->icon(Heroicon::OutlinedUserCircle),
@@ -494,6 +501,10 @@ class AdminPanelProvider extends PanelProvider
             )
             ->renderHook(
                 PanelsRenderHook::BODY_END,
+                fn (): HtmlString => new HtmlString(view('filament.partials.profile-alert-state')->render()),
+            )
+            ->renderHook(
+                PanelsRenderHook::BODY_END,
                 fn (): HtmlString => new HtmlString(view('filament.partials.floating-save')->render()),
             )
             ->renderHook(
@@ -510,8 +521,12 @@ class AdminPanelProvider extends PanelProvider
                 fn (): HtmlString => new HtmlString(view('filament.partials.company-switcher')->render()),
             )
             ->renderHook(
+                PanelsRenderHook::GLOBAL_SEARCH_AFTER,
+                fn (): HtmlString => new HtmlString(view('filament.partials.phone-search-trigger')->render()),
+            )
+            ->renderHook(
                 PanelsRenderHook::USER_MENU_PROFILE_AFTER,
-                fn (): HtmlString => new HtmlString(view('filament.partials.mobile-notifications-menu-item')->render()),
+                fn (): HtmlString => new HtmlString(view('filament.partials.mobile-profile-menu-items')->render()),
             )
             // Phone-width bottom bar (owner request 2026-11-01): Dashboard and
             // the company switch, a "+" that opens the quick-create popups,
@@ -580,6 +595,8 @@ class AdminPanelProvider extends PanelProvider
                 SetCurrentCompany::class,
                 // IMS v2: a company on IMS runs its investor pages in the IMS office.
                 RedirectInvestmentsToImsOffice::class,
+                // ZamZam Mail (staff email app) opens the email pages only.
+                RestrictMailAppToEmailPages::class,
                 DisableBladeIconComponents::class,
                 DispatchServingFilamentEvent::class,
             ])

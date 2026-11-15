@@ -4,12 +4,21 @@ namespace App\Filament\Resources\Products\RelationManagers;
 
 use App\Models\StockMovement;
 use Filament\Actions\ViewAction;
-use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 
-class StockMovementsRelationManager extends RelationManager
+class StockMovementsRelationManager extends ProductLedgerRelationManager
 {
+    public function ledgerCount(): int
+    {
+        return $this->getOwnerRecord()->stockMovements()->count();
+    }
+
+    public function ledgerSummary(int $count): string
+    {
+        return trans_choice(':count stock movement|:count stock movements', $count, ['count' => $count]);
+    }
+
     protected static string $relationship = 'stockMovements';
 
     protected static ?string $title = 'Stock Movement History';

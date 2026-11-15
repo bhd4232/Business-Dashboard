@@ -51,7 +51,11 @@ class OrderFormRedesignTest extends TestCase
             ->assertSee('Payment')
             ->assertSee('Create order')
             ->assertSee('zz-pe-side', false)
-            ->assertSee('zz-pe-footer', false);
+            ->assertSee('zz-pe-footer', false)
+            ->assertSee('zz-pf-customer', false)
+            ->assertSee('zz-pf-items', false)
+            ->assertSee('zz-pf-totals', false)
+            ->assertSee('zz-pf-payment', false);
     }
 
     public function test_the_top_card_and_the_summary_follow_the_form(): void
@@ -68,7 +72,10 @@ class OrderFormRedesignTest extends TestCase
             ->assertSee('2 pcs')
             ->assertSee('1,900')
             ->assertSee('1,400')
-            ->assertSee('26% paid');
+            ->assertSee('26% paid')
+            ->assertSee('zz-pf-picked', false)
+            ->assertSee('01711000000')
+            ->assertSee('Dhaka');
     }
 
     public function test_a_new_order_is_still_created_from_the_redesigned_form(): void

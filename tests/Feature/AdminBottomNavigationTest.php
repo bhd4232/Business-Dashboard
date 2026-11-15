@@ -11,6 +11,7 @@ use App\Models\Account;
 use App\Models\Category;
 use App\Models\Company;
 use App\Models\Customer;
+use App\Models\DeploymentError;
 use App\Models\Expense;
 use App\Models\ExpenseCategory;
 use App\Models\Order;
@@ -26,10 +27,10 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * The phone bottom bar of the admin panel (owner request 2026-11-01):
- * Dashboard and the company switch on the left, a raised "+" in the middle,
- * Orders and Products on the right. The "+" opens a menu of four quick-create
- * popups — order, product, purchase, expense — that fill in the real forms.
+ * The phone bottom bar of the admin panel (L+): four fixed destinations,
+ * More, the current company's favicon and quick create. The company and
+ * quick-create circles share one diameter. More opens a hierarchical sheet;
+ * quick create opens the real create actions.
  */
 class AdminBottomNavigationTest extends TestCase
 {
@@ -99,7 +100,7 @@ class AdminBottomNavigationTest extends TestCase
         $this->assertStringNotContainsString('data-admin-bottom-nav', $html);
     }
 
-    public function test_tabs_link_to_dashboard_orders_and_products_in_the_right_order(): void
+    public function test_tabs_link_to_dashboard_orders_products_and_more_in_the_right_order(): void
     {
         $this->superAdmin();
 
@@ -119,15 +120,19 @@ class AdminBottomNavigationTest extends TestCase
             );
         }
 
-        // Left: dashboard, company switch · middle: "+" · right: orders, products.
+        $this->assertMatchesRegularExpression('/<button[^>]*data-bottom-nav="more"/s', $html);
+        $this->assertMatchesRegularExpression('/<button[^>]*data-bottom-nav="quick-create"/s', $html);
+
+        // The company sits at the left edge; then the four fixed destinations,
+        // then quick create at the right edge. More is the fourth destination.
         $positions = array_map(
             fn (string $key): int|false => strpos($html, 'data-bottom-nav="'.$key.'"'),
-            ['dashboard', 'company', 'quick-create', 'orders', 'products'],
+            ['company', 'dashboard', 'orders', 'products', 'more', 'quick-create'],
         );
-        $this->assertNotContains(false, $positions, 'Every tab should be drawn.');
+        $this->assertNotContains(false, $positions, 'Every destination should be drawn.');
         $sorted = $positions;
         sort($sorted);
-        $this->assertSame($sorted, $positions, 'Tabs should run dashboard, company, +, orders, products.');
+        $this->assertSame($sorted, $positions, 'The dock should run company, dashboard, orders, products, More, quick-create.');
     }
 
     public function test_the_tab_of_the_current_page_is_highlighted(): void
@@ -141,6 +146,10 @@ class AdminBottomNavigationTest extends TestCase
         $orders = $this->get(OrderResource::getUrl('index', panel: 'admin'))->assertOk()->getContent();
         $this->assertMatchesRegularExpression('/aria-current="page"[^>]*data-bottom-nav="orders"/s', $orders);
         $this->assertDoesNotMatchRegularExpression('/aria-current="page"[^>]*data-bottom-nav="dashboard"/s', $orders);
+
+        // A page outside the four destinations makes More the current tab.
+        $documentation = $this->get('/admin/documentation')->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('/class="[^"]*is-active[^"]*"[^>]*data-bottom-nav="more"/s', $documentation);
     }
 
     public function test_the_plus_menu_lists_the_four_quick_creates(): void
@@ -180,7 +189,7 @@ class AdminBottomNavigationTest extends TestCase
         $this->assertNotNull($other->getKey());
     }
 
-    public function test_a_long_company_name_wraps_to_two_lines_instead_of_being_cut_to_one(): void
+    public function test_the_company_button_uses_a_favicon_or_initial_and_matches_quick_create_size(): void
     {
         $this->company->update(['name' => 'ZamZam International']);
         $this->superAdmin();
@@ -191,21 +200,49 @@ class AdminBottomNavigationTest extends TestCase
 
         $html = $this->get('/admin')->assertOk()->getContent();
 
-        // The bar showed "ZamZam ..." because the label was one truncated line
-        // in a column as wide as the others. Owner report 2026-11-03: the label
-        // may now take two lines (a clamp, not a one-line truncate), and the full
-        // name is also the button's title.
-        $this->assertMatchesRegularExpression('/<span[^>]*line-clamp-2[^>]*data-bottom-nav-company-label[^>]*>\s*ZamZam International\s*<\/span>/s', $html);
-        $this->assertDoesNotMatchRegularExpression('/<span[^>]*truncate[^>]*data-bottom-nav-company-label/s', $html);
+        // The long name is in the sheet and the aria/title, not printed under
+        // the circle; the circle is the favicon (initial here because the
+        // company has no uploaded favicon).
         $this->assertMatchesRegularExpression('/<button[^>]*title="ZamZam International"[^>]*data-bottom-nav="company"/s', $html);
-
-        // The columns come from one class in the theme (a wider company column,
-        // equal sides so the "+" stays in the middle), not from five equal parts.
-        $this->assertMatchesRegularExpression('/<ul[^>]*zz-bottom-nav-grid/s', $html);
-        $this->assertDoesNotMatchRegularExpression('/<ul[^>]*grid-cols-5/s', $html);
+        $this->assertMatchesRegularExpression('/<span[^>]*zz-company-avatar/s', $html);
+        $this->assertStringContainsString('data-more-group', $html);
+        $this->assertStringContainsString('class="zz-company-row', $html);
 
         $theme = (string) file_get_contents(resource_path('css/filament/admin/theme.css'));
-        $this->assertMatchesRegularExpression('/\.zz-bottom-nav-grid\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*0\.9fr\)\s*minmax\(0,\s*1\.1fr\)\s*3\.5rem\s*minmax\(0,\s*1fr\)\s*minmax\(0,\s*1fr\)/s', $theme);
+        $this->assertMatchesRegularExpression('/\.zz-bottom-company,[\s\S]*?width:\s*3\.375rem[\s\S]*?\.zz-bottom-fab/s', $theme);
+        $this->assertMatchesRegularExpression('/@media \(max-width: 359px\)[\s\S]*?3\.125rem/s', $theme);
+    }
+
+    public function test_more_sheet_contains_the_navigation_groups_and_pages(): void
+    {
+        $this->superAdmin();
+
+        $html = $this->get('/admin')->assertOk()->getContent();
+
+        foreach (['Sales', 'Inventory', 'Finance', 'Settings'] as $group) {
+            $this->assertStringContainsString('data-more-group=', $html);
+            $this->assertStringContainsString($group, $html);
+        }
+
+        $this->assertStringContainsString('data-more-group=', $html);
+        $this->assertStringContainsString('zz-more-sheet', $html);
+    }
+
+    public function test_app_errors_are_pinned_in_the_profile_menu_and_highlight_the_avatar(): void
+    {
+        $this->superAdmin();
+        DeploymentError::query()->create([
+            'source' => 'test',
+            'message' => 'A test error',
+            'details' => 'details',
+            'occurred_at' => now(),
+        ]);
+
+        $html = $this->get('/admin')->assertOk()->getContent();
+
+        $this->assertStringContainsString('data-zz-app-errors-item', $html);
+        $this->assertStringContainsString('data-zz-profile-alerts', $html);
+        $this->assertStringContainsString('data-errors="1"', $html);
     }
 
     public function test_the_expense_popup_creates_an_expense_and_goes_to_the_expense_list(): void

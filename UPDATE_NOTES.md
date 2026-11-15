@@ -56,6 +56,39 @@ Files: `config/security.php`, `app/Http/Middleware/SecurityHeaders.php`, the thr
 NOT done, with the reason: the CSP `script-src` is still report-only (a strict policy needs the violations the live site reports first); `TRUSTED_PROXIES` keeps `*` (the proxy address is the owner's to read from Coolify); Android release minify (no Android SDK here, and three JavaScript bridges, push, print and share, would break silently if shrinking removed them); SEC-18 is measured in the next note.
 Commit status: committed and pushed to `ccr-0351925f-dtxzem`; not on `main`.
 
+## 2026-11-15 — Merge `main` into the ERP pages pilot for the main push
+
+Owner instruction: push everything done so far to `main` together. `main` was 36 commits ahead (`v2.150.1`); it was fetched into the local object store with a pure-Python Git client because the sandbox's qroot/libc crashes `git fetch`, merged into `feature/erp-pages-pilot`, and every conflict was resolved by hand keeping both sides.
+
+Resolved:
+- `AdminPanelProvider`: keep the custom two-option English/Bangla profile switch; main's separate user-menu language actions are not duplicated. The quick-search route stays.
+- `admin-bottom-navigation.blade.php`: keep the L+ dock and its company/quick-create/More sheets for normal admin pages, and add main's four-tab ZamZam Mail bar under `$mailMode`.
+- `lang/en.json`, `lang/bn.json`: union of both key sets; `English` keeps the Bangla value `ইংরেজি` used by the custom switch.
+- `AdminLanguageSwitchTest`: assert the custom switch plus both language URLs.
+- `CHANGELOG.md` / `UPDATE_NOTES.md` / codebase maps: both histories kept; the pilot entries stay under `[Unreleased]`.
+- Customers phone card: the compact card now carries a working copy control again, so `CopyableColumnsTest` passes after the merge.
+
+Verification:
+- Merge conflict set resolved; no conflict markers outside vendor/node_modules.
+- Targeted batch: 88 passed (28,239 assertions), plus `CopyableColumnsTest` 4 passed.
+- `npm run build` passed with `NODE_OPTIONS=--max-old-space-size=8192`.
+- Full `php artisan test` is not runnable here: Composer cannot install the newly locked `mpdf` packages in this sandbox (qroot/libc crash), and the full suite still stops at the known `CourierHandoverSheetTest` qroot crash. The main branch's own release notes record the full suite green before this merge.
+
+Commit status:
+- Merge committed locally; main fast-forward push follows the owner's explicit approval.
+
+## 2026-11-15 - The Android build runs on the owner's runner
+
+Owner asked for the app's download link. There was none for the new version: `build-android` failed in 2 seconds on every CI run since 2026-11-13 10:55 (no runner, no log; most likely the GitHub-hosted free minutes are used up), so the last APK is the one from 2026-11-13 10:11 (v2.147.0, without `shareFile`). The owner pointed out the runner is connected as self-hosted.
+
+What changed: `build-android` in `.github/workflows/deploy.yml` now runs on `[self-hosted, linux, X64, zamzam]` and installs the Android SDK on first use (`~/android-sdk`). Verified here by running the same steps in a clean folder: SDK install (with the `python3 -m zipfile` fallback), `npx cap sync android`, `./gradlew assembleErpDebug` = BUILD SUCCESSFUL in 2 minutes, APK 4.9 MB, `shareFile` and `application/pdf` inside. Not run on the real runner yet: the first run happens when this reaches `main`.
+
+Not changed: `android-mail.yml` (ZamZam Mail) still uses `ubuntu-latest`; the debug APK is built without `google-services.json` here (the CI has the secret), so it was not shared.
+
+Commit status:
+
+- Committed on `claude/order-management-features-nafks7`; goes to `main` only with the owner's approval.
+
 ## 2026-11-14 — Merge of `origin/main` into the security-audit branch, ahead of putting it on `main`
 
 Owner approved the push to `main` and asked for the conflicts to be fixed. `origin/main` (39 commits, incl. v2.148.0 and the self-hosted CI runner) was merged into `ccr-0351925f-dtxzem`; conflicts were in `CHANGELOG.md`, `UPDATE_NOTES.md`, `lang/en.json`, `lang/bn.json`, `docs/codebase-map/core-platform.md`, `docs/codebase-map/other-apps.md`, `nginx.template.conf`, `docker/nginx.conf`, both browser-extension manifests and `tests/Feature/SupplierImportTest.php`. All resolved by hand, both sides kept:
@@ -102,6 +135,171 @@ Verification: the new tests fail without their fix and pass with it; WebsiteApiO
 Commit status: committed and pushed to `ccr-0351925f-dtxzem`; not on `main`.
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
+
+## 2026-11-15 — Phone header light/dark logo fix
+
+Owner screenshot showed both the light and dark company logos side by side in the phone header (Deployment Errors, dark mode).
+
+Cause:
+- The phone topbar override in `theme.css` set `display: block` on every `.fi-topbar .fi-logo`. Filament's `fi-logo-light` / `fi-logo-dark` classes use display to show only the logo for the active theme, so the override made both visible.
+
+Fix:
+- Removed only that display override; the existing width/height/max-width and full vertical-logo sizing stay.
+- Added a CSS regression test so a future phone-header rule cannot force the logo display again.
+
+Verification:
+- Browser check with separate light and dark logo images at 390px: dark mode showed only `fi-logo-dark`, white mode only `fi-logo-light`.
+- `PageHeaderMobileMenuTest` 8 passed (34 assertions).
+- `npm run build` passed.
+
+Commit status:
+- Ready to commit on `feature/erp-pages-pilot`; main untouched until the owner approves.
+## 2026-11-15 — Product view page card/fold design
+
+Owner asked whether the product view was in the plan, then asked to implement it. The audit lists Products as Tier A (`view` included); the earlier Products pilot covered only list + form.
+
+What changed:
+- `ProductInfolist` now draws the approved product page: identity header (image, category, status/stock chips), four facts, product details, wholesale/reseller rules, variations, media, description fold.
+- `ViewProduct` stacks the Stock Movement History and Videos relation managers as folds (`ProductLedgerRelationManager`), instead of leaving them behind tabs.
+- Existing Edit action, route, permissions, field values, pricing, stock rules and relation-manager tables are unchanged.
+- Screenshots: `docs/design/products-pilot/product-view-desktop.png`, `product-view-phone.png`, `product-view-phone-320.png`, `product-view-bangla.png`.
+
+Verification:
+- `ProductViewDesignTest` 2 passed (20 assertions); `ProductsPilotTest` and `TranslationParityTest` pass.
+- Browser checks at 1440px, 390px and 320px, English and Bangla, dark tokens inherited from `.zz-pv`.
+- `npm run build` passed with `NODE_OPTIONS=--max-old-space-size=8192`.
+
+Commit status:
+- Ready to commit on `feature/erp-pages-pilot`.
+## 2026-11-15 (latest) - Reseller order invoice always shows the reseller's sale rate
+
+Owner request: on a zero-condition reseller order the ERP showed the store's reseller rate and the invoice could print it; whatever the condition, the invoice must carry the rate the reseller set for their customer.
+
+What changed:
+- `Order::lineUnitPrice()` / `lineSubtotal()` give every line's customer-facing price on a reseller order (`reseller_retail_price`, else `unit_price`). The invoice, bulk print, PDF, summary card and tracking page use them; totals, shipping and due are untouched.
+- `Order::resellerCostRate()` gives the store rate (prepaid: line `unit_price`; COD: `reseller_base_price`). The ERP order page shows **Store rate (reseller's cost)** and **Reseller's sale rate (customer pays)** side by side for reseller orders, old ones included.
+- Two lang keys (en + bn).
+
+Changed files: `app/Models/Order.php`, `OrderSummaryCardService.php`, `StorefrontTrackPage.php`, `OrderInfolist.php`, `orders/partials/invoice.blade.php`, `orders/pdf.blade.php`, `filament/orders/desktop-main.blade.php`, `tests/Feature/ResellerOwnCourierOrderTest.php`, lang files, `CHANGELOG.md`, `docs/codebase-map/reseller.md`.
+
+Needs Bangla review: the two new labels.
+
+Commit status:
+
+- Full suite: 4540 passed, 1 failure (own-courier track-page test without a reseller id) fixed and re-run with the related suites (215 passed). Commit on `claude/reseller-module-status-v9tobe`; `main` only with the owner's approval.
+
+## 2026-11-14 (latest) - ZamZam Mail Android app: flavors, mail app mode, push, lock and release (plan steps 1-4, pilot step 5 left)
+
+Owner request: build the dedicated staff email Android app per `docs/mail-android-app-plan.md` (reviewed plan accepted by the owner in the doc). Branch `feature/mail-android-app`, cut from `main` at v2.146.0, worktree `zz-mail-app`.
+
+What changed:
+- **Two Gradle flavors, one code base:** `erp` (`com.zamzamint.erp`, ZamZam Dashboard) and `mail` (`com.zamzamint.mail`, ZamZam Mail). `android/app/src/mail/` holds the name, an adaptive mail icon and its own `assets/capacitor.config.json` (start URL `/admin/crm/email`, `appendUserAgent: ZamZamMail/1.0`).
+- **CI:** `deploy.yml` `build-android` builds only the erp flavor (`assembleErpDebug`, new APK path). New `android-mail.yml` builds the mail flavor only when `android/` changes on `main` or by hand, and without Firebase while the secret has no `com.zamzamint.mail` app.
+- **Mail app mode (server):** `App\Support\MailApp` detects `ZamZamMail` in the User-Agent. `RestrictMailAppToEmailPages` (admin panel middleware) redirects a signed-in user's GET for any non-email admin page to the inbox; sign-in, profile, language, company switch, notification open, push devices, app updates and attachment downloads stay open. `AdminPanelProvider` gives the mail app a sidebar with the five email pages only, each under its own `canAccess()`.
+
+- **Customer panel in the mail app:** details as text; no links to customer / order / lead / chat pages and no Create order / Create lead / Link to order (`contact()['erpLinks']`, `MailApp::showsErpLinks()`). `MAIL_APP_ERP_LINKS=true` (`config/mail_app.php`) brings them back. Phone and WhatsApp links stay.
+
+- **Bottom bar in the mail app:** Inbox, Search, Compose, Settings (each only with its permission) from `AdminBottomNavigation::mailViewData()`; Search/Compose open the inbox with `?do=search` / `?do=compose` (`EmailInbox::$entry`, one-shot).
+
+- **Push per app (step 3):** new `push_devices.app` column (`erp` default / `mail`, migration `2026_11_18_100000_add_app_to_push_devices_table.php`). `PushDeviceController::store()` sets it from the User-Agent (`MailApp::isRequest()`), ignoring any `app` field. `BusinessNotificationService::appWantsAlert()`: mail devices get `email.received` only; ERP devices skip `email.received` only while the same user has an active mail device. Open owner decision unchanged: who gets *unassigned* mail push (today `crm.manage` staff only; `crm.view`-only staff only for mail assigned to them).
+
+- **App lock (step 4):** `AppLock` (+ `AppLockPolicy`) in the `mail` flavor only (`BuildConfig.MAIL_APP`). Asks for the phone unlock (`BiometricPrompt`, strong biometric or screen lock, on Android 11+; the system PIN screen before that) on cold start and after 60 s away (`AppLockPolicy.GRACE_MS`). A cover view hides the page while locked; back sends the app away. No screen lock on the phone = no lock possible, app opens.
+- **Attachment download (step 4):** `AttachmentDownloader` (`webView.setDownloadListener`, mail flavor only) hands the file to `DownloadManager` with the WebView's cookie and User-Agent; `AttachmentDownloads.isAllowedUrl()` accepts only https on the app's own host. Android 10+: public Downloads; older: the app's own Downloads folder.
+- **Signed release + distribution (step 4):** `build.gradle` reads `ZZ_VERSION_CODE` and `ZZ_KEYSTORE_*` / `ZZ_KEY_*` from the environment; `android-mail.yml` runs `testMailDebugUnitTest`, then `assembleMailRelease` when the four `MAIL_*` secrets exist (artifact `zamzam-mail-release-apk`, version code = run number), else the debug APK. Distribution decision for the pilot: the owner downloads the release artifact and sends it to the 2-3 pilot staff; owner steps and the Bangla staff install steps are in `docs/mail-app-install.md`.
+
+Still to do (same plan): step 5 pilot with 2-3 staff on real phones (attachments, push on Xiaomi/Realme, the lock).
+
+Owner must do / decide:
+- Add `com.zamzamint.mail` as an Android app in the Firebase project and replace the `FIREBASE_ANDROID_GOOGLE_SERVICES_JSON_BASE64` secret with the file listing both packages (before push can work).
+- Create the release keystore, back it up in two places, and add the four `MAIL_KEYSTORE_*` / `MAIL_KEY_*` repository secrets (`docs/mail-app-install.md`). Until then CI builds only the debug APK, which cannot be updated by a release later.
+- Decide whether `crm.view`-only staff get push for unassigned mail in the mail app, and how long staff stay signed in (session lifetime).
+- Decide whether a phone with no screen lock may open the app (today: yes, nothing to ask), and whether 60 s away is the right lock delay.
+- Decide when an in-ERP, login-protected APK download page is worth building (not needed for the pilot).
+
+Important changed files:
+- `android/app/build.gradle`, `android/variables.gradle`, `android/app/src/mail/**`, `.github/workflows/deploy.yml`, `.github/workflows/android-mail.yml`, `package.json`, `mobile-shell/README.md`, `docs/mail-app-install.md`
+- `android/app/src/main/java/com/zamzamint/erp/{MainActivity,AppLock,AppLockPolicy,AttachmentDownloader,AttachmentDownloads}.java`, `android/app/src/main/res/{layout/zz_lock_cover.xml,values/zz_native_strings.xml,values-bn/zz_native_strings.xml}`, `android/app/src/test/java/com/zamzamint/erp/*Test.java`
+- `app/Support/MailApp.php`, `app/Http/Middleware/RestrictMailAppToEmailPages.php`, `app/Providers/Filament/AdminPanelProvider.php`
+- `database/migrations/2026_11_18_100000_add_app_to_push_devices_table.php`, `app/Models/PushDevice.php`, `app/Http/Controllers/Admin/PushDeviceController.php`, `app/Services/BusinessNotificationService.php`, `tests/Feature/MailAppPushTest.php`
+- `app/Filament/Pages/Concerns/ManagesEmailConversation.php`, `resources/views/filament/pages/email-inbox-customer.blade.php`, `config/mail_app.php`
+- `tests/Feature/MailAppModeTest.php`, `tests/Feature/EmailConversationPanelTest.php`, `docs/mail-android-app-plan.md`, `docs/codebase-map/other-apps.md`, `CHANGELOG.md`
+
+Verification:
+- `MailAppModeTest` 11 passed; related files (`EmailInboxPageTest`, `EmailConversationPanelTest`, `EmailComposePageTest`, `EmailsMenuTest`, `AdminBottomNavigationTest`, `TranslationParityTest`) 94 passed.
+- `MailAppPushTest`, `PushDeviceRegistrationTest`, `BusinessNotificationServiceTest`, `MailAppModeTest`: 33 passed.
+- Full `php artisan test` (run with no PHP memory limit; the default 512MB dies in the unrelated `StorefrontSeoTest`) ended with 167 failures/errors, taken before the push change. None are in the files this change touches. Causes seen: the dev machine's `vendor` lacks `zbateson/mail-mime-parser` (24 `InboundEmailTest` + other inbound-mail tests; no `composer` on this machine to install it), no `mysql` client binary (Backup tests), and portal/trade/investor tests not looked at. Not compared against a clean `main` run, so "not caused by this change" is unproven. CI is the real check.
+- Android Gradle build and the new JUnit tests (`AppLockPolicyTest`, `AttachmentDownloadsTest`) NOT run locally (no JDK/`javac` on this machine); CI compiles and runs them. The lock and the download were not tried on a phone (plan step 5). The test expectations were checked by hand against the code.
+
+Needs Bangla review: the six native Android strings in `android/app/src/main/res/values-bn/zz_native_strings.xml` (lock title/message/button, download started/failed/blocked) and the staff steps in `docs/mail-app-install.md`. The PHP side has no new strings.
+
+Commit status:
+
+- Committed on `feature/mail-android-app` (9a32f0b55); `origin/main` merged in on the owner's explicit "Push and merge" (2026-11-14); put on `main` after the checks below.
+
+## 2026-11-14 - Orders imported from Nuport are taken out of stock, from the app
+
+Owner report: the delivered orders imported from Nuport did not reduce stock; asked why and how to deduct them all. Owner then confirmed in plain words: the ERP's current stock is the old total (from before the Nuport orders), so the old Nuport orders must come off it or the books will not match.
+
+Why it did not happen: it is how the import was built (owner decision 2026-10-17/20), not a fault. A Nuport import is history: `Order::isHistoricalImport()` makes `OrderWorkflowService::sync()` skip stock, assuming the ERP's stock figures were counted after those sales. Only open Nuport orders imported "as live orders" (source `nuport_open`) took stock. The owner's figures are the opposite, so the rule is now applied the other way for the owner's data.
+
+What changed:
+- Orders list, **Import Orders** form: new switch "Take the imported orders out of stock", on by default; after a real import without errors the imported Confirmed / Processing / Completed orders come off stock (`NuportOrderImportService::run($deductStock)`).
+- Orders list, new button **Stock for imported orders** (`ListOrders::deductNuportStockAction()`): preview first (saves nothing; lists orders, lines, pieces and the products that would go below zero), then apply; same dialog takes an earlier deduction back and can include Nuport's returned / cancelled / damaged pieces. This is for the orders already imported.
+- Terminal: `orders:deduct-nuport-stock <company> [--gross] [--undo] [--apply]` and `orders:import-nuport ... --deduct-stock`.
+- Safe by design: idempotent (an order with a sale is skipped), cancelled / returned / live open Nuport / non-Nuport orders untouched, exact undo (reason `Nuport import: stock deducted afterwards`), movements dated like the order, stock may go below zero, one website update per product (`StockMovement::$skipWebsiteWebhook`).
+- Nothing was run against any real database.
+
+Changed files:
+- `app/Services/NuportHistoryStockService.php` (new), `app/Console/Commands/DeductNuportOrderStock.php` (new), `app/Services/NuportOrderImportService.php`, `app/Console/Commands/ImportNuportOrders.php`, `app/Filament/Resources/Orders/Pages/ListOrders.php`, `app/Models/StockMovement.php`, `app/Services/OrderWorkflowService.php` (comment)
+- `lang/en.json`, `lang/bn.json` (31 keys), `tests/Feature/NuportHistoryStockTest.php` (new), `tests/Feature/NuportOrderImportTest.php`
+- `CHANGELOG.md` (2.149.0), `config/release.php`, `.env.example`, `.env.production.example`, `docs/deployment.md`, `docs/codebase-map/sales-orders-couriers.md`, `PROJECT_GUIDE.md`, `UPDATE_NOTES.md`
+
+Needs Bangla review (plain wording used): the 31 new keys, among them "ইমপোর্ট করা অর্ডারের স্টক", "ইমপোর্ট করা অর্ডার স্টক থেকে কাটুন", "আগের কাটা ফিরিয়ে নিন", "ফেরত, বাতিল বা নষ্ট পিসও কাটুন" and the ⓘ texts and result lines.
+
+Verification:
+- `NuportHistoryStockTest` 15 and `NuportOrderImportTest` (new 4 + existing) pass.
+- Full `php artisan test` (plain, no `--env`): **4575 passed, 2 skipped, 0 failed** (55115 assertions, 935 s). `npm run build` is not needed (no CSS/JS source changed) and runs again before any push to `main`.
+
+Commit status:
+
+- Committed and pushed to `claude/order-management-features-nafks7`. Not on `main`: waiting for the owner's approval.
+
+## 2026-11-13 - Courier booking sets the order status; the order summary is a real PDF and the share buttons send it
+
+Owner requests (2026-11-13): (1) booking a courier makes the order Confirmed and "In Transit" makes it Processing, automatically; (2) the order summary PDF was only the card picture on a PDF page, so its "Track your Parcel" button did not work when the customer opened it: make it a genuine PDF; (3) the WhatsApp (and WeChat, Messenger, Telegram) share buttons must send that PDF, while the image and the image download stay.
+
+What changed:
+- A courier booking (any courier, manual too) moves a Draft order to Confirmed; a Draft that cannot be confirmed (stock short) is refused before the courier is called. "In Transit" already made the order Processing (the Shipping stage); a Draft that already has a parcel is confirmed first, then follows the courier. A Confirmed / Processing order is never taken back.
+- The PDF is drawn by mPDF as text, shapes and the embedded Anek Bangla font (owner asked for the ERP's own font; Bangla joins correctly, checked against Chrome), the whole button is one link, about 40 KB; same design and height rule as before.
+- Product names on the PDF card use the Regular weight (owner found Bold too heavy); prices, quantities and totals stay Bold.
+- Anek Bangla for mPDF: static `AnekBangla-{Regular,Bold}.ttf` built from the installed woff2 files with `scripts/build-anek-bangla-ttf.py` (mPDF cannot read variable woff2 or `ContextSubst` format 3 and drops features that share a first lookup).
+- The four share buttons send the PDF: Android app through `ZzShareBridge.shareFile` (new native method), phone browser through the share sheet, computer by downloading it and opening the web app. An older app keeps sending the image and says to update.
+- New dependency `mpdf/mpdf` (GPL-2.0-only, server side only).
+
+Changed files:
+- `app/Services/CourierService.php`, `app/Services/OrderStatusWorkflowService.php`
+- `app/Services/OrderSummaryCardPdfService.php` (rewritten), `app/Services/OrderSummaryCardService.php`
+- `resources/views/orders/summary-card-pdf/*.blade.php` (new), `resources/views/filament/orders/summary-card.blade.php`
+- `resources/fonts/anek-bangla/AnekBangla-{Regular,Bold}.ttf` (new), `scripts/build-anek-bangla-ttf.py` (new), `tests/Feature/AnekBanglaPdfFontTest.php` (new)
+- `android/app/src/main/java/com/zamzamint/erp/ShareBridge.java`
+- `composer.json`, `composer.lock`
+- `lang/en.json`, `lang/bn.json` (6 keys)
+- `tests/Feature/CourierBookingConfirmsOrderTest.php` (new), `tests/Feature/OrderSummaryCardPdfTest.php`, `tests/Feature/OrderManagementFeaturesTest.php`
+- `CHANGELOG.md` (2.148.0), `PROJECT_GUIDE.md`, `config/release.php`, `.env.example`, `.env.production.example`, `docs/deployment.md`, `docs/codebase-map/sales-orders-couriers.md`, `docs/codebase-map/other-apps.md`, `UPDATE_NOTES.md`
+
+Needs Bangla review (new keys, plain wording used): "Preparing the PDF…", "The PDF was downloaded — attach it in the chat.", "Could not create the PDF. Please try again.", "Install the latest version of the app to send the PDF. The image was sent instead.", "Send the PDF", and the ⓘ text under it.
+
+Verification:
+- `CourierBookingConfirmsOrderTest` 7, `OrderSummaryCardPdfTest` 12, `OrderManagementFeaturesTest` 23, courier / workflow / delivery suites 282 passed.
+- The PDF was rendered to a picture and looked at (one order with Bangla, one with logo + product pictures + a long address + paid, one with no note / items / tracking); the link box is the button's size (207 x 31 pt) and sits on the drawn button.
+- The Java in `ShareBridge.java` was syntax-checked only (no Android SDK here); the APK is built by CI.
+- Full `php artisan test` (plain, no `--env`): **4556 passed, 2 skipped, 0 failed** (54870 assertions, 1017 s), run after the Anek Bangla font change. Pint was run on the changed PHP files. `npm run build` is not needed for this change (no CSS/JS source changed; the card script is inline in the Blade view) and is run again before any push to `main`.
+
+Commit status:
+
+- Committed and pushed to `claude/order-management-features-nafks7`. Not on `main`: waiting for the owner's approval (and the "any additional changes to include?" question).
+
+## 2026-11-13 - Order ledger cards match the sections above
 
 ## 2026-11-12 - SEC-04 (rest), SEC-10 and SEC-11 fixed on the owner's go-ahead
 
@@ -215,30 +413,229 @@ Verification: three new tests (`ImageOptimizerTest`, `SecurityHardeningTest`, `R
 
 Commit status: committed and pushed to `ccr-0351925f-dtxzem`.
 
-## 2026-11-13 (latest) - Order ledger cards match the sections above
+## 2026-11-13 - Order ledger cards match the sections above (duplicate heading kept from main)
 
-Owner report after the stacked-ledger change: the lower sections still did not match the cards at the top of the order page.
+## 2026-11-15 - Design review captures
+
+The owner asked to include all work done so far.
 
 What changed:
-- `.zz-ov-relations` now receives the same `--ov-*` tokens as the order cards; every `.fi-resource-relation-manager` is drawn as that card (same surface, line, 1rem radius, padding).
-- The ledger heading uses the same small uppercase muted style as the card headings.
-- Table chrome is transparent inside the card; empty header toolbars, the summary row and the phone column manager are hidden.
-- On phones the row is a separated item inside the card (border line, no second card layer); the desktop table keeps its columns.
-- Dark mode checked.
+- Added the remaining design review images for the phone shell, company switcher and order-ledger work.
+- Linked the list-page plan to the master ERP rollout plan and added the new-order phone capture to the order preview index.
+- Documentation only; no application code.
+
+Verification:
+- Files are the design captures already reviewed in the earlier work.
+
+Commit status:
+- Ready to commit on `feature/erp-pages-pilot`; no runtime change.
+## 2026-11-14 (latest) - Fund Transfers folded ledger
+
+Owner approved the design preview and asked to implement it.
+
+What changed:
+- Replaced the Fund Transfers `TableWidget` with one owner-approved folded ledger under the Vouchers list.
+- Closed state: live pending count, pending amount and this-month count.
+- Open state: compact rows with transfer/date/requester, from → to, amount/cost and status; one primary **Approve** action and **Reject** under `⋯`.
+- Phone uses the same card stacked; no table header, search or filter chrome.
+- `?ftStatus=pending|approved|rejected` opens and filters the fold for the existing summary-card drilldowns.
+- **New transfer** opens the voucher form with Fund Transfer selected (`?type=fund_transfer`).
+- Removed the old `filament/vouchers/fund-transfer-card.blade.php` view and the Vouchers table CSS.
+- Bilingual keys for the summary, empty state, actions, notifications and filter.
+
+Verification:
+- `FundTransfersWidgetTest` 5 passed (27 assertions).
+- `VouchersPilotTest`, `DashboardSummaryCardsTest`, `TranslationParityTest`, `InfoTipGuardTest` and `ModuleGuardTest` pass.
+- Browser checks at 1440px, 390px and 320px, plus Bangla and dark themes.
+- `npm run build` passed with `NODE_OPTIONS=--max-old-space-size=8192`.
+- Full `php artisan test` still stops in this sandbox with the existing qroot/libc `free(): invalid pointer` crash at `CourierHandoverSheetTest`; the targeted suites above are green. The unrelated existing `CopyableColumnsTest` Customers assertion is also red from the earlier pilot.
+
+Commit status:
+- Implementation committed as `70fc416060e50c036cf99e1fd0a7dcc21ef734ad` and pushed to `feature/erp-pages-pilot` (tree `03e198298cbc2e1cd8203b61cfa245fba1294b1a`).
+
+## 2026-11-14 (latest) - Vouchers list and form pilot
+
+Final page in the Customers -> Products -> Vouchers pilot order.
+
+What changed:
+- Vouchers list: four KPI cards (Pending, Verified, Paid, This month), All/Pending/Verified/Paid tabs with live counts, shared `.zz-list-page` layer and phone voucher cards.
+- Phone card: voucher number/date, submitter, type/transaction, amount/account, status and **Open + ellipsis**; desktop rows use the same compact two-line shape, one primary Open and an ellipsis action menu. The Fund Transfers section below is the folded ledger described in the latest entry.
+- Voucher form: Voucher and Parties & Account are open cards; Notes & Attachments is a fold. Workflow, permissions, fields and saving are unchanged.
+- New bilingual keys for the KPI/card/form labels.
+
+Verification:
+- `VouchersPilotTest` + voucher workflow/trash/isolation/translation/InfoTip batch: 29 passed (27,660 assertions).
+- Browser checks at 1440px and 390px: voucher list cards and form cards.
+- `npm run build` passed with `NODE_OPTIONS=--max-old-space-size=8192`.
+
+Commit status:
+- Ready to commit on `feature/erp-pages-pilot`; the pilot is complete.
+
+## 2026-11-14 (latest) - Products list and form pilot
+
+Next pilot after Customers (owner order: Customers -> Products -> Vouchers).
+
+What changed:
+- Products list: four KPI cards (Total SKU, Active SKU, Low stock, Stock value), All/Active/Inactive/Low stock tabs with live counts, shared `.zz-list-page` layer and phone product cards.
+- Phone card: name, SKU/category, active status, stock/reorder, status, selling price, low-stock warning; the card taps through to the product view.
+- Product form: Basic Information, Pricing and Stock, Wholesale (B2B), Product Images, Variations and Description use the open card/fold treatment and consistent icons. No field, validation, stock rule or save flow changed.
+- New bilingual keys for product KPIs, card labels and form section titles.
+
+Verification:
+- `ProductsPilotTest` 1 passed (12 assertions); `ProductStatsOverviewTest` still passes; combined batch 10 passed (27,531 assertions).
+- `TranslationParityTest` and `InfoTipGuardTest` pass.
+- Browser checks at 1440px and 390px: product list cards and product form cards.
+- `npm run build` passed with `NODE_OPTIONS=--max-old-space-size=8192`; deployment metadata regenerated.
+
+Commit status:
+- Ready to commit on `feature/erp-pages-pilot`; Vouchers remains.
+
+## 2026-11-14 (latest) - Customers list pilot + shared list layer
+
+Owner selected the plan's four Customers KPIs and the Customers -> Products -> Vouchers pilot order.
+
+What changed:
+- Orders list now uses the generic `.zz-list-page` layer via `HasListPageDesign`; visual freeze confirmed on desktop/phone.
+- Customers list: KPI cards (Total customers, With due, High risk, New this month), tabs (All, Active, Inactive, With due) with live counts, two-line desktop rows, risk/status badges, and phone customer cards with contact, type/source, risk, balance and actions.
+- Customer view: Order History is a card list with invoice/date, stage, items, money and Open; the wide table/header/search are gone, and the empty state is a quiet one-line card. Customer list query eager-loads `riskProfile`; KPI queries are company-scoped and wrapped in ModuleGuard. The existing customer view keeps its identity/money/contact/risk cards; the form uses the shared open-card + Address-fold treatment. No business logic, permissions or routes changed.
+- New bilingual keys for the KPI labels/notes and card labels.
+
+Verification:
+- `CustomersPilotTest` 1 passed (12 assertions); `ListPageDesignTest` 1 passed (4 assertions).
+- Combined pilot batch: 37 passed (27,649 assertions), including `TranslationParityTest` and `InfoTipGuardTest`.
+- Browser checks at 1440px and 390px; empty state and customer cards reviewed.
+- `npm run build` passed with `NODE_OPTIONS=--max-old-space-size=8192`; deployment metadata regenerated.
+
+Commit status:
+- Ready to commit on `feature/erp-pages-pilot`; Customers list/view/form are reviewed. Products and Vouchers remain.
+
+## 2026-11-14 (latest) - ERP page audit
+
+Next plan step after the phone shell: the full admin page inventory is now documented.
+
+What changed:
+- `docs/design/erp-page-audit.md` (new): 82 resources + 77 registered pages = 159 surfaces, sorted by area and Tier A/B/C/exception.
+- Tier A: Orders, Customers, Products, Vouchers, Expenses, Purchases, Courier bookings, Resellers, Quotations.
+- KPI candidates are listed but explicitly left for owner approval; no numbers were invented.
+- Proposed pilot: Customers, Products, Vouchers; then daily sales, fulfilment/partners, master data, money/insight, system/settings/exceptions.
+- Shared-layer requirements and reference-freeze rules are listed before the pilot.
+- No page code changed; owner gates are the KPI numbers and wave order.
+
+Verification:
+- Inventory generated from the admin panel navigation/resource/page registries with a super-admin session.
+- No PHP/CSS/JS changed in this audit.
+- Commit status: ready to commit with the audit document.
+
+## 2026-11-14 (latest) - Phone shell L+: navigation, header, search and profile alerts
+
+Owner request: finish the approved phone design. The phone shell now uses the L+ dock, the company favicon switcher, the minimal header and the profile menu for notifications, app errors and language.
+
+What changed:
+- Bottom dock: four fixed tabs (Dashboard, Orders, Products, More), company favicon at the left with green status dot, quick-create at the right. Company and quick-create both 54px at 390px and 50px at 320px. More is a hierarchical sheet (groups -> pages -> child items); quick create is a bottom sheet that opens the existing create actions.
+- Company sheet: search, All Companies (super admin), current check and the other companies. The favicon comes from Company Settings (`CompanySettingsService::faviconUrl()`); the initial is only a fallback.
+- Phone header: full vertical logo at natural ratio, one search icon and the profile avatar. The hamburger, company dropdown and bell are hidden below 1024px. The search icon opens a top sheet backed by `Admin\QuickSearchController` (`GET /admin/quick-search`) for pages, orders, products and customers.
+- Profile menu: notifications (with unread count), persistent App errors row (super admin) and a two-option English/Bangla switch. Avatar rings: red for app errors, amber for an available app update, red count badge for unread notifications. App errors stay highlighted until the deployment-error log is clear.
+- App upgrade: floating bottom notice with Upgrade/Later; desktop bottom-right, phone above the dock, stacked above the visible dirty save bar.
+- The order-view action dock is hidden from the global L+ dock and was not changed.
 
 Changed files:
-- `resources/css/filament/admin/theme.css`
-- `docs/design/list-pages-preview/verification/order-view-ledgers-{mobile,desktop,mobile-dark}.png`
+- `app/Livewire/AdminBottomNavigation.php`, `app/Providers/Filament/AdminPanelProvider.php`
+- `app/Http/Controllers/Admin/QuickSearchController.php` (new)
+- `resources/views/filament/partials/admin-bottom-navigation.blade.php`, `admin-bottom-navigation-tab.blade.php`
+- New partials: `company-avatar`, `mobile-profile-menu-items`, `phone-search-trigger`, `profile-alert-state`
+- `resources/views/filament/partials/app-updater.blade.php`, `resources/views/livewire/mobile-database-notifications-menu-item.blade.php`
+- `resources/js/app-updater.js`, `resources/css/filament/admin/theme.css`
+- `app/Filament/Resources/{Orders,Products,Customers}/*Resource.php`
+- `lang/en.json`, `lang/bn.json`
+- `tests/Feature/AdminBottomNavigationTest.php`, `AdminLanguageSwitchTest.php`, `PageHeaderMobileMenuTest.php`, `QuickSearchTest.php` (new)
+- `docs/design/erp-design-rollout-plan.md`, `PROJECT_GUIDE.md`, `docs/codebase-map/core-platform.md`
 - `CHANGELOG.md`, `UPDATE_NOTES.md`
 
 Verification:
-- Browser at 390 × 844, 1440px and dark mode: the four ledger cards now match the top order cards; no tab strip; payment/cost rows visible.
-- `OrderMobileViewTest` + order ledger suites: **45 passed** (206 assertions) from the previous commit; CSS-only follow-up.
+- `AdminBottomNavigationTest`: 17 passed (114 assertions).
+- `AdminLanguageSwitchTest`: 4 passed; `QuickSearchTest`: 3 passed.
+- Combined targeted run: 76 passed (27,857 assertions); `PageHeaderMobileMenuTest`: 7 passed after removing a backtracking regex.
+- `TranslationParityTest`: 2 passed (27,430 assertions); `InfoTipGuardTest`: 2 passed.
+- `npm run build` passed with `NODE_OPTIONS=--max-old-space-size=8192`; deployment metadata regenerated.
+- Full `php artisan test` was attempted; the sandbox stopped it with `free(): invalid pointer` / `[qroot-CRASH] signal=6` after the CourierHandoverSheetTest block, with no failed assertion recorded. Targeted suites above are green; this is the known qroot/libc sandbox blocker, not a test failure.
+- Browser checks at 390px and 320px: dock, More company/quick sheets, search results, profile alert/language, app-upgrade notice, 390 desktop header.
+- `mobile-view.blade.php` and `.zz-ov-dock` / `.zz-ov-dk` / `.zz-ov-go` are unchanged.
+
+Deferred:
+- App-wide 90/95% zoom is still preview-only; production zoom would also scale the frozen order action dock and needs an explicit exception.
+- The full ERP page wave order and Tier A KPI numbers remain owner-gated.
+
+Commit status:
+- Ready to commit on `feature/phone-shell`; targeted suites and build are green, and the full-suite attempt hit the known qroot/libc crash with no failed assertion.
+
+
+## 2026-11-13 (latest) - New order page: same card language as the order view
+
+Owner request: the order create page should use the same design concept as the approved order view.
+
+What changed:
+- Customer, Items, Totals and Payment are open cards with uppercase muted headings; Invoice details and Note are folds, matching the order view.
+- A selected customer is shown as a compact card under the picker with avatar, name, phone and copyable address; the picker and every field/saving rule are unchanged.
+- The totals header uses plain dividers instead of coloured boxes; form fields use neutral soft surfaces.
+- The cards are scoped to `.fi-resource-orders` (`.zz-pf-*`); the order view's phone bottom dock was not touched.
+- No form field, validation, permission or save flow changed.
+
+Changed files:
+- `app/Filament/Resources/Orders/Schemas/OrderForm.php`
+- `resources/views/filament/orders/form-customer-address.blade.php`
+- `resources/css/filament/admin/theme.css`
+- `tests/Feature/OrderFormRedesignTest.php`
+- `docs/design/order-pages-preview/*`
+- `CHANGELOG.md`, `UPDATE_NOTES.md`, `PROJECT_GUIDE.md`, `docs/codebase-map/sales-orders-couriers.md`
+
+Verification:
+- `OrderFormRedesignTest` 5 passed (42 assertions); the combined order form/view run: 49 passed.
+- Browser at 1440px and 390px with a customer and product selected.
+- `npm run build` passed.
+- `git diff` confirms no changes to `mobile-view.blade.php` or `.zz-ov-dock` / `.zz-ov-dk` / `.zz-ov-go`.
+
+Commit status:
+- Ready to commit on `feature/order-ledger-cards`.
+
+## 2026-11-13 (latest) - Order view ledgers: collapsible cards, matching the upper folds
+
+Owner request: the four ledger sections must look exactly like the order page's upper folds, be collapsible, stay collapsed when empty, and open with their values when they have records. The phone bottom action bar is frozen and must not change.
+
+What changed:
+- The four relation managers (Payments History, Associated Costs, Extra shipments, Status History) now render as one collapsible card each, using `OrderLedgerRelationManager` + `resources/views/filament/orders/ledger-relation-manager.blade.php`.
+- Filled ledgers open by default and show a compact count/total in the summary; empty ledgers stay collapsed with `No payments` / `No costs` / `No shipments` / `No changes`.
+- The summary row matches the upper folds: 48px, muted 13px title, short value, rotating chevron. No icon in the summary.
+- Phone and desktop rows are flat: `resources/views/filament/orders/relation-cards/{payment,cost,extra-shipment,status}.blade.php`. The old nested `zz-rm-card` wrappers are gone.
+- The table header, column headers, per-page selector and single-page pagination are hidden inside the ledger; empty states are reduced to a one-line note.
+- The phone bottom dock (`.zz-ov-dock` / `.zz-ov-dk` / `.zz-ov-go`) and `mobile-view.blade.php` were not touched.
+- New bilingual keys: `No payments`, `No costs`, `No shipments`, `No changes`, `1 payment`, `:count payments`, `1 cost`, `1 shipment`, `:count shipments`, `1 change`, `:count changes`.
+
+Changed files:
+- `app/Filament/Resources/Orders/RelationManagers/OrderLedgerRelationManager.php` (new)
+- `app/Filament/Resources/Orders/RelationManagers/PaymentsRelationManager.php`
+- `app/Filament/Resources/Orders/RelationManagers/CostsRelationManager.php`
+- `app/Filament/Resources/Orders/RelationManagers/ExtraShipmentsRelationManager.php`
+- `app/Filament/Resources/Orders/RelationManagers/StatusTransitionsRelationManager.php`
+- `resources/views/filament/orders/ledger-relation-manager.blade.php` (new)
+- `resources/views/filament/orders/relation-cards/*.blade.php`
+- `resources/css/filament/admin/theme.css`
+- `tests/Feature/OrderMobileViewTest.php`
+- `lang/en.json`, `lang/bn.json`
+- `docs/design/order-view-redesign-plan.md`, `docs/design/order-ledger-redesign/README.md`
+- `docs/design/order-ledger-redesign/verification/*.png` (new)
+- `docs/codebase-map/sales-orders-couriers.md`, `PROJECT_GUIDE.md`
+- `CHANGELOG.md`, `UPDATE_NOTES.md`
+
+Verification:
+- `OrderMobileViewTest` + `OrderExtraShipmentTest` + `OrderLedgersTest` + `TranslationParityTest` + `OrderManagementFeaturesTest`: **54 passed** (27,607 assertions).
+- Browser at 390 × 844: filled ledgers open with exact rows; empty ledgers collapsed; dark mode checked; an empty ledger opens to a one-line note.
+- Browser at 1440px: two-column layout, ledgers in the left column, production header action icons, empty state collapsed.
+- `git diff` confirms no changes in `resources/views/filament/orders/mobile-view.blade.php` or the `.zz-ov-dock` / `.zz-ov-dk` / `.zz-ov-go` rules.
 - `NODE_OPTIONS=--max-old-space-size=4096 npm run build`: passed.
 
 Commit status:
 
-- Ready to commit on `feature/order-ledger-cards` and push to `main` with the owner's approval.
+- Ready to commit on a feature branch; `main` waits for the owner's explicit approval.
 
 ## 2026-11-13 - Order view ledgers: stacked sections, no tabs
 
@@ -1839,7 +2236,12 @@ Verification (2026-11-01, plain `php artisan test`, in a worktree of `origin/mai
 
 Commit status: committed on `fix/woocommerce-description-repair`, merged into `main` on the owner's approval ("মেইনে মারজ করে দেও") and pushed to `origin/main` on the owner's approval ("হ্যাঁ, পুশ করো"). Nothing is run on the live products yet: deploy, then dry run on the server, then `--apply`. Files: `app/Support/WooCommerceDescription.php`, `app/Services/WooCommerceImportService.php`, `tests/Feature/WooCommerceImportTest.php`, `CHANGELOG.md`, `UPDATE_NOTES.md`, `PROJECT_GUIDE.md` (changed); `app/Services/WooCommerceDescriptionRepairService.php`, `app/Console/Commands/RepairWooCommerceDescriptions.php`, `tests/Feature/WooCommerceDescriptionDecideTest.php`, `tests/Feature/WooCommerceDescriptionRepairTest.php` (new).
 
-## 2026-11-07 (latest) - `origin/main` merged into this branch (owner: "মেইনে মার্জ কর")
+## 2026-11-07 (latest) - Language menu: always a way back to English
+
+Owner report (screenshot of Sales → Orders): after "Switch to Bangla" there was no way back to English. The cause could not be reproduced on the server (a Bangla session shows "Switch to English"), but the menu offered only one link chosen from the current language, so any wrong reading left no way back. The user menu now lists **English** and **বাংলা** together, the one in use with a tick. 2 new keys (`English`, `Bangla`) in both lang files. Checked: `AdminLanguageSwitchTest`, `TranslationParityTest`, `InfoTipGuardTest`.
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr`; `main` only on the owner's go-ahead.
+
+## 2026-11-07 - `origin/main` merged into this branch (owner: "মেইনে মার্জ কর")
 
 `main` was 153 commits ahead (28 conflicting files). Merged with a normal merge commit, no rebase, no force; every conflict was resolved by hand keeping both sides (CHANGELOG, UPDATE_NOTES, both lang files and the code-map files keep both entries; where `main` redesigned a page — Purchase form and wizard, Order form, reseller Create / Edit order, Withdrawals, Email delivery usage, Reports — `main`'s layout was taken and this branch's ⓘ, Trash and `info-tip:keep` changes were put back on it).
 - **Rules re-applied to what `main` brought in:** ~55 `helperText()` / `description()` texts moved into `->infoTip(__())`, 13 Section descriptions into `InfoTip::heading`, 6 Blade paragraphs into `<x-info-tip>`, 18 marked `info-tip:keep` (step subtitles, empty states, warnings, mock-ups); the Products list got the Trash button back; purchase numbers keep the "in Trash" message; the six new email tables that name a user (`email_messages`, `email_threads`, `email_rules`, `email_imports`, `email_ai_runs`) are in `UserTrashService::RECORD_COLUMNS`; 1 new key (favicon of the ERP) in both lang files. **Needs Bangla review:** "Small square icon shown in the browser tab of the ERP…".

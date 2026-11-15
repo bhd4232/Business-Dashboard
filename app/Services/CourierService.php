@@ -193,12 +193,18 @@ class CourierService
         };
     }
 
-    /** An instant-delivery or pickup order is never booked with a courier (owner request 2026-11-06). */
+    /**
+     * An instant-delivery or pickup order is never booked with a courier (owner request 2026-11-06). A draft order
+     * is confirmed by its booking (owner request 2026-11-13), so one that could not be confirmed (not enough stock)
+     * is refused here, before anything is sent to the courier.
+     */
     protected function assertUsesCourier(Order $order): void
     {
         if (! $order->usesCourier()) {
             throw ValidationException::withMessages(['order' => $order->courierBookingBlocker()]);
         }
+
+        app(OrderStatusWorkflowService::class)->assertCanConfirm($order);
     }
 
     public function createManualBooking(Order $order, array $data = []): CourierBooking
@@ -945,8 +951,42 @@ class CourierService
         return $booking->refresh();
     }
 
+    /** Courier states that mean "a parcel exists at the courier": an order still in Draft is confirmed by them. */
+    private const CONFIRMING_COURIER_STATUSES = [
+        CourierBooking::STATUS_BOOKING_PENDING,
+        CourierBooking::STATUS_BOOKED,
+        CourierBooking::STATUS_PICKED_UP,
+        CourierBooking::STATUS_IN_TRANSIT,
+        CourierBooking::STATUS_PARTIAL_DELIVERED,
+        CourierBooking::STATUS_DELIVERED,
+    ];
+
+    /**
+     * Booking a parcel confirms the order, and a courier saying "in transit" makes it Processing (owner request
+     * 2026-11-13, automatic). The second half is the Shipping stage below (its stored status is Processing); this is
+     * the first half, and also lets a draft order that already has a parcel follow the courier from now on. It only
+     * moves a Draft forward: a Confirmed or Processing order is never taken back by a booking, and an order that
+     * cannot be confirmed (not enough stock) stays as it is and keeps the old behaviour.
+     */
+    protected function confirmDraftOrder(Order $order, string $status): void
+    {
+        if ($order->status !== Order::STATUS_DRAFT || ! in_array($status, self::CONFIRMING_COURIER_STATUSES, true)) {
+            return;
+        }
+
+        try {
+            app(OrderStatusWorkflowService::class)->transition($order, Order::STAGE_CONFIRMED, 'Confirmed automatically because the courier parcel was booked.', 'courier');
+        } catch (ValidationException) {
+            return;
+        }
+
+        $order->refresh();
+    }
+
     protected function syncOrderDeliveryStatus(Order $order, string $status, ?string $note = null): void
     {
+        $this->confirmDraftOrder($order, $status);
+
         $stage = match ($status) {
             CourierBooking::STATUS_PICKED_UP,
             CourierBooking::STATUS_IN_TRANSIT,

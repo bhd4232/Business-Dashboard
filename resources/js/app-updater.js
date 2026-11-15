@@ -191,6 +191,12 @@ function createAppUpdater() {
         });
 
         const version = latestDeployment?.published_version ?? latestDeployment?.version;
+        const notice = document.querySelector('[data-zz-app-upgrade-notice]');
+
+        if (notice) {
+            notice.hidden = false;
+            window.requestAnimationFrame(() => notice.classList.add('is-visible'));
+        }
 
         if (version) {
             document.querySelectorAll('[data-zz-update-version]').forEach((label) => {
@@ -461,6 +467,19 @@ function createAppUpdater() {
 
         return true;
     };
+
+    const upgradeNotice = document.querySelector('[data-zz-app-upgrade-notice]');
+
+    upgradeNotice?.querySelector('[data-zz-app-upgrade-open]')?.addEventListener('click', () => {
+        openUpgradeDialog();
+    });
+
+    upgradeNotice?.querySelector('[data-zz-app-upgrade-later]')?.addEventListener('click', () => {
+        upgradeNotice.classList.remove('is-visible');
+        window.setTimeout(() => {
+            upgradeNotice.hidden = true;
+        }, 160);
+    });
 
     if (initialUpgradeAvailable) {
         revealUpgrade({

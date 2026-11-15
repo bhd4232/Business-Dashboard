@@ -2,6 +2,8 @@
 
 namespace App\Livewire;
 
+use App\Filament\Pages\EmailInbox;
+use App\Filament\Pages\EmailInboxSettings;
 use App\Filament\Resources\Expenses\ExpenseResource;
 use App\Filament\Resources\Orders\OrderResource;
 use App\Filament\Resources\Products\ProductResource;
@@ -10,8 +12,11 @@ use App\Models\Expense;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\Purchase;
+use App\Services\CompanyContext;
+use App\Services\CompanySettingsService;
 use App\Services\OrderStockCheckService;
 use App\Support\CompanySwitcher;
+use App\Support\MailApp;
 use App\Support\ModuleGuard;
 use Filament\Actions\Action;
 use Filament\Actions\Concerns\InteractsWithActions;
@@ -77,6 +82,10 @@ class AdminBottomNavigation extends Component implements HasActions, HasSchemas
      */
     protected function viewData(): array
     {
+        if (MailApp::isRequest()) {
+            return $this->mailViewData();
+        }
+
         $tabs = [
             'dashboard' => [
                 'label' => __('Dashboard'),
@@ -105,18 +114,250 @@ class AdminBottomNavigation extends Component implements HasActions, HasSchemas
             ['name' => 'createExpense', 'label' => __('Add New Expense'), 'icon' => 'heroicon-o-receipt-percent', 'allowed' => ExpenseResource::canCreate()],
         ], fn (array $action): bool => $action['allowed']));
 
+        $company = CompanySwitcher::for(auth()->user());
+        $companySettings = app(CompanySettingsService::class);
+        $currentCompany = app(CompanyContext::class)->company();
+
+        $companyOptions = [];
+        $selectedFavicon = null;
+
+        if ($company) {
+            foreach ($company['companies'] as $option) {
+                $favicon = $companySettings->faviconUrl($option);
+                $optionData = [
+                    'id' => (string) $option->getKey(),
+                    'name' => $option->name,
+                    'favicon' => $favicon,
+                    'initial' => mb_strtoupper(mb_substr($option->name, 0, 1)),
+                ];
+
+                $companyOptions[] = $optionData;
+
+                if ($company['selected'] === (string) $option->getKey()) {
+                    $selectedFavicon = $favicon;
+                }
+            }
+        } else {
+            $selectedFavicon = $companySettings->faviconUrl($currentCompany);
+        }
+
+        $selectedName = $company['selectedName'] ?? $currentCompany?->name ?? __('Select company');
+        $selectedIsAll = ($company['selected'] ?? null) === 'all';
+        $companyInitial = $selectedIsAll
+            ? null
+            : mb_strtoupper(mb_substr($selectedName, 0, 1));
+
         return [
             'hidden' => false,
             'tabs' => $tabs,
             'activeTab' => $this->activeTab,
             'quickActions' => $quickActions,
-            'company' => CompanySwitcher::for(auth()->user()),
+            'company' => $company,
+            'companyOptions' => $companyOptions,
+            'selectedName' => $selectedName,
+            'selectedIsAll' => $selectedIsAll,
+            'selectedFavicon' => $selectedFavicon,
+            'companyInitial' => $companyInitial,
+            'moreGroups' => $this->moreNavigation(),
+        ];
+    }
+
+    /**
+     * Navigation groups for the More sheet, already filtered by Filament's
+     * authorization rules. A group -> page -> child item shape keeps the sheet
+     * useful without turning it into a second sidebar.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    protected function moreNavigation(): array
+    {
+        $groups = [];
+        $general = [];
+        $generalIndex = 0;
+
+        foreach (filament()->getNavigation() as $groupIndex => $group) {
+            $groupLabel = trim(strip_tags((string) ($group->getLabel() ?: '')));
+            $groupItems = [];
+
+            foreach ($group->getItems() as $item) {
+                $itemLabel = trim(strip_tags((string) $item->getLabel()));
+                $children = $this->navigationItemChildren($item);
+
+                // Filament returns one ungrouped navigation list for the admin
+                // panel; its cluster items are the real menu groups (CRM, Sales,
+                // Finance, ...). Promote those items to level 1 instead of
+                // showing one flat "General" list.
+                if ($groupLabel === '' && $children !== []) {
+                    $groups[] = $this->moreGroupData(
+                        key: 'group-'.$groupIndex.'-'.$generalIndex++,
+                        label: $itemLabel,
+                        icon: $this->iconName($item->getIcon(), 'heroicon-o-rectangle-group'),
+                        active: $item->isActive(),
+                        items: $children,
+                    );
+
+                    continue;
+                }
+
+                $itemData = $this->navigationItemData($item);
+
+                if ($itemData !== null) {
+                    $groupItems[] = $itemData;
+                }
+            }
+
+            if ($groupLabel !== '' && $groupItems !== []) {
+                $groups[] = $this->moreGroupData(
+                    key: 'group-'.$groupIndex,
+                    label: $groupLabel,
+                    icon: $this->iconName($group->getIcon(), 'heroicon-o-rectangle-group'),
+                    active: $group->isActive(),
+                    items: $groupItems,
+                );
+            } elseif ($groupLabel === '') {
+                $general = [...$general, ...$groupItems];
+            }
+        }
+
+        if ($general !== []) {
+            array_unshift($groups, $this->moreGroupData(
+                key: 'group-general',
+                label: __('General'),
+                icon: 'heroicon-o-squares-2x2',
+                active: false,
+                items: $general,
+            ));
+        }
+
+        return $groups;
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $items
+     * @return array<string, mixed>
+     */
+    protected function moreGroupData(string $key, string $label, string $icon, bool $active, array $items): array
+    {
+        return [
+            'key' => $key,
+            'label' => $label,
+            'icon' => $icon,
+            'active' => $active,
+            'search' => mb_strtolower(implode(' ', array_filter([
+                $label,
+                ...array_map(fn (array $item): string => $item['search'], $items),
+            ]))),
+            'items' => $items,
+        ];
+    }
+
+    protected function iconName(mixed $icon, string $fallback): string
+    {
+        $name = $icon instanceof \BackedEnum ? (string) $icon->value : $icon;
+
+        if (! is_string($name) || $name === '') {
+            return $fallback;
+        }
+
+        // Filament's Heroicon enum value is "o-…"/"s-…"; the icon component
+        // needs the "heroicon-" set prefix.
+        if (preg_match('/^[os]-/', $name) === 1) {
+            return 'heroicon-'.$name;
+        }
+
+        return $name;
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    protected function navigationItemChildren(mixed $item): array
+    {
+        $children = [];
+
+        foreach ($item->getChildItems() as $child) {
+            $childData = $this->navigationItemData($child);
+
+            if ($childData !== null) {
+                $children[] = $childData;
+            }
+        }
+
+        return $children;
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    protected function navigationItemData(mixed $item): ?array
+    {
+        $url = $item->getUrl();
+        $children = $this->navigationItemChildren($item);
+
+        if (blank($url) && $children === []) {
+            return null;
+        }
+
+        $label = trim(strip_tags((string) $item->getLabel()));
+        $badge = $item->getBadge();
+
+        return [
+            'label' => $label,
+            'icon' => $this->iconName($item->getIcon(), 'heroicon-o-document-text'),
+            'url' => blank($url) ? null : (string) $url,
+            'active' => $item->isActive(),
+            'badge' => filled($badge) ? (string) $badge : null,
+            'badgeColor' => filled($badge) ? $item->getBadgeColor($badge) : null,
+            'badgeTooltip' => filled($badge) ? $item->getBadgeTooltip($badge) : null,
+            'newTab' => $item->shouldOpenUrlInNewTab(),
+            'children' => $children,
+            'search' => mb_strtolower($label.' '.implode(' ', array_map(fn (array $child): string => $child['search'], $children))),
+        ];
+    }
+
+    /**
+     * ZamZam Mail's bar: Inbox, Search, Compose and Settings, each only when the user may open it. Search and Compose
+     * open the inbox with ?do=search / ?do=compose (EmailInbox::mount()).
+     *
+     * @return array<string, mixed>
+     */
+    protected function mailViewData(): array
+    {
+        $inbox = EmailInbox::getUrl(panel: self::PANEL);
+        $canManage = auth()->user()?->hasPermission('crm.manage') ?? false;
+
+        $tabs = array_filter([
+            'inbox' => ['label' => __('Inbox'), 'icon' => 'heroicon-o-inbox', 'url' => $inbox, 'visible' => EmailInbox::canAccess()],
+            'search' => ['label' => __('Search'), 'icon' => 'heroicon-o-magnifying-glass', 'url' => $inbox.'?do=search', 'visible' => EmailInbox::canAccess()],
+            'compose' => ['label' => __('Compose'), 'icon' => 'heroicon-o-pencil-square', 'url' => $inbox.'?do=compose', 'visible' => $canManage],
+            'settings' => ['label' => __('Settings'), 'icon' => 'heroicon-o-cog-6-tooth', 'url' => EmailInboxSettings::getUrl(panel: self::PANEL), 'visible' => EmailInboxSettings::canAccess()],
+        ], fn (array $tab): bool => $tab['visible']);
+
+        return [
+            'hidden' => false,
+            'mailMode' => true,
+            'tabs' => $tabs,
+            'activeTab' => $this->activeTab,
+            'quickActions' => [],
+            'company' => null,
         ];
     }
 
     protected function resolveActiveTab(): string
     {
         $current = rtrim(url()->current(), '/');
+
+        if (MailApp::isRequest()) {
+            return match (true) {
+                $current === rtrim(EmailInboxSettings::getUrl(panel: self::PANEL), '/') => 'settings',
+                $current === rtrim(EmailInbox::getUrl(panel: self::PANEL), '/') => match (request()->query('do')) {
+                    'search' => 'search',
+                    'compose' => 'compose',
+                    default => 'inbox',
+                },
+                default => '',
+            };
+        }
 
         $isAt = fn (string $url): bool => $current === rtrim($url, '/')
             || str_starts_with($current, rtrim($url, '/').'/');
@@ -125,7 +366,7 @@ class AdminBottomNavigation extends Component implements HasActions, HasSchemas
             $current === rtrim(Dashboard::getUrl(panel: self::PANEL), '/') => 'dashboard',
             $isAt(OrderResource::getUrl('index', panel: self::PANEL)) => 'orders',
             $isAt(ProductResource::getUrl('index', panel: self::PANEL)) => 'products',
-            default => '',
+            default => 'more',
         };
     }
 
