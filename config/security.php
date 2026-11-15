@@ -21,8 +21,8 @@ return [
     'support_chat_website_messages_per_day_per_company' => (int) env('SUPPORT_CHAT_WEBSITE_MESSAGES_PER_DAY', 2000),
 
     // A query that runs before any company was chosen returns nothing instead of
-    // every company's rows (audit SEC-18). Off until the whole test suite and the
-    // live jobs have been checked with it on; see UPDATE_NOTES for the measurement.
+    // every company's rows (audit SEC-18). The whole test suite passes with it on and
+    // off; it stays off until the owner turns it on (see .env.production.example).
     'company_scope_fail_closed' => (bool) env('COMPANY_SCOPE_FAIL_CLOSED', false),
 
 ];

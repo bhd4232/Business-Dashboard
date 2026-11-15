@@ -336,9 +336,18 @@ class MultiCompanyIsolationTest extends TestCase
         app(CompanyContext::class)->all();
         $this->assertSame(2, Product::query()->count());
 
-        // cleared/unset default → unscoped (same as all()). This is the sharp
-        // edge M-4 documents: it is NOT fail-closed.
+        // cleared/unset → unscoped (same as all()) by default. This is the sharp
+        // edge M-4 documents: it is NOT fail-closed, unless the owner turned on
+        // COMPANY_SCOPE_FAIL_CLOSED (audit SEC-18), then it reads nothing.
         app(CompanyContext::class)->clear();
+        config(['security.company_scope_fail_closed' => false]);
+        $this->assertSame(2, Product::query()->count());
+
+        config(['security.company_scope_fail_closed' => true]);
+        $this->assertSame(0, Product::query()->count());
+
+        // Asking for every company on purpose still works with the switch on.
+        app(CompanyContext::class)->all();
         $this->assertSame(2, Product::query()->count());
     }
 

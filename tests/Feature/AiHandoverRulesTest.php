@@ -164,6 +164,8 @@ class AiHandoverRulesTest extends TestCase
         // Posting the same website quote again does not add a second item.
         $this->postJson('/api/v1/leads', ['external_reference' => 'q-1', 'name' => 'A', 'phone' => '01700000000'], ['Authorization' => "Bearer {$token}"])->assertCreated();
         $this->postJson('/api/v1/leads', ['external_reference' => 'q-1', 'name' => 'A', 'phone' => '01700000000'], ['Authorization' => "Bearer {$token}"]);
+        // The API call cleared its company when it ended; look again as this company (audit SEC-18).
+        app(CompanyContext::class)->set($this->company);
         $this->assertSame(2, AttentionItem::query()->count());
 
         Lead::query()->findOrFail($id)->update(['status' => 'contacted']);

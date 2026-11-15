@@ -331,6 +331,8 @@ class CrmTrashTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.id', $first->json('data.id'));
 
+        // The API call cleared its company when it ended; look again as this company (audit SEC-18).
+        app(CompanyContext::class)->set($this->company);
         $this->assertSame(1, Lead::withTrashed()->where('external_reference', 'WEB-77')->count());
     }
 
