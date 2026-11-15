@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\Schema;
 
 trait BelongsToCompany
 {
+    use RelationsFollowTheirRecord;
+
     /**
      * Traits get a separate copy of a static property per consuming class,
      * so this caches per model. Once the company_id column exists it exists

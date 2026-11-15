@@ -2,12 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\RelationsFollowTheirRecord;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class LeadActivity extends Model
 {
+    use RelationsFollowTheirRecord;
     use SoftDeletes;
 
     public const TYPES = [

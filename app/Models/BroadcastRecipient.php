@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\RelationsFollowTheirRecord;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -12,6 +13,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class BroadcastRecipient extends Model
 {
+    use RelationsFollowTheirRecord;
+
     public const TYPES = [
         'lead' => 'Lead',
         'customer' => 'Customer',

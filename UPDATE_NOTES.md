@@ -1,5 +1,12 @@
 # Update Notes
 
+## 2026-11-15 — SEC-18 step 8: relations follow their record
+
+Remaining after step 7, switch ON, on the 24 classes still failing: 44 failed. None had an `app/` frame except one; most were a test reading with no company after an entry point that clears it. The app-side cause behind the rest: a relation read from a loaded record (`$conversation->channel`, `$message->conversation`) was scoped by the chosen company, so a job or webhook with none chosen got null. Fix at the source, once: `app/Models/Concerns/RelationsFollowTheirRecord.php` makes `belongsTo` / `hasOne` / `hasMany` ignore `CompanyScope` (the record itself came through the scope and the relation is tied to it by a key); `BelongsToCompany` uses it, and so do the four models that have no company id of their own but point at company-owned ones (`ConversationMessage`, `LeadActivity`, `BroadcastRecipient`, `ResellerProduct`; found by reflecting over every model). `StockPool` is left alone on purpose (its products belong to several companies). Direct queries (`Model::query()`) and route model binding are still scoped.
+`SesTrackingTest`: `setUp` chooses the company and the three tests that follow a webhook choose it again before reading (the webhook clears it).
+Result, switch ON, same 24 classes: 44 → 30 failed; `MetaMessagingReliabilityTest`'s app-side failures are gone. Full `php artisan test` with the switch OFF: 4595 passed, 2 skipped, 0 failed (55117 assertions).
+Commit status: committed and pushed to `ccr-0351925f-dtxzem`; not on `main`.
+
 ## 2026-11-15 — SEC-18 step 4: re-measurement and the `InDefaultCompany` test trait
 
 Re-measurement with the switch ON after steps 2 and 3: 217 failed (was 305), in 60 test classes (was 79). By the first frame of each failure: 155 in the test itself (it creates or reads records with no company chosen), 24 in `app/` (validation hooks on records a test made without a company: `StockMovementService`, `CustomerPayment`, `SupplierPayment`, `OrderStatusWorkflowService`, `ProductCsvService`, `Shipment`), 38 without a frame (assertions).
