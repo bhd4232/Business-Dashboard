@@ -47,7 +47,24 @@ Commit status: committed and pushed to `ccr-0351925f-dtxzem`; not on `main`.
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-15 (latest) - Reseller balance statement (portal page + ERP button)
+## 2026-11-15 (latest) - SMS to the reseller when a cost is taken from / given back to the balance
+
+Owner request: item 3 of the improvement list. (Item 4, the voucher PDF in Bangla, was already done with the browser-check fixes: mPDF + Anek Bangla.)
+
+What changed:
+- `app/Services/ResellerNotificationService.php`: two new moments, `balance_taken` and `balance_returned` (words `:name :amount :order :voucher :balance`; here `:balance` is deposit + withdrawable earnings).
+- `app/Services/ResellerOwnCourierService.php`: `payFromBalance()` and `takeCostFromBalance()` queue the "taken" SMS, `returnCostToBalance()` the "given back" SMS (`notifyBalance()`, once per voucher).
+- Migration `2026_11_18_110000_add_reseller_balance_messages_to_storefront_settings.php`; `StorefrontSetting` fillable; two more boxes in Reseller Settings → SMS to resellers.
+- 4 new lang keys (en + bn).
+
+Known limit: a cancelled zero-condition order that was paid from the balance gives the money back without an SMS (only the cash-on-delivery cost return is messaged).
+
+Needs Bangla review: the 2 built-in SMS texts and the 2 box labels.
+
+Verification: new test in `ResellerBalanceVoucherTest` (queued once per voucher, text and balance, own wording, never twice); `ResellerNotificationsTest`, TranslationParity, InfoTip, MigrationIdentifierLength pass; full `php artisan test`: 4644 passed, 2 skipped, 0 failed.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main`.
+
+## 2026-11-15 - Reseller balance statement (portal page + ERP button)
 
 Owner request: item 2 of the improvement list — one statement of the reseller's balance.
 

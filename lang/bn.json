@@ -6884,5 +6884,9 @@
     "Taken for an order (voucher :number)": "অর্ডারের জন্য কাটা হয়েছে (ভাউচার :number)",
     "Given back from an order (voucher :number)": "অর্ডার থেকে ফেরত এসেছে (ভাউচার :number)",
     "Withdrawable earnings": "উত্তোলনযোগ্য আয়",
-    "No balance movements yet": "এখনো ব্যালেন্সে কোনো লেনদেন নেই"
+    "No balance movements yet": "এখনো ব্যালেন্সে কোনো লেনদেন নেই",
+    "Hello :name, :amount was taken from your balance for order :order (voucher :voucher). Your balance is now :balance.": "প্রিয় :name, অর্ডার :order এর জন্য আপনার ব্যালেন্স থেকে :amount নেওয়া হয়েছে (ভাউচার :voucher)। আপনার ব্যালেন্স এখন :balance।",
+    "Hello :name, :amount taken for order :order was given back to your balance. Your balance is now :balance.": "প্রিয় :name, অর্ডার :order এর জন্য নেওয়া :amount আপনার ব্যালেন্সে ফেরত দেওয়া হয়েছে। আপনার ব্যালেন্স এখন :balance।",
+    "When the cost of an order is taken from the balance": "অর্ডারের খরচ ব্যালেন্স থেকে নেওয়া হলে",
+    "When the cost of an order is given back to the balance": "অর্ডারের খরচ ব্যালেন্সে ফেরত দেওয়া হলে"
 }

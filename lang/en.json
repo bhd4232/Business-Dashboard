@@ -6884,5 +6884,9 @@
     "Taken for an order (voucher :number)": "Taken for an order (voucher :number)",
     "Given back from an order (voucher :number)": "Given back from an order (voucher :number)",
     "Withdrawable earnings": "Withdrawable earnings",
-    "No balance movements yet": "No balance movements yet"
+    "No balance movements yet": "No balance movements yet",
+    "Hello :name, :amount was taken from your balance for order :order (voucher :voucher). Your balance is now :balance.": "Hello :name, :amount was taken from your balance for order :order (voucher :voucher). Your balance is now :balance.",
+    "Hello :name, :amount taken for order :order was given back to your balance. Your balance is now :balance.": "Hello :name, :amount taken for order :order was given back to your balance. Your balance is now :balance.",
+    "When the cost of an order is taken from the balance": "When the cost of an order is taken from the balance",
+    "When the cost of an order is given back to the balance": "When the cost of an order is given back to the balance"
 }

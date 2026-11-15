@@ -576,6 +576,8 @@ class ResellerOwnCourierService
 
             $order->unsetRelation('resellerAdvancePayments');
 
+            $this->notifyBalance(ResellerNotificationService::EVENT_BALANCE_TAKEN, $reseller, $voucher);
+
             return $voucher;
         }));
     }
@@ -685,6 +687,8 @@ class ResellerOwnCourierService
                 'from_earnings' => $earningsPart,
             ]);
 
+            $this->notifyBalance(ResellerNotificationService::EVENT_BALANCE_TAKEN, $reseller, $voucher);
+
             return $voucher;
         }));
     }
@@ -725,11 +729,21 @@ class ResellerOwnCourierService
                         'earnings_returned' => $voucher->from_earnings,
                     ]);
                     $back += max(0.0, $deposit) + max(0.0, $earnings);
+
+                    if ($reseller = Customer::withoutGlobalScopes()->find($order->reseller_customer_id)) {
+                        $this->notifyBalance(ResellerNotificationService::EVENT_BALANCE_RETURNED, $reseller, $voucher);
+                    }
                 }
             }
 
             return round($back, 2);
         });
+    }
+
+    /** The SMS to the reseller about money taken from, or given back to, their balance (once per voucher). */
+    protected function notifyBalance(string $event, Customer $reseller, ResellerBalanceVoucher $voucher): void
+    {
+        app(ResellerNotificationService::class)->notify($event, $reseller, (int) $voucher->getKey(), 'voucher-'.$voucher->getKey());
     }
 
     /**

@@ -318,6 +318,53 @@ class ResellerBalanceVoucherTest extends TestCase
             ->assertMountedActionModalSeeHtml('data-balance-statement');
     }
 
+    public function test_the_reseller_gets_an_sms_when_a_cost_is_taken_and_when_it_is_given_back(): void
+    {
+        \Illuminate\Support\Facades\Cache::flush();
+        \Illuminate\Support\Facades\Http::fake(['sms.example.test/*' => \Illuminate\Support\Facades\Http::response('{"response_code":202}', 200)]);
+        $this->company->storefrontSetting->forceFill([
+            // A numeric sender ID sends the English built-in text.
+            'notification_credentials' => ['sms_api_url' => 'http://sms.example.test/send?key={api_key}&to={phone}&msg={message}&from={sender_id}', 'sms_api_key' => 'key', 'sms_sender_id' => '8809617643387'],
+            'reseller_message_balance_returned' => 'Back :amount for :order, voucher :voucher, now :balance',
+        ])->save();
+        $notifications = app(\App\Services\ResellerNotificationService::class);
+        $service = app(ResellerOwnCourierService::class);
+        $sent = fn (): array => collect(\Illuminate\Support\Facades\Http::recorded())->map(fn (array $pair): string => urldecode($pair[0]->url()))->all();
+        $jobs = fn (string $event): \Illuminate\Support\Collection => Queue::pushed(\App\Jobs\SendResellerNotificationJob::class, fn ($job): bool => $job->event === $event);
+
+        $order = $this->codOrder();
+        $this->earn(500);
+        $this->creditDeposit(100);
+        $cost = $service->storeCost($order)['total'];
+        $voucher = $service->takeCostFromBalance($order);
+
+        // One queued SMS for the cost taken, none yet for a return.
+        $this->assertCount(1, $jobs('balance_taken'));
+        $this->assertCount(0, $jobs('balance_returned'));
+        $job = $jobs('balance_taken')->first();
+        $this->assertSame((int) $voucher->getKey(), $job->subjectId);
+        $this->assertTrue($notifications->send($job->companyId, $job->event, $job->resellerId, $job->subjectId, $job->once));
+        $money = fn (float $amount): string => \App\Support\MoneyFormatter::currency($amount, 'BDT');
+        $this->assertStringContainsString($money($cost).' was taken from your balance for order '.$order->order_number.' (voucher '.$voucher->voucher_number.')', $sent()[0]);
+        $this->assertStringContainsString('Your balance is now '.$money(600 - $cost).'.', $sent()[0]);
+        // The same voucher is never messaged twice.
+        $this->assertFalse($notifications->send($job->companyId, $job->event, $job->resellerId, $job->subjectId, $job->once));
+
+        $order->fresh()->update(['status' => Order::STATUS_CANCELLED]);
+        $order->fresh()->touch();
+
+        $this->assertCount(1, $jobs('balance_returned'));
+        $job = $jobs('balance_returned')->first();
+        $this->assertTrue($notifications->send($job->companyId, $job->event, $job->resellerId, $job->subjectId, $job->once));
+        // The company's own wording, and the balance is the deposit and the earnings together again.
+        $this->assertStringContainsString('Back '.$money($cost).' for '.$order->order_number.', voucher '.$voucher->voucher_number.', now '.$money(600), $sent()[1]);
+        $this->assertCount(2, $sent());
+
+        // Paying a zero-condition order from the balance is messaged too.
+        $paid = $service->payFromBalance($this->unpaidOrder());
+        $this->assertTrue($jobs('balance_taken')->contains(fn ($job): bool => $job->subjectId === (int) $paid->getKey()));
+    }
+
     public function test_the_reseller_sees_only_their_vouchers_and_downloads_a_pdf(): void
     {
         $order = $this->unpaidOrder();
