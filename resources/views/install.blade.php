@@ -11,6 +11,7 @@
 
         <form class="card" method="POST" action="{{ route('install.store') }}" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;">
             @csrf
+            <input type="hidden" name="install_token" value="{{ request('token', request('install_token')) }}">
             <label>Company Name<input name="company_name" value="{{ old('company_name', 'ZamZam ERP') }}" required style="width:100%;height:42px;margin-top:6px;padding:0 12px;border:1px solid #cbd5e1;border-radius:8px;"></label>
             <label>Company Email<input name="company_email" value="{{ old('company_email') }}" type="email" style="width:100%;height:42px;margin-top:6px;padding:0 12px;border:1px solid #cbd5e1;border-radius:8px;"></label>
             <label>Company Phone<input name="company_phone" value="{{ old('company_phone') }}" style="width:100%;height:42px;margin-top:6px;padding:0 12px;border:1px solid #cbd5e1;border-radius:8px;"></label>

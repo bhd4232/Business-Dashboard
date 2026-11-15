@@ -7,6 +7,7 @@ use App\Models\Company;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\StorefrontSetting;
+use App\Support\SafeHttp;
 use App\Support\WooCommerceDescription;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -383,7 +384,11 @@ class WooCommerceImportService
     protected function downloadImage(string $url, Company $company, string $area): ?string
     {
         try {
-            $response = Http::timeout(20)->get($url);
+            if (! SafeHttp::allows($url)) {
+                return null;
+            }
+
+            $response = SafeHttp::client(20)->get($url);
 
             if ($response->failed()) {
                 return null;

@@ -28,11 +28,14 @@ class ResellerProductPhotosController extends Controller
     {
         $reseller = Auth::guard('customer')->user();
 
-        abort_unless($reseller instanceof Customer, 403);
+        abort_unless($reseller instanceof Customer && $reseller->isApprovedReseller(), 403);
 
         $company = app(CompanyContext::class)->company();
 
         abort_unless($company !== null && (int) $product->company_id === (int) $company->getKey(), 404);
+
+        // Only what the reseller's product list offers: a hidden or draft product's photos stay private.
+        abort_unless($product->is_active && $product->status === Product::STATUS_AVAILABLE, 404);
 
         $storage = app(CompanyStorageService::class);
         $paths = $product->allImagePaths();

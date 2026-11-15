@@ -180,4 +180,23 @@ class ResellerStoreLookTest extends TestCase
 
         return Livewire::test(Dashboard::class);
     }
+
+    /** SEC-01 / SEC-05: a reseller is an outside account, so the logo takes no SVG or GIF. */
+    public function test_a_reseller_logo_must_be_a_jpeg_png_or_webp(): void
+    {
+        [$company, $reseller] = $this->shop('logo-type.example.test');
+        $this->asPortal($company, $reseller);
+
+        $svg = \Illuminate\Http\UploadedFile::fake()->createWithContent(
+            'logo.svg',
+            '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><script>alert(1)</script></svg>',
+        );
+
+        Livewire::test(MyStore::class)
+            ->fillForm(['reseller_logo' => $svg])
+            ->call('save')
+            ->assertHasFormErrors(['reseller_logo']);
+
+        $this->assertNull($reseller->fresh()->reseller_logo);
+    }
 }

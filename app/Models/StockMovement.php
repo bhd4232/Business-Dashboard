@@ -89,6 +89,12 @@ class StockMovement extends Model
      */
     public bool $allowNegativeStock = false;
 
+    /**
+     * Set by a one-off bulk job (NuportHistoryStockService) that sends the website one stock update per product
+     * itself, instead of one `product.updated` webhook for every movement it saves. Not fillable, not persisted.
+     */
+    public bool $skipWebsiteWebhook = false;
+
     protected static function booted(): void
     {
         static::creating(function (StockMovement $movement): void {
@@ -117,7 +123,7 @@ class StockMovement extends Model
             // must NOT echo a webhook straight back to the company that just
             // caused it — every other movement (admin edits, purchases,
             // sales, WooCommerce sync, ...) does need to reach the website.
-            if ($movement->reference_type !== CompanyApiKey::class && $movement->product) {
+            if ($movement->reference_type !== CompanyApiKey::class && ! $movement->skipWebsiteWebhook && $movement->product) {
                 app(WebsiteWebhookDispatcher::class)->dispatchProductUpdated($movement->product);
             }
         });

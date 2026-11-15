@@ -152,9 +152,9 @@
                                 {{ $item->unitWeightKg() ? rtrim(rtrim(number_format($item->unitWeightKg(), 3), '0'), '.').' kg' : '—' }}
                             </td>
                         @endif
-                        <td class="num">{{ $money($buyerView ? $item->buyerUnitPrice() : (float) $item->unit_price) }}</td>
+                        <td class="num">{{ $money($order->lineUnitPrice($item)) }}</td>
                         <td class="center">{{ $item->quantity }}</td>
-                        <td class="num">{{ $money($buyerView ? $item->buyerSubtotal() : (float) $item->subtotal) }}</td>
+                        <td class="num">{{ $money($order->lineSubtotal($item)) }}</td>
                     </tr>
                 @endforeach
             </tbody>

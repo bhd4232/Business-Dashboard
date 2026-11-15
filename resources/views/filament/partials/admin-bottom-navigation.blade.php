@@ -78,6 +78,25 @@
             aria-hidden="true"
         ></div>
 
+        @if ($mailMode ?? false)
+            {{-- ZamZam Mail (staff email app): four plain tabs; the company switch stays in the top bar's user menu. --}}
+            <nav
+                wire:ignore
+                class="zz-bottom-nav fixed inset-x-0 bottom-0 z-20 border-t border-gray-200 bg-white/95 backdrop-blur dark:border-white/10 dark:bg-gray-900/95 lg:hidden"
+                aria-label="{{ __('Quick navigation') }}"
+                data-admin-bottom-nav
+                data-mail-bottom-nav
+            >
+                <ul class="mx-auto flex max-w-lg items-start justify-around px-1 pt-1">
+                    @foreach ($tabs as $key => $tab)
+                        <li class="flex flex-1 justify-center">
+                            @include('filament.partials.admin-bottom-navigation-tab', ['key' => $key, 'tab' => $tab, 'active' => $activeTab === $key])
+                        </li>
+                    @endforeach
+                </ul>
+            </nav>
+        @else
+            {{-- wire:ignore: nothing in the bar changes on a Livewire update (the active tab is fixed per page, the popups are drawn below), and morphing it while a popup saves and the page navigates made Alpine lose the "+" menu's state. The wire:click on the menu still works. --}}
         <nav
             wire:ignore
             class="zz-bottom-nav lg:hidden"
@@ -398,5 +417,6 @@
 
         {{-- Create popups stay outside the <nav>: its backdrop blur would pin fixed modals to the bar. --}}
         <x-filament-actions::modals />
-    @endunless
+        @endif
+    @endif
 </div>

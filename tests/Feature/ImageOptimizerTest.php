@@ -125,4 +125,31 @@ class ImageOptimizerTest extends TestCase
         $this->assertStringEndsWith('.gif', $path);
         $this->assertSame($gif, Storage::disk('public')->get($path));
     }
+
+    /**
+     * SEC-01: the stored extension follows the detected content type, never
+     * the uploaded file's own name, so no upload can be saved as a script.
+     */
+    public function test_an_image_named_like_a_script_is_never_stored_with_that_extension(): void
+    {
+        $files = [
+            'gif' => base64_decode('R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw=='),
+            'svg' => '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10"/></svg>',
+            'webp' => "RIFF\x1e\0\0\0WEBPVP8X\x0a\0\0\0\x02\0\0\0\0\0\0\0\0\0ANIM\0\0\0\0",
+        ];
+
+        foreach ($files as $expected => $content) {
+            foreach (['logo.php', 'logo.phtml', 'logo.PHP', 'logo'] as $name) {
+                $upload = $this->makeTemporaryUpload(UploadedFile::fake()->createWithContent($name, $content), $name);
+
+                $path = app(ImageOptimizerService::class)->optimizeAndStore($upload, 'reseller-logos', 'public');
+
+                $this->assertStringEndsWith('.'.$expected, $path, "{$name} holding a {$expected} image");
+            }
+        }
+
+        foreach (Storage::disk('public')->allFiles() as $stored) {
+            $this->assertMatchesRegularExpression('/\.(gif|svg|webp)$/', $stored);
+        }
+    }
 }

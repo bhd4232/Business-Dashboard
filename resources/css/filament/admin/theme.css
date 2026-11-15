@@ -6889,3 +6889,17 @@ body:has(.zz-ov-dock) .fi-main-ctn {
         padding-bottom: 0.25rem;
     }
 }
+
+.zz-customer-card-identity .zz-customer-phone-copy {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.zz-customer-card-identity .zz-customer-phone-copy:hover {
+    text-decoration: underline;
+}

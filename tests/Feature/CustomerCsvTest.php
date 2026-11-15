@@ -55,6 +55,27 @@ class CustomerCsvTest extends TestCase
         $this->assertStringContainsString('facebook', $content);
     }
 
+    /** SEC-12: a name typed as a formula is exported as text; numbers and phones stay as they are. */
+    public function test_customer_csv_export_does_not_let_a_name_run_as_a_formula(): void
+    {
+        $user = User::factory()->create(['role' => 'sales_staff', 'is_active' => true]);
+
+        Customer::query()->create([
+            'name' => '=HYPERLINK("http://evil.example","Click")',
+            'phone' => '+8801712345679',
+            'customer_type' => 'retail',
+        ]);
+
+        $content = $this->actingAs($user)->get(route('customers.export.csv'))->streamedContent();
+
+        $this->assertStringContainsString("'=HYPERLINK(", $content);
+        $this->assertStringContainsString(',+8801712345679,', $content);
+
+        $this->assertSame("'@SUM(A1)", \App\Support\CsvSafe::cell('@SUM(A1)'));
+        $this->assertSame('-1,200.50', \App\Support\CsvSafe::cell('-1,200.50'));
+        $this->assertSame(-5, \App\Support\CsvSafe::cell(-5));
+    }
+
     public function test_customer_csv_import_creates_and_updates_customers(): void
     {
         Storage::fake('local');

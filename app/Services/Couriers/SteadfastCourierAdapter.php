@@ -94,6 +94,8 @@ class SteadfastCourierAdapter extends AbstractCourierAdapter
         $token = (string) ($provider->credentials['webhook_secret'] ?? '');
 
         if (blank($signature) || $token === '') {
+            \Illuminate\Support\Facades\Log::warning('Steadfast webhook accepted on the bearer token alone (no X-Signature).', ['provider_id' => $provider->getKey()]);
+
             return true;
         }
 
@@ -107,6 +109,8 @@ class SteadfastCourierAdapter extends AbstractCourierAdapter
     public function verifyWebhook(CourierProvider $provider, string $payload, ?string $signature): bool
     {
         if (($provider->settings['webhook_signature_required'] ?? true) === false) {
+            \Illuminate\Support\Facades\Log::warning('Courier webhook accepted without a signature check (switch is off).', ['provider_id' => $provider->getKey()]);
+
             return true;
         }
 

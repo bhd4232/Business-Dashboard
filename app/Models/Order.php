@@ -441,6 +441,12 @@ class Order extends Model
             if ($order->reseller_zero_condition && $order->wasChanged('status') && $order->status === self::STATUS_RETURNED) {
                 app(ResellerOwnCourierService::class)->creditReturn($order);
             }
+            // The store cost taken from the reseller's balance for a cash-on-delivery order comes back
+            // when it is delivered (the margin is paid as commission), cancelled or returned.
+            if ($order->reseller_customer_id && ($order->wasChanged('status') || $order->wasChanged('delivery_status'))
+                && in_array(app(ResellerCommissionService::class)->statusFor($order), [ResellerCommission::STATUS_PAYABLE, ResellerCommission::STATUS_CANCELLED], true)) {
+                app(ResellerOwnCourierService::class)->returnCostToBalance($order);
+            }
             // A returned reseller order takes the return charge from the reseller's deposit (once).
             if ($order->reseller_customer_id && $order->wasChanged('status') && $order->status === self::STATUS_RETURNED) {
                 app(ResellerOwnCourierService::class)->chargeReturn($order);
@@ -632,6 +638,45 @@ class Order extends Model
     public function showsResellerBranding(): bool
     {
         return $this->reseller_customer_id !== null;
+    }
+
+    /**
+     * Owner rule (2026-11-15): on every reseller order -- zero condition, own
+     * courier or cash on delivery -- the invoice, the print, the PDF, the
+     * summary card and the tracking page price each line at the reseller's
+     * own sale rate (what the reseller's customer pays), never at the rate the
+     * store charged the reseller. The totals follow showsResellerPricesToBuyer().
+     */
+    public function lineUnitPrice(OrderItem $item): float
+    {
+        return $this->showsResellerSaleRates() ? $item->buyerUnitPrice() : (float) $item->unit_price;
+    }
+
+    /** A reseller's order: placed through the reseller (branding) or prepaid (zero condition / own courier). */
+    public function showsResellerSaleRates(): bool
+    {
+        return $this->showsResellerBranding() || $this->isResellerPrepaid();
+    }
+
+    public function lineSubtotal(OrderItem $item): float
+    {
+        return $this->showsResellerSaleRates()
+            ? $item->buyerSubtotal()
+            : ((float) $item->subtotal ?: round((int) $item->quantity * (float) $item->unit_price, 2));
+    }
+
+    /**
+     * What one unit costs the reseller (the store's rate): the line's own
+     * price on a prepaid (zero condition / own courier) order, the stored
+     * base price on a cash-on-delivery one. NULL when an old line never kept it.
+     */
+    public function resellerCostRate(OrderItem $item): ?float
+    {
+        if ($this->isResellerPrepaid()) {
+            return (float) $item->unit_price;
+        }
+
+        return $item->reseller_base_price !== null ? (float) $item->reseller_base_price : null;
     }
 
     /** The order total in the buyer's prices (the reseller's retail prices on an own-courier order). */

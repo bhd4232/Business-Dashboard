@@ -16,6 +16,7 @@ use App\Models\Category;
 use App\Models\ChannelPartner;
 use App\Models\ChannelPartnerPayout;
 use App\Models\Company;
+use App\Models\CompanyFaq;
 use App\Models\Customer;
 use App\Models\CustomerBlacklist;
 use App\Models\CustomerPayment;
@@ -37,6 +38,7 @@ use App\Models\InvestorSecurityInstrument;
 use App\Models\KnowledgeDocument;
 use App\Models\Lead;
 use App\Models\LeadActivity;
+use App\Models\Media;
 use App\Models\Order;
 use App\Models\OrderCost;
 use App\Models\OrderItem;
@@ -50,6 +52,7 @@ use App\Models\ProjectReport;
 use App\Models\ProjectSettlement;
 use App\Models\Purchase;
 use App\Models\PurchaseItem;
+use App\Models\QuickReply;
 use App\Models\Quotation;
 use App\Models\ResellerDepositEntry;
 use App\Models\SettlementPayout;
@@ -73,9 +76,9 @@ use App\Support\GuardedViewManager;
 use App\Support\InfoTip;
 use App\Support\ModuleHealth;
 use App\Support\MoneyFormatter;
-use App\Support\TypeToConfirmDelete;
 use App\Support\ResellerReturningVisitor;
 use App\Support\ResellerStaffPreview;
+use App\Support\TypeToConfirmDelete;
 use Filament\Auth\Http\Controllers\LogoutController;
 use Filament\Auth\Http\Responses\Contracts\LoginResponse as LoginResponseContract;
 use Filament\Facades\Filament;
@@ -317,6 +320,21 @@ class AppServiceProvider extends ServiceProvider
                 && in_array($ability, ['delete', 'deleteAny', 'restore', 'restoreAny', 'forceDelete', 'forceDeleteAny'], true)) {
                 return $user->isSuperAdmin()
                     || $user->hasPermission($modelClass === ProjectReport::class ? 'ims.updates.manage' : 'investments.manage');
+            }
+
+            // Models with no module of their own (audit SEC-04, owner decision 2026-11-12). Without a
+            // rule here the Gate answers null and Filament lets any signed-in staff member through.
+            // Leads and quotations: CRM view to open, CRM manage to add or change. FAQs and quick
+            // replies: CRM manage. Media Hub sits in Settings: Settings manage.
+            $openModelPermission = match (true) {
+                in_array($modelClass, [Lead::class, LeadActivity::class, Quotation::class], true) => in_array($ability, ['view', 'viewAny'], true) ? 'crm.view' : 'crm.manage',
+                in_array($modelClass, [CompanyFaq::class, QuickReply::class], true) => 'crm.manage',
+                $modelClass === Media::class => 'settings.manage',
+                default => null,
+            };
+
+            if ($openModelPermission !== null) {
+                return $user->isSuperAdmin() || $user->hasPermission($openModelPermission);
             }
 
             if (! is_string($modelClass) || ! array_key_exists($modelClass, User::MODEL_MODULES)) {

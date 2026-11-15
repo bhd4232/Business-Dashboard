@@ -48,6 +48,7 @@ docker run -d --restart unless-stopped -p 3100:3100 \
 | `DATA_DIR`       | `./data` | Credentials + outbox. **Must be persistent** or every redeploy needs a new QR scan. |
 | `PORT`           | `3100`   | HTTP port.                                                      |
 | `MAX_MEDIA_MB`   | `64`     | Larger attachments are archived as messages without the file.   |
+| `ALLOWED_WEBHOOK_HOSTS` | empty | Comma-separated ERP host names a session may deliver to (e.g. `app.zamzamint.com`). Empty allows any host. |
 | `BRIDGE_BROWSER` | `ubuntu:Desktop` | Device identity shown in WhatsApp's Linked devices, as `<system>:<browser>` (systems: `ubuntu`, `macos`, `windows`, `baileys`). Change it and restart; it applies the next time a QR code is scanned. See below. |
 | `LOG_LEVEL`      | `info`   | pino log level.                                                 |
 
@@ -57,7 +58,7 @@ to be Mac OS or Windows right after the handshake (checked 2026-10-19: no QR
 code, error 428 "Connection Terminated"), so do not use `macos:Desktop` or
 `windows:Desktop`. If the phone says "Couldn't link device", try
 `ubuntu:Chrome` or `baileys:Desktop`; with a non-Desktop identity the phone may
-share only the recent chats instead of the whole history. `GET /health` shows
+share only the recent chats instead of the whole history. The start-up log line shows
 the identity in use.
 
 **Why a connection fails.** Every time the WhatsApp connection closes, the
@@ -88,7 +89,7 @@ on the ERP must allow the largest media you want archived.
 - ERP → bridge (`Authorization: Bearer <BRIDGE_API_KEY>`):
   `PUT /sessions/{id}` (start, body `webhook_url` + `webhook_secret`),
   `GET /sessions/{id}` (status + QR as a data URL), `DELETE /sessions/{id}` (log out).
-  `GET /health` needs no key.
+  `GET /health` needs no key and answers only `{"ok": true}`.
 - Bridge → ERP: `POST /webhooks/whatsapp-web/{channel}` JSON events
   (`connection`, `messages`, `contacts`, `history`) and
   `POST /webhooks/whatsapp-web/{channel}/media` raw bytes, all signed with

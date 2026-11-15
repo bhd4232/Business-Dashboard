@@ -132,10 +132,20 @@ class ImageOptimizerService
         return str_contains($header, 'ANIM');
     }
 
+    /**
+     * The extension comes from the file's content type as the server detects
+     * it, never from the uploaded file's name: a file named "logo.php" must
+     * not be stored under a name the web server would run as a script.
+     */
     protected function randomFilename(TemporaryUploadedFile $file): string
     {
-        $extension = $file->getClientOriginalExtension() ?: $file->extension();
+        $extension = match ($file->getMimeType()) {
+            'image/svg+xml' => 'svg',
+            'image/gif' => 'gif',
+            'image/webp' => 'webp',
+            default => throw new \RuntimeException('Only SVG, GIF and WebP images are stored without re-encoding.'),
+        };
 
-        return (string) Str::uuid().($extension ? '.'.$extension : '');
+        return (string) Str::uuid().'.'.$extension;
     }
 }

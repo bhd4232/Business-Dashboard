@@ -7,6 +7,7 @@ use App\Reports\ReportDefinition;
 use App\Reports\ReportFilters;
 use App\Reports\ReportFormatter;
 use App\Reports\ReportRegistry;
+use App\Support\CsvSafe;
 use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -77,7 +78,7 @@ class ReportExportService
                 fputcsv($handle, [$export['summary_title']]);
 
                 foreach ($export['summary'] as $line) {
-                    fputcsv($handle, [$line['label'], $line['value'], $line['note'] ?? '']);
+                    fputcsv($handle, CsvSafe::row([$line['label'], $line['value'], $line['note'] ?? '']));
                 }
 
                 fputcsv($handle, []);
@@ -86,7 +87,7 @@ class ReportExportService
             fputcsv($handle, $export['headings']);
 
             foreach ($export['rows'] as $row) {
-                fputcsv($handle, $row);
+                fputcsv($handle, CsvSafe::row($row));
             }
 
             fclose($handle);

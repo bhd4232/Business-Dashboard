@@ -23,16 +23,17 @@ use App\Http\Controllers\Admin\InvestorContractDownloadController;
 use App\Http\Controllers\Admin\InvestorPortalOpenController;
 use App\Http\Controllers\Ims\ImsOfficeFileController;
 use App\Http\Controllers\Ims\ImsOfficeLocaleController;
+use App\Http\Controllers\SupportChatController;
 use App\Http\Middleware\ResolveCompanyFromImsDomain;
 use App\Http\Middleware\ResolveImsOfficeCompany;
 use App\Http\Middleware\RestrictPortalHosts;
 use App\Http\Middleware\SetImsOfficeLocale;
-use App\Http\Controllers\SupportChatController;
 use App\Models\Company;
 use App\Services\CompanyContext;
 use App\Services\CompanySettingsService;
 use App\Services\SupportChat\SupportSurface;
 use App\Support\SupportChatWidget;
+use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Enums\ThemeMode;
 use Filament\FontProviders\LocalFontProvider;
 use Filament\Http\Middleware\Authenticate;
@@ -76,6 +77,9 @@ class ImsOfficePanelProvider extends PanelProvider
             ->path('office')
             ->authGuard('web')
             ->login(AdminLogin::class)
+            // Optional authenticator-app step (audit SEC-13). On every staff panel,
+            // so a user who switched it on cannot skip it through another panel.
+            ->multiFactorAuthentication([AppAuthentication::make()->recoverable()])
             ->brandName(fn (): string => app(CompanySettingsService::class)->name($this->officeCompany()))
             ->brandLogo(fn (): ?string => app(CompanySettingsService::class)->logoUrl($this->officeCompany()))
             ->brandLogoHeight('2rem')

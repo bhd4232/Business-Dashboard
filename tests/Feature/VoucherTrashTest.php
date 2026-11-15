@@ -226,6 +226,28 @@ class VoucherTrashTest extends TestCase
         }
     }
 
+    /** SEC-04: the view page follows the list's rule, own vouchers or "Voucher: View All". */
+    public function test_a_voucher_of_someone_else_cannot_be_opened_by_its_address_without_view_all(): void
+    {
+        $theirs = $this->voucher();
+        $staff = User::factory()->create(['role' => 'inventory_staff', 'is_active' => true]);
+        $staff->companies()->attach($this->company, ['role' => 'inventory_staff', 'is_default' => true]);
+        $this->assertFalse($staff->canViewAllVouchers());
+
+        $mine = Voucher::withoutEvents(fn () => tap($theirs->replicate(), function (Voucher $copy) use ($staff): void {
+            $copy->voucher_number = 'DV-MINE-1';
+            $copy->submitted_by = $staff->id;
+            $copy->save();
+        }));
+
+        $this->actingAs($staff)->withSession(['current_company_id' => $this->company->id]);
+        $this->get(VoucherResource::getUrl('view', ['record' => $theirs]))->assertForbidden();
+        $this->get(VoucherResource::getUrl('view', ['record' => $mine]))->assertOk();
+
+        $this->actingAs($this->admin)->withSession(['current_company_id' => $this->company->id])
+            ->get(VoucherResource::getUrl('view', ['record' => $theirs]))->assertOk();
+    }
+
     private function voucher(): Voucher
     {
         return app(VoucherService::class)->submit([

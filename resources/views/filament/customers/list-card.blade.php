@@ -17,7 +17,17 @@
         <div class="zz-customer-card-identity">
             <b>{{ $record->name }}</b>
             <span>
-                {{ $record->phone ?: __('No phone') }}
+                @if ($record->phone)
+                    <button
+                        type="button"
+                        class="zz-customer-phone-copy fi-copyable"
+                        x-on:click.prevent.stop="window.navigator.clipboard.writeText(@js($record->phone)); $tooltip(@js(__('Copied')), { theme: $store.theme, timeout: 1500 })"
+                        aria-label="{{ __('Copy phone') }}"
+                        title="{{ __('Copy phone') }}"
+                    >{{ $record->phone }}</button>
+                @else
+                    {{ __('No phone') }}
+                @endif
                 @if ($record->address) · {{ \Illuminate\Support\Str::limit($record->address, 60) }} @endif
             </span>
         </div>

@@ -7,6 +7,7 @@ use App\Filament\Resources\Orders\OrderResource;
 use App\Models\AppSetting;
 use App\Models\Order;
 use App\Services\CompanyContext;
+use App\Services\NuportHistoryStockService;
 use App\Services\NuportOrderImportService;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
@@ -15,15 +16,16 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
-use Filament\View\PanelsRenderHook;
-use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\EmbeddedTable;
 use Filament\Schemas\Components\RenderHook;
+use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
+use Filament\View\PanelsRenderHook;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\HtmlString;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class ListOrders extends ListRecords
@@ -48,6 +50,7 @@ class ListOrders extends ListRecords
     {
         return [
             $this->importNuportOrdersAction(),
+            $this->deductNuportStockAction(),
 
             // The marker class keeps "New order" on the same row as the page
             // title on mobile (see .zz-orders-mobile-header-action in
@@ -83,6 +86,7 @@ class ListOrders extends ListRecords
                 'sku_map' => $this->rememberedSkuMap(),
                 'create_missing' => false,
                 'open_live' => true,
+                'deduct_stock' => true,
                 'preview_only' => true,
             ])
             ->schema([
@@ -105,6 +109,10 @@ class ListOrders extends ListRecords
                 Toggle::make('open_live')
                     ->label(__('Bring open orders in as live orders'))
                     ->infoTip(__('An order Nuport still has approved or processing, with no courier parcel yet, comes in as a live order: it takes stock and you ship it from the ERP. Stock can go below zero; the result lists the products that are short. Turn off to bring it in as history.'))
+                    ->default(true),
+                Toggle::make('deduct_stock')
+                    ->label(__('Take the imported orders out of stock'))
+                    ->infoTip(__('The stock in the ERP is the old total, from before these orders, so the Confirmed, Processing and Completed orders come off it. Cancelled and returned orders do not. You can preview or take it back later with "Stock for imported orders".'))
                     ->default(true),
                 Toggle::make('preview_only')
                     ->label(__('Preview only (save nothing)'))
@@ -130,6 +138,7 @@ class ListOrders extends ListRecords
                         skuMap: $skuMap,
                         createMissing: (bool) ($data['create_missing'] ?? false),
                         openAsLive: (bool) ($data['open_live'] ?? false),
+                        deductStock: (bool) ($data['deduct_stock'] ?? false),
                     );
                     $this->rememberSkuMap($skuMap);
                 } catch (ValidationException $exception) {
@@ -155,6 +164,81 @@ class ListOrders extends ListRecords
                     $notification->success();
                 }
 
+                $notification->send();
+            });
+    }
+
+    /**
+     * Takes the orders already imported from Nuport out of stock (owner request 2026-11-14): the ERP's stock is the old
+     * total, so every imported order must come off it. Starts as a preview that saves nothing and lists the products
+     * that would go below zero; the same dialog takes an earlier deduction back.
+     */
+    protected function deductNuportStockAction(): Action
+    {
+        $canImport = fn (): bool => (bool) (auth()->user()?->canPerformModelAbility('create', Order::class)
+            && auth()->user()?->canPerformModelAbility('update', Order::class));
+
+        return Action::make('deductNuportStock')
+            ->label(__('Stock for imported orders'))
+            ->icon('heroicon-o-archive-box-arrow-down')
+            ->color('gray')
+            ->visible($canImport)
+            ->modalHeading(__('Stock for imported orders'))
+            ->modalSubmitActionLabel(__('Start'))
+            ->fillForm(fn (): array => ['gross' => false, 'undo' => false, 'preview_only' => true])
+            ->schema([
+                Toggle::make('gross')
+                    ->label(__('Also take the returned, cancelled or damaged pieces'))
+                    ->infoTip(__('Nuport lists pieces of a delivered order as cancelled, returned or damaged. By default they are not taken out of stock. Turn this on to take the whole ordered quantity out.'))
+                    ->default(false),
+                Toggle::make('undo')
+                    ->label(__('Take back an earlier deduction'))
+                    ->infoTip(__('Removes exactly the stock movements this action made earlier, and nothing else.'))
+                    ->default(false),
+                Toggle::make('preview_only')
+                    ->label(__('Preview only (save nothing)'))
+                    ->infoTip(__('Turn this off to save. An order that was already taken out of stock is never taken out twice.'))
+                    ->default(true),
+            ])
+            ->action(function (array $data, NuportHistoryStockService $service) use ($canImport): void {
+                abort_unless($canImport(), 403);
+
+                $preview = (bool) ($data['preview_only'] ?? true);
+                $gross = (bool) ($data['gross'] ?? false);
+
+                if ($data['undo'] ?? false) {
+                    $plan = $service->undoPlan();
+                    $replace = ['movements' => $plan['movements'], 'pieces' => $plan['pieces']];
+                    $lines = [$preview
+                        ? __(':movements stock movements (:pieces pieces) made by this action would be taken back.', $replace)
+                        : __(':movements stock movements (:pieces pieces) made by this action were taken back.', $replace)];
+
+                    if (! $preview) {
+                        $service->undo();
+                    }
+                } else {
+                    $lines = $service->summary($service->plan($gross), $preview, cli: false);
+
+                    if (! $preview) {
+                        $done = $service->apply($gross);
+                        $lines[] = __(':orders orders, :movements stock movements, :pieces pieces taken out of stock.', [
+                            'orders' => $done['orders'],
+                            'movements' => $done['movements'],
+                            'pieces' => $done['pieces'],
+                        ]);
+
+                        foreach ($done['failed'] as $orderId => $message) {
+                            $lines[] = __('Order #:id was not changed: :message', ['id' => $orderId, 'message' => Str::limit($message, 120)]);
+                        }
+                    }
+                }
+
+                $notification = Notification::make()
+                    ->title($preview ? __('Stock preview for imported orders') : __('Stock for imported orders updated'))
+                    ->body(new HtmlString(collect($lines)->map(fn (string $line): string => e($line))->implode('<br>')))
+                    ->persistent();
+
+                $preview ? $notification->warning() : $notification->success();
                 $notification->send();
             });
     }

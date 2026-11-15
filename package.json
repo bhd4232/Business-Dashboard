@@ -13,7 +13,8 @@
         "test:web-push": "node --test tests/Node/web-push.test.mjs",
         "mobile:sync": "cap sync android",
         "mobile:open": "cap open android",
-        "mobile:build": "cap sync android && cd android && gradlew.bat assembleDebug"
+        "mobile:build": "cap sync android && cd android && gradlew.bat assembleErpDebug",
+        "mobile:build:mail": "cap sync android && cd android && gradlew.bat assembleMailDebug"
     },
     "devDependencies": {
         "@capacitor/cli": "^7.6.7",

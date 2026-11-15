@@ -1,13 +1,16 @@
 {{--
     Order summary card (ViewOrder → "Order summary card"). The card is drawn
-    as a PNG on a canvas; the preview below IS that image, and the app
-    buttons send the image itself:
-    - Android app: window.ZzShareBridge (android/.../ShareBridge.java) hands
-      the PNG to WhatsApp (straight into the customer's chat), WeChat,
-      Messenger or Telegram, and saves it to the gallery.
-    - Phone browser: the system share sheet with the image attached.
-    - Computer: the image is downloaded and the app's web version opens so
-      it can be attached there.
+    as a PNG on a canvas and the preview below IS that image. "Download image"
+    saves it; the WhatsApp / WeChat / Messenger / Telegram buttons send the
+    real PDF of the card (owner request 2026-11-13: its "Track your Parcel"
+    button is a working link), fetched from $pdfUrl:
+    - Android app: window.ZzShareBridge.shareFile (android/.../ShareBridge.java)
+      hands the PDF to the chosen app (straight into the customer's WhatsApp
+      chat). An older app without shareFile sends the image, with a notice.
+    - Phone browser: the system share sheet with the PDF attached.
+    - Computer: the PDF is downloaded and the app's web version opens so it
+      can be attached there.
+    Without $pdfUrl the buttons send the image as before.
 --}}
 <div
     x-data="{
@@ -19,7 +22,17 @@
             'downloaded' => __('The image was downloaded — attach it in the chat.'),
             'failed' => __('Could not create the image. Please try again.'),
             'copied' => __('Summary copied.'),
+            'preparing' => __('Preparing the PDF…'),
+            'pdfDownloaded' => __('The PDF was downloaded — attach it in the chat.'),
+            'pdfFailed' => __('Could not create the PDF. Please try again.'),
+            'updateAppPdf' => __('Install the latest version of the app to send the PDF. The image was sent instead.'),
         ]),
+        pdfUrl: @js($pdfUrl ?? null),
+        pdfFileName: @js($card['pdf_file_name'] ?? 'order-summary.pdf'),
+        pdfPromise: null,
+        pdfBlob: null,
+        canSharePdf: false,
+        busy: false,
         notice: '',
         previewUrl: '',
         images: [],
@@ -32,6 +45,15 @@
             } catch (e) {
                 this.canShareFiles = false;
             }
+            try {
+                const probe = new File([new Blob(['x'], { type: 'application/pdf' })], 'probe.pdf', { type: 'application/pdf' });
+                this.canSharePdf = !! (navigator.canShare && navigator.canShare({ files: [probe] }));
+            } catch (e) {
+                this.canSharePdf = false;
+            }
+            // The PDF is fetched while the card opens, so a share button can hand it over at once (phone browsers
+            // only let a share start right after the tap).
+            this.preparePdf();
             this.$nextTick(async () => {
                 try {
                     await this.loadImages();
@@ -60,6 +82,77 @@
             const bridge = window.ZzShareBridge;
             return bridge && typeof bridge.shareImage === 'function' ? bridge : null;
         },
+        // The app can hand over a PDF only from the version that has shareFile; older apps only know images.
+        canSendPdfThroughApp() {
+            const bridge = this.bridge();
+            return !! (this.pdfUrl && bridge && typeof bridge.shareFile === 'function');
+        },
+        preparePdf() {
+            if (! this.pdfUrl) return Promise.resolve(null);
+            if (! this.pdfPromise) {
+                this.pdfPromise = fetch(this.pdfUrl, { credentials: 'same-origin', headers: { Accept: 'application/pdf' } })
+                    .then((response) => {
+                        if (! response.ok || ! (response.headers.get('content-type') || '').includes('pdf')) throw new Error('pdf');
+                        return response.blob();
+                    })
+                    .then((blob) => { this.pdfBlob = blob; return blob; })
+                    .catch((e) => { this.pdfPromise = null; throw e; });
+                this.pdfPromise.catch(() => {});
+            }
+            return this.pdfPromise;
+        },
+        readBase64(blob) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(String(reader.result).split(',')[1] || '');
+                reader.onerror = () => reject(reader.error);
+                reader.readAsDataURL(blob);
+            });
+        },
+        webApps(target) {
+            return {
+                whatsapp: this.card.customer_phone ? 'https://wa.me/' + this.card.customer_phone : 'https://web.whatsapp.com/',
+                wechat: 'https://web.wechat.com/',
+                messenger: 'https://www.messenger.com/',
+                telegram: 'https://web.telegram.org/',
+            }[target];
+        },
+        async sendPdf(target) {
+            this.busy = true;
+            if (! this.pdfBlob) this.say(this.messages.preparing);
+            try {
+                const blob = this.pdfBlob || await this.preparePdf();
+                if (this.canSendPdfThroughApp()) {
+                    const phone = target === 'whatsapp' ? (this.card.customer_phone || '') : '';
+                    const result = this.bridge().shareFile(await this.readBase64(blob), this.pdfFileName, 'application/pdf', target, phone);
+                    this.notice = '';
+                    if (result === 'not_installed') this.say(this.messages.notInstalled);
+                    if (result === 'error') this.say(this.messages.pdfFailed);
+                    return;
+                }
+                if (this.canSharePdf) {
+                    this.notice = '';
+                    try {
+                        await navigator.share({ files: [new File([blob], this.pdfFileName, { type: 'application/pdf' })] });
+                    } catch (e) {}
+                    return;
+                }
+                // A computer: download the PDF and open the chat app's web version to attach it there.
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(blob);
+                link.download = this.pdfFileName;
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+                window.open(this.webApps(target), '_blank', 'noopener');
+                this.say(this.messages.pdfDownloaded);
+            } catch (e) {
+                this.say(this.messages.pdfFailed);
+            } finally {
+                this.busy = false;
+            }
+        },
         inOldApp() {
             return ! this.bridge() && !! (window.ZzNativeBridge || window.ZzPrintBridge
                 || (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()));
@@ -78,6 +171,11 @@
         },
         async send(target) {
             const bridge = this.bridge();
+            // The share buttons send the card as a PDF; only an app without shareFile falls through to the image.
+            if (this.pdfUrl && (! bridge || this.canSendPdfThroughApp()) && ! this.inOldApp()) {
+                return this.sendPdf(target);
+            }
+            if (bridge && this.pdfUrl) this.say(this.messages.updateAppPdf);
             if (bridge) {
                 const phone = target === 'whatsapp' ? (this.card.customer_phone || '') : '';
                 const result = bridge.shareImage(this.base64(), this.card.file_name, target, phone);
@@ -95,14 +193,8 @@
                 } catch (e) {}
                 return;
             }
-            const webApps = {
-                whatsapp: this.card.customer_phone ? 'https://wa.me/' + this.card.customer_phone : 'https://web.whatsapp.com/',
-                wechat: 'https://web.wechat.com/',
-                messenger: 'https://www.messenger.com/',
-                telegram: 'https://web.telegram.org/',
-            };
             this.browserDownload();
-            window.open(webApps[target], '_blank', 'noopener');
+            window.open(this.webApps(target), '_blank', 'noopener');
             this.say(this.messages.downloaded);
         },
         download() {
@@ -387,21 +479,28 @@
         <p x-show="! previewUrl" class="p-6 text-center text-sm text-gray-500">{{ __('Creating the image…') }}</p>
     </div>
 
+    @isset($pdfUrl)
+        <div class="flex items-center gap-1 text-sm font-medium text-gray-700 dark:text-gray-200">
+            {{ __('Send the PDF') }}
+            <x-info-tip :text="__('These buttons send the order summary as a PDF, with a working Track your Parcel button. Use Download image to save or send the picture instead.')" />
+        </div>
+    @endisset
+
     <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <button type="button" x-on:click="send('whatsapp')"
-            class="inline-flex items-center justify-center gap-2 rounded-lg bg-[#25D366] px-3 py-2.5 text-sm font-semibold text-white hover:opacity-90">
+        <button type="button" x-on:click="send('whatsapp')" x-bind:disabled="busy"
+            class="inline-flex items-center justify-center gap-2 rounded-lg bg-[#25D366] px-3 py-2.5 text-sm font-semibold text-white hover:opacity-90 disabled:cursor-wait disabled:opacity-60">
             {{ __('WhatsApp') }}
         </button>
-        <button type="button" x-on:click="send('wechat')"
-            class="inline-flex items-center justify-center gap-2 rounded-lg bg-[#07C160] px-3 py-2.5 text-sm font-semibold text-white hover:opacity-90">
+        <button type="button" x-on:click="send('wechat')" x-bind:disabled="busy"
+            class="inline-flex items-center justify-center gap-2 rounded-lg bg-[#07C160] px-3 py-2.5 text-sm font-semibold text-white hover:opacity-90 disabled:cursor-wait disabled:opacity-60">
             {{ __('WeChat') }}
         </button>
-        <button type="button" x-on:click="send('messenger')"
-            class="inline-flex items-center justify-center gap-2 rounded-lg bg-[#0866FF] px-3 py-2.5 text-sm font-semibold text-white hover:opacity-90">
+        <button type="button" x-on:click="send('messenger')" x-bind:disabled="busy"
+            class="inline-flex items-center justify-center gap-2 rounded-lg bg-[#0866FF] px-3 py-2.5 text-sm font-semibold text-white hover:opacity-90 disabled:cursor-wait disabled:opacity-60">
             {{ __('Messenger') }}
         </button>
-        <button type="button" x-on:click="send('telegram')"
-            class="inline-flex items-center justify-center gap-2 rounded-lg bg-[#229ED9] px-3 py-2.5 text-sm font-semibold text-white hover:opacity-90">
+        <button type="button" x-on:click="send('telegram')" x-bind:disabled="busy"
+            class="inline-flex items-center justify-center gap-2 rounded-lg bg-[#229ED9] px-3 py-2.5 text-sm font-semibold text-white hover:opacity-90 disabled:cursor-wait disabled:opacity-60">
             {{ __('Telegram') }}
         </button>
     </div>

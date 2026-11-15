@@ -8,6 +8,7 @@ public class MainActivity extends BridgeActivity {
 
     private NetworkMonitor networkMonitor;
     private ResilientBridgeWebViewClient resilientWebViewClient;
+    private AppLock appLock;
 
     @Override
     protected void load() {
@@ -19,6 +20,14 @@ public class MainActivity extends BridgeActivity {
         WebSettings settings = webView.getSettings();
         settings.setDomStorageEnabled(true);
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
+
+        // ZamZam Mail only (BuildConfig.MAIL_APP): the inbox opens behind the
+        // phone's unlock, and an email attachment tap saves the file. The ERP
+        // app is left exactly as it was. See AppLock and AttachmentDownloader.
+        if (BuildConfig.MAIL_APP) {
+            appLock = new AppLock(this, webView);
+            webView.setDownloadListener(new AttachmentDownloader(this, targetUrl));
+        }
 
         resilientWebViewClient = new ResilientBridgeWebViewClient(
             getBridge(),
@@ -68,6 +77,33 @@ public class MainActivity extends BridgeActivity {
         if (currentUrl != null && currentUrl.contains("error.html") && resilientWebViewClient != null) {
             resilientWebViewClient.resetAndReload(webView);
         }
+    }
+
+    @Override
+    public void onStart() {
+        super.onStart();
+
+        if (appLock != null) {
+            appLock.onStart();
+        }
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+
+        if (appLock != null) {
+            appLock.onResume();
+        }
+    }
+
+    @Override
+    public void onStop() {
+        if (appLock != null) {
+            appLock.onStop();
+        }
+
+        super.onStop();
     }
 
     @Override

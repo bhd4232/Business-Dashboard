@@ -389,12 +389,29 @@ class OrderInfolist
                                     ->placeholder('-'),
 
                                 TextEntry::make('unit_price')
-                                    ->moneyWithoutTrailingZeroes('BDT'),
+                                    ->moneyWithoutTrailingZeroes('BDT')
+                                    ->visible(fn (OrderItem $record): bool => ! $record->order?->showsResellerSaleRates()),
 
                                 TextEntry::make('subtotal')
                                     ->moneyWithoutTrailingZeroes('BDT'),
+
+                                // A reseller's order shows both rates side by side (owner rule 2026-11-15):
+                                // what the line costs the reseller, and the sale rate the reseller set
+                                // for their customer -- the one the invoice prints.
+                                TextEntry::make('reseller_cost_rate')
+                                    ->label(__('Store rate (reseller\'s cost)'))
+                                    ->state(fn (OrderItem $record): ?float => $record->order?->resellerCostRate($record))
+                                    ->moneyWithoutTrailingZeroes('BDT')
+                                    ->placeholder('-')
+                                    ->visible(fn (OrderItem $record): bool => (bool) $record->order?->showsResellerSaleRates()),
+
+                                TextEntry::make('reseller_sale_rate')
+                                    ->label(__('Reseller\'s sale rate (customer pays)'))
+                                    ->state(fn (OrderItem $record): float => $record->order->lineUnitPrice($record))
+                                    ->moneyWithoutTrailingZeroes('BDT')
+                                    ->visible(fn (OrderItem $record): bool => (bool) $record->order?->showsResellerSaleRates()),
                             ])
-                            ->columns(6)
+                            ->columns(fn (Order $record): int => $record->showsResellerSaleRates() ? 7 : 6)
                             ->contained(false)
                             ->columnSpanFull(),
                     ]),

@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Users\Schemas;
 use App\Models\Company;
 use App\Models\User;
 use App\Models\UserRole;
+use App\Support\AdminPassword;
 use Filament\Actions\Action;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Select;
@@ -14,7 +15,6 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\Schema as SchemaFacade;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rules\Password;
 
 class UserForm
 {
@@ -33,6 +33,9 @@ class UserForm
                         TextInput::make('email')
                             ->email()
                             ->required()
+                            // E-mail and password are how one signs in as this user: locked unless the
+                            // editor may change them (EditUser enforces the same on save).
+                            ->disabled(fn (?User $record): bool => $record !== null && ! (auth()->user()?->canChangeCredentialsOf($record) ?? false))
                             ->unique(ignoreRecord: true)
                             // A user in Trash still holds their email, so Restore never collides.
                             ->validationMessages(['unique' => __('This is already used, possibly by an item in Trash. Use another one, or restore or permanently delete the one in Trash.')])
@@ -104,7 +107,8 @@ class UserForm
                         TextInput::make('password')
                             ->password()
                             ->revealable()
-                            ->rule(Password::defaults())
+                            ->rule(AdminPassword::rule())
+                            ->disabled(fn (?User $record): bool => $record !== null && ! (auth()->user()?->canChangeCredentialsOf($record) ?? false))
                             ->required(fn (string $operation): bool => $operation === 'create')
                             ->dehydrated(fn (?string $state): bool => filled($state))
                             ->infoTip(__('Leave blank while editing to keep the current password.')),

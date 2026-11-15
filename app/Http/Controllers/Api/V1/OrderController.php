@@ -83,6 +83,14 @@ class OrderController extends Controller
                 abort_if(! $product && Product::onlyTrashed()->where('sku', $item['sku'])->exists(), 422, "The product with SKU \"{$item['sku']}\" is in Trash.");
                 abort_if(! $product, 422, "No product found with SKU \"{$item['sku']}\".");
 
+                // A key holder may send its own price (discounts), but never one
+                // below what the product costs us (audit SEC-26).
+                abort_if(
+                    isset($item['unit_price']) && (float) $product->cost_price > 0 && (float) $item['unit_price'] < (float) $product->cost_price,
+                    422,
+                    "The price for SKU \"{$item['sku']}\" is below the product cost.",
+                );
+
                 OrderItem::query()->create([
                     'order_id' => $order->getKey(),
                     'product_id' => $product->getKey(),

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Filament\Pages\SupportChatSettings;
+use App\Http\Controllers\SupportChatController;
 use App\Models\Company;
 use App\Models\CompanyApiKey;
 use App\Models\StorefrontSetting;
@@ -14,8 +15,10 @@ use App\Services\SupportChat\SupportChatKnowledge;
 use App\Services\SupportChat\SupportChatService;
 use App\Services\SupportChat\SupportChatSettingsService;
 use App\Services\SupportChat\SupportSurface;
+use App\Support\SupportChatWidget;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -300,14 +303,14 @@ class SupportChatTest extends TestCase
 
     public function test_the_widget_renders_and_never_prints_an_unsafe_colour(): void
     {
-        $html = (string) \App\Support\SupportChatWidget::forWebsite('red;} body{display:none', '#ffffff');
+        $html = (string) SupportChatWidget::forWebsite('red;} body{display:none', '#ffffff');
 
         $this->assertStringContainsString('data-surface="website"', $html);
         $this->assertStringContainsString('/support-chat', $html);
         $this->assertStringNotContainsString('body{display:none', $html);
 
         $this->settings()->save($this->company, SupportSurface::WEBSITE, ['enabled' => false]);
-        $this->assertSame('', (string) \App\Support\SupportChatWidget::forWebsite());
+        $this->assertSame('', (string) SupportChatWidget::forWebsite());
     }
 
     public function test_a_surface_that_is_switched_off_shows_nothing(): void
@@ -317,7 +320,7 @@ class SupportChatTest extends TestCase
         $owner->companies()->attach($this->company->getKey(), ['role' => 'trade_owner', 'is_default' => true]);
 
         $this->actingAs($owner)->getJson('/trade/support-chat')->assertNotFound();
-        $this->assertSame('', (string) \App\Support\SupportChatWidget::forPanel(SupportSurface::TRADE));
+        $this->assertSame('', (string) SupportChatWidget::forPanel(SupportSurface::TRADE));
     }
 
     public function test_staff_see_and_change_only_the_surfaces_their_permissions_cover(): void
@@ -345,5 +348,18 @@ class SupportChatTest extends TestCase
         $page->set('data.website.phone', '01999999999')->call('save', SupportSurface::WEBSITE);
         $this->assertSame('01999999999', $this->settings()->all($this->company->fresh(), SupportSurface::WEBSITE)['phone']);
         $page->call('save', SupportSurface::INVESTOR)->assertForbidden();
+    }
+
+    public function test_a_new_visitor_token_per_message_does_not_get_past_the_address_limit(): void
+    {
+        $limit = SupportChatController::WEBSITE_MESSAGES_PER_HOUR_PER_ADDRESS;
+        RateLimiter::hit('support-chat-ip:'.$this->company->getKey().':'.sha1('127.0.0.1'), 3600);
+
+        for ($i = 1; $i < $limit; $i++) {
+            RateLimiter::hit('support-chat-ip:'.$this->company->getKey().':'.sha1('127.0.0.1'), 3600);
+        }
+
+        $this->postJson('http://alpha.example.test/support-chat/send', ['text' => 'hi'], ['X-Support-Visitor' => 'a-brand-new-token-0001'])
+            ->assertStatus(429);
     }
 }

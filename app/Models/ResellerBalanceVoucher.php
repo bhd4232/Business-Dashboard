@@ -20,11 +20,13 @@ class ResellerBalanceVoucher extends Model
         'company_id',
         'customer_id',
         'order_id',
+        'is_cod',
         'voucher_number',
         'product_amount',
         'delivery_charge',
         'from_deposit',
         'from_earnings',
+        'deposit_returned',
         'earnings_returned',
         'created_by',
     ];
@@ -32,6 +34,8 @@ class ResellerBalanceVoucher extends Model
     protected function casts(): array
     {
         return [
+            'is_cod' => 'boolean',
+            'deposit_returned' => 'decimal:2',
             'product_amount' => 'decimal:2',
             'delivery_charge' => 'decimal:2',
             'from_deposit' => 'decimal:2',
@@ -53,6 +57,13 @@ class ResellerBalanceVoucher extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    /** A cash-on-delivery order's store cost still held (not given back yet). */
+    public function isOpenCost(): bool
+    {
+        return $this->is_cod
+            && ((float) $this->from_deposit > (float) $this->deposit_returned || (float) $this->from_earnings > (float) $this->earnings_returned);
     }
 
     /** Everything taken from the reseller's balance for the order. */

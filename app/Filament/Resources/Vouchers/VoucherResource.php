@@ -390,6 +390,15 @@ class VoucherResource extends Resource
             });
     }
 
+    /** The list needs at least one voucher permission (audit SEC-04); it still shows only one's own vouchers without "View All". */
+    public static function canViewAny(): bool
+    {
+        $user = Auth::user();
+
+        return $user !== null
+            && ($user->isSuperAdmin() || collect($user->rolePermissions())->contains(fn (string $permission): bool => $permission === '*' || str_starts_with($permission, 'voucher.')));
+    }
+
     public static function canCreate(): bool
     {
         return (Auth::user()?->canCreateVoucher() ?? false)
@@ -521,6 +530,17 @@ class VoucherResource extends Resource
             ->get()
             ->mapWithKeys(fn (Order $order): array => [$order->getKey() => static::creditInvoiceLabel($order)])
             ->all();
+    }
+
+    /**
+     * The same rule as the list: your own vouchers, or every voucher with
+     * "Voucher: View All". Without this, any panel user could open any
+     * voucher by typing its id in the address (audit SEC-04).
+     */
+    public static function canView($record): bool
+    {
+        return $record instanceof Voucher
+            && ((int) $record->submitted_by === (int) Auth::id() || (Auth::user()?->canViewAllVouchers() ?? false));
     }
 
     public static function canEdit($record): bool
