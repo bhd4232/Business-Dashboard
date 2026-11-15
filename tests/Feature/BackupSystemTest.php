@@ -211,6 +211,24 @@ class BackupSystemTest extends TestCase
         $this->assertSame('database-backup-20260613-120000-testing.sqlite', $auditLog->new_values['filename']);
     }
 
+    /** SEC-09: a switched-off Super Admin's still-open session loses every power and is signed out. */
+    public function test_a_deactivated_super_admin_session_cannot_download_a_backup(): void
+    {
+        Storage::fake('local');
+        Storage::disk('local')->put(DatabaseBackupService::DIRECTORY.'/database-backup-20260613-120000-testing.sqlite', 'backup');
+
+        User::factory()->create(['role' => 'super_admin', 'is_active' => true]);
+        $admin = User::factory()->create(['role' => 'super_admin', 'is_active' => true]);
+
+        $this->actingAs($admin);
+        $admin->forceFill(['is_active' => false])->saveQuietly();
+
+        $this->assertFalse($admin->isSuperAdmin());
+
+        $this->get('/admin/backups/download/database-backup-20260613-120000-testing.sqlite')->assertForbidden();
+        $this->assertGuest('web');
+    }
+
     public function test_full_app_backup_creates_zip_with_app_files_and_database_backup(): void
     {
         Storage::fake('local');

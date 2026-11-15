@@ -1,0 +1,41 @@
+name: Dependency audit
+
+# Reports PHP and JavaScript packages that have a published security advisory
+# (audit SEC-06). It runs every Monday and by hand, and is deliberately NOT a
+# step of deploy.yml: a newly published advisory must never block an urgent
+# deploy. A failed run means "update the named packages".
+
+on:
+  schedule:
+    - cron: '0 3 * * 1'
+  workflow_dispatch:
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: '20.19.0'
+
+      - name: PHP packages
+        run: composer audit --locked
+
+      - name: JavaScript packages (high and critical)
+        if: always()
+        run: npm audit --audit-level=high
+
+      - name: WhatsApp bridge packages (high and critical)
+        if: always()
+        working-directory: whatsapp-bridge
+        run: npm audit --audit-level=high

@@ -1,0 +1,27 @@
+{
+  "appId": "com.zamzamint.mail",
+  "appName": "ZamZam Mail",
+  "webDir": "mobile-shell/www",
+  "server": {
+    "url": "https://app.zamzamint.com/admin/crm/email",
+    "cleartext": false
+  },
+  "android": {
+    "allowMixedContent": false,
+    "appendUserAgent": "ZamZamMail/1.0"
+  },
+  "plugins": {
+    "PushNotifications": {
+      "presentationOptions": [
+        "badge",
+        "sound",
+        "alert"
+      ]
+    },
+    "StatusBar": {
+      "overlaysWebView": false,
+      "style": "DARK",
+      "backgroundColor": "#000000"
+    }
+  }
+}

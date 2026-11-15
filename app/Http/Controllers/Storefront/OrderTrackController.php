@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Storefront;
 
+use App\Http\Controllers\Api\V1\StorefrontOrderTrackingController;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Storefront\Concerns\MatchesCustomerPhone;
 use App\Models\Company;
@@ -13,6 +14,7 @@ use App\Support\StorefrontThemeRegistry;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\View\View;
 
 class OrderTrackController extends Controller
@@ -182,9 +184,21 @@ class OrderTrackController extends Controller
             return null;
         }
 
-        return $query
+        // Order numbers are sequential, so wrong phone guesses on one number are counted
+        // (the same counter and limit as the API's order tracking).
+        $limiterKey = 'storefront-track:'.$company->getKey().':'.strtolower($orderNo);
+
+        abort_if(RateLimiter::tooManyAttempts($limiterKey, StorefrontOrderTrackingController::MAX_WRONG_GUESSES), 429);
+
+        $order = $query
             ->tap(fn ($query) => $this->whereCustomerPhoneMatches($query, $phone))
             ->first();
+
+        if (! $order) {
+            RateLimiter::hit($limiterKey, 15 * 60);
+        }
+
+        return $order;
     }
 
     protected function domainStorefront(Request $request): array

@@ -6,7 +6,9 @@ use App\Http\Middleware\RestrictPortalHosts;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetCurrentCompany;
 use App\Http\Middleware\SetResellerPortalLocale;
+use App\Http\Middleware\SignOutInactiveStaff;
 use App\Models\BackupRun;
+use App\Models\MobileCrashReport;
 use App\Services\GoogleDriveBackupService;
 use App\Services\OffsiteBackupService;
 use App\Services\R2BackupService;
@@ -134,6 +136,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->command('ims:owner-digest')->dailyAt('08:05')->withoutOverlapping()->onOneServer();
         $schedule->command('ims:monthly-statements')->monthlyOn(1, '09:00')->withoutOverlapping()->onOneServer();
         $schedule->command('ims:shipment-delays')->hourly()->withoutOverlapping()->onOneServer();
+        // The crash-report endpoint is public; reports older than 90 days go.
+        $schedule->command('model:prune', ['--model' => [MobileCrashReport::class]])
+            ->dailyAt('03:40')->withoutOverlapping()->onOneServer();
         $schedule->command('release:notify-deploy')
             ->everyFiveMinutes()
             ->withoutOverlapping()
@@ -153,7 +158,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // filament.admin.auth.login -- so a logged-out visit to a bookmarked
         // /admin/users threw "Route [login] not defined" instead of showing sign-in.
         $middleware->redirectGuestsTo(fn () => route('filament.admin.auth.login'));
-        $middleware->validateCsrfTokens(except: ['webhooks/couriers/*', 'webhooks/zinipay/*', 'webhooks/woocommerce/*', 'webhooks/ses/*', 'webhooks/email/*', 'webhooks/meta', 'webhooks/whatsapp-web/*', 'webhooks/mobile-crash-reports', 'support-chat/*']);
+        $middleware->validateCsrfTokens(except: ['webhooks/couriers/*', 'webhooks/zinipay/*', 'webhooks/paystation/*', 'webhooks/woocommerce/*', 'webhooks/ses/*', 'webhooks/email/*', 'webhooks/meta', 'webhooks/whatsapp-web/*', 'webhooks/mobile-crash-reports', 'support-chat/*']);
         // Must run before anything else in the group: on a reseller-portal
         // host it redirects every non-portal path to the portal, and on any
         // other host it 404s the portal path -- see 13_RESELLER_PORTAL_PLAN.md
@@ -166,6 +171,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->appendToGroup('web', SetCurrentCompany::class);
         $middleware->appendToGroup('web', SecurityHeaders::class);
         $middleware->appendToGroup('web', InvalidateStaleCustomerSession::class);
+        $middleware->appendToGroup('web', SignOutInactiveStaff::class);
         // Company context must be bound before route model binding runs,
         // otherwise CompanyScope cannot constrain implicit bindings and a
         // record from another company could resolve on admin routes.

@@ -223,7 +223,7 @@ class BusinessNotificationServiceTest extends TestCase
                 'email' => 'new-hire@example.test',
                 'role' => 'sales_staff',
                 'is_active' => true,
-                'password' => 'a-strong-password-1',
+                'password' => 'A-strong-password-1',
                 'company_ids' => [$companyA->getKey()],
                 'default_company_id' => $companyA->getKey(),
             ])

@@ -14,6 +14,7 @@ use App\Models\Lead;
 use App\Models\Order;
 use App\Models\User;
 use App\Services\Email\Inbox\EmailThreadActions;
+use App\Support\MailApp;
 use App\Support\MoneyFormatter;
 use App\Support\PhoneLinks;
 use Filament\Notifications\Notification;
@@ -103,23 +104,27 @@ trait ManagesEmailConversation
         $accounted = $customer === null ? null : Order::query()->where('customer_id', $customer->getKey())->whereIn('status', Order::ACCOUNTED_STATUSES);
         $chat = $customer === null ? null : Conversation::query()->where('customer_id', $customer->getKey())->orderByDesc('last_message_at')->first();
         $currency = (string) ($this->company()?->currency ?: 'BDT');
+        // ZamZam Mail shows the customer's details as text only: the customer, order, lead and chat pages are not
+        // part of that app, so their links and the Create order / Create lead / Link to order buttons are left out.
+        $erpLinks = MailApp::showsErpLinks();
 
         return [
+            'erpLinks' => $erpLinks,
             'customer' => $customer,
             'lead' => $lead,
             'order' => $order,
             'phone' => $phone,
             'telUrl' => PhoneLinks::telUrl($phone),
             'whatsappUrl' => PhoneLinks::whatsappUrl($phone),
-            'chatUrl' => $chat === null ? null : Inbox::getUrl(['conversation' => $chat->getKey(), 'status' => 'all']),
+            'chatUrl' => $chat === null || ! $erpLinks ? null : Inbox::getUrl(['conversation' => $chat->getKey(), 'status' => 'all']),
             'orders' => $orders,
             'orderCount' => $customer === null ? 0 : Order::query()->where('customer_id', $customer->getKey())->count(),
             'spent' => $accounted === null ? null : MoneyFormatter::currency((float) $accounted->sum('total_amount'), $currency),
             'due' => $customer === null ? null : MoneyFormatter::currency((float) $customer->current_balance, $currency),
             'createOrderUrl' => OrderResource::getUrl('create', $customer === null ? [] : ['customer' => $customer->getKey()]),
-            'customerUrl' => $customer === null ? null : CustomerResource::getUrl('view', ['record' => $customer]),
-            'leadUrl' => $lead === null ? null : LeadResource::getUrl('view', ['record' => $lead]),
-            'orderUrl' => $order === null ? null : OrderResource::getUrl('view', ['record' => $order]),
+            'customerUrl' => $customer === null || ! $erpLinks ? null : CustomerResource::getUrl('view', ['record' => $customer]),
+            'leadUrl' => $lead === null || ! $erpLinks ? null : LeadResource::getUrl('view', ['record' => $lead]),
+            'orderUrl' => $order === null || ! $erpLinks ? null : OrderResource::getUrl('view', ['record' => $order]),
         ];
     }
 

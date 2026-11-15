@@ -289,6 +289,83 @@ class StorefrontPaystationPaymentTest extends TestCase
         $this->assertSame(StorefrontPayment::STATUS_PENDING, $fromBlade->refresh()->status);
     }
 
+    /**
+     * SEC-02: the webhook is public and unsigned. A reference that belongs to
+     * a payment that was really paid must never complete a different payment.
+     */
+    public function test_a_zinipay_webhook_naming_another_payments_invoice_completes_nothing(): void
+    {
+        $company = $this->createStore('reuse.zinipay.example.test');
+        app(CompanyContext::class)->set($company);
+
+        $paid = $this->payment($company, 'zinipay', 'INV-PAID', StorefrontPayment::STATUS_COMPLETED, 'TRX-PAID');
+        $unpaid = $this->payment($company, 'zinipay', 'INV-UNPAID');
+        $noInvoice = $this->payment($company, 'zinipay', null);
+
+        Http::fake(['api.zinipay.com/v1/payment/verify' => fn ($request) => Http::response([
+            'amount' => 500, 'invoice_id' => $request['invoice_id'], 'transaction_id' => 'TRX-PAID',
+            'status' => $request['invoice_id'] === 'INV-PAID' ? 'COMPLETED' : 'PENDING',
+        ])]);
+
+        // The payment's own invoice is the one that is verified, whatever the request says.
+        $this->postJson('http://reuse.zinipay.example.test/webhooks/zinipay/'.$unpaid->getKey(), ['invoice_id' => 'INV-PAID'])->assertOk();
+        Http::assertSent(fn ($request): bool => $request['invoice_id'] === 'INV-UNPAID');
+        Http::assertNotSent(fn ($request): bool => $request['invoice_id'] === 'INV-PAID');
+
+        // A payment with no invoice of its own cannot borrow another payment's.
+        $this->postJson('http://reuse.zinipay.example.test/webhooks/zinipay/'.$noInvoice->getKey(), ['invoice_id' => 'INV-PAID'])->assertStatus(502);
+
+        $this->assertSame(StorefrontPayment::STATUS_PENDING, $unpaid->fresh()->status);
+        $this->assertSame(StorefrontPayment::STATUS_PENDING, $noInvoice->fresh()->status);
+        $this->assertNull($noInvoice->fresh()->invoice_id);
+        $this->assertSame(StorefrontPayment::STATUS_COMPLETED, $paid->fresh()->status);
+    }
+
+    public function test_a_gateway_transaction_completes_only_one_payment(): void
+    {
+        $company = $this->createStore('reuse.paystation.example.test', gateway: 'paystation');
+        app(CompanyContext::class)->set($company);
+
+        $this->payment($company, 'paystation', 'PS-PAID', StorefrontPayment::STATUS_COMPLETED, 'TRX-PAID');
+        $unpaid = $this->payment($company, 'paystation', 'PS-UNPAID');
+
+        // Worst case: the gateway answers for the transaction and ignores the invoice number.
+        Http::fake([
+            'api.paystation.com.bd/grant-token' => Http::response(['token' => 'tok-abc']),
+            'api.paystation.com.bd/retrive-transaction' => Http::response([
+                'status_code' => 200, 'status' => 'success', 'trx_status' => 'Success',
+                'payment_amount' => '500', 'trx_id' => 'TRX-PAID', 'payment_method' => 'nagad',
+            ]),
+        ]);
+
+        $this->postJson('http://reuse.paystation.example.test/webhooks/paystation/'.$unpaid->getKey(), [
+            'invoice_number' => 'PS-UNPAID', 'trx_id' => 'TRX-PAID',
+        ])->assertStatus(502);
+
+        $this->assertSame(StorefrontPayment::STATUS_PENDING, $unpaid->fresh()->status);
+        $this->assertNull($unpaid->fresh()->transaction_id);
+    }
+
+    /** BUG-01: a gateway server cannot send a CSRF token. */
+    public function test_the_paystation_webhook_is_exempt_from_csrf_like_the_zinipay_one(): void
+    {
+        // Built by hand: setUp() swaps the container's copy for a no-op.
+        $excluded = (new ValidateCsrfToken($this->app, $this->app['encrypter']))->getExcludedPaths();
+
+        $this->assertContains('webhooks/paystation/*', $excluded);
+        $this->assertContains('webhooks/zinipay/*', $excluded);
+    }
+
+    private function payment(Company $company, string $gateway, ?string $invoice, string $status = StorefrontPayment::STATUS_PENDING, ?string $transaction = null): StorefrontPayment
+    {
+        $order = Order::query()->create(['customer_name' => 'Buyer', 'status' => 'draft', 'source' => Order::SOURCE_STOREFRONT]);
+
+        return StorefrontPayment::query()->create([
+            'company_id' => $company->getKey(), 'order_id' => $order->getKey(), 'gateway' => $gateway,
+            'invoice_id' => $invoice, 'amount' => 500, 'status' => $status, 'transaction_id' => $transaction,
+        ]);
+    }
+
     private function createStore(string $domain, string $gateway = 'zinipay'): Company
     {
         $company = Company::query()->create([

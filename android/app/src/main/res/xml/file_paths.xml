@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Only the two folders the app really shares from (audit SEC-21):
+     photos taken through a file input (Capacitor writes them to the app's own
+     external Pictures folder) and images ShareBridge writes to cache/shared-images. -->
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
-    <external-path name="my_images" path="." />
-    <cache-path name="my_cache_images" path="." />
+    <external-files-path name="my_images" path="Pictures/" />
+    <cache-path name="my_cache_images" path="shared-images/" />
 </paths>

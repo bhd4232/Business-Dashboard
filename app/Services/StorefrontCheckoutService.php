@@ -13,6 +13,7 @@ use App\Models\StorefrontPaymentMethod;
 use App\Models\StorefrontSetting;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -315,7 +316,16 @@ class StorefrontCheckoutService
             throw ValidationException::withMessages(['payment' => __('The secure payment page could not be opened. No order was placed; please try again.')]);
         }
 
-        $payment->update(['invoice_id' => $created['invoice_id']]);
+        try {
+            $payment->update(['invoice_id' => $created['invoice_id']]);
+        } catch (UniqueConstraintViolationException $exception) {
+            // The gateway handed out an invoice another payment already holds (audit SEC-02).
+            // refresh(): drop the unsaved invoice id, or this update would try to save it again.
+            $payment->refresh()->update(['status' => StorefrontPayment::STATUS_FAILED, 'payload' => ['error' => 'The gateway invoice is already used by another payment.']]);
+            Log::warning('Checkout advance payment got a reused gateway invoice', ['payment' => $payment->getKey()]);
+
+            throw ValidationException::withMessages(['payment' => __('The secure payment page could not be opened. No order was placed; please try again.')]);
+        }
         $this->policies->markPendingPayment($attempt);
 
         return new CheckoutOutcome(payment: $payment, paymentUrl: $created['payment_url'], decision: $decision, attempt: $attempt);

@@ -14,6 +14,7 @@ use App\Models\StorefrontPaymentMethod;
 use App\Models\StorefrontSetting;
 use App\Support\MoneyFormatter;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -276,7 +277,16 @@ class ResellerOwnCourierService
             throw ValidationException::withMessages([$errorPrefix.'payment_method_id' => __('The secure payment page could not be opened. Please try again.')]);
         }
 
-        $payment->update(['invoice_id' => $created['invoice_id'], 'payload' => ['payment_url' => $created['payment_url']]]);
+        try {
+            $payment->update(['invoice_id' => $created['invoice_id'], 'payload' => ['payment_url' => $created['payment_url']]]);
+        } catch (UniqueConstraintViolationException $exception) {
+            // The gateway handed out an invoice another payment already holds (audit SEC-02).
+            // refresh(): drop the unsaved invoice id, or this update would try to save it again.
+            $payment->refresh()->update(['status' => StorefrontPayment::STATUS_FAILED, 'payload' => ['error' => 'The gateway invoice is already used by another payment.']]);
+            Log::warning('Reseller online advance got a reused gateway invoice', ['payment' => $payment->getKey()]);
+
+            throw ValidationException::withMessages([$errorPrefix.'payment_method_id' => __('The secure payment page could not be opened. Please try again.')]);
+        }
 
         return $payment->refresh();
     }

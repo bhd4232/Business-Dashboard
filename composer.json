@@ -16,6 +16,7 @@
         "laravel/tinker": "^3.0",
         "league/commonmark": "^2.8.1",
         "league/flysystem-aws-s3-v3": "^3.25",
+        "mpdf/mpdf": "^8.3",
         "openspout/openspout": "~4.28.5",
         "predis/predis": "*",
         "symfony/html-sanitizer": "^8.1",

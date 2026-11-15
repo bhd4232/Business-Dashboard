@@ -8,6 +8,7 @@ use App\Models\Customer;
 use App\Models\Order;
 use App\Models\StorefrontCustomerActivity;
 use App\Services\CompanyContext;
+use App\Support\StorefrontPreviewAccess;
 use App\Support\StorefrontThemeRegistry;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -111,6 +112,7 @@ class AccountController extends Controller
 
     protected function preparePreview(Request $request, Company $company): void
     {
+        StorefrontPreviewAccess::authorize($company);
         abort_unless($company->storefrontSetting?->is_published, 404);
 
         $request->attributes->set('storefront_company', $company);

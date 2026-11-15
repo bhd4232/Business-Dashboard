@@ -294,6 +294,8 @@ class MyStore extends Page
     {
         return FileUpload::make($name)
             ->image()
+            // A reseller is an outside account: no SVG (it can carry scripts) and no GIF.
+            ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
             ->maxSize(1024)
             ->tap(static::browserCompactImagePrecompression())
             ->disk(fn (): string => CompanyMedia::publicDiskName())

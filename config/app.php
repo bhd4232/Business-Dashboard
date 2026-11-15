@@ -101,6 +101,9 @@ return [
 
     'timezone' => 'UTC',
 
+    // Optional: when set, /install needs ?token=<this value> (audit SEC-13).
+    'install_token' => env('INSTALL_TOKEN'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration

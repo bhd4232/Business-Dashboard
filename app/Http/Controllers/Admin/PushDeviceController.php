@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\AppUpdatePushDelivery;
 use App\Models\PushDevice;
+use App\Support\MailApp;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -33,7 +34,11 @@ class PushDeviceController extends Controller
             ? trim((string) $data['device_id'])
             : null;
 
+        // Known from the app's own User-Agent, not from anything the page sends.
+        $app = MailApp::isRequest($request) ? PushDevice::APP_MAIL : PushDevice::APP_ERP;
+
         $result = DB::transaction(function () use (
+            $app,
             $data,
             $deviceId,
             $token,
@@ -76,6 +81,7 @@ class PushDeviceController extends Controller
                 'token_hash' => $tokenHash,
                 'device_id' => $deviceId,
                 'platform' => $data['platform'],
+                'app' => $app,
                 'app_version' => $data['app_version'] ?? null,
                 'is_active' => true,
                 'last_seen_at' => now(),

@@ -14,6 +14,8 @@ use Illuminate\Http\Request;
  */
 class MobileCrashReportController extends Controller
 {
+    public const MAX_REPORTS_PER_DAY = 500;
+
     public function store(Request $request): JsonResponse
     {
         $data = $request->validate([
@@ -27,6 +29,12 @@ class MobileCrashReportController extends Controller
             'device_model' => ['nullable', 'string', 'max:64'],
             'occurred_at' => ['nullable', 'date'],
         ]);
+
+        // The endpoint is public, so a flood must not fill the table: past the
+        // daily cap the report is acknowledged and dropped.
+        if (MobileCrashReport::query()->where('created_at', '>=', now()->startOfDay())->count() >= self::MAX_REPORTS_PER_DAY) {
+            return response()->json(['status' => 'received'], 201);
+        }
 
         MobileCrashReport::query()->create($data + [
             'ip_address' => $request->ip(),

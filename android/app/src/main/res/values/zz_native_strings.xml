@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="zz_lock_title">Unlock ZamZam Mail</string>
+    <string name="zz_lock_message">Confirm it is you to open your mail.</string>
+    <string name="zz_lock_button">Unlock</string>
+    <string name="zz_download_started">Download started. Tap the notification to open the file.</string>
+    <string name="zz_download_failed">The file could not be downloaded.</string>
+    <string name="zz_download_blocked">Files can only be downloaded from ZamZam.</string>
+</resources>

@@ -84,6 +84,8 @@ abstract class AbstractCourierAdapter implements CourierProviderInterface
         // Providers can opt out of signature enforcement via this setting
         // rather than needing a code change once that's confirmed.
         if (($provider->settings['webhook_signature_required'] ?? true) === false) {
+            \Illuminate\Support\Facades\Log::warning('Courier webhook accepted without a signature check (switch is off).', ['provider_id' => $provider->getKey()]);
+
             return true;
         }
 

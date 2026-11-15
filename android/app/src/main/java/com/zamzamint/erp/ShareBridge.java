@@ -22,14 +22,14 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Sends an image made by the web app (the order summary card) straight to
- * WhatsApp, WeChat, Messenger or Telegram, and saves it to the phone's
- * gallery (window.ZzShareBridge).
+ * Sends a file made by the web app (the order summary card as an image or,
+ * since 2026-11-13, as a PDF) straight to WhatsApp, WeChat, Messenger or
+ * Telegram, and saves the image to the phone's gallery (window.ZzShareBridge).
  *
  * Why this exists: inside this app's WebView neither the browser share sheet
  * (navigator.share) nor blob downloads (<a download>) work, and a web link
- * can only ever carry text to those apps, never an image. Only a native
- * ACTION_SEND intent can hand an image file to a chosen app.
+ * can only ever carry text to those apps, never a file. Only a native
+ * ACTION_SEND intent can hand a file to a chosen app.
  *
  * Methods return a short status string the page shows a message for:
  * "ok", "saved", "not_installed" or "error".
@@ -56,13 +56,41 @@ public class ShareBridge {
      */
     @JavascriptInterface
     public String shareImage(String base64Png, String fileName, String target, String phone) {
+        return share(base64Png, safeName(fileName, ".png", "order-summary.png"), "image/png", target, phone);
+    }
+
+    /**
+     * The same for a PDF (the order summary card with its working "Track your
+     * Parcel" button). Added 2026-11-13: an app without this method still
+     * sends the image, and the page says to update the app.
+     *
+     * @param base64   the file without any "data:...;base64," prefix
+     * @param mimeType application/pdf (or image/png, image/jpeg); anything else is refused
+     */
+    @JavascriptInterface
+    public String shareFile(String base64, String fileName, String mimeType, String target, String phone) {
+        String type = mimeType == null ? "" : mimeType.trim().toLowerCase();
+
+        switch (type) {
+            case "application/pdf":
+                return share(base64, safeName(fileName, ".pdf", "order-summary.pdf"), type, target, phone);
+            case "image/png":
+                return share(base64, safeName(fileName, ".png", "order-summary.png"), type, target, phone);
+            case "image/jpeg":
+                return share(base64, safeName(fileName, ".jpg", "order-summary.jpg"), type, target, phone);
+            default:
+                return "error";
+        }
+    }
+
+    private String share(String base64, String fileName, String mimeType, String target, String phone) {
         try {
-            Uri uri = writeToCache(base64Png, fileName);
+            Uri uri = writeToCache(base64, fileName);
             List<Intent> intents = new ArrayList<>();
 
             for (String packageName : packagesFor(target)) {
                 if (isInstalled(packageName)) {
-                    Intent intent = sendIntent(uri);
+                    Intent intent = sendIntent(uri, mimeType);
                     intent.setPackage(packageName);
 
                     if ("whatsapp".equals(target) && phone != null && !phone.trim().isEmpty()) {
@@ -76,7 +104,7 @@ public class ShareBridge {
             final Intent launch;
 
             if (target == null || target.isEmpty()) {
-                launch = Intent.createChooser(sendIntent(uri), null);
+                launch = Intent.createChooser(sendIntent(uri, mimeType), null);
             } else if (intents.isEmpty()) {
                 return "not_installed";
             } else if (intents.size() == 1) {
@@ -116,7 +144,7 @@ public class ShareBridge {
 
             ContentResolver resolver = activity.getContentResolver();
             ContentValues values = new ContentValues();
-            values.put(MediaStore.MediaColumns.DISPLAY_NAME, safeName(fileName));
+            values.put(MediaStore.MediaColumns.DISPLAY_NAME, safeName(fileName, ".png", "order-summary.png"));
             values.put(MediaStore.MediaColumns.MIME_TYPE, "image/png");
             values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/ZamZam");
             values.put(MediaStore.MediaColumns.IS_PENDING, 1);
@@ -144,9 +172,9 @@ public class ShareBridge {
         }
     }
 
-    private Intent sendIntent(Uri uri) {
+    private Intent sendIntent(Uri uri, String mimeType) {
         Intent intent = new Intent(Intent.ACTION_SEND);
-        intent.setType("image/png");
+        intent.setType(mimeType);
         intent.putExtra(Intent.EXTRA_STREAM, uri);
         intent.setClipData(ClipData.newRawUri("", uri));
         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
@@ -154,30 +182,30 @@ public class ShareBridge {
         return intent;
     }
 
-    private Uri writeToCache(String base64Png, String fileName) throws Exception {
+    private Uri writeToCache(String base64, String fileName) throws Exception {
         File dir = new File(activity.getCacheDir(), "shared-images");
 
         if (!dir.exists() && !dir.mkdirs()) {
             throw new IllegalStateException("Cannot create share folder");
         }
 
-        File file = new File(dir, safeName(fileName));
+        File file = new File(dir, fileName);
 
         try (FileOutputStream out = new FileOutputStream(file)) {
-            out.write(Base64.decode(base64Png, Base64.DEFAULT));
+            out.write(Base64.decode(base64, Base64.DEFAULT));
         }
 
         return FileProvider.getUriForFile(activity, activity.getPackageName() + ".fileprovider", file);
     }
 
-    private static String safeName(String fileName) {
+    private static String safeName(String fileName, String extension, String fallback) {
         String name = fileName == null ? "" : fileName.replaceAll("[^A-Za-z0-9._-]", "-");
 
         if (name.isEmpty()) {
-            name = "order-summary.png";
+            name = fallback;
         }
 
-        return name.toLowerCase().endsWith(".png") ? name : name + ".png";
+        return name.toLowerCase().endsWith(extension) ? name : name + extension;
     }
 
     private static String[] packagesFor(String target) {
