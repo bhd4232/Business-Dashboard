@@ -6876,5 +6876,13 @@
     ":movements stock movements (:pieces pieces) made by this action would be taken back.": "এই অ্যাকশনের করা :movements টি স্টক মুভমেন্ট (:pieces পিস) ফিরিয়ে নেওয়া হবে।",
     ":movements stock movements (:pieces pieces) made by this action were taken back.": "এই অ্যাকশনের করা :movements টি স্টক মুভমেন্ট (:pieces পিস) ফিরিয়ে নেওয়া হয়েছে।",
     "Stock preview for imported orders": "ইমপোর্ট করা অর্ডারের স্টক প্রিভিউ",
-    "Stock for imported orders updated": "ইমপোর্ট করা অর্ডারের স্টক হালনাগাদ হয়েছে"
+    "Stock for imported orders updated": "ইমপোর্ট করা অর্ডারের স্টক হালনাগাদ হয়েছে",
+    "Balance statement": "ব্যালেন্সের স্টেটমেন্ট",
+    "Every movement of your balance in one place: money added to or taken from your deposit, profits that became withdrawable, withdrawals, and what the store took for an order or gave back. The balance after each line is your deposit and withdrawable earnings together. Profits still waiting for delivery are not part of the balance yet.": "আপনার ব্যালেন্সের সব লেনদেন এক জায়গায়: ডিপোজিটে যোগ হওয়া বা কাটা টাকা, উত্তোলনযোগ্য হওয়া লাভ, উত্তোলন, আর অর্ডারের জন্য স্টোর যা কেটেছে বা ফেরত দিয়েছে। প্রতিটি লাইনের পরের ব্যালেন্স হলো আপনার ডিপোজিট আর উত্তোলনযোগ্য আয় মিলিয়ে। ডেলিভারির অপেক্ষায় থাকা লাভ এখনো ব্যালেন্সের অংশ নয়।",
+    "Profit of a delivered order": "ডেলিভারি হওয়া অর্ডারের লাভ",
+    "Withdrawal paid": "উত্তোলন পরিশোধ হয়েছে",
+    "Taken for an order (voucher :number)": "অর্ডারের জন্য কাটা হয়েছে (ভাউচার :number)",
+    "Given back from an order (voucher :number)": "অর্ডার থেকে ফেরত এসেছে (ভাউচার :number)",
+    "Withdrawable earnings": "উত্তোলনযোগ্য আয়",
+    "No balance movements yet": "এখনো ব্যালেন্সে কোনো লেনদেন নেই"
 }

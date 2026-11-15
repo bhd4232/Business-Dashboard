@@ -47,7 +47,28 @@ Commit status: committed and pushed to `ccr-0351925f-dtxzem`; not on `main`.
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-15 (latest) - Reseller balance screens: browser check and four fixes
+## 2026-11-15 (latest) - Reseller balance statement (portal page + ERP button)
+
+Owner request: item 2 of the improvement list — one statement of the reseller's balance.
+
+What changed:
+- `app/Services/ResellerBalanceStatementService.php`: merges deposit entries, payable profits, withdrawals (requested / approved / paid) and the earnings part of balance vouchers into dated rows with a running balance. No new table; nothing is written.
+- Portal: `app/Filament/Reseller/Pages/Statement.php` + `resources/views/filament/reseller/pages/statement.blade.php` (30 rows, Show more), registered in `ResellerPanelProvider`.
+- ERP: **Balance statement** button on `Resellers/Pages/ViewReseller.php` (modal).
+- Shared view `resources/views/filament/reseller/partials/balance-statement.blade.php`.
+- 8 new lang keys (en + bn).
+
+Known limit: a voucher's "given back" row is dated by the voucher's last update (no own timestamp is stored).
+
+Needs Bangla review: the 8 new keys.
+
+Verification: `ResellerBalanceVoucherTest` new test (statement total = deposit + available, other reseller excluded, portal page, ERP modal); browser at 360 px (Bangla, dark) and 1366 px, and the ERP modal; full suite — see commit status.
+
+Commit status:
+
+- Committed and pushed to `claude/reseller-module-status-v9tobe` after the full suite; `main` only with the owner's approval.
+
+## 2026-11-15 - Reseller balance screens: browser check and four fixes
 
 Owner request: check the reseller-balance screens that went live (item 1 of the improvement list).
 

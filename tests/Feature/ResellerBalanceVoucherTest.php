@@ -277,6 +277,47 @@ class ResellerBalanceVoucherTest extends TestCase
         $this->assertSame(1, ResellerBalanceVoucher::query()->count());
     }
 
+    public function test_the_balance_statement_lists_every_movement_and_ends_on_the_real_balance(): void
+    {
+        // Owner request 2026-11-15: deposit and earnings movements on one statement.
+        $order = $this->unpaidOrder();
+        $this->earn(300);
+        $this->creditDeposit(200);
+        $service = app(ResellerOwnCourierService::class);
+        $voucher = $service->payFromBalance($order);
+
+        $statement = app(\App\Services\ResellerBalanceStatementService::class)->build($this->reseller->fresh());
+        $real = round($service->depositBalance($this->reseller) + app(ResellerCommissionService::class)->balances($this->reseller)['available'], 2);
+
+        $this->assertSame($real, $statement['balance']);
+        $this->assertSame($real, $statement['rows']->first()['balance']);
+        $this->assertSame($service->depositBalance($this->reseller), $statement['deposit']);
+        $this->assertSame(round((float) array_sum($statement['rows']->pluck('amount')->all()), 2), $statement['balance']);
+        if ((float) $voucher->from_earnings > 0) {
+            $this->assertTrue($statement['rows']->contains(fn (array $row): bool => $row['amount'] === -(float) $voucher->from_earnings && $row['part'] === 'earnings'));
+        }
+
+        // Another reseller's movements never show.
+        $other = $this->makeReseller('01711000003');
+        ResellerDepositEntry::query()->create([
+            'company_id' => $this->company->getKey(), 'customer_id' => $other->getKey(),
+            'type' => ResellerDepositEntry::TYPE_OVERPAYMENT, 'amount' => 9999,
+        ]);
+        $this->assertSame($real, app(\App\Services\ResellerBalanceStatementService::class)->build($this->reseller->fresh())['balance']);
+
+        $this->asPortal();
+        Livewire::test(\App\Filament\Reseller\Pages\Statement::class)
+            ->assertSeeHtml('data-balance-statement')
+            ->assertSee('Balance statement')
+            ->assertDontSee('9,999');
+
+        $this->actAsStaff();
+        Livewire::test(\App\Filament\Resources\Resellers\Pages\ViewReseller::class, ['record' => $this->reseller->getKey()])
+            ->assertActionVisible('balanceStatement')
+            ->mountAction('balanceStatement')
+            ->assertMountedActionModalSeeHtml('data-balance-statement');
+    }
+
     public function test_the_reseller_sees_only_their_vouchers_and_downloads_a_pdf(): void
     {
         $order = $this->unpaidOrder();

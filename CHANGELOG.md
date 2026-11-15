@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### Added
+
+- **Reseller balance statement.** Owner request 2026-11-15. A reseller's deposit and withdrawable-earnings movements were spread over separate pages (and the portal had no deposit history at all). The portal has a new **Balance statement** page and the ERP reseller page a **Balance statement** button: every movement in date order — deposit entries, profits that became payable, withdrawals, what a balance voucher took from or gave back to the earnings — with the balance after each line and the three totals (balance, deposit, withdrawable earnings). Read-only; it reads the existing books (`ResellerBalanceStatementService`), so the last balance always equals deposit + withdrawable earnings. Cancelled profits and rejected withdrawals are not part of the balance and are not listed.
+
 ### Fixed
 
 - **Reseller balance screens after a browser check (2026-11-15).** Looking at the new screens on a phone, in Bangla and in dark mode found four faults, all fixed: (1) the reseller's voucher PDF printed Bangla names and the taka sign as empty boxes — it is now drawn by mPDF in Anek Bangla and follows the portal's language; (2) on a phone the Vouchers list pushed the **Download** button off the screen — each voucher is now a card with the button under it; (3) the phone layout of the ERP order page showed only the store rate on a reseller order — it now names the store rate and the reseller's sale rate like the desktop table; (4) the order's activity showed the raw keys `Reseller_order_paid_from_balance` / `Reseller_order_cost_taken_from_balance` — it now reads as a sentence with the voucher number and the deposit / earnings parts.
