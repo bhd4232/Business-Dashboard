@@ -24,3 +24,17 @@ when closed, compact transfer rows when opened, one **Approve** action with
 rejected` opens the fold filtered for the drilldown links.
 
 KPI values are live company-scoped counts. Voucher workflow, permissions, fields and saving rules are unchanged.
+
+## Voucher view
+
+The voucher view now uses the same identity/card/approval-trail language as the
+Products and Customers view pages.
+
+- `voucher-view-desktop.png` — identity/amount header, four facts, voucher
+  details, approval trail, notes and attachments.
+- `voucher-view-phone.png` — the same page at 390px.
+- `voucher-view-phone-320.png` — 320px at 90% review crop.
+- `voucher-view-bangla.png` — Bangla phone state.
+
+The Edit and Move to trash actions, route, permissions, voucher workflow and
+all recorded values are unchanged.

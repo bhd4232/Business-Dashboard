@@ -1806,4 +1806,5 @@ Do not leave business-critical behavior only in code or conversation history.
 - `VoucherListData::cards()` + `filament/vouchers/list-kpis.blade.php` feed the four KPI cards; `ListVouchers::getTabs()` provides All/Pending/Verified/Paid; `filament/vouchers/list-card.blade.php` is the phone card.
 - `VoucherResource` form sections use `zz-pv zz-pf-card`; Notes & Attachments is a persisted fold. Workflow/permissions/saving remain in the existing resource/service.
 - The Fund Transfers fold lives in `FundTransfersWidget` + `resources/views/filament/vouchers/fund-transfers.blade.php` (`zz-ft-*` CSS), with `ftStatus`, approve/reject actions and the `?type=fund_transfer` form default.
-- Tests: `VouchersPilotTest`, `FundTransfersWidgetTest`, plus the existing voucher workflow, trash, isolation, translation and InfoTip suites.
+- Voucher view (`ViewVoucher`) uses the identity/amount header, fact cards, voucher details, approval trail, notes and attachments card; `VoucherViewData` carries the recorded values, and `VoucherInfolist` draws it.
+- Tests: `VouchersPilotTest`, `FundTransfersWidgetTest`, `VoucherViewDesignTest`, plus the existing voucher workflow, trash, isolation, translation and InfoTip suites.

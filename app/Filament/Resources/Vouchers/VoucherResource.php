@@ -8,6 +8,7 @@ use App\Filament\Resources\Vouchers\Pages\EditVoucher;
 use App\Filament\Resources\Vouchers\Pages\ListVouchers;
 use App\Filament\Resources\Vouchers\Pages\TrashedVouchers;
 use App\Filament\Resources\Vouchers\Pages\ViewVoucher;
+use App\Filament\Resources\Vouchers\Schemas\VoucherInfolist;
 use App\Models\Account;
 use App\Models\Order;
 use App\Models\Purchase;
@@ -248,6 +249,11 @@ class VoucherResource extends Resource
                     ->addActionLabel('Add attachment'),
             ])->visible(fn (Get $get): bool => $get('type') !== Voucher::FORM_TYPE_FUND_TRANSFER),
         ]);
+    }
+
+    public static function infolist(Schema $schema): Schema
+    {
+        return VoucherInfolist::configure($schema);
     }
 
     public static function table(Table $table): Table
