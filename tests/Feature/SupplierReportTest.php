@@ -18,10 +18,12 @@ use App\Services\SupplierReportService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
+use Tests\Concerns\InDefaultCompany;
 
 class SupplierReportTest extends TestCase
 {
     use RefreshDatabase;
+    use InDefaultCompany;
 
     public function test_report_works_out_landed_cost_loss_gross_and_net_profit(): void
     {

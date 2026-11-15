@@ -16,10 +16,12 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
+use Tests\Concerns\InDefaultCompany;
 
 class PurchaseReceiptResourceTest extends TestCase
 {
     use RefreshDatabase;
+    use InDefaultCompany;
 
     public function test_receipt_pages_render_for_a_purchasing_user(): void
     {

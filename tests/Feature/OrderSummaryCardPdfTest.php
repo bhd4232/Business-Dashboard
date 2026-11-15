@@ -15,6 +15,7 @@ use App\Services\OrderSummaryCardService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Imagick;
 use Tests\TestCase;
+use Tests\Concerns\InDefaultCompany;
 
 /**
  * Owner request 2026-11-01: the order summary card as a PDF. A highlighted button sits where the courier tracking
@@ -24,6 +25,7 @@ use Tests\TestCase;
 class OrderSummaryCardPdfTest extends TestCase
 {
     use RefreshDatabase;
+    use InDefaultCompany;
 
     private const TRACKING_CODE = 'SF-SECRET-CODE-7788';
 

@@ -23,10 +23,12 @@ use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 use ZipArchive;
+use Tests\Concerns\InDefaultCompany;
 
 class SupplierAccountStatementTest extends TestCase
 {
     use RefreshDatabase;
+    use InDefaultCompany;
 
     private Supplier $supplier;
 

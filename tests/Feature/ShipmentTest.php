@@ -9,6 +9,7 @@ use App\Models\Supplier;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
+use Tests\Concerns\InDefaultCompany;
 
 /**
  * "Add shipment plan" never created a shipment: Shipment::booted()'s
@@ -22,6 +23,7 @@ use Tests\TestCase;
 class ShipmentTest extends TestCase
 {
     use RefreshDatabase;
+    use InDefaultCompany;
 
     private function makePurchase(): Purchase
     {

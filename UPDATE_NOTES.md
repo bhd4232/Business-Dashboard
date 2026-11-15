@@ -1,5 +1,12 @@
 # Update Notes
 
+## 2026-11-15 — SEC-18 step 4: re-measurement and the `InDefaultCompany` test trait
+
+Re-measurement with the switch ON after steps 2 and 3: 217 failed (was 305), in 60 test classes (was 79). By the first frame of each failure: 155 in the test itself (it creates or reads records with no company chosen), 24 in `app/` (validation hooks on records a test made without a company: `StockMovementService`, `CustomerPayment`, `SupplierPayment`, `OrderStatusWorkflowService`, `ProductCsvService`, `Shipment`), 38 without a frame (assertions).
+New test trait `tests/Concerns/InDefaultCompany.php` (uses Laravel's `setUp<Trait>` hook): the test acts as an admin of the default company. Added by script to each failing class and kept only where the class is green with the switch on AND off: 25 classes kept, 35 reverted. The 35 are the ones with several companies or with an entry point that has no signed-in user (SES / Meta / WhatsApp-web webhooks, scheduled sends, storefront and Next.js API, reseller portal, warehouse, shipping fee, trash pages); most show 1–5 failures with the switch on and none with it off, so each needs its own look.
+Verification: every kept class green with the switch on and off (run per class). Full suite not re-run for this commit; the switch stays off.
+Commit status: committed and pushed to `ccr-0351925f-dtxzem`; not on `main`.
+
 ## 2026-11-15 — SEC-18 step 2: courier and payment entry points (owner: "one by one")
 
 Area 1 of the plan: webhooks and their jobs. Tests are run with `COMPANY_SCOPE_FAIL_CLOSED=true` and with it off; each area is only done when both are green.

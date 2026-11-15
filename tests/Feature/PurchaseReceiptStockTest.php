@@ -11,10 +11,12 @@ use App\Models\Supplier;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
+use Tests\Concerns\InDefaultCompany;
 
 class PurchaseReceiptStockTest extends TestCase
 {
     use RefreshDatabase;
+    use InDefaultCompany;
 
     public function test_receipt_line_books_arrived_pieces_and_damage(): void
     {

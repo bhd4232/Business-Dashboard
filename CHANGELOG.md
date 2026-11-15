@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### Technical Notes
+
+- `Tests\Concerns\InDefaultCompany` (new test trait): a test that does not care about companies acts as a signed-in admin of the default company, so it also passes with `COMPANY_SCOPE_FAIL_CLOSED=true` (audit SEC-18). Used by 25 test classes; a test about several companies or about a webhook, job or command chooses its companies itself.
+
 ### Security
 
 - **Courier and payment entry points choose their company explicitly (audit SEC-18, step 2).** The courier webhook, the ZiniPay / PayStation webhooks and the three payment-return pages (storefront, preview, reseller portal) used to find their record through route-model binding before any company was chosen, which only worked because an unset company reads every company. They now look the record up explicitly and work inside its own company; a payment-return page only finds payments of the company the domain belongs to, so another company's payment id finds nothing. The courier webhook job loads its provider the same way. Every company-owned model's own hooks (stock, balances, ledgers, risk checks) now run inside the record's company when nothing chose one (a webhook, a queued job, a command), and an order takes its customer's name without depending on the chosen company. With `COMPANY_SCOPE_FAIL_CLOSED` off, saving a record from such a place now works inside its own company instead of reading every company.
