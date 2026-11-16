@@ -7063,5 +7063,10 @@
     "Supplier Information": "Supplier Information",
     "Goods received": "Goods received",
     "Stock booked": "Stock booked",
-    "Stock not booked": "Stock not booked"
+    "Stock not booked": "Stock not booked",
+    "Customer balance": "Customer balance",
+    "No customer": "No customer",
+    "Not taken": "Not taken",
+    "Off account": "Off account",
+    "Off account :amount": "Off account :amount"
 }

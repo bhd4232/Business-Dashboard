@@ -2,6 +2,8 @@
 
 ### Added
 
+- **Supplier Orders list/view/create/edit use the compact card language.** 2026-11-16. The list has compact rows and phone cards, View as the primary action and Edit under `⋯`; the view page has an identity header, customer/advance/account facts and Order/Goods/Totals cards; create/edit use open-card forms. Supplier orders have no Trash page; deleting returns stock or is refused when the pieces were sold. Stock and supplier-account rules are unchanged.
+
 - **Goods Receipts list/view/create/edit use the compact card language.** 2026-11-16. The list has compact rows and phone cards, View as the primary action and Edit under `⋯`; the view page has an identity header, receipt facts and Receipt/Goods Received/Totals cards; create/edit use open-card forms. No Trash page exists because deleting a receipt must return its stock; stock and supplier-account rules are unchanged.
 
 - **Suppliers list/view/create/edit/Trash use the compact card language.** 2026-11-16. The list has compact two-line supplier rows and phone cards, View as the primary action and Edit under `⋯`; the view page has an identity header, balance/purchase/account facts, Supplier and Address cards; create/edit keep the existing fields in open cards, with an empty Trade & Banking fold collapsed; Trash uses the shared list layer with Restore. Suppliers stays a Tier B page, so no new KPI strip was invented. Fields, bank details and balance rules are unchanged.
@@ -20,6 +22,7 @@
 
 ### Technical Notes
 
+- Supplier Orders pilot: `SupplierOrdersTable` compact rows/phone card/View + `⋯`; `SupplierOrderForm`/`SupplierOrderInfolist` open-card classes; `filament/supplier-orders/{list-card,view-head,view-facts}`; list content via `HasListPageDesign`. Tests: `SupplierOrdersPilotTest` (2) + existing supplier-order tests. No migration.
 - Goods Receipts pilot: `PurchaseReceiptsTable` compact rows/phone card/View + `⋯`; `PurchaseReceiptForm`/`PurchaseReceiptInfolist` open-card classes; `filament/purchase-receipts/{list-card,view-head,view-facts}`; list content via `HasListPageDesign`. Tests: `PurchaseReceiptsPilotTest` (2) + existing receipt tests. No migration.
 - Suppliers pilot: `SuppliersTable` compact rows/phone card/View + `⋯`; `SupplierForm` open-card classes + collapsed empty banking fold; `SupplierViewData` + `filament/suppliers/view-*.blade.php`; `TrashedSuppliers` shared layer/Restore. Tests: `SuppliersPilotTest` (3), `PeopleTrashTest`; no migration.
 - Purchases pilot: `app/Filament/Resources/Purchases/Support/PurchaseListData.php` + `filament/purchases/list-kpis.blade.php`/`list-card.blade.php`; `ListPurchases` KPI/tabs/content; `PurchasesTable` compact rows/phone cards/View + `⋯`; `TrashedPurchases` shared layer/Restore; existing `ViewPurchase`/wizard/`PurchaseForm` kept. Tests: `PurchasesPilotTest` (3), existing purchase/view/create/edit/trash/translation batch (56 passed). No migration.
