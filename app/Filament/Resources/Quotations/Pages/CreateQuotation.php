@@ -2,13 +2,21 @@
 
 namespace App\Filament\Resources\Quotations\Pages;
 
+use App\Filament\Concerns\HasStickyHeaderFormActions;
 use App\Filament\Resources\Quotations\QuotationResource;
 use Filament\Resources\Pages\CreateRecord;
 use Illuminate\Support\Facades\Auth;
 
 class CreateQuotation extends CreateRecord
 {
+    use HasStickyHeaderFormActions;
+
     protected static string $resource = QuotationResource::class;
+
+    protected function getHeaderActions(): array
+    {
+        return [$this->getStickySaveFormAction()];
+    }
 
     protected function fillForm(): void
     {

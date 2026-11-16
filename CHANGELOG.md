@@ -1,5 +1,13 @@
 ## [Unreleased]
 
+### Added
+
+- **Quotations list, form and Trash use the approved compact design.** 2026-11-16. The list has four KPIs (open, expiring this week, converted this month, total open value), real-status tabs (All/Draft/Sent/Accepted/Rejected/Expired), compact two-line rows and phone cards, with Edit as the primary action and workflow actions under `⋯`. Create/Edit share the Quotation → Items → Totals card form with the sticky save action, and Trash uses the same list/phone-card layer with Restore and permanent delete. Statuses, workflow, fields, totals and permissions are unchanged.
+
+### Technical Notes
+
+- Quotations pilot: `QuotationListData` + `filament/quotations/list-kpis.blade.php`; `ListQuotations` uses `HasListPageDesign` with real-status tabs; `QuotationsTable` has the party/valid/total/status columns, Edit + `ActionGroup`, expiring filter and phone card `filament/quotations/list-card.blade.php`; `QuotationForm` uses the two-column open-card layout and `CreateQuotation`/`EditQuotation` use `HasStickyHeaderFormActions`; `TrashedQuotations` opts into the same page layer. Tests: `QuotationsPilotTest` (3). No migration.
+
 ## [2.151.0] - 2026-11-15
 
 **Release type:** Minor Feature Update
@@ -41,7 +49,6 @@
 
 ### Technical Notes
 
-- **Quotations design preview.** 2026-11-15. Added the desktop/phone review board for all admin Quotations pages (list, new form, edit form and Trash): proposed KPI cards, real-status tabs, compact two-line rows and phone cards, and the Quotation/Items/Totals form cards. No production page was changed; KPI definitions, the tab grouping and the primary-action choice await owner approval.
 - Voucher view: `app/Filament/Resources/Vouchers/Support/VoucherViewData.php`, `VoucherInfolist`, `resources/views/filament/vouchers/view-*.blade.php`, `.zz-vd-*` in `theme.css`; `VoucherResource` now exposes the infolist. Tests: `VoucherViewDesignTest` (2). No migration.
 - Product view: `app/Filament/Resources/Products/Support/ProductViewData.php`, `resources/views/filament/products/view-*.blade.php`, `.zz-pd-*` in `theme.css`; `ViewProduct::getRelationManagersContentComponent()` stacks the relation managers, and `ProductLedgerRelationManager` + `resources/views/filament/products/ledger-relation-manager.blade.php` provide the folds. Tests: `ProductViewDesignTest` (2). No migration.
 - Saved the remaining design review captures and plan links for the phone shell, company switcher and order-ledger work (`docs/design/`); documentation only, no code.

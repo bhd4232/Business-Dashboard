@@ -1,13 +1,13 @@
 # Quotations — design preview
 
-Owner review draft, 2026-11-15. **No production page has been changed.** The board covers every admin Quotations page: list, new form, edit form and Trash.
+Approved by the owner on 2026-11-16 and implemented on `feature/erp-pages-pilot`. This folder is the design record; production screenshots are in `docs/design/quotations-pilot/`. The board covers every admin Quotations page: list, new form, edit form and Trash.
 
 ## Direction
 
 Quotations keeps the approved Orders-style list language and the open-card
 form language:
 
-- four proposed KPI cards: Open quotations, Expiring this week, Converted this
+- four approved KPI cards: Open quotations, Expiring this week, Converted this
   month, Total value;
 - status tabs for the real quotation statuses (All, Draft, Sent, Accepted,
   Rejected, Expired);
@@ -33,10 +33,8 @@ Quotations has no view route, so the primary action is **Edit**, not Open. Trash
 - `quotations-trash-desktop.png`
 - `quotations-trash-phone.png`
 
-## Needs owner approval
+## Approved decisions
 
-- The four KPI numbers/definitions above.
-- Whether the status tabs should stay as the real statuses or group Draft + Sent
-  into **Open**.
-- The primary action choice (Edit vs the next workflow step: Mark Sent / Mark
-  Accepted / Convert to Order).
+- The four KPI cards above.
+- Tabs stay as the real statuses (Draft and Sent are not merged).
+- Primary action is **Edit**; workflow actions stay under `⋯`.
