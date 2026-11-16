@@ -112,13 +112,13 @@ class AdminPanelProvider extends PanelProvider
                     ->url(fn (): string => route('filament.admin.language', ['locale' => 'bn']))
                     ->sort(PHP_INT_MAX - 2),
                 'profile' => fn (Action $action): Action => $action
-                    ->label('Profile Settings')
+                    ->label(__('Profile Settings'))
                     ->icon(Heroicon::OutlinedUserCircle),
                 Action::make('upgradeApp')
-                    ->label('Upgrade App')
+                    ->label(__('Upgrade App'))
                     ->icon(Heroicon::OutlinedArrowUpCircle)
                     ->color('warning')
-                    ->badge('New')
+                    ->badge(__('New'))
                     ->badgeColor('warning')
                     ->sort(PHP_INT_MAX - 1)
                     ->actionJs(<<<'JS'
@@ -128,7 +128,7 @@ class AdminPanelProvider extends PanelProvider
                         JS)
                     ->extraAttributes(fn (): array => [
                         'data-zz-app-upgrade-action' => '',
-                        'aria-label' => 'Upgrade App to the latest deployed version',
+                        'aria-label' => __('Upgrade App to the latest deployed version'),
                         ...(app(AppUpdateService::class)->isAvailable(auth()->user())
                             ? []
                             : [

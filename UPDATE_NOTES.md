@@ -1,5 +1,14 @@
 # Update Notes
 
+## 2026-11-16 - Admin sidebar, groups and breadcrumb read in Bangla
+
+- **Why:** the owner's screenshot of Sales -> Orders in Bangla still had the menu (Sales, Customers...) in English.
+- **What:** the Filament sidebar group/item views and the breadcrumb view are overridden to print `__()` of each label; ~75 menu-name keys added to `lang/en.json` and `lang/bn.json`; "Profile Settings", "Upgrade App" and its badge translated.
+- **Important files:** `resources/views/vendor/filament-panels/components/sidebar/`, `resources/views/vendor/filament/components/breadcrumbs.blade.php`, `app/Providers/Filament/AdminPanelProvider.php`, `tests/Feature/AdminSidebarBanglaTest.php`.
+- **Verification:** `AdminSidebarBanglaTest` (every menu name has a key; Bangla and English sidebar and breadcrumb); browser screenshots of the Orders page in both languages.
+- **Needs Bangla review:** the ~75 menu-name translations (e.g. "Risk Profiles", "Shared Stock Pools", "Prompt Enhancer").
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr` after the full suite passed (4659 passed, 7 skipped); `main` only on the owner's go-ahead.
+
 ## 2026-11-14 — Merge of `origin/main` into the security-audit branch, ahead of putting it on `main`
 
 Owner approved the push to `main` and asked for the conflicts to be fixed. `origin/main` (39 commits, incl. v2.148.0 and the self-hosted CI runner) was merged into `ccr-0351925f-dtxzem`; conflicts were in `CHANGELOG.md`, `UPDATE_NOTES.md`, `lang/en.json`, `lang/bn.json`, `docs/codebase-map/core-platform.md`, `docs/codebase-map/other-apps.md`, `nginx.template.conf`, `docker/nginx.conf`, both browser-extension manifests and `tests/Feature/SupplierImportTest.php`. All resolved by hand, both sides kept:

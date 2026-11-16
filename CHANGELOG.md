@@ -1,9 +1,11 @@
 ## [Unreleased]
 
 ### Fixed
+- **The admin sidebar, its group names and the page breadcrumb now read in Bangla when the admin is switched to Bangla** (owner request 2026-11-16). Before, Sales, Inventory, Customers, Leads and every other menu name stayed English. The user menu's "Profile Settings" and "Upgrade App" are translated too. ~75 menu names have a Bangla key.
 - **The Orders pages now read in Bangla all the way through when the admin is switched to Bangla.** The screenshot of Sales → Orders mixed both languages. Now the order statuses and delivery states (tabs, filters, badges, the history table), the sources, the sales channels, the risk levels and review states, the column and filter names (Status, Source, Phone, Paid amount…), the section headings of an order's page and form (Items, Totals, Invoice Details, Note, Payments History, Status History, Associated Costs), the courier booking fields, the notifications ("N orders updated"), the delivery zone message, the customer type chip and the order's history lines ("Order viewed by …") are translated. English stays as it was.
 
 ### Technical Notes
+- Sidebar translation overrides two Filament views, `resources/views/vendor/filament-panels/components/sidebar/{group,item}.blade.php`, and `resources/views/vendor/filament/components/breadcrumbs.blade.php`: they print `__($label)` and keep the raw label as the collapse key. `AdminSidebarBanglaTest` fails when a menu name has no Bangla key. Re-check these overrides when Filament is upgraded.
 - `Order::translated(array $labels)` translates one of the constant label maps (`STATUSES`, `DELIVERY_STATUSES`, `WORKFLOW_STAGES`, `SOURCES`) for a Select, filter or tab; the places that print one label wrap it in `__()`. `OrderResource` defines `getModelLabel()` / `getPluralModelLabel()`; the three relation managers define `getTitle()`; components that had no `->label()` (Filament would have printed the English field name) now have one; `OrderActivityFeedService` builds its sentences with `__()` and named placeholders; `Customer::typeLabel()` translates the type. About 160 new keys in both lang files. Test: `OrdersPageBanglaTest`.
 
 ### Added
