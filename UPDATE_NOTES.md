@@ -16,7 +16,7 @@ Verification:
 - Review capture: `docs/design/more-menu-preview/more-menu-dark-company-shade.png`.
 
 Commit status:
-- Pushed to `feature/erp-pages-pilot`; main untouched until the owner approves.
+- Pushed to `feature/erp-pages-pilot` and then to `main` on the owner's instruction (2026-11-16).
 
 ## 2026-11-16 — Quotations pilot: list, form and Trash
 
@@ -37,7 +37,7 @@ Verification:
 - `npm run build` passed with `NODE_OPTIONS=--max-old-space-size=8192`.
 
 Commit status:
-- Pushed to `feature/erp-pages-pilot`; `main` untouched until the owner approves. Remote `main` had advanced to v2.151.1, so its release notes are merged here before the requested fast-forward.
+- Pushed to `feature/erp-pages-pilot` and then to `main` on the owner's instruction (2026-11-16), after merging the then-current `main` (v2.151.1) into the feature branch and checking the fast-forward.
 
 ## 2026-11-15 — Security-audit work put on `main` (owner: "send what is done so far to main")
 
