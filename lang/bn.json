@@ -7032,5 +7032,16 @@
     "Resellers rejected": "রিসেলার প্রত্যাখ্যাত হয়েছে",
     "Store": "স্টোর",
     "Store URL": "স্টোর URL",
-    "Store orders": "স্টোর অর্ডার"
+    "Store orders": "স্টোর অর্ডার",
+    "Category Name": "বিভাগের নাম",
+    "Expense date": "খরচের তারিখ",
+    "Expense details": "খরচের বিবরণ",
+    "No account": "কোনো অ্যাকাউন্ট নেই",
+    "No category": "কোনো বিভাগ নেই",
+    "No note.": "কোনো নোট নেই।",
+    "No reference": "কোনো রেফারেন্স নেই",
+    "No supplier cost": "কোনো সাপ্লায়ার খরচ নেই",
+    "Paid from account": "অ্যাকাউন্ট থেকে পরিশোধিত",
+    "Pay From Account": "কোন অ্যাকাউন্ট থেকে",
+    "This expense came from a Smart Scan.": "এই খরচটি একটি স্মার্ট স্ক্যান থেকে এসেছে।"
 }

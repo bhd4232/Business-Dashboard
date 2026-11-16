@@ -1075,6 +1075,7 @@ Money behavior:
 - Customer payments create ledger entries with direction `in`.
 - Supplier payments create ledger entries with direction `out`.
 - Expenses create ledger entries with direction `out`.
+- Expenses admin list/view/create/edit/Trash now use the shared compact card language; the live category-summary cards, money rules and permissions are unchanged. Review captures: `docs/design/expenses-pilot/`.
 - Expense Number is generated automatically by the `Expense` model, is hidden on create/edit forms, and cannot be changed after creation.
 - Overpayments are blocked.
 - Supplier payments and expenses are blocked if account balance would become negative.
