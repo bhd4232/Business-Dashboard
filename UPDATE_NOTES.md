@@ -9,7 +9,7 @@ What changed:
 - Primary action is **Edit**; Mark Sent / Accepted / Rejected / Convert to Order / Public link / WhatsApp are in `⋯`.
 - Expiring-this-week quick filter.
 - Create/Edit: the Quotation and Totals cards beside Items on desktop, stacked on phones; sticky Create/Save changes. The item repeater keeps the existing product, variation, quantity, price and total logic.
-- Trash: shared list/phone-card layer with Restore and permanent delete.
+- Trash: shared list/phone-card layer with **Restore** as the explicit button and permanent delete under `⋯`.
 - Public customer quotation page unchanged.
 - Bilingual labels for the new list/KPI/form/actions.
 
