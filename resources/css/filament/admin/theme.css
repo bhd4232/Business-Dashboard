@@ -4617,6 +4617,12 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
     pointer-events: none;
 }
 
+/* ZamZam Mail's bar is one solid strip with no dock inside it, so it takes taps itself (in the ERP bar the dock does). Without
+   this every tap on it, the Company button included, fell through to the page. */
+.zz-bottom-nav[data-mail-bottom-nav] {
+    pointer-events: auto;
+}
+
 .zz-bottom-dock {
     display: flex;
     align-items: center;

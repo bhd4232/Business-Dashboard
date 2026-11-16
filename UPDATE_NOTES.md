@@ -21,6 +21,40 @@ Owner steps: 1) after this is on `main`: Settings → App releases → CI upload
 Commit status:
 - Committed to the feature branch `claude/order-management-features-nafks7`; not on `main` yet (needs the owner's approval).
 
+## 2026-11-16 (later) — ZamZam Mail APK goes to staff through Firebase App Distribution
+
+Owner asked for a store-like way to get the APK to staff straight from the AWS runner (GitHub artifacts are over quota and staff have no GitHub login). Chosen: Firebase App Distribution (free on the Spark plan, same Firebase project, no store review). Google Play internal testing stays the later option.
+
+What changed:
+- `android-mail.yml`: last step "Send the APK to Firebase App Distribution" (`firebase-tools@13.29.1 appdistribution:distribute --app 1:569311109559:android:fc3f7ebcd313cafdbb4832 --groups staff`); skipped while the secret `FIREBASE_APP_DISTRIBUTION_SA` is missing. Job env gets that secret so the step `if` can test it.
+- `docs/mail-app-install.md`: owner setup and the Bangla staff install steps now start from the invite email.
+
+Owner did (2026-11-16, in the consoles): App Distribution enabled for ZamZam Mail, tester group, service account `ci-app-distribution` and its JSON key. Still the owner: save the JSON as the GitHub secret `FIREBASE_APP_DISTRIBUTION_SA` (whole file, not base64), delete the downloaded file, and check the service account has the role "Firebase App Distribution Admin" and the group alias is `staff`.
+
+Verification: workflow YAML parses; not yet run with the secret (see commit status).
+
+Needs Bangla review: the Bangla invite step in `docs/mail-app-install.md`.
+
+Commit status:
+
+- Committed on `feature/mail-app-distribution` (run 6 on the branch passed, including the Firebase step) and put on `main` on the owner's explicit approval (2026-11-16). Arrival of the invite email on a phone not checked.
+
+## 2026-11-16 (night) — ZamZam Mail bottom bar: taps did nothing
+
+Owner, on the phone after the company switch deployed: the Company button shows (header and favicon fine) but tapping it does nothing.
+
+Cause: `.zz-bottom-nav` in `resources/css/filament/admin/theme.css` is `pointer-events: none`; the ERP bar re-enables taps on its inner `.zz-bottom-dock`. The mail bar is a plain `<nav class="zz-bottom-nav …">` with no dock, so it inherited `none` and every tap went through to the page, the four tabs included. Found by reading the CSS; not reproduced in a browser.
+
+Fix: `.zz-bottom-nav[data-mail-bottom-nav] { pointer-events: auto; }`. New test `MailAppModeTest::test_the_mail_app_bar_takes_taps_itself` checks the rule exists. No PHP, markup or APK change; deploy runs `npm run build`.
+
+Not verified: on the phone after deploy. If the button still does nothing then, the next suspect is the Alpine state / sheet, and the check is the browser console on the phone.
+
+Needs Bangla review: none.
+
+Commit status:
+
+- Committed on `fix/mail-app-bar-taps` and put on `main` (877b62c6f) on the owner's explicit approval (2026-11-16). `MailAppModeTest`: 14 passed; Pint passed.
+
 ## 2026-11-16 — Two tests made CI on `main` red (a clock-dependent one and a random one)
 
 CI #416 (the Android upload fix) failed in `tests` with 2 failures, so `cut-release` and `build-android` were skipped: no APK. Cause, found by reading the log and re-running locally:
