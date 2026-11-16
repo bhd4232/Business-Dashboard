@@ -4696,7 +4696,7 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
 }
 
 .dark .zz-company-avatar {
-    background: rgb(245 158 11 / 0.14);
+    background: var(--primary-950);
     color: var(--primary-300);
 }
 
@@ -4789,7 +4789,7 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
 }
 
 .dark .zz-bottom-tab.is-active .zz-bottom-tab-icon {
-    background: rgb(245 158 11 / 0.14);
+    background: var(--primary-950);
 }
 
 .zz-bottom-tab-label {

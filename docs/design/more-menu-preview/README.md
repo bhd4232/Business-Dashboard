@@ -51,5 +51,6 @@ All three use the L+ dock and keep the order view action dock frozen.
 The production More sheet keeps the same layout. In dark mode the icon tile
 background is `var(--primary-950)` — the selected company colour's own deep
 shade — instead of the old fixed amber tint. Light mode keeps the existing
-`var(--primary-50)` tile. The same rule covers quick-create icons. Review
-capture: `more-menu-dark-company-shade.png`.
+`var(--primary-50)` tile. The same rule covers quick-create icons, the
+bottom-navigation company avatar and the active bottom-navigation icon tile.
+Review capture: `more-menu-dark-company-shade.png`.

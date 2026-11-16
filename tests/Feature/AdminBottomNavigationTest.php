@@ -226,6 +226,16 @@ class AdminBottomNavigationTest extends TestCase
         $this->assertSame(1, $matched);
         $this->assertStringContainsString('background: var(--primary-950);', $block[1]);
         $this->assertStringNotContainsString('245 158 11', $block[1]);
+
+        foreach ([
+            '/\.dark \.zz-company-avatar\s*\{(.*?)\}/s',
+            '/\.dark \.zz-bottom-tab\.is-active \.zz-bottom-tab-icon\s*\{(.*?)\}/s',
+        ] as $pattern) {
+            $matched = preg_match($pattern, $theme, $block);
+            $this->assertSame(1, $matched);
+            $this->assertStringContainsString('background: var(--primary-950);', $block[1]);
+            $this->assertStringNotContainsString('245 158 11', $block[1]);
+        }
     }
 
     public function test_more_sheet_contains_the_navigation_groups_and_pages(): void

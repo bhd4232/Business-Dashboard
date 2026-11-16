@@ -6,12 +6,12 @@
 
 ### Fixed
 
-- **Dark-mode More and quick-create menu icons use the company colour's deep shade.** 2026-11-16. The icon tiles were hard-coded to a translucent amber, so they stayed brown whatever company colour was selected. Dark mode now uses the selected company colour's own `--primary-950` shade; light mode keeps its existing soft `--primary-50` tile. More, quick-create and their submenus are covered; the order view's frozen action dock is untouched.
+- **Dark-mode More and quick-create menu icons use the company colour's deep shade.** 2026-11-16. The icon tiles were hard-coded to a translucent amber, so they stayed brown whatever company colour was selected. Dark mode now uses the selected company colour's own `--primary-950` shade for the More and quick-create icon tiles, the bottom-navigation company avatar, and the active bottom-navigation icon tile; light mode keeps its existing soft `--primary-50` tiles. The order view's frozen action dock is untouched.
 
 ### Technical Notes
 
 - Quotations pilot: `QuotationListData` + `filament/quotations/list-kpis.blade.php`; `ListQuotations` uses `HasListPageDesign` with real-status tabs; `QuotationsTable` has the party/valid/total/status columns, Edit + `ActionGroup`, expiring filter and phone card `filament/quotations/list-card.blade.php`; `QuotationForm` uses the two-column open-card layout and `CreateQuotation`/`EditQuotation` use `HasStickyHeaderFormActions`; `TrashedQuotations` opts into the same page layer and overrides Trash actions (Restore button, permanent delete under `⋯`; `TrashedRecords::restoreRecord()` is now protected). Tests: `QuotationsPilotTest` (3). No migration.
-- Dark menu icons: `.dark .zz-quick-icon, .dark .zz-more-icon` in `resources/css/filament/admin/theme.css` now uses `background: var(--primary-950)`; regression test in `AdminBottomNavigationTest`. No migration.
+- Dark menu icons: `.dark .zz-quick-icon, .dark .zz-more-icon`, `.dark .zz-company-avatar` and `.dark .zz-bottom-tab.is-active .zz-bottom-tab-icon` in `resources/css/filament/admin/theme.css` now use `background: var(--primary-950)`; regression test in `AdminBottomNavigationTest`. No migration.
 
 ## [2.151.1] - 2026-11-15
 
