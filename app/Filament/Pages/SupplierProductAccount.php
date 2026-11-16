@@ -64,7 +64,7 @@ class SupplierProductAccount extends Page
     {
         return __(':supplier, as of :date', [
             'supplier' => (string) $this->supplier()?->name,
-            'date' => ReportFilters::make($this->asOf, $this->asOf)->to->format('d M Y'),
+            'date' => ReportFilters::make($this->asOf, $this->asOf)->to->localFormat('d M Y'),
         ]);
     }
 

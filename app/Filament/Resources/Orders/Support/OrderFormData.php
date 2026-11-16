@@ -126,7 +126,7 @@ class OrderFormData
         }
 
         try {
-            return Carbon::parse($value)->format('d M Y');
+            return Carbon::parse($value)->localFormat('d M Y');
         } catch (Throwable) {
             return (string) $value;
         }

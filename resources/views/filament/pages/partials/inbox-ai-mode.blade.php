@@ -12,7 +12,7 @@
         @if ($isHuman)
             <x-filament::badge color="warning" icon="heroicon-m-user">{{ __('With the team') }}</x-filament::badge>
             <span class="text-xs text-gray-500 dark:text-gray-400">
-                {{ $revertAt ? __('Back to AI at :time', ['time' => $revertAt->format('d M, h:i A')]) : __('No time limit') }}
+                {{ $revertAt ? __('Back to AI at :time', ['time' => $revertAt->localFormat('d M, h:i A')]) : __('No time limit') }}
             </span>
         @else
             <x-filament::badge color="success" icon="heroicon-m-sparkles">{{ __('AI is handling this chat') }}</x-filament::badge>

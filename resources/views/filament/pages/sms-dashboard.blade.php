@@ -62,7 +62,7 @@
                         @if ($lowBalance !== null && (float) $balance['balance'] < $lowBalance)
                             <p class="text-sm font-medium text-danger-600 dark:text-danger-400">{{ __('The balance is below your alert level of :amount. Recharge soon so messages keep going out.', ['amount' => $money($lowBalance)]) }}</p>
                         @endif
-                        <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('Checked :time', ['time' => \Illuminate\Support\Carbon::parse($balance['checked_at'])->format('d M, H:i')]) }}</p>
+                        <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('Checked :time', ['time' => \Illuminate\Support\Carbon::parse($balance['checked_at'])->localFormat('d M, H:i')]) }}</p>
                     @else
                         <p class="text-sm font-medium text-danger-600 dark:text-danger-400">{{ $balance['message'] }}</p>
                         @if (filled($balance['raw'] ?? null))
@@ -171,7 +171,7 @@
             @foreach (array_reverse($days) as $day)
                 @php($row = $summary['by_day'][$day] ?? ['sent' => 0, 'failed' => 0])
                 <div class="flex items-center gap-3 text-sm">
-                    <span class="w-24 shrink-0 text-gray-500 dark:text-gray-400">{{ \Illuminate\Support\Carbon::parse($day)->format('d M, D') }}</span>
+                    <span class="w-24 shrink-0 text-gray-500 dark:text-gray-400">{{ \Illuminate\Support\Carbon::parse($day)->localFormat('d M, D') }}</span>
                     <span class="flex h-3 min-w-0 flex-1 overflow-hidden rounded bg-gray-100 dark:bg-white/10" aria-hidden="true">
                         <span style="width: {{ round($row['sent'] / $maxDay * 100, 2) }}%; background: rgb(34 197 94)"></span>
                         <span style="width: {{ round($row['failed'] / $maxDay * 100, 2) }}%; background: rgb(239 68 68)"></span>

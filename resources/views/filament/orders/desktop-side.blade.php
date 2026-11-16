@@ -89,7 +89,7 @@
                 @if ($ownCourier->refundedTo($order) > 0)
                     <div><span>{{ __('Returned to the reseller\'s deposit') }}</span><b>{{ $money($ownCourier->refundedTo($order)) }}</b></div>
                 @endif
-                <div><span>{{ __('Packed') }}</span><b>{{ $order->reseller_parcel_packed_at?->format('d M Y, h:i A') ?? __('Not yet') }}</b></div>
+                <div><span>{{ __('Packed') }}</span><b>{{ $order->reseller_parcel_packed_at?->localFormat('d M Y, h:i A') ?? __('Not yet') }}</b></div>
             </div>
             @if (($lines = OrderInfolist::resellerPaymentLines($order)) !== [])
                 <ul class="zz-od-lines">
@@ -140,7 +140,7 @@
     <details class="zz-od-card zz-od-fold">
         <summary><span>{{ __('Customer risk score') }}</span><b>{{ $risk?->risk_score !== null ? $risk->risk_score.' · '.__(CustomerRiskProfile::LEVELS[$risk->risk_level ?? ''] ?? $risk->risk_level) : __('Not checked') }}</b></summary>
         <div class="zz-od-kv">
-            <div><span>{{ __('Checked At') }}</span><b>{{ $risk?->created_at?->format('d M Y, h:i A') ?? __('Never') }}</b></div>
+            <div><span>{{ __('Checked At') }}</span><b>{{ $risk?->created_at?->localFormat('d M Y, h:i A') ?? __('Never') }}</b></div>
             <div><span>{{ __('Review Status') }}</span><b>{{ CustomerRiskReview::STATUSES[$review?->status ?? ''] ?? __('Not required') }}</b></div>
             <div><span>{{ __('Approval Type') }}</span><b>{{ CustomerRiskReview::TYPES[$review?->approval_type ?? ''] ?? __('Not required') }}</b></div>
             <div><span>{{ __('Review Note') }}</span><b>{{ filled($review?->review_note) ? $review->review_note : '—' }}</b></div>

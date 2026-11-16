@@ -93,7 +93,7 @@ class ExpenseCategorySummaryWidget extends StatsOverviewWidget implements HasAct
                         rows: $query()->latest('expense_date')->latest('id')->limit($this->drilldownLimit)->get(),
                         total: $query()->count(),
                         columns: [
-                            'Date' => fn (Expense $expense): string => $expense->expense_date?->format('d M Y') ?? '—',
+                            'Date' => fn (Expense $expense): string => $expense->expense_date?->localFormat('d M Y') ?? '—',
                             'Account' => fn (Expense $expense): string => $expense->account?->name ?? '—',
                             'Note' => fn (Expense $expense): string => $expense->note ?? '—',
                             'Amount' => fn (Expense $expense): string => MoneyFormatter::currency((float) $expense->amount),

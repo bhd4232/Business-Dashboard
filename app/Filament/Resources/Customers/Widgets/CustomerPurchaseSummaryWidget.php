@@ -80,6 +80,6 @@ class CustomerPurchaseSummaryWidget extends StatsOverviewWidget
 
     private function date(?string $date): string
     {
-        return $date ? Carbon::parse($date)->format('d M Y') : '—';
+        return $date ? Carbon::parse($date)->localFormat('d M Y') : '—';
     }
 }

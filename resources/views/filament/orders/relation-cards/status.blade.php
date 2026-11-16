@@ -12,7 +12,7 @@
     <div class="flex items-start justify-between gap-3">
         <div class="min-w-0">
             <span class="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-semibold text-gray-700 dark:bg-white/10 dark:text-gray-200">{{ $stage }}</span>
-            <div class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ $record->created_at?->format('d M Y, h:i A') }}</div>
+            <div class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ $record->created_at?->localFormat('d M Y, h:i A') }}</div>
         </div>
         <div class="shrink-0 text-right text-xs text-gray-500 dark:text-gray-400">{{ $record->changedBy?->name ?? __('System') }}</div>
     </div>

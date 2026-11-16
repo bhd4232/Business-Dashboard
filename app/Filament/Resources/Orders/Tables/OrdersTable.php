@@ -60,7 +60,7 @@ class OrdersTable
                 TextColumn::make('order_number')
                     ->label(__('Invoice'))
                     ->weight('bold')
-                    ->description(fn (Order $record): string => trim(($record->order_date?->format('d M') ?? '').' · '.(__(Order::SOURCES[$record->source ?? Order::SOURCE_ADMIN] ?? str($record->source)->headline()->toString())), ' ·'))
+                    ->description(fn (Order $record): string => trim(($record->order_date?->localFormat('d M') ?? '').' · '.(__(Order::SOURCES[$record->source ?? Order::SOURCE_ADMIN] ?? str($record->source)->headline()->toString())), ' ·'))
                     ->searchable()
                     ->sortable(),
 

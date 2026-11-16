@@ -437,7 +437,7 @@ class Orders extends Page implements HasTable
                     ->schema(fn (Order $record): array => [
                         Select::make('shipment_id')
                             ->label(__('Which one?'))
-                            ->options(fn (): array => $this->editableShipments($record)->mapWithKeys(fn (OrderExtraShipment $shipment): array => [$shipment->getKey() => $shipment->sent_on?->format('d M').' · '.$shipment->itemsText()])->all())
+                            ->options(fn (): array => $this->editableShipments($record)->mapWithKeys(fn (OrderExtraShipment $shipment): array => [$shipment->getKey() => $shipment->sent_on?->localFormat('d M').' · '.$shipment->itemsText()])->all())
                             ->required()
                             ->native(false)
                             ->live()

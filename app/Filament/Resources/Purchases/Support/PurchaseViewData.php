@@ -94,7 +94,7 @@ class PurchaseViewData
                 'label' => $label,
                 'set' => filled($number),
                 'number' => filled($number) ? (string) $number : null,
-                'date' => $date?->format('d M Y'),
+                'date' => $date?->localFormat('d M Y'),
             ];
         }
 
@@ -122,7 +122,7 @@ class PurchaseViewData
 
         return [
             'number' => $purchase->purchase_number,
-            'date' => $purchase->purchase_date?->format('M j, Y'),
+            'date' => $purchase->purchase_date?->localFormat('M j, Y'),
             'status' => $status,
             'statusLabel' => __(Lang::map(Purchase::STATUSES)[$status] ?? str($status)->headline()->toString()),
             'statusTone' => match ($status) {
@@ -141,7 +141,7 @@ class PurchaseViewData
                 ->map(fn ($transition): array => [
                     'from' => $transition->from_status ? __(Lang::map(Purchase::STATUSES)[$transition->from_status] ?? $transition->from_status) : null,
                     'to' => __(Lang::map(Purchase::STATUSES)[$transition->to_status] ?? $transition->to_status),
-                    'when' => $transition->created_at?->format('d M Y, H:i'),
+                    'when' => $transition->created_at?->localFormat('d M Y, H:i'),
                     'by' => $transition->changedBy?->name,
                     'note' => $transition->note,
                 ])->values()->all(),

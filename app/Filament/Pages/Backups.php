@@ -387,7 +387,7 @@ class Backups extends Page
                 },
                 'filename' => $run->filename,
                 'size_human' => $run->size_bytes === null ? null : Number::fileSize($run->size_bytes, precision: 1),
-                'started_label' => $run->started_at->format('d M Y, h:i A'),
+                'started_label' => $run->started_at->localFormat('d M Y, h:i A'),
                 'note' => $run->error ?: (collect([
                     $run->offsite_at ? __('Sent to :places', ['places' => $this->offsiteNames($run)]) : null,
                     $run->note,

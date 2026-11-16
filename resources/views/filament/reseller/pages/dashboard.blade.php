@@ -180,7 +180,7 @@
                                         @endif
                                     </div>
                                     <div class="truncate text-xs text-gray-500 dark:text-gray-400">
-                                        {{ $order->order_number }} · {{ $order->order_date?->format('d M Y') }}
+                                        {{ $order->order_number }} · {{ $order->order_date?->localFormat('d M Y') }}
                                     </div>
                                 </div>
 

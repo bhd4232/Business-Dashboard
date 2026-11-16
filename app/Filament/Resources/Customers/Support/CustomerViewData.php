@@ -40,9 +40,9 @@ class CustomerViewData
             'type' => Customer::typeLabel($customer->customer_type) ?? __('Regular'),
             'source' => Customer::sourceLabel($customer->customer_source),
             'isActive' => (bool) $customer->is_active,
-            'since' => $customer->created_at?->format('d M Y'),
+            'since' => $customer->created_at?->localFormat('d M Y'),
             'orders' => $summary['orders'],
-            'lastOrder' => $summary['last_order_date'] ? Carbon::parse($summary['last_order_date'])->format('d M Y') : null,
+            'lastOrder' => $summary['last_order_date'] ? Carbon::parse($summary['last_order_date'])->localFormat('d M Y') : null,
             'opening' => MoneyFormatter::currency($customer->opening_balance, 'BDT'),
             'due' => MoneyFormatter::currency($due, 'BDT'),
             'dueRaw' => $due,
@@ -56,7 +56,7 @@ class CustomerViewData
                 'success' => (float) ($profile?->success_ratio ?? 0),
                 'return' => (float) ($profile?->return_ratio ?? 0),
                 'cancel' => (float) ($profile?->cancel_ratio ?? 0),
-                'at' => $profile?->evaluated_at?->format('d M Y, h:i A'),
+                'at' => $profile?->evaluated_at?->localFormat('d M Y, h:i A'),
             ],
         ];
     }

@@ -15,6 +15,7 @@ use App\Services\Email\Inbox\EmailThreadResolver;
 use App\Services\Email\Inbox\InboundEmailResult;
 use App\Services\Email\Inbox\InboundEmailService;
 use App\Services\Email\Inbox\MimeEmailParser;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Middleware\ValidatePostSize;
 use Illuminate\Support\Facades\Storage;
@@ -37,10 +38,21 @@ class InboundEmailTest extends TestCase
     {
         parent::setUp();
 
+        // The fixture mails carry fixed dates (2 Nov 2026); the "same subject within two weeks" rule compares them
+        // with now(), so the clock is held just after them. Without this the tests fail once two weeks have passed.
+        Carbon::setTestNow('2026-11-03 09:00:00');
+
         Storage::fake('local');
         $this->company = $this->makeCompany('Inbox Co', 'inbox-co');
         app(CompanyContext::class)->set($this->company);
         $this->mailbox = $this->makeMailbox($this->company, 'info@zamzamgadgetbd.com');
+    }
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+
+        parent::tearDown();
     }
 
     // --- Reading a message ----------------------------------------------------------------------------

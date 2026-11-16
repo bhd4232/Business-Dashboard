@@ -1,5 +1,16 @@
 # Update Notes
 
+## 2026-11-16 - Dates, times and counts in Bangla (identifiers stay Latin)
+
+- **Why:** the screenshots showed "নভে 16, 2026" (Bangla month, Latin day and year) and "3 এর মধ্যে 1 থেকে 3". The owner approved fixing it, with one rule: **IDs are not changed to Bangla, because they are the main key for finding a source** (decision 2026-11-16).
+- **What:** dates, times and "3 days ago" in tables and detail pages show Bangla month names and Bangla digits; the default formats are "১৬ নভেম্বর ২০২৬" and "১৬ নভেম্বর ২০২৬, ০৯:১৪". About 40 hand-written `->format('d M Y')` calls now use the `localFormat()` Carbon macro. Filament's counts in its own sentences use Bangla digits.
+- **Not changed on purpose:** order and invoice numbers, SKUs, tracking IDs, phone numbers, record IDs, amounts, KPI numbers and badge counts. Settings format samples and the inbox timestamps (with time zone) keep their English format.
+- **Important files:** `app/Support/BanglaDigits.php`, `app/Support/BanglaCountTranslator.php`, `app/Filament/Support/LocalizesDateDigits.php`, `app/Filament/{Tables/Columns,Infolists/Components}/Localized*.php`, `app/Providers/AppServiceProvider.php`, `tests/Feature/BanglaDatesAndCountsTest.php`.
+- **Verification:** `BanglaDatesAndCountsTest`; browser screenshots of the Orders list and detail, Customers, and the Customer Payments Trash in Bangla.
+- **Open question for the owner:** should amounts ("৳ 500") and the KPI / badge numbers also use Bangla digits? They are left in Latin digits for now.
+- **Also fixed (not from this change):** `InboundEmailTest` failed from 16 Nov 2026 because its fixture mails are dated 2 Nov 2026 and the resolver only joins a same-subject mail within 14 days of `now()`. It failed on the already-pushed commit too. The test now freezes the clock just after the fixtures; no production code changed.
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr`; the full suite ran 4674 passed and the one time-dependent failure above, fixed afterwards and re-run with the Email, Inbox and date tests (388 passed). `main` only on the owner's go-ahead.
+
 ## 2026-11-16 - Anek Bangla font and the browser check of the Trash pages
 
 - **Why:** the owner asked for (3) a browser check of the Trash pages and the test-payment switch, and for the Anek Bangla font (already installed in the ERP) to be set as the Bangla font.

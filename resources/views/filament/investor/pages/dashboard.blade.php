@@ -212,7 +212,7 @@
                                         {{ __('Your money in this group: :amount', ['amount' => MoneyFormatter::currency($section['amount'], $currency)]) }}
                                     @endif
                                     @if ($section['since'])
-                                        · {{ __('since :date', ['date' => $section['since']->format('d M Y')]) }}
+                                        · {{ __('since :date', ['date' => $section['since']->localFormat('d M Y')]) }}
                                     @endif
                                 </div>
                             </div>

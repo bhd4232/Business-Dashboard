@@ -197,7 +197,7 @@
                                         </x-filament::badge>
                                     </td>
                                     <td class="py-1.5 pr-4">{{ $return->reason ?? '-' }}</td>
-                                    <td class="py-1.5">{{ $return->requested_at?->format('d M Y H:i') }}</td>
+                                    <td class="py-1.5">{{ $return->requested_at?->localFormat('d M Y H:i') }}</td>
                                 </tr>
                             @endforeach
                         </tbody>

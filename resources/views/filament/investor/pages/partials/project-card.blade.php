@@ -54,7 +54,7 @@
                     <span class="font-bold tabular-nums text-gray-950 dark:text-white">{{ $card['progress'] }}%</span>
                 </div>
                 @if ($card['ends_on'])
-                    <div class="text-sm text-gray-600 dark:text-gray-400">{{ __('Ends on :date', ['date' => $card['ends_on']->format('d M Y')]) }}</div>
+                    <div class="text-sm text-gray-600 dark:text-gray-400">{{ __('Ends on :date', ['date' => $card['ends_on']->localFormat('d M Y')]) }}</div>
                 @endif
             @else
                 <div class="flex items-center gap-1.5 text-sm font-semibold text-[#1d5b33] dark:text-[#cdeaa9]">
@@ -100,7 +100,7 @@
 
         @if ($state === InvestorPortalCards::PAID)
             <dt class="text-gray-600 dark:text-gray-400">{{ __('Paid on') }}</dt>
-            <dd>{{ $payout->paid_at?->format('d M Y') ?? '-' }}</dd>
+            <dd>{{ $payout->paid_at?->localFormat('d M Y') ?? '-' }}</dd>
             <dt class="text-gray-600 dark:text-gray-400">{{ __('Screenshot') }}</dt>
             <dd>{{ __('The company will add the payment screenshot here.') }}</dd>
         @endif

@@ -80,7 +80,7 @@
                         <p class="text-sm text-gray-500 dark:text-gray-400">
                             {{ __('Detailed report for :phone', ['phone' => $checkedPhone]) }}
                             @if ($checkedAt)
-                                · {{ __('Checked at :time', ['time' => \Illuminate\Support\Carbon::parse($checkedAt)->format('d M Y, h:i A')]) }}
+                                · {{ __('Checked at :time', ['time' => \Illuminate\Support\Carbon::parse($checkedAt)->localFormat('d M Y, h:i A')]) }}
                             @endif
                         </p>
                     </div>

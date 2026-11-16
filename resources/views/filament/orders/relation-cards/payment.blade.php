@@ -7,7 +7,7 @@
     $method = $record->account?->name
         ?? OrderPayment::METHODS[$record->method]
         ?? str($record->method)->headline()->toString();
-    $paidAt = $record->paid_at ? Carbon::parse($record->paid_at)->format('d M Y') : '—';
+    $paidAt = $record->paid_at ? Carbon::parse($record->paid_at)->localFormat('d M Y') : '—';
 @endphp
 
 <div class="zz-rm-card rounded-xl border border-gray-200 bg-white p-3 dark:border-white/10 dark:bg-gray-900">

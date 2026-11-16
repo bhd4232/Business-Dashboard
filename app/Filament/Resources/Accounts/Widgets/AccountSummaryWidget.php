@@ -98,7 +98,7 @@ class AccountSummaryWidget extends StatsOverviewWidget implements HasActions
                         rows: $query()->latest('transaction_date')->latest('id')->limit($this->drilldownLimit)->get(),
                         total: $query()->count(),
                         columns: [
-                            'Date' => fn (TransactionLedger $ledger): string => $ledger->transaction_date?->format('d M Y') ?? '—',
+                            'Date' => fn (TransactionLedger $ledger): string => $ledger->transaction_date?->localFormat('d M Y') ?? '—',
                             'Type' => fn (TransactionLedger $ledger): string => Lang::map(TransactionLedger::TYPES)[$ledger->type] ?? $ledger->type,
                             'Note' => fn (TransactionLedger $ledger): string => $ledger->note ?? '—',
                             'Amount' => fn (TransactionLedger $ledger): string => ($ledger->direction === 'out' ? '-' : '+').MoneyFormatter::currency((float) $ledger->amount),

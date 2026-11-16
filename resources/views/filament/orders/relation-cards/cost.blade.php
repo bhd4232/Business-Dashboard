@@ -16,6 +16,6 @@
     @endif
 
     <div class="mt-2 border-t border-gray-100 pt-2 text-xs text-gray-500 dark:border-white/10 dark:text-gray-400">
-        {{ __('Updated :date', ['date' => $record->updated_at?->format('d M Y')]) }}
+        {{ __('Updated :date', ['date' => $record->updated_at?->localFormat('d M Y')]) }}
     </div>
 </div>
