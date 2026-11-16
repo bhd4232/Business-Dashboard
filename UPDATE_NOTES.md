@@ -8,13 +8,13 @@ What changed:
 - `.github/workflows/android-mail.yml`: `runs-on` is the self-hosted runner; the "Install Android SDK" step is copied from `deploy.yml` (SDK kept in `~/android-sdk`); Firebase file decoded into `$RUNNER_TEMP`; keystore removed by `trap`; the APK is also copied to `~/zamzam-mail-apk/`; both artifact uploads are `continue-on-error` (artifact storage is over quota).
 - `docs/mail-app-install.md`, `mobile-shell/README.md`: where to find the APK when the artifact is missing.
 
-Verification: workflow YAML parses (step list checked). Not yet run on the runner; see the commit status below.
+Verification: workflow YAML parses. Run on the self-hosted runner from the branch: SDK install, Firebase file (it lists `com.zamzamint.mail`), `testMailDebugUnitTest` and `assembleMailDebug` passed; `Upload debug APK` failed softly because GitHub's artifact storage is full. Release signing secrets are still missing, so only the debug APK was built.
 
 Needs Bangla review: none.
 
 Commit status:
 
-- Branch `feature/mail-android-self-hosted`, not committed yet.
+- Committed (`79ffa35fd`) and put on `main` on the owner's explicit approval (2026-11-16). The workflow run from the branch (run 3) passed on the runner: Android unit tests and the debug APK; the artifact upload failed softly (storage quota), the APK is in `~/zamzam-mail-apk/zamzam-mail-debug-3.apk` on the runner.
 
 ## 2026-11-16 — Dark-mode menu icon backgrounds follow the company colour
 
