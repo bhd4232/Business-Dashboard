@@ -7053,5 +7053,12 @@
     "No warehouse": "কোনো ওয়্যারহাউস নেই",
     "Not received yet": "এখনো গ্রহণ হয়নি",
     "Received this month": "এই মাসে গৃহীত",
-    "Supplier payable": "সাপ্লায়ার প্রদেয়"
+    "Supplier payable": "সাপ্লায়ার প্রদেয়",
+    "Active status": "সক্রিয় অবস্থা",
+    "Active suppliers": "সক্রিয় সাপ্লায়ার",
+    "Current balance": "বর্তমান ব্যালেন্স",
+    "Inactive suppliers": "নিষ্ক্রিয় সাপ্লায়ার",
+    "No company": "কোনো কোম্পানি নেই",
+    "No email": "কোনো ইমেইল নেই",
+    "Supplier Information": "সাপ্লায়ার তথ্য"
 }

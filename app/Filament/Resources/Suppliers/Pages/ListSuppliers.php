@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Suppliers\Pages;
 
+use App\Filament\Concerns\HasListPageDesign;
 use App\Filament\Resources\Pages\TrashedRecords;
 use App\Filament\Resources\Suppliers\SupplierResource;
 use App\Models\Supplier;
@@ -11,10 +12,14 @@ use Filament\Actions\CreateAction;
 use Filament\Forms\Components\FileUpload;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
+use Filament\Schemas\Components\EmbeddedTable;
+use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\Storage;
 
 class ListSuppliers extends ListRecords
 {
+    use HasListPageDesign;
+
     protected static string $resource = SupplierResource::class;
 
     protected function getHeaderActions(): array
@@ -80,5 +85,12 @@ class ListSuppliers extends ListRecords
 
             CreateAction::make(),
         ];
+    }
+
+    public function content(Schema $schema): Schema
+    {
+        return parent::content($schema)->components([
+            EmbeddedTable::make(),
+        ]);
     }
 }
