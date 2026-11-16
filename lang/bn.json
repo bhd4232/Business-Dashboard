@@ -7063,5 +7063,10 @@
     "Supplier Information": "সাপ্লায়ার তথ্য",
     "Goods received": "মালামাল গৃহীত",
     "Stock booked": "স্টকে যোগ হয়েছে",
-    "Stock not booked": "স্টকে যোগ হয়নি"
+    "Stock not booked": "স্টকে যোগ হয়নি",
+    "Customer balance": "গ্রাহক ব্যালেন্স",
+    "No customer": "কোনো গ্রাহক নেই",
+    "Not taken": "নেওয়া হয়নি",
+    "Off account": "সাপ্লায়ার অ্যাকাউন্ট থেকে",
+    "Off account :amount": "সাপ্লায়ার অ্যাকাউন্ট থেকে :amount"
 }

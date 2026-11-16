@@ -1,5 +1,22 @@
 # Update Notes
 
+## 2026-11-16 — Supplier Orders pilot
+
+Final Wave 2 page after Goods Receipts.
+
+What changed:
+- List: compact order rows and phone cards; View primary, Edit under `⋯`.
+- View: identity header, customer pays/advance/due/off-account facts, Order/Goods/Totals cards.
+- Create/Edit: Order, Goods and Advance open cards; fields and stock/supplier-account rules unchanged.
+- No Trash: deleting an order returns stock, or is refused when its pieces were sold.
+
+Verification:
+- `SupplierOrdersPilotTest` 2 passed; existing supplier-order/translation/info-tip tests 16 passed; `npm run build` passed.
+- Browser checks at 1440px and 390px, English and Bangla; captures in `docs/design/supplier-orders-pilot/`.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-16 — Goods Receipts pilot
 
 Next Wave 2 page after Suppliers.
