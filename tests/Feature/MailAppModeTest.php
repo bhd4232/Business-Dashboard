@@ -204,6 +204,15 @@ class MailAppModeTest extends TestCase
         $this->assertStringNotContainsString('zz-company-sheet', $html);
     }
 
+    public function test_the_mail_app_bar_takes_taps_itself(): void
+    {
+        // .zz-bottom-nav is pointer-events: none (the ERP dock turns taps back on). The mail bar has no dock, so without its
+        // own rule every tap on it, the Company button included, fell through to the page (seen on a phone 2026-11-16).
+        $css = (string) file_get_contents(resource_path('css/filament/admin/theme.css'));
+
+        $this->assertMatchesRegularExpression('/\.zz-bottom-nav\[data-mail-bottom-nav\]\s*\{[^}]*pointer-events:\s*auto/', $css);
+    }
+
     public function test_the_compose_and_search_tabs_open_the_inbox_ready_to_type(): void
     {
         $this->actingAs($this->admin);

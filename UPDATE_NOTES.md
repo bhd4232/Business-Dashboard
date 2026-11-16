@@ -1,5 +1,21 @@
 # Update Notes
 
+## 2026-11-16 (night) — ZamZam Mail bottom bar: taps did nothing
+
+Owner, on the phone after the company switch deployed: the Company button shows (header and favicon fine) but tapping it does nothing.
+
+Cause: `.zz-bottom-nav` in `resources/css/filament/admin/theme.css` is `pointer-events: none`; the ERP bar re-enables taps on its inner `.zz-bottom-dock`. The mail bar is a plain `<nav class="zz-bottom-nav …">` with no dock, so it inherited `none` and every tap went through to the page, the four tabs included. Found by reading the CSS; not reproduced in a browser.
+
+Fix: `.zz-bottom-nav[data-mail-bottom-nav] { pointer-events: auto; }`. New test `MailAppModeTest::test_the_mail_app_bar_takes_taps_itself` checks the rule exists. No PHP, markup or APK change; deploy runs `npm run build`.
+
+Not verified: on the phone after deploy. If the button still does nothing then, the next suspect is the Alpine state / sheet, and the check is the browser console on the phone.
+
+Needs Bangla review: none.
+
+Commit status:
+
+- Branch `fix/mail-app-bar-taps`, not committed yet.
+
 ## 2026-11-16 — Two tests made CI on `main` red (a clock-dependent one and a random one)
 
 CI #416 (the Android upload fix) failed in `tests` with 2 failures, so `cut-release` and `build-android` were skipped: no APK. Cause, found by reading the log and re-running locally:
