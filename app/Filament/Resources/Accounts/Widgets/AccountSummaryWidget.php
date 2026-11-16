@@ -14,6 +14,7 @@ use Filament\Actions\Contracts\HasActions;
 use Filament\Support\Icons\Heroicon;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
+use App\Support\Lang;
 
 /**
  * Dashboard-style summary cards at the top of the Accounts page: one card
@@ -98,7 +99,7 @@ class AccountSummaryWidget extends StatsOverviewWidget implements HasActions
                         total: $query()->count(),
                         columns: [
                             'Date' => fn (TransactionLedger $ledger): string => $ledger->transaction_date?->format('d M Y') ?? '—',
-                            'Type' => fn (TransactionLedger $ledger): string => TransactionLedger::TYPES[$ledger->type] ?? $ledger->type,
+                            'Type' => fn (TransactionLedger $ledger): string => Lang::map(TransactionLedger::TYPES)[$ledger->type] ?? $ledger->type,
                             'Note' => fn (TransactionLedger $ledger): string => $ledger->note ?? '—',
                             'Amount' => fn (TransactionLedger $ledger): string => ($ledger->direction === 'out' ? '-' : '+').MoneyFormatter::currency((float) $ledger->amount),
                         ],

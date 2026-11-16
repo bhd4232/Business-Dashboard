@@ -73,43 +73,43 @@ class BulkUpdateStock extends Page implements HasTable
                 ->when($this->shortageOnly, fn (Builder $query) => $query->whereColumn('stock', '<=', 'reorder_level')))
             ->columns([
                 TextColumn::make('id')
-                    ->label('ID')
+                    ->label(__('ID'))
                     ->searchable()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('name')
-                    ->label('Product Name')
+                    ->label(__('Product Name'))
                     ->searchable()
                     ->sortable(),
 
                 TextColumn::make('sku')
-                    ->label('SKU')
+                    ->label(__('SKU'))
                     ->searchable(),
 
                 TextColumn::make('category.name')
-                    ->label('Category')
+                    ->label(__('Category'))
                     ->searchable()
                     ->sortable(),
 
                 TextColumn::make('stock')
-                    ->label('In Stock')
+                    ->label(__('In Stock'))
                     ->badge()
                     ->sortable()
                     ->color(fn (Product $record): string => $record->isLowStock() ? 'danger' : 'success'),
 
                 TextColumn::make('reorder_level')
-                    ->label('Reorder Level')
+                    ->label(__('Reorder Level'))
                     ->toggleable(),
 
                 TextColumn::make('short_by')
-                    ->label('Short By')
+                    ->label(__('Short By'))
                     ->state(fn (Product $record): int => max((int) $record->reorder_level - (int) $record->stock, 0))
                     ->badge()
                     ->color(fn (int $state): string => $state > 0 ? 'danger' : 'gray'),
 
                 TextInputColumn::make('new_stock')
-                    ->label('New Stock')
+                    ->label(__('New Stock'))
                     ->type('number')
                     ->rules(['nullable', 'integer', 'min:0'])
                     ->getStateUsing(fn (Product $record): ?int => $this->stockUpdates[$record->getKey()] ?? null)
@@ -129,12 +129,12 @@ class BulkUpdateStock extends Page implements HasTable
             ])
             ->filters([
                 SelectFilter::make('category_id')
-                    ->label('Category')
+                    ->label(__('Category'))
                     ->relationship('category', 'name')
                     ->searchable(),
 
                 Filter::make('low_stock')
-                    ->label('Low stock only')
+                    ->label(__('Low stock only'))
                     ->query(fn (Builder $query): Builder => $query->whereColumn('stock', '<=', 'reorder_level'))
                     ->toggle(),
             ])
@@ -146,7 +146,7 @@ class BulkUpdateStock extends Page implements HasTable
     {
         return [
             Action::make('saveChanges')
-                ->label('Save changes')
+                ->label(__('Save changes'))
                 ->icon('heroicon-o-check')
                 ->visible(fn (): bool => auth()->user()?->canPerformModelAbility('update', Product::class))
                 ->action(function (): void {
@@ -175,8 +175,8 @@ class BulkUpdateStock extends Page implements HasTable
 
         if ($updates === []) {
             Notification::make()
-                ->title('No stock changes to save')
-                ->body('Enter a New Stock value for at least one product.')
+                ->title(__('No stock changes to save'))
+                ->body(__('Enter a New Stock value for at least one product.'))
                 ->warning()
                 ->send();
 

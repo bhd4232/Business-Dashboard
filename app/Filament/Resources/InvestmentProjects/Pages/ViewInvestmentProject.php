@@ -19,6 +19,7 @@ use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Schemas\Components\Callout;
 use Filament\Schemas\Components\Utilities\Get;
+use App\Support\Lang;
 
 class ViewInvestmentProject extends ViewRecord
 {
@@ -56,18 +57,18 @@ class ViewInvestmentProject extends ViewRecord
         return [
             EditAction::make(),
             Action::make('register')
-                ->label('Investor Register')
+                ->label(__('Investor Register'))
                 ->icon('heroicon-o-table-cells')
                 ->color('gray')
                 ->url(fn (): string => ImsPanelLinks::route('investments.reports.project-register', $this->record))
                 ->openUrlInNewTab(),
             Action::make('settle')
-                ->label('Calculate & Settle')
+                ->label(__('Calculate & Settle'))
                 ->icon('heroicon-o-calculator')
                 ->color('danger')
                 ->visible(fn (): bool => $this->record->status === 'closed' && (auth()->user()?->hasPermission('investments.settle') ?? false))
                 ->requiresConfirmation()
-                ->modalDescription('This creates a DRAFT settlement and payout schedule from the recorded direct costs. Review it, then Confirm (or Void and recalculate).')
+                ->modalDescription(__('This creates a DRAFT settlement and payout schedule from the recorded direct costs. Review it, then Confirm (or Void and recalculate).'))
                 ->schema([
                     Callout::make(__('The capital base is not the landed cost'))
                         ->description(fn (): string => static::capitalGapMessage($this->record))
@@ -103,7 +104,7 @@ class ViewInvestmentProject extends ViewRecord
                             'pool' => MoneyFormatter::currency(round((float) ($get('manual_net_profit') ?? 0) * (float) $this->record->investor_share_percent / 100, 2)),
                         ])),
                     Select::make('outcome')
-                        ->options(ProjectSettlement::OUTCOMES)
+                        ->options(Lang::map(ProjectSettlement::OUTCOMES))
                         ->default('profit')
                         ->required()
                         ->live()
@@ -118,7 +119,7 @@ class ViewInvestmentProject extends ViewRecord
                         ->visible(fn (Get $get): bool => $get('basis') !== ProjectSettlement::BASIS_MANUAL && $get('outcome') !== 'profit')
                         ->infoTip(__('Why the loss happened — a short description (kept in the audit).')),
                     Checkbox::make('acknowledge_unproven_costs')
-                        ->label('Some cost items have no purchase link or receipt — settle anyway')
+                        ->label(__('Some cost items have no purchase link or receipt — settle anyway'))
                         ->visible(fn (Get $get): bool => $get('basis') !== ProjectSettlement::BASIS_MANUAL && $this->unprovenCostLabels() !== [])
                         // info-tip:keep (live list of the cost items without proof)
                         ->helperText(fn (): string => __('Cost items without proof: :items', ['items' => implode(', ', $this->unprovenCostLabels())])),
@@ -135,7 +136,7 @@ class ViewInvestmentProject extends ViewRecord
                         $data['loss_reason'] ?? null,
                         $isManual ? (float) ($data['manual_net_profit'] ?? 0) : null,
                     );
-                    Notification::make()->success()->title('Draft settlement created')->body('Net profit: '.MoneyFormatter::currency((float) $settlement->net_profit).' — review and confirm.')->send();
+                    Notification::make()->success()->title(__('Draft settlement created'))->body('Net profit: '.MoneyFormatter::currency((float) $settlement->net_profit).' — review and confirm.')->send();
                     $this->redirect(ProjectSettlementResource::getUrl('view', ['record' => $settlement]));
                 }),
         ];

@@ -8,6 +8,7 @@ use App\Models\Purchase;
 use App\Models\PurchaseItem;
 use App\Support\MoneyFormatter;
 use App\Support\PhoneLinks;
+use App\Support\Lang;
 
 /**
  * Everything the redesigned Purchase page draws (owner request 2026-11-05), worked out once so the phone and
@@ -40,7 +41,7 @@ class PurchaseViewData
 
             return [
                 'status' => $step,
-                'label' => __(Purchase::STATUSES[$step] ?? str($step)->headline()->toString()),
+                'label' => __(Lang::map(Purchase::STATUSES)[$step] ?? str($step)->headline()->toString()),
                 'state' => $state,
             ];
         })->values()->all();
@@ -123,7 +124,7 @@ class PurchaseViewData
             'number' => $purchase->purchase_number,
             'date' => $purchase->purchase_date?->format('M j, Y'),
             'status' => $status,
-            'statusLabel' => __(Purchase::STATUSES[$status] ?? str($status)->headline()->toString()),
+            'statusLabel' => __(Lang::map(Purchase::STATUSES)[$status] ?? str($status)->headline()->toString()),
             'statusTone' => match ($status) {
                 'received' => 'ok',
                 'cancelled' => 'bad',
@@ -132,14 +133,14 @@ class PurchaseViewData
             'isDraft' => $isDraft,
             'flow' => $flow,
             'nextStatus' => $nextStatus,
-            'nextStatusLabel' => $nextStatus ? __(Purchase::STATUSES[$nextStatus] ?? str($nextStatus)->headline()->toString()) : null,
+            'nextStatusLabel' => $nextStatus ? __(Lang::map(Purchase::STATUSES)[$nextStatus] ?? str($nextStatus)->headline()->toString()) : null,
             'canAdvance' => $nextStatus !== null,
             'warehouse' => $purchase->warehouse?->name,
             'history' => $purchase->statusTransitions
                 ->sortBy('created_at')
                 ->map(fn ($transition): array => [
-                    'from' => $transition->from_status ? __(Purchase::STATUSES[$transition->from_status] ?? $transition->from_status) : null,
-                    'to' => __(Purchase::STATUSES[$transition->to_status] ?? $transition->to_status),
+                    'from' => $transition->from_status ? __(Lang::map(Purchase::STATUSES)[$transition->from_status] ?? $transition->from_status) : null,
+                    'to' => __(Lang::map(Purchase::STATUSES)[$transition->to_status] ?? $transition->to_status),
                     'when' => $transition->created_at?->format('d M Y, H:i'),
                     'by' => $transition->changedBy?->name,
                     'note' => $transition->note,

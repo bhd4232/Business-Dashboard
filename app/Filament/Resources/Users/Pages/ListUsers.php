@@ -18,7 +18,7 @@ class ListUsers extends ListRecords
     {
         return [
             Action::make('manageRoles')
-                ->label('Manage Roles')
+                ->label(__('Manage Roles'))
                 ->icon(Heroicon::OutlinedShieldCheck)
                 ->color('gray')
                 ->url(fn (): string => UserRoleResource::getUrl('index'))

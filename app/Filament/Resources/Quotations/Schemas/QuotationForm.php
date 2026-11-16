@@ -14,6 +14,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
+use App\Support\Lang;
 
 class QuotationForm
 {
@@ -22,42 +23,42 @@ class QuotationForm
         return $schema
             ->columns(1)
             ->components([
-                Section::make('Quotation')
+                Section::make(__('Quotation'))
                     ->columnSpanFull()
                     ->schema([
                         Select::make('lead_id')
-                            ->label('Lead')
+                            ->label(__('Lead'))
                             ->relationship('lead', 'name')
                             ->searchable(['name', 'phone'])
                             ->preload(),
 
                         Select::make('customer_id')
-                            ->label('Customer')
+                            ->label(__('Customer'))
                             ->relationship('customer', 'name')
                             ->searchable(['name', 'phone'])
                             ->preload()
                             ->infoTip(__('Leave blank for a new lead — the lead is converted to a customer on order.')),
 
                         Select::make('status')
-                            ->options(Quotation::STATUSES)
+                            ->options(Lang::map(Quotation::STATUSES))
                             ->default('draft')
                             ->required()
                             ->native(false),
 
                         DatePicker::make('valid_until')
-                            ->label('Valid Until')
+                            ->label(__('Valid Until'))
                             ->default(now()->addDays(7)),
                     ])
                     ->columns(2),
 
-                Section::make('Items')
+                Section::make(__('Items'))
                     ->columnSpanFull()
                     ->schema([
                         Repeater::make('items')
                             ->relationship()
                             ->schema([
                                 Select::make('product_id')
-                                    ->label('Product')
+                                    ->label(__('Product'))
                                     ->relationship('product', 'name', fn ($query) => $query->where('is_active', true))
                                     ->searchable()
                                     ->live()
@@ -77,7 +78,7 @@ class QuotationForm
                                     }),
 
                                 Select::make('product_variant_id')
-                                    ->label('Variation')
+                                    ->label(__('Variation'))
                                     ->options(function (Get $get): array {
                                         $product = Product::query()->with('activeVariants')->find($get('product_id'));
 
@@ -146,11 +147,11 @@ class QuotationForm
                             ->columnSpanFull(),
                     ]),
 
-                Section::make('Totals')
+                Section::make(__('Totals'))
                     ->columnSpanFull()
                     ->schema([
                         TextInput::make('discount_amount')
-                            ->label('Discount')
+                            ->label(__('Discount'))
                             ->numeric()
                             ->prefix('৳')
                             ->default(0)
@@ -160,7 +161,7 @@ class QuotationForm
                             ->afterStateUpdated(fn (Get $get, Set $set) => self::setQuotationTotals($get, $set)),
 
                         TextInput::make('total_amount')
-                            ->label('Total')
+                            ->label(__('Total'))
                             ->numeric()
                             ->prefix('৳')
                             ->readOnly(),

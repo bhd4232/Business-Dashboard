@@ -24,13 +24,16 @@ class StorefrontCartRecordResource extends Resource
 {
     protected static ?string $model = StorefrontCartRecord::class;
 
+    public static function getModelLabel(): string
+    {
+        return __('Incomplete checkout');
+    }
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedShoppingCart;
 
     protected static ?string $cluster = Storefront::class;
 
     protected static ?string $navigationLabel = 'Incomplete Checkouts';
-
-    protected static ?string $modelLabel = 'Incomplete checkout';
 
     protected static ?int $navigationSort = 9;
 

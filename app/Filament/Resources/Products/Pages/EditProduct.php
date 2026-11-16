@@ -28,7 +28,7 @@ class EditProduct extends EditRecord
         return [
             $this->getStickySaveFormAction(),
             DeleteAction::make()
-                ->label('Move to trash')
+                ->label(__('Move to trash'))
                 ->schema(fn (Action $action): array => [
                     ...TypeToConfirmDelete::nameFields($action),
                     ...ProductsTable::trashReasonFields(),

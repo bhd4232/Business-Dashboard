@@ -13,6 +13,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use App\Support\Lang;
 
 class PurchasesTable
 {
@@ -22,12 +23,12 @@ class PurchasesTable
             ->modifyQueryUsing(fn (Builder $query): Builder => $query->with('supplier'))
             ->columns([
                 TextColumn::make('purchase_number')
-                    ->label('Purchase Number')
+                    ->label(__('Purchase Number'))
                     ->searchable()
                     ->sortable(),
 
                 TextColumn::make('supplier.name')
-                    ->label('Supplier')
+                    ->label(__('Supplier'))
                     ->searchable()
                     ->sortable(),
 
@@ -36,17 +37,17 @@ class PurchasesTable
                     ->sortable(),
 
                 TextColumn::make('lc_number')
-                    ->label('LC')
+                    ->label(__('LC'))
                     ->searchable()
                     ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('pi_number')
-                    ->label('PI')
+                    ->label(__('PI'))
                     ->searchable()
                     ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('ci_number')
-                    ->label('CI')
+                    ->label(__('CI'))
                     ->searchable()
                     ->toggleable(isToggledHiddenByDefault: true),
 
@@ -55,25 +56,25 @@ class PurchasesTable
                     ->sortable(),
 
                 TextColumn::make('china_to_bd_cost_total')
-                    ->label('China to BD Costs')
+                    ->label(__('China to BD Costs'))
                     ->getStateUsing(fn (Purchase $record): float => $record->chinaToBdCostTotal())
                     ->moneyWithoutTrailingZeroes('BDT')
                     ->toggleable(),
 
                 TextColumn::make('landed_cost_total')
-                    ->label('Landed Cost')
+                    ->label(__('Landed Cost'))
                     ->getStateUsing(fn (Purchase $record): float => $record->landedCostTotal())
                     ->moneyWithoutTrailingZeroes('BDT')
                     ->toggleable(),
 
                 TextColumn::make('landed_unit_costs')
-                    ->label('Landed Unit Costs')
+                    ->label(__('Landed Unit Costs'))
                     ->getStateUsing(fn (Purchase $record): string => $record->landedCostPerUnitSummary())
                     ->wrap()
                     ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('custom_costs')
-                    ->label('Custom Fields')
+                    ->label(__('Custom Fields'))
                     ->getStateUsing(fn (Purchase $record): string => $record->customCostsSummary())
                     ->wrap()
                     ->toggleable(isToggledHiddenByDefault: true),
@@ -89,7 +90,7 @@ class PurchasesTable
 
                 TextColumn::make('status')
                     ->badge()
-                    ->formatStateUsing(fn (string $state): string => __(Purchase::STATUSES[$state] ?? str($state)->headline()->toString()))
+                    ->formatStateUsing(fn (string $state): string => __(Lang::map(Purchase::STATUSES)[$state] ?? str($state)->headline()->toString()))
                     ->color(fn (string $state): string => match ($state) {
                         'received' => 'success',
                         'cancelled' => 'danger',
@@ -110,7 +111,7 @@ class PurchasesTable
                     ->options(array_map(fn (string $label): string => __($label), Purchase::STATUSES)),
 
                 SelectFilter::make('supplier_id')
-                    ->label('Supplier')
+                    ->label(__('Supplier'))
                     ->relationship('supplier', 'name')
                     ->searchable(),
 

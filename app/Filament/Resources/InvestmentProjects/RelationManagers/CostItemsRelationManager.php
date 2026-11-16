@@ -25,6 +25,7 @@ use Filament\Tables\Columns\Summarizers\Sum;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Grouping\Group;
 use Filament\Tables\Table;
+use App\Support\Lang;
 
 class CostItemsRelationManager extends RelationManager
 {
@@ -61,7 +62,7 @@ class CostItemsRelationManager extends RelationManager
         };
 
         return $schema->components([
-            Select::make('category')->options(ProjectCostItem::CATEGORIES)->required(),
+            Select::make('category')->options(Lang::map(ProjectCostItem::CATEGORIES))->required(),
             TextInput::make('label')->required(),
             Select::make('currency')
                 ->label(__('Currency'))
@@ -125,10 +126,10 @@ class CostItemsRelationManager extends RelationManager
         return $table->modifyQueryUsing(fn ($query) => $this->trashQuery($query)->withCount('documents'))->columns([
             TextColumn::make('category')
                 ->badge()
-                ->formatStateUsing(fn (string $state): string => ProjectCostItem::CATEGORIES[$state])
+                ->formatStateUsing(fn (string $state): string => Lang::map(ProjectCostItem::CATEGORIES)[$state])
                 ->toggleable(isToggledHiddenByDefault: true),
             TextColumn::make('label')->searchable(),
-            TextColumn::make('purchase.purchase_number')->label('Purchase')->placeholder('-'),
+            TextColumn::make('purchase.purchase_number')->label(__('Purchase'))->placeholder('-'),
             TextColumn::make('original_amount')
                 ->label(__('Original amount'))
                 ->state(fn (ProjectCostItem $record): ?string => $record->isForeign()
@@ -137,7 +138,7 @@ class CostItemsRelationManager extends RelationManager
                 ->placeholder('-'),
             TextColumn::make('amount')->moneyWithoutTrailingZeroes('BDT')->summarize(Sum::make()->moneyWithoutTrailingZeroes('BDT')),
             TextColumn::make('proof')
-                ->label('Proof')
+                ->label(__('Proof'))
                 ->badge()
                 ->state(fn (ProjectCostItem $record): string => filled($record->purchase_id)
                     ? 'Purchase linked'
@@ -146,8 +147,8 @@ class CostItemsRelationManager extends RelationManager
             TextColumn::make('remarks')->limit(40)->placeholder('-'),
         ])->groups([
             Group::make('category')
-                ->label('Cost Category')
-                ->getTitleFromRecordUsing(fn (ProjectCostItem $record): string => ProjectCostItem::CATEGORIES[$record->category])
+                ->label(__('Cost Category'))
+                ->getTitleFromRecordUsing(fn (ProjectCostItem $record): string => Lang::map(ProjectCostItem::CATEGORIES)[$record->category])
                 ->collapsible(),
         ])->defaultGroup('category')
             ->headerActions([
@@ -156,14 +157,14 @@ class CostItemsRelationManager extends RelationManager
             ])
             ->recordActions([
                 Action::make('attachReceipt')
-                    ->label('Attach Receipt')
+                    ->label(__('Attach Receipt'))
                     ->hidden(fn (): bool => $this->showTrash)
                     ->icon('heroicon-o-paper-clip')
                     ->modalHeading(fn (ProjectCostItem $record): string => "Receipt — {$record->label}")
                     ->schema([
-                        TextInput::make('label')->maxLength(120)->placeholder('e.g. C&F invoice'),
+                        TextInput::make('label')->maxLength(120)->placeholder(__('e.g. C&F invoice')),
                         FileUpload::make('file_path')
-                            ->label('Receipt / Invoice')
+                            ->label(__('Receipt / Invoice'))
                             ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png', 'image/webp'])
                             ->maxSize(10240)
                             ->disk(fn (): string => app(CompanyStorageService::class)->privateDiskName())
@@ -182,7 +183,7 @@ class CostItemsRelationManager extends RelationManager
                         ]);
                     }),
                 Action::make('downloadReceipt')
-                    ->label('View Receipt')
+                    ->label(__('View Receipt'))
                     ->icon('heroicon-o-arrow-down-tray')
                     ->visible(fn (ProjectCostItem $record): bool => ($record->documents_count ?? 0) > 0)
                     ->url(fn (ProjectCostItem $record): ?string => ($doc = $record->documents()->latest('id')->first())

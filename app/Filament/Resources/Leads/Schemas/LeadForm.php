@@ -10,6 +10,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use App\Support\Lang;
 
 class LeadForm
 {
@@ -18,7 +19,7 @@ class LeadForm
         return $schema
             ->columns(1)
             ->components([
-                Section::make('Lead Information')
+                Section::make(__('Lead Information'))
                     ->columnSpanFull()
                     ->schema([
                         TextInput::make('name')
@@ -35,55 +36,55 @@ class LeadForm
                             ->maxLength(255),
 
                         Select::make('source')
-                            ->options(Lead::SOURCES)
+                            ->options(Lang::map(Lead::SOURCES))
                             ->default('other')
                             ->required()
                             ->native(false),
 
                         Select::make('status')
-                            ->options(Lead::STATUSES)
+                            ->options(Lang::map(Lead::STATUSES))
                             ->default('new')
                             ->required()
                             ->native(false),
 
                         TextInput::make('estimated_value')
-                            ->label('Estimated Value')
+                            ->label(__('Estimated Value'))
                             ->numeric()
                             ->prefix('৳')
                             ->minValue(0),
                     ])
                     ->columns(2),
 
-                Section::make('Follow-up')
+                Section::make(__('Follow-up'))
                     ->columnSpanFull()
                     ->schema([
                         Select::make('assigned_to')
-                            ->label('Assigned To')
+                            ->label(__('Assigned To'))
                             ->relationship('assignedUser', 'name')
                             ->searchable()
                             ->preload(),
 
                         DateTimePicker::make('next_follow_up_at')
-                            ->label('Next Follow-up At')
+                            ->label(__('Next Follow-up At'))
                             ->seconds(false),
                     ])
                     ->columns(2),
 
-                Section::make('Details')
+                Section::make(__('Details'))
                     ->columnSpanFull()
                     ->schema([
                         Textarea::make('interest')
-                            ->label('Interested In')
+                            ->label(__('Interested In'))
                             ->rows(2),
 
                         Textarea::make('note')
                             ->rows(2),
                     ]),
-                Section::make('Sales qualification')->schema([
+                Section::make(__('Sales qualification'))->schema([
                     Select::make('temperature')->options(['cold' => 'Cold', 'warm' => 'Warm', 'hot' => 'Hot'])->required()->default('cold'),
-                    Toggle::make('temperature_locked')->label('Keep staff-selected temperature')->infoTip(__('Prevents later AI qualification from changing this rating.')),
+                    Toggle::make('temperature_locked')->label(__('Keep staff-selected temperature'))->infoTip(__('Prevents later AI qualification from changing this rating.')),
                     TextInput::make('qualification_score')->numeric()->disabled()->dehydrated(false),
-                    Textarea::make('qualification_summary')->label('Confirmed preferences and summary')->disabled()->dehydrated(false)->rows(5),
+                    Textarea::make('qualification_summary')->label(__('Confirmed preferences and summary'))->disabled()->dehydrated(false)->rows(5),
                 ]),
             ]);
     }

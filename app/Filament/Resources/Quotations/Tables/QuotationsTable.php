@@ -12,6 +12,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\URL;
+use App\Support\Lang;
 
 class QuotationsTable
 {
@@ -19,9 +20,9 @@ class QuotationsTable
     {
         return $table
             ->columns([
-                TextColumn::make('quotation_number')->label('Quotation #')->searchable()->sortable(),
-                TextColumn::make('lead.name')->label('Lead')->placeholder('-')->searchable(),
-                TextColumn::make('customer.name')->label('Customer')->placeholder('-')->searchable(),
+                TextColumn::make('quotation_number')->label(__('Quotation #'))->searchable()->sortable(),
+                TextColumn::make('lead.name')->label(__('Lead'))->placeholder('-')->searchable(),
+                TextColumn::make('customer.name')->label(__('Customer'))->placeholder('-')->searchable(),
                 TextColumn::make('status')
                     ->badge()
                     ->color(fn (string $state): string => match ($state) {
@@ -37,33 +38,33 @@ class QuotationsTable
             ])
             ->defaultSort('created_at', 'desc')
             ->filters([
-                SelectFilter::make('status')->options(Quotation::STATUSES),
+                SelectFilter::make('status')->options(Lang::map(Quotation::STATUSES)),
             ])
             ->recordActions([
                 EditAction::make(),
                 Action::make('markSent')
-                    ->label('Mark Sent')
+                    ->label(__('Mark Sent'))
                     ->icon(Heroicon::OutlinedPaperAirplane)
                     ->color('info')
                     ->visible(fn (Quotation $record): bool => $record->status === 'draft')
                     ->requiresConfirmation()
                     ->action(fn (Quotation $record) => $record->update(['status' => 'sent'])),
                 Action::make('markAccepted')
-                    ->label('Mark Accepted')
+                    ->label(__('Mark Accepted'))
                     ->icon(Heroicon::OutlinedCheck)
                     ->color('success')
                     ->visible(fn (Quotation $record): bool => $record->status === 'sent')
                     ->requiresConfirmation()
                     ->action(fn (Quotation $record) => $record->update(['status' => 'accepted'])),
                 Action::make('markRejected')
-                    ->label('Mark Rejected')
+                    ->label(__('Mark Rejected'))
                     ->icon(Heroicon::OutlinedXMark)
                     ->color('danger')
                     ->visible(fn (Quotation $record): bool => in_array($record->status, ['sent', 'accepted'], true) && ! $record->converted_order_id)
                     ->requiresConfirmation()
                     ->action(fn (Quotation $record) => $record->update(['status' => 'rejected'])),
                 Action::make('convertToOrder')
-                    ->label('Convert to Order')
+                    ->label(__('Convert to Order'))
                     ->icon(Heroicon::OutlinedShoppingCart)
                     ->color('success')
                     ->visible(fn (Quotation $record): bool => $record->status === 'accepted' && ! $record->converted_order_id)
@@ -76,13 +77,13 @@ class QuotationsTable
                             ->send();
                     }),
                 Action::make('publicLink')
-                    ->label('Public Link')
+                    ->label(__('Public Link'))
                     ->icon(Heroicon::OutlinedLink)
                     ->url(fn (Quotation $record): string => URL::signedRoute('quotation.public', ['quotationNumber' => $record->quotation_number]))
                     ->visible(fn (Quotation $record): bool => in_array($record->status, ['sent', 'accepted'], true))
                     ->openUrlInNewTab(),
                 Action::make('shareWhatsApp')
-                    ->label('Share on WhatsApp')
+                    ->label(__('Share on WhatsApp'))
                     ->icon(Heroicon::OutlinedShare)
                     ->url(function (Quotation $record): string {
                         $link = URL::signedRoute('quotation.public', ['quotationNumber' => $record->quotation_number]);

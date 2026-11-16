@@ -21,13 +21,13 @@ class ListSuppliers extends ListRecords
     {
         return [
             Action::make('importCsv')
-                ->label('Import CSV')
+                ->label(__('Import CSV'))
                 ->icon('heroicon-o-arrow-up-tray')
                 ->visible(fn (): bool => auth()->user()?->canPerformModelAbility('create', Supplier::class)
                     && auth()->user()?->canPerformModelAbility('update', Supplier::class))
                 ->schema([
                     FileUpload::make('csv')
-                        ->label('Supplier CSV')
+                        ->label(__('Supplier CSV'))
                         ->disk('local')
                         ->directory('imports/suppliers')
                         ->acceptedFileTypes(['text/csv', 'text/plain', 'application/csv', 'application/vnd.ms-excel'])
@@ -56,21 +56,21 @@ class ListSuppliers extends ListRecords
                     Storage::disk('local')->delete($file);
 
                     Notification::make()
-                        ->title('Suppliers imported')
+                        ->title(__('Suppliers imported'))
                         ->body("Created {$result['created']} and updated {$result['updated']} suppliers.")
                         ->success()
                         ->send();
                 }),
 
             Action::make('downloadSampleCsv')
-                ->label('Sample CSV')
+                ->label(__('Sample CSV'))
                 ->icon('heroicon-o-document-arrow-down')
                 ->url(route('suppliers.import.sample'))
                 ->openUrlInNewTab()
                 ->visible(fn (): bool => auth()->user()?->canPerformModelAbility('viewAny', Supplier::class)),
 
             Action::make('exportCsv')
-                ->label('Export CSV')
+                ->label(__('Export CSV'))
                 ->icon('heroicon-o-arrow-down-tray')
                 ->url(route('suppliers.export.csv'))
                 ->openUrlInNewTab()

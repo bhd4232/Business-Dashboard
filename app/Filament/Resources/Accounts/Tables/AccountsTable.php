@@ -12,6 +12,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
+use App\Support\Lang;
 
 class AccountsTable
 {
@@ -22,17 +23,17 @@ class AccountsTable
                 TextColumn::make('name')->searchable()->sortable(),
                 TextColumn::make('type')
                     ->badge()
-                    ->formatStateUsing(fn (string $state): string => Account::TYPES[$state] ?? $state)
+                    ->formatStateUsing(fn (string $state): string => Lang::map(Account::TYPES)[$state] ?? $state)
                     ->sortable(),
                 TextColumn::make('balance')
-                    ->label('Balance')
+                    ->label(__('Balance'))
                     ->state(fn (Account $record): float => $record->balance())
                     ->moneyWithoutTrailingZeroes('BDT'),
-                IconColumn::make('is_active')->label('Active')->boolean(),
+                IconColumn::make('is_active')->label(__('Active'))->boolean(),
             ])
             ->filters([
-                SelectFilter::make('type')->options(Account::TYPES),
-                TernaryFilter::make('is_active')->label('Active status'),
+                SelectFilter::make('type')->options(Lang::map(Account::TYPES)),
+                TernaryFilter::make('is_active')->label(__('Active status')),
             ])
             ->recordActions([
                 ViewAction::make(),

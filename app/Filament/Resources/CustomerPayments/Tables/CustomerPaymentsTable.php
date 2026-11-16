@@ -25,7 +25,7 @@ class CustomerPaymentsTable
                 TextColumn::make('account.name')->label(__('Account'))->searchable()->sortable(),
                 TextColumn::make('payment_date')->date()->sortable(),
                 TextColumn::make('amount')->moneyWithoutTrailingZeroes('BDT')->sortable(),
-                TextColumn::make('method')->badge(),
+                TextColumn::make('method')->badge()->formatStateUsing(fn (?string $state): string => __(CustomerPayment::METHODS[$state ?? ''] ?? str($state)->headline()->toString())),
             ])
             ->filters([
                 SelectFilter::make('customer_id')->label(__('Customer'))->relationship('customer', 'name')->searchable(),

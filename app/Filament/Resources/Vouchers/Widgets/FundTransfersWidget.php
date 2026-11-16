@@ -16,6 +16,7 @@ use Filament\Widgets\TableWidget;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Url;
+use App\Support\Lang;
 
 class FundTransfersWidget extends TableWidget
 {
@@ -43,25 +44,25 @@ class FundTransfersWidget extends TableWidget
                 ->when($this->ftStatus, fn (Builder $q, string $status): Builder => $q->where('status', $status))
                 ->with(['fromAccount', 'toAccount', 'requester']))
             ->columns([
-                TextColumn::make('transfer_number')->label('Transfer #')->searchable()->sortable(),
-                TextColumn::make('fromAccount.name')->label('From'),
-                TextColumn::make('toAccount.name')->label('To'),
+                TextColumn::make('transfer_number')->label(__('Transfer #'))->searchable()->sortable(),
+                TextColumn::make('fromAccount.name')->label(__('From')),
+                TextColumn::make('toAccount.name')->label(__('To')),
                 TextColumn::make('amount')->moneyWithoutTrailingZeroes('BDT')->sortable(),
-                TextColumn::make('transaction_cost')->label('Transaction Cost')->moneyWithoutTrailingZeroes('BDT')->sortable(),
+                TextColumn::make('transaction_cost')->label(__('Transaction Cost'))->moneyWithoutTrailingZeroes('BDT')->sortable(),
                 TextColumn::make('status')->badge()->color(fn (string $state): string => match ($state) {
                     FundTransfer::STATUS_APPROVED => 'success',
                     FundTransfer::STATUS_REJECTED => 'danger',
                     default => 'warning',
                 }),
-                TextColumn::make('requester.name')->label('Requested By'),
+                TextColumn::make('requester.name')->label(__('Requested By')),
                 TextColumn::make('created_at')->dateTime()->sortable(),
             ])
             ->filters([
-                SelectFilter::make('status')->options(FundTransfer::STATUSES),
+                SelectFilter::make('status')->options(Lang::map(FundTransfer::STATUSES)),
             ])
             ->recordActions([
                 Action::make('approve')
-                    ->label('Approve')
+                    ->label(__('Approve'))
                     ->color('success')
                     ->icon(Heroicon::OutlinedCheck)
                     ->visible(fn (FundTransfer $record): bool => $record->status === FundTransfer::STATUS_PENDING
@@ -69,10 +70,10 @@ class FundTransfersWidget extends TableWidget
                     ->requiresConfirmation()
                     ->action(function (FundTransfer $record): void {
                         app(FundTransferService::class)->approve($record, Auth::user());
-                        Notification::make()->title('Fund transfer approved.')->success()->send();
+                        Notification::make()->title(__('Fund transfer approved.'))->success()->send();
                     }),
                 Action::make('reject')
-                    ->label('Reject')
+                    ->label(__('Reject'))
                     ->color('danger')
                     ->icon(Heroicon::OutlinedXMark)
                     ->visible(fn (FundTransfer $record): bool => $record->status === FundTransfer::STATUS_PENDING
@@ -80,7 +81,7 @@ class FundTransfersWidget extends TableWidget
                     ->requiresConfirmation()
                     ->action(function (FundTransfer $record): void {
                         app(FundTransferService::class)->reject($record, Auth::user());
-                        Notification::make()->title('Fund transfer rejected.')->warning()->send();
+                        Notification::make()->title(__('Fund transfer rejected.'))->warning()->send();
                     }),
             ])
             ->defaultSort('created_at', 'desc')

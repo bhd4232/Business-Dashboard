@@ -47,14 +47,14 @@ class ListProducts extends ListRecords
     {
         $actions = [
             Action::make('importCsv')
-                ->label('Import CSV')
+                ->label(__('Import CSV'))
                 ->icon('heroicon-o-arrow-up-tray')
                 ->color('gray')
                 ->visible(fn (): bool => auth()->user()?->canPerformModelAbility('create', Product::class)
                     && auth()->user()?->canPerformModelAbility('update', Product::class))
                 ->schema([
                     FileUpload::make('csv')
-                        ->label('Product CSV')
+                        ->label(__('Product CSV'))
                         ->disk('local')
                         ->directory('imports/products')
                         ->acceptedFileTypes(['text/csv', 'text/plain', 'application/csv', 'application/vnd.ms-excel'])
@@ -83,14 +83,14 @@ class ListProducts extends ListRecords
                     Storage::disk('local')->delete($file);
 
                     Notification::make()
-                        ->title('Products imported')
+                        ->title(__('Products imported'))
                         ->body("Created {$result['created']} and updated {$result['updated']} products.")
                         ->success()
                         ->send();
                 }),
 
             Action::make('downloadSampleCsv')
-                ->label('Sample CSV')
+                ->label(__('Sample CSV'))
                 ->icon('heroicon-o-document-arrow-down')
                 ->color('gray')
                 ->url(route('products.import.sample'))
@@ -99,14 +99,14 @@ class ListProducts extends ListRecords
 
             // Open the dedicated searchable, filterable stock-editing page.
             Action::make('bulkUpdateStock')
-                ->label('Bulk Update Stock')
+                ->label(__('Bulk Update Stock'))
                 ->icon('heroicon-o-pencil-square')
                 ->color('gray')
                 ->url(fn (): string => BulkUpdateStock::getUrl())
                 ->visible(fn (): bool => auth()->user()?->canPerformModelAbility('update', Product::class)),
 
             Action::make('exportCsv')
-                ->label('Export CSV')
+                ->label(__('Export CSV'))
                 ->icon('heroicon-o-arrow-down-tray')
                 ->color('gray')
                 ->url(route('products.export.csv'))

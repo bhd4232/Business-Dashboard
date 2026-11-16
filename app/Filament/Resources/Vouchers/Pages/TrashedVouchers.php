@@ -16,6 +16,7 @@ use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
+use App\Support\Lang;
 
 /**
  * Vouchers moved to Trash (owner, 2026-09-28). Restore or delete permanently;
@@ -64,8 +65,8 @@ class TrashedVouchers extends ListRecords
             ->query(fn (): Builder => Voucher::onlyTrashed()->with(['submitter', 'deleter']))
             ->columns([
                 TextColumn::make('voucher_number')->label(__('Voucher No.'))->searchable()->weight('bold'),
-                TextColumn::make('type')->label(__('Type'))->badge()->formatStateUsing(fn (?string $state): string => __(Voucher::TYPES[$state] ?? (string) $state)),
-                TextColumn::make('transaction_type')->label(__('Transaction type'))->formatStateUsing(fn (?string $state): string => __(Voucher::TRANSACTION_TYPES[$state] ?? (string) $state)),
+                TextColumn::make('type')->label(__('Type'))->badge()->formatStateUsing(fn (?string $state): string => __(Lang::map(Voucher::TYPES)[$state] ?? (string) $state)),
+                TextColumn::make('transaction_type')->label(__('Transaction type'))->formatStateUsing(fn (?string $state): string => __(Lang::map(Voucher::TRANSACTION_TYPES)[$state] ?? (string) $state)),
                 TextColumn::make('amount')->label(__('Amount'))->moneyWithoutTrailingZeroes('BDT'),
                 TextColumn::make('status')->label(__('Status'))->badge(),
                 TextColumn::make('purpose')->label(__('Purpose'))->limit(50)->placeholder('-'),

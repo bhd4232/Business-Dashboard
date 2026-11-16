@@ -38,6 +38,16 @@ class MediaResource extends Resource
 
     protected static ?string $model = Media::class;
 
+    public static function getModelLabel(): string
+    {
+        return __('image');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Media Hub');
+    }
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedPhoto;
 
     protected static ?string $cluster = Settings::class;
@@ -45,10 +55,6 @@ class MediaResource extends Resource
     protected static ?int $navigationSort = 7;
 
     protected static ?string $navigationLabel = 'Media Hub';
-
-    protected static ?string $modelLabel = 'image';
-
-    protected static ?string $pluralModelLabel = 'Media Hub';
 
     protected static ?string $recordTitleAttribute = 'original_filename';
 

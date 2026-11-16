@@ -22,6 +22,7 @@ use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
+use App\Support\Lang;
 
 class ProductReviewResource extends Resource
 {
@@ -44,11 +45,11 @@ class ProductReviewResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('product.name')
-                    ->label('Product')
+                    ->label(__('Product'))
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('customer_name')
-                    ->label('Customer')
+                    ->label(__('Customer'))
                     ->searchable(),
                 TextColumn::make('rating')
                     ->formatStateUsing(fn (int $state): string => str_repeat('★', $state).str_repeat('☆', 5 - $state))
@@ -58,11 +59,11 @@ class ProductReviewResource extends Resource
                     ->placeholder('-')
                     ->wrap(),
                 TextColumn::make('order.order_number')
-                    ->label('Order')
+                    ->label(__('Order'))
                     ->placeholder('-'),
                 TextColumn::make('status')
                     ->badge()
-                    ->formatStateUsing(fn (?string $state): string => ProductReview::STATUSES[$state] ?? (string) $state)
+                    ->formatStateUsing(fn (?string $state): string => Lang::map(ProductReview::STATUSES)[$state] ?? (string) $state)
                     ->color(fn (?string $state): string => match ($state) {
                         ProductReview::STATUS_APPROVED => 'success',
                         ProductReview::STATUS_REJECTED => 'danger',
@@ -70,23 +71,23 @@ class ProductReviewResource extends Resource
                     })
                     ->sortable(),
                 TextColumn::make('created_at')
-                    ->label('Submitted')
+                    ->label(__('Submitted'))
                     ->since()
                     ->sortable(),
             ])
             ->filters([
-                SelectFilter::make('status')->options(ProductReview::STATUSES),
+                SelectFilter::make('status')->options(Lang::map(ProductReview::STATUSES)),
             ])
             ->defaultSort('created_at', 'desc')
             ->recordActions([
                 Action::make('approve')
-                    ->label('Approve')
+                    ->label(__('Approve'))
                     ->icon(Heroicon::OutlinedCheckCircle)
                     ->color('success')
                     ->visible(fn (ProductReview $record): bool => $record->status !== ProductReview::STATUS_APPROVED)
                     ->action(fn (ProductReview $record) => $record->update(['status' => ProductReview::STATUS_APPROVED])),
                 Action::make('reject')
-                    ->label('Reject')
+                    ->label(__('Reject'))
                     ->icon(Heroicon::OutlinedXCircle)
                     ->color('danger')
                     ->visible(fn (ProductReview $record): bool => $record->status !== ProductReview::STATUS_REJECTED)
@@ -96,24 +97,24 @@ class ProductReviewResource extends Resource
             ->toolbarActions([
                 BulkActionGroup::make([
                     BulkAction::make('approveSelected')
-                        ->label('Approve selected')
+                        ->label(__('Approve selected'))
                         ->icon(Heroicon::OutlinedCheckCircle)
                         ->color('success')
                         ->action(function (Collection $records): void {
                             $records->each->update(['status' => ProductReview::STATUS_APPROVED]);
 
-                            Notification::make()->title('Reviews approved')->success()->send();
+                            Notification::make()->title(__('Reviews approved'))->success()->send();
                         })
                         ->deselectRecordsAfterCompletion(),
                     BulkAction::make('rejectSelected')
-                        ->label('Reject selected')
+                        ->label(__('Reject selected'))
                         ->icon(Heroicon::OutlinedXCircle)
                         ->color('danger')
                         ->requiresConfirmation()
                         ->action(function (Collection $records): void {
                             $records->each->update(['status' => ProductReview::STATUS_REJECTED]);
 
-                            Notification::make()->title('Reviews rejected')->success()->send();
+                            Notification::make()->title(__('Reviews rejected'))->success()->send();
                         })
                         ->deselectRecordsAfterCompletion(),
                     DeleteBulkAction::make(),

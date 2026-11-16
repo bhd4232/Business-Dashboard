@@ -65,7 +65,7 @@ abstract class TrashedRecords extends ListRecords
 
     public function getTitle(): string|Htmlable
     {
-        return __(':label trash', ['label' => static::getResource()::getTitleCasePluralModelLabel()]);
+        return __(':label trash', ['label' => __(static::getResource()::getTitleCasePluralModelLabel())]);
     }
 
     public function getBreadcrumb(): ?string

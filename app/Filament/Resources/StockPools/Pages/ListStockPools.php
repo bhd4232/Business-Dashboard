@@ -18,12 +18,12 @@ class ListStockPools extends ListRecords
         return [
             TrashedRecords::linkAction(StockPoolResource::class),
             Action::make('bulkLink')
-                ->label('Bulk link products')
+                ->label(__('Bulk link products'))
                 ->icon(Heroicon::OutlinedSquares2x2)
                 ->color('gray')
                 ->url(BulkLinkStockPools::getUrl()),
             CreateAction::make()
-                ->label('Link products'),
+                ->label(__('Link products')),
         ];
     }
 }

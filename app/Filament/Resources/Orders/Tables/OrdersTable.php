@@ -531,7 +531,7 @@ class OrdersTable
                         ->icon('heroicon-o-trash')
                         ->color('danger')
                         ->disabled(fn (): bool => self::trashedOrdersQuery()->doesntExist()))
-                    ->modalCancelActionLabel('Close')
+                    ->modalCancelActionLabel(__('Close'))
                     ->action(fn (): int => self::permanentlyDeleteTrashedOrders()),
             ]);
     }
@@ -612,10 +612,10 @@ class OrdersTable
         $count = self::trashedOrdersQuery()->count();
 
         if ($count === 0) {
-            return 'Orders moved to trash will appear here.';
+            return __('Orders moved to trash will appear here.');
         }
 
-        return "Permanently deleting all {$count} trashed order(s) cannot be undone.";
+        return __('Permanently deleting all :count trashed order(s) cannot be undone.', ['count' => $count]);
     }
 
     protected static function permanentlyDeleteTrashedOrders(): int

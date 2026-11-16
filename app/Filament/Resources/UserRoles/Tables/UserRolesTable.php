@@ -31,7 +31,7 @@ class UserRolesTable
                     ->view('filament.tables.columns.permissions-preview'),
 
                 IconColumn::make('is_active')
-                    ->label('Active')
+                    ->label(__('Active'))
                     ->boolean()
                     ->sortable(),
 

@@ -25,6 +25,7 @@ use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use App\Support\Lang;
 
 class ProductsTable
 {
@@ -42,110 +43,110 @@ class ProductsTable
             ]))
             ->columns([
                 ImageColumn::make('image')
-                    ->label('Image')
+                    ->label(__('Image'))
                     ->state(fn (Product $record): ?string => CompanyMedia::filamentPublicUrl($record->image, $record))
                     ->height(48)
                     ->square()
                     ->toggleable(),
 
                 TextColumn::make('name')
-                    ->label('Product Name')
+                    ->label(__('Product Name'))
                     ->searchable()
                     ->sortable(),
 
                 TextColumn::make('sku')
-                    ->label('SKU')
+                    ->label(__('SKU'))
                     ->searchable(),
 
                 TextColumn::make('barcode')
-                    ->label('Barcode')
+                    ->label(__('Barcode'))
                     ->searchable()
                     ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('category.name')
-                    ->label('Category')
+                    ->label(__('Category'))
                     ->searchable()
                     ->sortable(),
 
                 TextColumn::make('brand')
-                    ->label('Brand')
+                    ->label(__('Brand'))
                     ->searchable()
                     ->toggleable(),
 
                 TextColumn::make('sale_price')
-                    ->label('Sale Price')
+                    ->label(__('Sale Price'))
                     ->getStateUsing(fn ($record) => $record->selling_price)
                     ->moneyWithoutTrailingZeroes('BDT'),
 
                 TextColumn::make('cost_price')
-                    ->label('Cost Price')
+                    ->label(__('Cost Price'))
                     ->moneyWithoutTrailingZeroes('BDT')
                     ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('stock')
-                    ->label('Stock')
+                    ->label(__('Stock'))
                     ->badge()
                     ->color(fn (Product $record): string => $record->isLowStock() ? 'danger' : 'success')
                     ->description(fn (Product $record): ?string => $record->isLowStock() ? 'Low stock' : null),
 
                 TextColumn::make('stock_pool')
-                    ->label('Shared with')
+                    ->label(__('Shared with'))
                     ->badge()
                     ->color('info')
                     ->icon('heroicon-o-squares-2x2')
                     ->placeholder('—')
                     ->toggleable()
                     ->state(fn (Product $record): ?string => self::poolCompaniesLabel($record))
-                    ->tooltip('Stock is shared with these companies (Inventory → Shared Stock Pools)'),
+                    ->tooltip(__('Stock is shared with these companies (Inventory → Shared Stock Pools)')),
 
                 TextColumn::make('status')
-                    ->label('Status')
+                    ->label(__('Status'))
                     ->badge()
-                    ->formatStateUsing(fn (?string $state): string => Product::STATUSES[$state] ?? 'Available')
+                    ->formatStateUsing(fn (?string $state): string => Lang::map(Product::STATUSES)[$state] ?? 'Available')
                     ->color(fn (?string $state): string => $state === Product::STATUS_COMING_SOON ? 'warning' : 'success'),
 
                 TextColumn::make('reorder_level')
-                    ->label('Reorder')
+                    ->label(__('Reorder'))
                     ->badge()
                     ->toggleable(),
 
                 TextColumn::make('unit')
-                    ->label('Unit')
+                    ->label(__('Unit'))
                     ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('vat_rate')
-                    ->label('VAT')
+                    ->label(__('VAT'))
                     ->suffix('%')
                     ->toggleable(isToggledHiddenByDefault: true),
 
                 IconColumn::make('is_active')
-                    ->label('Active')
+                    ->label(__('Active'))
                     ->boolean(),
             ])
             ->filters([
                 SelectFilter::make('category_id')
-                    ->label('Category')
+                    ->label(__('Category'))
                     ->relationship('category', 'name')
                     ->searchable(),
 
                 TernaryFilter::make('is_active')
-                    ->label('Active status')
-                    ->trueLabel('Active products')
-                    ->falseLabel('Inactive products'),
+                    ->label(__('Active status'))
+                    ->trueLabel(__('Active products'))
+                    ->falseLabel(__('Inactive products')),
 
                 SelectFilter::make('status')
-                    ->label('Product status')
-                    ->options(Product::STATUSES),
+                    ->label(__('Product status'))
+                    ->options(Lang::map(Product::STATUSES)),
 
                 Filter::make('low_stock')
-                    ->label('Low stock')
+                    ->label(__('Low stock'))
                     ->query(fn (Builder $query): Builder => $query->whereColumn('stock', '<=', 'reorder_level'))
                     ->toggle(),
 
                 TernaryFilter::make('pooled')
-                    ->label('Shared stock pool')
-                    ->trueLabel('In a shared pool')
-                    ->falseLabel('Not pooled')
+                    ->label(__('Shared stock pool'))
+                    ->trueLabel(__('In a shared pool'))
+                    ->falseLabel(__('Not pooled'))
                     ->queries(
                         true: fn (Builder $query): Builder => $query->whereNotNull('stock_pool_id'),
                         false: fn (Builder $query): Builder => $query->whereNull('stock_pool_id'),
@@ -153,7 +154,7 @@ class ProductsTable
                     ),
 
                 SelectFilter::make('brand')
-                    ->label('Brand')
+                    ->label(__('Brand'))
                     ->options(fn (): array => Product::query()
                         ->whereNotNull('brand')
                         ->where('brand', '!=', '')
@@ -165,7 +166,7 @@ class ProductsTable
             ->recordActions([
                 ActionGroup::make([
                     ViewAction::make()
-                        ->label('View')
+                        ->label(__('View'))
                         ->color('info')
                         ->icon('heroicon-o-eye'),
 
@@ -174,7 +175,7 @@ class ProductsTable
                     // action from redirecting to the edit page like the plain
                     // EditAction below does.
                     EditAction::make('quickEdit')
-                        ->label('Quick Edit')
+                        ->label(__('Quick Edit'))
                         ->icon('heroicon-o-bolt')
                         ->slideOver()
                         ->modalWidth(Width::FiveExtraLarge)
@@ -182,13 +183,13 @@ class ProductsTable
                         ->using(fn (Product $record, array $data): Product => self::saveProductFromForm($record, $data)),
 
                     EditAction::make()
-                        ->label('Edit (full page)'),
+                        ->label(__('Edit (full page)')),
                 ]),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make()
-                        ->label('Move to trash')
+                        ->label(__('Move to trash'))
                         ->schema(fn (): array => [
                             ...TypeToConfirmDelete::countFields(),
                             ...self::trashReasonFields(),
@@ -208,13 +209,13 @@ class ProductsTable
     {
         return [
             Select::make('trash_reason')
-                ->label('Reason')
+                ->label(__('Reason'))
                 ->options(fn (): array => collect(ProductTrashService::REASONS)->map(fn (string $label): string => __($label))->all())
                 ->required()
                 ->native(false)
                 ->infoTip(__('Why is this product being deleted? A product with orders or purchases goes to trash together with them. Only a "Test product" may go when it was ordered more than twice, or when money was received or the goods were shipped.')),
             Textarea::make('trash_note')
-                ->label('Note')
+                ->label(__('Note'))
                 ->rows(2)
                 ->maxLength(500),
         ];

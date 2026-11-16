@@ -1,5 +1,15 @@
 # Update Notes
 
+## 2026-11-16 - Anek Bangla font and the browser check of the Trash pages
+
+- **Why:** the owner asked for (3) a browser check of the Trash pages and the test-payment switch, and for the Anek Bangla font (already installed in the ERP) to be set as the Bangla font.
+- **Font:** `resources/css/filament/anek-bangla.css` (Bengali-range `@font-face` from `resources/fonts/anek-bangla`) imported by the admin, IMS and trade themes; English keeps Inter. Checked in a real browser: the face reports `loaded`, the computed stack is `"Inter Variable", "Anek Bangla", ...`. `npm run build` ran clean.
+- **Browser check (Playwright, Bangla, scratch database):** Customers Trash, Customer Payments list → bulk delete → the "type DELETE" confirmation and the "These are test payments" switch → the test payment goes to Trash with a "moved to trash" notice → Trash page shows Restore and Delete permanently → Restore works; Products Trash; the Orders Trash pop-up. The checks found real English in the Orders trash pop-up, the payment method column and about 20 Trash pages; all fixed and covered by `TrashPagesBanglaTest`.
+- **Important files:** `resources/css/filament/anek-bangla.css`, `app/Livewire/OrderTrashTable.php`, `app/Filament/Resources/{Products,Leads,Quotations,Vouchers,Users,UserRoles,StockPools,Offers,...}/`, `lang/en.json`, `lang/bn.json`, `tests/Feature/{AnekBanglaFontTest,TrashPagesBanglaTest}.php`.
+- **Not covered:** dates ("16 Nov 2026"), the reseller / reseller-level Trash pages (403 for the test user), numbers inside notifications ("1 টি"), and data (account names such as "Customer Due", source names such as "Facebook").
+- **Needs Bangla review:** the ~450 new keys, especially the permission names (e.g. "Trade Portal: …", "IMS: …"), the voucher and lead status names, and the Bangla for "Warm" ("গরম হচ্ছে").
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr` after the full suite passed (4668 passed, 7 skipped); `main` only on the owner's go-ahead.
+
 ## 2026-11-16 - Customers, Customer Payments and Courier pages read in Bangla
 
 - **Why:** the owner asked for the Customers, Customer Payments and Courier pages (after Orders and the sidebar) to be fully Bangla/English.

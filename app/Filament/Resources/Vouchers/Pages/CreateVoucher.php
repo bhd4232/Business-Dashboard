@@ -54,7 +54,7 @@ class CreateVoucher extends CreateRecord
         }
 
         Notification::make()
-            ->title('Fund transfer submitted.')
+            ->title(__('Fund transfer submitted.'))
             ->success()
             ->send();
 

@@ -11,6 +11,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use App\Support\Lang;
 
 class SupplierPaymentsTable
 {
@@ -24,12 +25,12 @@ class SupplierPaymentsTable
                 TextColumn::make('account.name')->label('Account')->searchable()->sortable(),
                 TextColumn::make('payment_date')->date()->sortable(),
                 TextColumn::make('amount')->moneyWithoutTrailingZeroes('BDT')->sortable(),
-                TextColumn::make('method')->badge(),
+                TextColumn::make('method')->badge()->formatStateUsing(fn (?string $state): string => __(SupplierPayment::METHODS[$state ?? ''] ?? str($state)->headline()->toString())),
             ])
             ->filters([
                 SelectFilter::make('supplier_id')->label('Supplier')->relationship('supplier', 'name')->searchable(),
                 SelectFilter::make('account_id')->label('Account')->relationship('account', 'name')->searchable(),
-                SelectFilter::make('method')->options(SupplierPayment::METHODS),
+                SelectFilter::make('method')->options(Lang::map(SupplierPayment::METHODS)),
             ])
             ->recordActions([ViewAction::make(), EditAction::make()])
             ->toolbarActions([BulkActionGroup::make([GuardedDelete::bulkAction(__('A payment is a transaction, so only payments made for testing can be deleted. A test payment goes to Trash: it is taken off its account and the amount comes back on the customer or supplier balance, until you restore it.'), testOption: true)])])

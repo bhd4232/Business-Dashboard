@@ -15,6 +15,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 use Illuminate\Support\Collection;
+use App\Support\Lang;
 
 /**
  * Dashboard-style summary cards at the top of the Vouchers page: one card
@@ -139,7 +140,7 @@ class VoucherSummaryWidget extends StatsOverviewWidget implements HasActions
     {
         return $this->drilldownModal(
             Action::make('viewVoucherGroup')
-                ->modalHeading(fn (array $arguments): string => (Voucher::TYPES[$arguments['type'] ?? ''] ?? 'Voucher').' - '.$this->bucketLabel($arguments['bucket'] ?? ''))
+                ->modalHeading(fn (array $arguments): string => (Lang::map(Voucher::TYPES)[$arguments['type'] ?? ''] ?? 'Voucher').' - '.$this->bucketLabel($arguments['bucket'] ?? ''))
                 ->modalContent(function (array $arguments) {
                     $type = $arguments['type'] ?? '';
                     $statuses = $this->bucketStatuses($arguments['bucket'] ?? '');
@@ -167,7 +168,7 @@ class VoucherSummaryWidget extends StatsOverviewWidget implements HasActions
     {
         return $this->drilldownModal(
             Action::make('viewFundTransferGroup')
-                ->modalHeading(fn (array $arguments): string => 'Fund Transfer - '.(FundTransfer::STATUSES[$arguments['status'] ?? ''] ?? 'Requested'))
+                ->modalHeading(fn (array $arguments): string => 'Fund Transfer - '.(Lang::map(FundTransfer::STATUSES)[$arguments['status'] ?? ''] ?? 'Requested'))
                 ->modalContent(function (array $arguments) {
                     $status = $arguments['status'] ?? FundTransfer::STATUS_PENDING;
                     $query = fn () => FundTransfer::query()->where('status', $status);

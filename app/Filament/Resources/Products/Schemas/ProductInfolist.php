@@ -10,6 +10,7 @@ use Filament\Infolists\Components\ImageEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use App\Support\Lang;
 
 class ProductInfolist
 {
@@ -18,81 +19,81 @@ class ProductInfolist
         return $schema
             ->columns(1)
             ->components([
-                Section::make('Product Details')
+                Section::make(__('Product Details'))
                     ->columnSpanFull()
                     ->schema([
                         ImageEntry::make('image')
-                            ->label('Image')
+                            ->label(__('Image'))
                             ->state(fn (Product $record): ?string => CompanyMedia::filamentPublicUrl($record->image, $record))
                             ->height(120)
                             ->square(),
 
                         TextEntry::make('name')
-                            ->label('Product Name'),
+                            ->label(__('Product Name')),
 
                         TextEntry::make('category.name')
-                            ->label('Category')
-                            ->placeholder('No category'),
+                            ->label(__('Category'))
+                            ->placeholder(__('No category')),
 
                         TextEntry::make('sku')
-                            ->label('SKU'),
+                            ->label(__('SKU')),
 
                         TextEntry::make('barcode')
-                            ->label('Barcode')
-                            ->placeholder('No barcode'),
+                            ->label(__('Barcode'))
+                            ->placeholder(__('No barcode')),
 
                         TextEntry::make('brand')
-                            ->label('Brand')
-                            ->placeholder('No brand'),
+                            ->label(__('Brand'))
+                            ->placeholder(__('No brand')),
 
                         TextEntry::make('unit')
-                            ->label('Unit'),
+                            ->label(__('Unit')),
 
                         IconEntry::make('is_active')
-                            ->label('Active')
+                            ->label(__('Active'))
                             ->boolean(),
 
                         TextEntry::make('status')
-                            ->label('Status')
+                            ->label(__('Status'))
                             ->badge()
-                            ->formatStateUsing(fn (?string $state): string => Product::STATUSES[$state] ?? Product::STATUSES[Product::STATUS_AVAILABLE])
+                            ->formatStateUsing(fn (?string $state): string => Lang::map(Product::STATUSES)[$state] ?? Lang::map(Product::STATUSES)[Product::STATUS_AVAILABLE])
                             ->color(fn (?string $state): string => $state === Product::STATUS_COMING_SOON ? 'warning' : 'success'),
                     ])
                     ->columns(2),
 
-                Section::make('Pricing and Inventory')
+                Section::make(__('Pricing and Inventory'))
                     ->columnSpanFull()
                     ->schema([
                         TextEntry::make('cost_price')
-                            ->label('Cost Price')
+                            ->label(__('Cost Price'))
                             ->formatStateUsing(fn ($state) => $state === null ? 'Not set' : MoneyFormatter::currency((float) $state)),
 
                         TextEntry::make('sale_price')
-                            ->label('Sale Price')
+                            ->label(__('Sale Price'))
                             ->formatStateUsing(fn ($state, $record) => MoneyFormatter::currency((float) $record->selling_price)),
 
                         TextEntry::make('stock')
-                            ->label('Current Stock')
+                            ->label(__('Current Stock'))
                             ->badge()
                             ->color(fn ($record): string => $record->isLowStock() ? 'danger' : 'success'),
 
                         TextEntry::make('reorder_level')
-                            ->label('Reorder Level')
+                            ->label(__('Reorder Level'))
                             ->badge()
                             ->color('gray'),
 
                         TextEntry::make('vat_rate')
-                            ->label('VAT Rate')
+                            ->label(__('VAT Rate'))
                             ->formatStateUsing(fn ($state) => MoneyFormatter::number((float) $state).'%'),
                     ])
                     ->columns(2),
 
-                Section::make('Description')
+                Section::make(__('Description'))
                     ->columnSpanFull()
                     ->schema([
                         TextEntry::make('description')
-                            ->label('Description')
-                            ->placeholder('No description')
+                            ->label(__('Description'))
+                            ->placeholder(__('No description'))
                             ->columnSpanFull(),
                     ]),
             ]);

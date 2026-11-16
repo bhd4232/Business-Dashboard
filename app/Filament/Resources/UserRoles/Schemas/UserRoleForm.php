@@ -10,6 +10,7 @@ use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Str;
+use App\Support\Lang;
 
 class UserRoleForm
 {
@@ -18,7 +19,7 @@ class UserRoleForm
         return $schema
             ->columns(1)
             ->components([
-                Section::make('Role Details')
+                Section::make(__('Role Details'))
                     ->columnSpanFull()
                     ->schema([
                         TextInput::make('name')
@@ -38,16 +39,16 @@ class UserRoleForm
                             ->validationMessages(['unique' => __('This is already used, possibly by an item in Trash. Use another one, or restore or permanently delete the one in Trash.')]),
 
                         Toggle::make('is_active')
-                            ->label('Active')
+                            ->label(__('Active'))
                             ->default(true),
                     ])
                     ->columns(2),
 
-                Section::make('Permissions')
+                Section::make(__('Permissions'))
                     ->columnSpanFull()
                     ->schema([
                         CheckboxList::make('permissions')
-                            ->options(User::CUSTOM_PERMISSION_OPTIONS)
+                            ->options(Lang::map(User::CUSTOM_PERMISSION_OPTIONS))
                             ->default(['dashboard.view'])
                             ->columns(2)
                             ->bulkToggleable(),

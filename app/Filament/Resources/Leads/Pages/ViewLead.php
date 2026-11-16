@@ -20,7 +20,7 @@ class ViewLead extends ViewRecord
         return [
             EditAction::make(),
             Action::make('convertToCustomer')
-                ->label('Convert to Customer')
+                ->label(__('Convert to Customer'))
                 ->icon(Heroicon::OutlinedUserPlus)
                 ->color('success')
                 ->visible(fn (Lead $record): bool => ! $record->converted_customer_id)
