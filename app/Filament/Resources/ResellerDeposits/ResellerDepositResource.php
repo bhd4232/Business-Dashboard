@@ -13,6 +13,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\Auth;
+use App\Support\Lang;
 
 /**
  * Every movement of every reseller's deposit (owner decision 2026-10-12):
@@ -62,7 +63,7 @@ class ResellerDepositResource extends Resource
                 TextColumn::make('type')
                     ->label(__('Type'))
                     ->badge()
-                    ->formatStateUsing(fn (?string $state): string => __(ResellerDepositEntry::TYPES[$state] ?? (string) $state))
+                    ->formatStateUsing(fn (?string $state): string => __(Lang::map(ResellerDepositEntry::TYPES)[$state] ?? (string) $state))
                     ->color(fn (?string $state): string => match ($state) {
                         ResellerDepositEntry::TYPE_USED => 'warning',
                         ResellerDepositEntry::TYPE_ADJUSTMENT => 'info',

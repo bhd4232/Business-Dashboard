@@ -136,7 +136,7 @@
                             </p>
                             <p class="text-xs text-gray-500 dark:text-gray-400">
                                 {{ $version->published_at?->localFormat('d M Y, H:i') }}
-                                · {{ __(\App\Models\AiInstructionVersion::SOURCES[$version->source] ?? $version->source) }}
+                                · {{ __(\App\Support\Lang::map(\App\Models\AiInstructionVersion::SOURCES)[$version->source] ?? $version->source) }}
                                 @if ($version->publisher) · {{ $version->publisher->name }} @endif
                                 @if ($version->change_note) · {{ $version->change_note }} @endif
                             </p>

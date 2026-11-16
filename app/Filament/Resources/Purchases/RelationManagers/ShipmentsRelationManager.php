@@ -90,7 +90,7 @@ class ShipmentsRelationManager extends RelationManager
                         ])
                         ->createOptionUsing(fn (array $data): int => Container::query()->create($data)->getKey()),
                     Select::make('transport_mode')
-                        ->options(['sea' => 'Sea', 'air' => 'Air', 'road' => 'Road', 'rail' => 'Rail'])
+                        ->options(['sea' => __('Sea'), 'air' => __('Air'), 'road' => __('Road'), 'rail' => __('Rail')])
                         ->default('sea')
                         ->required(),
                     Select::make('status')

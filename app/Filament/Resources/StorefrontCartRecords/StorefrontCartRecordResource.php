@@ -19,6 +19,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema as DatabaseSchema;
+use App\Support\Lang;
 
 class StorefrontCartRecordResource extends Resource
 {
@@ -42,12 +43,12 @@ class StorefrontCartRecordResource extends Resource
         return $table
             ->defaultSort('updated_at', 'desc')
             ->columns([
-                TextColumn::make('updated_at')->label('Last activity')->dateTime()->sortable(),
-                TextColumn::make('customer_name')->label('Customer')->placeholder('Unknown')->searchable(),
+                TextColumn::make('updated_at')->label(__('Last activity'))->dateTime()->sortable(),
+                TextColumn::make('customer_name')->label(__('Customer'))->placeholder(__('Unknown'))->searchable(),
                 TextColumn::make('phone')->placeholder('-')->searchable(),
                 TextColumn::make('status')
                     ->badge()
-                    ->formatStateUsing(fn (string $state): string => StorefrontCartRecord::STATUSES[$state] ?? ucfirst($state))
+                    ->formatStateUsing(fn (string $state): string => Lang::map(StorefrontCartRecord::STATUSES)[$state] ?? ucfirst($state))
                     ->color(fn (string $state): string => match ($state) {
                         StorefrontCartRecord::STATUS_CONVERTED => 'success',
                         StorefrontCartRecord::STATUS_REMINDED => 'warning',
@@ -55,16 +56,16 @@ class StorefrontCartRecordResource extends Resource
                         default => 'gray',
                     }),
                 TextColumn::make('items')
-                    ->label('Items')
+                    ->label(__('Items'))
                     ->state(fn (StorefrontCartRecord $record): int => $record->itemCount())
                     ->numeric(),
                 TextColumn::make('subtotal')->moneyWithoutTrailingZeroes('BDT')->sortable(),
-                TextColumn::make('reminder_count')->label('Reminders')->numeric()->toggleable(),
-                TextColumn::make('recoveredOrder.order_number')->label('Order')->placeholder('-')->searchable(),
-                TextColumn::make('recovered_at')->label('Recovered')->dateTime()->placeholder('-')->sortable()->toggleable(),
+                TextColumn::make('reminder_count')->label(__('Reminders'))->numeric()->toggleable(),
+                TextColumn::make('recoveredOrder.order_number')->label(__('Order'))->placeholder('-')->searchable(),
+                TextColumn::make('recovered_at')->label(__('Recovered'))->dateTime()->placeholder('-')->sortable()->toggleable(),
             ])
             ->filters([
-                SelectFilter::make('status')->options(StorefrontCartRecord::STATUSES),
+                SelectFilter::make('status')->options(Lang::map(StorefrontCartRecord::STATUSES)),
             ])
             ->recordActions([ViewAction::make()]);
     }
@@ -74,28 +75,28 @@ class StorefrontCartRecordResource extends Resource
         return $schema
             ->columns(1)
             ->components([
-                Section::make('Checkout contact')
+                Section::make(__('Checkout contact'))
                     ->schema([
-                        TextEntry::make('customer_name')->label('Name')->placeholder('-'),
+                        TextEntry::make('customer_name')->label(__('Name'))->placeholder('-'),
                         TextEntry::make('phone')->placeholder('-'),
                         TextEntry::make('email')->placeholder('-'),
                         TextEntry::make('address')->placeholder('-')->columnSpanFull(),
                     ])
                     ->columns(3),
-                Section::make('Cart snapshot')
+                Section::make(__('Cart snapshot'))
                     ->schema([
                         TextEntry::make('items')
-                            ->label('Items')
+                            ->label(__('Items'))
                             ->state(fn (StorefrontCartRecord $record): string => static::itemSummary($record))
                             ->columnSpanFull(),
                         TextEntry::make('subtotal')->moneyWithoutTrailingZeroes('BDT'),
                     ])
                     ->columns(2),
-                Section::make('Recovery lifecycle')
+                Section::make(__('Recovery lifecycle'))
                     ->schema([
                         TextEntry::make('status')
                             ->badge()
-                            ->formatStateUsing(fn (string $state): string => StorefrontCartRecord::STATUSES[$state] ?? ucfirst($state)),
+                            ->formatStateUsing(fn (string $state): string => Lang::map(StorefrontCartRecord::STATUSES)[$state] ?? ucfirst($state)),
                         TextEntry::make('checkout_started_at')->dateTime()->placeholder('-'),
                         TextEntry::make('last_activity_at')->dateTime()->placeholder('-'),
                         TextEntry::make('reminded_at')->dateTime()->placeholder('-'),
@@ -105,7 +106,7 @@ class StorefrontCartRecordResource extends Resource
                         TextEntry::make('recovery_opened_at')->dateTime()->placeholder('-'),
                         TextEntry::make('converted_at')->dateTime()->placeholder('-'),
                         TextEntry::make('recovered_at')->dateTime()->placeholder('-'),
-                        TextEntry::make('recoveredOrder.order_number')->label('Recovered order')->placeholder('-'),
+                        TextEntry::make('recoveredOrder.order_number')->label(__('Recovered order'))->placeholder('-'),
                     ])
                     ->columns(3),
             ]);

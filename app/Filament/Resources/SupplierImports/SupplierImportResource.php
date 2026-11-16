@@ -30,6 +30,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\HtmlString;
 use Illuminate\Validation\ValidationException;
+use App\Support\Lang;
 
 /**
  * Captures posted by the paired Alibaba/1688 browser extension, reviewed and
@@ -74,7 +75,7 @@ class SupplierImportResource extends Resource
                 TextColumn::make('source')
                     ->label(__('Site'))
                     ->badge()
-                    ->formatStateUsing(fn (string $state): string => SupplierImport::SOURCES[$state] ?? strtoupper($state)),
+                    ->formatStateUsing(fn (string $state): string => Lang::map(SupplierImport::SOURCES)[$state] ?? strtoupper($state)),
 
                 TextColumn::make('title')
                     ->label(__('Product'))

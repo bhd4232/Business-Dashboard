@@ -70,15 +70,15 @@ trait HasStorefrontSettingsNavigation
     protected function allSections(): array
     {
         return [
-            ['key' => 'publishing', 'label' => 'Publishing', 'icon' => 'heroicon-o-globe-alt'],
-            ['key' => 'theme', 'label' => 'Theme & Layout', 'icon' => 'heroicon-o-swatch'],
-            ['key' => 'design', 'label' => 'Design System', 'icon' => 'heroicon-o-paint-brush'],
-            ['key' => 'homepage', 'label' => 'Homepage', 'icon' => 'heroicon-o-home'],
-            ['key' => 'launch_branding', 'label' => 'Launch & Branding', 'icon' => 'heroicon-o-rocket-launch'],
-            ['key' => 'checkout', 'label' => 'Checkout & Protection', 'icon' => 'heroicon-o-shopping-bag'],
-            ['key' => 'integrations', 'label' => 'Payments & Integrations', 'icon' => 'heroicon-o-credit-card'],
-            ['key' => 'notifications', 'label' => 'Notifications', 'icon' => 'heroicon-o-bell-alert'],
-            ['key' => 'navigation_seo', 'label' => 'Navigation & SEO', 'icon' => 'heroicon-o-bars-3-bottom-left'],
+            ['key' => 'publishing', 'label' => __('Publishing'), 'icon' => 'heroicon-o-globe-alt'],
+            ['key' => 'theme', 'label' => __('Theme & Layout'), 'icon' => 'heroicon-o-swatch'],
+            ['key' => 'design', 'label' => __('Design System'), 'icon' => 'heroicon-o-paint-brush'],
+            ['key' => 'homepage', 'label' => __('Homepage'), 'icon' => 'heroicon-o-home'],
+            ['key' => 'launch_branding', 'label' => __('Launch & Branding'), 'icon' => 'heroicon-o-rocket-launch'],
+            ['key' => 'checkout', 'label' => __('Checkout & Protection'), 'icon' => 'heroicon-o-shopping-bag'],
+            ['key' => 'integrations', 'label' => __('Payments & Integrations'), 'icon' => 'heroicon-o-credit-card'],
+            ['key' => 'notifications', 'label' => __('Notifications'), 'icon' => 'heroicon-o-bell-alert'],
+            ['key' => 'navigation_seo', 'label' => __('Navigation & SEO'), 'icon' => 'heroicon-o-bars-3-bottom-left'],
             ['key' => 'nextjs_site', 'label' => __('Next.js Site'), 'icon' => 'heroicon-o-computer-desktop'],
             ['key' => 'nextjs_design', 'label' => __('Website Design'), 'icon' => 'heroicon-o-squares-2x2'],
         ];

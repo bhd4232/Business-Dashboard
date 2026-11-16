@@ -3,7 +3,7 @@
     $isHuman = $conversation->isHumanMode();
     $revertAt = $conversation->revertAt()?->copy()->timezone($conversationTimezone ?? config('app.timezone'));
     $reasonLabel = $conversation->handover_reason
-        ? (\App\Models\Conversation::HANDOVER_REASONS[$conversation->handover_reason] ?? null)
+        ? (\App\Support\Lang::map(\App\Models\Conversation::HANDOVER_REASONS)[$conversation->handover_reason] ?? null)
         : null;
 @endphp
 

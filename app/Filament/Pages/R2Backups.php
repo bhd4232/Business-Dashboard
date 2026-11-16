@@ -134,7 +134,7 @@ class R2Backups extends Page
                     ->infoTip(__('Sends the hourly and daily database backups and the daily full app backup to R2, encrypted, and deletes older copies there.')),
                 TextInput::make('account')
                     ->label(__('Account ID or endpoint address'))
-                    ->placeholder('0123456789abcdef0123456789abcdef')
+                    ->placeholder(__('0123456789abcdef0123456789abcdef'))
                     ->infoTip(__('32 letters and digits, or the full address such as https://ACCOUNT_ID.r2.cloudflarestorage.com'))
                     ->rules([fn (): \Closure => function (string $attribute, mixed $value, \Closure $fail): void {
                         $value = trim((string) $value);
@@ -146,7 +146,7 @@ class R2Backups extends Page
                     ->autocomplete(false),
                 TextInput::make('bucket')
                     ->label(__('Bucket name'))
-                    ->placeholder('zamzam-erp-backups')
+                    ->placeholder(__('zamzam-erp-backups'))
                     // A space pasted along with the name is trimmed on save, so it is not an error.
                     ->rules([fn (): \Closure => function (string $attribute, mixed $value, \Closure $fail): void {
                         if (preg_match('/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/', trim((string) $value)) !== 1) {
@@ -157,7 +157,7 @@ class R2Backups extends Page
                     ->autocomplete(false),
                 TextInput::make('prefix')
                     ->label(__('Folder inside the bucket'))
-                    ->placeholder('erp-backups')
+                    ->placeholder(__('erp-backups'))
                     ->regex('#^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$#')
                     ->infoTip(__('Everything this app writes or deletes stays inside this folder.'))
                     ->autocomplete(false),

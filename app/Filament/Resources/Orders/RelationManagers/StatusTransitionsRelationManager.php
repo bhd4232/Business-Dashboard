@@ -8,6 +8,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
+use App\Support\Lang;
 
 class StatusTransitionsRelationManager extends RelationManager
 {
@@ -38,26 +39,26 @@ class StatusTransitionsRelationManager extends RelationManager
                     ->label(__('Workflow Stage'))
                     ->badge()
                     ->visibleFrom('md')
-                    ->formatStateUsing(fn (?string $state): string => __(Order::WORKFLOW_STAGES[$state ?? ''] ?? ($state ? str($state)->headline()->toString() : 'Direct update')))
+                    ->formatStateUsing(fn (?string $state): string => __(Lang::map(Order::WORKFLOW_STAGES)[$state ?? ''] ?? ($state ? str($state)->headline()->toString() : 'Direct update')))
                     ->placeholder(__('Direct update')),
                 TextColumn::make('from_status')
                     ->label(__('From Order Status'))
                     ->visibleFrom('md')
-                    ->formatStateUsing(fn (?string $state): string => __(Order::STATUSES[$state ?? ''] ?? ($state ? str($state)->headline()->toString() : '-'))),
+                    ->formatStateUsing(fn (?string $state): string => __(Lang::map(Order::STATUSES)[$state ?? ''] ?? ($state ? str($state)->headline()->toString() : '-'))),
                 TextColumn::make('to_status')
                     ->label(__('To Order Status'))
                     ->badge()
                     ->visibleFrom('md')
-                    ->formatStateUsing(fn (string $state): string => __(Order::STATUSES[$state] ?? str($state)->headline()->toString())),
+                    ->formatStateUsing(fn (string $state): string => __(Lang::map(Order::STATUSES)[$state] ?? str($state)->headline()->toString())),
                 TextColumn::make('from_delivery_status')
                     ->label(__('From Delivery'))
                     ->visibleFrom('md')
-                    ->formatStateUsing(fn (?string $state): string => __(Order::DELIVERY_STATUSES[$state ?? ''] ?? ($state ? str($state)->headline()->toString() : '-')))
+                    ->formatStateUsing(fn (?string $state): string => __(Lang::map(Order::DELIVERY_STATUSES)[$state ?? ''] ?? ($state ? str($state)->headline()->toString() : '-')))
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('to_delivery_status')
                     ->label(__('To Delivery'))
                     ->visibleFrom('md')
-                    ->formatStateUsing(fn (?string $state): string => __(Order::DELIVERY_STATUSES[$state ?? ''] ?? ($state ? str($state)->headline()->toString() : '-'))),
+                    ->formatStateUsing(fn (?string $state): string => __(Lang::map(Order::DELIVERY_STATUSES)[$state ?? ''] ?? ($state ? str($state)->headline()->toString() : '-'))),
                 TextColumn::make('changedBy.name')
                     ->label(__('Changed By'))
                     ->placeholder(__('System'))

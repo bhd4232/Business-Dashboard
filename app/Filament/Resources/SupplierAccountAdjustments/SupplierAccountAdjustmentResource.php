@@ -23,6 +23,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Model;
+use App\Support\Lang;
 
 /**
  * Cash, shipping and ad cost of a supplier account that live outside the
@@ -57,7 +58,7 @@ class SupplierAccountAdjustmentResource extends Resource
 
         return filled($record->external_reference)
             ? (string) $record->external_reference
-            : trim(($record->supplier?->name ?? __('Supplier')).' · '.__(SupplierAccountAdjustment::TYPES[$record->type] ?? (string) $record->type).' · '.number_format((float) $record->amount, 2));
+            : trim(($record->supplier?->name ?? __('Supplier')).' · '.__(Lang::map(SupplierAccountAdjustment::TYPES)[$record->type] ?? (string) $record->type).' · '.number_format((float) $record->amount, 2));
     }
 
     public static function getNavigationLabel(): string
@@ -118,7 +119,7 @@ class SupplierAccountAdjustmentResource extends Resource
                 TextColumn::make('type')
                     ->label(__('Type'))
                     ->badge()
-                    ->formatStateUsing(fn (string $state): string => __(SupplierAccountAdjustment::TYPES[$state] ?? $state)),
+                    ->formatStateUsing(fn (string $state): string => __(Lang::map(SupplierAccountAdjustment::TYPES)[$state] ?? $state)),
                 TextColumn::make('amount')->label(__('Amount'))->moneyWithoutTrailingZeroes('BDT')->alignEnd()->sortable(),
                 TextColumn::make('note')->label(__('Note'))->wrap()->limit(80)->toggleable(),
             ])

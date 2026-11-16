@@ -138,7 +138,7 @@
             <div class="flex flex-wrap gap-3">
                 @forelse ($detail['pipeline'] as $status => $quantity)
                     <x-filament::badge color="gray" size="lg">
-                        {{ __(\App\Models\Order::STATUSES[$status] ?? $status) }}: {{ $this->number($quantity) }}
+                        {{ __(\App\Support\Lang::map(\App\Models\Order::STATUSES)[$status] ?? $status) }}: {{ $this->number($quantity) }}
                     </x-filament::badge>
                 @empty
                     <span class="text-sm text-gray-500 dark:text-gray-400">{{ __('Nothing on the way.') }}</span>
@@ -166,7 +166,7 @@
                                 <td class="{{ $cell }}">{{ $this->number($item->quantity) }}</td>
                                 <td class="{{ $cell }}">{{ $this->money($item->supplier_unit_cost) }}</td>
                                 <td class="{{ $cell }}">{{ $this->money($item->cost()) }}</td>
-                                <td class="{{ $cell }}">{{ __(\App\Models\SupplierOrder::STATUSES[$item->order->status] ?? $item->order->status) }}</td>
+                                <td class="{{ $cell }}">{{ __(\App\Support\Lang::map(\App\Models\SupplierOrder::STATUSES)[$item->order->status] ?? $item->order->status) }}</td>
                             </tr>
                         @empty
                             <tr><td class="{{ $cell }}" colspan="7">{{ __('The supplier took nothing yet.') }}</td></tr>

@@ -2,7 +2,7 @@
     <x-filament::section :heading="\App\Support\InfoTip::heading('Meta App Credentials', __('One-time setup: the Meta Developer App used for Embedded Signup. These are also copied onto every WhatsApp Business App number connected below, so their inbound webhooks verify correctly.'))">
         <div style="display: grid; gap: 1rem; max-width: 640px;">
             <div>
-                <label style="display:block; font-size: .8rem; font-weight: 600; margin-bottom: .3rem;">Meta App ID</label>
+                <label style="display:block; font-size: .8rem; font-weight: 600; margin-bottom: .3rem;">{{ __('Meta App ID') }}</label>
                 <x-filament::input.wrapper>
                     <x-filament::input type="text" wire:model="settings.app_id" placeholder="123456789012345" />
                 </x-filament::input.wrapper>
@@ -16,35 +16,35 @@
                 <x-filament::input.wrapper>
                     <x-filament::input type="password" wire:model="settings.app_secret" placeholder="{{ ($settings['has_app_secret'] ?? false) ? '••••••••' : '' }}" />
                 </x-filament::input.wrapper>
-                <p style="font-size: .72rem; color: rgb(113 113 122); margin-top: .3rem;">Stored encrypted per company. Also used to verify inbound webhook signatures.</p>
+                <p style="font-size: .72rem; color: rgb(113 113 122); margin-top: .3rem;">{{ __('Stored encrypted per company. Also used to verify inbound webhook signatures.') }}</p>
                 @error('settings.app_secret') <p style="font-size: .72rem; color: rgb(220 38 38); margin-top: .3rem;">{{ $message }}</p> @enderror
             </div>
 
             <div>
-                <label style="display:block; font-size: .8rem; font-weight: 600; margin-bottom: .3rem;">Embedded Signup Configuration ID <span style="font-weight: 400; color: rgb(113 113 122);">(optional for now — add once App Review is approved)</span></label>
+                <label style="display:block; font-size: .8rem; font-weight: 600; margin-bottom: .3rem;">{{ __('Embedded Signup Configuration ID') }} <span style="font-weight: 400; color: rgb(113 113 122);">{{ __('(optional for now — add once App Review is approved)') }}</span></label>
                 <x-filament::input.wrapper>
-                    <x-filament::input type="text" wire:model="settings.config_id" placeholder="From App Dashboard → WhatsApp → Embedded Signup" />
+                    <x-filament::input type="text" wire:model="settings.config_id" placeholder="{{ __('From App Dashboard → WhatsApp → Embedded Signup') }}" />
                 </x-filament::input.wrapper>
                 @error('settings.config_id') <p style="font-size: .72rem; color: rgb(220 38 38); margin-top: .3rem;">{{ $message }}</p> @enderror
             </div>
 
             <div>
-                <label style="display:block; font-size: .8rem; font-weight: 600; margin-bottom: .3rem;">Webhook Verify Token</label>
+                <label style="display:block; font-size: .8rem; font-weight: 600; margin-bottom: .3rem;">{{ __('Webhook Verify Token') }}</label>
                 <x-filament::input.wrapper>
-                    <x-filament::input type="text" wire:model="settings.verify_token" placeholder="A shared secret you also set in the App Dashboard's Webhooks config" />
+                    <x-filament::input type="text" wire:model="settings.verify_token" placeholder="{{ __('A shared secret you also set in the App Dashboard\'s Webhooks config') }}" />
                 </x-filament::input.wrapper>
                 @error('settings.verify_token') <p style="font-size: .72rem; color: rgb(220 38 38); margin-top: .3rem;">{{ $message }}</p> @enderror
             </div>
 
             <div>
-                <x-filament::button wire:click="save" icon="heroicon-m-check">Save settings</x-filament::button>
+                <x-filament::button wire:click="save" icon="heroicon-m-check">{{ __('Save settings') }}</x-filament::button>
             </div>
         </div>
     </x-filament::section>
 
     <x-filament::section :heading="\App\Support\InfoTip::heading('Connect a Number', __('Connects your existing WhatsApp Business App number the way WhatsApp Web connects a device — the phone app keeps working, and this Inbox gains the same replies plus up to ~180 days of synced history.'))">
         @if(! ($settings['ready'] ?? false))
-            <p style="font-size: .875rem; color: rgb(161 98 7);">Save the Meta App ID, App Secret, and Configuration ID above first.</p>
+            <p style="font-size: .875rem; color: rgb(161 98 7);">{{ __('Save the Meta App ID, App Secret, and Configuration ID above first.') }}</p>
         @else
             <div
                 x-data="{
@@ -140,7 +140,7 @@
                 }"
             >
                 <x-filament::button x-on:click="launch()" x-bind:disabled="! ready" icon="heroicon-m-chat-bubble-left-right">
-                    Connect via WhatsApp Business App
+                    {{ __('Connect via WhatsApp Business App') }}
                 </x-filament::button>
             </div>
         @endif

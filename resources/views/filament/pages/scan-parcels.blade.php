@@ -87,9 +87,9 @@
                             <span class="font-normal text-gray-500 dark:text-gray-400">· {{ $order->customer?->name ?? $order->customer_name }}</span>
                         </p>
                         <p class="text-xs {{ $canMove ? 'text-gray-500 dark:text-gray-400' : 'text-danger-600 dark:text-danger-400' }}">
-                            {{ __(\App\Models\Order::WORKFLOW_STAGES[$order->workflowStage()] ?? $order->workflowStage()) }}
+                            {{ __(\App\Support\Lang::map(\App\Models\Order::WORKFLOW_STAGES)[$order->workflowStage()] ?? $order->workflowStage()) }}
                             @unless ($canMove)
-                                · {{ __('cannot move to :stage from here', ['stage' => __(\App\Models\Order::WORKFLOW_STAGES[$this->stage])]) }}
+                                · {{ __('cannot move to :stage from here', ['stage' => __(\App\Support\Lang::map(\App\Models\Order::WORKFLOW_STAGES)[$this->stage])]) }}
                             @endunless
                         </p>
                     </div>

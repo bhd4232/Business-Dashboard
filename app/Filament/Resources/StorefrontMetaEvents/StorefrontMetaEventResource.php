@@ -36,9 +36,9 @@ class StorefrontMetaEventResource extends Resource
         return $table
             ->defaultSort('created_at', 'desc')
             ->columns([
-                TextColumn::make('created_at')->label('Created')->dateTime()->sortable(),
-                TextColumn::make('event_name')->label('Event')->badge()->searchable(),
-                TextColumn::make('pixel_id')->label('Pixel / Dataset')->copyable()->toggleable(),
+                TextColumn::make('created_at')->label(__('Created'))->dateTime()->sortable(),
+                TextColumn::make('event_name')->label(__('Event'))->badge()->searchable(),
+                TextColumn::make('pixel_id')->label(__('Pixel / Dataset'))->copyable()->toggleable(),
                 TextColumn::make('status')
                     ->badge()
                     ->color(fn (string $state): string => match ($state) {
@@ -46,17 +46,17 @@ class StorefrontMetaEventResource extends Resource
                         StorefrontMetaEvent::STATUS_FAILED => 'danger',
                         default => 'warning',
                     }),
-                TextColumn::make('order.order_number')->label('Order')->searchable()->placeholder('-'),
-                TextColumn::make('event_id')->label('Deduplication ID')->copyable()->searchable()->toggleable(),
-                TextColumn::make('payload_summary.value')->label('Value')->moneyWithoutTrailingZeroes('BDT')->placeholder('-'),
-                TextColumn::make('payload_summary.workflow_stage')->label('Workflow Stage')->badge()->placeholder('-')->toggleable(),
+                TextColumn::make('order.order_number')->label(__('Order'))->searchable()->placeholder('-'),
+                TextColumn::make('event_id')->label(__('Deduplication ID'))->copyable()->searchable()->toggleable(),
+                TextColumn::make('payload_summary.value')->label(__('Value'))->moneyWithoutTrailingZeroes('BDT')->placeholder('-'),
+                TextColumn::make('payload_summary.workflow_stage')->label(__('Workflow Stage'))->badge()->placeholder('-')->toggleable(),
                 TextColumn::make('attempts')->numeric()->sortable(),
                 TextColumn::make('sent_at')->dateTime()->placeholder('-')->sortable(),
                 TextColumn::make('error')->limit(80)->wrap()->placeholder('-')->toggleable(),
             ])
             ->filters([
                 SelectFilter::make('event_name')
-                    ->label('Event')
+                    ->label(__('Event'))
                     ->options(fn (): array => StorefrontMetaEvent::query()
                         ->distinct()
                         ->orderBy('event_name')
@@ -70,7 +70,7 @@ class StorefrontMetaEventResource extends Resource
             ])
             ->recordActions([
                 Action::make('retry')
-                    ->label('Retry')
+                    ->label(__('Retry'))
                     ->icon(Heroicon::OutlinedArrowPath)
                     ->color('warning')
                     ->requiresConfirmation()
@@ -79,7 +79,7 @@ class StorefrontMetaEventResource extends Resource
                     ->action(function (StorefrontMetaEvent $record): void {
                         RetryStorefrontMetaEventJob::dispatch($record->getKey());
                         Notification::make()
-                            ->title('Meta event retry queued')
+                            ->title(__('Meta event retry queued'))
                             ->success()
                             ->send();
                     }),

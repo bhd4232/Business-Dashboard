@@ -106,12 +106,12 @@
                 @foreach ($order->extraShipments as $shipment)
                     <div class="space-y-2 p-4 text-sm">
                         <div class="flex flex-wrap items-center justify-between gap-2">
-                            <span class="font-semibold">{{ __(\App\Models\OrderExtraShipment::REASONS[$shipment->reason] ?? $shipment->reason) }}</span>
+                            <span class="font-semibold">{{ __(\App\Support\Lang::map(\App\Models\OrderExtraShipment::REASONS)[$shipment->reason] ?? $shipment->reason) }}</span>
                             <span class="text-xs text-gray-500 dark:text-gray-400">{{ $shipment->sent_on?->translatedFormat('j F Y') }}</span>
                         </div>
                         <div>{{ $shipment->itemsText() }}</div>
                         @if ($shipment->charge_paid_by !== 'none')
-                            <div class="text-gray-600 dark:text-gray-300">{{ __(\App\Models\OrderExtraShipment::PAID_BY[$shipment->charge_paid_by] ?? $shipment->charge_paid_by) }}: <b>{{ MoneyFormatter::currency((float) $shipment->delivery_charge, $currency) }}</b>@if ((float) $shipment->reseller_charged > 0) · {{ __('taken from your balance') }}@endif</div>
+                            <div class="text-gray-600 dark:text-gray-300">{{ __(\App\Support\Lang::map(\App\Models\OrderExtraShipment::PAID_BY)[$shipment->charge_paid_by] ?? $shipment->charge_paid_by) }}: <b>{{ MoneyFormatter::currency((float) $shipment->delivery_charge, $currency) }}</b>@if ((float) $shipment->reseller_charged > 0) · {{ __('taken from your balance') }}@endif</div>
                         @endif
                         @if (filled($shipment->courier_name) || filled($shipment->tracking_id))
                             <div class="text-gray-600 dark:text-gray-300">{{ $shipment->courier_name }} {{ $shipment->tracking_id }}</div>
@@ -247,7 +247,7 @@
                 @foreach ($order->resellerAdvancePayments as $payment)
                     <div class="flex items-center justify-between gap-3 py-3">
                         <div class="min-w-0">
-                            <div class="truncate font-medium">{{ $payment->gateway === \App\Services\ResellerOwnCourierService::GATEWAY_DEPOSIT ? __('From your deposit') : (isset(\App\Services\ResellerOwnCourierService::ONLINE_GATEWAYS[$payment->gateway]) ? __('Online (:gateway)', ['gateway' => \App\Services\ResellerOwnCourierService::ONLINE_GATEWAYS[$payment->gateway]]) : $payment->transaction_id) }}</div>
+                            <div class="truncate font-medium">{{ $payment->gateway === \App\Services\ResellerOwnCourierService::GATEWAY_DEPOSIT ? __('From your deposit') : (isset(\App\Support\Lang::map(\App\Services\ResellerOwnCourierService::ONLINE_GATEWAYS)[$payment->gateway]) ? __('Online (:gateway)', ['gateway' => \App\Support\Lang::map(\App\Services\ResellerOwnCourierService::ONLINE_GATEWAYS)[$payment->gateway]]) : $payment->transaction_id) }}</div>
                             <div class="text-xs text-gray-500 dark:text-gray-400">{{ $paymentStatuses[$payment->status] ?? $payment->status }}</div>
                         </div>
                         <div class="font-semibold tabular-nums">{{ MoneyFormatter::currency($payment->amount, $currency) }}</div>

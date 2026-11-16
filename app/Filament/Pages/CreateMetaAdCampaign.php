@@ -115,22 +115,22 @@ class CreateMetaAdCampaign extends Page
             ->statePath('data')
             ->columns(1)
             ->components([
-                Section::make('Campaign')
+                Section::make(__('Campaign'))
                     ->columnSpanFull()
                     ->schema([
                         Select::make('account_id')
-                            ->label('Ad Account')
+                            ->label(__('Ad Account'))
                             ->options(fn (): array => $this->accounts()->pluck('name', 'id')->all())
                             ->required()
                             ->native(false)
                             ->dehydratedWhenHidden()
                             ->visible(fn (): bool => $this->accounts()->count() > 1),
                         TextInput::make('campaign_name')
-                            ->label('Campaign Name')
+                            ->label(__('Campaign Name'))
                             ->required()
                             ->maxLength(255),
                         TextInput::make('daily_budget')
-                            ->label('Daily Budget')
+                            ->label(__('Daily Budget'))
                             ->numeric()
                             ->minValue(1)
                             ->required()
@@ -139,19 +139,19 @@ class CreateMetaAdCampaign extends Page
                     ->columns(2)
                     ->collapsible(),
 
-                Section::make('Audience')
+                Section::make(__('Audience'))
                     ->columnSpanFull()
                     ->infoTip(__('Bangladesh only for now — interest/behavior targeting isn\'t supported yet.'))
                     ->schema([
                         TextInput::make('age_min')
-                            ->label('Min Age')
+                            ->label(__('Min Age'))
                             ->numeric()
                             ->integer()
                             ->minValue(13)
                             ->maxValue(65)
                             ->required(),
                         TextInput::make('age_max')
-                            ->label('Max Age')
+                            ->label(__('Max Age'))
                             ->numeric()
                             ->integer()
                             ->minValue(13)
@@ -166,11 +166,11 @@ class CreateMetaAdCampaign extends Page
                     ->columns(3)
                     ->collapsible(),
 
-                Section::make('Ad')
+                Section::make(__('Ad'))
                     ->columnSpanFull()
                     ->schema([
                         Select::make('product_id')
-                            ->label('Product')
+                            ->label(__('Product'))
                             ->options(fn (): array => $this->eligibleProducts()->pluck('name', 'id')->all())
                             ->searchable()
                             ->required()
@@ -188,7 +188,7 @@ class CreateMetaAdCampaign extends Page
                                 $set('primary_text', "Get {$product->name} now for just ৳{$price}!");
                             }),
                         Select::make('call_to_action')
-                            ->label('Call To Action')
+                            ->label(__('Call To Action'))
                             ->options([
                                 'SHOP_NOW' => 'Shop Now',
                                 'BUY_NOW' => 'Buy Now',
@@ -202,13 +202,13 @@ class CreateMetaAdCampaign extends Page
                             ->maxLength(255)
                             ->columnSpanFull(),
                         Textarea::make('primary_text')
-                            ->label('Primary Text')
+                            ->label(__('Primary Text'))
                             ->required()
                             ->maxLength(2000)
                             ->rows(3)
                             ->columnSpanFull(),
                         Textarea::make('description_text')
-                            ->label('Description')
+                            ->label(__('Description'))
                             ->maxLength(200)
                             ->rows(2)
                             ->columnSpanFull(),
@@ -222,7 +222,7 @@ class CreateMetaAdCampaign extends Page
     {
         return [
             Action::make('create')
-                ->label('Create Campaign (Paused)')
+                ->label(__('Create Campaign (Paused)'))
                 ->icon(Heroicon::OutlinedPlusCircle)
                 ->action(fn () => $this->submit()),
         ];
@@ -234,7 +234,7 @@ class CreateMetaAdCampaign extends Page
         $account = $this->accounts()->firstWhere('id', $data['account_id'] ?? null);
 
         if (! $account) {
-            Notification::make()->title('Select an ad account first')->danger()->send();
+            Notification::make()->title(__('Select an ad account first'))->danger()->send();
 
             return;
         }
@@ -243,7 +243,7 @@ class CreateMetaAdCampaign extends Page
             $campaign = app(MetaAdsCreationService::class)->create($account, $data);
         } catch (Throwable $exception) {
             Notification::make()
-                ->title('Campaign creation failed')
+                ->title(__('Campaign creation failed'))
                 ->body($this->exceptionMessage($exception))
                 ->danger()
                 ->send();
@@ -257,8 +257,8 @@ class CreateMetaAdCampaign extends Page
         ])->save();
 
         Notification::make()
-            ->title('Campaign created — paused')
-            ->body('Review it on the dashboard, then click Resume when you\'re ready for it to start spending.')
+            ->title(__('Campaign created — paused'))
+            ->body(__('Review it on the dashboard, then click Resume when you\'re ready for it to start spending.'))
             ->success()
             ->send();
 

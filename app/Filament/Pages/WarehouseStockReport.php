@@ -17,6 +17,7 @@ use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use App\Support\Lang;
 
 /**
  * One product list with the on-hand quantity in the selected warehouse.
@@ -96,7 +97,7 @@ class WarehouseStockReport extends Page implements HasTable
                 TextColumn::make('status')
                     ->label(__('Status'))
                     ->badge()
-                    ->formatStateUsing(fn (string $state): string => __(Product::STATUSES[$state] ?? $state))
+                    ->formatStateUsing(fn (string $state): string => __(Lang::map(Product::STATUSES)[$state] ?? $state))
                     ->color(fn (string $state): string => $state === Product::STATUS_COMING_SOON ? 'warning' : 'success')
                     ->toggleable(),
             ])

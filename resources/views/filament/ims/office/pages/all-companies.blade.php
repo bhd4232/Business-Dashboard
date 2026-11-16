@@ -133,7 +133,7 @@
                                 <div class="ims-all-company">{{ $this->companyName($entry['company']) }}</div>
                             </div>
                             <x-ims.money class="ims-kpi-value" :amount="$entry['invested']" :currency="$entry['currency']" />
-                            <div class="ims-kpi-note">{{ __(\App\Models\InvestmentProject::STATUSES[$entry['project']->status] ?? (string) $entry['project']->status) }}</div>
+                            <div class="ims-kpi-note">{{ __(\App\Support\Lang::map(\App\Models\InvestmentProject::STATUSES)[$entry['project']->status] ?? (string) $entry['project']->status) }}</div>
                         </a>
                     @endforeach
                 </div>

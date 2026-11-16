@@ -114,12 +114,12 @@ class CompanySettings extends Page
     {
         return [
             Action::make('viewCompanies')
-                ->label('View companies')
+                ->label(__('View companies'))
                 ->icon(Heroicon::OutlinedBuildingStorefront)
                 ->color('gray')
                 ->url(route('filament.admin.company-management.resources.companies.index')),
             Action::make('saveChanges')
-                ->label('Save changes')
+                ->label(__('Save changes'))
                 ->icon(Heroicon::OutlinedCheck)
                 ->submit('save')
                 ->formId('company-settings-form')
@@ -133,11 +133,11 @@ class CompanySettings extends Page
         return $schema
             ->statePath('data')
             ->components([
-                Section::make('Business Profile')
+                Section::make(__('Business Profile'))
                     ->infoTip(__('Identity and regional defaults for the currently selected company.'))
                     ->schema([
                         TextInput::make('name')
-                            ->label('Company name')
+                            ->label(__('Company name'))
                             ->required()
                             ->maxLength(120),
                         TextInput::make('email')
@@ -156,7 +156,7 @@ class CompanySettings extends Page
                             ->required()
                             ->searchable(),
                         Select::make('date_format')
-                            ->label('Date format')
+                            ->label(__('Date format'))
                             ->options($this->dateFormatOptions())
                             ->required(),
                         Textarea::make('address')
@@ -166,7 +166,7 @@ class CompanySettings extends Page
                     ])
                     ->columns(2),
 
-                Section::make('Branding')
+                Section::make(__('Branding'))
                     ->infoTip(__('Company-specific logos used in the ERP, storefront, invoices, and PDF exports.'))
                     ->schema([
                         $this->logoUpload('logo', 'Light logo'),
@@ -198,11 +198,11 @@ class CompanySettings extends Page
                     ])
                     ->columns(2),
 
-                Section::make('Invoice Settings')
+                Section::make(__('Invoice Settings'))
                     ->infoTip(__('These values apply only to the selected company and are used for its invoice number, print view, PDF, and courier cut-slip.'))
                     ->schema([
                         TextInput::make('invoice_prefix')
-                            ->label('Invoice prefix')
+                            ->label(__('Invoice prefix'))
                             ->infoTip(__('Uppercase letters, numbers, and hyphens only. It must be unique across companies.'))
                             ->required()
                             ->minLength(2)
@@ -211,39 +211,39 @@ class CompanySettings extends Page
                             ->rule(fn () => Rule::unique('companies', 'invoice_prefix')->ignore($this->selectedCompany()->getKey()))
                             ->dehydrateStateUsing(fn (?string $state): string => Str::upper(trim((string) $state))),
                         TextInput::make('invoice.hotline')
-                            ->label('Header hotline')
+                            ->label(__('Header hotline'))
                             ->tel()
                             ->maxLength(60),
                         TextInput::make('invoice.support_hotline')
-                            ->label('Footer hotline')
+                            ->label(__('Footer hotline'))
                             ->tel()
                             ->maxLength(60),
                         TextInput::make('invoice.facebook_url')
-                            ->label('Facebook page URL')
+                            ->label(__('Facebook page URL'))
                             ->url()
                             ->maxLength(255),
                         TextInput::make('invoice.facebook_label')
-                            ->label('Facebook page label')
+                            ->label(__('Facebook page label'))
                             ->maxLength(120),
                         TextInput::make('invoice.whatsapp')
-                            ->label('WhatsApp number')
+                            ->label(__('WhatsApp number'))
                             ->tel()
                             ->maxLength(60),
                         TextInput::make('invoice.website')
-                            ->label('Website')
+                            ->label(__('Website'))
                             ->maxLength(255),
                         TextInput::make('invoice.thank_you')
-                            ->label('Thank-you message')
+                            ->label(__('Thank-you message'))
                             ->maxLength(255)
                             ->columnSpanFull(),
                         Toggle::make('invoice.show_images')
-                            ->label('Show product images'),
+                            ->label(__('Show product images')),
                         Toggle::make('invoice.show_weight')
-                            ->label('Show product weight'),
+                            ->label(__('Show product weight')),
                         Toggle::make('invoice.show_barcode')
-                            ->label('Show invoice barcode'),
+                            ->label(__('Show invoice barcode')),
                         Toggle::make('invoice.show_slip')
-                            ->label('Show courier cut-slip'),
+                            ->label(__('Show courier cut-slip')),
                     ])
                     ->columns(2),
 
@@ -266,7 +266,7 @@ class CompanySettings extends Page
                     ])
                     ->columns(1),
 
-                Section::make('Shipping Zones')
+                Section::make(__('Shipping Zones'))
                     ->infoTip(__('Select the districts/areas used to match company-specific delivery fees. A customer address is matched against the selected names.'))
                     ->schema([
                         $this->areaSelect('shipping.inside', 'Inside areas', BangladeshDistricts::options()),
@@ -307,7 +307,7 @@ class CompanySettings extends Page
         $settings->savePurchaseDocuments((array) ($state['purchase_documents'] ?? []), $company);
 
         Notification::make()
-            ->title('Company settings saved')
+            ->title(__('Company settings saved'))
             ->body("Profile and invoice settings were saved for {$company->name}.")
             ->success()
             ->send();
@@ -391,7 +391,7 @@ class CompanySettings extends Page
             ->preload()
             ->hintAction(
                 Action::make("{$name}SelectAll")
-                    ->label('Select all')
+                    ->label(__('Select all'))
                     ->link()
                     ->action(fn (Set $set) => $set($name, array_keys($options))),
             );

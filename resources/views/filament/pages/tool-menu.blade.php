@@ -5,7 +5,7 @@
         <x-filament::section>
             {{-- info-tip:keep (empty state) --}}
             <p class="text-sm text-gray-500 dark:text-gray-400">
-                No AI tools are available for your role yet. Ask an administrator to grant an "AI Tools" permission.
+                {{ __('No AI tools are available for your role yet. Ask an administrator to grant an "AI Tools" permission.') }}
             </p>
         </x-filament::section>
     @else
@@ -36,7 +36,7 @@
                                 </h3>
 
                                 @unless ($card['available'])
-                                    <x-filament::badge color="gray" size="sm">Coming soon</x-filament::badge>
+                                    <x-filament::badge color="gray" size="sm">{{ __('Coming soon') }}</x-filament::badge>
                                 @endunless
                             </div>
 
@@ -52,7 +52,7 @@
                             href="{{ $card['url'] }}"
                             wire:navigate
                             class="absolute inset-0 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
-                            aria-label="Open {{ $card['label'] }}"
+                            aria-label="{{ __('Open :name', ['name' => $card['label']]) }}"
                         ></a>
                     @endif
                 </div>

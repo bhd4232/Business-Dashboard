@@ -20,16 +20,16 @@ class SupplierPaymentsTable
         return $table
             ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['supplier', 'account']))
             ->columns([
-                TextColumn::make('payment_number')->label('Payment Number')->searchable()->sortable(),
+                TextColumn::make('payment_number')->label(__('Payment Number'))->searchable()->sortable(),
                 TextColumn::make('supplier.name')->searchable()->sortable(),
-                TextColumn::make('account.name')->label('Account')->searchable()->sortable(),
+                TextColumn::make('account.name')->label(__('Account'))->searchable()->sortable(),
                 TextColumn::make('payment_date')->date()->sortable(),
                 TextColumn::make('amount')->moneyWithoutTrailingZeroes('BDT')->sortable(),
-                TextColumn::make('method')->badge()->formatStateUsing(fn (?string $state): string => __(SupplierPayment::METHODS[$state ?? ''] ?? str($state)->headline()->toString())),
+                TextColumn::make('method')->badge()->formatStateUsing(fn (?string $state): string => __(Lang::map(SupplierPayment::METHODS)[$state ?? ''] ?? str($state)->headline()->toString())),
             ])
             ->filters([
-                SelectFilter::make('supplier_id')->label('Supplier')->relationship('supplier', 'name')->searchable(),
-                SelectFilter::make('account_id')->label('Account')->relationship('account', 'name')->searchable(),
+                SelectFilter::make('supplier_id')->label(__('Supplier'))->relationship('supplier', 'name')->searchable(),
+                SelectFilter::make('account_id')->label(__('Account'))->relationship('account', 'name')->searchable(),
                 SelectFilter::make('method')->options(Lang::map(SupplierPayment::METHODS)),
             ])
             ->recordActions([ViewAction::make(), EditAction::make()])

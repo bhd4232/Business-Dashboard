@@ -12,6 +12,7 @@ use Filament\Schemas\Components\Utilities\Get;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 use Throwable;
+use App\Support\Lang;
 
 class ChangeOrderWorkflowAction
 {
@@ -76,7 +77,7 @@ class ChangeOrderWorkflowAction
                 fn (Order $record): Notification => Notification::make()
                     ->success()
                     ->title(__('Order status updated'))
-                    ->body(__(':number is now :stage.', ['number' => $record->order_number, 'stage' => __(Order::WORKFLOW_STAGES[$record->workflowStage()] ?? ucfirst($record->status))]))
+                    ->body(__(':number is now :stage.', ['number' => $record->order_number, 'stage' => __(Lang::map(Order::WORKFLOW_STAGES)[$record->workflowStage()] ?? ucfirst($record->status))]))
             );
     }
 }

@@ -31,10 +31,10 @@ class StorefrontCheckoutAttemptResource extends Resource
         return $table
             ->defaultSort('created_at', 'desc')
             ->columns([
-                TextColumn::make('created_at')->label('Attempted')->dateTime()->sortable(),
-                TextColumn::make('phone_mask')->label('Phone')->placeholder('-')->searchable(),
-                TextColumn::make('email_mask')->label('Email')->placeholder('-')->toggleable(),
-                TextColumn::make('ip_mask')->label('IP')->placeholder('-')->toggleable(),
+                TextColumn::make('created_at')->label(__('Attempted'))->dateTime()->sortable(),
+                TextColumn::make('phone_mask')->label(__('Phone'))->placeholder('-')->searchable(),
+                TextColumn::make('email_mask')->label(__('Email'))->placeholder('-')->toggleable(),
+                TextColumn::make('ip_mask')->label(__('IP'))->placeholder('-')->toggleable(),
                 TextColumn::make('outcome')
                     ->badge()
                     ->color(fn (string $state): string => match ($state) {
@@ -45,36 +45,36 @@ class StorefrontCheckoutAttemptResource extends Resource
                         default => 'gray',
                     }),
                 TextColumn::make('violations')
-                    ->label('Policy signals')
+                    ->label(__('Policy signals'))
                     ->formatStateUsing(fn ($state): string => is_array($state) ? collect($state)->keys()->implode(', ') : '-')
                     ->wrap(),
                 TextColumn::make('courier_success_ratio')
-                    ->label('Courier success')
+                    ->label(__('Courier success'))
                     ->suffix('%')
                     ->placeholder('-')
                     ->sortable()
                     ->toggleable(),
                 TextColumn::make('required_advance')
-                    ->label('Required advance')
+                    ->label(__('Required advance'))
                     ->moneyWithoutTrailingZeroes('BDT')
                     ->sortable()
                     ->toggleable(),
                 TextColumn::make('advance_reasons')
-                    ->label('Advance reasons')
+                    ->label(__('Advance reasons'))
                     ->formatStateUsing(fn ($state): string => is_array($state) ? collect($state)->keys()->implode(', ') : '-')
                     ->wrap()
                     ->toggleable(),
-                TextColumn::make('cart_total')->label('Cart total')->moneyWithoutTrailingZeroes('BDT')->sortable(),
-                TextColumn::make('payment_method')->label('Payment')->badge()->placeholder('-')->toggleable(),
-                TextColumn::make('order.order_number')->label('Order')->searchable()->placeholder('-'),
-                TextColumn::make('policy_mode')->label('Mode')->badge()->toggleable(),
+                TextColumn::make('cart_total')->label(__('Cart total'))->moneyWithoutTrailingZeroes('BDT')->sortable(),
+                TextColumn::make('payment_method')->label(__('Payment'))->badge()->placeholder('-')->toggleable(),
+                TextColumn::make('order.order_number')->label(__('Order'))->searchable()->placeholder('-'),
+                TextColumn::make('policy_mode')->label(__('Mode'))->badge()->toggleable(),
             ])
             ->filters([
                 SelectFilter::make('outcome')->options([
                     StorefrontCheckoutAttempt::OUTCOME_ALLOWED => 'Allowed',
                     StorefrontCheckoutAttempt::OUTCOME_OBSERVED => 'Observed',
                     StorefrontCheckoutAttempt::OUTCOME_BLOCKED => 'Blocked',
-                    StorefrontCheckoutAttempt::OUTCOME_PENDING_PAYMENT => 'Pending payment',
+                    StorefrontCheckoutAttempt::OUTCOME_PENDING_PAYMENT => __('Pending payment'),
                     StorefrontCheckoutAttempt::OUTCOME_ACCEPTED => 'Accepted',
                 ]),
             ]);

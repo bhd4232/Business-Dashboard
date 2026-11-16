@@ -336,11 +336,11 @@ class CourierProviderResource extends Resource
                         ->infoTip(__('Turn off only if the courier confirms it does not sign/authenticate webhook requests — otherwise incoming webhooks are rejected.')),
                     TextInput::make('settings.tracking_url')
                         ->label(__('Tracking URL Template'))
-                        ->placeholder('https://example.com/track/{tracking_id}')
+                        ->placeholder(__('https://example.com/track/{tracking_id}'))
                         ->infoTip(__('Use {tracking_id} as the placeholder.')),
                     TextInput::make('settings.label_url')
                         ->label(__('Label URL Template'))
-                        ->placeholder('https://example.com/label/{reference}')
+                        ->placeholder(__('https://example.com/label/{reference}'))
                         ->infoTip(__('Use {tracking_id} or {reference}.')),
                 ])
                 ->columns(2)

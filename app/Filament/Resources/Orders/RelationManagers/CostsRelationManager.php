@@ -16,6 +16,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
+use App\Support\Lang;
 
 /**
  * Order-level "Associated Costs" ledger (OrderCost) — Purchase / Courier
@@ -39,7 +40,7 @@ class CostsRelationManager extends RelationManager
         return $schema->components([
             Select::make('cost_head')
                 ->label(__('Cost Head'))
-                ->options(OrderCost::HEADS)
+                ->options(Lang::map(OrderCost::HEADS))
                 ->default(OrderCost::HEAD_OTHER)
                 ->native(false)
                 ->required(),
@@ -68,7 +69,7 @@ class CostsRelationManager extends RelationManager
                     ->label(__('Cost Head'))
                     ->badge()
                     ->visibleFrom('md')
-                    ->formatStateUsing(fn (string $state): string => OrderCost::HEADS[$state] ?? str($state)->headline()->toString()),
+                    ->formatStateUsing(fn (string $state): string => Lang::map(OrderCost::HEADS)[$state] ?? str($state)->headline()->toString()),
                 TextColumn::make('amount')->label(__('Amount'))
                     ->moneyWithoutTrailingZeroes('BDT')
                     ->visibleFrom('md')

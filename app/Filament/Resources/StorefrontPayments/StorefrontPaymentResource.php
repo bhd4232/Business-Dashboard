@@ -15,6 +15,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\Auth;
+use App\Support\Lang;
 
 class StorefrontPaymentResource extends Resource
 {
@@ -35,10 +36,10 @@ class StorefrontPaymentResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('order.order_number')
-                    ->label('Order')
+                    ->label(__('Order'))
                     ->searchable()
                     ->sortable()
-                    ->placeholder('Awaiting verified payment'),
+                    ->placeholder(__('Awaiting verified payment')),
                 TextColumn::make('purpose')
                     ->badge()
                     ->formatStateUsing(fn (?string $state): string => match ($state) {
@@ -62,8 +63,8 @@ class StorefrontPaymentResource extends Resource
                             'manual' => $record->paymentMethod?->name ?? 'Manual',
                             'manual_bkash' => 'bKash (Manual)',
                             'manual_nagad' => 'Nagad (Manual)',
-                            'zinipay' => 'ZiniPay',
-                            'paystation' => 'PayStation',
+                            'zinipay' => __('ZiniPay'),
+                            'paystation' => __('PayStation'),
                             default => ucfirst($state),
                         };
                     }),
@@ -71,9 +72,9 @@ class StorefrontPaymentResource extends Resource
                     ->moneyWithoutTrailingZeroes('BDT')
                     ->sortable(),
                 TextColumn::make('payment_method')
-                    ->label('Method / sender'),
+                    ->label(__('Method / sender')),
                 TextColumn::make('transaction_id')
-                    ->label('Transaction ID')
+                    ->label(__('Transaction ID'))
                     ->searchable(),
                 TextColumn::make('status')
                     ->badge()
@@ -87,13 +88,13 @@ class StorefrontPaymentResource extends Resource
                     ->sortable(),
             ])
             ->filters([
-                SelectFilter::make('status')->options(StorefrontPayment::STATUSES),
+                SelectFilter::make('status')->options(Lang::map(StorefrontPayment::STATUSES)),
                 SelectFilter::make('gateway')->options([
                     'manual' => 'Manual',
-                    'manual_bkash' => 'bKash (Manual, legacy)',
-                    'manual_nagad' => 'Nagad (Manual, legacy)',
-                    'zinipay' => 'ZiniPay',
-                    'paystation' => 'PayStation',
+                    'manual_bkash' => __('bKash (Manual, legacy)'),
+                    'manual_nagad' => __('Nagad (Manual, legacy)'),
+                    'zinipay' => __('ZiniPay'),
+                    'paystation' => __('PayStation'),
                 ]),
             ])
             ->defaultSort('created_at', 'desc')
@@ -106,7 +107,7 @@ class StorefrontPaymentResource extends Resource
                     ->visible(fn (StorefrontPayment $record): bool => $record->purpose === StorefrontPayment::PURPOSE_RESELLER_ADVANCE && $record->order_id !== null)
                     ->url(fn (StorefrontPayment $record): string => OrderResource::getUrl('view', ['record' => $record->order_id])),
                 Action::make('verify')
-                    ->label('Verify')
+                    ->label(__('Verify'))
                     ->color('success')
                     ->icon(Heroicon::OutlinedCheck)
                     ->visible(fn (StorefrontPayment $record): bool => $record->status === StorefrontPayment::STATUS_PENDING
@@ -115,10 +116,10 @@ class StorefrontPaymentResource extends Resource
                     ->requiresConfirmation()
                     ->action(function (StorefrontPayment $record): void {
                         $record->update(['status' => StorefrontPayment::STATUS_COMPLETED]);
-                        Notification::make()->title('Payment verified.')->success()->send();
+                        Notification::make()->title(__('Payment verified.'))->success()->send();
                     }),
                 Action::make('reject')
-                    ->label('Reject')
+                    ->label(__('Reject'))
                     ->color('danger')
                     ->icon(Heroicon::OutlinedXMark)
                     ->visible(fn (StorefrontPayment $record): bool => $record->status === StorefrontPayment::STATUS_PENDING
@@ -127,7 +128,7 @@ class StorefrontPaymentResource extends Resource
                     ->requiresConfirmation()
                     ->action(function (StorefrontPayment $record): void {
                         $record->update(['status' => StorefrontPayment::STATUS_FAILED]);
-                        Notification::make()->title('Payment rejected.')->warning()->send();
+                        Notification::make()->title(__('Payment rejected.'))->warning()->send();
                     }),
             ]);
     }

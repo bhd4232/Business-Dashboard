@@ -8,5 +8,5 @@
         : 'Open notifications'"
     x-on:click="$dispatch('open-modal', { id: 'database-notifications' })"
 >
-    Notifications
+    {{ __('Notifications') }}
 </x-filament::dropdown.list.item>

@@ -253,8 +253,8 @@
             <summary><span>{{ __('Customer risk score') }}</span><b>{{ $risk?->risk_score !== null ? $risk->risk_score.' · '.__(CustomerRiskProfile::LEVELS[$risk->risk_level ?? ''] ?? $risk->risk_level) : __('Not checked') }}</b></summary>
             <div class="zz-ov-kv">
                 <div><span>{{ __('Checked At') }}</span><b>{{ $risk?->created_at?->localFormat('d M Y, h:i A') ?? __('Never') }}</b></div>
-                <div><span>{{ __('Review Status') }}</span><b>{{ \App\Models\CustomerRiskReview::STATUSES[$order->latestRiskReview?->status ?? ''] ?? __('Not required') }}</b></div>
-                <div><span>{{ __('Approval Type') }}</span><b>{{ \App\Models\CustomerRiskReview::TYPES[$order->latestRiskReview?->approval_type ?? ''] ?? __('Not required') }}</b></div>
+                <div><span>{{ __('Review Status') }}</span><b>{{ \App\Support\Lang::map(\App\Models\CustomerRiskReview::STATUSES)[$order->latestRiskReview?->status ?? ''] ?? __('Not required') }}</b></div>
+                <div><span>{{ __('Approval Type') }}</span><b>{{ \App\Support\Lang::map(\App\Models\CustomerRiskReview::TYPES)[$order->latestRiskReview?->approval_type ?? ''] ?? __('Not required') }}</b></div>
                 <div><span>{{ __('Review Note') }}</span><b>{{ filled($order->latestRiskReview?->review_note) ? $order->latestRiskReview->review_note : '—' }}</b></div>
             </div>
         </details>

@@ -44,6 +44,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\HtmlString;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\On;
+use App\Support\Lang;
 
 class ViewOrder extends ViewRecord
 {
@@ -459,7 +460,7 @@ class ViewOrder extends ViewRecord
                 ->content(function (): string {
                     $profile = app(CustomerRiskService::class)->evaluateCustomer($this->record->customer, $this->record);
 
-                    return "{$profile->risk_score}/100 — ".(CustomerRiskProfile::LEVELS[$profile->risk_level] ?? $profile->risk_level);
+                    return "{$profile->risk_score}/100 — ".(Lang::map(CustomerRiskProfile::LEVELS)[$profile->risk_level] ?? $profile->risk_level);
                 }),
             TextInput::make('tracking_id')
                 ->label(__('Tracking ID'))

@@ -8,11 +8,11 @@
     @if ($this->accounts()->isEmpty())
         <x-filament::section icon="heroicon-o-exclamation-triangle" icon-color="warning">
             <p class="text-sm">
-                No Meta Ads accounts configured yet. Add one on
+                {{ __('No Meta Ads accounts configured yet. Add one on') }}
                 <a href="{{ \App\Filament\Resources\MetaAdAccounts\MetaAdAccountResource::getUrl() }}" class="underline font-medium">
                     Ads &rarr; Ad Accounts
                 </a>
-                to get started.
+                {{ __('to get started.') }}
             </p>
         </x-filament::section>
     @else
@@ -25,7 +25,7 @@
         @if ($campaign || $adSet)
             <nav class="flex items-center gap-1.5 text-sm text-gray-500 dark:text-gray-400">
                 <button type="button" wire:click="drillBackToCampaigns" class="underline hover:text-primary-600 dark:hover:text-primary-400">
-                    Campaigns
+                    {{ __('Campaigns') }}
                 </button>
                 @if ($campaign)
                     <span>/</span>

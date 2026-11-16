@@ -193,7 +193,7 @@
                                     <td class="py-1.5 pr-4">{{ $return->booking?->order?->order_number ?? '-' }}</td>
                                     <td class="py-1.5 pr-4">
                                         <x-filament::badge>
-                                            {{ __(\App\Models\CourierReturn::STATUSES[$return->status] ?? $return->status) }}
+                                            {{ __(\App\Support\Lang::map(\App\Models\CourierReturn::STATUSES)[$return->status] ?? $return->status) }}
                                         </x-filament::badge>
                                     </td>
                                     <td class="py-1.5 pr-4">{{ $return->reason ?? '-' }}</td>

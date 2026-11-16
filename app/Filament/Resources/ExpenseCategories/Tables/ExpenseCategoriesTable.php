@@ -19,9 +19,9 @@ class ExpenseCategoriesTable
             ->columns([
                 TextColumn::make('name')->searchable()->sortable(),
                 TextColumn::make('slug')->searchable()->toggleable(),
-                IconColumn::make('is_active')->label('Active')->boolean(),
+                IconColumn::make('is_active')->label(__('Active'))->boolean(),
             ])
-            ->filters([TernaryFilter::make('is_active')->label('Active status')])
+            ->filters([TernaryFilter::make('is_active')->label(__('Active status'))])
             ->recordActions([ViewAction::make(), EditAction::make()])
             ->toolbarActions([BulkActionGroup::make([GuardedDelete::bulkAction()])]);
     }

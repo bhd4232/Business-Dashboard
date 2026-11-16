@@ -65,16 +65,16 @@ class Backups extends Page
     {
         return $schema
             ->components([
-                Section::make('Google Drive Backup')
+                Section::make(__('Google Drive Backup'))
                     ->infoTip(__('Configure Drive credentials once, then upload full app backups manually or automatically.'))
                     ->icon(Heroicon::OutlinedCloudArrowUp)
                     ->headerActions([
                         Action::make('configureGoogleDrive')
-                            ->label('Configure')
+                            ->label(__('Configure'))
                             ->icon(Heroicon::OutlinedCog6Tooth)
-                            ->modalHeading('Google Drive Backup Settings')
-                            ->modalDescription('Add service account credentials to upload full app backups to Google Drive.')
-                            ->modalSubmitActionLabel('Save Drive Settings')
+                            ->modalHeading(__('Google Drive Backup Settings'))
+                            ->modalDescription(__('Add service account credentials to upload full app backups to Google Drive.'))
+                            ->modalSubmitActionLabel(__('Save Drive Settings'))
                             ->modalWidth(Width::FiveExtraLarge)
                             ->fillForm(fn (): array => [
                                 'googleDriveEnabled' => $this->googleDriveEnabled,
@@ -85,7 +85,7 @@ class Backups extends Page
                             ])
                             ->schema([
                                 TextEntry::make('googleDriveSetupGuide')
-                                    ->label('Where to get Service Account JSON and Folder ID')
+                                    ->label(__('Where to get Service Account JSON and Folder ID'))
                                     ->state([
                                         'Enable Google Drive API in a Google Cloud project.',
                                         'Create a service account and download a JSON key from its Keys page.',
@@ -96,26 +96,26 @@ class Backups extends Page
                                     ->bulleted()
                                     ->columnSpanFull(),
                                 Toggle::make('googleDriveEnabled')
-                                    ->label('Enable Google Drive backup'),
+                                    ->label(__('Enable Google Drive backup')),
                                 Toggle::make('googleDriveAutoUpload')
                                     ->label(__('Auto upload to Drive'))
                                     ->infoTip(__('Sends the hourly and daily database backups and the daily full app backup to Google Drive, encrypted, and deletes older copies there.')),
                                 TextInput::make('googleDriveFolderId')
-                                    ->label('Google Drive Folder ID')
-                                    ->placeholder('1AbCdEfGhIjKlMnOpQrStUvWxYz...')
+                                    ->label(__('Google Drive Folder ID'))
+                                    ->placeholder(__('1AbCdEfGhIjKlMnOpQrStUvWxYz...'))
                                     ->infoTip(__('Use the value after /folders/ in the Google Drive folder URL.'))
                                     ->autocomplete(false),
                                 TextInput::make('googleDriveServiceAccountPath')
-                                    ->label('Service Account JSON Path')
-                                    ->placeholder('/app/storage/keys/google-drive.json')
+                                    ->label(__('Service Account JSON Path'))
+                                    ->placeholder(__('/app/storage/keys/google-drive.json'))
                                     ->infoTip(__('Optional absolute path when the JSON file is stored on the server.'))
                                     ->autocomplete(false),
                                 Textarea::make('googleDriveServiceAccountJson')
-                                    ->label('Service Account JSON')
+                                    ->label(__('Service Account JSON'))
                                     ->rows(10)
                                     ->json()
                                     ->autocomplete(false)
-                                    ->placeholder('{"type":"service_account", ...}')
+                                    ->placeholder(__('{"type":"service_account", ...}'))
                                     ->infoTip(fn (): string => $this->hasStoredServiceAccountJson()
                                         ? __('A service account JSON is already stored encrypted. Leave this blank to keep it.')
                                         : __('Paste the complete service account JSON. It will be encrypted before storage.'))
@@ -125,7 +125,7 @@ class Backups extends Page
                     ])
                     ->schema([
                         TextEntry::make('googleDriveStatus')
-                            ->label('Status')
+                            ->label(__('Status'))
                             ->state(fn (): string => $this->googleDriveConfigured() ? 'Configured' : 'Not configured')
                             ->badge()
                             ->color(fn (): string => $this->googleDriveConfigured() ? 'success' : 'warning'),
@@ -159,12 +159,12 @@ class Backups extends Page
                             ->color(fn (): string => app(R2BackupService::class)->autoUploadEnabled() ? 'success' : 'gray'),
                     ]),
 
-                Section::make('Full App Backups')
+                Section::make(__('Full App Backups'))
                     ->infoTip(__('Creates a ZIP archive with app files, public uploads, environment files, and a database backup.'))
                     ->icon(Heroicon::OutlinedArchiveBoxArrowDown)
                     ->headerActions([
                         Action::make('createFullAppBackup')
-                            ->label('Create App Backup')
+                            ->label(__('Create App Backup'))
                             ->icon(Heroicon::OutlinedArchiveBoxArrowDown)
                             ->action(fn (AppBackupService $backups) => $this->createAppBackup($backups)),
                         Action::make('uploadFullAppBackup')
@@ -186,12 +186,12 @@ class Backups extends Page
                         ),
                     ]),
 
-                Section::make('Database Backups')
+                Section::make(__('Database Backups'))
                     ->infoTip(__('Database backups are stored privately. Each type (hourly, daily, before deploy, manual) keeps its own latest files, so one type never pushes out another.'))
                     ->icon(Heroicon::OutlinedCircleStack)
                     ->headerActions([
                         Action::make('createDatabaseBackup')
-                            ->label('Create Backup')
+                            ->label(__('Create Backup'))
                             ->icon(Heroicon::OutlinedCircleStack)
                             ->action(fn (DatabaseBackupService $backups) => $this->createBackup($backups)),
                     ])
@@ -249,13 +249,13 @@ class Backups extends Page
             $backup = $backups->create();
 
             Notification::make()
-                ->title('Backup created')
+                ->title(__('Backup created'))
                 ->body("Created {$backup['name']}.")
                 ->success()
                 ->send();
         } catch (Throwable $exception) {
             Notification::make()
-                ->title('Backup failed')
+                ->title(__('Backup failed'))
                 ->body($exception->getMessage())
                 ->danger()
                 ->send();
@@ -268,13 +268,13 @@ class Backups extends Page
             $backup = $backups->create(upload: false);
 
             Notification::make()
-                ->title('Full app backup created')
+                ->title(__('Full app backup created'))
                 ->body("Created {$backup['name']}.")
                 ->success()
                 ->send();
         } catch (Throwable $exception) {
             Notification::make()
-                ->title('Full app backup failed')
+                ->title(__('Full app backup failed'))
                 ->body($exception->getMessage())
                 ->danger()
                 ->send();
@@ -324,8 +324,8 @@ class Backups extends Page
 
         if ($json !== '' && json_decode($json, true) === null) {
             Notification::make()
-                ->title('Invalid service account JSON')
-                ->body('Paste the full JSON from the Google Cloud service account key.')
+                ->title(__('Invalid service account JSON'))
+                ->body(__('Paste the full JSON from the Google Cloud service account key.'))
                 ->danger()
                 ->send();
 
@@ -343,7 +343,7 @@ class Backups extends Page
         $this->googleDriveServiceAccountJson = null;
 
         Notification::make()
-            ->title('Google Drive settings saved')
+            ->title(__('Google Drive settings saved'))
             ->success()
             ->send();
     }
@@ -453,7 +453,7 @@ class Backups extends Page
     /** "Cloudflare R2, Google Drive" - the places that got this run's copy (Drive for runs from before places were recorded). */
     protected function offsiteNames(BackupRun $run): string
     {
-        $labels = ['r2' => 'Cloudflare R2', 'drive' => 'Google Drive'];
+        $labels = ['r2' => __('Cloudflare R2'), 'drive' => 'Google Drive'];
         $places = $run->offsitePlaces() ?: ['drive'];
 
         return implode(', ', array_map(fn (string $key): string => $labels[$key] ?? $key, $places));

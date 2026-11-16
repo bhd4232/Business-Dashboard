@@ -3,9 +3,9 @@
         <div style="display: grid; gap: 1rem; max-width: 640px;">
             <label style="display: flex; align-items: center; gap: .6rem; font-size: .875rem; font-weight: 600;">
                 <input type="checkbox" wire:model="settings.enabled" style="width: 1.1rem; height: 1.1rem;">
-                Enable push notifications
+                {{ __('Enable push notifications') }}
             </label>
-            <p style="font-size: .72rem; color: rgb(113 113 122); margin-top: -.6rem;">Turn this on once every field below is filled in and saved.</p>
+            <p style="font-size: .72rem; color: rgb(113 113 122); margin-top: -.6rem;">{{ __('Turn this on once every field below is filled in and saved.') }}</p>
         </div>
     </x-filament::section>
 
@@ -30,8 +30,8 @@
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; max-width: 900px;">
             <div>
                 <label style="display:flex; align-items:center; gap:.35rem; font-size: .8rem; font-weight: 600; margin-bottom: .3rem;">
-                    API Key
-                    <x-filament::icon-button icon="heroicon-o-information-circle" label="Where to find this" :tooltip="$fieldPaths['api_key']" size="xs" color="gray" />
+                    {{ __('API Key') }}
+                    <x-filament::icon-button icon="heroicon-o-information-circle" label="{{ __('Where to find this') }}" :tooltip="$fieldPaths['api_key']" size="xs" color="gray" />
                 </label>
                 <x-filament::input.wrapper>
                     <x-filament::input type="text" wire:model="settings.api_key" />
@@ -39,8 +39,8 @@
             </div>
             <div>
                 <label style="display:flex; align-items:center; gap:.35rem; font-size: .8rem; font-weight: 600; margin-bottom: .3rem;">
-                    Auth Domain
-                    <x-filament::icon-button icon="heroicon-o-information-circle" label="Where to find this" :tooltip="$fieldPaths['auth_domain']" size="xs" color="gray" />
+                    {{ __('Auth Domain') }}
+                    <x-filament::icon-button icon="heroicon-o-information-circle" label="{{ __('Where to find this') }}" :tooltip="$fieldPaths['auth_domain']" size="xs" color="gray" />
                 </label>
                 <x-filament::input.wrapper>
                     <x-filament::input type="text" wire:model="settings.auth_domain" placeholder="your-project.firebaseapp.com" />
@@ -48,8 +48,8 @@
             </div>
             <div>
                 <label style="display:flex; align-items:center; gap:.35rem; font-size: .8rem; font-weight: 600; margin-bottom: .3rem;">
-                    Project ID
-                    <x-filament::icon-button icon="heroicon-o-information-circle" label="Where to find this" :tooltip="$fieldPaths['project_id']" size="xs" color="gray" />
+                    {{ __('Project ID') }}
+                    <x-filament::icon-button icon="heroicon-o-information-circle" label="{{ __('Where to find this') }}" :tooltip="$fieldPaths['project_id']" size="xs" color="gray" />
                 </label>
                 <x-filament::input.wrapper>
                     <x-filament::input type="text" wire:model="settings.project_id" />
@@ -57,8 +57,8 @@
             </div>
             <div>
                 <label style="display:flex; align-items:center; gap:.35rem; font-size: .8rem; font-weight: 600; margin-bottom: .3rem;">
-                    Storage Bucket
-                    <x-filament::icon-button icon="heroicon-o-information-circle" label="Where to find this" :tooltip="$fieldPaths['storage_bucket']" size="xs" color="gray" />
+                    {{ __('Storage Bucket') }}
+                    <x-filament::icon-button icon="heroicon-o-information-circle" label="{{ __('Where to find this') }}" :tooltip="$fieldPaths['storage_bucket']" size="xs" color="gray" />
                 </label>
                 <x-filament::input.wrapper>
                     <x-filament::input type="text" wire:model="settings.storage_bucket" />
@@ -66,8 +66,8 @@
             </div>
             <div>
                 <label style="display:flex; align-items:center; gap:.35rem; font-size: .8rem; font-weight: 600; margin-bottom: .3rem;">
-                    Messaging Sender ID
-                    <x-filament::icon-button icon="heroicon-o-information-circle" label="Where to find this" :tooltip="$fieldPaths['messaging_sender_id']" size="xs" color="gray" />
+                    {{ __('Messaging Sender ID') }}
+                    <x-filament::icon-button icon="heroicon-o-information-circle" label="{{ __('Where to find this') }}" :tooltip="$fieldPaths['messaging_sender_id']" size="xs" color="gray" />
                 </label>
                 <x-filament::input.wrapper>
                     <x-filament::input type="text" wire:model="settings.messaging_sender_id" />
@@ -75,8 +75,8 @@
             </div>
             <div>
                 <label style="display:flex; align-items:center; gap:.35rem; font-size: .8rem; font-weight: 600; margin-bottom: .3rem;">
-                    App ID
-                    <x-filament::icon-button icon="heroicon-o-information-circle" label="Where to find this" :tooltip="$fieldPaths['app_id']" size="xs" color="gray" />
+                    {{ __('App ID') }}
+                    <x-filament::icon-button icon="heroicon-o-information-circle" label="{{ __('Where to find this') }}" :tooltip="$fieldPaths['app_id']" size="xs" color="gray" />
                 </label>
                 <x-filament::input.wrapper>
                     <x-filament::input type="text" wire:model="settings.app_id" />
@@ -89,7 +89,7 @@
         <div style="max-width: 640px;">
             <label style="display:flex; align-items:center; gap:.35rem; font-size: .8rem; font-weight: 600; margin-bottom: .3rem;">
                 VAPID Key {{ ($settings['has_vapid_key'] ?? false) ? '(already saved — leave blank to keep it)' : '' }}
-                <x-filament::icon-button icon="heroicon-o-information-circle" label="Where to find this" :tooltip="$fieldPaths['vapid_key']" size="xs" color="gray" />
+                <x-filament::icon-button icon="heroicon-o-information-circle" label="{{ __('Where to find this') }}" :tooltip="$fieldPaths['vapid_key']" size="xs" color="gray" />
             </label>
             <x-filament::input.wrapper>
                 <x-filament::input type="password" wire:model="settings.vapid_key" placeholder="{{ ($settings['has_vapid_key'] ?? false) ? '••••••••' : '' }}" />
@@ -101,18 +101,18 @@
         <div style="max-width: 900px;">
             <label style="display:flex; align-items:center; gap:.35rem; font-size: .8rem; font-weight: 600; margin-bottom: .3rem;">
                 Service Account JSON {{ ($settings['has_service_account'] ?? false) ? '(already saved — leave blank to keep it)' : '' }}
-                <x-filament::icon-button icon="heroicon-o-information-circle" label="Where to find this" :tooltip="$fieldPaths['service_account_json']" size="xs" color="gray" />
+                <x-filament::icon-button icon="heroicon-o-information-circle" label="{{ __('Where to find this') }}" :tooltip="$fieldPaths['service_account_json']" size="xs" color="gray" />
             </label>
             <x-filament::input.wrapper>
                 <textarea wire:model="settings.service_account_json" rows="8"
                     placeholder="{{ ($settings['has_service_account'] ?? false) ? '{ ... already saved, paste a new file only to replace it ... }' : '{ \"type\": \"service_account\", ... }' }}"
                     style="width: 100%; border: none; background: transparent; outline: none; padding: .5rem .75rem; font-family: ui-monospace, monospace; font-size: .78rem; color: inherit; resize: vertical;"></textarea>
             </x-filament::input.wrapper>
-            <p style="font-size: .72rem; color: rgb(113 113 122); margin-top: .3rem;">Highly sensitive — stored encrypted and never shown again after saving.</p>
+            <p style="font-size: .72rem; color: rgb(113 113 122); margin-top: .3rem;">{{ __('Highly sensitive — stored encrypted and never shown again after saving.') }}</p>
         </div>
     </x-filament::section>
 
     <div>
-        <x-filament::button wire:click="save" icon="heroicon-m-check">Save settings</x-filament::button>
+        <x-filament::button wire:click="save" icon="heroicon-m-check">{{ __('Save settings') }}</x-filament::button>
     </div>
 </x-filament-panels::page>

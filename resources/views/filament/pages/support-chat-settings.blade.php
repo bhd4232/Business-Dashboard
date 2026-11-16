@@ -23,13 +23,13 @@
                     <div>
                         <label style="font-size:.8rem; font-weight:600;">{{ __('Phone number to give when someone asks for a person') }}</label>
                         <x-filament::input.wrapper>
-                            <x-filament::input type="text" wire:model="data.{{ $key }}.phone" :disabled="! $manage" placeholder="01XXXXXXXXX" />
+                            <x-filament::input type="text" wire:model="data.{{ $key }}.phone" :disabled="! $manage" placeholder="{{ __('01XXXXXXXXX') }}" />
                         </x-filament::input.wrapper>
                     </div>
                     <div>
                         <label style="font-size:.8rem; font-weight:600;">{{ __('WhatsApp number to give') }}</label>
                         <x-filament::input.wrapper>
-                            <x-filament::input type="text" wire:model="data.{{ $key }}.whatsapp" :disabled="! $manage" placeholder="01XXXXXXXXX" />
+                            <x-filament::input type="text" wire:model="data.{{ $key }}.whatsapp" :disabled="! $manage" placeholder="{{ __('01XXXXXXXXX') }}" />
                         </x-filament::input.wrapper>
                     </div>
                 </div>

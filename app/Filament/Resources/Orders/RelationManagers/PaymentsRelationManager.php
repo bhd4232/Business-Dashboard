@@ -20,6 +20,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Livewire\Attributes\On;
+use App\Support\Lang;
 
 /**
  * Order-level "Payments History" ledger (OrderPayment) — every add/edit/
@@ -62,7 +63,7 @@ class PaymentsRelationManager extends RelationManager
     {
         return $schema->components([
             Select::make('type')->label(__('Type'))
-                ->options(OrderPayment::TYPES)
+                ->options(Lang::map(OrderPayment::TYPES))
                 ->default(OrderPayment::TYPE_ADVANCE)
                 ->native(false)
                 ->required(),
@@ -80,7 +81,7 @@ class PaymentsRelationManager extends RelationManager
                 ->required(fn (): bool => OrderPayment::accountOptions() !== [])
                 ->infoTip(__('The account the payment was received into. Its balance updates automatically.')),
             Select::make('method')->label(__('Method'))
-                ->options(OrderPayment::METHODS)
+                ->options(Lang::map(OrderPayment::METHODS))
                 ->default('cash')
                 ->native(false)
                 ->visible(fn (): bool => OrderPayment::accountOptions() === [])
@@ -116,13 +117,13 @@ class PaymentsRelationManager extends RelationManager
                 TextColumn::make('type')->label(__('Type'))
                     ->badge()
                     ->visibleFrom('md')
-                    ->formatStateUsing(fn (string $state): string => OrderPayment::TYPES[$state] ?? str($state)->headline()->toString()),
+                    ->formatStateUsing(fn (string $state): string => Lang::map(OrderPayment::TYPES)[$state] ?? str($state)->headline()->toString()),
                 TextColumn::make('method')
                     ->label(__('Payment Method'))
                     ->badge()
                     ->visibleFrom('md')
                     ->formatStateUsing(fn (OrderPayment $record, string $state): string => $record->account?->name
-                        ?? OrderPayment::METHODS[$state]
+                        ?? Lang::map(OrderPayment::METHODS)[$state]
                         ?? str($state)->headline()->toString()),
                 TextColumn::make('amount')->label(__('Amount'))
                     ->moneyWithoutTrailingZeroes('BDT')

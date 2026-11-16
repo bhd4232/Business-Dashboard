@@ -7,6 +7,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Support\MoneyFormatter;
 use Illuminate\Support\Carbon;
+use App\Support\Lang;
 
 /**
  * Numbers and short texts for the redesigned Orders list (owner request 2026-11-06, design approved): the four cards
@@ -193,7 +194,7 @@ class OrderListData
     public static function deliveryLabel(Order $order): string
     {
         return $order->usesCourier()
-            ? (__(Order::DELIVERY_STATUSES[$order->delivery_status ?? CourierBooking::STATUS_NOT_BOOKED] ?? str($order->delivery_status)->headline()->toString()))
+            ? (__(Lang::map(Order::DELIVERY_STATUSES)[$order->delivery_status ?? CourierBooking::STATUS_NOT_BOOKED] ?? str($order->delivery_status)->headline()->toString()))
             : $order->deliveryStatusLabel();
     }
 

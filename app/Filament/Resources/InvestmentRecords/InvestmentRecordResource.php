@@ -25,6 +25,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
+use App\Support\Lang;
 
 class InvestmentRecordResource extends Resource
 {
@@ -37,8 +38,8 @@ class InvestmentRecordResource extends Resource
     public static function infolist(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Investment')->schema([
-                TextEntry::make('project.project_code')->label('Project'),
+            Section::make(__('Investment'))->schema([
+                TextEntry::make('project.project_code')->label(__('Project')),
                 TextEntry::make('investor.name'),
                 TextEntry::make('amount')->moneyWithoutTrailingZeroes('BDT'),
                 TextEntry::make('payment_method')->badge(),
@@ -66,7 +67,7 @@ class InvestmentRecordResource extends Resource
 
     public static function statusLabel(?string $status): string
     {
-        return __(Investment::STATUSES[$status ?? Investment::STATUS_ACTIVE] ?? (string) $status);
+        return __(Lang::map(Investment::STATUSES)[$status ?? Investment::STATUS_ACTIVE] ?? (string) $status);
     }
 
     public static function statusColor(?string $status): string

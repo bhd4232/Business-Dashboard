@@ -3,7 +3,7 @@
         <x-filament::section>
             {{-- info-tip:keep (prompt: the only content of this section) --}}
             <p class="text-sm text-gray-500 dark:text-gray-400">
-                Select a single company from the switcher above to browse its image library.
+                {{ __('Select a single company from the switcher above to browse its image library.') }}
             </p>
         </x-filament::section>
     @else

@@ -58,7 +58,7 @@ class CompanyFaqResource extends Resource
                     ->infoTip(__('Sent to the customer exactly as written when this FAQ matches.')),
                 TextInput::make('keywords')
                     ->maxLength(255)
-                    ->placeholder('ডেলিভারি, delivery charge, কত দিন')
+                    ->placeholder(__('ডেলিভারি, delivery charge, কত দিন'))
                     ->infoTip(__('Comma-separated trigger words. If a customer message contains one, this answer is sent instantly (no AI call).')),
                 Toggle::make('is_active')
                     ->label(__('Active'))

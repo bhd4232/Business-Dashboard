@@ -92,7 +92,7 @@
                             x-on:click="clear()"
                             data-zz-category-icon-reset
                         >
-                            Use category initial
+                            {{ __('Use category initial') }}
                         </x-filament::button>
                     </div>
 
@@ -140,7 +140,7 @@
                         x-bind:disabled="! pendingIcon"
                         data-zz-category-icon-add
                     >
-                        Add Icon
+                        {{ __('Add Icon') }}
                     </x-filament::button>
 
                     <x-filament::button
@@ -150,7 +150,7 @@
                         x-on:click="cancel()"
                         data-zz-category-icon-cancel
                     >
-                        Cancel
+                        {{ __('Cancel') }}
                     </x-filament::button>
                 </x-slot>
             </x-filament::modal>
@@ -164,7 +164,7 @@
                 </x-filament::badge>
             @else
                 <x-filament::badge color="gray" icon="heroicon-o-tag">
-                    Category initial
+                    {{ __('Category initial') }}
                 </x-filament::badge>
             @endif
         </div>

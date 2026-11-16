@@ -24,6 +24,7 @@ use Filament\Schemas\Components\Text;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\FontWeight;
 use Filament\Support\Enums\TextSize;
+use App\Support\Lang;
 
 class OrderInfolist
 {
@@ -63,7 +64,7 @@ class OrderInfolist
                 $payment->gateway === ResellerOwnCourierService::GATEWAY_DEPOSIT => __(':amount from the reseller\'s deposit', ['amount' => number_format((float) $payment->amount, 2)]),
                 app(ResellerOwnCourierService::class)->isOnline($payment) => __(':amount paid online with :gateway (:status)', [
                     'amount' => number_format((float) $payment->amount, 2),
-                    'gateway' => ResellerOwnCourierService::ONLINE_GATEWAYS[$payment->gateway],
+                    'gateway' => Lang::map(ResellerOwnCourierService::ONLINE_GATEWAYS)[$payment->gateway],
                     'status' => match ($payment->status) {
                         StorefrontPayment::STATUS_PENDING => __('Waiting for the online payment'),
                         StorefrontPayment::STATUS_COMPLETED => __('Confirmed by the gateway'),
@@ -160,7 +161,7 @@ class OrderInfolist
                             ->visible(fn (Order $record): bool => (bool) $record->reseller_customer_id),
                         TextEntry::make('source')->label(__('Source'))
                             ->badge()
-                            ->formatStateUsing(fn (?string $state): string => __(Order::SOURCES[$state ?? Order::SOURCE_ADMIN] ?? str($state)->headline()->toString())),
+                            ->formatStateUsing(fn (?string $state): string => __(Lang::map(Order::SOURCES)[$state ?? Order::SOURCE_ADMIN] ?? str($state)->headline()->toString())),
                         TextEntry::make('sales_channel')
                             ->label(__('Sales channel'))
                             ->badge()
@@ -169,7 +170,7 @@ class OrderInfolist
                             ->visible(fn (Order $record): bool => filled($record->sales_channel)),
                         TextEntry::make('status')->label(__('Status'))
                             ->badge()
-                            ->formatStateUsing(fn (string $state): string => __(Order::STATUSES[$state] ?? str($state)->headline()->toString()))
+                            ->formatStateUsing(fn (string $state): string => __(Lang::map(Order::STATUSES)[$state] ?? str($state)->headline()->toString()))
                             ->color(fn (string $state): string => match ($state) {
                                 Order::STATUS_CONFIRMED, Order::STATUS_COMPLETED => 'success',
                                 Order::STATUS_PROCESSING => 'warning',
@@ -179,7 +180,7 @@ class OrderInfolist
                         TextEntry::make('delivery_status')
                             ->label(__('Delivery'))
                             ->badge()
-                            ->formatStateUsing(fn (?string $state): string => __(Order::DELIVERY_STATUSES[$state ?? CourierBooking::STATUS_NOT_BOOKED] ?? str($state)->headline()->toString())),
+                            ->formatStateUsing(fn (?string $state): string => __(Lang::map(Order::DELIVERY_STATUSES)[$state ?? CourierBooking::STATUS_NOT_BOOKED] ?? str($state)->headline()->toString())),
                     ])
                     ->columns(4),
 
@@ -280,7 +281,7 @@ class OrderInfolist
                         TextEntry::make('latestCourierBooking.status')
                             ->label(__('Courier Status'))
                             ->badge()
-                            ->formatStateUsing(fn (?string $state): string => CourierBooking::STATUSES[$state ?? ''] ?? 'Not booked'),
+                            ->formatStateUsing(fn (?string $state): string => Lang::map(CourierBooking::STATUSES)[$state ?? ''] ?? 'Not booked'),
                         TextEntry::make('latestCourierBooking.cod_amount')
                             ->label(__('COD'))
                             ->moneyWithoutTrailingZeroes('BDT')
@@ -293,12 +294,12 @@ class OrderInfolist
                     ->schema([
                         TextEntry::make('latestFraudCheck.risk_score')->label(__('Score'))->placeholder(__('Not checked')),
                         TextEntry::make('latestFraudCheck.risk_level')->label(__('Risk Level'))->badge()->placeholder(__('Not checked'))
-                            ->formatStateUsing(fn (?string $state): string => __(CustomerRiskProfile::LEVELS[$state ?? ''] ?? 'Not checked')),
+                            ->formatStateUsing(fn (?string $state): string => __(Lang::map(CustomerRiskProfile::LEVELS)[$state ?? ''] ?? 'Not checked')),
                         TextEntry::make('latestFraudCheck.created_at')->label(__('Checked At'))->dateTime()->placeholder(__('Never')),
                         TextEntry::make('latestRiskReview.status')->label(__('Review Status'))->badge()->placeholder(__('Not required'))
-                            ->formatStateUsing(fn (?string $state): string => __(CustomerRiskReview::STATUSES[$state ?? ''] ?? 'Not required')),
+                            ->formatStateUsing(fn (?string $state): string => __(Lang::map(CustomerRiskReview::STATUSES)[$state ?? ''] ?? 'Not required')),
                         TextEntry::make('latestRiskReview.approval_type')->label(__('Approval Type'))->badge()->placeholder(__('Not required'))
-                            ->formatStateUsing(fn (?string $state): string => __(CustomerRiskReview::TYPES[$state ?? ''] ?? 'Not required')),
+                            ->formatStateUsing(fn (?string $state): string => __(Lang::map(CustomerRiskReview::TYPES)[$state ?? ''] ?? 'Not required')),
                         TextEntry::make('latestRiskReview.review_note')->label(__('Review Note'))->placeholder('-'),
                     ])
                     ->columns(3),

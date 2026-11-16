@@ -11,6 +11,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use App\Support\Lang;
 
 /**
  * Every order this customer has placed with us, newest first: the date, what was in it, the stage it is in and
@@ -56,7 +57,7 @@ class OrdersRelationManager extends RelationManager
                 TextColumn::make('stage')
                     ->label(__('Status'))
                     ->badge()
-                    ->state(fn (Order $record): string => __(Order::WORKFLOW_STAGES[$record->workflowStage()] ?? str($record->workflowStage())->headline()->toString()))
+                    ->state(fn (Order $record): string => __(Lang::map(Order::WORKFLOW_STAGES)[$record->workflowStage()] ?? str($record->workflowStage())->headline()->toString()))
                     ->color(fn (Order $record): string => match ($record->workflowStage()) {
                         Order::STAGE_CONFIRMED, Order::STAGE_COMPLETED, Order::STAGE_DELIVERED => 'success',
                         Order::STAGE_PROCESSING, Order::STAGE_SHIPPING => 'warning',
@@ -76,7 +77,7 @@ class OrdersRelationManager extends RelationManager
             ])
             ->filters([
                 SelectFilter::make('status')
-                    ->options(Order::STATUSES),
+                    ->options(Lang::map(Order::STATUSES)),
             ])
             // Newest sale first; the id breaks the tie between orders of the same day.
             ->defaultSort(fn (Builder $query): Builder => $query->orderByDesc('order_date')->orderByDesc('id'))

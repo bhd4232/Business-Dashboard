@@ -69,26 +69,26 @@ class MediaResource extends Resource
                     ->size(160)
                     ->extraImgAttributes(['loading' => 'lazy', 'class' => 'object-cover']),
                 TextColumn::make('original_filename')
-                    ->label('File')
+                    ->label(__('File'))
                     ->placeholder('—')
                     ->searchable()
                     ->limit(30)
                     ->tooltip(fn (Media $record): ?string => $record->original_filename),
                 TextColumn::make('size')
-                    ->label('Size')
+                    ->label(__('Size'))
                     ->formatStateUsing(fn (?int $state): string => $state === null ? '—' : number_format($state / 1024, 1).' KB'),
                 TextColumn::make('company.name')
-                    ->label('Company')
+                    ->label(__('Company'))
                     ->visible(fn (): bool => app(CompanyContext::class)->isAllCompanies()),
                 TextColumn::make('created_at')
-                    ->label('Uploaded')
+                    ->label(__('Uploaded'))
                     ->since()
                     ->sortable(),
             ])
             ->defaultSort('created_at', 'desc')
             ->recordActions([
                 DeleteAction::make()
-                    ->modalDescription('This permanently deletes the image file. It will no longer display anywhere it is already in use.')
+                    ->modalDescription(__('This permanently deletes the image file. It will no longer display anywhere it is already in use.'))
                     ->using(function (Media $record): void {
                         $record->deleteFile();
                         $record->delete();
@@ -97,7 +97,7 @@ class MediaResource extends Resource
             ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make()
-                        ->modalDescription('This permanently deletes the image files. They will no longer display anywhere they are already in use.')
+                        ->modalDescription(__('This permanently deletes the image files. They will no longer display anywhere they are already in use.'))
                         ->using(function (Collection $records): void {
                             $records->each(function (Media $record): void {
                                 $record->deleteFile();
@@ -118,14 +118,14 @@ class MediaResource extends Resource
     public static function uploadAction(): Action
     {
         return Action::make('upload')
-            ->label('Upload Images')
+            ->label(__('Upload Images'))
             ->icon(Heroicon::OutlinedArrowUpTray)
-            ->modalHeading('Upload Images')
-            ->modalSubmitActionLabel('Upload')
+            ->modalHeading(__('Upload Images'))
+            ->modalSubmitActionLabel(__('Upload'))
             ->disabled(fn (): bool => ! app(CompanyContext::class)->hasCompany())
             ->schema([
                 FileUpload::make('files')
-                    ->label('Images')
+                    ->label(__('Images'))
                     ->image()
                     ->multiple()
                     ->reorderable(false)

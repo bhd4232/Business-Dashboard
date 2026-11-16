@@ -46,6 +46,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\HtmlString;
 use Illuminate\Validation\ValidationException;
+use App\Support\Lang;
 
 class OrdersTable
 {
@@ -60,7 +61,7 @@ class OrdersTable
                 TextColumn::make('order_number')
                     ->label(__('Invoice'))
                     ->weight('bold')
-                    ->description(fn (Order $record): string => trim(($record->order_date?->localFormat('d M') ?? '').' · '.(__(Order::SOURCES[$record->source ?? Order::SOURCE_ADMIN] ?? str($record->source)->headline()->toString())), ' ·'))
+                    ->description(fn (Order $record): string => trim(($record->order_date?->localFormat('d M') ?? '').' · '.(__(Lang::map(Order::SOURCES)[$record->source ?? Order::SOURCE_ADMIN] ?? str($record->source)->headline()->toString())), ' ·'))
                     ->searchable()
                     ->sortable(),
 
@@ -109,7 +110,7 @@ class OrdersTable
                 TextColumn::make('status')
                     ->label(__('Status'))
                     ->badge()
-                    ->formatStateUsing(fn (string $state): string => __(Order::STATUSES[$state] ?? str($state)->headline()->toString()))
+                    ->formatStateUsing(fn (string $state): string => __(Lang::map(Order::STATUSES)[$state] ?? str($state)->headline()->toString()))
                     ->color(fn (string $state): string => OrderListData::statusColor($state))
                     ->visibleFrom('md'),
 
@@ -187,7 +188,7 @@ class OrdersTable
                 TextColumn::make('source')
                     ->label(__('Source'))
                     ->badge()
-                    ->formatStateUsing(fn (?string $state): string => __(Order::SOURCES[$state ?? Order::SOURCE_ADMIN] ?? str($state)->headline()->toString()))
+                    ->formatStateUsing(fn (?string $state): string => __(Lang::map(Order::SOURCES)[$state ?? Order::SOURCE_ADMIN] ?? str($state)->headline()->toString()))
                     ->color(fn (?string $state): string => match ($state) {
                         Order::SOURCE_STOREFRONT => 'warning',
                         Order::SOURCE_OFFER => 'success',
@@ -220,7 +221,7 @@ class OrdersTable
                     ->label(__('Risk'))
                     ->badge()
                     ->placeholder(__('Not checked'))
-                    ->formatStateUsing(fn (?string $state): string => __(CustomerRiskProfile::LEVELS[$state ?? ''] ?? 'Not checked'))
+                    ->formatStateUsing(fn (?string $state): string => __(Lang::map(CustomerRiskProfile::LEVELS)[$state ?? ''] ?? 'Not checked'))
                     ->color(fn (?string $state): string => match ($state) {
                         'low' => 'success', 'medium' => 'warning', 'high', 'blacklisted' => 'danger', default => 'gray',
                     })
@@ -230,7 +231,7 @@ class OrdersTable
                     ->label(__('Risk Review'))
                     ->badge()
                     ->placeholder(__('Not required'))
-                    ->formatStateUsing(fn (?string $state): string => __(CustomerRiskReview::STATUSES[$state ?? ''] ?? 'Not required'))
+                    ->formatStateUsing(fn (?string $state): string => __(Lang::map(CustomerRiskReview::STATUSES)[$state ?? ''] ?? 'Not required'))
                     ->color(fn (?string $state): string => match ($state) {
                         CustomerRiskReview::STATUS_APPROVED => 'success',
                         CustomerRiskReview::STATUS_REJECTED => 'danger',
@@ -855,7 +856,7 @@ class OrdersTable
                 ->content(function () use ($record): string {
                     $profile = app(CustomerRiskService::class)->evaluateCustomer($record->customer, $record);
 
-                    return "{$profile->risk_score}/100 — ".(CustomerRiskProfile::LEVELS[$profile->risk_level] ?? $profile->risk_level);
+                    return "{$profile->risk_score}/100 — ".(Lang::map(CustomerRiskProfile::LEVELS)[$profile->risk_level] ?? $profile->risk_level);
                 }),
             TextInput::make('tracking_id')
                 ->label(__('Tracking ID'))
@@ -1055,7 +1056,7 @@ class OrdersTable
 
         return new HtmlString(view('filament.orders.list-phone-row', [
             'statusColor' => OrderListData::statusColor($record->status),
-            'statusLabel' => __(Order::STATUSES[$record->status] ?? str($record->status)->headline()->toString()),
+            'statusLabel' => __(Lang::map(Order::STATUSES)[$record->status] ?? str($record->status)->headline()->toString()),
             'deliveryColor' => OrderListData::deliveryColor($record->delivery_status),
             'deliveryLabel' => OrderListData::deliveryLabel($record),
             'usesCourier' => $record->usesCourier(),

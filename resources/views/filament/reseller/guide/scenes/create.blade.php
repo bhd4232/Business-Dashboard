@@ -259,7 +259,7 @@
             
                         <div class="fi-input-wrp-content-ctn">
                 
-        <input maxlength="40" placeholder="01XXXXXXXXX" required="required" type="tel" class="fi-input" readonly="" data-rg-fill="01712345678">
+        <input maxlength="40" placeholder="{{ __('01XXXXXXXXX') }}" required="required" type="tel" class="fi-input" readonly="" data-rg-fill="01712345678">
 
         
                     </div>

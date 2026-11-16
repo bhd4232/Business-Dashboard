@@ -4,7 +4,7 @@
 
         <div class="flex flex-wrap items-center gap-3">
             <x-filament::button type="submit" icon="heroicon-m-check" wire:loading.attr="disabled">
-                Save settings
+                {{ __('Save settings') }}
             </x-filament::button>
 
             <x-filament::button
@@ -15,7 +15,7 @@
                 wire:loading.attr="disabled"
                 tooltip="Saves the current draft, then tests it without enabling R2."
             >
-                Test public bucket
+                {{ __('Test public bucket') }}
             </x-filament::button>
 
             <x-filament::button
@@ -26,7 +26,7 @@
                 wire:loading.attr="disabled"
                 tooltip="Saves the current draft, then tests it without changing the R2 enable switch."
             >
-                Test private bucket
+                {{ __('Test private bucket') }}
             </x-filament::button>
         </div>
     </form>

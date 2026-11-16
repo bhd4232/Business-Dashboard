@@ -64,14 +64,14 @@ class CloudStorageSettings extends Page
         return $schema
             ->statePath('data')
             ->components([
-                Section::make('Global R2 connection')
+                Section::make(__('Global R2 connection'))
                     ->infoTip(__('Credentials are infrastructure-wide. Company isolation is enforced by immutable object prefixes, not by duplicating credentials per company.'))
                     ->headerActions([
                         $this->r2SetupGuideAction(),
                     ])
                     ->schema([
                         Toggle::make('enabled')
-                            ->label('Enable R2 for new uploads')
+                            ->label(__('Enable R2 for new uploads'))
                             ->hintAction($this->fieldHelpAction(
                                 name: 'enableR2Help',
                                 heading: 'Enable R2 for New Uploads',
@@ -86,7 +86,7 @@ class CloudStorageSettings extends Page
                             ->infoTip(__('Existing local files remain readable during migration. Enabling this does not delete or move them.'))
                             ->columnSpanFull(),
                         TextInput::make('access_key_id')
-                            ->label('Access Key ID')
+                            ->label(__('Access Key ID'))
                             ->hintAction($this->fieldHelpAction(
                                 name: 'accessKeyIdHelp',
                                 heading: 'Access Key ID',
@@ -102,7 +102,7 @@ class CloudStorageSettings extends Page
                             ->required(fn (Get $get): bool => (bool) $get('enabled'))
                             ->autocomplete(false),
                         TextInput::make('secret_access_key')
-                            ->label('Secret Access Key')
+                            ->label(__('Secret Access Key'))
                             ->hintAction($this->fieldHelpAction(
                                 name: 'secretAccessKeyHelp',
                                 heading: 'Secret Access Key',
@@ -123,7 +123,7 @@ class CloudStorageSettings extends Page
                                 : __('No secret key is stored yet.'))
                             ->autocomplete('new-password'),
                         TextInput::make('endpoint')
-                            ->label('S3 endpoint')
+                            ->label(__('S3 endpoint'))
                             ->hintAction($this->fieldHelpAction(
                                 name: 'endpointHelp',
                                 heading: 'S3 Endpoint',
@@ -139,18 +139,18 @@ class CloudStorageSettings extends Page
                             ->url()
                             ->disabled(fn (): bool => $this->isPublicTopologyLocked() || $this->isPrivateTopologyLocked())
                             ->required(fn (Get $get): bool => (bool) $get('enabled'))
-                            ->placeholder('https://<account_id>.r2.cloudflarestorage.com')
+                            ->placeholder(__('https://<account_id>.r2.cloudflarestorage.com'))
                             ->infoTip(__('Locked after the first active R2 rollout. Account changes require a staged copy-and-verify migration.'))
                             ->autocomplete(false)
                             ->columnSpanFull(),
                     ])
                     ->columns(2),
 
-                Section::make('Public storefront media')
+                Section::make(__('Public storefront media'))
                     ->infoTip(__('Product photos, category images, company/storefront logos, slides, and page covers. Use a production custom domain, not an r2.dev development URL.'))
                     ->schema([
                         TextInput::make('public_bucket')
-                            ->label('Public bucket name')
+                            ->label(__('Public bucket name'))
                             ->hintAction($this->fieldHelpAction(
                                 name: 'publicBucketHelp',
                                 heading: 'Public Bucket Name',
@@ -166,10 +166,10 @@ class CloudStorageSettings extends Page
                             ->disabled(fn (): bool => $this->isPublicTopologyLocked())
                             ->required(fn (Get $get): bool => (bool) $get('enabled'))
                             ->different('private_bucket')
-                            ->placeholder('e.g. zamzam-public-media')
+                            ->placeholder(__('e.g. zamzam-public-media'))
                             ->autocomplete(false),
                         TextInput::make('public_url')
-                            ->label('Public custom-domain URL')
+                            ->label(__('Public custom-domain URL'))
                             ->hintAction($this->fieldHelpAction(
                                 name: 'publicUrlHelp',
                                 heading: 'Public Custom-Domain URL',
@@ -184,20 +184,20 @@ class CloudStorageSettings extends Page
                             ))
                             ->url()
                             ->required(fn (Get $get): bool => (bool) $get('enabled'))
-                            ->placeholder('e.g. https://media.example.com')
+                            ->placeholder(__('e.g. https://media.example.com'))
                             ->autocomplete(false),
                         Placeholder::make('public_status')
-                            ->label('Status')
+                            ->label(__('Status'))
                             ->content(fn (): string => $this->publicStorageStatus())
                             ->columnSpanFull(),
                     ])
                     ->columns(2),
 
-                Section::make('Private business files')
+                Section::make(__('Private business files'))
                     ->infoTip(__('Chat media and voucher attachments stay private and are served only after an authenticated company-access check.'))
                     ->schema([
                         TextInput::make('private_bucket')
-                            ->label('Private bucket name')
+                            ->label(__('Private bucket name'))
                             ->hintAction($this->fieldHelpAction(
                                 name: 'privateBucketHelp',
                                 heading: 'Private Bucket Name',
@@ -212,11 +212,11 @@ class CloudStorageSettings extends Page
                             ))
                             ->disabled(fn (): bool => $this->isPrivateTopologyLocked())
                             ->different('public_bucket')
-                            ->placeholder('e.g. zamzam-private-files')
+                            ->placeholder(__('e.g. zamzam-private-files'))
                             ->autocomplete(false)
                             ->infoTip(__('Optional during rollout. It must be a dedicated bucket with every public-access option disabled. When blank, private files stay local.')),
                         Toggle::make('private_access_confirmed')
-                            ->label('I confirmed all public access is disabled for this private bucket')
+                            ->label(__('I confirmed all public access is disabled for this private bucket'))
                             ->hintAction($this->fieldHelpAction(
                                 name: 'privateAccessHelp',
                                 heading: 'Private Bucket Public-Access Check',
@@ -234,12 +234,12 @@ class CloudStorageSettings extends Page
                             ->infoTip(__('R2 S3 credentials cannot verify r2.dev or custom-domain exposure. Confirm this in the Cloudflare dashboard before using the bucket.'))
                             ->columnSpanFull(),
                         Placeholder::make('private_status')
-                            ->label('Status')
+                            ->label(__('Status'))
                             ->content(fn (): string => $this->isPrivateConfigured() ? 'Ready for connection test' : 'Using local private storage'),
                     ])
                     ->columns(2),
 
-                Section::make('Company isolation')
+                Section::make(__('Company isolation'))
                     ->schema([
                         Placeholder::make('path_layout')
                             ->hiddenLabel()
@@ -257,7 +257,7 @@ class CloudStorageSettings extends Page
         $this->form->fill($this->settingsState($settings));
 
         Notification::make()
-            ->title('Cloud storage settings saved')
+            ->title(__('Cloud storage settings saved'))
             ->body($settings->enabled()
                 ? 'New company media will use the configured R2 disks; legacy local files remain available during migration.'
                 : 'R2 is disabled. New files will use stable local public/private disks.')
@@ -369,8 +369,8 @@ class CloudStorageSettings extends Page
         $this->validate(
             [...$commonRules, ...$scopeRules],
             attributes: [
-                'data.access_key_id' => 'Access Key ID',
-                'data.secret_access_key' => 'Secret Access Key',
+                'data.access_key_id' => __('Access Key ID'),
+                'data.secret_access_key' => __('Secret Access Key'),
                 'data.endpoint' => 'S3 endpoint',
                 'data.public_bucket' => 'Public bucket name',
                 'data.public_url' => 'Public custom-domain URL',
@@ -395,58 +395,58 @@ class CloudStorageSettings extends Page
     protected function r2SetupGuideAction(): Action
     {
         return Action::make('r2SetupGuide')
-            ->label('R2 setup guide')
+            ->label(__('R2 setup guide'))
             ->icon(Heroicon::OutlinedBookOpen)
             ->color('gray')
-            ->modalHeading('Cloudflare R2 Setup Guide')
-            ->modalDescription('Create the storage topology and scoped S3 credentials before enabling new uploads.')
+            ->modalHeading(__('Cloudflare R2 Setup Guide'))
+            ->modalDescription(__('Create the storage topology and scoped S3 credentials before enabling new uploads.'))
             ->modalSubmitAction(false)
             ->modalCancelActionLabel('Close')
             ->modalWidth(Width::FiveExtraLarge)
             ->schema([
                 TextEntry::make('r2_setup_buckets')
-                    ->label('1. Create 2 Buckets')
+                    ->label(__('1. Create 2 Buckets'))
                     ->state([
                         'In Cloudflare Dashboard, open Storage & databases > R2 > Overview and create one public-media bucket and one private-files bucket.',
                         'Use different names, for example zamzam-public-media and zamzam-private-files. Keep both buckets in the same R2 account and jurisdiction.',
                     ])
                     ->bulleted(),
                 TextEntry::make('r2_setup_token')
-                    ->label('2. Create the R2 S3 Token')
+                    ->label(__('2. Create the R2 S3 Token'))
                     ->state([
                         'In R2 Overview, under Account Details, select Manage next to API Tokens and create an Account API token.',
                         'Choose Object Read & Write and scope the token to both bucket names. A general Cloudflare API key is not the required credential.',
                     ])
                     ->bulleted(),
                 TextEntry::make('r2_setup_credentials')
-                    ->label('3. Copy Credentials')
+                    ->label(__('3. Copy Credentials'))
                     ->state([
                         'From the confirmation screen, copy Access Key ID, Secret Access Key, and the S3 endpoint.',
                         'Save the Secret Access Key securely before leaving; Cloudflare does not show it again.',
                     ])
                     ->bulleted(),
                 TextEntry::make('r2_setup_access')
-                    ->label('4. Configure Public & Private Access')
+                    ->label(__('4. Configure Public & Private Access'))
                     ->state([
                         'Connect a production custom domain to the public bucket and paste its HTTPS URL into Public custom-domain URL.',
                         'On the private bucket, keep Public Development URL disabled and do not connect an enabled Custom Domain.',
                     ])
                     ->bulleted(),
                 TextEntry::make('r2_setup_activate')
-                    ->label('5. Save, Test, Then Enable')
+                    ->label(__('5. Save, Test, Then Enable'))
                     ->state([
                         'Keep Enable R2 for new uploads off and test the public bucket plus the private bucket when configured. Each Test button safely stages the current draft first.',
                         'Enable R2 only after the configured tests pass. Existing local files remain available and are not moved automatically.',
                     ])
                     ->bulleted(),
                 TextEntry::make('r2_dashboard')
-                    ->label('Cloudflare Dashboard')
+                    ->label(__('Cloudflare Dashboard'))
                     ->state('Open R2 Overview')
                     ->icon(Heroicon::OutlinedArrowTopRightOnSquare)
                     ->url(self::R2_DASHBOARD_URL)
                     ->openUrlInNewTab(),
                 TextEntry::make('r2_documentation')
-                    ->label('Official Documentation')
+                    ->label(__('Official Documentation'))
                     ->state('Open R2 authentication guide')
                     ->icon(Heroicon::OutlinedArrowTopRightOnSquare)
                     ->url(self::R2_AUTH_DOCS_URL)
@@ -475,11 +475,11 @@ class CloudStorageSettings extends Page
             ->modalWidth(Width::Large)
             ->schema([
                 TextEntry::make("{$name}_steps")
-                    ->label('Cloudflare Dashboard Steps')
+                    ->label(__('Cloudflare Dashboard Steps'))
                     ->state($steps)
                     ->bulleted(),
                 TextEntry::make("{$name}_documentation")
-                    ->label('Official Documentation')
+                    ->label(__('Official Documentation'))
                     ->state('Open Cloudflare R2 guide')
                     ->icon(Heroicon::OutlinedArrowTopRightOnSquare)
                     ->url($docsUrl)

@@ -377,8 +377,8 @@
     </style>
 
     <x-filament::section class="zz-performers-section">
-        <x-slot name="heading">Top Business Performers</x-slot>
-        <x-slot name="description">Best products, customers, and suppliers by confirmed business activity.</x-slot>
+        <x-slot name="heading">{{ __('Top Business Performers') }}</x-slot>
+        <x-slot name="description">{{ __('Best products, customers, and suppliers by confirmed business activity.') }}</x-slot>
 
         <div class="zz-performers">
             <div class="zz-performers__grid">

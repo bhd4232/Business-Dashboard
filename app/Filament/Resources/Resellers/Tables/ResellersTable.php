@@ -22,6 +22,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use App\Support\Lang;
 
 class ResellersTable
 {
@@ -31,9 +32,9 @@ class ResellersTable
             ->modifyQueryUsing(fn (Builder $query): Builder => $query->with('resellerLevel')->withSum('depositEntries as deposit_balance', 'amount'))
             ->columns([
                 TextColumn::make('reseller_status')
-                    ->label('Status')
+                    ->label(__('Status'))
                     ->badge()
-                    ->formatStateUsing(fn (?string $state): ?string => Customer::RESELLER_STATUSES[$state] ?? $state)
+                    ->formatStateUsing(fn (?string $state): ?string => Lang::map(Customer::RESELLER_STATUSES)[$state] ?? $state)
                     ->color(fn (?string $state): string => match ($state) {
                         'approved' => 'success',
                         'pending' => 'warning',
@@ -41,12 +42,12 @@ class ResellersTable
                         default => 'gray',
                     })
                     ->sortable(),
-                TextColumn::make('business_name')->label('Business / shop name')->searchable()->placeholder('-'),
+                TextColumn::make('business_name')->label(__('Business / shop name'))->searchable()->placeholder('-'),
                 TextColumn::make('resellerLevel.name')->label(__('Level'))->badge()->placeholder('-')->toggleable(),
-                TextColumn::make('name')->label('Applicant')->searchable(),
+                TextColumn::make('name')->label(__('Applicant'))->searchable(),
                 TextColumn::make('phone')->searchable(),
                 TextColumn::make('reseller_slug')
-                    ->label('Store')
+                    ->label(__('Store'))
                     ->placeholder('-')
                     ->formatStateUsing(fn (?string $state, Customer $record): ?string => filled($state) && $record->company?->domain
                         ? "{$record->company->domain}/store/{$state}"
@@ -59,11 +60,11 @@ class ResellersTable
                     ->numeric(2)
                     ->sortable()
                     ->toggleable(),
-                TextColumn::make('created_at')->label('Applied')->since()->sortable(),
+                TextColumn::make('created_at')->label(__('Applied'))->since()->sortable(),
             ])
             ->filters([
                 SelectFilter::make('reseller_status')
-                    ->label('Status')
+                    ->label(__('Status'))
                     ->options(fn (): array => collect(Customer::RESELLER_STATUSES)->except('none')->all()),
                 SelectFilter::make('reseller_level_id')
                     ->label(__('Level'))
@@ -72,7 +73,7 @@ class ResellersTable
             ->defaultSort('created_at', 'desc')
             ->recordActions([
                 Action::make('approve')
-                    ->label('Approve')
+                    ->label(__('Approve'))
                     ->icon(Heroicon::OutlinedCheckCircle)
                     ->color('success')
                     ->visible(fn (Customer $record): bool => $record->reseller_status !== 'approved')
@@ -82,14 +83,14 @@ class ResellersTable
                         $record->save();
                     }),
                 Action::make('reject')
-                    ->label('Reject')
+                    ->label(__('Reject'))
                     ->icon(Heroicon::OutlinedXCircle)
                     ->color('danger')
                     ->visible(fn (Customer $record): bool => $record->reseller_status !== 'rejected')
                     ->requiresConfirmation()
                     ->schema([
                         Textarea::make('reseller_note')
-                            ->label('Reason')
+                            ->label(__('Reason'))
                             ->rows(2),
                     ])
                     ->fillForm(fn (Customer $record): array => ['reseller_note' => $record->reseller_note])
@@ -108,7 +109,7 @@ class ResellersTable
             ->toolbarActions([
                 BulkActionGroup::make([
                     BulkAction::make('approveSelected')
-                        ->label('Approve selected')
+                        ->label(__('Approve selected'))
                         ->icon(Heroicon::OutlinedCheckCircle)
                         ->color('success')
                         ->action(function (Collection $records): void {
@@ -118,7 +119,7 @@ class ResellersTable
                                 $record->save();
                             });
 
-                            Notification::make()->title('Resellers approved')->success()->send();
+                            Notification::make()->title(__('Resellers approved'))->success()->send();
                         })
                         ->deselectRecordsAfterCompletion(),
                     BulkAction::make('setLevel')
@@ -147,14 +148,14 @@ class ResellersTable
                         })
                         ->deselectRecordsAfterCompletion(),
                     BulkAction::make('rejectSelected')
-                        ->label('Reject selected')
+                        ->label(__('Reject selected'))
                         ->icon(Heroicon::OutlinedXCircle)
                         ->color('danger')
                         ->requiresConfirmation()
                         ->action(function (Collection $records): void {
                             $records->each->update(['reseller_status' => 'rejected']);
 
-                            Notification::make()->title('Resellers rejected')->success()->send();
+                            Notification::make()->title(__('Resellers rejected'))->success()->send();
                         })
                         ->deselectRecordsAfterCompletion(),
                     DeleteBulkAction::make(),

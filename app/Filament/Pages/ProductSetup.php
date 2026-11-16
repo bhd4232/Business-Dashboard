@@ -83,7 +83,7 @@ class ProductSetup extends Page
                     'lg' => 3,
                 ])
                     ->schema([
-                        Section::make('Onboarding Wizard')
+                        Section::make(__('Onboarding Wizard'))
                             ->infoTip(__('Finish the client-ready setup after installation.'))
                             ->icon(Heroicon::OutlinedRocketLaunch)
                             ->columnSpan([
@@ -92,37 +92,37 @@ class ProductSetup extends Page
                             ])
                             ->schema([
                                 TextInput::make('companyName')
-                                    ->label('Company Name')
+                                    ->label(__('Company Name'))
                                     ->required()
                                     ->maxLength(120)
                                     ->autocomplete('organization'),
                                 TextInput::make('companyEmail')
-                                    ->label('Company Email')
+                                    ->label(__('Company Email'))
                                     ->email()
                                     ->maxLength(120)
                                     ->autocomplete('email'),
                                 TextInput::make('currency')
-                                    ->label('Currency')
+                                    ->label(__('Currency'))
                                     ->required()
                                     ->maxLength(12)
                                     ->suffix('৳')
                                     ->infoTip(__('Currency code, for example BDT (Tk).'))
                                     ->autocomplete(false),
                                 Select::make('timezone')
-                                    ->label('Timezone')
+                                    ->label(__('Timezone'))
                                     ->options($this->timezoneOptions())
                                     ->required()
                                     ->searchable(),
                                 Select::make('dateFormat')
-                                    ->label('Date Format')
+                                    ->label(__('Date Format'))
                                     ->options($this->dateFormatOptions())
                                     ->required(),
                                 Toggle::make('onboardingCompleted')
-                                    ->label('Mark onboarding complete'),
+                                    ->label(__('Mark onboarding complete')),
                                 Toggle::make('demoMode')
-                                    ->label('Enable demo mode'),
+                                    ->label(__('Enable demo mode')),
                                 TextInput::make('demoNotice')
-                                    ->label('Demo Notice')
+                                    ->label(__('Demo Notice'))
                                     ->maxLength(180)
                                     ->autocomplete(false)
                                     ->columnSpanFull(),
@@ -130,12 +130,12 @@ class ProductSetup extends Page
                             ->columns(2)
                             ->footerActions([
                                 Action::make('saveProductSetup')
-                                    ->label('Save Setup')
+                                    ->label(__('Save Setup'))
                                     ->icon(Heroicon::OutlinedCheckCircle)
                                     ->action(fn () => $this->saveSetup()),
                             ]),
 
-                        Section::make('Setup Checklist')
+                        Section::make(__('Setup Checklist'))
                             ->infoTip(__('A quick product-readiness snapshot.'))
                             ->icon(Heroicon::OutlinedClipboardDocumentCheck)
                             ->columnSpan([
@@ -159,32 +159,32 @@ class ProductSetup extends Page
                                     ]),
                             ]),
 
-                        Section::make('License Activation')
+                        Section::make(__('License Activation'))
                             ->infoTip(__('Activate this installation and keep support contact details up to date.'))
                             ->icon(Heroicon::OutlinedKey)
                             ->columnSpanFull()
                             ->schema([
                                 TextEntry::make('licenseStatus')
-                                    ->label('Current Status')
+                                    ->label(__('Current Status'))
                                     ->state(fn (): string => $this->licenseDetails()['is_active'] ? 'Active' : 'Not activated')
                                     ->badge()
                                     ->color(fn (): string => $this->licenseDetails()['is_active'] ? 'success' : 'warning'),
                                 TextEntry::make('maskedLicenseKey')
-                                    ->label('License Key')
+                                    ->label(__('License Key'))
                                     ->state(fn (): string => (string) $this->licenseDetails()['masked_key']),
                                 TextInput::make('licenseKey')
-                                    ->label('New License Key')
+                                    ->label(__('New License Key'))
                                     ->required()
                                     ->maxLength(32)
-                                    ->placeholder('ZZERP-XXXX-XXXX-XXXX')
+                                    ->placeholder(__('ZZERP-XXXX-XXXX-XXXX'))
                                     ->autocomplete(false),
                                 TextInput::make('licensedTo')
-                                    ->label('Licensed To')
+                                    ->label(__('Licensed To'))
                                     ->required()
                                     ->maxLength(120)
                                     ->autocomplete('organization'),
                                 TextInput::make('supportEmail')
-                                    ->label('Support Email')
+                                    ->label(__('Support Email'))
                                     ->email()
                                     ->maxLength(120)
                                     ->autocomplete('email'),
@@ -192,7 +192,7 @@ class ProductSetup extends Page
                             ->columns(3)
                             ->footerActions([
                                 Action::make('activateProductLicense')
-                                    ->label('Activate License')
+                                    ->label(__('Activate License'))
                                     ->icon(Heroicon::OutlinedKey)
                                     ->action(fn () => $this->activateLicense()),
                             ]),
@@ -236,7 +236,7 @@ class ProductSetup extends Page
         ]);
 
         Notification::make()
-            ->title('Product setup saved')
+            ->title(__('Product setup saved'))
             ->success()
             ->send();
     }
@@ -257,8 +257,8 @@ class ProductSetup extends Page
 
         if (! $activated) {
             Notification::make()
-                ->title('Invalid license key')
-                ->body('Use the format ZZERP-XXXX-XXXX-XXXX.')
+                ->title(__('Invalid license key'))
+                ->body(__('Use the format ZZERP-XXXX-XXXX-XXXX.'))
                 ->danger()
                 ->send();
 
@@ -268,7 +268,7 @@ class ProductSetup extends Page
         $this->licenseKey = null;
 
         Notification::make()
-            ->title('License activated')
+            ->title(__('License activated'))
             ->success()
             ->send();
     }
@@ -284,11 +284,11 @@ class ProductSetup extends Page
         $license = app(LicenseActivationService::class)->details();
 
         return [
-            ['label' => 'Company profile configured', 'done' => filled($company['name'])],
-            ['label' => 'Light or dark logo uploaded', 'done' => filled($company['logo']) || filled($company['dark_logo'])],
-            ['label' => 'Currency and timezone reviewed', 'done' => filled($company['currency']) && filled($company['timezone'])],
-            ['label' => 'License activated', 'done' => $license['is_active']],
-            ['label' => 'Onboarding marked complete', 'done' => $this->onboardingCompleted],
+            ['label' => __('Company profile configured'), 'done' => filled($company['name'])],
+            ['label' => __('Light or dark logo uploaded'), 'done' => filled($company['logo']) || filled($company['dark_logo'])],
+            ['label' => __('Currency and timezone reviewed'), 'done' => filled($company['currency']) && filled($company['timezone'])],
+            ['label' => __('License activated'), 'done' => $license['is_active']],
+            ['label' => __('Onboarding marked complete'), 'done' => $this->onboardingCompleted],
         ];
     }
 

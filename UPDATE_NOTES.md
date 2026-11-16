@@ -1,5 +1,15 @@
 # Update Notes
 
+## 2026-11-16 - Every other admin page rendered in Bangla and the English found fixed
+
+- **Why:** after Orders, Customers, Courier and the Trash pages, the owner asked for the next task. A probe rendered all 223 admin pages in Bangla and listed the English left: 738 distinct texts on 221 pages (apart from the release-notes history and the category icon list, which are English content).
+- **What:** the literals on those pages were wrapped in `__()` (PHP and Blade), constant label maps use `Lang::map()`, and about 900 Bangla keys were added to `lang/en.json` and `lang/bn.json`. The count fell to 172 distinct texts on 68 pages.
+- **Left on purpose:** data an admin typed or chose (role names such as "Trade Owner", the default AI prompt texts, company and customer names), identifiers and example values (`smtp.gmail.com`, `whisper-1`), and about 100 one-off places where the text sits inside code that is not a plain label (status words built from a code, the voucher tab titles, the stock-movement types, the Sales Automation statuses). They are the next small task.
+- **Important files:** `app/Filament/Pages/*`, `app/Filament/Resources/*`, `resources/views/filament/pages/*`, `lang/en.json`, `lang/bn.json`, `tests/Feature/AdminSettingsPagesBanglaTest.php`.
+- **Not covered:** the reseller, IMS, investor and trade panels (checked in their own earlier phases), and the English release notes.
+- **Needs Bangla review:** about 900 new keys. Please look at the technical wording first (Meta, Cloud Storage, Integrations), the permission names and the finance words.
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr` after the full suite passed (4677 passed, 7 skipped); `main` only on the owner's go-ahead.
+
 ## 2026-11-16 - Dates, times and counts in Bangla (identifiers stay Latin)
 
 - **Why:** the screenshots showed "নভে 16, 2026" (Bangla month, Latin day and year) and "3 এর মধ্যে 1 থেকে 3". The owner approved fixing it, with one rule: **IDs are not changed to Bangla, because they are the main key for finding a source** (decision 2026-11-16).

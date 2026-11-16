@@ -53,22 +53,22 @@ class SalesAutomation extends Page implements HasTable
     {
         return $table->query(CrmAiRun::query()->where('is_test', false)->with('conversation'))->defaultSort('id', 'desc')->columns([
             TextColumn::make('created_at')->dateTime()->sortable(),
-            TextColumn::make('conversation.contact_name')->label('Customer')->searchable(),
+            TextColumn::make('conversation.contact_name')->label(__('Customer'))->searchable(),
             TextColumn::make('status')->badge(),
             TextColumn::make('reason')->wrap()->limit(120),
             TextColumn::make('model')->toggleable(),
-            TextColumn::make('input_tokens')->label('Input tokens'),
-            TextColumn::make('output_tokens')->label('Output tokens'),
-            TextColumn::make('estimated_cost_usd')->label('Estimated USD')->placeholder('Rates not configured'),
-            TextColumn::make('duration_ms')->label('Duration (ms)'),
+            TextColumn::make('input_tokens')->label(__('Input tokens')),
+            TextColumn::make('output_tokens')->label(__('Output tokens')),
+            TextColumn::make('estimated_cost_usd')->label(__('Estimated USD'))->placeholder(__('Rates not configured')),
+            TextColumn::make('duration_ms')->label(__('Duration (ms)')),
         ])->filters([
             SelectFilter::make('status')->options(array_combine(['sent', 'suggested', 'skipped', 'handed_off', 'budget_blocked', 'failed', 'running', 'dismissed'], ['Sent', 'Suggested', 'Skipped', 'Handed off', 'Budget blocked', 'Failed', 'Running', 'Dismissed'])),
         ])->recordActions([
-            Action::make('review')->label('Review suggestion')->visible(fn (CrmAiRun $record) => filled($record->suggested_reply))
+            Action::make('review')->label(__('Review suggestion'))->visible(fn (CrmAiRun $record) => filled($record->suggested_reply))
                 ->schema([Textarea::make('reply')->disabled()->rows(7), Textarea::make('evidence')->disabled()->rows(8)])
                 ->fillForm(fn (CrmAiRun $record) => ['reply' => $record->suggested_reply, 'evidence' => json_encode($record->meta, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE)])
                 ->modalSubmitAction(false)->modalCancelActionLabel('Close'),
-            Action::make('inbox')->label('Open inbox')->url(fn (CrmAiRun $record) => Inbox::getUrl(['conversation' => $record->conversation_id, 'status' => 'all'])),
+            Action::make('inbox')->label(__('Open inbox'))->url(fn (CrmAiRun $record) => Inbox::getUrl(['conversation' => $record->conversation_id, 'status' => 'all'])),
             Action::make('dismiss')->visible(fn (CrmAiRun $record) => $record->status === 'suggested' && auth()->user()?->hasPermission('crm.manage'))
                 ->action(function (CrmAiRun $record): void {
                     abort_unless(auth()->user()?->hasPermission('crm.manage'), 403);

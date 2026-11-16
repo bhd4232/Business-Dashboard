@@ -52,7 +52,7 @@
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
                         <x-filament::button tag="a" href="tel:+{{ $row['phone'] }}" size="sm" color="gray" outlined>{{ __('Call') }}</x-filament::button>
-                        <x-filament::button tag="a" href="https://wa.me/{{ $row['phone'] }}" target="_blank" rel="noopener" size="sm" color="gray" outlined>WhatsApp</x-filament::button>
+                        <x-filament::button tag="a" href="https://wa.me/{{ $row['phone'] }}" target="_blank" rel="noopener" size="sm" color="gray" outlined>{{ __('WhatsApp') }}</x-filament::button>
                         @if ($this->canManage())
                             @if ($row['contacted_at'] && $row['contacted_at']->greaterThanOrEqualTo($row['last_at']))
                                 <x-filament::button size="sm" color="gray" wire:click="undoContacted('{{ $row['phone'] }}')">{{ __('Undo') }}</x-filament::button>

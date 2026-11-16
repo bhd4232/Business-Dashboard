@@ -25,6 +25,7 @@ use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Table;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Model;
+use App\Support\Lang;
 
 /**
  * Things sent to the customer after the order -- a missing item, a bag, a gift -- with the delivery charge, who paid
@@ -73,9 +74,9 @@ class ExtraShipmentsRelationManager extends RelationManager
             Select::make('charge_paid_by')
                 ->label(__('Delivery charge'))
                 ->options([
-                    OrderExtraShipment::PAID_BY_NONE => __(OrderExtraShipment::PAID_BY['none']),
-                    OrderExtraShipment::PAID_BY_CUSTOMER => __(OrderExtraShipment::PAID_BY['customer']),
-                    OrderExtraShipment::PAID_BY_SHOP => __(OrderExtraShipment::PAID_BY['shop']),
+                    OrderExtraShipment::PAID_BY_NONE => __(Lang::map(OrderExtraShipment::PAID_BY)['none']),
+                    OrderExtraShipment::PAID_BY_CUSTOMER => __(Lang::map(OrderExtraShipment::PAID_BY)['customer']),
+                    OrderExtraShipment::PAID_BY_SHOP => __(Lang::map(OrderExtraShipment::PAID_BY)['shop']),
                 ])
                 ->default(OrderExtraShipment::PAID_BY_NONE)
                 ->required()
@@ -125,13 +126,13 @@ class ExtraShipmentsRelationManager extends RelationManager
                     ->view('filament.orders.relation-cards.extra-shipment')
                     ->hiddenFrom('md'),
                 TextColumn::make('sent_on')->label(__('Sent on'))->date('d M Y')->sortable()->visibleFrom('md'),
-                TextColumn::make('reason')->label(__('Why'))->badge()->visibleFrom('md')->formatStateUsing(fn (string $state): string => __(OrderExtraShipment::REASONS[$state] ?? $state)),
+                TextColumn::make('reason')->label(__('Why'))->badge()->visibleFrom('md')->formatStateUsing(fn (string $state): string => __(Lang::map(OrderExtraShipment::REASONS)[$state] ?? $state)),
                 TextColumn::make('items_text')->label(__('Sent'))->state(fn (OrderExtraShipment $record): string => $record->itemsText())->wrap()->visibleFrom('md'),
                 TextColumn::make('delivery_charge')
                     ->label(__('Delivery charge'))
                     ->moneyWithoutTrailingZeroes('BDT')
                     ->visibleFrom('md')
-                    ->description(fn (OrderExtraShipment $record): string => __(OrderExtraShipment::PAID_BY[$record->charge_paid_by] ?? $record->charge_paid_by)),
+                    ->description(fn (OrderExtraShipment $record): string => __(Lang::map(OrderExtraShipment::PAID_BY)[$record->charge_paid_by] ?? $record->charge_paid_by)),
                 TextColumn::make('tracking_id')->label(__('Tracking ID'))->placeholder('-')->copyable()->visibleFrom('md'),
                 TextColumn::make('proofs')->label(__('Proof'))->state(fn (OrderExtraShipment $record): string => (string) count($record->proofs ?? []))->visibleFrom('md'),
             ])
