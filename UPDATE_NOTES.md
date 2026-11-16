@@ -57,7 +57,7 @@ What changed:
 
 Known limit: for an old line the rate shown is what the reseller's store charges today, not what was charged then (that was never saved).
 
-Verification: new test in `ResellerOwnCourierOrderTest`; reseller order, edit, voucher, portal, summary-card and track tests pass; full suite — see commit status.
+Verification: new test in `ResellerOwnCourierOrderTest`; reseller order, edit, voucher, portal, summary-card and track tests pass; full `php artisan test`: 4646 passed, 2 skipped, 0 failed.
 Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main`.
 
 ## 2026-11-16 - Reseller can change an order while its store cost is held
