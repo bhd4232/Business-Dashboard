@@ -214,10 +214,9 @@ class ResellerBalanceVoucherTest extends TestCase
         $this->assertEqualsWithDelta($cost['total'], $voucher->totalAmount(), 0.001);
         $this->assertSame(100.0, (float) $voucher->from_deposit);
         $this->assertSame(0.0, $service->depositBalance($this->reseller));
-        // Still cash on delivery: nothing recorded as paid on the order, and it cannot be taken twice or edited.
+        // Still cash on delivery: nothing recorded as paid on the order, and it cannot be taken twice.
         $this->assertSame(0, OrderPayment::query()->where('order_id', $order->getKey())->count());
         $this->assertFalse($service->canTakeCostFromBalance($order->fresh()));
-        $this->assertFalse($service->canEdit($order->fresh()));
         $this->assertEqualsWithDelta(500 - ($cost['total'] - 100), app(ResellerCommissionService::class)->balances($this->reseller)['available'], 0.01);
 
         $order->fresh()->update(['delivery_status' => \App\Models\CourierBooking::STATUS_DELIVERED]);
@@ -316,6 +315,66 @@ class ResellerBalanceVoucherTest extends TestCase
             ->assertActionVisible('balanceStatement')
             ->mountAction('balanceStatement')
             ->assertMountedActionModalSeeHtml('data-balance-statement');
+    }
+
+    public function test_the_reseller_can_change_an_order_whose_cost_is_held_and_the_held_amount_follows(): void
+    {
+        $order = $this->codOrder();
+        $line = $order->items()->sole();
+        $service = app(ResellerOwnCourierService::class);
+        $commissions = app(ResellerCommissionService::class);
+        $placement = app(ResellerOrderPlacementService::class);
+        $buyer = ['name' => 'Buyer', 'phone' => '01722000009', 'address' => 'Dhaka, Mirpur'];
+        $this->earn(1500);
+        $this->creditDeposit(100);
+        $before = $service->storeCost($order)['total'];
+        $voucher = $service->takeCostFromBalance($order);
+        $total = fn (): float => round($service->depositBalance($this->reseller) + $commissions->balances($this->reseller)['available'], 2);
+
+        $this->assertTrue($service->canEdit($order->fresh()));
+        $this->assertEqualsWithDelta(1600 - $before, $total(), 0.01);
+
+        // Two pieces instead of one: the extra cost comes from the earnings (the deposit is used up).
+        $placement->updateOrder($this->reseller, $order, $buyer, [['item_id' => $line->getKey(), 'quantity' => 2, 'price' => 500]]);
+        $more = $service->storeCost($order->fresh())['total'];
+
+        $this->assertGreaterThan($before, $more);
+        $this->assertSame(1, ResellerBalanceVoucher::query()->where('order_id', $order->getKey())->count());
+        $this->assertEqualsWithDelta($more, $voucher->fresh()->totalAmount(), 0.01);
+        $this->assertSame(100.0, (float) $voucher->fresh()->from_deposit);
+        $this->assertEqualsWithDelta(1600 - $more, $total(), 0.01);
+
+        // Back to one piece: the difference is given back, to the earnings first.
+        $placement->updateOrder($this->reseller, $order, $buyer, [['item_id' => $line->getKey(), 'quantity' => 1, 'price' => 500]]);
+
+        $this->assertEqualsWithDelta($before, $voucher->fresh()->totalAmount(), 0.01);
+        $this->assertSame(100.0, (float) $voucher->fresh()->from_deposit);
+        $this->assertEqualsWithDelta(1600 - $before, $total(), 0.01);
+
+        // More than the balance covers: the change is refused and nothing moves.
+        $errors = $this->errorsFor(fn () => $placement->updateOrder($this->reseller, $order, $buyer, [['item_id' => $line->getKey(), 'quantity' => 10, 'price' => 500]]));
+        $this->assertArrayHasKey('data.items', $errors);
+        $this->assertSame(1, (int) $line->fresh()->quantity);
+        $this->assertEqualsWithDelta($before, $voucher->fresh()->totalAmount(), 0.01);
+
+        // The delivery method cannot change while the cost is held.
+        $errors = $this->errorsFor(fn () => $placement->updateOrder($this->reseller, $order, $buyer, [['item_id' => $line->getKey(), 'quantity' => 1, 'price' => 500]], [], [], 'zero'));
+        $this->assertArrayHasKey('data.delivery_method', $errors);
+
+        // The statement still ends on the real balance, and delivery gives the whole (changed) cost back.
+        $this->assertEqualsWithDelta($total(), app(\App\Services\ResellerBalanceStatementService::class)->build($this->reseller)['balance'], 0.01);
+        $placement->updateOrder($this->reseller, $order, $buyer, [['item_id' => $line->getKey(), 'quantity' => 2, 'price' => 500]]);
+        $order->fresh()->update(['delivery_status' => \App\Models\CourierBooking::STATUS_DELIVERED]);
+        $this->assertSame(100.0, $service->depositBalance($this->reseller));
+        $this->assertFalse($voucher->fresh()->isOpenCost());
+
+        // The edit page tells the reseller the cost is held.
+        $held = $this->codOrder();
+        $this->creditDeposit(2000);
+        $service->takeCostFromBalance($held);
+        $this->asPortal();
+        Livewire::test(\App\Filament\Reseller\Pages\EditOrder::class, ['record' => $held->getKey()])
+            ->assertSeeHtml('data-held-cost-note');
     }
 
     public function test_the_reseller_gets_an_sms_when_a_cost_is_taken_and_when_it_is_given_back(): void

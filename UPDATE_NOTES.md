@@ -47,7 +47,25 @@ Commit status: committed and pushed to `ccr-0351925f-dtxzem`; not on `main`.
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-15 (latest) - SMS to the reseller when a cost is taken from / given back to the balance
+## 2026-11-16 (latest) - Reseller can change an order while its store cost is held
+
+Owner request: item 6 of the improvement list. Item 5 (keeping the store rate and the sale rate in their own columns on every line) was looked at and NOT done: `reseller_base_price` being empty or filled is what the commission, the store cost and the edit page use to tell the order types apart, so filling it everywhere would change money logic; a second pair of columns would only copy what `Order::resellerCostRate()` / `lineUnitPrice()` already give and could go stale; and the sale rate of old lines was never saved, so it cannot be filled in without inventing it.
+
+What changed:
+- `app/Services/ResellerOwnCourierService.php`: `canEdit()` no longer refuses an order with an open cost voucher; new `resettleHeldCost()` corrects the voucher and the deposit to the new store cost (extra: deposit first, then earnings, refused when short; less: earnings first, then deposit); audit action `reseller_order_cost_changed_with_order`.
+- `app/Services/ResellerOrderPlacementService.php::updateOrder()`: calls `resettleHeldCost()` for a store-delivered order; refuses a delivery-method change while a cost is held.
+- `app/Services/OrderActivityFeedService.php`: sentence for the new audit action.
+- `resources/views/filament/reseller/pages/edit-order.blade.php`: callout while the cost is held.
+- 3 new lang keys (en + bn).
+
+Known limits: no SMS for this correction (the reseller made the change themselves); staff changing the items in the ERP while a cost is held still does not correct the held amount.
+
+Needs Bangla review: the 3 new keys.
+
+Verification: new test in `ResellerBalanceVoucherTest` (more, less, refused when short, method change refused, statement total, full return on delivery, callout); `ResellerOrderEditTest`, `ResellerOwnCourierOrderTest`, TranslationParity, InfoTip pass; full suite — see commit status.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main`.
+
+## 2026-11-15 - SMS to the reseller when a cost is taken from / given back to the balance
 
 Owner request: item 3 of the improvement list. (Item 4, the voucher PDF in Bangla, was already done with the browser-check fixes: mPDF + Anek Bangla.)
 

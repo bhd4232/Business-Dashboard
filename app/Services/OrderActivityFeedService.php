@@ -194,6 +194,12 @@ class OrderActivityFeedService
                 $this->money($log->new_values['from_deposit'] ?? 0),
                 $this->money($log->new_values['from_earnings'] ?? 0),
             ),
+            'reseller_order_cost_changed_with_order' => sprintf(
+                'The reseller changed the order, so the store cost held from their balance changed too (voucher %s: deposit %s, earnings %s).',
+                $log->new_values['voucher'] ?? '-',
+                $this->money($log->new_values['deposit_change'] ?? 0),
+                $this->money($log->new_values['earnings_change'] ?? 0),
+            ),
             'updated' => match (true) {
                 array_key_exists('status', $log->new_values ?? []) => sprintf(
                     'Order status changed to %s by %s.',

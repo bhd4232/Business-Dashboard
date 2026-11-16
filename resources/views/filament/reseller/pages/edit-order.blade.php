@@ -30,6 +30,13 @@
                     : __('You can change this order until the store books the courier. Once it is booked this page no longer opens.') }}</div>
             </div>
 
+            @if (! $prepaid && app(\App\Services\ResellerOwnCourierService::class)->hasOpenCostVoucher($order))
+                <div class="flex items-start gap-3 rounded-xl bg-warning-50 p-3.5 text-sm text-warning-900 dark:bg-warning-500/10 dark:text-warning-200" role="note" data-held-cost-note>
+                    <x-filament::icon icon="heroicon-o-banknotes" class="mt-0.5 h-5 w-5 shrink-0" />
+                    <div>{{ __('The store cost of this order is held from your balance. If your change raises the cost, the extra is taken from your balance; if it lowers it, the difference is given back.') }}</div>
+                </div>
+            @endif
+
             {{ $this->form }}
         </div>
 
