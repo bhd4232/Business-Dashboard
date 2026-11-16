@@ -5,13 +5,13 @@
 Owner screenshot showed the More sheet icon tiles staying brown in dark mode while the selected company colour was blue; the tile rule was hard-coded to a translucent amber.
 
 Fix:
-- Dark mode uses the selected company colour's `--primary-950` shade for the More and quick-create icon tiles, so a blue company gets deep navy, a green company deep green, and so on.
+- Dark mode uses the selected company colour's `--primary-950` shade for the More and quick-create icon tiles, the bottom-navigation company avatar, and the active bottom-navigation icon tile, so a blue company gets deep navy, a green company deep green, and so on.
 - Light mode is unchanged (`--primary-50` tiles).
 - The order view's frozen action dock is untouched.
 
 Verification:
-- `AdminBottomNavigationTest` 18 passed (117 assertions), including a CSS regression test for the dark rule.
-- Browser check at 390px in dark mode with a blue company: icon background resolves to the company's `--primary-950`, not amber.
+- `AdminBottomNavigationTest` 18 passed (123 assertions), including a CSS regression test for the dark rule.
+- Browser check at 390px in dark mode with a blue company: icon backgrounds and the bottom-navigation company/active-icon backgrounds resolve to the company's `--primary-950`, not amber.
 - `npm run build` passed with `NODE_OPTIONS=--max-old-space-size=8192`.
 - Review capture: `docs/design/more-menu-preview/more-menu-dark-company-shade.png`.
 
