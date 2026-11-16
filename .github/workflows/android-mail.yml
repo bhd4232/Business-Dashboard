@@ -3,6 +3,11 @@ name: Android (ZamZam Mail)
 # Builds the "mail" flavor (ZamZam Mail, com.zamzamint.mail). Kept apart from
 # the CI workflow so a normal deploy does not pay for a second Android build:
 # this runs only when the Android shell changes, or when started by hand.
+#
+# Runs on the owner's own runner (labels zamzam/self-hosted), like build-android
+# in deploy.yml: the GitHub-hosted minutes are not available (account payment
+# suspended, 2026-11-16). The runner has no Android SDK, so the first step
+# installs it once into ~/android-sdk; later builds reuse it.
 on:
   push:
     branches:
@@ -15,7 +20,7 @@ on:
 
 jobs:
   build-android-mail:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, X64, zamzam]
     env:
       FIREBASE_ANDROID_GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.FIREBASE_ANDROID_GOOGLE_SERVICES_JSON_BASE64 }}
 
@@ -38,6 +43,31 @@ jobs:
       - name: Install npm dependencies
         run: npm ci
 
+      # Google's own command-line tools, downloaded once and kept in ~/android-sdk
+      # (the same install deploy.yml's build-android does). Licences are accepted so
+      # Gradle can fetch any other part it asks for. (A pipe from `yes` ends with
+      # SIGPIPE, hence the `|| true`.)
+      - name: Install Android SDK
+        run: |
+          export ANDROID_HOME="$HOME/android-sdk"
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            mkdir -p "$ANDROID_HOME/cmdline-tools"
+            curl -fsSL -o "$RUNNER_TEMP/cmdline-tools.zip" "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip"
+            rm -rf "$RUNNER_TEMP/cmdline-tools"
+            if command -v unzip > /dev/null; then
+              unzip -q "$RUNNER_TEMP/cmdline-tools.zip" -d "$RUNNER_TEMP/cmdline-tools"
+            else
+              python3 -m zipfile -e "$RUNNER_TEMP/cmdline-tools.zip" "$RUNNER_TEMP/cmdline-tools"
+            fi
+            mv "$RUNNER_TEMP/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
+            chmod +x "$ANDROID_HOME"/cmdline-tools/latest/bin/*
+          fi
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
+
       # The Firebase file must list com.zamzamint.mail, or the build fails
       # ("No matching client found for package name"). Until the owner adds
       # that app in Firebase, build without it: the app works, push is off.
@@ -46,13 +76,13 @@ jobs:
         run: |
           printf '%s' "${FIREBASE_ANDROID_GOOGLE_SERVICES_JSON_BASE64}" \
             | base64 --decode \
-            > /tmp/google-services.json
-          if grep -q '"com.zamzamint.mail"' /tmp/google-services.json; then
-            cp /tmp/google-services.json android/app/google-services.json
+            > "${RUNNER_TEMP}/google-services.json"
+          if grep -q '"com.zamzamint.mail"' "${RUNNER_TEMP}/google-services.json"; then
+            cp "${RUNNER_TEMP}/google-services.json" android/app/google-services.json
           else
             echo "::warning::google-services.json has no com.zamzamint.mail app; building ZamZam Mail without push."
           fi
-          rm -f /tmp/google-services.json
+          rm -f "${RUNNER_TEMP}/google-services.json"
 
       - name: Sync Capacitor Android project
         run: npx cap sync android
@@ -95,13 +125,25 @@ jobs:
           # Android only installs an APK with a higher code than the one on the phone.
           ZZ_VERSION_CODE: ${{ github.run_number }}
         run: |
+          # The runner is the owner's own machine: never leave the keystore on it, even when the build fails.
+          trap 'rm -f "${RUNNER_TEMP}/zamzam-mail.jks"' EXIT
           printf '%s' "${MAIL_KEYSTORE_BASE64}" | base64 --decode > "${RUNNER_TEMP}/zamzam-mail.jks"
           export ZZ_KEYSTORE_FILE="${RUNNER_TEMP}/zamzam-mail.jks"
           ./gradlew assembleMailRelease --no-daemon
-          rm -f "${RUNNER_TEMP}/zamzam-mail.jks"
+
+      # GitHub's artifact storage can be full (it is, while the account is
+      # suspended), and then the upload fails. So the APK is also kept on the
+      # runner, in ~/zamzam-mail-apk, named with the run number.
+      - name: Keep a copy of the release APK on the runner
+        if: steps.signing.outputs.signed == 'true'
+        run: |
+          mkdir -p "$HOME/zamzam-mail-apk"
+          cp android/app/build/outputs/apk/mail/release/app-mail-release.apk "$HOME/zamzam-mail-apk/zamzam-mail-release-${{ github.run_number }}.apk"
+          echo "APK kept at $HOME/zamzam-mail-apk/zamzam-mail-release-${{ github.run_number }}.apk" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload signed release APK
         if: steps.signing.outputs.signed == 'true'
+        continue-on-error: true
         uses: actions/upload-artifact@v6
         with:
           name: zamzam-mail-release-apk
@@ -114,8 +156,16 @@ jobs:
           ZZ_VERSION_CODE: ${{ github.run_number }}
         run: ./gradlew assembleMailDebug --no-daemon
 
+      - name: Keep a copy of the debug APK on the runner
+        if: steps.signing.outputs.signed != 'true'
+        run: |
+          mkdir -p "$HOME/zamzam-mail-apk"
+          cp android/app/build/outputs/apk/mail/debug/app-mail-debug.apk "$HOME/zamzam-mail-apk/zamzam-mail-debug-${{ github.run_number }}.apk"
+          echo "APK kept at $HOME/zamzam-mail-apk/zamzam-mail-debug-${{ github.run_number }}.apk" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Upload debug APK
         if: steps.signing.outputs.signed != 'true'
+        continue-on-error: true
         uses: actions/upload-artifact@v6
         with:
           name: zamzam-mail-debug-apk

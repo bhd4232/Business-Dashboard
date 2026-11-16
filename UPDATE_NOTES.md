@@ -20,7 +20,23 @@ Owner steps (the only way to get this fully permanent):
 2. Uninstall the ZamZam Dashboard app on the phone once, then install an APK built from the runner (the one from CI run 43699237440 or any later one). The first install after that, and every later one, updates in place.
 
 Commit status:
-- Committed to the feature branch `claude/order-management-features-nafks7`; not on `main` yet (needs the owner's approval).
+- Committed to the feature branch `claude/order-management-features-nafks7` (`cbefcf0d`), merged with `main` (ZamZam Mail runner change) and put on `main` on the owner's explicit approval (2026-11-16). The merge kept both [Unreleased] entries; the explicit `**Release type:** Maintenance Update` line of the Mail entry was dropped so the release is labelled from its content (`Fixed` + `Changed` = Patch/Fix Update; the version number is the same either way).
+
+## 2026-11-16 — ZamZam Mail Android workflow moves to the self-hosted runner
+
+Owner: the GitHub payment is suspended and will not be fixed, so GitHub-hosted jobs fail at start ("recent account payments have failed"). The ZamZam Mail workflow run on `main` (43835052829) died in 2 seconds for that reason. The owner asked whether the self-hosted runner can build it: yes, `build-android` in `deploy.yml` already does since 2026-11-15.
+
+What changed:
+- `.github/workflows/android-mail.yml`: `runs-on` is the self-hosted runner; the "Install Android SDK" step is copied from `deploy.yml` (SDK kept in `~/android-sdk`); Firebase file decoded into `$RUNNER_TEMP`; keystore removed by `trap`; the APK is also copied to `~/zamzam-mail-apk/`; both artifact uploads are `continue-on-error` (artifact storage is over quota).
+- `docs/mail-app-install.md`, `mobile-shell/README.md`: where to find the APK when the artifact is missing.
+
+Verification: workflow YAML parses. Run on the self-hosted runner from the branch: SDK install, Firebase file (it lists `com.zamzamint.mail`), `testMailDebugUnitTest` and `assembleMailDebug` passed; `Upload debug APK` failed softly because GitHub's artifact storage is full. Release signing secrets are still missing, so only the debug APK was built.
+
+Needs Bangla review: none.
+
+Commit status:
+
+- Committed (`79ffa35fd`) and put on `main` on the owner's explicit approval (2026-11-16). The workflow run from the branch (run 3) passed on the runner: Android unit tests and the debug APK; the artifact upload failed softly (storage quota), the APK is in `~/zamzam-mail-apk/zamzam-mail-debug-3.apk` on the runner.
 
 ## 2026-11-16 — Dark-mode menu icon backgrounds follow the company colour
 
