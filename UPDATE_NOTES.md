@@ -9,7 +9,24 @@ CI #416 (the Android upload fix) failed in `tests` with 2 failures, so `cut-rele
 Verification: both classes 53 passed (259 assertions); `AllCompaniesImsTest` alone 8 of 8 runs without a collision. The full suite is run before this goes to `main`.
 
 Commit status:
-- Committed to `claude/order-management-features-nafks7`; not on `main` yet (waiting for the owner's approval; `main` stays red until it is there).
+- Committed (`01f60a0b`) and put on `main` on the owner's explicit approval (2026-11-16). Full suite on the branch before the merge with `main`'s company-switch commit: 4674 passed, 0 failed.
+
+## 2026-11-16 (evening) — ZamZam Mail: company switch in the phone bar
+
+Owner installed ZamZam Mail on a phone (screenshot): "No mailbox yet" for the current company and no way to switch. The top bar's company dropdown is hidden at phone width (`.fi-topbar .zz-company-switcher { display: none !important }`), and my mail bottom bar had `company => null` with a wrong comment that the switch "stays in the top bar's user menu".
+
+What changed:
+- `AdminBottomNavigation::companyData()` (extracted from `viewData()`, same output) now also feeds `mailViewData()`.
+- New partial `admin-bottom-company-sheet.blade.php` (the ERP bar's company sheet, moved unchanged) is included by both bars; the mail nav adds a **Company** button (favicon chip) when the user has several companies or is a super admin.
+- CSS: round 1.5rem avatar in the tab icon slot. Posts to the existing `admin.company.switch` route (access check unchanged).
+
+Verification: see the commit status below. Not looked at in a browser or on the phone (needs `npm run build` and a deploy; checked by tests only).
+
+Needs Bangla review: none (existing keys).
+
+Commit status:
+
+- Committed on `feature/mail-app-company-switch` and put on `main` (b3c69d679) on the owner's explicit approval (2026-11-16). `MailAppModeTest` + `AdminBottomNavigationTest`: 31 passed; Pint passed.
 
 ## 2026-11-16 — Android build: keep the APK on the runner when GitHub's artifact storage is full
 

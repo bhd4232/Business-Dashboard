@@ -4784,6 +4784,12 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
     border-radius: 0.4375rem;
 }
 
+/* ZamZam Mail's Company button: the company favicon as a round chip in the tab's icon slot (the avatar fills its parent). */
+.zz-bottom-tab-icon > .zz-company-avatar {
+    width: 1.5rem;
+    height: 1.5rem;
+}
+
 .zz-bottom-tab.is-active .zz-bottom-tab-icon {
     background: var(--primary-50);
 }
