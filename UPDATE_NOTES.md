@@ -1,5 +1,26 @@
 # Update Notes
 
+## 2026-11-16 — Quotations pilot: list, form and Trash
+
+Owner approved the all-page design and asked to implement it.
+
+What changed:
+- Quotations list: four KPIs (open, expiring this week, converted this month, total open value), real-status tabs, compact two-line rows and phone cards.
+- Primary action is **Edit**; Mark Sent / Accepted / Rejected / Convert to Order / Public link / WhatsApp are in `⋯`.
+- Expiring-this-week quick filter.
+- Create/Edit: the Quotation and Totals cards beside Items on desktop, stacked on phones; sticky Create/Save changes. The item repeater keeps the existing product, variation, quantity, price and total logic.
+- Trash: shared list/phone-card layer with Restore and permanent delete.
+- Public customer quotation page unchanged.
+- Bilingual labels for the new list/KPI/form/actions.
+
+Verification:
+- `QuotationsPilotTest` 3 passed (30 assertions); `QuotationTest`, `CrmTrashTest`, `TranslationParityTest` and `InfoTipGuardTest` pass.
+- Browser checks at 1440px and 390px, English and Bangla; no console/runtime errors.
+- `npm run build` passed with `NODE_OPTIONS=--max-old-space-size=8192`.
+
+Commit status:
+- Ready to commit on `feature/erp-pages-pilot`; main untouched until the owner approves.
+
 ## 2026-11-15 — Merge `main` into the ERP pages pilot for the main push
 
 Owner instruction: push everything done so far to `main` together. `main` was 36 commits ahead (`v2.150.1`); it was fetched into the local object store with a pure-Python Git client because the sandbox's qroot/libc crashes `git fetch`, merged into `feature/erp-pages-pilot`, and every conflict was resolved by hand keeping both sides.
@@ -80,23 +101,6 @@ Commit status: committed and pushed to `ccr-0351925f-dtxzem`; not on `main`.
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-15 — Quotations design preview
-
-Owner asked to see the Quotations design before implementation.
-
-What changed:
-- Added `docs/design/quotations-preview/`: list, new form, edit form and Trash, desktop and phone crops.
-- Proposed four KPIs: Open quotations, Expiring this week, Converted this month, Total value.
-- Tabs use the real statuses: All, Draft, Sent, Accepted, Rejected, Expired.
-- Desktop rows are compact; phone uses cards; the primary action is Edit because Quotations has no view route.
-- Form keeps Quotation → Items → Totals, with open cards and no new fields.
-- **No production page changed.** The customer-facing public quotation link is outside this admin-page board.
-
-Verification:
-- Static preview opened at 1560px and cropped at desktop/phone widths; no runtime code touched.
-
-Commit status:
-- Ready to commit on `feature/erp-pages-pilot`; awaiting owner approval of the design and KPI numbers.
 ## 2026-11-15 — Voucher view page card/approval-trail design
 
 Owner asked for the voucher view page to get the same design treatment as the product view.

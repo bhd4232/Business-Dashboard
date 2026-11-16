@@ -1267,7 +1267,7 @@ Flow:
 - `quotations:mark-expired` runs daily at 00:30 to expire past-`valid_until` sent quotations.
 - All three company-owned models (`Lead`, `Quotation`, `QuotationItem`) use `BelongsToCompany` and are covered by `MultiCompanyIsolationTest`.
 
-Admin resources live under the "CRM" navigation group: `app/Filament/Resources/Leads/`, `app/Filament/Resources/Quotations/`.
+Admin resources live under the "CRM" navigation group: `app/Filament/Resources/Leads/`, `app/Filament/Resources/Quotations/`. Quotations now uses the shared compact list language (four KPIs, real-status tabs, two-line rows, phone cards, Edit + workflow menu), a card/fold create/edit form with sticky save, and the same list layer on Trash; the public quotation link is unchanged.
 
 Conversation Inbox and chat-to-order:
 
