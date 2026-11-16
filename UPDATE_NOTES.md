@@ -62,7 +62,7 @@ Known limits: no SMS for this correction (the reseller made the change themselve
 
 Needs Bangla review: the 3 new keys.
 
-Verification: new test in `ResellerBalanceVoucherTest` (more, less, refused when short, method change refused, statement total, full return on delivery, callout); `ResellerOrderEditTest`, `ResellerOwnCourierOrderTest`, TranslationParity, InfoTip pass; full suite — see commit status.
+Verification: new test in `ResellerBalanceVoucherTest` (more, less, refused when short, method change refused, statement total, full return on delivery, callout); `ResellerOrderEditTest`, `ResellerOwnCourierOrderTest`, TranslationParity, InfoTip pass; full `php artisan test`: 4645 passed, 2 skipped, 0 failed.
 Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main`.
 
 ## 2026-11-15 - SMS to the reseller when a cost is taken from / given back to the balance
