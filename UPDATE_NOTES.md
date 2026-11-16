@@ -14,7 +14,7 @@ Needs Bangla review: none.
 
 Commit status:
 
-- Committed on `fix/mail-app-bar-taps` and pushed; not on `main` yet (waiting for the owner's approval). `MailAppModeTest`: 14 passed; Pint passed.
+- Committed on `fix/mail-app-bar-taps` and put on `main` (877b62c6f) on the owner's explicit approval (2026-11-16). `MailAppModeTest`: 14 passed; Pint passed.
 
 ## 2026-11-16 — Two tests made CI on `main` red (a clock-dependent one and a random one)
 
