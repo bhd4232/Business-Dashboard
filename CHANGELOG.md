@@ -2,6 +2,8 @@
 
 ### Added
 
+- **Suppliers list/view/create/edit/Trash use the compact card language.** 2026-11-16. The list has compact two-line supplier rows and phone cards, View as the primary action and Edit under `⋯`; the view page has an identity header, balance/purchase/account facts, Supplier and Address cards; create/edit keep the existing fields in open cards, with an empty Trade & Banking fold collapsed; Trash uses the shared list layer with Restore. Suppliers stays a Tier B page, so no new KPI strip was invented. Fields, bank details and balance rules are unchanged.
+
 - **Purchases list uses the approved compact design.** 2026-11-16. The list now has four live KPIs (open purchases, received this month, owed to suppliers, landed cost pending), phase tabs (All/Draft/In transit/Received/Cancelled), compact two-line rows and phone cards. View is the primary action; Edit and the PI/CI/PL document actions stay under `⋯`. The existing approved purchase view/create wizard/edit form are retained; the phone purchase action row wraps instead of clipping, and Trash uses the shared list layer with Restore. Fields, workflow, landed-cost and money rules are unchanged.
 
 - **Expenses admin pages use the compact list/card language.** 2026-11-16. The list keeps the live category-summary cards, adds compact two-line rows and phone cards with View as the primary action and Edit under `⋯`; the view page has an identity header, four facts, Expense details and Note cards; create/edit use Expense/Note open cards with the supplier-cost fold on the side; Trash uses the shared list layer with Restore plus permanent delete under `⋯`. Fields, validation, account/ledger rules and permissions are unchanged.
@@ -16,6 +18,7 @@
 
 ### Technical Notes
 
+- Suppliers pilot: `SuppliersTable` compact rows/phone card/View + `⋯`; `SupplierForm` open-card classes + collapsed empty banking fold; `SupplierViewData` + `filament/suppliers/view-*.blade.php`; `TrashedSuppliers` shared layer/Restore. Tests: `SuppliersPilotTest` (3), `PeopleTrashTest`; no migration.
 - Purchases pilot: `app/Filament/Resources/Purchases/Support/PurchaseListData.php` + `filament/purchases/list-kpis.blade.php`/`list-card.blade.php`; `ListPurchases` KPI/tabs/content; `PurchasesTable` compact rows/phone cards/View + `⋯`; `TrashedPurchases` shared layer/Restore; existing `ViewPurchase`/wizard/`PurchaseForm` kept. Tests: `PurchasesPilotTest` (3), existing purchase/view/create/edit/trash/translation batch (56 passed). No migration.
 - Expenses pilot: the page keeps `ExpenseCategorySummaryWidget`; `ExpensesTable` compact rows/phone card + View/Edit actions; `ExpenseForm` two-column open-card layout; `ExpenseViewData` + `filament/expenses/view-*.blade.php`; `TrashedExpenses` same list layer and Trash actions. Tests: `ExpensesPilotTest` (3), existing finance/expense tests (38); no migration.
 - Resellers pilot: `app/Filament/Resources/Resellers/Support/ResellerListData.php` + `ResellerViewData.php`; `filament/resellers/list-kpis.blade.php`, `list-card.blade.php`, `view-*.blade.php`, relation phone cards; `ResellersTable` KPIs/tabs/phone card/conditional actions; `ResellerForm` two open cards; `TrashedResellers` same list layer and Trash actions. Tests: `ResellersPilotTest` (3), existing `ResellerResourceTest` (8), `ResellerDepositAdminTest`; no migration.

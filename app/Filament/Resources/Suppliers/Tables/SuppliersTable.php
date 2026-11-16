@@ -2,60 +2,74 @@
 
 namespace App\Filament\Resources\Suppliers\Tables;
 
+use App\Models\Supplier;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
-use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class SuppliersTable
 {
     public static function configure(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->withCount('purchases'))
             ->columns([
                 TextColumn::make('name')
+                    ->label(__('Supplier'))
                     ->searchable()
-                    ->sortable(),
-
-                TextColumn::make('company_name')
-                    ->label('Company')
-                    ->searchable()
-                    ->sortable(),
+                    ->sortable()
+                    ->description(fn (Supplier $record): string => $record->company_name ?: __('No company')),
 
                 TextColumn::make('phone')
-                    ->searchable(),
+                    ->label(__('Contact'))
+                    ->searchable()
+                    ->placeholder('—')
+                    ->description(fn (Supplier $record): string => $record->email ?: __('No email')),
 
                 TextColumn::make('current_balance')
+                    ->label(__('Balance'))
                     ->moneyWithoutTrailingZeroes('BDT')
-                    ->sortable(),
-
-                IconColumn::make('is_active')
-                    ->label('Active')
-                    ->boolean(),
-
-                TextColumn::make('created_at')
-                    ->dateTime()
                     ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: true),
+                    ->description(fn (Supplier $record): string => trans_choice(':count purchase|:count purchases', (int) $record->purchases_count, ['count' => (int) $record->purchases_count])),
+
+                TextColumn::make('is_active')
+                    ->label(__('Status'))
+                    ->badge()
+                    ->formatStateUsing(fn (bool $state): string => $state ? __('Active') : __('Inactive'))
+                    ->color(fn (bool $state): string => $state ? 'success' : 'gray'),
+
+                ViewColumn::make('phone_card')
+                    ->view('filament.suppliers.list-card')
+                    ->label('')
+                    ->hiddenFrom('md'),
             ])
             ->filters([
                 TernaryFilter::make('is_active')
-                    ->label('Active status')
-                    ->trueLabel('Active suppliers')
-                    ->falseLabel('Inactive suppliers'),
+                    ->label(__('Active status'))
+                    ->trueLabel(__('Active suppliers'))
+                    ->falseLabel(__('Inactive suppliers')),
             ])
             ->recordActions([
-                ViewAction::make(),
-                EditAction::make(),
+                ViewAction::make()->button()->color('primary'),
+                ActionGroup::make([
+                    EditAction::make(),
+                ])
+                    ->icon('heroicon-o-ellipsis-horizontal')
+                    ->color('gray')
+                    ->iconButton(),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
                 ]),
-            ]);
+            ])
+            ->defaultSort('name');
     }
 }

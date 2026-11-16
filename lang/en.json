@@ -7053,5 +7053,12 @@
     "No warehouse": "No warehouse",
     "Not received yet": "Not received yet",
     "Received this month": "Received this month",
-    "Supplier payable": "Supplier payable"
+    "Supplier payable": "Supplier payable",
+    "Active status": "Active status",
+    "Active suppliers": "Active suppliers",
+    "Current balance": "Current balance",
+    "Inactive suppliers": "Inactive suppliers",
+    "No company": "No company",
+    "No email": "No email",
+    "Supplier Information": "Supplier Information"
 }

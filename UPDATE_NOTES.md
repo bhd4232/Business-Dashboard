@@ -1,5 +1,23 @@
 # Update Notes
 
+## 2026-11-16 — Suppliers pilot
+
+Wave 2 continues after Purchases.
+
+What changed:
+- List: compact supplier rows and phone cards; View primary, Edit under `⋯`; CSV import/export and filters retained.
+- View: identity header, four facts (current/opening balance, purchases, supplier account), Supplier and Address cards.
+- Create/Edit: open-card form; empty Trade & Banking details collapse by default.
+- Trash: shared list/phone-card layer, Restore + permanent delete under `⋯`.
+- Suppliers remains Tier B (no invented KPI strip); fields, bank details and balance rules unchanged.
+
+Verification:
+- `SuppliersPilotTest` 3 passed (24 assertions); `PeopleTrashTest`, translation/info-tip tests passed; `npm run build` passed.
+- Browser checks at 1440px and 390px, English and Bangla; captures in `docs/design/suppliers-pilot/`.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-16 — Purchases list pilot
 
 Next Wave 2 page after Expenses. The approved purchase view, five-step create wizard and edit form already exist; this work brings the list and Trash into the same compact language.
