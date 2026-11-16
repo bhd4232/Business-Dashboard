@@ -52,6 +52,7 @@ as the installed app.
 - **The same signing key for every build.** Android only updates an app with a build signed by the same key; see
   `docs/deployment.md` → "Android app signing key" (the secret `ERP_KEYSTORE_BASE64`). A build signed with another key is stored and
   published like any other, but Android refuses to install it ("App not installed as package conflicts with an existing package").
+- **An APK of at most 12 MB.** The server accepts uploads up to 12 MB (`upload_max_filesize` in `docker/php.ini`, nginx `client_max_body_size`, the Livewire upload rule), for the CI upload and for **Upload APK** alike. A build today is about 5 MB. If the app ever grows past 12 MB those limits have to be raised together first.
 - **A higher version code each time.** CI uses its run number (`ZZ_VERSION_CODE`); the version name is `1.0.<run number>`. Do not rename
   `deploy.yml`: the run number would start again at 1.
 - **`storage/app` must survive a redeploy** (a persistent volume in Coolify). If the files are lost, the published build is no longer

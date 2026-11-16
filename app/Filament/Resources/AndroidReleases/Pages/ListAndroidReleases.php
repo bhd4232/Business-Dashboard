@@ -52,7 +52,7 @@ class ListAndroidReleases extends ListRecords
                     ->label(__('APK file'))
                     ->disk('local')
                     ->directory('android-releases-incoming')
-                    ->maxSize(30720)
+                    ->maxSize(12288)
                     ->required()
                     ->infoTip(__('The file the build made, usually app-erp-debug.apk. It must be signed with the same key as the app on the phones, or Android refuses to update.')),
                 TextInput::make('version_code')
