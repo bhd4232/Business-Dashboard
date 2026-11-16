@@ -15,7 +15,7 @@ Needs Bangla review: none (existing keys).
 
 Commit status:
 
-- Branch `feature/mail-app-company-switch`, not committed yet.
+- Committed on `feature/mail-app-company-switch` and pushed; not on `main` yet (waiting for the owner's approval). `MailAppModeTest` + `AdminBottomNavigationTest`: 31 passed; Pint passed.
 
 ## 2026-11-16 — Android build: keep the APK on the runner when GitHub's artifact storage is full
 
