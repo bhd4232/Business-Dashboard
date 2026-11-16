@@ -336,6 +336,55 @@ class ResellerOwnCourierOrderTest extends TestCase
         }
     }
 
+    public function test_a_prepaid_line_that_kept_no_sale_rate_is_invoiced_at_the_rate_the_reseller_set(): void
+    {
+        // Owner rule (2026-11-16): the reseller's customer never sees what the store charged the reseller,
+        // also on an old order or on a line staff added in the ERP (neither kept a sale rate).
+        $this->reseller->update(['reseller_store_name' => 'Rima Fashion']);
+        $ring = $this->pickProduct('Ring', tier: 300, stock: 40, price: 450);
+        $cap = $this->pickProduct('Cap', tier: 200, stock: 40, price: 350);
+        \App\Models\ResellerProduct::query()->updateOrCreate(
+            ['customer_id' => $this->reseller->getKey(), 'product_id' => $cap->getKey()],
+            ['company_id' => $this->company->getKey(), 'price' => 555],
+        );
+        $zero = app(ResellerOrderPlacementService::class)->place($this->reseller, [
+            'name' => 'Buyer', 'phone' => '01722000009', 'address' => 'Dhaka, Mirpur', 'note' => null,
+        ], [['product_id' => $ring->getKey(), 'quantity' => 2, 'price' => 777]], null, [
+            'payment_method_id' => $this->bkash->getKey(), 'sender' => '01999999999', 'transaction_id' => 'TRX8',
+        ]);
+
+        // An old line: the sale rate was never saved. It falls back to the suggested selling price (450), not the cost (310).
+        $old = $zero->items()->sole();
+        $old->forceFill(['reseller_retail_price' => null])->saveQuietly();
+        $this->assertSame(450.0, $zero->fresh()->lineUnitPrice($old->fresh()));
+
+        // A line staff add in the ERP: the rate the reseller set for the product is saved on it.
+        $added = \App\Models\OrderItem::query()->create([
+            'order_id' => $zero->getKey(), 'product_id' => $cap->getKey(), 'quantity' => 1, 'unit_price' => 233,
+        ]);
+        $this->assertSame(555.0, (float) $added->fresh()->reseller_retail_price);
+
+        $order = $zero->fresh()->load('items');
+        $this->assertSame(1455.0, $order->buyerTotal());
+
+        $this->asStaff();
+        $html = $this->get(route('orders.print', ['order' => $order]))->assertOk()->getContent();
+        $this->assertStringContainsString('450', $html);
+        $this->assertStringContainsString('555', $html);
+        $this->assertStringContainsString('1,455', $html);
+        $this->assertStringNotContainsString('310', $html);
+        // The barcode drawing is full of numbers of its own.
+        $html = preg_replace('/<svg.*?<\/svg>/s', '', $html);
+        $this->assertStringNotContainsString('233', $html);
+
+        // A cash-on-delivery line is untouched: its own price is the sale rate.
+        $cod = app(ResellerOrderPlacementService::class)->place($this->reseller, [
+            'name' => 'Buyer', 'phone' => '01722000009', 'address' => 'Dhaka, Mirpur', 'note' => null,
+        ], [['product_id' => $cap->getKey(), 'quantity' => 1, 'price' => 600]]);
+        $this->assertNull($cod->items()->sole()->reseller_retail_price);
+        $this->assertSame(600.0, $cod->fresh()->lineUnitPrice($cod->items()->sole()));
+    }
+
     public function test_orders_without_a_reseller_keep_the_company_invoice(): void
     {
         $this->reseller->update(['reseller_store_name' => 'Rima Fashion']);

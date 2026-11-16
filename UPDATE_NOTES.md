@@ -47,7 +47,20 @@ Commit status: committed and pushed to `ccr-0351925f-dtxzem`; not on `main`.
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-16 (latest) - Reseller can change an order while its store cost is held
+## 2026-11-16 (latest) - Customer invoice never shows the store's rate (lines without a saved sale rate)
+
+Owner request: the reseller's customer must never see what the reseller pays the store. Since 2026-11-15 every line prints the saved sale rate; the gap was a prepaid (zero condition / own courier) line with no saved rate.
+
+What changed:
+- `app/Models/OrderItem.php`: `buyerUnitPrice()` falls back to new `resellerSetRate()` (the reseller's saved price for the product, else the suggested price, never below the line's store rate) before the store rate; the `creating` hook saves that rate on a line added to a prepaid reseller order without one.
+- No migration, no change to stored money; cash-on-delivery lines are untouched.
+
+Known limit: for an old line the rate shown is what the reseller's store charges today, not what was charged then (that was never saved).
+
+Verification: new test in `ResellerOwnCourierOrderTest`; reseller order, edit, voucher, portal, summary-card and track tests pass; full suite — see commit status.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main`.
+
+## 2026-11-16 - Reseller can change an order while its store cost is held
 
 Owner request: item 6 of the improvement list. Item 5 (keeping the store rate and the sale rate in their own columns on every line) was looked at and NOT done: `reseller_base_price` being empty or filled is what the commission, the store cost and the edit page use to tell the order types apart, so filling it everywhere would change money logic; a second pair of columns would only copy what `Order::resellerCostRate()` / `lineUnitPrice()` already give and could go stale; and the sale rate of old lines was never saved, so it cannot be filled in without inventing it.
 

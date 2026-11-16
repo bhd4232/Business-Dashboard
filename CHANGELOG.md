@@ -8,6 +8,7 @@
 
 ### Fixed
 
+- **A reseller's customer could still see the store's rate on an invoice.** Owner request 2026-11-16. On a zero-condition or own-courier reseller order, a line that kept no sale rate — an order from before sale rates were saved, or a product staff added to the order in the ERP — was printed at what the store charged the reseller. Such a line is now priced at the rate the reseller set for that product in their store (else the product's suggested selling price), never below the store's rate; this applies to the invoice, print, PDF, summary card, tracking page and the totals. A line staff add to such an order now saves that rate on the line. Cash-on-delivery lines are unchanged.
 - **Reseller balance screens after a browser check (2026-11-15).** Looking at the new screens on a phone, in Bangla and in dark mode found four faults, all fixed: (1) the reseller's voucher PDF printed Bangla names and the taka sign as empty boxes — it is now drawn by mPDF in Anek Bangla and follows the portal's language; (2) on a phone the Vouchers list pushed the **Download** button off the screen — each voucher is now a card with the button under it; (3) the phone layout of the ERP order page showed only the store rate on a reseller order — it now names the store rate and the reseller's sale rate like the desktop table; (4) the order's activity showed the raw keys `Reseller_order_paid_from_balance` / `Reseller_order_cost_taken_from_balance` — it now reads as a sentence with the voucher number and the deposit / earnings parts.
 
 ## [2.150.0] - 2026-11-14
