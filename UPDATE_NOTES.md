@@ -1,5 +1,22 @@
 # Update Notes
 
+## 2026-11-16 (evening) — ZamZam Mail: company switch in the phone bar
+
+Owner installed ZamZam Mail on a phone (screenshot): "No mailbox yet" for the current company and no way to switch. The top bar's company dropdown is hidden at phone width (`.fi-topbar .zz-company-switcher { display: none !important }`), and my mail bottom bar had `company => null` with a wrong comment that the switch "stays in the top bar's user menu".
+
+What changed:
+- `AdminBottomNavigation::companyData()` (extracted from `viewData()`, same output) now also feeds `mailViewData()`.
+- New partial `admin-bottom-company-sheet.blade.php` (the ERP bar's company sheet, moved unchanged) is included by both bars; the mail nav adds a **Company** button (favicon chip) when the user has several companies or is a super admin.
+- CSS: round 1.5rem avatar in the tab icon slot. Posts to the existing `admin.company.switch` route (access check unchanged).
+
+Verification: see the commit status below. Not looked at in a browser or on the phone (needs `npm run build` and a deploy; checked by tests only).
+
+Needs Bangla review: none (existing keys).
+
+Commit status:
+
+- Branch `feature/mail-app-company-switch`, not committed yet.
+
 ## 2026-11-16 — Android build: keep the APK on the runner when GitHub's artifact storage is full
 
 First CI run with the fixed signing key steps (CI #414, before my push, same job): `build-android` built the APK and failed at "Upload APK": "Failed to CreateArtifact: Artifact storage quota has been hit". My own signing-certificate step sat after the upload, so it would have been skipped too. The ZamZam Mail workflow already handles this (copy on the runner, soft upload); the ERP job now does the same.

@@ -172,7 +172,36 @@ class MailAppModeTest extends TestCase
         $this->assertStringContainsString('data-mail-bottom-nav', $html);
         $this->assertStringNotContainsString('data-bottom-nav="orders"', $html);
         $this->assertStringNotContainsString('data-quick-create-menu', $html);
+    }
 
+    public function test_the_mail_app_bar_has_a_company_switch_for_staff_with_several_companies(): void
+    {
+        // The top bar's company dropdown is hidden on a phone, so the bar must carry the switch.
+        $this->actingAs($this->admin);
+        $this->makeCompany('Second Mail Co', 'second-mail-co');
+
+        $html = Livewire::withHeaders(['User-Agent' => self::MAIL_APP])->test(AdminBottomNavigation::class)->html();
+
+        $this->assertStringContainsString('data-mail-bottom-nav', $html);
+        $this->assertStringContainsString('data-bottom-nav="company"', $html);
+        $this->assertStringContainsString('zz-company-sheet', $html);
+        $this->assertStringContainsString('Second Mail Co', $html);
+        $this->assertStringContainsString('name="company_id" value="all"', $html);
+        $this->assertStringContainsString(route('admin.company.switch'), $html);
+    }
+
+    public function test_the_mail_app_bar_has_no_company_switch_for_staff_with_one_company(): void
+    {
+        $staff = User::factory()->create(['role' => 'viewer', 'is_active' => true]);
+        $staff->companies()->sync([$this->company->getKey() => ['role' => 'viewer', 'is_default' => true]]);
+        $this->actingAs($staff);
+        app(CompanyContext::class)->set($this->company);
+
+        $html = Livewire::withHeaders(['User-Agent' => self::MAIL_APP])->test(AdminBottomNavigation::class)->html();
+
+        $this->assertStringContainsString('data-mail-bottom-nav', $html);
+        $this->assertStringNotContainsString('data-bottom-nav="company"', $html);
+        $this->assertStringNotContainsString('zz-company-sheet', $html);
     }
 
     public function test_the_compose_and_search_tabs_open_the_inbox_ready_to_type(): void
