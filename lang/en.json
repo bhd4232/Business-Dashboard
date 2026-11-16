@@ -7060,5 +7060,8 @@
     "Inactive suppliers": "Inactive suppliers",
     "No company": "No company",
     "No email": "No email",
-    "Supplier Information": "Supplier Information"
+    "Supplier Information": "Supplier Information",
+    "Goods received": "Goods received",
+    "Stock booked": "Stock booked",
+    "Stock not booked": "Stock not booked"
 }

@@ -25,6 +25,8 @@ class PurchaseReceiptForm
             ->columns(1)
             ->components([
                 Section::make(__('Receipt'))
+                    ->icon('heroicon-o-inbox-arrow-down')
+                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                     ->columnSpanFull()
                     ->schema([
                         TextInput::make('receipt_number')
@@ -71,6 +73,8 @@ class PurchaseReceiptForm
                     ->columns(2),
 
                 Section::make(__('Goods Received'))
+                    ->icon('heroicon-o-cube')
+                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                     ->infoTip(__('Received = pieces the supplier sent. Short = lost on the way, never reached the godown. Damage = arrived broken. Stock added = received - short - damage.'))
                     ->columnSpanFull()
                     ->schema([

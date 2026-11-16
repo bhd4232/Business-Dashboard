@@ -906,6 +906,7 @@ Purchase behavior:
 
 - Each purchase names the destination **Warehouse** (the company default is preselected). The Purchase report, Supplier report (screen and PDF) and the dashboard's purchase drilldowns show that warehouse.
 - Suppliers list/view/create/edit/Trash now use the compact card language (Tier B, no invented KPI strip); supplier balance/bank fields are unchanged.
+- Goods Receipts list/view/create/edit now use the compact card language; deleting a receipt still returns stock or is refused when the goods were sold.
 - Purchases list now uses the compact card language: four live KPIs, phase tabs, phone cards and a Restore-first Trash; the approved view/create wizard/edit form and money rules are unchanged.
 - The Dashboard's **Purchases in progress** card counts purchases that have left Draft and are still walking the eight-step flow; its drilldown lists supplier, status, warehouse and amount.
 - The import flow has eight steps after Draft: **China purchased → Factory pickup → China port shipped → Chittagong arrived → Chittagong unload / truck loading → On the way to warehouse → Warehouse unloaded → Received**. `draft` and `cancelled` remain outside the eight steps.
