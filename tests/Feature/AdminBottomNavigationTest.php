@@ -213,6 +213,21 @@ class AdminBottomNavigationTest extends TestCase
         $this->assertMatchesRegularExpression('/@media \(max-width: 359px\)[\s\S]*?3\.125rem/s', $theme);
     }
 
+    public function test_dark_mode_menu_icons_use_the_company_colour_deep_shade(): void
+    {
+        $theme = (string) file_get_contents(resource_path('css/filament/admin/theme.css'));
+
+        $matched = preg_match(
+            '/\.dark \.zz-quick-icon,\s*\.dark \.zz-more-icon\s*\{(.*?)\}/s',
+            $theme,
+            $block,
+        );
+
+        $this->assertSame(1, $matched);
+        $this->assertStringContainsString('background: var(--primary-950);', $block[1]);
+        $this->assertStringNotContainsString('245 158 11', $block[1]);
+    }
+
     public function test_more_sheet_contains_the_navigation_groups_and_pages(): void
     {
         $this->superAdmin();

@@ -11,6 +11,7 @@ dropdown.
 - `more-menu-level-1.png`
 - `more-menu-level-2.png`
 - `more-menu-level-3.png`
+- `more-menu-dark-company-shade.png` — implemented dark mode with a blue company: icon tiles use that company colour's deep shade
 
 ## Behaviour
 
@@ -44,3 +45,11 @@ dropdown.
 - `more-menu-n3-command.png` — search-first command palette with full paths.
 
 All three use the L+ dock and keep the order view action dock frozen.
+
+## Implemented dark-mode tile colour
+
+The production More sheet keeps the same layout. In dark mode the icon tile
+background is `var(--primary-950)` — the selected company colour's own deep
+shade — instead of the old fixed amber tint. Light mode keeps the existing
+`var(--primary-50)` tile. The same rule covers quick-create icons. Review
+capture: `more-menu-dark-company-shade.png`.
