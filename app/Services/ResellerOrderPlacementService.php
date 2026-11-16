@@ -828,7 +828,8 @@ class ResellerOrderPlacementService
             'vat' => $vat,
             'total' => $total,
             'customer_total' => round($final->sum('customer_subtotal'), 2),
-            'commission' => round($final->sum('commission'), 2),
+            // A discount on the order is the reseller's own: it comes off their profit (ResellerCommissionService::sync()).
+            'commission' => $prepaid ? round($final->sum('commission'), 2) : max(0.0, round($final->sum('commission') - (float) $order->discount, 2)),
             'extra' => $extra,
             'deposit_used' => $depositUsed,
             'to_send' => round($extra - $depositUsed, 2),

@@ -47,7 +47,22 @@ Commit status: committed and pushed to `ccr-0351925f-dtxzem`; not on `main`.
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-16 (latest) - Customer invoice never shows the store's rate (lines without a saved sale rate)
+## 2026-11-16 (latest) - A discount on a reseller order comes off the reseller's profit
+
+Owner rule: a discount on a reseller's order is the reseller's, never the store's. Also checked the owner's report that a discount does not reach the courier.
+
+What changed:
+- `app/Services/ResellerCommissionService.php::sync()`: sales (and so profit) are less the order's discount, floor 0.
+- `app/Services/ResellerOrderPlacementService.php::planEdit()`: the edit summary's profit is less the discount on a store-delivered order.
+
+Courier check (no code change needed): a discount given BEFORE booking reaches the courier (order total, booking form default and the Steadfast `create_order` payload all carry the discounted amount — covered by the new test). A discount given AFTER booking cannot be sent to a courier company by the app; it warns and offers "Courier amount updated" (`CourierService::codMismatch()`), as before.
+
+Known limits: a discount larger than the profit leaves profit 0 and the rest is still the store's; a discount on a zero-condition / own-courier order lowers what the reseller pays the store (no profit line exists there); old orders with a discount are corrected when next saved.
+
+Verification: new test in `ResellerBalanceVoucherTest`; ResellerCommission, ResellerOrderEdit, ResellerPortal, ResellerSalesReport tests pass; full suite — see commit status.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main`.
+
+## 2026-11-16 - Customer invoice never shows the store's rate (lines without a saved sale rate)
 
 Owner request: the reseller's customer must never see what the reseller pays the store. Since 2026-11-15 every line prints the saved sale rate; the gap was a prepaid (zero condition / own courier) line with no saved rate.
 

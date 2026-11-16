@@ -32,7 +32,7 @@ The Reseller Program & Portal module enables wholesale multi-vendor dropshipping
 ### Services
 | Path | What it does |
 | --- | --- |
-| `app/Services/ResellerCommissionService.php` | Calculates profits `(retail - wholesale)`, marks commissions earned, or voids on return. |
+| `app/Services/ResellerCommissionService.php` | Calculates profits `(retail - wholesale - the order's discount)`, marks commissions earned, or voids on return. |
 | `app/Services/ResellerDepositService.php` | Credits upfront deposits and deducts delivery charges for uncollected COD parcels. |
 | `app/Services/ResellerPayoutService.php` | Validates withdrawal balances, creates payment vouchers, and completes disbursements. |
 | `app/Services/ResellerPricing.php` | Resolves effective wholesale and retail prices for simple products and variants. |

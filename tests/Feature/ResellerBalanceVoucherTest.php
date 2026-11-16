@@ -377,6 +377,56 @@ class ResellerBalanceVoucherTest extends TestCase
             ->assertSeeHtml('data-held-cost-note');
     }
 
+    public function test_a_discount_on_a_reseller_order_comes_off_the_resellers_profit_and_the_courier_collects_less(): void
+    {
+        // Owner rule (2026-11-16): the customer is the reseller's, so a discount is the reseller's, never the store's.
+        $order = $this->codOrder();
+        $commission = fn (): ResellerCommission => ResellerCommission::query()->where('order_id', $order->getKey())->sole();
+
+        $this->assertSame(190.0, (float) $commission()->amount);
+        $this->assertSame(570.0, $order->fresh()->courierCodAmount());
+
+        $this->actAsStaff();
+        Livewire::test(\App\Filament\Resources\Orders\Pages\EditOrder::class, ['record' => $order->getRouteKey()])
+            ->set('data.discount', 50)
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $order = $order->fresh();
+        // The customer pays 50 less, the courier is asked for 50 less, and the booking form starts on that amount.
+        $this->assertSame(520.0, (float) $order->total_amount);
+        $this->assertSame(520.0, $order->courierCodAmount());
+        $this->assertSame(520.0, (float) app(\App\Services\CourierService::class)->bookingFormDefaults($order)['cod_amount']);
+        // The 50 is the reseller's: profit 190 -> 140; the store still gets its 310 and the delivery charge.
+        $this->assertSame(140.0, (float) $commission()->amount);
+        $this->assertSame(450.0, (float) $commission()->sales_amount);
+        $this->assertSame(310.0, (float) $commission()->base_amount);
+
+        // Booked with a courier company (Steadfast, no amount typed): the amount it is sent is the discounted one.
+        $base = \App\Services\SteadfastCourierClient::DEFAULT_BASE_URL;
+        \Illuminate\Support\Facades\Http::fake([$base.'/create_order' => \Illuminate\Support\Facades\Http::response([
+            'status' => 200, 'consignment' => ['consignment_id' => 77, 'tracking_code' => 'TRK77', 'cod_amount' => 520, 'status' => 'in_review'],
+        ])]);
+        $provider = \App\Models\CourierProvider::query()->create([
+            'company_id' => $this->company->getKey(), 'name' => 'Steadfast', 'slug' => 'steadfast', 'driver' => \App\Models\CourierProvider::DRIVER_STEADFAST,
+            'credentials' => ['api_key' => 'k', 'secret_key' => 's'], 'settings' => ['base_url' => $base], 'is_active' => true,
+        ]);
+        $booking = app(\App\Services\CourierService::class)->createSteadfastBooking($order, $provider, []);
+        \Illuminate\Support\Facades\Http::assertSent(fn ($request): bool => str_ends_with($request->url(), '/create_order') && (float) $request['cod_amount'] === 520.0);
+        $this->assertSame(520.0, (float) $booking->cod_amount);
+
+        // A discount given after the booking: the courier still has 520, and the app says so (it cannot change it there).
+        $order->update(['discount' => 80]);
+        $mismatch = app(\App\Services\CourierService::class)->codMismatch($order->fresh());
+        $this->assertSame(520.0, $mismatch['booked']);
+        $this->assertSame(490.0, $mismatch['needed']);
+        $this->assertSame(110.0, (float) $commission()->amount);
+
+        // A discount larger than the profit leaves no profit (never a negative one).
+        $order->update(['discount' => 300]);
+        $this->assertSame(0.0, (float) $commission()->amount);
+    }
+
     public function test_the_reseller_gets_an_sms_when_a_cost_is_taken_and_when_it_is_given_back(): void
     {
         \Illuminate\Support\Facades\Cache::flush();
