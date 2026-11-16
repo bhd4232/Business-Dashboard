@@ -9,6 +9,7 @@ use App\Filament\Resources\CourierProviders\Pages\EditCourierProvider;
 use App\Filament\Resources\CourierProviders\Pages\ListCourierProviders;
 use App\Models\Company;
 use App\Models\CourierProvider;
+use App\Support\Lang;
 use App\Services\CompanyContext;
 use App\Services\ECourierClient;
 use App\Services\PathaoCourierClient;
@@ -51,6 +52,16 @@ class CourierProviderResource extends Resource
 
     protected static ?string $model = CourierProvider::class;
 
+    public static function getModelLabel(): string
+    {
+        return __('courier provider');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('courier providers');
+    }
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedTruck;
 
     protected static ?string $cluster = Courier::class;
@@ -64,11 +75,11 @@ class CourierProviderResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->columns(1)->components([
-            Section::make('Delivery Partner')
+            Section::make(__('Delivery Partner'))
                 ->columnSpanFull()
                 ->schema([
                     Select::make('company_id')
-                        ->label('Company')
+                        ->label(__('Company'))
                         ->options(fn (): array => Company::query()
                             ->where('is_active', true)
                             ->orderBy('name')
@@ -80,20 +91,20 @@ class CourierProviderResource extends Resource
                         ->visible(fn (): bool => app(CompanyContext::class)->isAllCompanies())
                         ->infoTip(__('Select the company that will own this courier provider.')),
                     Select::make('driver')
-                        ->label('Select Delivery Partner')
-                        ->options(CourierProvider::DRIVERS)
+                        ->label(__('Select Delivery Partner'))
+                        ->options(Lang::map(CourierProvider::DRIVERS))
                         ->default(CourierProvider::DRIVER_MANUAL)
                         ->required()
                         ->native(false)
                         ->live()
                         ->afterStateUpdated(function (Set $set, ?string $state): void {
-                            $label = CourierProvider::DRIVERS[$state ?? CourierProvider::DRIVER_MANUAL] ?? 'Custom';
+                            $label = __(CourierProvider::DRIVERS[$state ?? CourierProvider::DRIVER_MANUAL] ?? 'Custom');
 
                             $set('name', $label);
                             $set('slug', Str::slug($label));
                         }),
                     TextInput::make('name')
-                        ->label('Partner Name')
+                        ->label(__('Partner Name'))
                         ->default('Custom')
                         ->required()
                         ->maxLength(255)
@@ -119,15 +130,15 @@ class CourierProviderResource extends Resource
                         ->downloadable()
                         ->openable(),
                     TextInput::make('settings.contact_person')
-                        ->label('Contact Person')
+                        ->label(__('Contact Person'))
                         ->maxLength(255),
                     TextInput::make('settings.phone')
-                        ->label('Phone Number')
+                        ->label(__('Phone Number'))
                         ->tel()
                         ->maxLength(30),
                     TextInput::make('settings.warehouse')
-                        ->label('Warehouse')
-                        ->placeholder('Select Warehouse')
+                        ->label(__('Warehouse'))
+                        ->placeholder(__('Select Warehouse'))
                         ->maxLength(255),
                     TextInput::make('slug')
                         ->default('custom')
@@ -135,21 +146,21 @@ class CourierProviderResource extends Resource
                         ->maxLength(255)
                         ->unique(ignoreRecord: true, modifyRuleUsing: CompanyScopedUnique::rule()),
                     Toggle::make('is_active')
-                        ->label('Active')
+                        ->label(__('Active'))
                         ->default(true),
                     Toggle::make('is_default')
-                        ->label('Set as default courier')
+                        ->label(__('Set as default courier'))
                         ->infoTip(__('New orders (including from the storefront) are pre-assigned to this courier. Only one provider per company can be default — turning this on turns it off for any other provider.'))
                         ->default(false),
                 ])
                 ->columns(2)
                 ->collapsible(),
 
-            Section::make('Set Delivery Fees')
+            Section::make(__('Set Delivery Fees'))
                 ->columnSpanFull()
                 ->schema([
                     Select::make('settings.delivery_fee_mode')
-                        ->label('Delivery Type')
+                        ->label(__('Delivery Type'))
                         ->options([
                             'regular' => 'Regular Delivery',
                             'express' => 'Express Delivery',
@@ -157,17 +168,17 @@ class CourierProviderResource extends Resource
                         ->default('regular')
                         ->native(false),
                     TextInput::make('settings.delivery_fees.inside')
-                        ->label('Inside')
+                        ->label(__('Inside'))
                         ->prefix('৳')
                         ->numeric()
                         ->default(0),
                     TextInput::make('settings.delivery_fees.outside')
-                        ->label('Outside')
+                        ->label(__('Outside'))
                         ->prefix('৳')
                         ->numeric()
                         ->default(0),
                     TextInput::make('settings.delivery_fees.suburb')
-                        ->label('Suburb')
+                        ->label(__('Suburb'))
                         ->prefix('৳')
                         ->numeric()
                         ->default(0),
@@ -175,26 +186,26 @@ class CourierProviderResource extends Resource
                 ->columns(2)
                 ->collapsible(),
 
-            Section::make('Courier Return Cost')
+            Section::make(__('Courier Return Cost'))
                 ->columnSpanFull()
                 ->schema([
                     TextInput::make('settings.return_costs.inside')
-                        ->label('Inside')
+                        ->label(__('Inside'))
                         ->prefix('৳')
                         ->numeric()
                         ->default(0),
                     TextInput::make('settings.return_costs.outside')
-                        ->label('Outside')
+                        ->label(__('Outside'))
                         ->prefix('৳')
                         ->numeric()
                         ->default(0),
                     TextInput::make('settings.return_costs.suburb')
-                        ->label('Suburb')
+                        ->label(__('Suburb'))
                         ->prefix('৳')
                         ->numeric()
                         ->default(0),
                     TextInput::make('settings.cod_charge_percent')
-                        ->label('COD Charge (Percentage)')
+                        ->label(__('COD Charge (Percentage)'))
                         ->suffix('%')
                         ->numeric()
                         ->default(0),
@@ -202,11 +213,11 @@ class CourierProviderResource extends Resource
                 ->columns(2)
                 ->collapsible(),
 
-            Section::make('API Integration')
+            Section::make(__('API Integration'))
                 ->columnSpanFull()
                 ->schema([
                     TextInput::make('settings.base_url')
-                        ->label('Base URL')
+                        ->label(__('Base URL'))
                         ->url()
                         ->placeholder(fn (Get $get): string => match ($get('driver')) {
                             CourierProvider::DRIVER_PATHAO => PathaoCourierClient::DEFAULT_BASE_URL,
@@ -221,14 +232,14 @@ class CourierProviderResource extends Resource
                             default => __('Leave blank for the live default: :url', ['url' => SteadfastCourierClient::DEFAULT_BASE_URL]),
                         }),
                     TextInput::make('credentials.api_key')
-                        ->label('API Key')
+                        ->label(__('API Key'))
                         ->password()
                         ->revealable()
                         ->required(fn (Get $get): bool => in_array($get('driver'), [CourierProvider::DRIVER_STEADFAST, CourierProvider::DRIVER_ECOURIER], true))
                         ->visible(fn (Get $get): bool => in_array($get('driver'), [CourierProvider::DRIVER_STEADFAST, CourierProvider::DRIVER_ECOURIER], true))
                         ->maxLength(255),
                     TextInput::make('credentials.secret_key')
-                        ->label('Secret Key')
+                        ->label(__('Secret Key'))
                         ->password()
                         ->revealable()
                         ->required(fn (Get $get): bool => $get('driver') === CourierProvider::DRIVER_STEADFAST)
@@ -236,55 +247,55 @@ class CourierProviderResource extends Resource
                         ->maxLength(255),
                     InfoTip::note(__('From Steadfast\'s merchant panel → API → Your API keys. Issue a separate key for this ERP so retiring another plugin never takes it down. A key only sees the profile (business) it was issued for. These same keys power the Courier Fraud Check — no merchant login needed.'))->visible(fn (Get $get): bool => $get('driver') === CourierProvider::DRIVER_STEADFAST),
                     TextInput::make('credentials.client_id')
-                        ->label('Client ID')
+                        ->label(__('Client ID'))
                         ->required(fn (Get $get): bool => $get('driver') === CourierProvider::DRIVER_PATHAO)
                         ->visible(fn (Get $get): bool => $get('driver') === CourierProvider::DRIVER_PATHAO)
                         ->maxLength(255),
                     TextInput::make('credentials.client_secret')
-                        ->label('Client Secret')
+                        ->label(__('Client Secret'))
                         ->password()
                         ->revealable()
                         ->required(fn (Get $get): bool => $get('driver') === CourierProvider::DRIVER_PATHAO)
                         ->visible(fn (Get $get): bool => $get('driver') === CourierProvider::DRIVER_PATHAO)
                         ->maxLength(255),
                     TextInput::make('credentials.username')
-                        ->label('Merchant Email / Username')
+                        ->label(__('Merchant Email / Username'))
                         ->required(fn (Get $get): bool => $get('driver') === CourierProvider::DRIVER_PATHAO)
                         ->visible(fn (Get $get): bool => $get('driver') === CourierProvider::DRIVER_PATHAO)
                         ->maxLength(255),
                     TextInput::make('credentials.password')
-                        ->label('Merchant Password')
+                        ->label(__('Merchant Password'))
                         ->password()
                         ->revealable()
                         ->required(fn (Get $get): bool => $get('driver') === CourierProvider::DRIVER_PATHAO)
                         ->visible(fn (Get $get): bool => $get('driver') === CourierProvider::DRIVER_PATHAO)
                         ->maxLength(255),
                     TextInput::make('settings.default_store_id')
-                        ->label('Default Store ID')
+                        ->label(__('Default Store ID'))
                         ->numeric()
                         ->infoTip(__('Pathao merchant panel > Stores. Used when the booking form does not override it.'))
                         ->visible(fn (Get $get): bool => $get('driver') === CourierProvider::DRIVER_PATHAO),
                     TextInput::make('credentials.access_token')
-                        ->label('API Access Token')
+                        ->label(__('API Access Token'))
                         ->password()
                         ->revealable()
                         ->required(fn (Get $get): bool => $get('driver') === CourierProvider::DRIVER_REDX)
                         ->visible(fn (Get $get): bool => $get('driver') === CourierProvider::DRIVER_REDX)
                         ->maxLength(2000),
                     TextInput::make('credentials.api_secret')
-                        ->label('API Secret')
+                        ->label(__('API Secret'))
                         ->password()
                         ->revealable()
                         ->required(fn (Get $get): bool => $get('driver') === CourierProvider::DRIVER_ECOURIER)
                         ->visible(fn (Get $get): bool => $get('driver') === CourierProvider::DRIVER_ECOURIER)
                         ->maxLength(255),
                     TextInput::make('credentials.user_id')
-                        ->label('User ID')
+                        ->label(__('User ID'))
                         ->required(fn (Get $get): bool => $get('driver') === CourierProvider::DRIVER_ECOURIER)
                         ->visible(fn (Get $get): bool => $get('driver') === CourierProvider::DRIVER_ECOURIER)
                         ->maxLength(255),
                     TextInput::make('settings.default_package_code')
-                        ->label('Default Package Code')
+                        ->label(__('Default Package Code'))
                         ->infoTip(__('From E-Courier packages list. Used when the booking form does not override it.'))
                         ->visible(fn (Get $get): bool => $get('driver') === CourierProvider::DRIVER_ECOURIER),
                     Placeholder::make('webhook_callback_url')
@@ -313,22 +324,22 @@ class CourierProviderResource extends Resource
                             ? __('Generate a token here, then paste the exact same value into Steadfast\'s merchant panel → Webhook → Auth token. Steadfast sends it as Authorization: Bearer <token> and signs every request with it (X-Signature, HMAC-SHA256); both are checked.')
                             : __('Used to verify the signature this courier sends with each webhook request.')),
                     TextInput::make('settings.signature_header')
-                        ->label('Webhook Signature Header')
+                        ->label(__('Webhook Signature Header'))
                         ->placeholder(fn (Get $get): string => $get('driver') === CourierProvider::DRIVER_STEADFAST ? 'Authorization (default — leave blank)' : 'X-Courier-Signature (default — leave blank)')
                         ->maxLength(100)
                         ->infoTip(fn (Get $get): string => $get('driver') === CourierProvider::DRIVER_STEADFAST
                             ? __('Steadfast sends its token in the standard Authorization header — leave this blank unless Steadfast tells you otherwise.')
                             : __('Leave blank to use this courier\'s standard header; only override if the courier documents a different one.')),
                     Toggle::make('settings.webhook_signature_required')
-                        ->label('Require Webhook Signature')
+                        ->label(__('Require Webhook Signature'))
                         ->default(true)
                         ->infoTip(__('Turn off only if the courier confirms it does not sign/authenticate webhook requests — otherwise incoming webhooks are rejected.')),
                     TextInput::make('settings.tracking_url')
-                        ->label('Tracking URL Template')
+                        ->label(__('Tracking URL Template'))
                         ->placeholder('https://example.com/track/{tracking_id}')
                         ->infoTip(__('Use {tracking_id} as the placeholder.')),
                     TextInput::make('settings.label_url')
-                        ->label('Label URL Template')
+                        ->label(__('Label URL Template'))
                         ->placeholder('https://example.com/label/{reference}')
                         ->infoTip(__('Use {tracking_id} or {reference}.')),
                 ])
@@ -336,7 +347,7 @@ class CourierProviderResource extends Resource
                 ->visible(fn (Get $get): bool => in_array($get('driver'), CourierProvider::API_DRIVERS, true))
                 ->collapsible(),
 
-            Section::make('External Fraud Check (Merchant Panel Login)')
+            Section::make(__('External Fraud Check (Merchant Panel Login)'))
                 ->columnSpanFull()
                 ->infoTip(__('Optional. Lets staff look up a phone number\'s delivery success/cancel history on this courier\'s own merchant panel before booking. These are the courier\'s website login credentials, separate from the API keys above.'))
                 ->schema([
@@ -344,7 +355,7 @@ class CourierProviderResource extends Resource
                         ->label(fn (Get $get): string => $get('driver') === CourierProvider::DRIVER_REDX ? 'Merchant Phone Number' : 'Merchant Email / Username')
                         ->maxLength(255),
                     TextInput::make('credentials.fraud_check.password')
-                        ->label('Merchant Password')
+                        ->label(__('Merchant Password'))
                         ->password()
                         ->revealable()
                         ->maxLength(255),
@@ -358,29 +369,29 @@ class CourierProviderResource extends Resource
                 ], true))
                 ->collapsed(),
 
-            Section::make('Monitoring & Alerts')
+            Section::make(__('Monitoring & Alerts'))
                 ->columnSpanFull()
                 ->schema([
                     TextInput::make('settings.stale_after_days')
-                        ->label('Stale Booking Alert (days)')
+                        ->label(__('Stale Booking Alert (days)'))
                         ->numeric()
                         ->minValue(1)
                         ->placeholder((string) CourierProvider::MONITORING_DEFAULTS['stale_after_days'])
                         ->infoTip(__('Alert admins when a booking has no final status after this many days.')),
                     TextInput::make('settings.sync_failure_alert_threshold')
-                        ->label('Sync Failure Alert Threshold')
+                        ->label(__('Sync Failure Alert Threshold'))
                         ->numeric()
                         ->minValue(1)
                         ->placeholder((string) CourierProvider::MONITORING_DEFAULTS['sync_failure_alert_threshold'])
                         ->infoTip(__('Alert admins after this many consecutive sync failures.')),
                     TextInput::make('settings.sync_batch_limit')
-                        ->label('Sync Batch Limit')
+                        ->label(__('Sync Batch Limit'))
                         ->numeric()
                         ->minValue(1)
                         ->placeholder((string) CourierProvider::MONITORING_DEFAULTS['sync_batch_limit'])
                         ->infoTip(__('Maximum bookings synced per scheduled run.')),
                     TextInput::make('settings.sync_cooldown_minutes')
-                        ->label('Sync Cooldown (minutes)')
+                        ->label(__('Sync Cooldown (minutes)'))
                         ->numeric()
                         ->minValue(1)
                         ->placeholder((string) CourierProvider::MONITORING_DEFAULTS['sync_cooldown_minutes'])
@@ -398,31 +409,31 @@ class CourierProviderResource extends Resource
             ->columns([
                 TextColumn::make('name')->searchable()->sortable(),
                 TextColumn::make('driver')
-                    ->label('Partner')
+                    ->label(__('Partner'))
                     ->badge()
-                    ->formatStateUsing(fn (?string $state): string => CourierProvider::DRIVERS[$state ?? ''] ?? str($state)->headline()->toString()),
+                    ->formatStateUsing(fn (?string $state): string => __(CourierProvider::DRIVERS[$state ?? ''] ?? str($state)->headline()->toString())),
                 TextColumn::make('settings.contact_person')
-                    ->label('Contact Person')
+                    ->label(__('Contact Person'))
                     ->placeholder('-'),
                 TextColumn::make('settings.phone')
-                    ->label('Phone Number')
+                    ->label(__('Phone Number'))
                     ->placeholder('-'),
                 TextColumn::make('settings.warehouse')
-                    ->label('Warehouse')
+                    ->label(__('Warehouse'))
                     ->placeholder('-'),
                 IconColumn::make('is_active')
-                    ->label('Active')
+                    ->label(__('Active'))
                     ->boolean(),
                 IconColumn::make('is_default')
-                    ->label('Default')
+                    ->label(__('Default'))
                     ->boolean(),
                 TextColumn::make('last_synced_at')
-                    ->label('Last Sync')
+                    ->label(__('Last Sync'))
                     ->dateTime()
                     ->placeholder('-')
                     ->toggleable(),
                 TextColumn::make('sync_failure_count')
-                    ->label('Sync Failures')
+                    ->label(__('Sync Failures'))
                     ->badge()
                     ->color(fn (?int $state): string => ($state ?? 0) > 0 ? 'danger' : 'success')
                     ->tooltip(fn (CourierProvider $record): ?string => $record->last_sync_error)
@@ -434,7 +445,7 @@ class CourierProviderResource extends Resource
             ])
             ->recordActions([
                 Action::make('checkBalance')
-                    ->label('Balance')
+                    ->label(__('Balance'))
                     ->icon(Heroicon::OutlinedBanknotes)
                     ->visible(fn (CourierProvider $record): bool => $record->driver === CourierProvider::DRIVER_STEADFAST
                         && filled($record->credentials['api_key'] ?? null)
@@ -449,13 +460,13 @@ class CourierProviderResource extends Resource
                             }
 
                             Notification::make()
-                                ->title('Steadfast balance')
+                                ->title(__('Steadfast balance'))
                                 ->body('Current balance: '.MoneyFormatter::currency((float) $balance))
                                 ->success()
                                 ->send();
                         } catch (\Throwable $exception) {
                             Notification::make()
-                                ->title('Balance check failed')
+                                ->title(__('Balance check failed'))
                                 ->body(self::steadfastFailureMessage($record, $exception))
                                 ->danger()
                                 ->send();

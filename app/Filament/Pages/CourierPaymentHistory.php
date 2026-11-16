@@ -119,7 +119,7 @@ class CourierPaymentHistory extends Page implements HasTable
             ->columns($columns)
             ->headerActions([
                 Action::make('refresh')
-                    ->label('Refresh')
+                    ->label(__('Refresh'))
                     ->icon(Heroicon::ArrowPath)
                     ->action(function (): void {
                         if ($provider = $this->activeProvider()) {
@@ -129,11 +129,11 @@ class CourierPaymentHistory extends Page implements HasTable
             ])
             ->recordActions([$this->viewPaymentDetailsAction()])
             ->paginated(false)
-            ->emptyStateHeading($this->activeProvider() ? 'No payment history found' : 'No active Steadfast provider')
+            ->emptyStateHeading($this->activeProvider() ? __('No payment history found') : __('No active Steadfast provider'))
             ->emptyStateDescription($this->fetchError
                 ?? ($this->activeProvider()
-                    ? 'Steadfast has not returned any settlement records yet.'
-                    : 'Configure and activate a Steadfast courier provider with API credentials first.'))
+                    ? __('Steadfast has not returned any settlement records yet.')
+                    : __('Configure and activate a Steadfast courier provider with API credentials first.')))
             ->emptyStateIcon(Heroicon::OutlinedBanknotes);
     }
 
@@ -148,11 +148,11 @@ class CourierPaymentHistory extends Page implements HasTable
     protected function viewPaymentDetailsAction(): Action
     {
         return Action::make('viewPaymentDetails')
-            ->label('View')
+            ->label(__('View'))
             ->icon(Heroicon::OutlinedEye)
             ->color('gray')
             ->visible(fn (array $record): bool => $this->extractPaymentId($record) !== null)
-            ->modalHeading('Payment Details')
+            ->modalHeading(__('Payment Details'))
             ->modalWidth(Width::TwoExtraLarge)
             ->modalSubmitAction(false)
             ->modalCancelActionLabel('Close')
@@ -226,7 +226,7 @@ class CourierPaymentHistory extends Page implements HasTable
         $summaryFields = collect(self::SUMMARY_FIELD_TYPES)->only(array_keys($body));
 
         if ($summaryFields->isNotEmpty()) {
-            $sections[] = Section::make('Settlement Summary')
+            $sections[] = Section::make(__('Settlement Summary'))
                 ->columns(4)
                 ->schema($summaryFields
                     ->map(fn (string $type, string $key): TextEntry => $this->summaryEntry($key, $type, $body[$key]))
@@ -237,7 +237,7 @@ class CourierPaymentHistory extends Page implements HasTable
         $timelineFields = collect(self::TIMELINE_FIELDS)->filter(fn (string $key): bool => array_key_exists($key, $body));
 
         if ($timelineFields->isNotEmpty()) {
-            $sections[] = Section::make('Timeline')
+            $sections[] = Section::make(__('Timeline'))
                 ->columns(3)
                 ->schema($timelineFields
                     ->map(fn (string $key): TextEntry => TextEntry::make($key)
@@ -252,7 +252,7 @@ class CourierPaymentHistory extends Page implements HasTable
         $consignments = $body['consignments'] ?? null;
 
         if (is_array($consignments) && $consignments !== []) {
-            $sections[] = Section::make('Consignments')
+            $sections[] = Section::make(__('Consignments'))
                 // info-tip:keep (a live count)
                 ->description(count($consignments).' '.str('consignment')->plural(count($consignments)).' cleared under this settlement')
                 ->schema([$this->consignmentsRepeater($consignments)]);
@@ -262,7 +262,7 @@ class CourierPaymentHistory extends Page implements HasTable
         $leftover = collect($body)->except($shownKeys);
 
         if ($leftover->isNotEmpty()) {
-            $sections[] = Section::make('Additional Details')
+            $sections[] = Section::make(__('Additional Details'))
                 ->collapsed()
                 ->schema($leftover
                     ->map(fn (mixed $value, int|string $key): TextEntry => TextEntry::make((string) $key)
@@ -302,10 +302,10 @@ class CourierPaymentHistory extends Page implements HasTable
             ->state($consignments)
             ->contained(true)
             ->schema([
-                TextEntry::make('tracking_code')->label('Tracking Code')->badge()->color('primary')->placeholder('—'),
-                TextEntry::make('invoice')->label('Invoice')->placeholder('—'),
+                TextEntry::make('tracking_code')->label(__('Tracking Code'))->badge()->color('primary')->placeholder('—'),
+                TextEntry::make('invoice')->label(__('Invoice'))->placeholder('—'),
                 TextEntry::make('status')
-                    ->label('Status')
+                    ->label(__('Status'))
                     ->badge()
                     ->placeholder('—')
                     ->color(fn (?string $state): string => match ($state) {
@@ -314,10 +314,10 @@ class CourierPaymentHistory extends Page implements HasTable
                         'partial_delivered' => 'warning',
                         default => 'gray',
                     }),
-                TextEntry::make('cod_amount')->label('COD Amount')->moneyWithoutTrailingZeroes('BDT')->placeholder('—'),
-                TextEntry::make('recipient_name')->label('Recipient')->placeholder('—'),
-                TextEntry::make('recipient_phone')->label('Phone')->placeholder('—'),
-                TextEntry::make('recipient_address')->label('Address')->placeholder('—')->wrap()->columnSpanFull(),
+                TextEntry::make('cod_amount')->label(__('COD Amount'))->moneyWithoutTrailingZeroes('BDT')->placeholder('—'),
+                TextEntry::make('recipient_name')->label(__('Recipient'))->placeholder('—'),
+                TextEntry::make('recipient_phone')->label(__('Phone'))->placeholder('—'),
+                TextEntry::make('recipient_address')->label(__('Address'))->placeholder('—')->wrap()->columnSpanFull(),
             ])
             ->columns(3);
     }

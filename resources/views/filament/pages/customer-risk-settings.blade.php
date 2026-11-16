@@ -33,7 +33,7 @@
             <x-slot name="footer">
                 <div class="zz-risk-actions">
                     <x-filament::button type="submit" icon="heroicon-m-check">
-                        Save risk settings
+                        {{ __('Save risk settings') }}
                     </x-filament::button>
                 </div>
             </x-slot>

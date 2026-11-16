@@ -8,6 +8,7 @@ use App\Services\CustomerOrderSummaryService;
 use App\Support\MoneyFormatter;
 use App\Support\PhoneLinks;
 use Illuminate\Support\Carbon;
+use App\Support\Lang;
 
 /**
  * Everything the redesigned customer page draws (owner request 2026-11-06): the identity header, the contact card,
@@ -49,7 +50,7 @@ class CustomerViewData
             'risk' => [
                 'evaluated' => $profile !== null && $profile->risk_score !== null,
                 'score' => $profile?->risk_score,
-                'label' => CustomerRiskProfile::LEVELS[$level ?? ''] ?? __('Not evaluated'),
+                'label' => Lang::map(CustomerRiskProfile::LEVELS)[$level ?? ''] ?? __('Not evaluated'),
                 'tone' => self::riskTone($level),
                 'blacklisted' => (bool) $profile?->is_blacklisted,
                 'success' => (float) ($profile?->success_ratio ?? 0),

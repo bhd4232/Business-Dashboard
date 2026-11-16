@@ -269,6 +269,15 @@ class AppServiceProvider extends ServiceProvider
             $table->stackedOnMobile(fn (): bool => in_array(Filament::getCurrentPanel()?->getId(), ['office', 'investor', 'trade'], true));
         });
 
+        // Bangla admin (owner request 2026-11-16): a label Filament builds itself from a field or column name
+        // ("Tracking id", "Cod amount") is translated like a hand-written one. A name with no key in
+        // lang/bn.json stays English, so this never hides a label. AdminSidebarBanglaTest-style key checks
+        // are in AutoLabelTranslationTest.
+        \Filament\Forms\Components\Field::configureUsing(fn (\Filament\Forms\Components\Field $field) => $field->translateLabel());
+        \Filament\Infolists\Components\Entry::configureUsing(fn (\Filament\Infolists\Components\Entry $entry) => $entry->translateLabel());
+        \Filament\Tables\Columns\Column::configureUsing(fn (\Filament\Tables\Columns\Column $column) => $column->translateLabel());
+        \Filament\Tables\Filters\BaseFilter::configureUsing(fn (\Filament\Tables\Filters\BaseFilter $filter) => $filter->translateLabel());
+
         // Every FileUpload gets a label-row "Remove" action so an image whose
         // preview is stuck loading (slow/failing media URL, offline webview)
         // can still be cleared -- FilePond's native "×" only appears once a

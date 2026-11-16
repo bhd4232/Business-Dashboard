@@ -20,6 +20,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
+use App\Support\Lang;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -451,7 +452,7 @@ class Customer extends Model implements AuthenticatableContract, FilamentUser, H
             ->mapWithKeys(fn (string $type): array => [$type => static::typeLabel($type)])
             ->all();
 
-        return self::TYPES + $customTypes;
+        return Lang::map(self::TYPES) + $customTypes;
     }
 
     public static function typeKey(string $type): string
@@ -488,7 +489,7 @@ class Customer extends Model implements AuthenticatableContract, FilamentUser, H
             ->mapWithKeys(fn (string $source): array => [$source => static::sourceLabel($source)])
             ->all();
 
-        return self::SOURCES + $customSources;
+        return Lang::map(self::SOURCES) + $customSources;
     }
 
     public static function sourceKey(string $source): string
@@ -505,7 +506,7 @@ class Customer extends Model implements AuthenticatableContract, FilamentUser, H
         }
 
         if (array_key_exists($source, self::SOURCES)) {
-            return self::SOURCES[$source];
+            return __(self::SOURCES[$source]);
         }
 
         if (str_contains($source, ' ') && preg_match('/[A-Z]/', $source)) {

@@ -1,5 +1,15 @@
 # Update Notes
 
+## 2026-11-16 - Customers, Customer Payments and Courier pages read in Bangla
+
+- **Why:** the owner asked for the Customers, Customer Payments and Courier pages (after Orders and the sidebar) to be fully Bangla/English.
+- **What:** app-wide `translateLabel()` on fields, entries, columns and filters; `Lang::map()` for status/risk/type/method lists; the page title, header and `InfoTip::heading()` translate; literals in the Customers, Customer Payments and 11 Courier resources, the Courier pages and their Blade views wrapped in `__()`; ~330 keys added; `lang/vendor/filament-*/bn/` fills 55 labels Filament's own Bangla pack lacks (table counters, "Skip to content", Yes/No, section collapse, image editor); the Upgrade App dialog translated.
+- **Important files:** `app/Providers/AppServiceProvider.php`, `app/Support/Lang.php`, `resources/views/vendor/filament-panels/components/{header,layout}/`, `lang/vendor/`, `app/Filament/Resources/{Customers,CustomerPayments,Courier*,CustomerRisk*,CustomerBlacklists}/`, `app/Filament/Pages/Courier*.php`, `tests/Feature/CustomersAndCourierBanglaTest.php`.
+- **Verification:** `CustomersAndCourierBanglaTest` (pages rendered with `admin_locale=bn`, English stays English); the Customers/Courier/InfoTip/TranslationParity filter run.
+- **Not covered:** the same auto-label rule now helps every other page, but their remaining English (option lists, notifications, custom Blade text) is not checked page by page; dates ("16 Nov 2026") are still English.
+- **Needs Bangla review:** the new keys (Courier labels, risk-rule settings, API field names, the Filament overrides).
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr` after the full suite passed (4664 passed, 7 skipped); `main` only on the owner's go-ahead.
+
 ## 2026-11-16 - Admin sidebar, groups and breadcrumb read in Bangla
 
 - **Why:** the owner's screenshot of Sales -> Orders in Bangla still had the menu (Sales, Customers...) in English.

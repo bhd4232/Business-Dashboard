@@ -124,9 +124,9 @@ final class InfoTip
     public static function heading(string $title, ?string $text): Htmlable
     {
         if (blank($text)) {
-            return new HtmlString(e($title));
+            return new HtmlString(e(__($title)));
         }
 
-        return new HtmlString(e($title).' '.self::html($text)->toHtml());
+        return new HtmlString(e(__($title)).' '.self::html($text)->toHtml());
     }
 }

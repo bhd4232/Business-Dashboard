@@ -34,16 +34,16 @@ class OrdersRelationManager extends RelationManager
             ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['items.product']))
             ->columns([
                 TextColumn::make('order_date')
-                    ->label('Sale Date')
+                    ->label(__('Sale Date'))
                     ->date()
                     ->sortable(),
                 TextColumn::make('order_number')
-                    ->label('Invoice Number')
+                    ->label(__('Invoice Number'))
                     ->searchable()
                     ->sortable()
                     ->url(fn (Order $record): string => OrderResource::getUrl('view', ['record' => $record])),
                 TextColumn::make('items_summary')
-                    ->label('Items')
+                    ->label(__('Items'))
                     ->state(fn (Order $record): string => $record->items
                         ->map(fn (OrderItem $item): string => trim(($item->product?->name ?? __('Deleted product')).($item->variant_label ? ' ('.$item->variant_label.')' : '')).' × '.$item->quantity)
                         ->implode(', '))
@@ -54,7 +54,7 @@ class OrdersRelationManager extends RelationManager
                         ->map(fn (OrderItem $item): string => ($item->product?->name ?? __('Deleted product')).' × '.$item->quantity)
                         ->implode("\n")),
                 TextColumn::make('stage')
-                    ->label('Status')
+                    ->label(__('Status'))
                     ->badge()
                     ->state(fn (Order $record): string => __(Order::WORKFLOW_STAGES[$record->workflowStage()] ?? str($record->workflowStage())->headline()->toString()))
                     ->color(fn (Order $record): string => match ($record->workflowStage()) {
@@ -64,7 +64,7 @@ class OrdersRelationManager extends RelationManager
                         default => 'gray',
                     }),
                 TextColumn::make('total_amount')
-                    ->label('Total Amount')
+                    ->label(__('Total Amount'))
                     ->moneyWithoutTrailingZeroes('BDT')
                     ->sortable(),
                 TextColumn::make('paid_amount')
@@ -82,7 +82,7 @@ class OrdersRelationManager extends RelationManager
             ->defaultSort(fn (Builder $query): Builder => $query->orderByDesc('order_date')->orderByDesc('id'))
             ->recordActions([
                 Action::make('open')
-                    ->label('Open')
+                    ->label(__('Open'))
                     ->icon('heroicon-o-eye')
                     ->url(fn (Order $record): string => OrderResource::getUrl('view', ['record' => $record])),
             ])

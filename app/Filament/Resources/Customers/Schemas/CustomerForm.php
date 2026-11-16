@@ -19,7 +19,7 @@ class CustomerForm
         return $schema
             ->columns(1)
             ->components([
-                Section::make('Customer Information')
+                Section::make(__('Customer Information'))
                     ->columnSpanFull()
                     ->schema([
                         TextInput::make('name')
@@ -35,12 +35,12 @@ class CustomerForm
                         CustomerSourceSelect::make(),
 
                         Toggle::make('is_active')
-                            ->label('Active')
+                            ->label(__('Active'))
                             ->default(true),
                     ])
                     ->columns(2),
 
-                Section::make('Balance')
+                Section::make(__('Balance'))
                     ->columnSpanFull()
                     ->schema([
                         TextInput::make('opening_balance')
@@ -59,7 +59,7 @@ class CustomerForm
                     ])
                     ->columns(2),
 
-                Section::make('Address')
+                Section::make(__('Address'))
                     ->columnSpanFull()
                     ->schema([
                         Textarea::make('address')

@@ -44,13 +44,13 @@
     width="md"
     icon="heroicon-o-arrow-up-circle"
     icon-color="warning"
-    heading="Upgrade App"
-    description="A newer deployment is ready. You decide when this open app reloads."
+    :heading="__('Upgrade App')"
+    :description="__('A newer deployment is ready. You decide when this open app reloads.')"
 >
     <div class="space-y-4">
         <x-filament::section compact>
             <div class="flex items-center justify-between gap-3">
-                <span>Available version</span>
+                <span>{{ __('Available version') }}</span>
                 <x-filament::badge color="warning">
                     <span data-zz-update-version>v{{ $release['version'] }}</span>
                 </x-filament::badge>
@@ -59,8 +59,7 @@
 
         {{-- info-tip:keep (warning before upgrading) --}}
         <p class="text-sm text-gray-600 dark:text-gray-400">
-            Upgrading performs one full reload and clears cached app files.
-            Save any unfinished form, note, or draft before continuing.
+            {{ __('Upgrading performs one full reload and clears cached app files. Save any unfinished form, note, or draft before continuing.') }}
         </p>
 
         <form
@@ -91,7 +90,7 @@
                     x-bind:disabled="submitting"
                     x-on:click="$dispatch('close-modal', { id: 'app-upgrade-confirmation' })"
                 >
-                    Not now
+                    {{ __('Not now') }}
                 </x-filament::button>
 
                 <x-filament::button
@@ -101,8 +100,8 @@
                     x-bind:disabled="submitting"
                     x-bind:aria-busy="submitting"
                 >
-                    <span x-show="! submitting">Upgrade App</span>
-                    <span x-cloak x-show="submitting">Upgrading…</span>
+                    <span x-show="! submitting">{{ __('Upgrade App') }}</span>
+                    <span x-cloak x-show="submitting">{{ __('Upgrading…') }}</span>
                 </x-filament::button>
             </div>
         </form>
