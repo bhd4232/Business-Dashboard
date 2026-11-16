@@ -7043,5 +7043,15 @@
     "No supplier cost": "কোনো সাপ্লায়ার খরচ নেই",
     "Paid from account": "অ্যাকাউন্ট থেকে পরিশোধিত",
     "Pay From Account": "কোন অ্যাকাউন্ট থেকে",
-    "This expense came from a Smart Scan.": "এই খরচটি একটি স্মার্ট স্ক্যান থেকে এসেছে।"
+    "This expense came from a Smart Scan.": "এই খরচটি একটি স্মার্ট স্ক্যান থেকে এসেছে।",
+    "China :amount": "চায়না :amount",
+    "Draft + in transit": "খসড়া + ট্রানজিটে",
+    "Final": "চূড়ান্ত",
+    "Landed": "ল্যান্ডেড",
+    "Landed cost pending": "ল্যান্ডেড খরচ বাকি",
+    "Next: :status": "পরের ধাপ: :status",
+    "No warehouse": "কোনো ওয়্যারহাউস নেই",
+    "Not received yet": "এখনো গ্রহণ হয়নি",
+    "Received this month": "এই মাসে গৃহীত",
+    "Supplier payable": "সাপ্লায়ার প্রদেয়"
 }

@@ -7043,5 +7043,15 @@
     "No supplier cost": "No supplier cost",
     "Paid from account": "Paid from account",
     "Pay From Account": "Pay From Account",
-    "This expense came from a Smart Scan.": "This expense came from a Smart Scan."
+    "This expense came from a Smart Scan.": "This expense came from a Smart Scan.",
+    "China :amount": "China :amount",
+    "Draft + in transit": "Draft + in transit",
+    "Final": "Final",
+    "Landed": "Landed",
+    "Landed cost pending": "Landed cost pending",
+    "Next: :status": "Next: :status",
+    "No warehouse": "No warehouse",
+    "Not received yet": "Not received yet",
+    "Received this month": "Received this month",
+    "Supplier payable": "Supplier payable"
 }
