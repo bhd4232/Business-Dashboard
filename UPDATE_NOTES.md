@@ -1,5 +1,27 @@
 # Update Notes
 
+## 2026-11-16 — Android APK: a fixed signing key, so an update installs over the old app
+
+Owner report (screenshot): installing the new APK stops with "App not installed as package conflicts with an existing package". The `erp` debug APK is signed with Gradle's own debug key, and every fresh CI machine makes a new one, so each build had a different signature (Android only updates an app with the same key). Manifest check: the `fileprovider` authority uses `${applicationId}`, so it is not a provider clash with ZamZam Mail. Owner asked for a permanent fix.
+
+Changes:
+- `android/app/build.gradle`: `signingConfigs.debug` takes the key file from `ZZ_DEBUG_KEYSTORE_FILE` (password and alias default to the standard Android debug values); without it a local build keeps Gradle's own key.
+- `.github/workflows/deploy.yml` (`build-android`): "Prepare the app signing key" decodes the secret `ERP_KEYSTORE_BASE64` and checks it with `keytool -list` (fails before the build when it is wrong); the build sets `ZZ_VERSION_CODE` to the run number (it was 1 for every build); "Show the APK signing certificate" writes the SHA-256 to the run summary; "Remove the signing key file" always runs. Without the secret the job builds with a warning and the runner's own key.
+- `docs/deployment.md` "Android app signing key": the two steps for the owner (print the runner's key with `base64 -w0 ~/.android/debug.keystore`, save it as the secret), what the summary shows, and the "do not rename deploy.yml" note (a restarted run number is a lower version code).
+- `CHANGELOG.md` [Unreleased], `PROJECT_GUIDE.md`, `docs/codebase-map/other-apps.md` updated. No PHP code, no UI strings, no new Bangla keys.
+
+Verification:
+- Local `./gradlew assembleErpDebug` with a throwaway keystore: `apksigner verify --print-certs` shows that keystore's SHA-256 and `versionCode` 409; without the variables: the default debug key and version code 1.
+- `keytool -list` exits 1 for a wrong password and for a file that is not a keystore; passes for the decoded secret. The workflow file parses as YAML.
+- The CI run itself is not tested yet: the workflow runs on pushes to `main` and by hand, and the secret has to be added first.
+
+Owner steps (the only way to get this fully permanent):
+1. On the runner as `ubuntu`: `base64 -w0 ~/.android/debug.keystore`; add the output as the repository secret `ERP_KEYSTORE_BASE64` and keep a copy of the file.
+2. Uninstall the ZamZam Dashboard app on the phone once, then install an APK built from the runner (the one from CI run 43699237440 or any later one). The first install after that, and every later one, updates in place.
+
+Commit status:
+- Committed to the feature branch `claude/order-management-features-nafks7`; not on `main` yet (needs the owner's approval).
+
 ## 2026-11-16 — Dark-mode menu icon backgrounds follow the company colour
 
 Owner screenshot showed the More sheet icon tiles staying brown in dark mode while the selected company colour was blue; the tile rule was hard-coded to a translucent amber.

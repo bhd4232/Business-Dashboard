@@ -1,5 +1,15 @@
 ## [Unreleased]
 
+### Fixed
+
+- **A new Android app (APK) installs over the old one.** Owner report 2026-11-16: installing the update stops with "App not installed as package conflicts with an existing package". An update is accepted only when it is signed with the same key as the app on the phone, and the CI debug APK was signed with a key Gradle makes by itself on every fresh build machine, so every build had a different signature and the old app had to be uninstalled first. The `build-android` job now signs the `erp` debug APK with one fixed key taken from the repository secret `ERP_KEYSTORE_BASE64` (what to put in it and where: `docs/deployment.md`, "Android app signing key"). Each APK also gets a higher version code than the one before (the workflow run number; it was 1 for every build), and the run's summary page shows the signing certificate so two builds can be compared. Until the secret is added the job builds as before, with a warning, signing with the runner's own debug key.
+
+### Technical Notes
+
+- `android/app/build.gradle`: `signingConfigs.debug` reads `ZZ_DEBUG_KEYSTORE_FILE`, `ZZ_DEBUG_KEYSTORE_PASSWORD`, `ZZ_DEBUG_KEY_ALIAS`, `ZZ_DEBUG_KEY_PASSWORD` (password and alias default to `android` / `androiddebugkey`); without `ZZ_DEBUG_KEYSTORE_FILE` Gradle keeps its own debug key, so a local build is unchanged. The release signing for ZamZam Mail (`ZZ_KEYSTORE_*`) is untouched.
+- `.github/workflows/deploy.yml` (`build-android`): new steps "Prepare the app signing key" (decodes `ERP_KEYSTORE_BASE64` into `$RUNNER_TEMP`, checks it with `keytool -list` so a wrong secret fails before the build, exports `ZZ_DEBUG_KEYSTORE_FILE` and `ZZ_KEY_SOURCE`), "Show the APK signing certificate" (`apksigner verify --print-certs` into `GITHUB_STEP_SUMMARY`, `continue-on-error`) and "Remove the signing key file" (`if: always()`); the build step sets `ZZ_VERSION_CODE: ${{ github.run_number }}` and the `ZZ_DEBUG_KEY*` passwords from the secrets. Checked on a local build: with a test keystore the APK is signed by that keystore (SHA-256 equal) and has version code 409; without it, by the default debug key with version code 1; a wrong password or a file that is not a keystore makes `keytool -list` exit 1. Not changed: `android-mail.yml`.
+- Why the owner still has to uninstall once: the app on the phone was signed by an earlier, unknown key. After the first install of an APK signed with the fixed key, later updates install over it.
+
 ## [2.152.0] - 2026-11-16
 
 **Release type:** Minor Feature Update
