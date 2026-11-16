@@ -1,5 +1,30 @@
 # Update Notes
 
+## 2026-11-16 — Resellers admin pilot: list, view, edit and Trash
+
+Owner asked for the next wave page after Quotations.
+
+What changed:
+- Resellers list: four KPIs (active resellers, pending withdrawals, commission due, reseller sales this month), All/Pending/Approved/Rejected tabs, compact rows and phone cards.
+- Pending applications get **Approve** as the primary action; approved/rejected records get **Open**. Reject is a compact danger action; Edit, portal access and password actions stay under `⋯`.
+- View: identity header, four facts (deposit, commission due, this month's sales, store orders), Applicant/Store cards, application-note fold, and Store Orders/Products relation tables. On phones the relation rows become compact cards.
+- Edit: Applicant and Reseller open cards; the read-only relation tables are kept on the view page.
+- Trash: same list/phone-card layer, Restore button and permanent delete under `⋯`.
+- Public storefront and reseller portal pages unchanged; fields, validation, status rules, permissions and money logic unchanged.
+
+Verification:
+- `ResellersPilotTest` 3 passed (32 assertions); `ResellerResourceTest` 8 passed; `ResellerDepositAdminTest` 13 passed; translation parity/info-tip tests pass.
+- Browser checks at 1440px and 390px, English and Bangla; review captures in `docs/design/resellers-pilot/`.
+- `npm run build` passed with `NODE_OPTIONS=--max-old-space-size=8192`.
+
+Open for owner review:
+- KPI set: active resellers, pending withdrawals, commission due, reseller sales this month.
+- Primary action changes by status (Approve for pending; Open otherwise).
+- Reject is an icon action; Edit/portal/password stay under `⋯`.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-16 — Dark-mode menu icon backgrounds follow the company colour
 
 Owner screenshot showed the More sheet icon tiles staying brown in dark mode while the selected company colour was blue; the tile rule was hard-coded to a translucent amber.

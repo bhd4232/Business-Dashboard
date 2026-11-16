@@ -2,6 +2,8 @@
 
 ### Added
 
+- **Resellers admin pages use the approved compact design.** 2026-11-16. The list has four KPIs (active resellers, pending withdrawals, commission due, reseller sales this month), All/Pending/Approved/Rejected tabs, compact two-line rows and phone cards. Pending applications get **Approve** as the primary action; approved/rejected records get **Open**. Reject is a compact danger action and Edit/portal/password actions stay under `⋯`. The view page has an identity header, four live facts, Applicant/Store cards and an application-note fold; Store Orders/Products are compact cards on phones. Edit keeps the Applicant/Reseller open cards and moves the read-only relation tables to the view page; Trash uses Restore + permanent delete under `⋯`. Fields, validation, status rules, permissions and money logic are unchanged.
+
 - **Quotations list, form and Trash use the approved compact design.** 2026-11-16. The list has four KPIs (open, expiring this week, converted this month, total open value), real-status tabs (All/Draft/Sent/Accepted/Rejected/Expired), compact two-line rows and phone cards, with Edit as the primary action and workflow actions under `⋯`. Create/Edit share the Quotation → Items → Totals card form with the sticky save action, and Trash uses the same list/phone-card layer with Restore as the explicit action and permanent delete under `⋯`. Statuses, workflow, fields, totals and permissions are unchanged.
 
 ### Fixed
@@ -10,6 +12,7 @@
 
 ### Technical Notes
 
+- Resellers pilot: `app/Filament/Resources/Resellers/Support/ResellerListData.php` + `ResellerViewData.php`; `filament/resellers/list-kpis.blade.php`, `list-card.blade.php`, `view-*.blade.php`, relation phone cards; `ResellersTable` KPIs/tabs/phone card/conditional actions; `ResellerForm` two open cards; `TrashedResellers` same list layer and Trash actions. Tests: `ResellersPilotTest` (3), existing `ResellerResourceTest` (8), `ResellerDepositAdminTest`; no migration.
 - Quotations pilot: `QuotationListData` + `filament/quotations/list-kpis.blade.php`; `ListQuotations` uses `HasListPageDesign` with real-status tabs; `QuotationsTable` has the party/valid/total/status columns, Edit + `ActionGroup`, expiring filter and phone card `filament/quotations/list-card.blade.php`; `QuotationForm` uses the two-column open-card layout and `CreateQuotation`/`EditQuotation` use `HasStickyHeaderFormActions`; `TrashedQuotations` opts into the same page layer and overrides Trash actions (Restore button, permanent delete under `⋯`; `TrashedRecords::restoreRecord()` is now protected). Tests: `QuotationsPilotTest` (3). No migration.
 - Dark menu icons: `.dark .zz-quick-icon, .dark .zz-more-icon`, `.dark .zz-company-avatar` and `.dark .zz-bottom-tab.is-active .zz-bottom-tab-icon` in `resources/css/filament/admin/theme.css` now use `background: var(--primary-950)`; regression test in `AdminBottomNavigationTest`. No migration.
 
