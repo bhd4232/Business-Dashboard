@@ -16,7 +16,7 @@ Verification:
 - Review capture: `docs/design/more-menu-preview/more-menu-dark-company-shade.png`.
 
 Commit status:
-- Ready to commit on `feature/erp-pages-pilot`; main untouched until the owner approves.
+- Pushed to `feature/erp-pages-pilot`; main untouched until the owner approves.
 
 ## 2026-11-16 — Quotations pilot: list, form and Trash
 
