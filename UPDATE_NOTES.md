@@ -1,5 +1,22 @@
 # Update Notes
 
+## 2026-11-16 — Goods Receipts pilot
+
+Next Wave 2 page after Suppliers.
+
+What changed:
+- List: compact receipt rows and phone cards; View primary, Edit under `⋯`; workbook import/new receipt retained.
+- View: identity header, four receipt facts, Receipt, Goods Received and Totals cards.
+- Create/Edit: Receipt and Goods Received open cards; fields and stock booking unchanged.
+- No Trash: deleting a receipt returns its stock, or is refused when goods were sold; that existing rule remains.
+
+Verification:
+- `PurchaseReceiptsPilotTest` 2 passed; existing resource/stock tests 16 passed; `npm run build` passed.
+- Browser checks at 1440px and 390px, English and Bangla; captures in `docs/design/purchase-receipts-pilot/`.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-16 — Suppliers pilot
 
 Wave 2 continues after Purchases.

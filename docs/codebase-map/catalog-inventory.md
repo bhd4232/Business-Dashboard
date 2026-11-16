@@ -98,6 +98,8 @@ The Catalog & Inventory module manages products, variants, categories, digital m
 | `app/Filament/Resources/Media/MediaResource.php` | Central Media Hub resource for asset browsing, tags, and reuse. |
 | `app/Filament/Resources/SupplierImports/SupplierImportResource.php` | Hidden Purchasing resource listing extension captures (15-second poll), the pairing-code modal and **Review & import** (name, cost, sale price, quantity, pre-order %, supplier, warehouse). The review popup previews the captured variations, has **Create the detected variations**, and **Create a draft purchase too** (off = inactive catalog-only product). The **Pair browser extension** popup has **Download extension (.zip)** (`SupplierImportExtensionDownloadController`, route `admin.supplier-import.extension`); page headers do not repeat it. |
 | `app/Filament/Resources/Purchases/PurchaseResource.php` | Purchase order management, landed cost entry, and receipt workflows. |
+| `app/Filament/Resources/PurchaseReceipts/Tables/PurchaseReceiptsTable.php` | Compact goods-receipt rows, View primary action, Edit under `⋯` and phone cards. |
+| `app/Filament/Resources/PurchaseReceipts/Schemas/PurchaseReceiptInfolist.php` | Identity/facts/Receipt/Goods/Totals view built from the purchase-receipt cards. |
 | `app/Filament/Resources/Purchases/Tables/PurchasesTable.php` | Compact purchase rows, phase tabs, View primary action, Edit/documents under `⋯` and phone cards. |
 | `app/Filament/Resources/Purchases/Support/PurchaseListData.php` | Four Purchases KPI values inside ModuleGuard. |
 | `app/Filament/Resources/Purchases/Pages/ListPurchases.php` | Adds the KPI/tabs/content layer to the existing import/new/trash actions. |

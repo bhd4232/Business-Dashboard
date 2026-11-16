@@ -7060,5 +7060,8 @@
     "Inactive suppliers": "নিষ্ক্রিয় সাপ্লায়ার",
     "No company": "কোনো কোম্পানি নেই",
     "No email": "কোনো ইমেইল নেই",
-    "Supplier Information": "সাপ্লায়ার তথ্য"
+    "Supplier Information": "সাপ্লায়ার তথ্য",
+    "Goods received": "মালামাল গৃহীত",
+    "Stock booked": "স্টকে যোগ হয়েছে",
+    "Stock not booked": "স্টকে যোগ হয়নি"
 }
