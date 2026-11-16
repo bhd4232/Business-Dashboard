@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\CompanySettingsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
+use Tests\Concerns\InDefaultCompany;
 
 /**
  * Owner request 2026-11-01: an invoice field that nobody filled in is hidden; a filled one shows. Covers the
@@ -19,6 +20,7 @@ use Tests\TestCase;
 class InvoiceEmptyFieldsTest extends TestCase
 {
     use RefreshDatabase;
+    use InDefaultCompany;
 
     private function admin(): User
     {

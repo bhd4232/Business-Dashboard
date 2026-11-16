@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\RelationsFollowTheirRecord;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -14,6 +15,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class ResellerProduct extends Model
 {
+    use RelationsFollowTheirRecord;
+
     protected $fillable = [
         'customer_id',
         'product_id',

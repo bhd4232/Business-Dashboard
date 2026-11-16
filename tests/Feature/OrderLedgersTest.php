@@ -11,6 +11,7 @@ use App\Models\Product;
 use App\Models\StockMovement;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
+use Tests\Concerns\InDefaultCompany;
 
 /**
  * The order-level financial ledgers added to close the gap against the
@@ -21,6 +22,7 @@ use Tests\TestCase;
 class OrderLedgersTest extends TestCase
 {
     use RefreshDatabase;
+    use InDefaultCompany;
 
     public function test_creating_an_order_with_a_paid_amount_seeds_one_advance_payment_row(): void
     {

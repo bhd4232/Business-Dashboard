@@ -8,10 +8,12 @@ use App\Services\StockMovementService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
+use Tests\Concerns\InDefaultCompany;
 
 class StockMovementTest extends TestCase
 {
     use RefreshDatabase;
+    use InDefaultCompany;
 
     public function test_sale_is_blocked_when_stock_is_insufficient(): void
     {

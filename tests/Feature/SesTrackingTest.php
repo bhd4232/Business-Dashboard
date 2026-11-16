@@ -26,6 +26,7 @@ use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\RawMessage;
 use Tests\Feature\Concerns\FakesAws;
 use Tests\TestCase;
+use App\Services\CompanyContext;
 
 /**
  * Amazon SES event tracking (owner request 2026-10-23): switching it on and off
@@ -67,6 +68,9 @@ class SesTrackingTest extends TestCase
                 'mail_from_address' => 'hello@shop.test', 'mail_encryption' => '',
             ],
         ]);
+
+        // The test goes on as this company's admin (audit SEC-18: nothing is read before a company is chosen).
+        app(CompanyContext::class)->set($this->company);
     }
 
     // --- switching it on and off ---------------------------------------------------------------------------
@@ -305,6 +309,8 @@ class SesTrackingTest extends TestCase
             ->assertOk()
             ->assertJson(['ok' => true, 'recorded' => 1]);
 
+        // The webhook clears its company when it ends; look again as this company.
+        app(CompanyContext::class)->set($this->company);
         $this->assertSame(EmailLog::STATUS_BOUNCED, EmailLog::query()->sole()->status);
     }
 
@@ -317,6 +323,8 @@ class SesTrackingTest extends TestCase
         $this->postSns($this->sns('Notification', ['Message' => json_encode(['eventType' => 'Delivery', 'mail' => ['messageId' => 'msg-1'], 'delivery' => ['recipients' => ['buyer@example.test']]])], 1))
             ->assertOk();
 
+        // The webhook clears its company when it ends; look again as this company.
+        app(CompanyContext::class)->set($this->company);
         $this->assertSame(EmailLog::STATUS_DELIVERED, EmailLog::query()->sole()->status);
     }
 
@@ -339,6 +347,8 @@ class SesTrackingTest extends TestCase
         $http['SigningCertURL'] = 'http://sns.ap-southeast-1.amazonaws.com/cert.pem';
         $this->postSns($http)->assertForbidden();
 
+        // The webhook clears its company when it ends; look again as this company.
+        app(CompanyContext::class)->set($this->company);
         $this->assertSame(EmailLog::STATUS_SENT, EmailLog::query()->sole()->status);
     }
 

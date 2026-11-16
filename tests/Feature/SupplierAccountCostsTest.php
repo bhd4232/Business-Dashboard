@@ -12,10 +12,12 @@ use App\Models\SupplierPayment;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
+use Tests\Concerns\InDefaultCompany;
 
 class SupplierAccountCostsTest extends TestCase
 {
     use RefreshDatabase;
+    use InDefaultCompany;
 
     public function test_an_expense_for_a_supplier_needs_a_cost_type_and_one_without_clears_it(): void
     {

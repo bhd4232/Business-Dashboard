@@ -21,10 +21,12 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use Tests\TestCase;
+use Tests\Concerns\InDefaultCompany;
 
 class SupplierOrderTest extends TestCase
 {
     use RefreshDatabase;
+    use InDefaultCompany;
 
     public function test_an_order_takes_stock_out_and_fixes_the_suppliers_buy_price(): void
     {

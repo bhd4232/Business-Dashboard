@@ -153,6 +153,8 @@ class AiHandoverRulesTest extends TestCase
         $id = $this->postJson('/api/v1/leads', ['name' => 'Karim Traders', 'phone' => '01811223344', 'interest' => 'Bulk order of 500 lamps'], ['Authorization' => "Bearer {$token}"])
             ->assertCreated()->json('data.id');
 
+        // An earlier step cleared the company; look again as this company (audit SEC-18).
+        app(CompanyContext::class)->set($this->company);
         $item = AttentionItem::query()->sole();
         $this->assertSame(['website_lead', 'website_lead', $id], [$item->kind, $item->reason, $item->lead_id]);
         $this->assertNull($item->conversation_id);
@@ -162,6 +164,8 @@ class AiHandoverRulesTest extends TestCase
         // Posting the same website quote again does not add a second item.
         $this->postJson('/api/v1/leads', ['external_reference' => 'q-1', 'name' => 'A', 'phone' => '01700000000'], ['Authorization' => "Bearer {$token}"])->assertCreated();
         $this->postJson('/api/v1/leads', ['external_reference' => 'q-1', 'name' => 'A', 'phone' => '01700000000'], ['Authorization' => "Bearer {$token}"]);
+        // The API call cleared its company when it ended; look again as this company (audit SEC-18).
+        app(CompanyContext::class)->set($this->company);
         $this->assertSame(2, AttentionItem::query()->count());
 
         Lead::query()->findOrFail($id)->update(['status' => 'contacted']);

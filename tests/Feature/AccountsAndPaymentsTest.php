@@ -19,10 +19,12 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use Tests\TestCase;
+use Tests\Concerns\InDefaultCompany;
 
 class AccountsAndPaymentsTest extends TestCase
 {
     use RefreshDatabase;
+    use InDefaultCompany;
 
     public function test_customer_payment_reduces_customer_due_and_increases_account_balance(): void
     {

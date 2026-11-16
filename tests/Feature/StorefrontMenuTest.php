@@ -10,6 +10,7 @@ use App\Models\StorefrontSetting;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
+use App\Services\CompanyContext;
 
 /**
  * Admin-managed header/footer navigation menus (Storefront Settings →
@@ -236,6 +237,9 @@ class StorefrontMenuTest extends TestCase
             'meta_title' => $name,
             'is_published' => true,
         ]);
+
+        // The test goes on as this company's admin (audit SEC-18: nothing is read before a company is chosen).
+        app(CompanyContext::class)->set($company);
 
         return $company;
     }

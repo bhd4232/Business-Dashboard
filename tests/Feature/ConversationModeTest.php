@@ -142,6 +142,8 @@ class ConversationModeTest extends TestCase
         $this->assertSame('open', $timed->status);
         $this->assertTrue($permanent->fresh()->isHumanMode());
         $this->assertTrue($later->fresh()->isHumanMode());
+        // An earlier step cleared the company; look again as this company (audit SEC-18).
+        app(CompanyContext::class)->set($this->company);
         $this->assertSame(1, ConversationModeEvent::query()->where('source', 'auto_revert')->count());
     }
 
@@ -196,6 +198,8 @@ class ConversationModeTest extends TestCase
 
         $this->echo('.', 'dot-2');
         $this->assertSame(Conversation::MODE_AI, $this->conversation->fresh()->automation_mode);
+        // An earlier step cleared the company; look again as this company (audit SEC-18).
+        app(CompanyContext::class)->set($this->company);
         $this->assertSame(['dot_command', 'dot_command'], ConversationModeEvent::query()->orderBy('id')->pluck('source')->all());
     }
 

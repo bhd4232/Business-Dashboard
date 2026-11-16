@@ -22,10 +22,12 @@ use App\Models\UserRole;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
+use Tests\Concerns\InDefaultCompany;
 
 class PhaseSixPermissionsTest extends TestCase
 {
     use RefreshDatabase;
+    use InDefaultCompany;
 
     public function test_super_admin_can_manage_users(): void
     {

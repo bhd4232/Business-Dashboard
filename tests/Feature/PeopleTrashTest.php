@@ -261,6 +261,8 @@ class PeopleTrashTest extends TestCase
             'cancel_url' => 'https://zamzamint.com/cart',
         ], ['Authorization' => 'Bearer '.$token, 'Accept' => 'application/json'])->assertCreated();
 
+        // The API call cleared its company when it ended; look again as the company of the API key (audit SEC-18).
+        app(CompanyContext::class)->set($company);
         $this->assertSame(1, Customer::withTrashed()->where('phone', '01712345678')->count(), 'the order must not create a second customer');
         $this->assertNotSoftDeleted($customer);
         $this->assertSame($customer->getKey(), Order::query()->sole()->customer_id);
