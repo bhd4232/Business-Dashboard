@@ -1,5 +1,21 @@
 # Update Notes
 
+## 2026-11-16 — ZamZam Mail Android workflow moves to the self-hosted runner
+
+Owner: the GitHub payment is suspended and will not be fixed, so GitHub-hosted jobs fail at start ("recent account payments have failed"). The ZamZam Mail workflow run on `main` (43835052829) died in 2 seconds for that reason. The owner asked whether the self-hosted runner can build it: yes, `build-android` in `deploy.yml` already does since 2026-11-15.
+
+What changed:
+- `.github/workflows/android-mail.yml`: `runs-on` is the self-hosted runner; the "Install Android SDK" step is copied from `deploy.yml` (SDK kept in `~/android-sdk`); Firebase file decoded into `$RUNNER_TEMP`; keystore removed by `trap`; the APK is also copied to `~/zamzam-mail-apk/`; both artifact uploads are `continue-on-error` (artifact storage is over quota).
+- `docs/mail-app-install.md`, `mobile-shell/README.md`: where to find the APK when the artifact is missing.
+
+Verification: workflow YAML parses (step list checked). Not yet run on the runner; see the commit status below.
+
+Needs Bangla review: none.
+
+Commit status:
+
+- Branch `feature/mail-android-self-hosted`, not committed yet.
+
 ## 2026-11-16 — Dark-mode menu icon backgrounds follow the company colour
 
 Owner screenshot showed the More sheet icon tiles staying brown in dark mode while the selected company colour was blue; the tile rule was hard-coded to a translucent amber.

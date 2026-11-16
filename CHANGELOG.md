@@ -1,5 +1,15 @@
 ## [Unreleased]
 
+**Release type:** Maintenance Update
+
+### Changed
+
+- **The ZamZam Mail Android build now runs on the owner's own runner.** Owner decision 2026-11-16: the GitHub account's payment is suspended, so GitHub-hosted jobs do not start ("recent account payments have failed"). The "Android (ZamZam Mail)" workflow uses the same self-hosted runner as the other CI jobs. It installs the Android SDK once into `~/android-sdk` and reuses it, like `build-android` in `deploy.yml`. The finished APK is also kept on the runner in `~/zamzam-mail-apk/` (named with the run number), because GitHub's artifact storage is full and the artifact upload can fail; that upload no longer fails the run. No app or server change.
+
+### Technical Notes
+
+- `.github/workflows/android-mail.yml`: `runs-on: [self-hosted, linux, X64, zamzam]`; new "Install Android SDK" step (same as `deploy.yml`); the Firebase file is decoded into `$RUNNER_TEMP` instead of `/tmp`; the release keystore is removed by a `trap` even when the build fails; "Keep a copy of the … APK on the runner" steps; `continue-on-error: true` on both artifact uploads. `docs/mail-app-install.md` and `mobile-shell/README.md` say where the APK is when the artifact is missing.
+
 ## [2.152.0] - 2026-11-16
 
 **Release type:** Minor Feature Update

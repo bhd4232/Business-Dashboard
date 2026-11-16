@@ -41,6 +41,8 @@ it cannot be updated by a release APK later. Install it on the owner's own phone
 
 1. Open the repository **Actions** tab, run **Android (ZamZam Mail)** (it also runs when `android/` changes on `main`).
 2. Open the finished run and download the `zamzam-mail-release-apk` artifact (a zip with `app-mail-release.apk`).
+   If the artifact is missing (GitHub's artifact storage can be full), take the APK from the runner machine instead:
+   `~/zamzam-mail-apk/zamzam-mail-release-<run number>.apk` (the run's summary prints the path).
    The version number is the run number, so every new run is installable over the previous one.
 3. Send the APK to staff (private chat or a private drive link). For the pilot (2-3 staff) this is the distribution
    path. A login-protected download page inside the ERP is a later option, once the pilot shows the app is worth it.
