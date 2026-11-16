@@ -5085,7 +5085,9 @@ body:has(.zz-bottom-nav) .fi-main-ctn {
 
 .dark .zz-quick-icon,
 .dark .zz-more-icon {
-    background: rgb(245 158 11 / 0.14);
+    /* The company colour's own deep shade; the old amber tint ignored the
+       selected company colour and looked brown against the dark sheet. */
+    background: var(--primary-950);
     color: var(--primary-400);
 }
 
