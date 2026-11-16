@@ -54,6 +54,13 @@ public class MainActivity extends BridgeActivity {
         // downloads. See ShareBridge.
         webView.addJavascriptInterface(new ShareBridge(this), "ZzShareBridge");
 
+        // The ERP app updates itself from the ERP: the App update page asks which version is installed and, on Update,
+        // downloads the APK, checks it and hands it to Android's installer. See AppUpdateBridge. ZamZam Mail has its own
+        // signed release and no such bridge.
+        if (!BuildConfig.MAIL_APP) {
+            webView.addJavascriptInterface(new AppUpdateBridge(this, webView, targetUrl), "ZzAppUpdate");
+        }
+
         networkMonitor = new NetworkMonitor(this, this::onNetworkAvailable);
         networkMonitor.register();
 

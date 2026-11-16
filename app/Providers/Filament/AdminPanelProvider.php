@@ -105,6 +105,11 @@ class AdminPanelProvider extends PanelProvider
                 'profile' => fn (Action $action): Action => $action
                     ->label('Profile Settings')
                     ->icon(Heroicon::OutlinedUserCircle),
+                Action::make('androidAppUpdate')
+                    ->label(fn (): string => __('App update'))
+                    ->icon(Heroicon::OutlinedDevicePhoneMobile)
+                    ->url(fn (): string => \App\Filament\Pages\AndroidAppUpdate::getUrl())
+                    ->sort(PHP_INT_MAX - 2),
                 Action::make('upgradeApp')
                     ->label('Upgrade App')
                     ->icon(Heroicon::OutlinedArrowUpCircle)
@@ -498,6 +503,18 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(
                 PanelsRenderHook::BODY_END,
                 fn (): HtmlString => new HtmlString(view('filament.partials.app-updater')->render()),
+            )
+            // The Android app's own update notice (owner request 2026-11-16): inside ModuleGuard, so a failure here can never take a page down.
+            ->renderHook(
+                PanelsRenderHook::BODY_END,
+                fn (): HtmlString => new HtmlString(ModuleGuard::run(
+                    'admin.android-app-update.notice',
+                    fn (): string => Filament::auth()->check()
+                        && \Illuminate\Support\Facades\Schema::hasTable('android_releases')
+                        ? view('filament.partials.android-app-update')->render()
+                        : '',
+                    '',
+                )),
             )
             ->renderHook(
                 PanelsRenderHook::BODY_END,

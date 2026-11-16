@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only the ZamZam ERP app (flavor "erp") updates itself from the ERP (owner request 2026-11-16, AppUpdateBridge);
+     ZamZam Mail has its own signed release and neither asks for this permission nor has the receiver. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
+    <application>
+        <!-- Android's answer to an update handed to the PackageInstaller. Not exported: only the system's PendingIntent reaches it. -->
+        <receiver
+            android:name="com.zamzamint.erp.AppUpdateReceiver"
+            android:exported="false" />
+    </application>
+</manifest>

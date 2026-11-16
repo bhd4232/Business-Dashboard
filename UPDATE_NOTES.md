@@ -1,5 +1,26 @@
 # Update Notes
 
+## 2026-11-18 — The Android app updates itself from the ERP (notification + App update page)
+
+Owner request: "inside the Android app there is a notification of an app upgrade and a page from which the new version can be installed, and pressing Update downloads the app and installs it". Done as: the ERP keeps the APK files (GitHub's artifact storage was full and needs a login), a super admin publishes a build, phones that are behind get a push and an in-app notice, and the App update page downloads and installs.
+
+Decisions I made (change on request): CI hands every build over as a **draft** and a super admin presses **Publish** (otherwise every docs commit would notify everyone); one global app (not per company); ERP app only (ZamZam Mail keeps its own flow); Android always asks the person to confirm the installation, and the first time to allow installing from this app (no app can install silently).
+
+What changed: see `CHANGELOG.md` [Unreleased] ("Added" and the four Technical Notes bullets) and `docs/android-app-update.md` (how it works, the owner's steps, what must hold, the phone check).
+Files: `database/migrations/2026_11_18_200000_create_android_releases_table.php`, `..._200100_add_app_version_code_to_push_devices_table.php`; `app/Models/AndroidRelease.php`; `app/Services/AndroidReleaseService.php`, `AndroidReleasePushService.php`; `app/Jobs/SendAndroidReleasePushJob.php`; `app/Support/AndroidReleaseUploadToken.php`; `app/Http/Controllers/Api/AndroidReleaseUploadController.php`, `Admin/AndroidAppController.php`; `app/Filament/Pages/AndroidAppUpdate.php`; `app/Filament/Resources/AndroidReleases/*`; `resources/js/android-app-update.js`; `resources/views/filament/pages/android-app-update.blade.php`, `filament/partials/android-app-update.blade.php`; `android/app/src/main/java/com/zamzamint/erp/AppUpdateBridge.java`, `AppUpdatePolicy.java`, `AppUpdateReceiver.java`, `android/app/src/erp/AndroidManifest.xml`; `.github/workflows/deploy.yml`.
+
+Verification:
+- `AndroidReleaseUpdateTest` (16) and `AndroidAppUpdatePagesTest` (11): upload with and without the token, a file that is not an APK, replacing a draft, never a published one, pruning, publish rules, the info endpoint, signed download (changed / missing / expired signature, missing file), the push audience, stale tokens, the version code a phone registers, the screens and who may use them. `npm run test:android-app-update` 9 and `npm run test:push-notifications` 18 passed. `./gradlew testErpDebugUnitTest`: `AppUpdatePolicyTest` 9 passed (with the two existing classes). Both flavors build; the ERP APK has `REQUEST_INSTALL_PACKAGES` and the receiver, the Mail APK neither.
+- End to end on a local server with the real built APK (5 MB): the CI `curl` upload gives 201, the wrong token 401, publish, the signed link downloads a byte-identical file (same SHA-256), a changed or missing signature 403.
+- **Not tried on a phone:** the part inside Android (download in the app, PackageInstaller, Android's confirmation window, the permission screen). That needs a real device; the steps are in `docs/android-app-update.md`.
+
+Needs Bangla review: the 74 new keys (names such as "App releases", "Publish", "Retire", "CI upload token", the update page texts, and the error texts).
+
+Owner steps: 1) after this is on `main`: Settings → App releases → CI upload token → Make the token → put it into the GitHub secret `ERP_APK_UPLOAD_TOKEN`; 2) make sure the ERP's `storage/app` is a persistent volume; 3) install one APK with this feature by hand (the App update page offers the download in a phone browser); 4) publish a newer build and try Update on the phone.
+
+Commit status:
+- Committed to the feature branch `claude/order-management-features-nafks7`; not on `main` yet (needs the owner's approval).
+
 ## 2026-11-16 — Two tests made CI on `main` red (a clock-dependent one and a random one)
 
 CI #416 (the Android upload fix) failed in `tests` with 2 failures, so `cut-release` and `build-android` were skipped: no APK. Cause, found by reading the log and re-running locally:
