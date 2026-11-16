@@ -400,6 +400,11 @@ uninstall; a different one means the key changed and the app has to be uninstall
 when the secret is not a keystore or its password or alias is wrong. Without the secret the job still builds, with a warning, and
 signs with the runner's own `~/.android/debug.keystore`, which lasts only as long as that machine keeps it.
 
+**When GitHub's artifact storage is full** (the upload step then fails with "Artifact storage quota has been hit"; this happens while the
+account payment is suspended), the job still succeeds and the APK is also kept on the runner: `~/zamzam-erp-apk/zamzam-erp-debug-<run number>.apk`
+(the run summary prints the path; the newest 10 are kept). Take the APK from there. The run summary with the signing certificate is written
+before the upload, so it is there either way.
+
 `ZZ_VERSION_CODE` is the run number of the workflow, so each APK has a higher version code than the last one. Do not rename
 `deploy.yml`: a renamed workflow starts counting at 1 again and Android refuses an APK with a lower code. A local build
 (`./gradlew assembleErpDebug`) has no secret, signs with the developer's own debug key and has version code 1; it does not update a

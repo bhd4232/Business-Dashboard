@@ -1,5 +1,18 @@
 # Update Notes
 
+## 2026-11-16 — Android build: keep the APK on the runner when GitHub's artifact storage is full
+
+First CI run with the fixed signing key steps (CI #414, before my push, same job): `build-android` built the APK and failed at "Upload APK": "Failed to CreateArtifact: Artifact storage quota has been hit". My own signing-certificate step sat after the upload, so it would have been skipped too. The ZamZam Mail workflow already handles this (copy on the runner, soft upload); the ERP job now does the same.
+
+Changes: `.github/workflows/deploy.yml` — certificate summary before the upload; "Keep a copy of the APK on the runner" (`~/zamzam-erp-apk/zamzam-erp-debug-<run number>.apk`, newest 10 kept, path on the run summary); `Upload APK` with `continue-on-error: true`. `docs/deployment.md`, `CHANGELOG.md` [Unreleased] updated. No application code, no UI strings.
+
+Verification: workflow YAML parses; the copy-and-prune commands run in a throwaway folder leave the newest 10 of 12 files. The change is not exercised by CI yet (it runs on pushes to `main`).
+
+Open for the owner: getting the APK off the runner needs access to that machine. A download that does not depend on GitHub (for example a login-protected page in the ERP) would fix it for good; not built, not decided.
+
+Commit status:
+- Committed and pushed to `claude/order-management-features-nafks7`; not on `main` yet (needs the owner's approval).
+
 ## 2026-11-16 — Android APK: a fixed signing key, so an update installs over the old app
 
 Owner report (screenshot): installing the new APK stops with "App not installed as package conflicts with an existing package". The `erp` debug APK is signed with Gradle's own debug key, and every fresh CI machine makes a new one, so each build had a different signature (Android only updates an app with the same key). Manifest check: the `fileprovider` authority uses `${applicationId}`, so it is not a provider clash with ZamZam Mail. Owner asked for a permanent fix.

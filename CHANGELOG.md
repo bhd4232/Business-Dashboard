@@ -1,5 +1,13 @@
 ## [Unreleased]
 
+### Fixed
+
+- **The Android app (APK) build no longer fails when GitHub's artifact storage is full.** Seen 2026-11-16: the `build-android` job built the APK and then failed at "Upload APK" with "Artifact storage quota has been hit" (GitHub's storage for build files is full while the account payment is suspended), so the run was red and there was nothing to download. The APK is now also kept on the owner's runner (`~/zamzam-erp-apk/zamzam-erp-debug-<run number>.apk`, the newest 10, path printed on the run's summary page) and the upload is allowed to fail without failing the job. The signing certificate on the summary page is written before the upload so it shows either way.
+
+### Technical Notes
+
+- `.github/workflows/deploy.yml` (`build-android`): "Show the APK signing certificate" now runs before the upload; new step "Keep a copy of the APK on the runner" (`cp` into `$HOME/zamzam-erp-apk`, `ls -1t | tail -n +11 | xargs -r rm -f --` keeps 10; checked in a throwaway folder: 12 copies leave the newest 10); "Upload APK" has `continue-on-error: true`. Same approach as `android-mail.yml`. `docs/deployment.md` ("Android app signing key") says where to find the APK.
+
 ## [2.152.1] - 2026-11-16
 
 **Release type:** Patch/Fix Update
