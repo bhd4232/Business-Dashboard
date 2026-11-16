@@ -1,5 +1,23 @@
 # Update Notes
 
+## 2026-11-16 — Purchases list pilot
+
+Next Wave 2 page after Expenses. The approved purchase view, five-step create wizard and edit form already exist; this work brings the list and Trash into the same compact language.
+
+What changed:
+- List: four live KPIs (open purchases, received this month, owed to suppliers, landed cost pending), phase tabs (All/Draft/In transit/Received/Cancelled), compact rows and phone cards.
+- View is the primary row action; Edit and PI/CI/PL document actions stay under `⋯`.
+- The phone purchase action row now wraps instead of pushing the status button outside the viewport; long purchase numbers wrap on phone cards.
+- Trash: shared list/phone-card layer, Restore + permanent delete under `⋯`.
+- Existing view/create/edit designs, fields, workflow, landed-cost and money rules are unchanged.
+
+Verification:
+- `PurchasesPilotTest` 3 passed (27 assertions); existing purchase/view/create/edit/trash/translation batch 56 passed; `npm run build` passed.
+- Browser checks at 1440px and 390px, English and Bangla; review captures in `docs/design/purchases-pilot/`.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-16 — Expenses admin pilot: list, view, create/edit and Trash
 
 Next Wave 2 page after Resellers. The existing live category-summary cards stay; this pilot only applies the shared compact list/view/form language.
