@@ -16,7 +16,86 @@ Needs Bangla review: the Bangla invite step in `docs/mail-app-install.md`.
 
 Commit status:
 
-- Branch `feature/mail-app-distribution`, not committed yet.
+- Committed on `feature/mail-app-distribution` (run 6 on the branch passed, including the Firebase step) and put on `main` on the owner's explicit approval (2026-11-16). Arrival of the invite email on a phone not checked.
+
+## 2026-11-16 (night) — ZamZam Mail bottom bar: taps did nothing
+
+Owner, on the phone after the company switch deployed: the Company button shows (header and favicon fine) but tapping it does nothing.
+
+Cause: `.zz-bottom-nav` in `resources/css/filament/admin/theme.css` is `pointer-events: none`; the ERP bar re-enables taps on its inner `.zz-bottom-dock`. The mail bar is a plain `<nav class="zz-bottom-nav …">` with no dock, so it inherited `none` and every tap went through to the page, the four tabs included. Found by reading the CSS; not reproduced in a browser.
+
+Fix: `.zz-bottom-nav[data-mail-bottom-nav] { pointer-events: auto; }`. New test `MailAppModeTest::test_the_mail_app_bar_takes_taps_itself` checks the rule exists. No PHP, markup or APK change; deploy runs `npm run build`.
+
+Not verified: on the phone after deploy. If the button still does nothing then, the next suspect is the Alpine state / sheet, and the check is the browser console on the phone.
+
+Needs Bangla review: none.
+
+Commit status:
+
+- Committed on `fix/mail-app-bar-taps` and put on `main` (877b62c6f) on the owner's explicit approval (2026-11-16). `MailAppModeTest`: 14 passed; Pint passed.
+
+## 2026-11-16 — Two tests made CI on `main` red (a clock-dependent one and a random one)
+
+CI #416 (the Android upload fix) failed in `tests` with 2 failures, so `cut-release` and `build-android` were skipped: no APK. Cause, found by reading the log and re-running locally:
+- `InboundEmailTest::test_a_reply_without_headers_joins_by_subject_and_sender_but_a_stranger_does_not` is clock-dependent. Its fixture mails are dated 2 Nov 2026 and `EmailThreadResolver` only joins by subject within `SUBJECT_WINDOW_DAYS` = 14 of `now()`, so it began to fail on 16 Nov 2026 at about 10:42 UTC (it passed in runs #414/#415 before that and failed 3 of 3 times locally after). Fix: `travelTo` 3 Nov 2026 inside that test. Product code untouched (real mail arrives fresh).
+- `AllCompaniesImsTest` used `'C'.random_int(1000, 9999)` as the prefix of two or more companies per test; two of them occasionally drew the same one (`UNIQUE constraint failed: companies.invoice_prefix`, seen in CI #416 and once locally). Fix: a counter. About ten other test files use the same random pattern (not changed; each is a small chance).
+
+Verification: both classes 53 passed (259 assertions); `AllCompaniesImsTest` alone 8 of 8 runs without a collision. The full suite is run before this goes to `main`.
+
+Commit status:
+- Committed (`01f60a0b`) and put on `main` on the owner's explicit approval (2026-11-16). Full suite on the branch before the merge with `main`'s company-switch commit: 4674 passed, 0 failed.
+
+## 2026-11-16 (evening) — ZamZam Mail: company switch in the phone bar
+
+Owner installed ZamZam Mail on a phone (screenshot): "No mailbox yet" for the current company and no way to switch. The top bar's company dropdown is hidden at phone width (`.fi-topbar .zz-company-switcher { display: none !important }`), and my mail bottom bar had `company => null` with a wrong comment that the switch "stays in the top bar's user menu".
+
+What changed:
+- `AdminBottomNavigation::companyData()` (extracted from `viewData()`, same output) now also feeds `mailViewData()`.
+- New partial `admin-bottom-company-sheet.blade.php` (the ERP bar's company sheet, moved unchanged) is included by both bars; the mail nav adds a **Company** button (favicon chip) when the user has several companies or is a super admin.
+- CSS: round 1.5rem avatar in the tab icon slot. Posts to the existing `admin.company.switch` route (access check unchanged).
+
+Verification: see the commit status below. Not looked at in a browser or on the phone (needs `npm run build` and a deploy; checked by tests only).
+
+Needs Bangla review: none (existing keys).
+
+Commit status:
+
+- Committed on `feature/mail-app-company-switch` and put on `main` (b3c69d679) on the owner's explicit approval (2026-11-16). `MailAppModeTest` + `AdminBottomNavigationTest`: 31 passed; Pint passed.
+
+## 2026-11-16 — Android build: keep the APK on the runner when GitHub's artifact storage is full
+
+First CI run with the fixed signing key steps (CI #414, before my push, same job): `build-android` built the APK and failed at "Upload APK": "Failed to CreateArtifact: Artifact storage quota has been hit". My own signing-certificate step sat after the upload, so it would have been skipped too. The ZamZam Mail workflow already handles this (copy on the runner, soft upload); the ERP job now does the same.
+
+Changes: `.github/workflows/deploy.yml` — certificate summary before the upload; "Keep a copy of the APK on the runner" (`~/zamzam-erp-apk/zamzam-erp-debug-<run number>.apk`, newest 10 kept, path on the run summary); `Upload APK` with `continue-on-error: true`. `docs/deployment.md`, `CHANGELOG.md` [Unreleased] updated. No application code, no UI strings.
+
+Verification: workflow YAML parses; the copy-and-prune commands run in a throwaway folder leave the newest 10 of 12 files. The change is not exercised by CI yet (it runs on pushes to `main`).
+
+Open for the owner: getting the APK off the runner needs access to that machine. A download that does not depend on GitHub (for example a login-protected page in the ERP) would fix it for good; not built, not decided.
+
+Commit status:
+- Committed (`1a0a22b5`) and put on `main` on the owner's explicit approval (2026-11-16).
+
+## 2026-11-16 — Android APK: a fixed signing key, so an update installs over the old app
+
+Owner report (screenshot): installing the new APK stops with "App not installed as package conflicts with an existing package". The `erp` debug APK is signed with Gradle's own debug key, and every fresh CI machine makes a new one, so each build had a different signature (Android only updates an app with the same key). Manifest check: the `fileprovider` authority uses `${applicationId}`, so it is not a provider clash with ZamZam Mail. Owner asked for a permanent fix.
+
+Changes:
+- `android/app/build.gradle`: `signingConfigs.debug` takes the key file from `ZZ_DEBUG_KEYSTORE_FILE` (password and alias default to the standard Android debug values); without it a local build keeps Gradle's own key.
+- `.github/workflows/deploy.yml` (`build-android`): "Prepare the app signing key" decodes the secret `ERP_KEYSTORE_BASE64` and checks it with `keytool -list` (fails before the build when it is wrong); the build sets `ZZ_VERSION_CODE` to the run number (it was 1 for every build); "Show the APK signing certificate" writes the SHA-256 to the run summary; "Remove the signing key file" always runs. Without the secret the job builds with a warning and the runner's own key.
+- `docs/deployment.md` "Android app signing key": the two steps for the owner (print the runner's key with `base64 -w0 ~/.android/debug.keystore`, save it as the secret), what the summary shows, and the "do not rename deploy.yml" note (a restarted run number is a lower version code).
+- `CHANGELOG.md` [Unreleased], `PROJECT_GUIDE.md`, `docs/codebase-map/other-apps.md` updated. No PHP code, no UI strings, no new Bangla keys.
+
+Verification:
+- Local `./gradlew assembleErpDebug` with a throwaway keystore: `apksigner verify --print-certs` shows that keystore's SHA-256 and `versionCode` 409; without the variables: the default debug key and version code 1.
+- `keytool -list` exits 1 for a wrong password and for a file that is not a keystore; passes for the decoded secret. The workflow file parses as YAML.
+- The CI run itself is not tested yet: the workflow runs on pushes to `main` and by hand, and the secret has to be added first.
+
+Owner steps (the only way to get this fully permanent):
+1. On the runner as `ubuntu`: `base64 -w0 ~/.android/debug.keystore`; add the output as the repository secret `ERP_KEYSTORE_BASE64` and keep a copy of the file.
+2. Uninstall the ZamZam Dashboard app on the phone once, then install an APK built from the runner (the one from CI run 43699237440 or any later one). The first install after that, and every later one, updates in place.
+
+Commit status:
+- Committed to the feature branch `claude/order-management-features-nafks7` (`cbefcf0d`), merged with `main` (ZamZam Mail runner change) and put on `main` on the owner's explicit approval (2026-11-16). The merge kept both [Unreleased] entries; the explicit `**Release type:** Maintenance Update` line of the Mail entry was dropped so the release is labelled from its content (`Fixed` + `Changed` = Patch/Fix Update; the version number is the same either way).
 
 ## 2026-11-16 — ZamZam Mail Android workflow moves to the self-hosted runner
 

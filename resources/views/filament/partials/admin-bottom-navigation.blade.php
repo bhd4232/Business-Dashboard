@@ -79,7 +79,7 @@
         ></div>
 
         @if ($mailMode ?? false)
-            {{-- ZamZam Mail (staff email app): four plain tabs; the company switch stays in the top bar's user menu. --}}
+            {{-- ZamZam Mail (staff email app): four plain tabs and, for staff of more than one company, a Company button that opens the company sheet (the top bar's dropdown is hidden on a phone). --}}
             <nav
                 wire:ignore
                 class="zz-bottom-nav fixed inset-x-0 bottom-0 z-20 border-t border-gray-200 bg-white/95 backdrop-blur dark:border-white/10 dark:bg-gray-900/95 lg:hidden"
@@ -93,8 +93,34 @@
                             @include('filament.partials.admin-bottom-navigation-tab', ['key' => $key, 'tab' => $tab, 'active' => $activeTab === $key])
                         </li>
                     @endforeach
+
+                    @if ($company)
+                        <li class="flex flex-1 justify-center">
+                            <button
+                                type="button"
+                                class="zz-bottom-tab"
+                                aria-label="{{ __('Switch company') }}: {{ $selectedName }}"
+                                title="{{ $selectedName }}"
+                                aria-haspopup="dialog"
+                                x-bind:aria-expanded="companyOpen"
+                                x-on:click="openCompany()"
+                                data-bottom-nav="company"
+                            >
+                                <span class="zz-bottom-tab-icon">
+                                    @include('filament.partials.company-avatar', [
+                                        'favicon' => $selectedFavicon,
+                                        'initial' => $companyInitial,
+                                        'all' => $selectedIsAll,
+                                    ])
+                                </span>
+                                <span class="zz-bottom-tab-label">{{ __('Company') }}</span>
+                            </button>
+                        </li>
+                    @endif
                 </ul>
             </nav>
+
+            @include('filament.partials.admin-bottom-company-sheet')
         @else
             {{-- wire:ignore: nothing in the bar changes on a Livewire update (the active tab is fixed per page, the popups are drawn below), and morphing it while a popup saves and the page navigates made Alpine lose the "+" menu's state. The wire:click on the menu still works. --}}
         <nav
@@ -175,84 +201,7 @@
             </div>
         </nav>
 
-        {{-- Company sheet: the actual switch, with search and the current check. --}}
-        @if ($company)
-            <div
-                class="zz-bottom-sheet zz-company-sheet"
-                x-cloak
-                x-show="companyOpen"
-                x-transition:enter="zz-sheet-enter"
-                x-transition:enter-start="zz-sheet-enter-start"
-                x-transition:leave="zz-sheet-leave"
-                x-transition:leave-end="zz-sheet-leave-end"
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="zz-company-sheet-title"
-            >
-                <div class="zz-sheet-grab" aria-hidden="true"></div>
-
-                <div class="zz-sheet-head">
-                    <h2 id="zz-company-sheet-title">{{ __('Switch company') }}</h2>
-                    <button type="button" class="zz-sheet-close" x-on:click="closeAll()" aria-label="{{ __('Close') }}">
-                        <x-filament::icon icon="heroicon-o-x-mark" class="h-5 w-5" />
-                    </button>
-                </div>
-
-                <label class="zz-sheet-search">
-                    <x-filament::icon icon="heroicon-o-magnifying-glass" class="h-4 w-4" />
-                    <input type="search" x-model="companyQuery" placeholder="{{ __('Search companies') }}" autocomplete="off">
-                </label>
-
-                <div class="zz-company-list">
-                    @if ($company['isSuperAdmin'])
-                        <form method="POST" action="{{ route('admin.company.switch') }}">
-                            @csrf
-                            <input type="hidden" name="company_id" value="all">
-                            <button
-                                type="submit"
-                                @class(['zz-company-row', 'is-current' => $selectedIsAll])
-                                data-search="all companies"
-                                x-show="matchesCompany($el.dataset.search)"
-                            >
-                                @include('filament.partials.company-avatar', ['all' => true])
-                                <span class="zz-company-row-copy">
-                                    <b>{{ __('All Companies') }}</b>
-                                </span>
-                                @if ($selectedIsAll)
-                                    <span class="zz-company-current">{{ __('Current') }}</span>
-                                    <x-filament::icon icon="heroicon-o-check" class="h-4 w-4" />
-                                @endif
-                            </button>
-                        </form>
-                    @endif
-
-                    @foreach ($companyOptions as $option)
-                        <form method="POST" action="{{ route('admin.company.switch') }}">
-                            @csrf
-                            <input type="hidden" name="company_id" value="{{ $option['id'] }}">
-                            <button
-                                type="submit"
-                                @class(['zz-company-row', 'is-current' => $company['selected'] === $option['id']])
-                                data-search="{{ mb_strtolower($option['name']) }}"
-                                x-show="matchesCompany($el.dataset.search)"
-                            >
-                                @include('filament.partials.company-avatar', [
-                                    'favicon' => $option['favicon'],
-                                    'initial' => $option['initial'],
-                                ])
-                                <span class="zz-company-row-copy">
-                                    <b>{{ $option['name'] }}</b>
-                                </span>
-                                @if ($company['selected'] === $option['id'])
-                                    <span class="zz-company-current">{{ __('Current') }}</span>
-                                    <x-filament::icon icon="heroicon-o-check" class="h-4 w-4" />
-                                @endif
-                            </button>
-                        </form>
-                    @endforeach
-                </div>
-            </div>
-        @endif
+        @include('filament.partials.admin-bottom-company-sheet')
 
         {{-- Quick-create sheet: the real Filament create actions, opened in place. --}}
         @if ($quickActions !== [])

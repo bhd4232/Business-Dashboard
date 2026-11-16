@@ -114,6 +114,24 @@ class AdminBottomNavigation extends Component implements HasActions, HasSchemas
             ['name' => 'createExpense', 'label' => __('Add New Expense'), 'icon' => 'heroicon-o-receipt-percent', 'allowed' => ExpenseResource::canCreate()],
         ], fn (array $action): bool => $action['allowed']));
 
+        return [
+            'hidden' => false,
+            'tabs' => $tabs,
+            'activeTab' => $this->activeTab,
+            'quickActions' => $quickActions,
+            ...$this->companyData(),
+            'moreGroups' => $this->moreNavigation(),
+        ];
+    }
+
+    /**
+     * What the company switch needs, shared by the ERP bar and ZamZam Mail's: the switcher data (null when the user has
+     * one company only), each company's name and favicon, and the current one's name, favicon and initial.
+     *
+     * @return array<string, mixed>
+     */
+    protected function companyData(): array
+    {
         $company = CompanySwitcher::for(auth()->user());
         $companySettings = app(CompanySettingsService::class);
         $currentCompany = app(CompanyContext::class)->company();
@@ -148,17 +166,12 @@ class AdminBottomNavigation extends Component implements HasActions, HasSchemas
             : mb_strtoupper(mb_substr($selectedName, 0, 1));
 
         return [
-            'hidden' => false,
-            'tabs' => $tabs,
-            'activeTab' => $this->activeTab,
-            'quickActions' => $quickActions,
             'company' => $company,
             'companyOptions' => $companyOptions,
             'selectedName' => $selectedName,
             'selectedIsAll' => $selectedIsAll,
             'selectedFavicon' => $selectedFavicon,
             'companyInitial' => $companyInitial,
-            'moreGroups' => $this->moreNavigation(),
         ];
     }
 
@@ -339,7 +352,9 @@ class AdminBottomNavigation extends Component implements HasActions, HasSchemas
             'tabs' => $tabs,
             'activeTab' => $this->activeTab,
             'quickActions' => [],
-            'company' => null,
+            // The top bar's company dropdown is hidden on a phone, so the bar carries the switch (a fifth button and the
+            // ERP bar's company sheet) for staff who work for more than one company.
+            ...$this->companyData(),
         ];
     }
 

@@ -195,6 +195,10 @@ class InboundEmailTest extends TestCase
 
     public function test_a_reply_without_headers_joins_by_subject_and_sender_but_a_stranger_does_not(): void
     {
+        // The fixtures are dated 2 Nov 2026 and a subject match only joins a thread whose last message is within
+        // SUBJECT_WINDOW_DAYS of now. Without fixing the clock this test turned red on 16 Nov 2026 (14 days later).
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-11-03 09:00:00'));
+
         $first = $this->receive('plain');
         $byName = $this->receive('subject-only');
 
