@@ -7,6 +7,7 @@ use App\Models\Order;
 use Filament\Actions\Action;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Table;
 
 /**
@@ -31,6 +32,11 @@ class OrdersRelationManager extends RelationManager
                 TextColumn::make('status')->badge(),
                 TextColumn::make('delivery_status')->badge()->placeholder('-'),
                 TextColumn::make('created_at')->dateTime()->sortable(),
+                ViewColumn::make('phone_card')
+                    ->view('filament.resellers.relation-order-card')
+                    ->hiddenFrom('md')
+                    ->label('')
+                    ->extraAttributes(['class' => 'zz-reseller-rel-card-cell']),
             ])
             ->defaultSort('created_at', 'desc')
             ->recordActions([

@@ -16,9 +16,9 @@ class ViewReseller extends ViewRecord
     {
         return [
             ResellerPortalOpenAction::make(),
-            ResellerPasswordActions::setPassword(),
-            ResellerPasswordActions::emailResetLink(),
-            EditAction::make(),
+            ResellerPasswordActions::setPassword()->color('gray'),
+            ResellerPasswordActions::emailResetLink()->color('gray'),
+            EditAction::make()->color('primary'),
         ];
     }
 }
