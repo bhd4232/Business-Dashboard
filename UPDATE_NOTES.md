@@ -11,7 +11,7 @@ Verification: workflow YAML parses; the copy-and-prune commands run in a throwaw
 Open for the owner: getting the APK off the runner needs access to that machine. A download that does not depend on GitHub (for example a login-protected page in the ERP) would fix it for good; not built, not decided.
 
 Commit status:
-- Committed and pushed to `claude/order-management-features-nafks7`; not on `main` yet (needs the owner's approval).
+- Committed (`1a0a22b5`) and put on `main` on the owner's explicit approval (2026-11-16).
 
 ## 2026-11-16 — Android APK: a fixed signing key, so an update installs over the old app
 
