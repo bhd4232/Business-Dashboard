@@ -7,6 +7,7 @@
 ### Technical Notes
 
 - `.github/workflows/deploy.yml` (`build-android`): "Show the APK signing certificate" now runs before the upload; new step "Keep a copy of the APK on the runner" (`cp` into `$HOME/zamzam-erp-apk`, `ls -1t | tail -n +11 | xargs -r rm -f --` keeps 10; checked in a throwaway folder: 12 copies leave the newest 10); "Upload APK" has `continue-on-error: true`. Same approach as `android-mail.yml`. `docs/deployment.md` ("Android app signing key") says where to find the APK.
+- Two tests made CI on `main` red on 2026-11-16 (run #416, which also kept `build-android` and the release cut from running): `InboundEmailTest` "a reply without headers joins by subject and sender" used fixture mails dated 2 Nov 2026 against the real clock, and a subject match only joins a thread whose last message is within `EmailThreadResolver::SUBJECT_WINDOW_DAYS` (14) of now, so it failed from 16 Nov 10:42 UTC on; it now fixes the clock with `travelTo` (the product code is unchanged). `AllCompaniesImsTest` built company invoice prefixes with `random_int(1000, 9999)` and now and then two companies of one test drew the same one (`UNIQUE constraint failed: companies.invoice_prefix`); it now counts up. About ten other test files use the same random prefix pattern; they are not changed.
 
 ## [2.152.1] - 2026-11-16
 

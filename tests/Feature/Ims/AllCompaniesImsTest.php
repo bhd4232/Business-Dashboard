@@ -37,12 +37,15 @@ class AllCompaniesImsTest extends TestCase
         $this->other = $this->company('Other Co', ['domain' => 'other-shop.test']);
     }
 
+    /** Counts up so two companies of one test never share a prefix (a random one collided now and then: UNIQUE companies.invoice_prefix). */
+    private static int $prefixCounter = 1000;
+
     private function company(string $name, array $attributes = []): Company
     {
         return Company::query()->create([
             'name' => $name,
             'slug' => 'co-'.uniqid(),
-            'invoice_prefix' => 'C'.random_int(1000, 9999),
+            'invoice_prefix' => 'C'.(++self::$prefixCounter),
             'is_active' => true,
             ...$attributes,
         ]);

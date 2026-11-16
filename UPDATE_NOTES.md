@@ -1,5 +1,16 @@
 # Update Notes
 
+## 2026-11-16 — Two tests made CI on `main` red (a clock-dependent one and a random one)
+
+CI #416 (the Android upload fix) failed in `tests` with 2 failures, so `cut-release` and `build-android` were skipped: no APK. Cause, found by reading the log and re-running locally:
+- `InboundEmailTest::test_a_reply_without_headers_joins_by_subject_and_sender_but_a_stranger_does_not` is clock-dependent. Its fixture mails are dated 2 Nov 2026 and `EmailThreadResolver` only joins by subject within `SUBJECT_WINDOW_DAYS` = 14 of `now()`, so it began to fail on 16 Nov 2026 at about 10:42 UTC (it passed in runs #414/#415 before that and failed 3 of 3 times locally after). Fix: `travelTo` 3 Nov 2026 inside that test. Product code untouched (real mail arrives fresh).
+- `AllCompaniesImsTest` used `'C'.random_int(1000, 9999)` as the prefix of two or more companies per test; two of them occasionally drew the same one (`UNIQUE constraint failed: companies.invoice_prefix`, seen in CI #416 and once locally). Fix: a counter. About ten other test files use the same random pattern (not changed; each is a small chance).
+
+Verification: both classes 53 passed (259 assertions); `AllCompaniesImsTest` alone 8 of 8 runs without a collision. The full suite is run before this goes to `main`.
+
+Commit status:
+- Committed to `claude/order-management-features-nafks7`; not on `main` yet (waiting for the owner's approval; `main` stays red until it is there).
+
 ## 2026-11-16 — Android build: keep the APK on the runner when GitHub's artifact storage is full
 
 First CI run with the fixed signing key steps (CI #414, before my push, same job): `build-android` built the APK and failed at "Upload APK": "Failed to CreateArtifact: Artifact storage quota has been hit". My own signing-certificate step sat after the upload, so it would have been skipped too. The ZamZam Mail workflow already handles this (copy on the runner, soft upload); the ERP job now does the same.
