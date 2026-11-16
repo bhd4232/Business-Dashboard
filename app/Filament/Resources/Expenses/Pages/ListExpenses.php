@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Expenses\Pages;
 
+use App\Filament\Concerns\HasListPageDesign;
 use App\Filament\Resources\Expenses\ExpenseResource;
 use App\Filament\Resources\Expenses\Widgets\ExpenseCategorySummaryWidget;
 use App\Filament\Resources\ExpenseScans\ExpenseScanResource;
@@ -9,10 +10,14 @@ use App\Filament\Resources\Pages\TrashedRecords;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
+use Filament\Schemas\Components\EmbeddedTable;
+use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 
 class ListExpenses extends ListRecords
 {
+    use HasListPageDesign;
+
     protected static string $resource = ExpenseResource::class;
 
     protected function getHeaderActions(): array
@@ -34,5 +39,12 @@ class ListExpenses extends ListRecords
         return [
             ExpenseCategorySummaryWidget::class,
         ];
+    }
+
+    public function content(Schema $schema): Schema
+    {
+        return parent::content($schema)->components([
+            EmbeddedTable::make(),
+        ]);
     }
 }

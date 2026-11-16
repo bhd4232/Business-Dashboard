@@ -4356,6 +4356,9 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
    white card around tabs and table is dissolved so each control becomes an item of the page's own grid and can be put in order. */
 @media (max-width: 47.999rem) {
     .zz-list-page .fi-page-content > .fi-grid { display: flex; flex-flow: row wrap; align-items: center; gap: 0.5rem; }
+    /* Header widgets (Expense/Account category summaries) are a normal section
+       above the list; the flex list layout would collapse their grid column. */
+    .zz-list-page .fi-page-content > .fi-grid:has(.fi-wi-stats-overview) { display: block; }
     .zz-list-page .fi-page-content > .fi-grid > .fi-grid-col:has(> .fi-sc-component > .zz-ol-cards) { order: 0; flex: 0 0 100%; margin-bottom: 0.25rem; }
     .zz-list-page .fi-grid-col:has(> .fi-sc-component > .fi-ta),
     .zz-list-page .fi-sc-component:has(> .fi-ta),
@@ -7642,6 +7645,184 @@ body:has(.zz-ov-dock) .fi-main-ctn {
     color: var(--ol-chipink);
     font-size: 0.6875rem;
     font-weight: 600;
+}
+
+/* Expenses pilot: desktop table, phone expense cards. */
+.fi-resource-expenses.zz-list-page .zz-expense-card-cell,
+.fi-resource-expenses.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-expenses.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+@media (max-width: 767px) {
+    .fi-resource-expenses.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-expenses.zz-list-page .fi-ta-row {
+        display: block;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-expenses.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-expenses.zz-list-page .fi-ta-row > .zz-expense-card-cell,
+    .fi-resource-expenses.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+
+    .fi-resource-expenses.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-expenses.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+}
+
+.zz-expense-card {
+    display: grid;
+    gap: 0.375rem;
+    min-width: 0;
+}
+
+.zz-expense-card-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+}
+
+.zz-expense-card-identity {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    gap: 0.125rem;
+}
+
+.zz-expense-card-identity b {
+    overflow: hidden;
+    color: var(--ol-ink);
+    font-size: 0.9375rem;
+    font-weight: 750;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.zz-expense-card-identity span {
+    overflow: hidden;
+    color: var(--ol-muted);
+    font-size: 0.75rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.zz-expense-card-status {
+    flex: none;
+    padding: 0.1875rem 0.5rem;
+    border-radius: 999px;
+    background: var(--ol-chip);
+    color: var(--ol-chipink);
+    font-size: 0.6875rem;
+    font-weight: 650;
+    white-space: nowrap;
+}
+
+.zz-expense-card-status-ok { background: var(--ol-okbg); color: var(--ol-okink); }
+.zz-expense-card-status-info { background: var(--ol-infobg); color: var(--ol-infoink); }
+.zz-expense-card-status-warn { background: var(--ol-warnbg); color: var(--ol-warnink); }
+.zz-expense-card-status-bad { background: var(--ol-badbg); color: var(--ol-badink); }
+
+.zz-expense-card-party {
+    color: var(--ol-ink2);
+    font-size: 0.75rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.zz-expense-card-party span + span {
+    color: var(--ol-muted);
+    font-weight: 400;
+}
+
+.zz-expense-card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+}
+
+.zz-expense-card-chip {
+    padding: 0.1875rem 0.5rem;
+    border-radius: 999px;
+    background: var(--ol-chip);
+    color: var(--ol-chipink);
+    font-size: 0.6875rem;
+    font-weight: 600;
+}
+
+.zz-expense-card-chip.is-warn { background: var(--ol-warnbg); color: var(--ol-warnink); }
+.zz-expense-card-chip.is-bad { background: var(--ol-badbg); color: var(--ol-badink); }
+
+.zz-expense-card-money {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+}
+
+.zz-expense-card-money b {
+    color: var(--ol-ink);
+    font-size: 1rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+.zz-expense-card-money span {
+    color: var(--ol-muted);
+    font-size: 0.6875rem;
+    font-weight: 600;
+}
+
+.zz-expense-card-note {
+    display: -webkit-box;
+    overflow: hidden;
+    color: var(--ol-muted);
+    font-size: 0.75rem;
+    line-height: 1.35;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.zz-expense-media {
+    align-content: center;
+    justify-content: center;
+    background: var(--pv-soft);
+    color: var(--pv-softink);
+}
+
+.zz-expense-view-note {
+    margin: 0;
+    color: var(--pv-ink);
+    font-size: 0.875rem;
+    line-height: 1.55;
+    white-space: pre-line;
+}
+
+.zz-expense-scan {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.875rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--pv-line);
+    color: var(--pv-muted);
+    font-size: 0.8125rem;
 }
 
 /* Vouchers pilot: desktop table, phone voucher cards. */

@@ -1,5 +1,24 @@
 # Update Notes
 
+## 2026-11-16 — Expenses admin pilot: list, view, create/edit and Trash
+
+Next Wave 2 page after Resellers. The existing live category-summary cards stay; this pilot only applies the shared compact list/view/form language.
+
+What changed:
+- List: compact two-line expense rows and phone cards; View is primary, Edit under `⋯`; category/account filters retained.
+- View: identity header, four facts (amount/category/account/supplier), Expense details and Note cards.
+- Create/Edit: Expense and Note open cards; supplier-cost section is a side fold; fields and validation unchanged.
+- Trash: shared list/phone-card layer, Restore + permanent delete under `⋯`.
+- Header category-summary cards stay live and keep their drilldowns.
+
+Verification:
+- `ExpensesPilotTest` 3 passed (24 assertions); expense/finance/translation/info-tip batch 38 passed; `npm run build` passed.
+- Browser checks at 1440px and 390px, English and Bangla; review captures in `docs/design/expenses-pilot/`.
+- No account, ledger, supplier-cost or permission rule changed.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-16 — Resellers admin pilot: list, view, edit and Trash
 
 Owner asked for the next wave page after Quotations.

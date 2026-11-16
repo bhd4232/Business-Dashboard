@@ -7032,5 +7032,16 @@
     "Resellers rejected": "Resellers rejected",
     "Store": "Store",
     "Store URL": "Store URL",
-    "Store orders": "Store orders"
+    "Store orders": "Store orders",
+    "Category Name": "Category Name",
+    "Expense date": "Expense date",
+    "Expense details": "Expense details",
+    "No account": "No account",
+    "No category": "No category",
+    "No note.": "No note.",
+    "No reference": "No reference",
+    "No supplier cost": "No supplier cost",
+    "Paid from account": "Paid from account",
+    "Pay From Account": "Pay From Account",
+    "This expense came from a Smart Scan.": "This expense came from a Smart Scan."
 }
