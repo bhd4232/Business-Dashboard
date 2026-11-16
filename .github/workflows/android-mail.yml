@@ -23,6 +23,8 @@ jobs:
     runs-on: [self-hosted, linux, X64, zamzam]
     env:
       FIREBASE_ANDROID_GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.FIREBASE_ANDROID_GOOGLE_SERVICES_JSON_BASE64 }}
+      # Service account key (the whole JSON file) with the "Firebase App Distribution Admin" role.
+      FIREBASE_APP_DISTRIBUTION_SA: ${{ secrets.FIREBASE_APP_DISTRIBUTION_SA }}
 
     steps:
       - name: Checkout code
@@ -170,3 +172,28 @@ jobs:
         with:
           name: zamzam-mail-debug-apk
           path: android/app/build/outputs/apk/mail/debug/app-mail-debug.apk
+
+      # Sends the APK to the "staff" tester group in Firebase App Distribution
+      # (the ZamZam Mail app of the same Firebase project). Staff get an email
+      # invite and install from its link or Google's App Tester app: no GitHub
+      # login and no GitHub artifact storage needed. Skipped until the
+      # FIREBASE_APP_DISTRIBUTION_SA secret exists. The App ID is not a secret
+      # (it is in google-services.json).
+      - name: Send the APK to Firebase App Distribution
+        if: env.FIREBASE_APP_DISTRIBUTION_SA != ''
+        env:
+          FIREBASE_MAIL_APP_ID: 1:569311109559:android:fc3f7ebcd313cafdbb4832
+        run: |
+          if [ "${{ steps.signing.outputs.signed }}" = "true" ]; then
+            APK=android/app/build/outputs/apk/mail/release/app-mail-release.apk
+          else
+            APK=android/app/build/outputs/apk/mail/debug/app-mail-debug.apk
+          fi
+          # The runner is the owner's own machine: never leave the key on it.
+          trap 'rm -f "${RUNNER_TEMP}/firebase-distribution.json"' EXIT
+          printf '%s' "${FIREBASE_APP_DISTRIBUTION_SA}" > "${RUNNER_TEMP}/firebase-distribution.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="${RUNNER_TEMP}/firebase-distribution.json"
+          npx --yes firebase-tools@13.29.1 appdistribution:distribute "${APK}" \
+            --app "${FIREBASE_MAIL_APP_ID}" \
+            --groups staff \
+            --release-notes "ZamZam Mail build ${{ github.run_number }} (${GITHUB_SHA::7})"

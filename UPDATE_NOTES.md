@@ -1,5 +1,23 @@
 # Update Notes
 
+## 2026-11-16 (later) — ZamZam Mail APK goes to staff through Firebase App Distribution
+
+Owner asked for a store-like way to get the APK to staff straight from the AWS runner (GitHub artifacts are over quota and staff have no GitHub login). Chosen: Firebase App Distribution (free on the Spark plan, same Firebase project, no store review). Google Play internal testing stays the later option.
+
+What changed:
+- `android-mail.yml`: last step "Send the APK to Firebase App Distribution" (`firebase-tools@13.29.1 appdistribution:distribute --app 1:569311109559:android:fc3f7ebcd313cafdbb4832 --groups staff`); skipped while the secret `FIREBASE_APP_DISTRIBUTION_SA` is missing. Job env gets that secret so the step `if` can test it.
+- `docs/mail-app-install.md`: owner setup and the Bangla staff install steps now start from the invite email.
+
+Owner did (2026-11-16, in the consoles): App Distribution enabled for ZamZam Mail, tester group, service account `ci-app-distribution` and its JSON key. Still the owner: save the JSON as the GitHub secret `FIREBASE_APP_DISTRIBUTION_SA` (whole file, not base64), delete the downloaded file, and check the service account has the role "Firebase App Distribution Admin" and the group alias is `staff`.
+
+Verification: workflow YAML parses; not yet run with the secret (see commit status).
+
+Needs Bangla review: the Bangla invite step in `docs/mail-app-install.md`.
+
+Commit status:
+
+- Branch `feature/mail-app-distribution`, not committed yet.
+
 ## 2026-11-16 — ZamZam Mail Android workflow moves to the self-hosted runner
 
 Owner: the GitHub payment is suspended and will not be fixed, so GitHub-hosted jobs fail at start ("recent account payments have failed"). The ZamZam Mail workflow run on `main` (43835052829) died in 2 seconds for that reason. The owner asked whether the self-hosted runner can build it: yes, `build-android` in `deploy.yml` already does since 2026-11-15.
