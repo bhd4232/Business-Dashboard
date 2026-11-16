@@ -59,7 +59,7 @@ Courier check (no code change needed): a discount given BEFORE booking reaches t
 
 Known limits: a discount larger than the profit leaves profit 0 and the rest is still the store's; a discount on a zero-condition / own-courier order lowers what the reseller pays the store (no profit line exists there); old orders with a discount are corrected when next saved.
 
-Verification: new test in `ResellerBalanceVoucherTest`; ResellerCommission, ResellerOrderEdit, ResellerPortal, ResellerSalesReport tests pass; full suite — see commit status.
+Verification: new test in `ResellerBalanceVoucherTest`; ResellerCommission, ResellerOrderEdit, ResellerPortal, ResellerSalesReport tests pass; full `php artisan test`: 4646 passed, 2 skipped, 1 failed — `InboundEmailTest` (unrelated: its fixtures are dated 2 Nov and its 14-day window ran out on 16 Nov); that test now pins the date and its file passes (29 tests).
 Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main`.
 
 ## 2026-11-16 - Customer invoice never shows the store's rate (lines without a saved sale rate)

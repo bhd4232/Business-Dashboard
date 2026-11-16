@@ -195,6 +195,8 @@ class InboundEmailTest extends TestCase
 
     public function test_a_reply_without_headers_joins_by_subject_and_sender_but_a_stranger_does_not(): void
     {
+        // The fixtures are dated 2 Nov 2026 and a subject only joins a conversation of the last few days.
+        $this->travelTo('2026-11-03 09:00:00');
         $first = $this->receive('plain');
         $byName = $this->receive('subject-only');
 
