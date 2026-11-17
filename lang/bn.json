@@ -7248,5 +7248,14 @@
     "Received payouts": "প্রাপ্ত পেমেন্ট",
     "invested": "বিনিয়োগকৃত",
     "investor": "বিনিয়োগকারী",
-    "investors": "বিনিয়োগকারী"
+    "investors": "বিনিয়োগকারী",
+    ":count months per project": ":count মাসে একটি প্রকল্প",
+    "Projects started": "শুরু হওয়া প্রকল্প",
+    "Current deposits": "বর্তমান ডিপোজিট",
+    "Cycle needs attention": "সাইকেলে মনোযোগ প্রয়োজন",
+    "Group details": "গ্রুপের বিবরণ",
+    "No current project": "বর্তমানে কোনো প্রকল্প নেই",
+    "No project started yet": "এখনো কোনো প্রকল্প শুরু হয়নি",
+    "Started in this group": "এই গ্রুপে শুরু হয়েছে",
+    "deposits": "ডিপোজিট"
 }

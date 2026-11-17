@@ -7248,5 +7248,14 @@
     "Received payouts": "Received payouts",
     "invested": "invested",
     "investor": "investor",
-    "investors": "investors"
+    "investors": "investors",
+    ":count months per project": ":count months per project",
+    "Projects started": "Projects started",
+    "Current deposits": "Current deposits",
+    "Cycle needs attention": "Cycle needs attention",
+    "Group details": "Group details",
+    "No current project": "No current project",
+    "No project started yet": "No project started yet",
+    "Started in this group": "Started in this group",
+    "deposits": "deposits"
 }
