@@ -2,6 +2,8 @@
 
 ### Added
 
+- **Storefront Complaints list/edit use the compact card language.** 2026-11-17. The list has real-status tabs (All/New/Reviewing/Resolved/Closed), compact rows and phone cards; Edit is the primary action. The edit page groups the read-only Customer complaint fields and Resolution controls into open cards with sticky Save. No create/view/Trash page exists; issue, Telegram and resolution rules are unchanged.
+
 - **Courier Providers list/create/edit use the compact card language.** 2026-11-17. The list has compact provider rows and phone cards, Edit as the primary action and the optional Steadfast balance action under `⋯`; create/edit use open-card sections, with API Integration collapsed when no credentials are configured. No view or Trash page exists; partner, fee, return-cost, webhook and API rules are unchanged.
 
 - **Courier Bookings list/view use the compact card language.** 2026-11-17. The list has four live KPIs (in transit, delivered this month, failed/returned, COD due), phase tabs (All/Active/Delivered/Problem), compact rows and phone cards; View is primary and booking workflow actions stay under `⋯`. The view page has an identity header, COD/delivery/cost/margin facts and Booking/Delivery Economics/Status Logs cards. No create/edit/trash page exists; booking, courier and money rules are unchanged.
@@ -26,6 +28,7 @@
 
 ### Technical Notes
 
+- Complaints pilot: `Tables/StorefrontComplaintsTable.php`, `filament/storefront-complaints/list-card.blade.php`; `ListStorefrontComplaints` status tabs/content via `HasListPageDesign`; edit form cards + sticky save. Tests: `ComplaintsPilotTest` (2) + existing storefront complaint test. No migration.
 - Courier Providers pilot: `Tables/CourierProvidersTable.php`, `filament/courier-providers/list-card.blade.php`; `ListCourierProviders` shared list layer; form sections use `zz-pv zz-pf-card` and empty API Integration collapses. Tests: `CourierProvidersPilotTest` (2) + existing courier integration/translation tests. No migration.
 - Courier Bookings pilot: `Tables/CourierBookingsTable.php`, `Support/CourierBookingListData.php`, `filament/courier-bookings/{list-kpis,list-card,view-head,view-facts}.blade.php`; `ListCourierBookings` KPI/tabs/content; resource infolist cards. Tests: `CourierBookingsPilotTest` (2) + existing courier flow/integration tests (43). No migration.
 - Supplier Orders pilot: `SupplierOrdersTable` compact rows/phone card/View + `⋯`; `SupplierOrderForm`/`SupplierOrderInfolist` open-card classes; `filament/supplier-orders/{list-card,view-head,view-facts}`; list content via `HasListPageDesign`. Tests: `SupplierOrdersPilotTest` (2) + existing supplier-order tests. No migration.

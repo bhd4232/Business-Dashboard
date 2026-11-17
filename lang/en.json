@@ -7099,5 +7099,13 @@
     "Not default": "Not default",
     "Set Delivery Fees": "Set Delivery Fees",
     "Shown instead of the courier's name on the Orders list and on the order summary card and its PDF. A small square or wide logo on a transparent or white background works best.": "Shown instead of the courier's name on the Orders list and on the order summary card and its PDF. A small square or wide logo on a transparent or white background works best.",
-    "Sync": "Sync"
+    "Sync": "Sync",
+    "Customer complaint": "Customer complaint",
+    "Issue": "Issue",
+    "Not matched": "Not matched",
+    "Not provided": "Not provided",
+    "Resolution": "Resolution",
+    "Resolved": "Resolved",
+    "Reviewing": "Reviewing",
+    "Telegram: :status": "Telegram: :status"
 }
