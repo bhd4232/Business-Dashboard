@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Investors\Pages;
 
+use App\Filament\Concerns\HasStickyHeaderFormActions;
 use App\Filament\Resources\Investors\InvestorResource;
 use Filament\Resources\Pages\CreateRecord;
 use Illuminate\Database\Eloquent\Model;
@@ -9,7 +10,14 @@ use Illuminate\Support\Facades\DB;
 
 class CreateInvestor extends CreateRecord
 {
+    use HasStickyHeaderFormActions;
+
     protected static string $resource = InvestorResource::class;
+
+    protected function getHeaderActions(): array
+    {
+        return [$this->getStickySaveFormAction()];
+    }
 
     protected function handleRecordCreation(array $data): Model
     {

@@ -12,6 +12,7 @@ use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Table;
 
 /**
@@ -47,7 +48,11 @@ class WithdrawalNoticesRelationManager extends RelationManager
             TextColumn::make('project.name')->label('Project')->placeholder('-'),
             TextColumn::make('reason')->limit(30)->placeholder('-'),
             TextColumn::make('status')->badge(),
-        ])->headerActions([
+            ViewColumn::make('phone_card')
+                ->view('filament.investors.relation-withdrawal-card')
+                ->label('')
+                ->hiddenFrom('md'),
+        ])->extraAttributes(['class' => 'zz-project-relation'])->headerActions([
             CreateAction::make()->mutateDataUsing(fn (array $data): array => [...$data, 'company_id' => $this->getOwnerRecord()->company_id]),
         ])->recordActions([
             // A group notice is honored by itself at the end of the project it matures in.

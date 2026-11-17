@@ -1,5 +1,23 @@
 # Update Notes
 
+## 2026-11-17 — Investors pilot
+
+Next Wave 4 page after Investment Projects.
+
+What changed:
+- List: compact investor rows and phone cards; existing project picker retained; View primary, Edit under `⋯`.
+- View: identity head, lifetime-invested/profit/status/KYC facts, Investor/Nominee/Security/Paper-copy cards.
+- Relations: Investments, Nominees, Documents, Withdrawal Notices and Payment Accounts become compact phone cards.
+- Create/Edit: open folds for Investor Identity, Nominee, Security Documents and Paper Copies; sticky Save.
+- Portal access/preview actions, project filter toolbar, bulk channel-partner assignment, paper-copy storage and permissions unchanged; no Trash page.
+
+Verification:
+- `InvestorsPilotTest` 2 passed; existing identity/documents/portal-staff/translation/info-tip tests 35 passed; `npm run build` passed.
+- Browser checks at 1440px and 390px, English and Bangla; captures in `docs/design/investors-pilot/`.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-17 — Investment Projects pilot
 
 Next Wave 4 page after Transaction Ledgers.

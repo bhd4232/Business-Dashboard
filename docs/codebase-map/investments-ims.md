@@ -256,3 +256,11 @@ The Investments & IMS v2 module manages Islamic Mudarabah investment partnership
 - `app/Filament/Resources/InvestmentProjects/Schemas/InvestmentProjectInfolist.php` and `resources/views/filament/investment-projects/{view-head,view-facts,view-warning,view-details}.blade.php` — project identity/facts, capital-gap warning and details.
 - `resources/views/filament/investment-projects/relation-*.blade.php` and ViewColumns in the five relation managers — compact phone cards while keeping the existing relation workflows.
 - Create/edit sticky form and `TrashedInvestmentProjects` shared list layer. No migration; settlement, permissions and project calculations unchanged.
+
+
+## Investors pilot (2026-11-17)
+
+- `app/Filament/Resources/Investors/InvestorResource.php` — compact investor list, project picker retained, View/Edit actions.
+- `app/Filament/Resources/Investors/Schemas/InvestorInfolist.php` and `resources/views/filament/investors/{view-head,view-facts,view-details}.blade.php` — identity/facts/details view with paper-copy checklist.
+- `resources/views/filament/investors/relation-*.blade.php` and ViewColumns in the investor relation managers — compact phone cards; shared Documents cards.
+- Create/edit sticky forms; no Trash page. Portal actions, filters, paper-copy storage and permissions unchanged.

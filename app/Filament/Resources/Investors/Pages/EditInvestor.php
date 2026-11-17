@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Investors\Pages;
 
+use App\Filament\Concerns\HasStickyHeaderFormActions;
 use App\Filament\Resources\Investors\InvestorResource;
 use App\Models\Investor;
 use Filament\Actions\ViewAction;
@@ -11,11 +12,16 @@ use Illuminate\Support\Facades\DB;
 
 class EditInvestor extends EditRecord
 {
+    use HasStickyHeaderFormActions;
+
     protected static string $resource = InvestorResource::class;
 
     protected function getHeaderActions(): array
     {
-        return [ViewAction::make()];
+        return [
+            ViewAction::make(),
+            $this->getStickySaveFormAction(),
+        ];
     }
 
     /** @param  Investor  $record */

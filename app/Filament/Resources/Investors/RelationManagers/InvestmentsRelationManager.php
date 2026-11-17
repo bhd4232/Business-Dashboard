@@ -7,6 +7,7 @@ use Filament\Actions\ViewAction;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Table;
 
 class InvestmentsRelationManager extends RelationManager
@@ -31,7 +32,11 @@ class InvestmentsRelationManager extends RelationManager
                 ->formatStateUsing(fn (?string $state): string => InvestmentRecordResource::statusLabel($state))
                 ->color(fn (?string $state): string => InvestmentRecordResource::statusColor($state)),
             TextColumn::make('withdrawn_at')->label(__('Withdrawn on'))->date()->placeholder('-'),
-        ])->recordActions([
+            ViewColumn::make('phone_card')
+                ->view('filament.investors.relation-investment-card')
+                ->label('')
+                ->hiddenFrom('md'),
+        ])->extraAttributes(['class' => 'zz-project-relation'])->recordActions([
             ViewAction::make()->url(fn ($record): string => InvestmentRecordResource::getUrl('view', ['record' => $record])),
             InvestmentRecordResource::withdrawAction(),
         ]);
