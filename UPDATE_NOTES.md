@@ -1,5 +1,23 @@
 # Update Notes
 
+## 2026-11-17 — Smart Scans pilot
+
+Next Wave 4 page after Expense Categories.
+
+What changed:
+- List: compact scan rows and phone cards; Review primary for readable scans, Open for reading/published scans; Tier B, no KPI strip invented.
+- View: identity head, lines/total/uploaded/published facts, source card and expense-line cards.
+- Create: photo/text upload and pay-from account in an open card.
+- Review: source and expense-line open cards, responsive fields, Publish pinned on a phone, Read again/Delete under `⋯`.
+- No Trash page; Smart Scan configuration, private photos, all-or-nothing publishing and permissions unchanged.
+
+Verification:
+- `ExpenseScansPilotTest` 2 passed; existing Smart Scan/translation/info-tip tests 22 passed, total 24 with the new pilot tests; `npm run build` passed.
+- Browser checks at 1440px and 390px, English and Bangla; captures in `docs/design/expense-scans-pilot/`.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-17 — Expense Categories pilot
 
 Next Wave 4 page after Accounts.

@@ -9,6 +9,7 @@ use App\Jobs\ProcessExpenseScanJob;
 use App\Models\ExpenseScan;
 use App\Services\ExpenseScan\ExpenseScanPublisher;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
@@ -35,28 +36,35 @@ class ReviewExpenseScan extends EditRecord
     {
         return [
             Action::make('publish')
-                ->label('Publish')
+                ->label(__('Publish'))
+                ->button()
+                ->extraAttributes(['data-header-pinned' => true])
                 ->icon(Heroicon::OutlinedCheckBadge)
                 ->color('success')
                 ->requiresConfirmation()
-                ->modalHeading('Publish these expenses?')
-                ->modalDescription('Every line becomes a real expense and is posted to its pay-from account. New categories suggested by the AI are created now.')
+                ->modalHeading(__('Publish these expenses?'))
+                ->modalDescription(__('Every line becomes a real expense and is posted to its pay-from account. New categories suggested by the AI are created now.'))
                 ->disabled(fn (): bool => $this->record->isBusy())
                 ->action(fn () => $this->publish()),
-            $this->getStickySaveFormAction()->label('Save draft'),
-            Action::make('reread')
-                ->label('Read again with AI')
-                ->icon(Heroicon::OutlinedArrowPath)
+            $this->getStickySaveFormAction()->label(__('Save draft')),
+            ActionGroup::make([
+                Action::make('reread')
+                    ->label(__('Read again with AI'))
+                    ->icon(Heroicon::OutlinedArrowPath)
+                    ->color('gray')
+                    ->requiresConfirmation()
+                    ->modalDescription(__('The AI reads the photo again and replaces all lines below, including your corrections.'))
+                    ->disabled(fn (): bool => $this->record->isBusy())
+                    ->action(function (): void {
+                        $this->record->forceFill(['status' => ExpenseScan::STATUS_PENDING, 'error_message' => null])->save();
+                        ProcessExpenseScanJob::dispatch($this->record->getKey());
+                        $this->refreshScan();
+                    }),
+                DeleteAction::make(),
+            ])
+                ->icon('heroicon-o-ellipsis-horizontal')
                 ->color('gray')
-                ->requiresConfirmation()
-                ->modalDescription('The AI reads the photo again and replaces all lines below, including your corrections.')
-                ->disabled(fn (): bool => $this->record->isBusy())
-                ->action(function (): void {
-                    $this->record->forceFill(['status' => ExpenseScan::STATUS_PENDING, 'error_message' => null])->save();
-                    ProcessExpenseScanJob::dispatch($this->record->getKey());
-                    $this->refreshScan();
-                }),
-            DeleteAction::make(),
+                ->iconButton(),
         ];
     }
 
@@ -68,7 +76,7 @@ class ReviewExpenseScan extends EditRecord
             $count = app(ExpenseScanPublisher::class)->publish($this->record, Auth::user());
         } catch (ValidationException $exception) {
             Notification::make()
-                ->title('Could not publish yet')
+                ->title(__('Could not publish yet'))
                 ->body(collect($exception->errors())->flatten()->implode("\n"))
                 ->danger()
                 ->persistent()
@@ -78,7 +86,7 @@ class ReviewExpenseScan extends EditRecord
         }
 
         Notification::make()
-            ->title($count === 1 ? '1 expense published' : "{$count} expenses published")
+            ->title($count === 1 ? __('1 expense published') : __(':count expenses published', ['count' => $count]))
             ->success()
             ->send();
 
@@ -100,6 +108,6 @@ class ReviewExpenseScan extends EditRecord
 
     protected function getSavedNotificationTitle(): ?string
     {
-        return 'Draft saved';
+        return __('Draft saved');
     }
 }
