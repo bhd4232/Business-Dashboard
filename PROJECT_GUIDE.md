@@ -909,7 +909,8 @@ Purchase behavior:
 - Courier Bookings list/view now use the compact card language with four KPIs, phase tabs and phone cards; courier workflow rules are unchanged.
 - Courier Providers list/create/edit now use the compact card language;
 - Storefront Complaints list/edit now use the compact card language;
-- Leads list/view/create/edit/Trash now use the compact card language; lead conversion, activities, quotations and follow-up rules are unchanged. complaint, Telegram and resolution rules are unchanged. partner, fee and API rules are unchanged.
+- Leads list/view/create/edit/Trash now use the compact card language;
+- Broadcasts list/create/edit now use the compact card language; test-before-send and messaging rules are unchanged. lead conversion, activities, quotations and follow-up rules are unchanged. complaint, Telegram and resolution rules are unchanged. partner, fee and API rules are unchanged.
 - Supplier Orders list/view/create/edit now use the compact card language; deleting an order still returns stock or is refused when the pieces were sold.
 - Goods Receipts list/view/create/edit now use the compact card language; deleting a receipt still returns stock or is refused when the goods were sold.
 - Purchases list now uses the compact card language: four live KPIs, phase tabs, phone cards and a Restore-first Trash; the approved view/create wizard/edit form and money rules are unchanged.

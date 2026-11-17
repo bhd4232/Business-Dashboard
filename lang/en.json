@@ -7130,5 +7130,16 @@
     "Today's follow-ups": "Today's follow-ups",
     "Unassigned leads": "Unassigned leads",
     "Warm": "Warm",
-    "Won": "Won"
+    "Won": "Won",
+    ":failed failed": ":failed failed",
+    ":sent sent": ":sent sent",
+    ":sent sent · :failed failed": ":sent sent · :failed failed",
+    "Audience": "Audience",
+    "Broadcast": "Broadcast",
+    "Broadcast queued for sending.": "Broadcast queued for sending.",
+    "Build recipient list": "Build recipient list",
+    "No creator": "No creator",
+    "Recipient list built: :count recipient(s).": "Recipient list built: :count recipient(s).",
+    "Recipients": "Recipients",
+    "This will message :count recipient(s). This cannot be undone.": "This will message :count recipient(s). This cannot be undone."
 }

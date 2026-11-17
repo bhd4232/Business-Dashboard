@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Broadcasts\RelationManagers;
 use App\Models\BroadcastRecipient;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 
@@ -32,6 +33,10 @@ class RecipientsRelationManager extends RelationManager
                 TextColumn::make('channel_used')->placeholder('-'),
                 TextColumn::make('error')->limit(60)->tooltip(fn (?BroadcastRecipient $record): ?string => $record?->error)->placeholder('-'),
                 TextColumn::make('sent_at')->dateTime()->placeholder('-'),
+                ViewColumn::make('phone_card')
+                    ->view('filament.broadcasts.recipient-card')
+                    ->label('')
+                    ->hiddenFrom('md'),
             ])
             ->defaultSort('id', 'desc')
             ->filters([
