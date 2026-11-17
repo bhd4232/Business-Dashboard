@@ -15,6 +15,8 @@ class ViewAccount extends ViewRecord
     {
         return [
             EditAction::make()
+                ->button()
+                ->color('primary')
                 ->visible(fn (Account $record): bool => ! $record->isSystem()),
         ];
     }

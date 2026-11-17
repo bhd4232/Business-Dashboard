@@ -7141,5 +7141,10 @@
     "No creator": "No creator",
     "Recipient list built: :count recipient(s).": "Recipient list built: :count recipient(s).",
     "Recipients": "Recipients",
-    "This will message :count recipient(s). This cannot be undone.": "This will message :count recipient(s). This cannot be undone."
+    "This will message :count recipient(s). This cannot be undone.": "This will message :count recipient(s). This cannot be undone.",
+    "Live ledger balance": "Live ledger balance",
+    "Manual account": "Manual account",
+    "Opening balance": "Opening balance",
+    "Starting point": "Starting point",
+    "System account": "System account"
 }

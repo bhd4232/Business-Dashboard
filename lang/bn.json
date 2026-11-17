@@ -7141,5 +7141,10 @@
     "No creator": "কোনো নির্মাতা নেই",
     "Recipient list built: :count recipient(s).": "প্রাপকের তালিকা তৈরি হয়েছে: :count জন।",
     "Recipients": "প্রাপক",
-    "This will message :count recipient(s). This cannot be undone.": "এটি :count জনকে মেসেজ পাঠাবে। এটি ফেরানো যাবে না।"
+    "This will message :count recipient(s). This cannot be undone.": "এটি :count জনকে মেসেজ পাঠাবে। এটি ফেরানো যাবে না।",
+    "Live ledger balance": "লাইভ লেজার ব্যালেন্স",
+    "Manual account": "ম্যানুয়াল অ্যাকাউন্ট",
+    "Opening balance": "ওপেনিং ব্যালেন্স",
+    "Starting point": "শুরুর পয়েন্ট",
+    "System account": "সিস্টেম অ্যাকাউন্ট"
 }

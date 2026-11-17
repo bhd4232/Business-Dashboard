@@ -1,5 +1,23 @@
 # Update Notes
 
+## 2026-11-17 — Accounts pilot
+
+Wave 4 starts.
+
+What changed:
+- List: compact account rows and phone cards; existing account-summary cards retained; View primary, Edit under `⋯` for manual accounts.
+- View: identity head, current/opening balance/type/status facts and transaction-history phone cards.
+- Create/Edit: Account and Balance open cards with sticky Save; transaction-history table becomes phone cards.
+- Trash: shared list layer; Restore primary, permanent delete under `⋯`, deleted date on the phone card.
+- Account types translated; system-account protection, opening balances and ledger rules unchanged.
+
+Verification:
+- `AccountsPilotTest` 2 passed; existing finance/trash/translation/info-tip tests 32 passed; `npm run build` passed.
+- Browser checks at 1440px and 390px, English and Bangla; captures in `docs/design/accounts-pilot/`.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-17 — Broadcasts pilot
 
 Wave 3 closes.
