@@ -248,3 +248,11 @@ The Investments & IMS v2 module manages Islamic Mudarabah investment partnership
 - `16_INVESTOR_GROUPS_PLAN.md` — Syndicated investor group cycles and group rollover mechanics.
 - `docs/IMS-MAJOR-SYSTEMS-VERIFIED.md` — Verification test report of all core IMS systems.
 - `docs/api/ims-sync-api.md` — Historical documentation of the retired v1 sync API.
+
+
+## Investment Projects pilot (2026-11-17)
+
+- `app/Filament/Resources/InvestmentProjects/InvestmentProjectResource.php` — compact project list and translated record labels; View/Edit actions.
+- `app/Filament/Resources/InvestmentProjects/Schemas/InvestmentProjectInfolist.php` and `resources/views/filament/investment-projects/{view-head,view-facts,view-warning,view-details}.blade.php` — project identity/facts, capital-gap warning and details.
+- `resources/views/filament/investment-projects/relation-*.blade.php` and ViewColumns in the five relation managers — compact phone cards while keeping the existing relation workflows.
+- Create/edit sticky form and `TrashedInvestmentProjects` shared list layer. No migration; settlement, permissions and project calculations unchanged.

@@ -246,16 +246,20 @@ class InvestmentProject extends Model
         }
 
         if (! $this->isWithinInvestmentWindow()) {
-            return 'Window closed';
+            return __('Window closed');
         }
 
         if ($this->investment_closes_at) {
             $daysLeft = now()->startOfDay()->diffInDays($this->investment_closes_at->copy()->startOfDay(), false);
 
-            return $daysLeft <= 0 ? 'Closes today' : "Closes in {$daysLeft} day".($daysLeft === 1 ? '' : 's');
+            return $daysLeft <= 0
+                ? __('Closes today')
+                : ($daysLeft === 1
+                    ? __('Closes in :days day', ['days' => $daysLeft])
+                    : __('Closes in :days days', ['days' => $daysLeft]));
         }
 
-        return 'Investment open';
+        return __('Investment open');
     }
 
     /**

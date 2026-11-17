@@ -15,6 +15,7 @@ use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -59,7 +60,12 @@ class MilestonesRelationManager extends RelationManager
                 TextColumn::make('due_on')->label(__('Planned for'))->formatStateUsing(fn ($state): string => ImsNumbers::date($state))->placeholder('—'),
                 IconColumn::make('done')->label(__('Done'))->state(fn (ProjectMilestone $record): bool => $record->isDone())->boolean(),
                 TextColumn::make('done_on')->label(__('Done on'))->formatStateUsing(fn ($state): string => ImsNumbers::date($state))->placeholder('—'),
+                ViewColumn::make('phone_card')
+                    ->view('filament.investment-projects.relation-milestone-card')
+                    ->label('')
+                    ->hiddenFrom('md'),
             ])
+            ->extraAttributes(['class' => 'zz-project-relation'])
             ->headerActions([
                 $this->trashToggleAction(),
                 CreateAction::make()->label(__('Add a step'))

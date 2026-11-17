@@ -10045,6 +10045,292 @@ body:has(.zz-ov-dock) .fi-main-ctn {
     margin-top: 1rem;
 }
 
+/* Investment Projects pilot: desktop table, phone project cards. */
+.fi-resource-investment-projects.zz-list-page .zz-project-card-cell,
+.fi-resource-investment-projects.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-investment-projects.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+@media (max-width: 767px) {
+    .fi-resource-investment-projects.zz-list-page .fi-ta-table {
+        width: 100%;
+        min-width: 0;
+        table-layout: fixed;
+    }
+
+    .fi-resource-investment-projects.zz-list-page .fi-ta-table tbody {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .fi-resource-investment-projects.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-investment-projects.zz-list-page .fi-ta-row {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-investment-projects.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-investment-projects.zz-list-page .fi-ta-row > .zz-project-card-cell,
+    .fi-resource-investment-projects.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+
+    .fi-resource-investment-projects.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-investment-projects.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+}
+
+.zz-project-card {
+    display: grid;
+    gap: 0.375rem;
+    min-width: 0;
+}
+
+.zz-project-card-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+}
+
+.zz-project-card-identity {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    gap: 0.125rem;
+}
+
+.zz-project-card-identity b {
+    color: var(--ol-ink);
+    font-size: 0.9375rem;
+    font-weight: 750;
+    overflow-wrap: anywhere;
+}
+
+.zz-project-card-identity span {
+    color: var(--ol-muted);
+    font-size: 0.75rem;
+}
+
+.zz-project-card-status {
+    flex: none;
+    padding: 0.1875rem 0.5rem;
+    border-radius: 999px;
+    background: var(--ol-chip);
+    color: var(--ol-chipink);
+    font-size: 0.6875rem;
+    font-weight: 650;
+    white-space: nowrap;
+}
+
+.zz-project-card-status-ok { background: var(--ol-okbg); color: var(--ol-okink); }
+.zz-project-card-status-warn { background: var(--ol-warnbg); color: var(--ol-warnink); }
+.zz-project-card-status-info { background: var(--ol-infobg); color: var(--ol-infoink); }
+.zz-project-card-status-plain { background: var(--ol-chip); color: var(--ol-chipink); }
+
+.zz-project-card-party {
+    color: var(--ol-ink2);
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.zz-project-card-deal {
+    color: var(--ol-muted);
+    font-size: 0.75rem;
+    overflow-wrap: anywhere;
+}
+
+.zz-project-card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+}
+
+.zz-project-card-chip {
+    padding: 0.1875rem 0.5rem;
+    border-radius: 999px;
+    background: var(--ol-chip);
+    color: var(--ol-chipink);
+    font-size: 0.6875rem;
+    font-weight: 600;
+}
+
+.zz-project-card-chip.is-warn { background: var(--ol-warnbg); color: var(--ol-warnink); }
+
+.zz-project-media {
+    align-content: center;
+    justify-content: center;
+    background: var(--pv-soft);
+    color: var(--pv-softink);
+}
+
+.zz-project-warning {
+    border-color: color-mix(in oklab, var(--warning-500) 45%, var(--pv-line));
+    background: var(--pv-warnbg);
+}
+
+.zz-project-warning .zz-pd-h {
+    color: var(--pv-warnink);
+}
+
+.zz-project-warning-text {
+    margin: 0;
+    color: var(--pv-ink);
+    font-size: 0.8125rem;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+}
+
+.zz-project-note-heading {
+    margin-top: 1rem;
+}
+
+/* Investment Projects relation tables become cards on phones. */
+@media (max-width: 767px) {
+    .zz-project-relation .fi-ta-table {
+        width: 100%;
+        min-width: 0;
+        table-layout: fixed;
+    }
+
+    .zz-project-relation .fi-ta-table tbody {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .zz-project-relation .fi-ta-table thead {
+        display: none;
+    }
+
+    .zz-project-relation .fi-ta-group-header,
+    .zz-project-relation .fi-ta-summary-header-row,
+    .zz-project-relation .fi-ta-summary-row {
+        display: none !important;
+    }
+
+    .zz-project-relation .fi-ta-row {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .zz-project-relation .fi-ta-row > td {
+        display: none;
+    }
+
+    .zz-project-relation .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+
+    .zz-project-relation .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        padding-top: 0.5rem;
+    }
+
+    .zz-project-relation .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+}
+
+.zz-pr-card {
+    display: grid;
+    gap: 0.375rem;
+    min-width: 0;
+}
+
+.zz-pr-card-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+}
+
+.zz-pr-card-identity {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    gap: 0.125rem;
+}
+
+.zz-pr-card-identity b {
+    color: var(--ol-ink);
+    font-size: 0.875rem;
+    font-weight: 750;
+    overflow-wrap: anywhere;
+}
+
+.zz-pr-card-identity span {
+    color: var(--ol-muted);
+    font-size: 0.75rem;
+}
+
+.zz-pr-card-amount {
+    flex: none;
+    color: var(--ol-ink);
+    font-size: 0.875rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.zz-pr-card-chip {
+    flex: none;
+    padding: 0.1875rem 0.5rem;
+    border-radius: 999px;
+    background: var(--ol-chip);
+    color: var(--ol-chipink);
+    font-size: 0.6875rem;
+    font-weight: 650;
+    white-space: nowrap;
+}
+
+.zz-pr-card-chip.is-ok {
+    background: var(--ol-okbg);
+    color: var(--ol-okink);
+}
+
+.zz-pr-card-money {
+    color: var(--ol-ink);
+    font-size: 1rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+.zz-pr-card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.5rem;
+    color: var(--ol-muted);
+    font-size: 0.75rem;
+}
+
+.zz-pr-card-note {
+    margin: 0;
+    color: var(--ol-ink2);
+    font-size: 0.75rem;
+    overflow-wrap: anywhere;
+}
+
 /* Vouchers pilot: desktop table, phone voucher cards. */
 .fi-resource-vouchers.zz-list-page .zz-voucher-card-cell,
 .fi-resource-vouchers.zz-list-page .fi-ta-cell-phone-card,

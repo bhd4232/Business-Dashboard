@@ -54,7 +54,10 @@ class ViewInvestmentProject extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
-            EditAction::make(),
+            EditAction::make()
+                ->button()
+                ->color('primary')
+                ->extraAttributes(['data-header-pinned' => true]),
             Action::make('register')
                 ->label('Investor Register')
                 ->icon('heroicon-o-table-cells')
