@@ -1,5 +1,24 @@
 # Update Notes
 
+## 2026-11-17 — Investment Projects pilot
+
+Next Wave 4 page after Transaction Ledgers.
+
+What changed:
+- List: compact project rows and phone cards; funding progress, status and investment window; View primary, Edit under `⋯`; Tier B, no KPI strip.
+- View: identity head, target/invested/capital-base/direct-cost facts, capital-gap warning, Project Details and Money/Direct Costs cards.
+- Relations: Investments, Cost Items, Linked Purchases, Milestones and Documents become compact phone cards.
+- Create/Edit: Project Details and Profit Split open cards plus sticky Save; translated window labels.
+- Trash: shared list/phone-card layer with Restore and permanent delete under `⋯`.
+- Settlement buttons, calculations, permissions, project fields and relation-manager rules unchanged; settle remains in the phone page menu.
+
+Verification:
+- `InvestmentProjectsPilotTest` 3 passed; focused trash/info-tip/translation 19 passed; group/settlement checks 5 passed; `npm run build` passed.
+- Browser checks at 1440px and 390px, English and Bangla; captures in `docs/design/investment-projects-pilot/`.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-17 — Transaction Ledgers pilot
 
 Next Wave 4 read-only ledger page.
