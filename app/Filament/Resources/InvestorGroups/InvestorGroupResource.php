@@ -9,6 +9,7 @@ use App\Filament\Resources\InvestorGroups\Pages\CreateInvestorGroup;
 use App\Filament\Resources\InvestorGroups\Pages\EditInvestorGroup;
 use App\Filament\Resources\InvestorGroups\Pages\ListInvestorGroups;
 use App\Filament\Resources\InvestorGroups\Pages\ViewInvestorGroup;
+use App\Filament\Resources\InvestorGroups\Schemas\InvestorGroupInfolist;
 use App\Filament\Resources\InvestorGroups\RelationManagers\MembersRelationManager;
 use App\Filament\Resources\InvestorGroups\RelationManagers\ProjectsRelationManager;
 use App\Models\InvestorGroup;
@@ -16,6 +17,7 @@ use App\Services\Investment\InvestorGroupCycleService;
 use App\Support\MoneyFormatter;
 use BackedEnum;
 use Closure;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DatePicker;
@@ -23,7 +25,6 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
-use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
@@ -31,6 +32,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
@@ -89,7 +91,10 @@ class InvestorGroupResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->columns(1)->components([
-            Section::make(__('Group'))->schema([
+            Section::make(__('Group'))
+                ->icon('heroicon-o-user-group')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
+                ->schema([
                 TextInput::make('group_code')->label(__('Group code'))->disabled()->dehydrated(false)->placeholder(__('Made when saved')),
                 TextInput::make('name')->label(__('Group name'))->maxLength(255)->infoTip(__('Leave empty to name it Group-1, Group-2 … after its code.')),
                 Select::make('cycle_months')
@@ -109,8 +114,10 @@ class InvestorGroupResource extends Resource
                     ->visible(fn (?InvestorGroup $record): bool => (bool) $record?->isRunning())
                     ->infoTip(__('When on, the next project starts by itself when the current one reaches its end date. Check the dates first.')),
                 Textarea::make('notes')->label(__('Notes'))->rows(3)->columnSpanFull(),
-            ])->columns(2),
+            ])->columns(['default' => 1, 'md' => 2]),
             Section::make(__('Profit split (%) and accounts'))
+                ->icon('heroicon-o-chart-pie')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                 ->infoTip(__('Copied into every project the group starts. The three shares must total exactly 100%.'))
                 ->schema([
                     TextInput::make('investor_share_percent')->label(__('Investor share'))->numeric()->default(40)->minValue(0)->maxValue(100)->suffix('%')->required()->live(debounce: 500),
@@ -127,52 +134,13 @@ class InvestorGroupResource extends Resource
                         ->infoTip(__('Each deposit into the group is booked as a pending capital investment voucher here. Leave empty to book none.')),
                     FundSourceSelect::make('payout_fund_source_id')->label(__('Payout Fund Source'))
                         ->infoTip(__('Copied into each project: payouts are booked from here when marked paid.')),
-                ])->columns(3),
+                ])->columns(['default' => 1, 'md' => 3]),
         ]);
     }
 
     public static function infolist(Schema $schema): Schema
     {
-        return $schema->columns(1)->components([
-            Section::make(__('Group'))->schema([
-                TextEntry::make('group_code')->label(__('Group code')),
-                TextEntry::make('name')->label(__('Group name')),
-                TextEntry::make('status')->label(__('Status'))->badge()
-                    ->formatStateUsing(fn (string $state): string => static::statusLabel($state))
-                    ->color(fn (string $state): string => static::statusColor($state)),
-                TextEntry::make('opened_on')->label(__('Opened on'))->date()->placeholder('-'),
-                TextEntry::make('running_since')->label(__('Running since'))->date()->placeholder('-'),
-                TextEntry::make('closed_on')->label(__('Closed on'))->date()->placeholder('-')->visible(fn (InvestorGroup $record): bool => $record->isClosed()),
-                TextEntry::make('close_reason')->label(__('Closed because'))->placeholder('-')->visible(fn (InvestorGroup $record): bool => $record->isClosed()),
-                TextEntry::make('cycle_months')->label(__('Months per project')),
-                TextEntry::make('auto_cycle')->label(__('Automatic cycles'))->badge()
-                    ->formatStateUsing(fn (bool $state): string => $state ? __('On') : __('Off'))
-                    ->color(fn (bool $state): string => $state ? 'success' : 'gray'),
-                TextEntry::make('current_project')->label(__('Current project'))
-                    ->state(fn (InvestorGroup $record): ?string => $record->currentProject?->project_code)
-                    ->url(fn (InvestorGroup $record): ?string => $record->currentProject ? InvestmentProjectResource::getUrl('view', ['record' => $record->currentProject]) : null)
-                    ->placeholder('-'),
-                TextEntry::make('current_project_ends')->label(__('Current project ends'))
-                    ->state(fn (InvestorGroup $record): ?string => static::currentProjectEnd($record))
-                    ->placeholder('-'),
-                TextEntry::make('cycle_note')->label(__('Cycle'))
-                    ->state(fn (InvestorGroup $record): ?string => static::cycleNote($record))
-                    ->color('danger')
-                    ->columnSpanFull()
-                    ->visible(fn (InvestorGroup $record): bool => static::cycleNote($record) !== null),
-                TextEntry::make('notes')->label(__('Notes'))->placeholder('-')->columnSpanFull(),
-            ])->columns(3),
-            Section::make(__('Money'))->schema([
-                TextEntry::make('members_count')->label(__('Active members'))
-                    ->state(fn (InvestorGroup $record): int => $record->activeMembers()->count()),
-                TextEntry::make('total_deposits')->label(__('Active deposits'))
-                    ->state(fn (InvestorGroup $record): string => MoneyFormatter::currency($record->totalActiveDeposits())),
-                TextEntry::make('profit_split')->label(__('Investor / Channel / Company'))
-                    ->state(fn (InvestorGroup $record): string => "{$record->investor_share_percent}% / {$record->channel_partner_share_percent}% / {$record->company_share_percent}%"),
-                TextEntry::make('receivingFundSource.name')->label(__('Receiving Fund Source'))->placeholder(__('Not configured — no voucher created')),
-                TextEntry::make('payoutFundSource.name')->label(__('Payout Fund Source'))->placeholder(__('Not configured — no voucher created')),
-            ])->columns(3),
-        ]);
+        return InvestorGroupInfolist::configure($schema);
     }
 
     /** A line for staff when the cycle needs them (null when everything is on time). */
@@ -211,21 +179,64 @@ class InvestorGroupResource extends Resource
                 ->withSum(['members as active_deposits_sum' => fn ($members) => $members->where('status', 'active')], 'amount'))
             ->defaultSort('id', 'desc')
             ->columns([
-                TextColumn::make('group_code')->label(__('Group code'))->searchable()->sortable(),
-                TextColumn::make('name')->label(__('Group name'))->searchable()->sortable(),
-                TextColumn::make('status')->label(__('Status'))->badge()
+                TextColumn::make('name')
+                    ->label(__('Group'))
+                    ->searchable()
+                    ->sortable()
+                    ->description(fn (InvestorGroup $record): string => $record->group_code),
+
+                TextColumn::make('group_code')
+                    ->label(__('Group code'))
+                    ->searchable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+
+                TextColumn::make('status')
+                    ->label(__('Status'))
+                    ->badge()
                     ->formatStateUsing(fn (string $state): string => static::statusLabel($state))
                     ->color(fn (string $state): string => static::statusColor($state)),
-                TextColumn::make('active_members_count')->label(__('Members')),
-                TextColumn::make('active_deposits_sum')->label(__('Active deposits'))->formatStateUsing(fn ($state): string => MoneyFormatter::currency((float) $state)),
-                TextColumn::make('projects_count')->label(__('Projects')),
-                TextColumn::make('running_since')->label(__('Running since'))->date()->placeholder('-')->visibleFrom('md'),
-                IconColumn::make('auto_cycle')->label(__('Automatic cycles'))->boolean()->visibleFrom('lg'),
+
+                TextColumn::make('active_members_count')
+                    ->label(__('Members'))
+                    ->description(fn (InvestorGroup $record): string => __(':count active', ['count' => $record->active_members_count])),
+
+                TextColumn::make('active_deposits_sum')
+                    ->label(__('Active deposits'))
+                    ->formatStateUsing(fn ($state): string => MoneyFormatter::currency((float) $state)),
+
+                TextColumn::make('projects_count')
+                    ->label(__('Projects'))
+                    ->description(fn (InvestorGroup $record): string => __('Projects started')),
+
+                TextColumn::make('running_since')
+                    ->label(__('Running since'))
+                    ->date()
+                    ->placeholder('-')
+                    ->toggleable(isToggledHiddenByDefault: true),
+
+                IconColumn::make('auto_cycle')
+                    ->label(__('Automatic cycles'))
+                    ->boolean()
+                    ->toggleable(isToggledHiddenByDefault: true),
+
+                ViewColumn::make('phone_card')
+                    ->view('filament.investor-groups.list-card')
+                    ->label('')
+                    ->hiddenFrom('md'),
             ])
             ->filters([
                 SelectFilter::make('status')->label(__('Status'))->options(collect(InvestorGroup::STATUSES)->map(fn (string $label): string => __($label))->all()),
             ])
-            ->recordActions([ViewAction::make(), EditAction::make()]);
+            ->recordActions([
+                ViewAction::make()->button()->color('primary'),
+                ActionGroup::make([
+                    EditAction::make()->visible(fn (InvestorGroup $record): bool => static::canEdit($record)),
+                ])
+                    ->icon('heroicon-o-ellipsis-horizontal')
+                    ->color('gray')
+                    ->iconButton()
+                    ->visible(fn (InvestorGroup $record): bool => static::canEdit($record)),
+            ]);
     }
 
     public static function canCreate(): bool

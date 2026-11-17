@@ -26,6 +26,7 @@ use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\Summarizers\Sum;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Table;
 use Illuminate\Validation\ValidationException;
 
@@ -113,7 +114,12 @@ class MembersRelationManager extends RelationManager
                 TextColumn::make('leaves_after_sequence')->label(__('Left after project'))->formatStateUsing(fn ($state): string => 'P'.$state)->placeholder('-'),
                 TextColumn::make('voucher.status')->label(__('Voucher'))->badge()->placeholder('-')
                     ->url(fn (InvestorGroupMember $record): ?string => $record->voucher_id ? ImsPanelLinks::voucher($record->voucher_id) : null),
+                ViewColumn::make('phone_card')
+                    ->view('filament.investor-groups.relation-member-card')
+                    ->label('')
+                    ->hiddenFrom('md'),
             ])
+            ->extraAttributes(['class' => 'zz-project-relation'])
             ->headerActions([
                 $this->trashToggleAction(),
                 CreateAction::make()

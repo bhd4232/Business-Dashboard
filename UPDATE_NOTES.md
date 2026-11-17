@@ -1,5 +1,23 @@
 # Update Notes
 
+## 2026-11-17 — Investor Groups pilot
+
+Next Wave 4 page after Investors.
+
+What changed:
+- List: compact group rows and phone cards with status, members, active deposits, projects and running date; View primary, Edit under `⋯`.
+- View: identity head, member/deposit/project/current-project facts, cycle warning, Group Details and Money cards.
+- Relations: Members and Projects become compact phone cards.
+- Create/Edit: Group and Profit Split open folds with sticky Save.
+- Start group/start next project/close group, member deposits, withdrawals, cycle calculations and permissions unchanged; no Trash page or KPI strip.
+
+Verification:
+- `InvestorGroupsPilotTest` 2 passed; existing group/cycle/translation/info-tip tests 58 passed; `npm run build` passed.
+- Browser checks at 1440px and 390px, English and Bangla; captures in `docs/design/investor-groups-pilot/`.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-17 — Investors pilot
 
 Next Wave 4 page after Investment Projects.

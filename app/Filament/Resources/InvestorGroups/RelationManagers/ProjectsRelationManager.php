@@ -7,6 +7,7 @@ use App\Models\InvestmentProject;
 use Filament\Actions\ViewAction;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Table;
 
 /** The projects a group has run (Project 1, 2, 3 …). Read only: the cycle creates them. */
@@ -39,7 +40,12 @@ class ProjectsRelationManager extends RelationManager
                 TextColumn::make('start_date')->label(__('Start date'))->date(),
                 TextColumn::make('end_date')->label(__('End date'))->date()->placeholder('-'),
                 TextColumn::make('investments_sum_amount')->label(__('Invested'))->moneyWithoutTrailingZeroes('BDT'),
+                ViewColumn::make('phone_card')
+                    ->view('filament.investor-groups.relation-project-card')
+                    ->label('')
+                    ->hiddenFrom('md'),
             ])
+            ->extraAttributes(['class' => 'zz-project-relation'])
             ->recordActions([
                 ViewAction::make()->url(fn (InvestmentProject $record): string => InvestmentProjectResource::getUrl('view', ['record' => $record])),
             ]);
