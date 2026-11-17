@@ -197,3 +197,10 @@ The Accounts & Finance module manages tenant-level financial accounting, multi-s
 - `app/Filament/Resources/ExpenseScans/Schemas/ExpenseScanInfolist.php` and `resources/views/filament/expense-scans/{view-head,view-facts,view-source,view-lines}.blade.php` — identity/facts/source/lines view.
 - `ExpenseScanForm` — open-card upload/review forms and responsive expense-line repeater; `ReviewExpenseScan` — pinned Publish, `⋯` for reread/delete.
 - No Trash page. AI configuration, private image storage, publisher rules and `expenses.ai_scan` permissions are unchanged.
+
+
+## Transaction Ledgers pilot (2026-11-17)
+
+- `app/Filament/Resources/TransactionLedgers/Tables/TransactionLedgersTable.php` — flat two-line rows, phone card, View only, translated type/direction.
+- `app/Filament/Resources/TransactionLedgers/Schemas/TransactionLedgerInfolist.php` and `resources/views/filament/transaction-ledgers/{view-head,view-facts,view-details}.blade.php` — identity/facts/details view.
+- Read-only resource: no KPI strip, create, edit, delete or Trash page. Ledger amounts and records are unchanged.

@@ -7179,5 +7179,20 @@
     "The photo could not be read. Please upload it again.": "ছবিটি পড়া যায়নি। অনুগ্রহ করে আবার আপলোড করুন।",
     "Unknown user": "অজানা ব্যবহারকারী",
     "Reading": "পড়ছে",
-    "Ready for review": "রিভিউয়ের জন্য প্রস্তুত"
+    "Ready for review": "রিভিউয়ের জন্য প্রস্তুত",
+    "Ledger entry": "লেজার এন্ট্রি",
+    "Money account": "মানি অ্যাকাউন্ট",
+    "Recorded": "রেকর্ড করা হয়েছে",
+    "Transaction date": "লেনদেনের তারিখ",
+    "Transaction details": "লেনদেনের বিবরণ",
+    "Transaction ledger": "লেনদেন লেজার",
+    "Income": "আয়",
+    "Voucher Credit": "ভাউচার ক্রেডিট",
+    "Voucher Debit": "ভাউচার ডেবিট",
+    "Fund Transfer Cost": "ফান্ড ট্রান্সফার খরচ",
+    "In": "ইন",
+    "Out": "আউট",
+    "Transaction Ledgers": "লেনদেন লেজার",
+    "transaction ledger": "লেনদেন লেজার",
+    "transaction ledgers": "লেনদেন লেজার"
 }

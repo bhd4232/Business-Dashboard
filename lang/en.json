@@ -7179,5 +7179,20 @@
     "The photo could not be read. Please upload it again.": "The photo could not be read. Please upload it again.",
     "Unknown user": "Unknown user",
     "Reading": "Reading",
-    "Ready for review": "Ready for review"
+    "Ready for review": "Ready for review",
+    "Ledger entry": "Ledger entry",
+    "Money account": "Money account",
+    "Recorded": "Recorded",
+    "Transaction date": "Transaction date",
+    "Transaction details": "Transaction details",
+    "Transaction ledger": "Transaction ledger",
+    "Income": "Income",
+    "Voucher Credit": "Voucher Credit",
+    "Voucher Debit": "Voucher Debit",
+    "Fund Transfer Cost": "Fund Transfer Cost",
+    "In": "In",
+    "Out": "Out",
+    "Transaction Ledgers": "Transaction Ledgers",
+    "transaction ledger": "transaction ledger",
+    "transaction ledgers": "transaction ledgers"
 }
