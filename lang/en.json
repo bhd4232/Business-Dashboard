@@ -7088,5 +7088,16 @@
     "No recipient": "No recipient",
     "Provider cost": "Provider cost",
     "Status Logs": "Status Logs",
-    "Tracking": "Tracking"
+    "Tracking": "Tracking",
+    ":count failures": ":count failures",
+    "API Integration": "API Integration",
+    "Courier Return Cost": "Courier Return Cost",
+    "Default courier": "Default courier",
+    "Delivery Partner": "Delivery Partner",
+    "External Fraud Check (Merchant Panel Login)": "External Fraud Check (Merchant Panel Login)",
+    "Monitoring & Alerts": "Monitoring & Alerts",
+    "Not default": "Not default",
+    "Set Delivery Fees": "Set Delivery Fees",
+    "Shown instead of the courier's name on the Orders list and on the order summary card and its PDF. A small square or wide logo on a transparent or white background works best.": "Shown instead of the courier's name on the Orders list and on the order summary card and its PDF. A small square or wide logo on a transparent or white background works best.",
+    "Sync": "Sync"
 }

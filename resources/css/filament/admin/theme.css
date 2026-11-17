@@ -8634,6 +8634,156 @@ body:has(.zz-ov-dock) .fi-main-ctn {
     color: var(--pv-softink);
 }
 
+/* Courier providers pilot: desktop table, phone provider cards. */
+.fi-resource-courier-providers.zz-list-page .zz-provider-card-cell,
+.fi-resource-courier-providers.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-courier-providers.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+@media (max-width: 767px) {
+    .fi-resource-courier-providers.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-courier-providers.zz-list-page .fi-ta-row {
+        display: block;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-courier-providers.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-courier-providers.zz-list-page .fi-ta-row > .zz-provider-card-cell,
+    .fi-resource-courier-providers.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+
+    .fi-resource-courier-providers.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-courier-providers.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+}
+
+/* The four Quotations KPI labels may wrap on a narrow phone instead of being clipped. */
+.fi-resource-courier-providers.zz-list-page .zz-ol-card-label {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    line-height: 1.2;
+}
+
+.zz-provider-card {
+    display: grid;
+    gap: 0.375rem;
+    min-width: 0;
+}
+
+.zz-provider-card-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+}
+
+.zz-provider-card-identity {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    gap: 0.125rem;
+}
+
+.zz-provider-card-identity b {
+    overflow: hidden;
+    color: var(--ol-ink);
+    font-size: 0.9375rem;
+    font-weight: 750;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.zz-provider-card-identity span {
+    overflow: hidden;
+    color: var(--ol-muted);
+    font-size: 0.75rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.zz-provider-card-status {
+    flex: none;
+    padding: 0.1875rem 0.5rem;
+    border-radius: 999px;
+    background: var(--ol-chip);
+    color: var(--ol-chipink);
+    font-size: 0.6875rem;
+    font-weight: 650;
+    white-space: nowrap;
+}
+
+.zz-provider-card-status-ok { background: var(--ol-okbg); color: var(--ol-okink); }
+.zz-provider-card-status-info { background: var(--ol-infobg); color: var(--ol-infoink); }
+.zz-provider-card-status-warn { background: var(--ol-warnbg); color: var(--ol-warnink); }
+.zz-provider-card-status-bad { background: var(--ol-badbg); color: var(--ol-badink); }
+
+.zz-provider-card-party {
+    color: var(--ol-ink2);
+    font-size: 0.75rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.zz-provider-card-party span + span {
+    color: var(--ol-muted);
+    font-weight: 400;
+}
+
+.zz-provider-card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+}
+
+.zz-provider-card-chip {
+    padding: 0.1875rem 0.5rem;
+    border-radius: 999px;
+    background: var(--ol-chip);
+    color: var(--ol-chipink);
+    font-size: 0.6875rem;
+    font-weight: 600;
+}
+
+.zz-provider-card-chip.is-warn { background: var(--ol-warnbg); color: var(--ol-warnink); }
+.zz-provider-card-chip.is-bad { background: var(--ol-badbg); color: var(--ol-badink); }
+
+.zz-provider-card-money {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+}
+
+.zz-provider-card-money b {
+    color: var(--ol-ink);
+    font-size: 1rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+.zz-provider-card-money span {
+    color: var(--ol-muted);
+    font-size: 0.6875rem;
+    font-weight: 600;
+}
+
 /* Vouchers pilot: desktop table, phone voucher cards. */
 .fi-resource-vouchers.zz-list-page .zz-voucher-card-cell,
 .fi-resource-vouchers.zz-list-page .fi-ta-cell-phone-card,
