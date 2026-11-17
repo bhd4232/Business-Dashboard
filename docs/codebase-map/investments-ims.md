@@ -272,3 +272,10 @@ The Investments & IMS v2 module manages Islamic Mudarabah investment partnership
 - `app/Filament/Resources/InvestorGroups/Schemas/InvestorGroupInfolist.php` and `resources/views/filament/investor-groups/{view-head,view-facts,view-warning,view-details}.blade.php` — identity/facts/cycle-warning/details view.
 - `resources/views/filament/investor-groups/relation-*.blade.php` and ViewColumns for Members/Projects — compact phone cards while keeping the existing cycle and deposit workflows.
 - Create/edit sticky forms. No Trash page; start/close/cycle actions, calculations and permissions unchanged.
+
+
+## Project Settlements pilot (2026-11-17)
+
+- `app/Filament/Resources/ProjectSettlements/ProjectSettlementResource.php` — compact settlement list, translated record title and View action.
+- `app/Filament/Resources/ProjectSettlements/Schemas/ProjectSettlementInfolist.php` and `resources/views/filament/project-settlements/{view-head,view-facts,view-details}.blade.php` — settlement summary and distribution cards.
+- Payout relation ViewColumns and `relation-payout-card`/`relation-channel-payout-card`; confirmation/void and payout workflows unchanged. No Trash page.
