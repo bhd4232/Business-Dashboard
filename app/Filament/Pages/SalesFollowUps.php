@@ -51,7 +51,7 @@ class SalesFollowUps extends Page implements HasTable
             TextColumn::make('reason')->wrap(),
             TextColumn::make('sent_at')->dateTime(),
         ])->filters([
-            SelectFilter::make('status')->options(['pending' => 'Pending', 'sent' => 'Sent', 'cancelled' => __('Cancelled'), 'review' => __('Review'), 'unknown' => __('Unknown delivery'), 'sending' => __('Sending'), 'completed' => 'Completed']),
+            SelectFilter::make('status')->options(['pending' => __('Pending'), 'sent' => __('Sent'), 'cancelled' => __('Cancelled'), 'review' => __('Review'), 'unknown' => __('Unknown delivery'), 'sending' => __('Sending'), 'completed' => __('Completed')]),
         ])->recordActions([
             Action::make('inbox')->label(__('Open inbox'))->url(fn (CrmSalesFollowUp $record) => Inbox::getUrl(['conversation' => $record->conversation_id, 'status' => 'all'])),
             Action::make('cancel')->requiresConfirmation()->visible(fn (CrmSalesFollowUp $record) => $record->status === 'pending' && auth()->user()?->hasPermission('crm.manage'))

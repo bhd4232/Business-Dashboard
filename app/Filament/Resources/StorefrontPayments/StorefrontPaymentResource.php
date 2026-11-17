@@ -90,7 +90,7 @@ class StorefrontPaymentResource extends Resource
             ->filters([
                 SelectFilter::make('status')->options(Lang::map(StorefrontPayment::STATUSES)),
                 SelectFilter::make('gateway')->options([
-                    'manual' => 'Manual',
+                    'manual' => __('Manual'),
                     'manual_bkash' => __('bKash (Manual, legacy)'),
                     'manual_nagad' => __('Nagad (Manual, legacy)'),
                     'zinipay' => __('ZiniPay'),

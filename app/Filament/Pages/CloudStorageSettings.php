@@ -42,9 +42,12 @@ class CloudStorageSettings extends Page
 
     protected static ?string $title = 'Cloud Storage (Cloudflare R2)';
 
-    protected ?string $subheading = 'One centrally managed R2 connection with company-isolated public and private object paths.';
-
     protected string $view = 'filament.pages.cloud-storage-settings';
+
+    public function getSubheading(): ?string
+    {
+        return __('One centrally managed R2 connection with company-isolated public and private object paths.');
+    }
 
     /** @var array<string, mixed>|null */
     public ?array $data = [];
@@ -235,7 +238,7 @@ class CloudStorageSettings extends Page
                             ->columnSpanFull(),
                         Placeholder::make('private_status')
                             ->label(__('Status'))
-                            ->content(fn (): string => $this->isPrivateConfigured() ? 'Ready for connection test' : 'Using local private storage'),
+                            ->content(fn (): string => $this->isPrivateConfigured() ? __('Ready for connection test') : __('Using local private storage')),
                     ])
                     ->columns(2),
 
@@ -292,7 +295,7 @@ class CloudStorageSettings extends Page
         $settings = app(StorageSettingsService::class);
 
         if (! $settings->isPublicConfigured()) {
-            return 'Configuration incomplete';
+            return __('Configuration incomplete');
         }
 
         if ($settings->enabled()) {
@@ -401,7 +404,7 @@ class CloudStorageSettings extends Page
             ->modalHeading(__('Cloudflare R2 Setup Guide'))
             ->modalDescription(__('Create the storage topology and scoped S3 credentials before enabling new uploads.'))
             ->modalSubmitAction(false)
-            ->modalCancelActionLabel('Close')
+            ->modalCancelActionLabel(__('Close'))
             ->modalWidth(Width::FiveExtraLarge)
             ->schema([
                 TextEntry::make('r2_setup_buckets')
@@ -463,24 +466,24 @@ class CloudStorageSettings extends Page
         string $docsUrl,
     ): Action {
         return Action::make($name)
-            ->label("Help for {$heading}")
+            ->label(__('Help for :field', ['field' => __($heading)]))
             ->icon(Heroicon::OutlinedInformationCircle)
             ->iconButton()
             ->color('gray')
-            ->tooltip("How to configure {$heading}")
-            ->modalHeading($heading)
-            ->modalDescription($description)
+            ->tooltip(__('How to configure :field', ['field' => __($heading)]))
+            ->modalHeading(__($heading))
+            ->modalDescription(__($description))
             ->modalSubmitAction(false)
-            ->modalCancelActionLabel('Close')
+            ->modalCancelActionLabel(__('Close'))
             ->modalWidth(Width::Large)
             ->schema([
                 TextEntry::make("{$name}_steps")
                     ->label(__('Cloudflare Dashboard Steps'))
-                    ->state($steps)
+                    ->state(array_map(fn (string $step): string => __($step), $steps))
                     ->bulleted(),
                 TextEntry::make("{$name}_documentation")
                     ->label(__('Official Documentation'))
-                    ->state('Open Cloudflare R2 guide')
+                    ->state(__('Open Cloudflare R2 guide'))
                     ->icon(Heroicon::OutlinedArrowTopRightOnSquare)
                     ->url($docsUrl)
                     ->openUrlInNewTab(),

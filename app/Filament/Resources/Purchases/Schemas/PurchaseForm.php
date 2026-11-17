@@ -527,8 +527,8 @@ class PurchaseForm
             ->label(__('Custom Fields'))
             ->hidden(fn (Get $get): bool => blank($get('custom_costs')))
             ->table([
-                TableColumn::make('Field Name'),
-                TableColumn::make('Amount'),
+                TableColumn::make(__('Field Name')),
+                TableColumn::make(__('Amount')),
             ])
             ->schema([
                 TextInput::make('label')

@@ -241,7 +241,7 @@ class ImageGeneration extends Page
                     ->label(__('How much to change'))
                     ->options([
                         'subtle' => 'Subtle — keep it close to the original',
-                        'balanced' => 'Balanced',
+                        'balanced' => __('Balanced'),
                         'strong' => 'Strong — reinterpret freely',
                     ])
                     ->default('balanced')
@@ -290,7 +290,7 @@ class ImageGeneration extends Page
             ->modalHeading(__('Enhance prompt'))
             ->modalDescription(__('The rewrite adapts to the selected provider and your brand style. Edit it if you like, then use it — or keep your original.'))
             ->modalSubmitActionLabel(__('Use enhanced'))
-            ->modalCancelActionLabel('Keep original')
+            ->modalCancelActionLabel(__('Keep original'))
             ->fillForm(function (): array {
                 $raw = trim((string) ($this->form->getState()['prompt'] ?? ''));
 
@@ -593,8 +593,8 @@ class ImageGeneration extends Page
                 $this->recentGenerationsCache = null;
 
                 Notification::make()
-                    ->title('Added to '.$product->name)
-                    ->body('The image is now on the product '.$landedIn.'.')
+                    ->title(__('Added to :name', ['name' => $product->name]))
+                    ->body(__('The image is now on the product :where.', ['where' => $landedIn]))
                     ->success()
                     ->send();
             });
@@ -764,7 +764,7 @@ class ImageGeneration extends Page
                     ->default('balanced')
                     ->options([
                         'subtle' => 'Subtle — keep it close to the original',
-                        'balanced' => 'Balanced',
+                        'balanced' => __('Balanced'),
                         'strong' => 'Strong — reinterpret freely',
                     ]),
                 Select::make('variations')

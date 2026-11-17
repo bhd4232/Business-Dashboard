@@ -54,7 +54,7 @@ class PayoutsRelationManager extends RelationManager
             TextInput::make('recipient_bank_name'),
             TextInput::make('recipient_branch'),
             TextInput::make('recipient_account_number'),
-            Select::make('payment_method')->options(['cash' => 'Cash', 'bkash' => 'bKash', 'bank' => 'Bank', 'other' => 'Other']),
+            Select::make('payment_method')->options(['cash' => __('Cash'), 'bkash' => 'bKash', 'bank' => __('Bank'), 'other' => __('Other')]),
             TextInput::make('payment_reference'),
         ]);
     }

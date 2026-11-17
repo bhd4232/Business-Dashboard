@@ -309,6 +309,8 @@ class AppServiceProvider extends ServiceProvider
         \Filament\Infolists\Components\Entry::configureUsing(fn (\Filament\Infolists\Components\Entry $entry) => $entry->translateLabel());
         \Filament\Tables\Columns\Column::configureUsing(fn (\Filament\Tables\Columns\Column $column) => $column->translateLabel());
         \Filament\Tables\Filters\BaseFilter::configureUsing(fn (\Filament\Tables\Filters\BaseFilter $filter) => $filter->translateLabel());
+        // An action's label built from its name ("Generate woocommerce webhook secret") is translated the same way.
+        \Filament\Actions\Action::configureUsing(fn (\Filament\Actions\Action $action) => $action->translateLabel());
 
         // Every FileUpload gets a label-row "Remove" action so an image whose
         // preview is stuck loading (slow/failing media URL, offline webview)

@@ -4,7 +4,7 @@
             <p class="text-sm">
                 {{ __('No Meta Ads accounts configured yet. Add one on') }}
                 <a href="{{ \App\Filament\Resources\MetaAdAccounts\MetaAdAccountResource::getUrl() }}" class="underline font-medium">
-                    Ads &rarr; Ad Accounts
+                    {{ __('Ads → Ad Accounts') }}
                 </a>
                 {{ __('first.') }}
             </p>
@@ -21,9 +21,9 @@
                 <p class="text-sm">
                     {{ __('No Pixel/Dataset configured for this company yet. Set one up on') }}
                     <a href="{{ \App\Filament\Pages\Integrations::getUrl() }}" class="underline font-medium">
-                        Settings &rarr; Integrations
+                        {{ __('Settings → Integrations') }}
                     </a>
-                    to see Pixel Health here (Audiences below still work without one).
+                    {{ __('to see Pixel Health here (Audiences below still work without one).') }}
                 </p>
             </x-filament::section>
         @else

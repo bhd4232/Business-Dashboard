@@ -87,7 +87,7 @@ class ImageProviderSettings extends Page
             ->components([
                 Repeater::make('image_provider_profiles')
                     ->label(__('Image providers'))
-                    ->addActionLabel('Add image provider')
+                    ->addActionLabel(__('Add image provider'))
                     ->reorderable(false)
                     ->collapsible()
                     ->collapsed()

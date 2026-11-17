@@ -308,7 +308,7 @@ class CompanySettings extends Page
 
         Notification::make()
             ->title(__('Company settings saved'))
-            ->body("Profile and invoice settings were saved for {$company->name}.")
+            ->body(__('Profile and invoice settings were saved for :company.', ['company' => $company->name]))
             ->success()
             ->send();
     }

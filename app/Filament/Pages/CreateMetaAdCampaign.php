@@ -159,7 +159,7 @@ class CreateMetaAdCampaign extends Page
                             ->gte('age_min')
                             ->required(),
                         Select::make('gender')
-                            ->options(['all' => 'All', 'male' => 'Male', 'female' => 'Female'])
+                            ->options(['all' => __('All'), 'male' => 'Male', 'female' => 'Female'])
                             ->required()
                             ->native(false),
                     ])

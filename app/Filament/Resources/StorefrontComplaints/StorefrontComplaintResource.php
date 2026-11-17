@@ -87,10 +87,10 @@ class StorefrontComplaintResource extends Resource
                 SelectFilter::make('status')->options(Lang::map(StorefrontComplaint::STATUSES)),
                 SelectFilter::make('issue_type')->options(Lang::map(StorefrontComplaint::ISSUE_TYPES)),
                 SelectFilter::make('telegram_status')->options([
-                    'pending' => 'Pending',
-                    'sent' => 'Sent',
-                    'failed' => 'Failed',
-                    'disabled' => 'Disabled',
+                    'pending' => __('Pending'),
+                    'sent' => __('Sent'),
+                    'failed' => __('Failed'),
+                    'disabled' => __('Disabled'),
                 ]),
             ])
             ->defaultSort('created_at', 'desc')

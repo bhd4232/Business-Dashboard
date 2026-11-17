@@ -149,7 +149,7 @@ class MetaAdsAiAssistant extends Page implements HasTable
                     ->modalHeading(__('AI Reasoning'))
                     ->modalWidth(Width::Large)
                     ->modalSubmitAction(false)
-                    ->modalCancelActionLabel('Close')
+                    ->modalCancelActionLabel(__('Close'))
                     ->schema(fn (MetaAdProposal $record): array => [
                         TextEntry::make('reasoning')->label('')->state($record->reasoning_text ?: 'No reasoning recorded.'),
                     ]),

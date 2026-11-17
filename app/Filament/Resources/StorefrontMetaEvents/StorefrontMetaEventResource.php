@@ -63,9 +63,9 @@ class StorefrontMetaEventResource extends Resource
                         ->pluck('event_name', 'event_name')
                         ->all()),
                 SelectFilter::make('status')->options([
-                    StorefrontMetaEvent::STATUS_PENDING => 'Pending',
-                    StorefrontMetaEvent::STATUS_SENT => 'Sent',
-                    StorefrontMetaEvent::STATUS_FAILED => 'Failed',
+                    StorefrontMetaEvent::STATUS_PENDING => __('Pending'),
+                    StorefrontMetaEvent::STATUS_SENT => __('Sent'),
+                    StorefrontMetaEvent::STATUS_FAILED => __('Failed'),
                 ]),
             ])
             ->recordActions([

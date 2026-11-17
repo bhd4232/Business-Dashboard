@@ -72,7 +72,7 @@ class QuotationsTable
                     ->action(function (Quotation $record): void {
                         $order = app(LeadConversionService::class)->convertQuotationToOrder($record);
                         Notification::make()
-                            ->title("Order {$order->order_number} created from quotation.")
+                            ->title(__('Order :number created from quotation.', ['number' => $order->order_number]))
                             ->success()
                             ->send();
                     }),

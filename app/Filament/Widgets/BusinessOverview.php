@@ -95,7 +95,7 @@ class BusinessOverview extends StatsOverviewWidget implements HasActions
                 ->icon(Heroicon::OutlinedReceiptPercent)
                 ->color('danger')
                 ->extraAttributes(['wire:click' => "mountAction('viewTodayExpenses')"], merge: true),
-            Stat::make('Customer Due', $this->money($summary['customer_due']))
+            Stat::make(__('Customer Due'), $this->money($summary['customer_due']))
                 ->icon(Heroicon::OutlinedUserGroup)
                 ->color('warning')
                 ->extraAttributes(['wire:click' => "mountAction('viewCustomerDue')"], merge: true),
@@ -401,7 +401,7 @@ class BusinessOverview extends StatsOverviewWidget implements HasActions
             ]))
             ->modalWidth('2xl')
             ->modalSubmitAction(false)
-            ->modalCancelActionLabel('Close');
+            ->modalCancelActionLabel(__('Close'));
     }
 
     protected function money(float|int|string $amount): string

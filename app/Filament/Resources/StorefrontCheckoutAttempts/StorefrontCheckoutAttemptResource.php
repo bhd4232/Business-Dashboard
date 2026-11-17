@@ -71,11 +71,11 @@ class StorefrontCheckoutAttemptResource extends Resource
             ])
             ->filters([
                 SelectFilter::make('outcome')->options([
-                    StorefrontCheckoutAttempt::OUTCOME_ALLOWED => 'Allowed',
-                    StorefrontCheckoutAttempt::OUTCOME_OBSERVED => 'Observed',
-                    StorefrontCheckoutAttempt::OUTCOME_BLOCKED => 'Blocked',
+                    StorefrontCheckoutAttempt::OUTCOME_ALLOWED => __('Allowed'),
+                    StorefrontCheckoutAttempt::OUTCOME_OBSERVED => __('Observed'),
+                    StorefrontCheckoutAttempt::OUTCOME_BLOCKED => __('Blocked'),
                     StorefrontCheckoutAttempt::OUTCOME_PENDING_PAYMENT => __('Pending payment'),
-                    StorefrontCheckoutAttempt::OUTCOME_ACCEPTED => 'Accepted',
+                    StorefrontCheckoutAttempt::OUTCOME_ACCEPTED => __('Accepted'),
                 ]),
             ]);
     }

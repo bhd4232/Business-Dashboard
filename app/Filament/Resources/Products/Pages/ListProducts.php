@@ -84,7 +84,7 @@ class ListProducts extends ListRecords
 
                     Notification::make()
                         ->title(__('Products imported'))
-                        ->body("Created {$result['created']} and updated {$result['updated']} products.")
+                        ->body(__('Created :created and updated :updated products.', ['created' => \App\Support\BanglaDigits::localize((string) $result['created']), 'updated' => \App\Support\BanglaDigits::localize((string) $result['updated'])]))
                         ->success()
                         ->send();
                 }),

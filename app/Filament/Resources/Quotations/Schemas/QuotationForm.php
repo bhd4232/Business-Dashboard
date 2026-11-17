@@ -140,7 +140,7 @@ class QuotationForm
                             ])
                             ->columns(4)
                             ->defaultItems(1)
-                            ->addActionLabel('Add item')
+                            ->addActionLabel(__('Add item'))
                             ->reorderable(false)
                             ->live()
                             ->afterStateUpdated(fn (Get $get, Set $set) => self::setQuotationTotals($get, $set))

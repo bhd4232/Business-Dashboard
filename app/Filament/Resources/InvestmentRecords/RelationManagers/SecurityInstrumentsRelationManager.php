@@ -77,7 +77,7 @@ class SecurityInstrumentsRelationManager extends RelationManager
                     ->infoTip(__('Usually equal to the investment amount (100% of the capital).')),
                 Select::make('cheque_status')->options(Lang::map(InvestorSecurityInstrument::CHEQUE_STATUSES))->default('held_by_investor')->required(),
                 Toggle::make('investor_signed_cheque_terms')
-                    ->label(__('Investor signed "won\'t cash unless breach"'))
+                    ->label('Investor signed "won\'t cash unless breach"')
                     ->infoTip(__('Clause 7 of the agreement — the investor has signed that they will not cash the cheque unless the agreement is breached.')),
             ])->columns(2),
             Section::make(__('Guarantor'))->schema([

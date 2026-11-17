@@ -28,7 +28,7 @@ class ViewLead extends ViewRecord
                 ->action(function (Lead $record): void {
                     $customer = app(LeadConversionService::class)->convertToCustomer($record);
                     Notification::make()
-                        ->title("Lead converted to customer: {$customer->name}")
+                        ->title(__('Lead converted to customer: :name', ['name' => $customer->name]))
                         ->success()
                         ->send();
                     $this->refreshFormData(['converted_customer_id']);

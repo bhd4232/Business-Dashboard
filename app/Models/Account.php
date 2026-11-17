@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToCompany;
+use App\Models\Concerns\TranslatesSystemName;
 use App\Services\AccountBalanceService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -13,7 +14,7 @@ use Illuminate\Validation\ValidationException;
 
 class Account extends Model
 {
-    use BelongsToCompany, SoftDeletes;
+    use BelongsToCompany, SoftDeletes, TranslatesSystemName;
 
     public const MANUAL_TYPES = [
         'cash' => 'Cash',
@@ -94,6 +95,21 @@ class Account extends Model
     public function isSystem(): bool
     {
         return filled($this->system_key);
+    }
+
+    protected function systemMarkerAttribute(): string
+    {
+        return 'system_key';
+    }
+
+    protected function systemDefaultNames(): array
+    {
+        return array_column(self::SYSTEM_ACCOUNTS, 'name');
+    }
+
+    protected function isSystemNamedRecord(): bool
+    {
+        return filled($this->attributes['system_key'] ?? null);
     }
 
     public function balance(): float

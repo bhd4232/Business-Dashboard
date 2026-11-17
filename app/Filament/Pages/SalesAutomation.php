@@ -62,12 +62,12 @@ class SalesAutomation extends Page implements HasTable
             TextColumn::make('estimated_cost_usd')->label(__('Estimated USD'))->placeholder(__('Rates not configured')),
             TextColumn::make('duration_ms')->label(__('Duration (ms)')),
         ])->filters([
-            SelectFilter::make('status')->options(array_combine(['sent', 'suggested', 'skipped', 'handed_off', 'budget_blocked', 'failed', 'running', 'dismissed'], ['Sent', 'Suggested', 'Skipped', 'Handed off', 'Budget blocked', 'Failed', 'Running', 'Dismissed'])),
+            SelectFilter::make('status')->options(array_combine(['sent', 'suggested', 'skipped', 'handed_off', 'budget_blocked', 'failed', 'running', 'dismissed'], [__('Sent'), __('Suggested'), __('Skipped'), __('Handed off'), __('Budget blocked'), __('Failed'), __('Running'), __('Dismissed')])),
         ])->recordActions([
             Action::make('review')->label(__('Review suggestion'))->visible(fn (CrmAiRun $record) => filled($record->suggested_reply))
                 ->schema([Textarea::make('reply')->disabled()->rows(7), Textarea::make('evidence')->disabled()->rows(8)])
                 ->fillForm(fn (CrmAiRun $record) => ['reply' => $record->suggested_reply, 'evidence' => json_encode($record->meta, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE)])
-                ->modalSubmitAction(false)->modalCancelActionLabel('Close'),
+                ->modalSubmitAction(false)->modalCancelActionLabel(__('Close')),
             Action::make('inbox')->label(__('Open inbox'))->url(fn (CrmAiRun $record) => Inbox::getUrl(['conversation' => $record->conversation_id, 'status' => 'all'])),
             Action::make('dismiss')->visible(fn (CrmAiRun $record) => $record->status === 'suggested' && auth()->user()?->hasPermission('crm.manage'))
                 ->action(function (CrmAiRun $record): void {

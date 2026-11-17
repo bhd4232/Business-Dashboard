@@ -13,7 +13,7 @@
                 icon="heroicon-m-signal"
                 wire:click="testPublicConnection"
                 wire:loading.attr="disabled"
-                tooltip="Saves the current draft, then tests it without enabling R2."
+                tooltip="{{ __('Saves the current draft, then tests it without enabling R2.') }}"
             >
                 {{ __('Test public bucket') }}
             </x-filament::button>
@@ -24,7 +24,7 @@
                 icon="heroicon-m-lock-closed"
                 wire:click="testPrivateConnection"
                 wire:loading.attr="disabled"
-                tooltip="Saves the current draft, then tests it without changing the R2 enable switch."
+                tooltip="{{ __('Saves the current draft, then tests it without changing the R2 enable switch.') }}"
             >
                 {{ __('Test private bucket') }}
             </x-filament::button>

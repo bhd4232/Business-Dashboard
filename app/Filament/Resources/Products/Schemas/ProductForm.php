@@ -232,7 +232,7 @@ class ProductForm
                                     ->required(),
                             ])
                             ->columns(2)
-                            ->addActionLabel('Add price tier')
+                            ->addActionLabel(__('Add price tier'))
                             ->defaultItems(0)
                             ->infoTip(__('Per-unit price when the ordered quantity reaches each tier. Overrides the sale price at those quantities on the storefront. Does not apply to variation prices.'))
                             ->columnSpanFull(),
@@ -377,7 +377,7 @@ class ProductForm
                             ->reorderable()
                             ->collapsible()
                             ->itemLabel(fn (array $state): ?string => collect($state['options'] ?? [])->map(fn ($v, $k) => "$k: $v")->implode(' / ') ?: null)
-                            ->addActionLabel('Add variation')
+                            ->addActionLabel(__('Add variation'))
                             ->defaultItems(0),
                     ])
                     ->collapsible()

@@ -236,7 +236,7 @@
                     class="flex h-full min-h-0 flex-col [&>.fi-section-content-ctn]:flex [&>.fi-section-content-ctn]:min-h-0 [&>.fi-section-content-ctn]:flex-1 [&>.fi-section-content-ctn>.fi-section-content]:flex [&>.fi-section-content-ctn>.fi-section-content]:min-h-0 [&>.fi-section-content-ctn>.fi-section-content]:flex-1 [&>.fi-section-content-ctn>.fi-section-content]:flex-col [&[data-collapsed=true]>.fi-section-header]:justify-center [&[data-collapsed=true]>.fi-section-header]:px-2 [&[data-collapsed=true]>.fi-section-header>.fi-icon]:hidden [&[data-collapsed=true]_.fi-section-header-text-ctn]:hidden [&[data-collapsed=true]_.fi-section-header-after-ctn]:ms-0 [&[data-collapsed=true]_.fi-section-content]:p-2"
                     icon="heroicon-o-chat-bubble-left-right"
                     heading="{{ __('Conversations') }}"
-                    :description="number_format($conversations->total()).' matching conversations'"
+                    :description="__(':count matching conversations', ['count' => \App\Support\BanglaDigits::localize(number_format($conversations->total()))])"
                 >
                     <x-slot:afterHeader>
                         <div class="flex items-center gap-1">

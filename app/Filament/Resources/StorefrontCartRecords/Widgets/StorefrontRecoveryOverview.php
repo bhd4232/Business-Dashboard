@@ -15,7 +15,10 @@ class StorefrontRecoveryOverview extends StatsOverviewWidget
 
     protected static bool $isLazy = false;
 
-    protected ?string $heading = 'Checkout Recovery — Last 30 Days';
+    protected function getHeading(): ?string
+    {
+        return __('Checkout Recovery — Last 30 Days');
+    }
 
     protected function getStats(): array
     {
@@ -28,16 +31,16 @@ class StorefrontRecoveryOverview extends StatsOverviewWidget
         $rate = $started > 0 ? round(($recovered / $started) * 100, 1) : 0;
 
         return [
-            Stat::make('Checkout started', $started)
+            Stat::make(__('Checkout started'), $started)
                 ->icon(Heroicon::OutlinedShoppingCart),
-            Stat::make('Still incomplete', $open)
+            Stat::make(__('Still incomplete'), $open)
                 ->icon(Heroicon::OutlinedClock)
                 ->color($open > 0 ? 'warning' : 'success'),
-            Stat::make('Recovered', $recovered)
-                ->description($rate.'% recovery rate')
+            Stat::make(__('Recovered'), $recovered)
+                ->description(__(':rate% recovery rate', ['rate' => \App\Support\BanglaDigits::localize((string) $rate)]))
                 ->icon(Heroicon::OutlinedArrowPath)
                 ->color('success'),
-            Stat::make('Recovered revenue', MoneyFormatter::currency($revenue))
+            Stat::make(__('Recovered revenue'), MoneyFormatter::currency($revenue))
                 ->icon(Heroicon::OutlinedBanknotes)
                 ->color('success'),
         ];

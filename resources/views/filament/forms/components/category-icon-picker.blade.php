@@ -49,8 +49,8 @@
                 width="7xl"
                 sticky-header
                 sticky-footer
-                heading="Choose a category icon"
-                description="Search and select an icon, then click Add Icon to apply it to this category."
+                heading="{{ __('Choose a category icon') }}"
+                description="{{ __('Search and select an icon, then click Add Icon to apply it to this category.') }}"
             >
                 <x-slot name="trigger">
                     <x-filament::button
@@ -77,7 +77,7 @@
                         >
                             <x-filament::input
                                 type="search"
-                                placeholder="Search icons by name or style..."
+                                placeholder="{{ __('Search icons by name or style...') }}"
                                 autocomplete="off"
                                 spellcheck="false"
                                 data-zz-category-icon-search-input
@@ -99,7 +99,7 @@
                     <div
                         class="grid max-h-[60vh] grid-cols-2 gap-2 overflow-y-auto p-1 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8"
                         role="listbox"
-                        aria-label="Filament category icons"
+                        aria-label="{{ __('Filament category icons') }}"
                     >
                         @foreach ($getIcons() as $icon)
                             <x-filament::button
@@ -125,8 +125,8 @@
 
                     <div data-zz-category-icon-empty hidden>
                         <x-filament::empty-state
-                            heading="No matching icons"
-                            description="Try a broader icon name, such as home, cart, phone, or box."
+                            heading="{{ __('No matching icons') }}"
+                            description="{{ __('Try a broader icon name, such as home, cart, phone, or box.') }}"
                             icon="heroicon-o-magnifying-glass"
                         />
                     </div>

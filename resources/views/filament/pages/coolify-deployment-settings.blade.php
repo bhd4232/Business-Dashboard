@@ -22,8 +22,8 @@
             </div>
             <div>
                 <label style="display:flex; align-items:center; gap:.35rem; font-size: .8rem; font-weight: 600; margin-bottom: .3rem;">
-                    API Token {{ ($settings['has_api_token'] ?? false) ? '(already saved — leave blank to keep it)' : '' }}
-                    <x-filament::icon-button icon="heroicon-o-information-circle" label="{{ __('Where to find this') }}" tooltip="Coolify dashboard → your profile (top right) → Keys & Tokens → API tokens → Create New Token. It only needs the 'deploy' permission." size="xs" color="gray" />
+                    {{ __('API Token') }} {{ ($settings['has_api_token'] ?? false) ? __('(already saved — leave blank to keep it)') : '' }}
+                    <x-filament::icon-button icon="heroicon-o-information-circle" label="{{ __('Where to find this') }}" tooltip="{{ __('Coolify dashboard → your profile (top right) → Keys & Tokens → API tokens → Create New Token. It only needs the \'deploy\' permission.') }}" size="xs" color="gray" />
                 </label>
                 <x-filament::input.wrapper>
                     <x-filament::input type="password" wire:model="settings.api_token" placeholder="{{ ($settings['has_api_token'] ?? false) ? '••••••••' : '' }}" />

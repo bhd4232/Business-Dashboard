@@ -138,7 +138,7 @@ class BulkUpdateStock extends Page implements HasTable
                     ->query(fn (Builder $query): Builder => $query->whereColumn('stock', '<=', 'reorder_level'))
                     ->toggle(),
             ])
-            ->searchPlaceholder('Search name, SKU, ID, category...')
+            ->searchPlaceholder(__('Search name, SKU, ID, category...'))
             ->defaultSort('name');
     }
 

@@ -27,7 +27,7 @@ class ChannelPartnerPayoutsRelationManager extends RelationManager
     public function form(Schema $schema): Schema
     {
         return $schema->components([
-            Select::make('payment_method')->options(['cash' => 'Cash', 'bkash' => 'bKash', 'bank' => 'Bank', 'other' => 'Other']),
+            Select::make('payment_method')->options(['cash' => __('Cash'), 'bkash' => 'bKash', 'bank' => __('Bank'), 'other' => __('Other')]),
             TextInput::make('payment_reference'),
         ]);
     }
@@ -49,7 +49,7 @@ class ChannelPartnerPayoutsRelationManager extends RelationManager
             Action::make('markPaid')->label(__('Mark as Paid'))->icon('heroicon-o-check-circle')->color('success')
                 ->visible(fn ($record): bool => $this->getOwnerRecord()->status === 'confirmed' && $record->payment_status === 'pending' && (auth()->user()?->hasPermission('investments.settle') ?? false))
                 ->schema([
-                    Select::make('payment_method')->options(['cash' => 'Cash', 'bkash' => 'bKash', 'bank' => 'Bank', 'other' => 'Other'])->required(),
+                    Select::make('payment_method')->options(['cash' => __('Cash'), 'bkash' => 'bKash', 'bank' => __('Bank'), 'other' => __('Other')])->required(),
                     TextInput::make('payment_reference'),
                     PayoutProofAction::field(fn () => CompanyMedia::require($this->getOwnerRecord())),
                 ])->requiresConfirmation()->action(function (ChannelPartnerPayout $record, array $data): void {

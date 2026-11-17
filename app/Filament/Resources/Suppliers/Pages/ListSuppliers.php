@@ -57,7 +57,7 @@ class ListSuppliers extends ListRecords
 
                     Notification::make()
                         ->title(__('Suppliers imported'))
-                        ->body("Created {$result['created']} and updated {$result['updated']} suppliers.")
+                        ->body(__('Created :created and updated :updated suppliers.', ['created' => \App\Support\BanglaDigits::localize((string) $result['created']), 'updated' => \App\Support\BanglaDigits::localize((string) $result['updated'])]))
                         ->success()
                         ->send();
                 }),

@@ -88,7 +88,7 @@
     <x-filament::section :heading="\App\Support\InfoTip::heading('Web Push Certificate', __('Firebase Console → Project settings → Cloud Messaging → Web configuration → Generate key pair.'))">
         <div style="max-width: 640px;">
             <label style="display:flex; align-items:center; gap:.35rem; font-size: .8rem; font-weight: 600; margin-bottom: .3rem;">
-                VAPID Key {{ ($settings['has_vapid_key'] ?? false) ? '(already saved — leave blank to keep it)' : '' }}
+                {{ __('VAPID Key') }} {{ ($settings['has_vapid_key'] ?? false) ? __('(already saved — leave blank to keep it)') : '' }}
                 <x-filament::icon-button icon="heroicon-o-information-circle" label="{{ __('Where to find this') }}" :tooltip="$fieldPaths['vapid_key']" size="xs" color="gray" />
             </label>
             <x-filament::input.wrapper>
@@ -100,12 +100,12 @@
     <x-filament::section :heading="\App\Support\InfoTip::heading('Server Credentials', __('Firebase Console → Project settings → Service accounts → Generate new private key. Paste the full downloaded JSON file content below.'))">
         <div style="max-width: 900px;">
             <label style="display:flex; align-items:center; gap:.35rem; font-size: .8rem; font-weight: 600; margin-bottom: .3rem;">
-                Service Account JSON {{ ($settings['has_service_account'] ?? false) ? '(already saved — leave blank to keep it)' : '' }}
+                {{ __('Service Account JSON') }} {{ ($settings['has_service_account'] ?? false) ? __('(already saved — leave blank to keep it)') : '' }}
                 <x-filament::icon-button icon="heroicon-o-information-circle" label="{{ __('Where to find this') }}" :tooltip="$fieldPaths['service_account_json']" size="xs" color="gray" />
             </label>
             <x-filament::input.wrapper>
                 <textarea wire:model="settings.service_account_json" rows="8"
-                    placeholder="{{ ($settings['has_service_account'] ?? false) ? '{ ... already saved, paste a new file only to replace it ... }' : '{ \"type\": \"service_account\", ... }' }}"
+                    placeholder="{{ ($settings['has_service_account'] ?? false) ? __('{ ... already saved, paste a new file only to replace it ... }') : '{ \"type\": \"service_account\", ... }' }}"
                     style="width: 100%; border: none; background: transparent; outline: none; padding: .5rem .75rem; font-family: ui-monospace, monospace; font-size: .78rem; color: inherit; resize: vertical;"></textarea>
             </x-filament::input.wrapper>
             <p style="font-size: .72rem; color: rgb(113 113 122); margin-top: .3rem;">{{ __('Highly sensitive — stored encrypted and never shown again after saving.') }}</p>

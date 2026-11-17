@@ -1142,7 +1142,7 @@ class StorefrontSettingResource extends Resource
                         ->reorderable()
                         ->defaultItems(0)
                         ->itemLabel(fn (array $state): ?string => Lang::map(StorefrontSetting::SOCIAL_PLATFORMS)[$state['platform'] ?? ''] ?? null)
-                        ->addActionLabel('Add social link')
+                        ->addActionLabel(__('Add social link'))
                         ->schema([
                             Select::make('platform')
                                 ->options(Lang::map(StorefrontSetting::SOCIAL_PLATFORMS))
@@ -1175,7 +1175,7 @@ class StorefrontSettingResource extends Resource
                         ->defaultItems(0)
                         ->default(StorefrontSetting::DEFAULT_FOOTER_BLOCKS)
                         ->itemLabel(fn (array $state): ?string => isset(Lang::map(StorefrontSetting::FOOTER_BLOCK_TYPES)[$state['type'] ?? '']) ? __(Lang::map(StorefrontSetting::FOOTER_BLOCK_TYPES)[$state['type']]) : null)
-                        ->addActionLabel('Add footer section')
+                        ->addActionLabel(__('Add footer section'))
                         ->schema([
                             Select::make('type')
                                 ->options(fn (): array => array_map(fn (string $label): string => __($label), StorefrontSetting::FOOTER_BLOCK_TYPES))
@@ -1322,7 +1322,7 @@ class StorefrontSettingResource extends Resource
                                 ])
                                 ->columns(2)
                                 ->defaultItems(0)
-                                ->addActionLabel('Add legal link')
+                                ->addActionLabel(__('Add legal link'))
                                 ->visible(fn (Get $get): bool => $get('type') === 'bottom_bar'),
                         ])
                         ->columns(1),
@@ -1458,7 +1458,7 @@ class StorefrontSettingResource extends Resource
             ->collapsible()
             ->defaultItems(0)
             ->itemLabel(fn (array $state): ?string => $state['label'] ?? null)
-            ->addActionLabel('Add menu item')
+            ->addActionLabel(__('Add menu item'))
             ->schema([
                 TextInput::make('label')
                     ->required()
@@ -1466,14 +1466,14 @@ class StorefrontSettingResource extends Resource
                 Select::make('type')
                     ->label(__('Link type'))
                     ->options([
-                        'shop' => 'Shop all products',
-                        'category' => 'Category',
-                        'page' => 'Content page',
-                        'offers' => 'Offers',
-                        'track' => 'Track order',
-                        'account' => 'My account',
-                        'reseller' => 'Become a reseller',
-                        'custom' => 'Custom URL',
+                        'shop' => __('Shop all products'),
+                        'category' => __('Category'),
+                        'page' => __('Content page'),
+                        'offers' => __('Offers'),
+                        'track' => __('Track order'),
+                        'account' => __('My account'),
+                        'reseller' => __('Become a reseller'),
+                        'custom' => __('Custom URL'),
                     ])
                     ->default('shop')
                     ->required()

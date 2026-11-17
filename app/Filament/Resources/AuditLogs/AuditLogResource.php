@@ -117,7 +117,7 @@ class AuditLogResource extends Resource
                     ->options([
                         'created' => __('Created'),
                         'updated' => __('Updated'),
-                        'deleted' => 'Deleted',
+                        'deleted' => __('Deleted'),
                     ]),
             ])
             ->recordActions([

@@ -109,7 +109,7 @@ class InvestmentProjectResource extends Resource
                     ->infoTip(__('Optional. If chosen, marking an investor or channel-partner payout as "Mark as Paid" creates a pending investor payout voucher from this fund source.')),
                 Select::make('status')
                     ->infoTip(__('Open = taking investment; Running = the deal is on; Closed = the figures are ready and the project can be settled. The Settled status cannot be set by hand — it is set automatically when the Calculate & Settle action succeeds.'))
-                    ->options(fn (?InvestmentProject $record): array => $record?->status === 'settled' ? ['settled' => 'Settled'] : array_diff_key(InvestmentProject::STATUSES, ['settled' => true]))->default('open')->required(),
+                    ->options(fn (?InvestmentProject $record): array => $record?->status === 'settled' ? ['settled' => __('Settled')] : \App\Support\Lang::map(array_diff_key(InvestmentProject::STATUSES, ['settled' => true])))->default('open')->required(),
                 Textarea::make('description')
                     ->infoTip(__('Write the purpose of the deal, the goods, the expected sales plan, any direct cost told to investors in advance and other important terms. It stays as a transparency and audit reference.'))
                     ->rows(3)->columnSpanFull(),
@@ -131,9 +131,9 @@ class InvestmentProjectResource extends Resource
                         ->live(debounce: 500)
                         ->rule(fn (Get $get): Closure => static::profitSplitValidationRule($get)),
                     Callout::make(fn (Get $get): string => static::hasValidProfitSplit($get)
-                        ? 'Profit split is valid'
-                        : 'Profit split needs correction')
-                        ->description(fn (Get $get): string => 'Current total: '.MoneyFormatter::number(static::profitSplitTotal($get)).'%. Investor, channel partner, and company shares must total exactly 100.00%.')
+                        ? __('Profit split is valid')
+                        : __('Profit split needs correction'))
+                        ->description(fn (Get $get): string => __('Current total: :total%. Investor, channel partner, and company shares must total exactly 100.00%.', ['total' => \App\Support\BanglaDigits::localize(MoneyFormatter::number(static::profitSplitTotal($get)))]))
                         ->status(fn (Get $get): string => static::hasValidProfitSplit($get) ? 'success' : 'danger')
                         ->columnSpanFull(),
                 ])->columns(3),

@@ -28,7 +28,7 @@ class CrmSalesMetrics extends StatsOverviewWidget
     protected function getStats(): array
     {
         if (! app(CompanyContext::class)->hasCompany()) {
-            return [Stat::make('Sales automation', 'Select a company')->description('Revenue is reported in that company’s currency')];
+            return [Stat::make('Sales automation', 'Select a company')->description(__('Revenue is reported in that company’s currency'))];
         }
         $runs = CrmAiRun::query()->where('created_at', '>=', now()->subDays(30))->where('is_test', false);
         $links = ChatOrderLink::query()->where('created_at', '>=', now()->subDays(30));
@@ -41,11 +41,11 @@ class CrmSalesMetrics extends StatsOverviewWidget
             Stat::make('Qualified leads (current)', Lead::query()->where('qualification_score', '>=', 30)->count()),
             Stat::make('Unassigned hot leads', Lead::query()->where('temperature', 'hot')->whereNull('assigned_to')->whereNotIn('status', ['won', 'lost'])->count()),
             Stat::make('Checkout links opened / created', (clone $links)->whereNotNull('opened_at')->count().' / '.(clone $links)->count()),
-            Stat::make('Checkout links converted', (clone $links)->whereNotNull('converted_order_id')->count())->description('Draft orders included; revenue requires completed orders'),
+            Stat::make('Checkout links converted', (clone $links)->whereNotNull('converted_order_id')->count())->description(__('Draft orders included; revenue requires completed orders')),
             Stat::make('Completed CRM/chat orders', $completed),
-            Stat::make('Completed order revenue', number_format((float) (clone $orders)->sum('total_amount'), 2))->description('Company currency; excludes draft orders'),
+            Stat::make('Completed order revenue', number_format((float) (clone $orders)->sum('total_amount'), 2))->description(__('Company currency; excludes draft orders')),
             Stat::make('AI estimated cost (USD)', $costKnown ? number_format($cost, 4) : 'Rates incomplete'),
-            Stat::make('AI cost / completed order (USD)', $completed && $costKnown ? number_format($cost / $completed, 4) : '—')->description('Period ratio, not causal attribution'),
+            Stat::make('AI cost / completed order (USD)', $completed && $costKnown ? number_format($cost / $completed, 4) : '—')->description(__('Period ratio, not causal attribution')),
             Stat::make('AI processing latency', number_format((float) (clone $runs)->where('input_tokens', '>', 0)->avg('duration_ms') / 1000, 1).' s'),
             Stat::make('Inbound to AI reply', number_format((float) (clone $runs)->where('status', 'sent')->avg('response_seconds'), 1).' s'),
             Stat::make('Human handoffs', (clone $runs)->where('status', 'handed_off')->count()),

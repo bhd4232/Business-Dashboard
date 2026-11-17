@@ -181,7 +181,7 @@ class OfferForm
                         ])
                         ->columns(3)
                         ->defaultItems(1)
-                        ->addActionLabel('Add product')
+                        ->addActionLabel(__('Add product'))
                         ->reorderable()
                         ->orderColumn('sort_order')
                         ->live()
@@ -272,14 +272,14 @@ class OfferForm
                                 ])
                                 ->columns(2)
                                 ->defaultItems(1)
-                                ->addActionLabel('Add point')
+                                ->addActionLabel(__('Add point'))
                                 ->visible(fn (Get $get): bool => $get('type') === 'usp_list'),
 
                             Repeater::make('data.steps')
                                 ->label(__('Steps'))
                                 ->simple(TextInput::make('step')->required()->maxLength(255))
                                 ->defaultItems(1)
-                                ->addActionLabel('Add step')
+                                ->addActionLabel(__('Add step'))
                                 ->visible(fn (Get $get): bool => $get('type') === 'how_to_buy'),
 
                             Repeater::make('data.questions')
@@ -289,7 +289,7 @@ class OfferForm
                                     Textarea::make('answer')->required()->rows(2)->maxLength(1000),
                                 ])
                                 ->defaultItems(1)
-                                ->addActionLabel('Add question')
+                                ->addActionLabel(__('Add question'))
                                 ->visible(fn (Get $get): bool => $get('type') === 'faq'),
 
                             Select::make('data.review_ids')
@@ -316,7 +316,7 @@ class OfferForm
                         ->reorderable()
                         ->collapsible()
                         ->itemLabel(fn (array $state): ?string => Lang::map(Offer::BLOCK_TYPES)[$state['type'] ?? ''] ?? null)
-                        ->addActionLabel('Add section')
+                        ->addActionLabel(__('Add section'))
                         ->defaultItems(0)
                         ->columnSpanFull(),
                 ]),

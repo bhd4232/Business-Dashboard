@@ -1,5 +1,16 @@
 # Update Notes
 
+## 2026-11-16 - Leftover English on the admin pages (second sweep)
+
+- **Why:** after the last sweep the owner said "next task". The remaining English was text the code builds itself, and text that shows only after an action.
+- **What:** a second probe (all admin pages in Bangla) found 81 texts that had a Bangla key but were printed without `__()`: status words in options and filters, voucher and stat-card labels, the Cloud Storage help pop-ups, the category icon picker, the Authenticator-app card. They are wrapped. A static sweep wrapped the plain literals left in `->title()/->body()/->label()/->modalHeading()` and similar calls, and notification texts with a name or number became placeholder keys. Filament actions are translated globally. About 190 new keys.
+- **Names the system creates (owner request 2026-11-17):** the system accounts, the Main Warehouse and the built-in roles read in Bangla through `TranslatesSystemName`; the database keeps English and a typed name is never translated.
+- **Left on purpose:** SMS template bodies, the English release notes, example placeholders, and names in the audit log. Amounts, KPI numbers and tab badge counts still use Latin digits (open question to the owner).
+- **Important files:** `app/Providers/AppServiceProvider.php`, `app/Filament/Pages/CloudStorageSettings.php`, `app/Filament/Pages/Integrations.php`, `app/Models/StockMovement.php`, `app/Models/User.php`, `app/Support/StorefrontThemeRegistry.php`, `resources/views/filament/forms/components/category-icon-picker.blade.php`, `lang/vendor/filament-panels/bn/auth/multi-factor/app/provider.php`, `lang/en.json`, `lang/bn.json`, `tests/Feature/AdminLeftoverEnglishBanglaTest.php`, `app/Models/Concerns/TranslatesSystemName.php`, `tests/Feature/SystemNamesBanglaTest.php`.
+- **Verification:** the all-pages probe fell from 81 keyed texts to 8 (all data, release notes or SMS bodies); the new test and the lint pass; full suite result below.
+- **Needs Bangla review:** about 190 new keys, mostly the Cloud Storage (Cloudflare R2) help steps, the notification sentences and the voucher words.
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr` after the full suite passed (4685 passed, 7 skipped); `main` only on the owner's go-ahead.
+
 ## 2026-11-16 - Every other admin page rendered in Bangla and the English found fixed
 
 - **Why:** after Orders, Customers, Courier and the Trash pages, the owner asked for the next task. A probe rendered all 223 admin pages in Bangla and listed the English left: 738 distinct texts on 221 pages (apart from the release-notes history and the category icon list, which are English content).

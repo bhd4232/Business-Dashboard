@@ -36,7 +36,7 @@ class GuardedDelete
                 ->schema(fn (): array => [
                     ...TypeToConfirmDelete::countFields(),
                     Toggle::make(self::TEST_FIELD)
-                        ->label('These are test payments')
+                        ->label(__('These are test payments'))
                         ->infoTip(__('A payment is a transaction and is not deleted. Switch this on only for payments made while testing the system. They can then be deleted after the customer or supplier, and their orders or purchases, are deleted first.')),
                 ])
                 ->using(fn (Collection $records, array $data) => self::deleteUnlinked($records, (bool) ($data[self::TEST_FIELD] ?? false)))

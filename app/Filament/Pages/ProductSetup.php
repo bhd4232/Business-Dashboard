@@ -147,13 +147,13 @@ class ProductSetup extends Page
                                     ->hiddenLabel()
                                     ->state(fn (): array => $this->setupChecklist())
                                     ->table([
-                                        TableColumn::make('Item'),
-                                        TableColumn::make('Status'),
+                                        TableColumn::make(__('Item')),
+                                        TableColumn::make(__('Status')),
                                     ])
                                     ->schema([
                                         TextEntry::make('label'),
                                         TextEntry::make('done')
-                                            ->formatStateUsing(fn (bool $state): string => $state ? 'Done' : 'Open')
+                                            ->formatStateUsing(fn (bool $state): string => $state ? __('Done') : __('Open'))
                                             ->badge()
                                             ->color(fn (bool $state): string => $state ? 'success' : 'warning'),
                                     ]),
@@ -166,7 +166,7 @@ class ProductSetup extends Page
                             ->schema([
                                 TextEntry::make('licenseStatus')
                                     ->label(__('Current Status'))
-                                    ->state(fn (): string => $this->licenseDetails()['is_active'] ? 'Active' : 'Not activated')
+                                    ->state(fn (): string => $this->licenseDetails()['is_active'] ? __('Active') : __('Not activated'))
                                     ->badge()
                                     ->color(fn (): string => $this->licenseDetails()['is_active'] ? 'success' : 'warning'),
                                 TextEntry::make('maskedLicenseKey')

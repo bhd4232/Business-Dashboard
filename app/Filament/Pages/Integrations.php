@@ -189,7 +189,7 @@ class Integrations extends Page
         return collect($pages)
             ->filter(fn (array $page): bool => $page[0]::canAccess())
             ->map(fn (array $page): array => [
-                'label' => $page[0]::getNavigationLabel(),
+                'label' => __($page[0]::getNavigationLabel()),
                 'description' => $page[1],
                 'icon' => $page[0]::getNavigationIcon(),
                 'url' => $page[0]::getUrl(),
@@ -1020,7 +1020,7 @@ class Integrations extends Page
 
                     Notification::make()
                         ->title(__('WooCommerce sync complete'))
-                        ->body("Created: {$result['created']}, updated: {$result['updated']}, skipped: {$result['skipped']}.")
+                        ->body(__('Created: :created, updated: :updated, skipped: :skipped.', ['created' => $result['created'], 'updated' => $result['updated'], 'skipped' => $result['skipped']]))
                         ->success()
                         ->send();
                 } catch (\RuntimeException $exception) {
@@ -1128,7 +1128,7 @@ class Integrations extends Page
         if ($response->successful()) {
             Notification::make()
                 ->title(__('Webhook reachable, signature verified'))
-                ->body('A correctly-signed test request using the saved secret was accepted (HTTP '.$response->status().'). WooCommerce should be able to deliver real orders here — if it still shows a delivery error, re-check that its Secret field exactly matches the one saved below (re-copy both sides after Generate, don\'t retype).')
+                ->body(__('A correctly-signed test request using the saved secret was accepted (HTTP :status). WooCommerce should be able to deliver real orders here — if it still shows a delivery error, re-check that its Secret field exactly matches the one saved below (re-copy both sides after Generate, don\'t retype).', ['status' => $response->status()]))
                 ->success()
                 ->send();
 
@@ -1136,7 +1136,7 @@ class Integrations extends Page
         }
 
         Notification::make()
-            ->title('Webhook test failed: HTTP '.$response->status())
+            ->title(__('Webhook test failed: HTTP :status', ['status' => $response->status()]))
             ->body($response->status() === 403
                 ? 'The server rejected this request\'s signature even though it was computed from the secret saved below — the saved value itself may be stale (try Generate, Save, then test again).'
                 : $response->body())
@@ -1192,7 +1192,7 @@ class Integrations extends Page
 
         if ($response->failed()) {
             Notification::make()
-                ->title('WooCommerce rejected the request: HTTP '.$response->status())
+                ->title(__('WooCommerce rejected the request: HTTP :status', ['status' => $response->status()]))
                 ->body($response->body())
                 ->danger()
                 ->send();
@@ -1206,7 +1206,7 @@ class Integrations extends Page
             report($exception);
 
             Notification::make()
-                ->title('Sync failed: '.$exception->getMessage())
+                ->title(__('Sync failed: :reason', ['reason' => $exception->getMessage()]))
                 ->body($exception::class)
                 ->danger()
                 ->persistent()
@@ -1567,7 +1567,7 @@ class Integrations extends Page
                                     ->placeholder('587'),
                                 Select::make('notification_credentials.mail_encryption')
                                     ->label(__('SMTP encryption'))
-                                    ->options(['tls' => 'TLS', 'ssl' => 'SSL', '' => __('None')])
+                                    ->options(['tls' => __('TLS'), 'ssl' => __('SSL'), '' => __('None')])
                                     // "None" must reach the database as an empty string: null would be read back as TLS.
                                     ->dehydrateStateUsing(fn (?string $state): string => (string) $state)
                                     ->infoTip(__('Port 465 connects over SSL; any other port starts with TLS when the mail server offers it.')),
@@ -1649,7 +1649,7 @@ class Integrations extends Page
                                                             ->maxLength(100),
                                                     ])
                                                     ->columns(3)
-                                                    ->addActionLabel('Add Pixel / Dataset')
+                                                    ->addActionLabel(__('Add Pixel / Dataset'))
                                                     ->infoTip(__('The complete list is encrypted with the primary CAPI credentials. A token is optional for browser-only delivery.'))
                                                     ->columnSpanFull(),
                                                 Repeater::make('meta_domain_verification_tags')
@@ -1661,7 +1661,7 @@ class Integrations extends Page
                                                             ->regex('/^[A-Za-z0-9_-]{8,255}$/')
                                                             ->maxLength(255),
                                                     ])
-                                                    ->addActionLabel('Add verification value')
+                                                    ->addActionLabel(__('Add verification value'))
                                                     ->infoTip(__('Enter only the content value from Meta, not the full HTML meta tag.'))
                                                     ->columnSpanFull(),
                                             ])
@@ -1736,7 +1736,7 @@ class Integrations extends Page
                                                             ->visible(fn (Get $get): bool => $get('type') === 'time'),
                                                     ])
                                                     ->columns(2)
-                                                    ->addActionLabel('Add custom event')
+                                                    ->addActionLabel(__('Add custom event'))
                                                     ->reorderable()
                                                     ->columnSpanFull()
                                                     ->visible(fn (Get $get): bool => (bool) $get('meta_browser_tracking_enabled')

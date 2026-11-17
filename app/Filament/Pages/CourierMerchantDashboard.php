@@ -375,7 +375,7 @@ class CourierMerchantDashboard extends Page implements HasTable
             ->modalHeading(fn (array $arguments): string => $this->statusCardDefinitions()[$arguments['key'] ?? 'all']['label'] ?? 'Bookings')
             ->modalWidth(Width::TwoExtraLarge)
             ->modalSubmitAction(false)
-            ->modalCancelActionLabel('Close')
+            ->modalCancelActionLabel(__('Close'))
             ->schema(fn (array $arguments): array => $this->bookingStatusEntries($arguments['key'] ?? 'all'));
     }
 

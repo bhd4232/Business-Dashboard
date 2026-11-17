@@ -126,7 +126,7 @@ class Backups extends Page
                     ->schema([
                         TextEntry::make('googleDriveStatus')
                             ->label(__('Status'))
-                            ->state(fn (): string => $this->googleDriveConfigured() ? 'Configured' : 'Not configured')
+                            ->state(fn (): string => $this->googleDriveConfigured() ? __('Configured') : __('Not configured'))
                             ->badge()
                             ->color(fn (): string => $this->googleDriveConfigured() ? 'success' : 'warning'),
                         TextEntry::make('offsiteEncryptionStatus')
@@ -181,7 +181,7 @@ class Backups extends Page
                         $this->backupList(
                             'appBackupFiles',
                             fn (): array => $this->appBackupFiles(),
-                            'No full app backups created yet.',
+                            __('No full app backups created yet.'),
                             showKind: true,
                         ),
                     ]),
@@ -199,7 +199,7 @@ class Backups extends Page
                         $this->backupList(
                             'databaseBackupFiles',
                             fn (): array => $this->backupFiles(),
-                            'No database backups created yet.',
+                            __('No database backups created yet.'),
                             showKind: true,
                         ),
                     ]),
@@ -215,8 +215,8 @@ class Backups extends Page
                             ->table([
                                 TableColumn::make(__('Status')),
                                 TableColumn::make(__('Type')),
-                                TableColumn::make('File'),
-                                TableColumn::make('Size'),
+                                TableColumn::make(__('File')),
+                                TableColumn::make(__('Size')),
                                 TableColumn::make(__('Started')),
                                 TableColumn::make(__('Note')),
                             ])
@@ -250,7 +250,7 @@ class Backups extends Page
 
             Notification::make()
                 ->title(__('Backup created'))
-                ->body("Created {$backup['name']}.")
+                ->body(__('Created :name.', ['name' => $backup['name']]))
                 ->success()
                 ->send();
         } catch (Throwable $exception) {
@@ -269,7 +269,7 @@ class Backups extends Page
 
             Notification::make()
                 ->title(__('Full app backup created'))
-                ->body("Created {$backup['name']}.")
+                ->body(__('Created :name.', ['name' => $backup['name']]))
                 ->success()
                 ->send();
         } catch (Throwable $exception) {
@@ -474,10 +474,10 @@ class Backups extends Page
             ->state($state)
             ->placeholder($emptyMessage)
             ->table([
-                TableColumn::make('File'),
+                TableColumn::make(__('File')),
                 ...($showKind ? [TableColumn::make(__('Type'))] : []),
-                TableColumn::make('Size'),
-                TableColumn::make('Created'),
+                TableColumn::make(__('Size')),
+                TableColumn::make(__('Created')),
             ])
             ->schema([
                 TextEntry::make('name')

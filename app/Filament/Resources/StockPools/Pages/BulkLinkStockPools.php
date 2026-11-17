@@ -159,13 +159,13 @@ class BulkLinkStockPools extends Page implements HasTable
                     })
                     ->disabled(fn (Product $record): bool => $record->stock_pool_id !== null && ! $this->isPoolSource($record)),
             ])
-            ->searchPlaceholder('Search source product name or SKU...')
+            ->searchPlaceholder(__('Search source product name or SKU...'))
             ->defaultSort('name')
             ->paginated([10, 25, 50])
-            ->emptyStateHeading($this->bothCompaniesChosen() ? 'No linkable products' : 'Choose both companies')
+            ->emptyStateHeading($this->bothCompaniesChosen() ? __('No linkable products') : __('Choose both companies'))
             ->emptyStateDescription($this->bothCompaniesChosen()
                 ? 'This source company has no simple (non-variant) products to link.'
-                : 'Pick a source company and a linked company above to start matching products.')
+                : __('Pick a source company and a linked company above to start matching products.'))
             ->emptyStateIcon(Heroicon::OutlinedSquares2x2);
     }
 

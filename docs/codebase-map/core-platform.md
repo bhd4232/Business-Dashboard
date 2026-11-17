@@ -7,6 +7,7 @@ The Core Platform provides the multi-tenant architectural foundation, role-based
 
 ## Where to start
 - `app/Models/Concerns/BelongsToCompany.php` — Trait that automatically assigns the active company ID on model creation and registers `CompanyScope`.
+- `app/Models/Concerns/TranslatesSystemName.php` — Trait for `Account`, `Warehouse` and `UserRole`: the `name` getter returns the Bangla name of a system-made record (system account, Main Warehouse, built-in role) while the database keeps English; the setter never writes the translation back.
 - `app/Scopes/CompanyScope.php` — Global Eloquent scope enforcing tenant query isolation based on `CompanyContext`.
 - `app/Services/CompanyContext.php` — Request-scoped singleton managing the active company context (`set`, `all`, `none`, `clear`).
 - `app/Http/Middleware/SetCurrentCompany.php` — Middleware establishing the active company context from session or user assignment.

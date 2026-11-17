@@ -56,7 +56,7 @@ class ExpenseScanForm
                         ->itemLabel(fn (array $state): string => static::lineLabel($state))
                         ->collapsible()
                         ->defaultItems(0)
-                        ->addActionLabel('Add a line'),
+                        ->addActionLabel(__('Add a line')),
                 ]),
         ]);
     }
@@ -86,7 +86,7 @@ class ExpenseScanForm
                         ->label(__('Or paste expenses as text'))
                         ->rows(8)
                         ->maxLength(ExpenseScan::MAX_TEXT_LENGTH)
-                        ->placeholder(__("20/09/2026\nRickshaw fare 120\nTea and snacks 80 (bKash)\n21/09 Office rent 15000"))
+                        ->placeholder("20/09/2026\nRickshaw fare 120\nTea and snacks 80 (bKash)\n21/09 Office rent 15000")
                         ->infoTip(__('Paste several expenses at once: one per line, in any format. Dates, amounts and payment methods are read the same way as from a photo.'))
                         ->required(fn (Get $get): bool => blank($get('image_paths')))
                         ->validationMessages(['required' => __('Upload a photo or paste your expenses as text.')]),

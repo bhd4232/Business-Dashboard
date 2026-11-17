@@ -155,7 +155,7 @@ class CourierPaymentHistory extends Page implements HasTable
             ->modalHeading(__('Payment Details'))
             ->modalWidth(Width::TwoExtraLarge)
             ->modalSubmitAction(false)
-            ->modalCancelActionLabel('Close')
+            ->modalCancelActionLabel(__('Close'))
             ->schema(fn (array $record): array => $this->paymentDetailEntries($record));
     }
 

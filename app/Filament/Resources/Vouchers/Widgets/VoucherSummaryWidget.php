@@ -97,29 +97,29 @@ class VoucherSummaryWidget extends StatsOverviewWidget implements HasActions
 
             $icon = $type === Voucher::TYPE_CREDIT ? Heroicon::OutlinedDocumentPlus : Heroicon::OutlinedDocumentMinus;
 
-            $stats[] = Stat::make("{$label} - Requested", $requested)
+            $stats[] = Stat::make(__("{$label} - Requested"), $requested)
                 ->icon($icon)
                 ->color('warning')
                 ->extraAttributes(['wire:click' => "mountAction('viewVoucherGroup', { type: '{$type}', bucket: 'requested' })"], merge: true);
-            $stats[] = Stat::make("{$label} - Approved", $approved)
+            $stats[] = Stat::make(__("{$label} - Approved"), $approved)
                 ->icon($icon)
                 ->color('success')
                 ->extraAttributes(['wire:click' => "mountAction('viewVoucherGroup', { type: '{$type}', bucket: 'approved' })"], merge: true);
-            $stats[] = Stat::make("{$label} - Rejected", $rejected)
+            $stats[] = Stat::make(__("{$label} - Rejected"), $rejected)
                 ->icon($icon)
                 ->color('danger')
                 ->extraAttributes(['wire:click' => "mountAction('viewVoucherGroup', { type: '{$type}', bucket: 'rejected' })"], merge: true);
         }
 
-        $stats[] = Stat::make('Fund Transfer - Requested', (int) $fundTransferCounts->get(FundTransfer::STATUS_PENDING, 0))
+        $stats[] = Stat::make(__('Fund Transfer - Requested'), (int) $fundTransferCounts->get(FundTransfer::STATUS_PENDING, 0))
             ->icon(Heroicon::OutlinedArrowsRightLeft)
             ->color('warning')
             ->extraAttributes(['wire:click' => "mountAction('viewFundTransferGroup', { status: '".FundTransfer::STATUS_PENDING."' })"], merge: true);
-        $stats[] = Stat::make('Fund Transfer - Approved', (int) $fundTransferCounts->get(FundTransfer::STATUS_APPROVED, 0))
+        $stats[] = Stat::make(__('Fund Transfer - Approved'), (int) $fundTransferCounts->get(FundTransfer::STATUS_APPROVED, 0))
             ->icon(Heroicon::OutlinedArrowsRightLeft)
             ->color('success')
             ->extraAttributes(['wire:click' => "mountAction('viewFundTransferGroup', { status: '".FundTransfer::STATUS_APPROVED."' })"], merge: true);
-        $stats[] = Stat::make('Fund Transfer - Rejected', (int) $fundTransferCounts->get(FundTransfer::STATUS_REJECTED, 0))
+        $stats[] = Stat::make(__('Fund Transfer - Rejected'), (int) $fundTransferCounts->get(FundTransfer::STATUS_REJECTED, 0))
             ->icon(Heroicon::OutlinedArrowsRightLeft)
             ->color('danger')
             ->extraAttributes(['wire:click' => "mountAction('viewFundTransferGroup', { status: '".FundTransfer::STATUS_REJECTED."' })"], merge: true);

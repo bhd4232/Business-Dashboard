@@ -62,13 +62,13 @@ class DeploymentErrorAlert extends Notification
             ->danger()
             ->actions([
                 Action::make('copy')
-                    ->label('Copy Error Log')
+                    ->label(__('Copy Error Log'))
                     ->icon(Heroicon::OutlinedClipboardDocumentCheck)
                     ->color('gray')
                     ->button()
                     ->alpineClickHandler(ClipboardCopy::alpineHandler($embeddedLog)),
                 Action::make('view')
-                    ->label('View Full Log')
+                    ->label(__('View Full Log'))
                     ->url(DeploymentErrorResource::getUrl('view', ['record' => $this->error], panel: 'admin'))
                     ->button()
                     ->markAsRead(),

@@ -155,10 +155,10 @@ class ImageLibrary extends Page implements HasTable
                     ->options(Lang::map(GeneratedImage::OPERATIONS)),
                 SelectFilter::make('status')
                     ->options([
-                        GeneratedImage::STATUS_COMPLETED => 'Completed',
-                        GeneratedImage::STATUS_PROCESSING => 'Processing',
-                        GeneratedImage::STATUS_QUEUED => 'Queued',
-                        GeneratedImage::STATUS_FAILED => 'Failed',
+                        GeneratedImage::STATUS_COMPLETED => __('Completed'),
+                        GeneratedImage::STATUS_PROCESSING => __('Processing'),
+                        GeneratedImage::STATUS_QUEUED => __('Queued'),
+                        GeneratedImage::STATUS_FAILED => __('Failed'),
                     ]),
                 SelectFilter::make('user_id')
                     ->label(__('Created by'))

@@ -188,10 +188,10 @@ class Inbox extends Page
             ActionGroup::make($channelActions)
                 ->label(function () use ($channels): string {
                     if ($this->channelId === null) {
-                        return 'All channels';
+                        return __('All channels');
                     }
 
-                    return $channels->firstWhere('id', $this->channelId)?->display_name ?? 'All channels';
+                    return $channels->firstWhere('id', $this->channelId)?->display_name ?? __('All channels');
                 })
                 ->icon(function () use ($channels): string|BackedEnum {
                     $provider = $channels->firstWhere('id', $this->channelId)?->provider;

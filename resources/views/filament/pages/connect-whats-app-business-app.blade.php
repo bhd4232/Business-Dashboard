@@ -11,7 +11,7 @@
 
             <div>
                 <label style="display:block; font-size: .8rem; font-weight: 600; margin-bottom: .3rem;">
-                    App Secret {{ ($settings['has_app_secret'] ?? false) ? '(already saved — leave blank to keep it)' : '' }}
+                    {{ __('App Secret') }} {{ ($settings['has_app_secret'] ?? false) ? __('(already saved — leave blank to keep it)') : '' }}
                 </label>
                 <x-filament::input.wrapper>
                     <x-filament::input type="password" wire:model="settings.app_secret" placeholder="{{ ($settings['has_app_secret'] ?? false) ? '••••••••' : '' }}" />

@@ -65,10 +65,10 @@ class VoucherResource extends Resource
                     ->label(__('Voucher Type'))
                     ->options(function (string $operation): array {
                         if ($operation !== 'create') {
-                            return Voucher::TYPES;
+                            return Lang::map(Voucher::TYPES);
                         }
 
-                        $options = Auth::user()?->canCreateVoucher() ? Voucher::TYPES : [];
+                        $options = Auth::user()?->canCreateVoucher() ? Lang::map(Voucher::TYPES) : [];
 
                         if (Auth::user()?->canCreateFundTransfer()) {
                             $options[Voucher::FORM_TYPE_FUND_TRANSFER] = Lang::map(Voucher::FORM_TYPES)[Voucher::FORM_TYPE_FUND_TRANSFER];
@@ -225,7 +225,7 @@ class VoucherResource extends Resource
                     ])
                     ->columns(2)
                     ->defaultItems(0)
-                    ->addActionLabel('Add attachment'),
+                    ->addActionLabel(__('Add attachment')),
             ])->visible(fn (Get $get): bool => $get('type') !== Voucher::FORM_TYPE_FUND_TRANSFER),
         ]);
     }

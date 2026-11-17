@@ -91,7 +91,7 @@ class VideoProviderSettings extends Page
             ->components([
                 Repeater::make('video_provider_profiles')
                     ->label(__('Video providers'))
-                    ->addActionLabel('Add video provider')
+                    ->addActionLabel(__('Add video provider'))
                     ->reorderable(false)
                     ->collapsible()
                     ->collapsed()

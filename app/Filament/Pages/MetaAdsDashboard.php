@@ -232,7 +232,7 @@ class MetaAdsDashboard extends Page implements HasTable
                     ->visible(fn (): bool => $this->adSetId === null)
                     ->action(fn ($record) => $this->drillInto((int) $record->getKey())),
             ])
-            ->searchPlaceholder('Search by name...')
+            ->searchPlaceholder(__('Search by name...'))
             ->defaultSort('spend', 'desc')
             ->emptyStateHeading($this->selectedAccount() ? 'No data synced yet' : 'No ad account selected')
             ->emptyStateDescription($this->selectedAccount()

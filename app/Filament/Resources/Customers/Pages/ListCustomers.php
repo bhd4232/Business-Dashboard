@@ -58,7 +58,7 @@ class ListCustomers extends ListRecords
 
                     Notification::make()
                         ->title(__('Customers imported'))
-                        ->body("Created {$result['created']} and updated {$result['updated']} customers.")
+                        ->body(__('Created :created and updated :updated customers.', ['created' => \App\Support\BanglaDigits::localize((string) $result['created']), 'updated' => \App\Support\BanglaDigits::localize((string) $result['updated'])]))
                         ->success()
                         ->send();
                 }),
