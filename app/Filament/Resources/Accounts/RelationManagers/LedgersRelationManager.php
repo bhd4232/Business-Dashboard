@@ -6,6 +6,7 @@ use App\Models\TransactionLedger;
 use Filament\Actions\ViewAction;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 
@@ -20,18 +21,26 @@ class LedgersRelationManager extends RelationManager
         return $table
             ->columns([
                 TextColumn::make('transaction_date')->date()->sortable(),
-                TextColumn::make('type')->badge(),
+                TextColumn::make('type')
+                    ->badge()
+                    ->formatStateUsing(fn (string $state): string => __(TransactionLedger::TYPES[$state] ?? $state)),
                 TextColumn::make('direction')
                     ->badge()
+                    ->formatStateUsing(fn (string $state): string => __(TransactionLedger::DIRECTIONS[$state] ?? $state))
                     ->color(fn (string $state): string => $state === 'in' ? 'success' : 'danger'),
                 TextColumn::make('amount')->moneyWithoutTrailingZeroes('BDT')->sortable(),
                 TextColumn::make('note')->limit(50)->placeholder('-'),
                 TextColumn::make('reference_type')->label('Reference')->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('reference_id')->label('Reference ID')->toggleable(isToggledHiddenByDefault: true),
+                ViewColumn::make('phone_card')
+                    ->view('filament.accounts.ledger-card')
+                    ->label('')
+                    ->hiddenFrom('md'),
             ])
+            ->extraAttributes(['class' => 'zz-account-ledgers'])
             ->filters([
-                SelectFilter::make('type')->options(TransactionLedger::TYPES),
-                SelectFilter::make('direction')->options(TransactionLedger::DIRECTIONS),
+                SelectFilter::make('type')->label(__('Type'))->options(array_map(fn (string $label): string => __($label), TransactionLedger::TYPES)),
+                SelectFilter::make('direction')->label(__('Direction'))->options(array_map(fn (string $label): string => __($label), TransactionLedger::DIRECTIONS)),
             ])
             ->recordActions([ViewAction::make()])
             ->defaultSort('transaction_date', 'desc');

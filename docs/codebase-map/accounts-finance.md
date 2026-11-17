@@ -173,3 +173,11 @@ The Accounts & Finance module manages tenant-level financial accounting, multi-s
 - `05_VOUCHER_FUND_CONTROL_MODULE_PLAN.md` — Complete architecture plan for vouchers, fund sources, and ledger rules.
 - `docs/roles-and-permissions.md` — Financial permissions (`voucher.create`, `voucher.verify`, `voucher.approve`, `fund_source.manage`).
 - `docs/screenshots/reports-page.png` — Visual reference for financial reporting dashboards.
+
+
+## Accounts pilot (2026-11-17)
+
+- `app/Filament/Resources/Accounts/Tables/AccountsTable.php` — compact two-line rows, phone card, View primary and Edit under `⋯` for manual accounts.
+- `app/Filament/Resources/Accounts/Schemas/AccountInfolist.php` and `resources/views/filament/accounts/{view-head,view-facts,ledger-card}.blade.php` — identity/facts view and phone ledger cards.
+- `app/Filament/Resources/Accounts/Pages/TrashedAccounts.php` — shared list layer with Restore and permanent delete.
+- Account types, balances, system-account protection and immutable ledger rules are unchanged.
