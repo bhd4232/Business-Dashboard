@@ -906,6 +906,7 @@ Purchase behavior:
 
 - Each purchase names the destination **Warehouse** (the company default is preselected). The Purchase report, Supplier report (screen and PDF) and the dashboard's purchase drilldowns show that warehouse.
 - Suppliers list/view/create/edit/Trash now use the compact card language (Tier B, no invented KPI strip); supplier balance/bank fields are unchanged.
+- Courier Bookings list/view now use the compact card language with four KPIs, phase tabs and phone cards; courier workflow rules are unchanged.
 - Supplier Orders list/view/create/edit now use the compact card language; deleting an order still returns stock or is refused when the pieces were sold.
 - Goods Receipts list/view/create/edit now use the compact card language; deleting a receipt still returns stock or is refused when the goods were sold.
 - Purchases list now uses the compact card language: four live KPIs, phase tabs, phone cards and a Restore-first Trash; the approved view/create wizard/edit form and money rules are unchanged.

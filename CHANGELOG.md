@@ -2,6 +2,8 @@
 
 ### Added
 
+- **Courier Bookings list/view use the compact card language.** 2026-11-17. The list has four live KPIs (in transit, delivered this month, failed/returned, COD due), phase tabs (All/Active/Delivered/Problem), compact rows and phone cards; View is primary and booking workflow actions stay under `⋯`. The view page has an identity header, COD/delivery/cost/margin facts and Booking/Delivery Economics/Status Logs cards. No create/edit/trash page exists; booking, courier and money rules are unchanged.
+
 - **Supplier Orders list/view/create/edit use the compact card language.** 2026-11-16. The list has compact rows and phone cards, View as the primary action and Edit under `⋯`; the view page has an identity header, customer/advance/account facts and Order/Goods/Totals cards; create/edit use open-card forms. Supplier orders have no Trash page; deleting returns stock or is refused when the pieces were sold. Stock and supplier-account rules are unchanged.
 
 - **Goods Receipts list/view/create/edit use the compact card language.** 2026-11-16. The list has compact rows and phone cards, View as the primary action and Edit under `⋯`; the view page has an identity header, receipt facts and Receipt/Goods Received/Totals cards; create/edit use open-card forms. No Trash page exists because deleting a receipt must return its stock; stock and supplier-account rules are unchanged.
@@ -22,6 +24,7 @@
 
 ### Technical Notes
 
+- Courier Bookings pilot: `Tables/CourierBookingsTable.php`, `Support/CourierBookingListData.php`, `filament/courier-bookings/{list-kpis,list-card,view-head,view-facts}.blade.php`; `ListCourierBookings` KPI/tabs/content; resource infolist cards. Tests: `CourierBookingsPilotTest` (2) + existing courier flow/integration tests (43). No migration.
 - Supplier Orders pilot: `SupplierOrdersTable` compact rows/phone card/View + `⋯`; `SupplierOrderForm`/`SupplierOrderInfolist` open-card classes; `filament/supplier-orders/{list-card,view-head,view-facts}`; list content via `HasListPageDesign`. Tests: `SupplierOrdersPilotTest` (2) + existing supplier-order tests. No migration.
 - Goods Receipts pilot: `PurchaseReceiptsTable` compact rows/phone card/View + `⋯`; `PurchaseReceiptForm`/`PurchaseReceiptInfolist` open-card classes; `filament/purchase-receipts/{list-card,view-head,view-facts}`; list content via `HasListPageDesign`. Tests: `PurchaseReceiptsPilotTest` (2) + existing receipt tests. No migration.
 - Suppliers pilot: `SuppliersTable` compact rows/phone card/View + `⋯`; `SupplierForm` open-card classes + collapsed empty banking fold; `SupplierViewData` + `filament/suppliers/view-*.blade.php`; `TrashedSuppliers` shared layer/Restore. Tests: `SuppliersPilotTest` (3), `PeopleTrashTest`; no migration.
