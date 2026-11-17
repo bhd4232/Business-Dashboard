@@ -1,5 +1,22 @@
 # Update Notes
 
+## 2026-11-17 — Reports page pilot
+
+Next Wave 4 page after Project Settlements.
+
+What changed:
+- Six top metrics now use a compact two-column grid on phones.
+- Dense report tables keep every column and scroll horizontally instead of clipping; report tabs remain horizontally scrollable.
+- Page styling lives in the shared theme; the Reports Blade view still has no page-local CSS or `zz-` classes.
+- Report definitions, date presets, filters, totals, exports and permissions unchanged.
+
+Verification:
+- `ReportsPilotTest` passed; focused report page/export tests passed (one pre-existing purchase-list assertion in `ReportsTest` is outside this page and still fails); `npm run build` passed.
+- Browser checks at 1440px and 390px, English and Bangla; captures in `docs/design/reports-pilot/`.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-17 — Project Settlements pilot
 
 Next Wave 4 read-only settlement page.

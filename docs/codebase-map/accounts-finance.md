@@ -204,3 +204,10 @@ The Accounts & Finance module manages tenant-level financial accounting, multi-s
 - `app/Filament/Resources/TransactionLedgers/Tables/TransactionLedgersTable.php` — flat two-line rows, phone card, View only, translated type/direction.
 - `app/Filament/Resources/TransactionLedgers/Schemas/TransactionLedgerInfolist.php` and `resources/views/filament/transaction-ledgers/{view-head,view-facts,view-details}.blade.php` — identity/facts/details view.
 - Read-only resource: no KPI strip, create, edit, delete or Trash page. Ledger amounts and records are unchanged.
+
+
+## Reports page pilot (2026-11-17)
+
+- `app/Filament/Pages/Reports.php` adds the `zz-reports-page` page class; the existing `resources/views/filament/pages/reports.blade.php` KPI grid uses `reports-kpis` and keeps no page-local CSS.
+- Phone KPI/table styling is in `resources/css/filament/admin/theme.css`; the report table scrolls horizontally instead of clipping.
+- Report definitions, queries, date presets, totals, exports and permissions are unchanged.
