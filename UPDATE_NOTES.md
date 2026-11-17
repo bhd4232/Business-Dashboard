@@ -1,5 +1,23 @@
 # Update Notes
 
+## 2026-11-17 — Project Settlements pilot
+
+Next Wave 4 read-only settlement page.
+
+What changed:
+- List: compact project rows and phone cards with net profit, investor pool, company net and status; View only.
+- View: identity head, net-profit/investor-pool/company-net/direct-cost facts, Settlement Summary and Distribution cards.
+- Relations: Investor Payouts and Channel Partner Payouts become compact phone cards; Documents uses the existing cards.
+- Record title now reads `Settlement #id` instead of the raw key.
+- No KPI strip, create, edit, delete or Trash; settlement figures, confirm/void, payout completion and permissions unchanged.
+
+Verification:
+- `ProjectSettlementsPilotTest` 3 passed; targeted settlement/translation/info-tip tests 10 passed; `npm run build` passed.
+- Browser checks at 1440px and 390px, English and Bangla; captures in `docs/design/project-settlements-pilot/`.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-17 — Investor Groups pilot
 
 Next Wave 4 page after Investors.

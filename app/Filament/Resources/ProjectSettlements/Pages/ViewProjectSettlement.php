@@ -28,7 +28,9 @@ class ViewProjectSettlement extends ViewRecord
                 ->openUrlInNewTab(),
 
             Action::make('confirm')
-                ->label('Confirm Settlement')
+                ->label(__('Confirm Settlement'))
+                ->button()
+                ->extraAttributes(['data-header-pinned' => true])
                 ->icon('heroicon-o-check-badge')
                 ->color('success')
                 ->visible(fn (): bool => $this->record->status === 'draft' && $canSettle())

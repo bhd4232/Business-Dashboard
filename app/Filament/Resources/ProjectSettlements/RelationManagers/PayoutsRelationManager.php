@@ -20,6 +20,7 @@ use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Table;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
@@ -84,7 +85,11 @@ class PayoutsRelationManager extends RelationManager
                 ->placeholder('-')
                 ->url(fn (SettlementPayout $record): ?string => $record->voucher_id ? ImsPanelLinks::voucher($record->voucher_id) : null),
             PayoutProofAction::column(),
-        ])->recordActions([
+            ViewColumn::make('phone_card')
+                ->view('filament.project-settlements.relation-payout-card')
+                ->label('')
+                ->hiddenFrom('md'),
+        ])->extraAttributes(['class' => 'zz-project-relation'])->recordActions([
             Action::make('report')->label('Report')->icon('heroicon-o-document-text')
                 ->url(fn ($record): string => ImsPanelLinks::route('investments.reports.investor-payout', $record))
                 ->openUrlInNewTab(),
