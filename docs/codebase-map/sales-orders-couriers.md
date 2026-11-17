@@ -264,3 +264,5 @@ The Sales, Orders & Couriers module orchestrates customer acquisition, order ful
 
 - `app/Filament/Resources/CourierBookings/Tables/CourierBookingsTable.php` — compact booking rows, View primary, workflow `⋯` and phone card.
 - `app/Filament/Resources/CourierBookings/Support/CourierBookingListData.php` — four live KPI values.
+
+- `app/Filament/Resources/CourierProviders/Tables/CourierProvidersTable.php` — compact provider rows, Edit primary, balance `⋯` and phone card; API Integration folds when empty.

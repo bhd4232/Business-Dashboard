@@ -1,5 +1,21 @@
 # Update Notes
 
+## 2026-11-17 — Courier Providers pilot
+
+Next Wave 3 page after Courier Bookings.
+
+What changed:
+- List: compact provider rows and phone cards; Edit primary; optional Steadfast balance under `⋯`.
+- Create/Edit: open-card sections for partner, fees, return cost, API integration and monitoring; empty API Integration collapses.
+- No view or Trash page; courier partner/fee/webhook/API rules unchanged.
+
+Verification:
+- `CourierProvidersPilotTest` 2 passed; existing courier integration/translation/info-tip tests passed; `npm run build` passed.
+- Browser checks at 1440px and 390px, English and Bangla; captures in `docs/design/courier-providers-pilot/`.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-17 — Courier Bookings pilot
 
 Wave 3 begins.

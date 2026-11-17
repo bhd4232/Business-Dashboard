@@ -7088,5 +7088,16 @@
     "No recipient": "কোনো প্রাপক নেই",
     "Provider cost": "প্রোভাইডার খরচ",
     "Status Logs": "স্ট্যাটাস লগ",
-    "Tracking": "ট্র্যাকিং"
+    "Tracking": "ট্র্যাকিং",
+    ":count failures": ":count ব্যর্থতা",
+    "API Integration": "এপিআই ইন্টিগ্রেশন",
+    "Courier Return Cost": "কুরিয়ার রিটার্ন খরচ",
+    "Default courier": "ডিফল্ট কুরিয়ার",
+    "Delivery Partner": "ডেলিভারি পার্টনার",
+    "External Fraud Check (Merchant Panel Login)": "এক্সটার্নাল ফ্রড চেক (মার্চেন্ট প্যানেল লগইন)",
+    "Monitoring & Alerts": "মনিটরিং ও অ্যালার্ট",
+    "Not default": "ডিফল্ট নয়",
+    "Set Delivery Fees": "ডেলিভারি ফি সেট করুন",
+    "Shown instead of the courier's name on the Orders list and on the order summary card and its PDF. A small square or wide logo on a transparent or white background works best.": "Orders list, order summary card ও PDF-তে কুরিয়ারের নামের বদলে দেখানো হয়। স্বচ্ছ বা সাদা ব্যাকগ্রাউন্ডের ছোট square/wide logo সবচেয়ে ভালো।",
+    "Sync": "সিঙ্ক"
 }
