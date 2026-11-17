@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Leads\Schemas;
 use App\Models\Lead;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 
 class LeadInfolist
@@ -14,7 +15,10 @@ class LeadInfolist
         return $schema
             ->columns(1)
             ->components([
-                Section::make('Lead')
+                View::make('filament.leads.view-head')->columnSpanFull(),
+                View::make('filament.leads.view-facts')->columnSpanFull(),
+
+                Section::make(__('Lead'))
                     ->columnSpanFull()
                     ->schema([
                         TextEntry::make('name'),
@@ -44,7 +48,9 @@ class LeadInfolist
                     ])
                     ->columns(2),
 
-                Section::make('Conversion')
+                Section::make(__('Conversion'))
+                    ->icon('heroicon-o-arrow-path')
+                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                     ->columnSpanFull()
                     ->schema([
                         TextEntry::make('convertedCustomer.name')->label('Converted Customer')->placeholder('Not converted'),
@@ -52,7 +58,9 @@ class LeadInfolist
                     ])
                     ->columns(2),
 
-                Section::make('Details')
+                Section::make(__('Details'))
+                    ->icon('heroicon-o-chat-bubble-left-right')
+                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                     ->columnSpanFull()
                     ->schema([
                         TextEntry::make('interest')->label('Interested In')->placeholder('-'),

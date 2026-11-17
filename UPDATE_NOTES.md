@@ -1,5 +1,23 @@
 # Update Notes
 
+## 2026-11-17 — Leads pilot
+
+Next Wave 3 page after Storefront Complaints.
+
+What changed:
+- List: real-status tabs (All/New/Contacted/Quoted/Won/Lost), compact rows and phone cards; View primary, Edit/Convert under `⋯`.
+- View: identity header, value/score/follow-up/created facts, Lead/Conversion/Details cards; existing activity and quotation relation tabs remain.
+- Create/Edit: open cards with sticky Save.
+- Trash: shared list/phone-card layer, Restore + permanent delete under `⋯`.
+- Lead fields, conversion, activities, quotations and follow-up rules unchanged.
+
+Verification:
+- `LeadsPilotTest` 3 passed; existing lead/CRM/translation/info-tip tests 41 passed; `npm run build` passed.
+- Browser checks at 1440px and 390px, English and Bangla; captures in `docs/design/leads-pilot/`.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-17 — Storefront Complaints pilot
 
 Next Wave 3 page after Courier Providers.
