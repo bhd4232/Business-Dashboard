@@ -18,7 +18,7 @@ class ViewLead extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
-            EditAction::make(),
+            EditAction::make()->button()->color('primary'),
             Action::make('convertToCustomer')
                 ->label('Convert to Customer')
                 ->icon(Heroicon::OutlinedUserPlus)

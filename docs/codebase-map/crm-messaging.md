@@ -281,3 +281,9 @@ The CRM & Omnichannel Messaging module manages sales leads, customer inquiries, 
 - `16_AI_INBOX_CONTROL_PLANE_PLAN.md` — Complete plan for the AI Inbox Control Plane, queues, and handover rules.
 - `docs/whatsapp-web-rules.md` — Safety invariants, Meta legal constraints, and bridge operational rules.
 - `docs/CRM_AI_SALES_AUDIT_2026-09-09.md` — Comprehensive sales qualification and conversation audit findings.
+
+
+## Leads pilot (2026-11-17)
+
+- `app/Filament/Resources/Leads/Tables/LeadsTable.php` — real-status tabs, compact rows, View/Edit/Convert actions and phone cards.
+- `app/Filament/Resources/Leads/Schemas/LeadForm.php` / `LeadInfolist.php` — open-card form and identity/facts view; existing activity/quotation relations remain.
