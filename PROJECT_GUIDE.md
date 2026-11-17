@@ -1191,6 +1191,7 @@ app/Services/ReportExportService.php   (CSV, Excel, print data)
 Each report is one `ReportDefinition` class (columns + rows) listed in `ReportRegistry`. The screen table, CSV (UTF-8 BOM), Excel (openspout), PDF and the printable page all read the same definition, so they cannot differ. To add a report: write the definition, add it to `ReportRegistry`, add its labels to `lang/en.json` and `lang/bn.json`. A definition can have an account block (`summary()`), an "as of" date (`usesAsOfDate()`) and require a supplier (`requiresSupplier()`).
 
 The Reports page uses native Filament filter inputs, date presets, tabs, metric sections, a totals strip and a dynamic Filament table. Export buttons (CSV, Excel, Print, PDF) are table header actions and need `reports.export`; the Blade view contains no page-local CSS.
+- Reports page KPIs now use a compact two-column grid on phones, and dense report tables scroll horizontally rather than clipping; the Blade view remains page-local-CSS-free.
 
 Available reports (`report_type`):
 
