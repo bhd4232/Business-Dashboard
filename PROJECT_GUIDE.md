@@ -912,6 +912,7 @@ Purchase behavior:
 - Leads list/view/create/edit/Trash now use the compact card language; lead conversion, activities, quotations and follow-up rules are unchanged.
 - Broadcasts list/create/edit now use the compact card language; test-before-send and messaging rules are unchanged.
 - Accounts list/view/create/edit/Trash now use the compact card language; system-account protection, opening balances and ledger rules are unchanged.
+- Expense Categories list/view/create/edit/Trash now use the compact card language; slug uniqueness, active state, expense guard rules and permissions are unchanged.
 - Supplier Orders list/view/create/edit now use the compact card language; deleting an order still returns stock or is refused when the pieces were sold.
 - Goods Receipts list/view/create/edit now use the compact card language; deleting a receipt still returns stock or is refused when the goods were sold.
 - Purchases list now uses the compact card language: four live KPIs, phase tabs, phone cards and a Restore-first Trash; the approved view/create wizard/edit form and money rules are unchanged.
