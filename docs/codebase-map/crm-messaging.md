@@ -287,3 +287,9 @@ The CRM & Omnichannel Messaging module manages sales leads, customer inquiries, 
 
 - `app/Filament/Resources/Leads/Tables/LeadsTable.php` — real-status tabs, compact rows, View/Edit/Convert actions and phone cards.
 - `app/Filament/Resources/Leads/Schemas/LeadForm.php` / `LeadInfolist.php` — open-card form and identity/facts view; existing activity/quotation relations remain.
+
+
+## Broadcasts pilot (2026-11-17)
+
+- `app/Filament/Resources/Broadcasts/Tables/BroadcastsTable.php` — compact rows/phone card, Edit primary, build/test/send `⋯`.
+- `app/Filament/Resources/Broadcasts/Schemas/BroadcastForm.php` and recipients relation cards; audience/messaging rules unchanged.

@@ -1,5 +1,22 @@
 # Update Notes
 
+## 2026-11-17 — Broadcasts pilot
+
+Wave 3 closes.
+
+What changed:
+- List: compact broadcast rows and phone cards; Edit primary, build/test/send under `⋯`.
+- Create/Edit: Broadcast and Message open cards with sticky Save.
+- Recipients relation: compact phone cards instead of the clipped wide table.
+- No view/Trash; audience, channel, template, test-before-send and messaging rules unchanged.
+
+Verification:
+- `BroadcastsPilotTest` 2 passed; existing broadcast/messenger/translation/info-tip tests 21 passed; `npm run build` passed.
+- Browser checks at 1440px and 390px, English and Bangla; captures in `docs/design/broadcasts-pilot/`.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-17 — Leads pilot
 
 Next Wave 3 page after Storefront Complaints.

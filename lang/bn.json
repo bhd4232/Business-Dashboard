@@ -7130,5 +7130,16 @@
     "Today's follow-ups": "আজকের ফলো-আপ",
     "Unassigned leads": "অনির্ধারিত লিড",
     "Warm": "উষ্ণ",
-    "Won": "জয়"
+    "Won": "জয়",
+    ":failed failed": ":failed ব্যর্থ",
+    ":sent sent": ":sent পাঠানো",
+    ":sent sent · :failed failed": ":sent পাঠানো · :failed ব্যর্থ",
+    "Audience": "অডিয়েন্স",
+    "Broadcast": "ব্রডকাস্ট",
+    "Broadcast queued for sending.": "ব্রডকাস্ট পাঠানোর জন্য কিউতে রাখা হয়েছে।",
+    "Build recipient list": "প্রাপকের তালিকা তৈরি করুন",
+    "No creator": "কোনো নির্মাতা নেই",
+    "Recipient list built: :count recipient(s).": "প্রাপকের তালিকা তৈরি হয়েছে: :count জন।",
+    "Recipients": "প্রাপক",
+    "This will message :count recipient(s). This cannot be undone.": "এটি :count জনকে মেসেজ পাঠাবে। এটি ফেরানো যাবে না।"
 }

@@ -2,6 +2,8 @@
 
 ### Added
 
+- **Broadcasts list/create/edit use the compact card language.** 2026-11-17. The list has compact rows and phone cards, Edit as the primary action and build/test/send under `⋯`; create/edit use Broadcast and Message open cards with sticky Save. Recipients become compact phone cards on the edit page. Audience, channel, template, test-before-send and messaging rules are unchanged; there is no view or Trash page.
+
 - **Leads list/view/create/edit/Trash use the compact card language.** 2026-11-17. The list has real-status tabs (All/New/Contacted/Quoted/Won/Lost), compact rows and phone cards; View is primary and Edit/Convert to Customer stay under `⋯`. The view page has an identity header, value/score/follow-up/created facts and Lead/Conversion/Details cards; create/edit use open cards with sticky Save; Trash uses the shared list layer with Restore. Lead fields, conversion, activities, quotations and follow-up rules are unchanged.
 
 - **Storefront Complaints list/edit use the compact card language.** 2026-11-17. The list has real-status tabs (All/New/Reviewing/Resolved/Closed), compact rows and phone cards; Edit is the primary action. The edit page groups the read-only Customer complaint fields and Resolution controls into open cards with sticky Save. No create/view/Trash page exists; issue, Telegram and resolution rules are unchanged.
@@ -30,6 +32,7 @@
 
 ### Technical Notes
 
+- Broadcasts pilot: `Tables/BroadcastsTable.php`, `filament/broadcasts/{list-card,recipient-card}.blade.php`; `ListBroadcasts` shared list layer; `BroadcastForm` open cards; create/edit sticky save; recipients relation ViewColumn. Tests: `BroadcastsPilotTest` (2) + existing broadcast/messenger tests. No migration.
 - Leads pilot: `Tables/LeadsTable.php`, `filament/leads/{list-card,view-head,view-facts}.blade.php`; `ListLeads` status tabs/content; `LeadForm` cards; `CreateLead`/`EditLead` sticky save; `TrashedLeads` shared layer/Restore. Tests: `LeadsPilotTest` (3) + existing lead/CRM tests. No migration.
 - Complaints pilot: `Tables/StorefrontComplaintsTable.php`, `filament/storefront-complaints/list-card.blade.php`; `ListStorefrontComplaints` status tabs/content via `HasListPageDesign`; edit form cards + sticky save. Tests: `ComplaintsPilotTest` (2) + existing storefront complaint test. No migration.
 - Courier Providers pilot: `Tables/CourierProvidersTable.php`, `filament/courier-providers/list-card.blade.php`; `ListCourierProviders` shared list layer; form sections use `zz-pv zz-pf-card` and empty API Integration collapses. Tests: `CourierProvidersPilotTest` (2) + existing courier integration/translation tests. No migration.
