@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [2.152.2] - 2026-11-16
+
+**Release type:** Patch/Fix Update
+
 ### Fixed
 
 - **ZamZam Mail keeps its header and bottom bar in the inbox.** Owner report 2026-11-16: opening the inbox in the phone app hid the top header and the bottom bar, because the ERP's full-screen Email mode (made so the ERP could give the mailbox the whole screen) also applied inside ZamZam Mail, which is email only. Now, in ZamZam Mail the header and the bottom bar (Inbox / Search / Compose / Settings / Company) stay on screen, the mailbox height leaves room for both, and the "Back to ERP" button is gone. The ERP app is unchanged.
@@ -15,7 +19,6 @@
 - ZamZam Mail company switch: `AdminBottomNavigation::companyData()` (the company data the ERP bar already built, now shared) feeds both bars; the company sheet moved to the partial `filament/partials/admin-bottom-company-sheet.blade.php`, included by both; the mail nav gets a fifth `data-bottom-nav="company"` button when `CompanySwitcher::for()` returns data; CSS `.zz-bottom-tab-icon > .zz-company-avatar` (round 1.5rem). Needs `npm run build` (deploy does it). No new translation keys (`Company`, `Switch company`, `Search companies`, `Current` exist). Tests: `MailAppModeTest` (+2).
 - `.github/workflows/deploy.yml` (`build-android`): "Show the APK signing certificate" now runs before the upload; new step "Keep a copy of the APK on the runner" (`cp` into `$HOME/zamzam-erp-apk`, `ls -1t | tail -n +11 | xargs -r rm -f --` keeps 10; checked in a throwaway folder: 12 copies leave the newest 10); "Upload APK" has `continue-on-error: true`. Same approach as `android-mail.yml`. `docs/deployment.md` ("Android app signing key") says where to find the APK.
 - Two tests made CI on `main` red on 2026-11-16 (run #416, which also kept `build-android` and the release cut from running): `InboundEmailTest` "a reply without headers joins by subject and sender" used fixture mails dated 2 Nov 2026 against the real clock, and a subject match only joins a thread whose last message is within `EmailThreadResolver::SUBJECT_WINDOW_DAYS` (14) of now, so it failed from 16 Nov 10:42 UTC on; it now fixes the clock with `travelTo` (the product code is unchanged). `AllCompaniesImsTest` built company invoice prefixes with `random_int(1000, 9999)` and now and then two companies of one test drew the same one (`UNIQUE constraint failed: companies.invoice_prefix`); it now counts up. About ten other test files use the same random prefix pattern; they are not changed.
-
 ## [2.152.1] - 2026-11-16
 
 **Release type:** Patch/Fix Update

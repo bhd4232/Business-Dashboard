@@ -47,7 +47,7 @@ APP_DEBUG=false
 APP_URL=https://your-domain.com
 ASSET_URL=https://your-domain.com
 TRUSTED_PROXIES=*
-APP_VERSION=2.152.1
+APP_VERSION=2.152.2
 APP_RELEASE_TYPE=patch
 APP_RELEASE_DATE=2026-11-16
 
