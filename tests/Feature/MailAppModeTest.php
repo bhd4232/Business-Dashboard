@@ -213,6 +213,17 @@ class MailAppModeTest extends TestCase
         $this->assertMatchesRegularExpression('/\.zz-bottom-nav\[data-mail-bottom-nav\]\s*\{[^}]*pointer-events:\s*auto/', $css);
     }
 
+    public function test_the_mail_app_inbox_keeps_its_header_and_bottom_bar(): void
+    {
+        // The ERP's phone full-screen Email mode hides the top bar and the bottom bar. ZamZam Mail is email only, so it keeps both.
+        $css = (string) file_get_contents(resource_path('css/filament/admin/theme.css'));
+
+        $this->assertStringContainsString('body:has(.zz-mail-page):not(:has([data-mail-bottom-nav])) .fi-topbar', $css);
+        $this->assertStringContainsString('body:has(.zz-mail-page):not(:has([data-mail-bottom-nav])) .zz-bottom-nav-root', $css);
+        $this->assertDoesNotMatchRegularExpression('/^\s*body:has\(\.zz-mail-page\) \.(fi-topbar|zz-bottom-nav-root)/m', $css);
+        $this->assertMatchesRegularExpression('/body:has\(\[data-mail-bottom-nav\]\) \.zz-mail-exit\s*\{\s*display:\s*none/', $css);
+    }
+
     public function test_the_compose_and_search_tabs_open_the_inbox_ready_to_type(): void
     {
         $this->actingAs($this->admin);

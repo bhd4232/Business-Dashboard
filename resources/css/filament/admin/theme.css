@@ -2432,15 +2432,17 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
      * Full-screen on a phone (owner request 2026-11-05): the panel's top bar, the bottom bar and the page margins
      * give way, so the mailbox gets the whole screen. "Back to ERP" in the mail's own top bar leads out.
      * Only while the Email page is on screen (body:has), and never on a desktop.
+     * Not in ZamZam Mail (the bar with data-mail-bottom-nav): that app is only email, so its header and bottom bar stay
+     * (owner request 2026-11-16) and there is no "Back to ERP".
      */
-    body:has(.zz-mail-page) .fi-topbar,
-    body:has(.zz-mail-page) .zz-bottom-nav-root,
-    body:has(.zz-mail-page) .fi-page-header,
-    body:has(.zz-mail-page) .fi-header {
+    body:has(.zz-mail-page):not(:has([data-mail-bottom-nav])) .fi-topbar,
+    body:has(.zz-mail-page):not(:has([data-mail-bottom-nav])) .zz-bottom-nav-root,
+    body:has(.zz-mail-page):not(:has([data-mail-bottom-nav])) .fi-page-header,
+    body:has(.zz-mail-page):not(:has([data-mail-bottom-nav])) .fi-header {
         display: none;
     }
 
-    body:has(.zz-mail-page) .fi-main-ctn {
+    body:has(.zz-mail-page):not(:has([data-mail-bottom-nav])) .fi-main-ctn {
         padding-bottom: 0;
     }
 
@@ -2455,14 +2457,29 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
         padding: 0;
     }
 
+    /* The mail page title ("Email inbox") is redundant under the app header. */
+    body:has(.zz-mail-page):has([data-mail-bottom-nav]) .fi-page-header,
+    body:has(.zz-mail-page):has([data-mail-bottom-nav]) .fi-header {
+        display: none;
+    }
+
     .zz-mail-page .zz-mail {
         height: 100dvh;
         min-height: 0;
         padding: 8px 10px 0;
     }
 
+    /* ZamZam Mail: the app header (about 4rem) above and the bar (about 5rem + safe area) below take their room. */
+    body:has([data-mail-bottom-nav]) .zz-mail-page .zz-mail {
+        height: calc(100dvh - 9.25rem - env(safe-area-inset-bottom, 0px));
+    }
+
     .zz-mail-exit {
         display: inline-grid;
+    }
+
+    body:has([data-mail-bottom-nav]) .zz-mail-exit {
+        display: none;
     }
 
     /* Leaves room for the app's own bottom bar, so the last rows are never under it. */

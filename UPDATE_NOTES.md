@@ -1,5 +1,19 @@
 # Update Notes
 
+## 2026-11-16 (late) — ZamZam Mail: header and bottom bar stay in the inbox
+
+Owner: ZamZam Mail is its own email app, so hiding the header and the bottom bar when the inbox opens is bad UX. Cause: the phone full-screen rules for the Email page (`body:has(.zz-mail-page) .fi-topbar, .zz-bottom-nav-root ... {display:none}`, written 2026-11-05 for the ERP app) matched inside ZamZam Mail too.
+
+What changed (CSS only, `theme.css`, `@media (max-width: 760px)`): those hide rules, and the `.fi-main-ctn` bottom padding reset, now skip pages that carry the mail bar (`:not(:has([data-mail-bottom-nav]))`). In ZamZam Mail: `.zz-mail` height = `100dvh - 9.25rem - safe area` (header about 4rem, bar about 5rem), the Filament page title is hidden (redundant), the "Back to ERP" button is hidden. ERP app untouched.
+
+Verification: new test `test_the_mail_app_inbox_keeps_its_header_and_bottom_bar` checks the rules exist (see commit status). Not looked at on a phone: the 9.25rem is an estimate from the CSS; if the last rows sit under the bar or a gap shows, that number is the one to tune.
+
+Needs Bangla review: none.
+
+Commit status:
+
+- Committed on `feature/mail-app-distribution` and put on `main` on the owner's explicit approval (2026-11-17). `MailAppModeTest`: 15 passed; Pint passed. Checked in a desktop browser at 375px with the ZamZamMail User-Agent (header, bar and list all show); not on a real phone.
+
 ## 2026-11-16 (later) — ZamZam Mail APK goes to staff through Firebase App Distribution
 
 Owner asked for a store-like way to get the APK to staff straight from the AWS runner (GitHub artifacts are over quota and staff have no GitHub login). Chosen: Firebase App Distribution (free on the Spark plan, same Firebase project, no store review). Google Play internal testing stays the later option.
