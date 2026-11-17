@@ -181,3 +181,11 @@ The Accounts & Finance module manages tenant-level financial accounting, multi-s
 - `app/Filament/Resources/Accounts/Schemas/AccountInfolist.php` and `resources/views/filament/accounts/{view-head,view-facts,ledger-card}.blade.php` — identity/facts view and phone ledger cards.
 - `app/Filament/Resources/Accounts/Pages/TrashedAccounts.php` — shared list layer with Restore and permanent delete.
 - Account types, balances, system-account protection and immutable ledger rules are unchanged.
+
+
+## Expense Categories pilot (2026-11-17)
+
+- `app/Filament/Resources/ExpenseCategories/Tables/ExpenseCategoriesTable.php` — compact two-line rows, phone card, View primary and Edit under `⋯`.
+- `app/Filament/Resources/ExpenseCategories/Schemas/ExpenseCategoryInfolist.php` and `resources/views/filament/expense-categories/{view-head,view-facts,view-details}.blade.php` — identity/facts/description view.
+- `app/Filament/Resources/ExpenseCategories/Pages/TrashedExpenseCategories.php` — shared list layer with Restore and permanent delete.
+- Slug uniqueness, active state, expense guard rules and permissions are unchanged.

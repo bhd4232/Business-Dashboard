@@ -2,6 +2,8 @@
 
 ### Added
 
+- **Expense Categories list/view/form and Trash use the compact card language.** 2026-11-17. The list keeps its existing fields in compact two-line rows and phone cards, with View as the primary action and Edit under `⋯`; the view page has an identity header, status/slug/created/updated facts and a description card; create/edit use Category and Description open cards with sticky Save; Trash uses the shared list layer with Restore as the primary action and permanent delete under `⋯`. This is a Tier B page, so no KPI strip was invented; slug uniqueness, active state, expense guard rules and permissions are unchanged.
+
 - **Accounts list, view, form and Trash use the compact card language.** 2026-11-17. The list keeps the existing account-summary cards and adds compact two-line rows and phone cards, with View as the primary action and Edit under `⋯` for manual accounts; the view page has an identity header, current/opening balance/type/status facts and phone transaction-history cards; create/edit use Account and Balance open cards with sticky Save; Trash uses the same list layer with Restore as the primary action and permanent delete under `⋯`. Account types are translated, and system-account protection, opening balances and immutable ledger rules are unchanged.
 
 - **Broadcasts list/create/edit use the compact card language.** 2026-11-17. The list has compact rows and phone cards, Edit as the primary action and build/test/send under `⋯`; create/edit use Broadcast and Message open cards with sticky Save. Recipients become compact phone cards on the edit page. Audience, channel, template, test-before-send and messaging rules are unchanged; there is no view or Trash page.
@@ -34,6 +36,7 @@
 
 ### Technical Notes
 
+- Expense Categories pilot: `Tables/ExpenseCategoriesTable.php`, `filament/expense-categories/{list-card,view-head,view-facts,view-details}.blade.php`; `ListExpenseCategories`/`TrashedExpenseCategories` shared list layer; `ExpenseCategoryForm` open cards; `ExpenseCategoryInfolist` view head/facts/details. Tests: `ExpenseCategoriesPilotTest` (3) + `FinanceTrashTest`/`PhaseFourAdminPagesTest`. No migration.
 - Accounts pilot: `Tables/AccountsTable.php`, `filament/accounts/{list-card,view-head,view-facts,ledger-card}.blade.php`; `ListAccounts`/`TrashedAccounts` shared list layer; `AccountForm` open cards; `AccountInfolist` view head/facts; ledger relation ViewColumn and translated type/direction labels. Tests: `AccountsPilotTest` (2) + `FinanceTrashTest`/`AccountsAndPaymentsTest`/`PermanentSystemAccountsTest`. No migration.
 - Broadcasts pilot: `Tables/BroadcastsTable.php`, `filament/broadcasts/{list-card,recipient-card}.blade.php`; `ListBroadcasts` shared list layer; `BroadcastForm` open cards; create/edit sticky save; recipients relation ViewColumn. Tests: `BroadcastsPilotTest` (2) + existing broadcast/messenger tests. No migration.
 - Leads pilot: `Tables/LeadsTable.php`, `filament/leads/{list-card,view-head,view-facts}.blade.php`; `ListLeads` status tabs/content; `LeadForm` cards; `CreateLead`/`EditLead` sticky save; `TrashedLeads` shared layer/Restore. Tests: `LeadsPilotTest` (3) + existing lead/CRM tests. No migration.

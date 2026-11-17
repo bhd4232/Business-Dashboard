@@ -1,5 +1,23 @@
 # Update Notes
 
+## 2026-11-17 — Expense Categories pilot
+
+Next Wave 4 page after Accounts.
+
+What changed:
+- List: compact two-line rows and phone cards; View primary, Edit under `⋯`; Tier B, no KPI strip invented.
+- View: identity head, status/slug/created/updated facts and description card.
+- Create/Edit: Category and Description open cards with sticky Save.
+- Trash: shared list/phone-card layer; Restore primary, permanent delete under `⋯`, deleted date on the phone card.
+- Slug uniqueness, active state, expense guard rules and permissions unchanged.
+
+Verification:
+- `ExpenseCategoriesPilotTest` 3 passed; existing finance/phase/translation/info-tip tests 27 passed; `npm run build` passed.
+- Browser checks at 1440px and 390px, English and Bangla; captures in `docs/design/expense-categories-pilot/`.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-17 — Accounts pilot
 
 Wave 4 starts.
