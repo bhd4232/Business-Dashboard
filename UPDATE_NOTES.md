@@ -1,5 +1,21 @@
 # Update Notes
 
+## 2026-11-17 — Storefront Complaints pilot
+
+Next Wave 3 page after Courier Providers.
+
+What changed:
+- List: real-status tabs (All/New/Reviewing/Resolved/Closed), compact rows and phone cards; Edit primary.
+- Edit: Customer complaint and Resolution open cards; read-only submitted fields unchanged; sticky Save.
+- No create/view/Trash; issue, Telegram delivery and resolution rules unchanged.
+
+Verification:
+- `ComplaintsPilotTest` 2 passed; existing storefront complaint/translation/info-tip tests 10 passed; `npm run build` passed.
+- Browser checks at 1440px and 390px, English and Bangla; captures in `docs/design/complaints-pilot/`.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-17 — Courier Providers pilot
 
 Next Wave 3 page after Courier Bookings.

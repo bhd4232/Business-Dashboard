@@ -1,4 +1,5 @@
 # Storefront (Blade)
+> Last checked: 2026-11-17 (Storefront Complaints pilot: status tabs, compact rows/phone cards, read-only complaint + resolution cards; rules unchanged)
 > Last checked: 2026-10-20, commit 0e5316d (MOQ is 1 in a reseller store; a reseller store has its own footer `partials/reseller-footer`, banner `partials/reseller-banner` and colour from `customers.reseller_*`, 2026-11-07) ; before it: 2026-11-01, branch `claude/upbeat-franklin-hy6fhr` (delete = Trash, phase T3: soft deletes on this module's catalog / storefront / CRM rows); before it: 2026-10-20, commit 0e5316d
 
 ## What it does
@@ -216,3 +217,5 @@ The Storefront (Blade) module powers the server-rendered customer-facing e-comme
 - `STOREFRONT_REDESIGN_PLAN.md` — Theme system design and layout block schemas.
 - `06_PAYSTATION_MULTI_COMPANY_GATEWAY_PLAN.md` — PayStation gateway integration architecture.
 - `docs/storefront-go-live.md` — Checklist for going live with Blade storefronts.
+
+- Storefront Complaints: `app/Filament/Resources/StorefrontComplaints/Tables/StorefrontComplaintsTable.php` and `resources/views/filament/storefront-complaints/list-card.blade.php`.

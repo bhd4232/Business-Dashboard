@@ -7099,5 +7099,13 @@
     "Not default": "ডিফল্ট নয়",
     "Set Delivery Fees": "ডেলিভারি ফি সেট করুন",
     "Shown instead of the courier's name on the Orders list and on the order summary card and its PDF. A small square or wide logo on a transparent or white background works best.": "Orders list, order summary card ও PDF-তে কুরিয়ারের নামের বদলে দেখানো হয়। স্বচ্ছ বা সাদা ব্যাকগ্রাউন্ডের ছোট square/wide logo সবচেয়ে ভালো।",
-    "Sync": "সিঙ্ক"
+    "Sync": "সিঙ্ক",
+    "Customer complaint": "গ্রাহকের অভিযোগ",
+    "Issue": "সমস্যা",
+    "Not matched": "মিলানো হয়নি",
+    "Not provided": "দেওয়া হয়নি",
+    "Resolution": "সমাধান",
+    "Resolved": "সমাধান হয়েছে",
+    "Reviewing": "পর্যালোচনায়",
+    "Telegram: :status": "টেলিগ্রাম: :status"
 }
