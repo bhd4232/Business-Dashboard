@@ -1,5 +1,22 @@
 # Update Notes
 
+## 2026-11-17 — Courier Bookings pilot
+
+Wave 3 begins.
+
+What changed:
+- List: four live KPIs (in transit, delivered this month, failed/returned, COD due), phase tabs (All/Active/Delivered/Problem), compact rows and phone cards.
+- View primary; status/sync/return/track/label/cancel work from the row `⋯`.
+- View: identity header, COD/delivery/cost/margin facts, Booking, Delivery Economics and Status Logs cards.
+- No create/edit/trash page; courier/booking logic is unchanged.
+
+Verification:
+- `CourierBookingsPilotTest` 2 passed; existing courier flow/integration/translation tests 43 passed; `npm run build` passed.
+- Browser checks at 1440px and 390px, English and Bangla; captures in `docs/design/courier-bookings-pilot/`.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-16 — Supplier Orders pilot
 
 Final Wave 2 page after Goods Receipts.
