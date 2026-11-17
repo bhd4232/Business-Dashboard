@@ -189,3 +189,11 @@ The Accounts & Finance module manages tenant-level financial accounting, multi-s
 - `app/Filament/Resources/ExpenseCategories/Schemas/ExpenseCategoryInfolist.php` and `resources/views/filament/expense-categories/{view-head,view-facts,view-details}.blade.php` — identity/facts/description view.
 - `app/Filament/Resources/ExpenseCategories/Pages/TrashedExpenseCategories.php` — shared list layer with Restore and permanent delete.
 - Slug uniqueness, active state, expense guard rules and permissions are unchanged.
+
+
+## Smart Scans pilot (2026-11-17)
+
+- `app/Filament/Resources/ExpenseScans/Tables/ExpenseScansTable.php` — compact scan rows, phone card, conditional Review/Open primary action.
+- `app/Filament/Resources/ExpenseScans/Schemas/ExpenseScanInfolist.php` and `resources/views/filament/expense-scans/{view-head,view-facts,view-source,view-lines}.blade.php` — identity/facts/source/lines view.
+- `ExpenseScanForm` — open-card upload/review forms and responsive expense-line repeater; `ReviewExpenseScan` — pinned Publish, `⋯` for reread/delete.
+- No Trash page. AI configuration, private image storage, publisher rules and `expenses.ai_scan` permissions are unchanged.
