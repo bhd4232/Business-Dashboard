@@ -1,5 +1,22 @@
 # Update Notes
 
+## 2026-11-17 — Transaction Ledgers pilot
+
+Next Wave 4 read-only ledger page.
+
+What changed:
+- List: flat two-line rows and phone cards; View as the only action; signed amounts and translated types/directions.
+- View: identity head, amount/account/date/type facts and transaction details/note.
+- Page/record title uses the translated transaction type instead of the raw key.
+- Read-only Tier C: no KPI strip, create, edit, delete or Trash page; ledger records unchanged.
+
+Verification:
+- `TransactionLedgersPilotTest` 2 passed; focused ledger/permissions/translation/info-tip tests 25 passed; `npm run build` passed.
+- Browser checks at 1440px and 390px, English and Bangla; captures in `docs/design/transaction-ledgers-pilot/`.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-17 — Smart Scans pilot
 
 Next Wave 4 page after Expense Categories.
