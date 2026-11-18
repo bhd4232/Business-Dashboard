@@ -7,7 +7,7 @@ First CI run on `main` with the secret `ERP_KEYSTORE_BASE64` set (run #426, comm
 Owner: if the next run still fails there, paste the secret again as only the output line of `base64 -w0 ~/.android/debug.keystore` run on the runner (the whole line, no prompt, no extra words).
 
 Commit status:
-- Committed to the feature branch `claude/order-management-features-nafks7`; not on `main` yet (needs the owner's approval).
+- Committed to the feature branch `claude/order-management-features-nafks7` and put on `main` on the owner's approval 2026-11-18 (full test suite green after merging `main`).
 
 ## 2026-11-18 — Customers list: blank rows on a computer
 
@@ -20,7 +20,7 @@ Fix: those rules are scoped to `.fi-resource-relation-manager` (the box Filament
 Not looked at: the customer page with real orders (the throwaway database has none), and the list in Bangla / light mode / on a phone (the CSS change does not touch those rules).
 
 Commit status:
-- Committed to the feature branch `claude/order-management-features-nafks7`; not on `main` yet (needs the owner's approval).
+- Committed to the feature branch `claude/order-management-features-nafks7` and put on `main` on the owner's approval 2026-11-18 (full test suite green after merging `main`).
 ## 2026-11-18 — ZamZam Mail: compose screen buttons were under the bottom bar
 
 Owner, with a real-phone screenshot: after the fit-to-screen fix, the compose page's buttons (file upload, Send, the rest of the bottom row) were under the bottom navigation, and the title row with the close button under the header. Cause: `.zz-mail-composer` (and `.zz-mail-cust.is-open`) are `position: fixed; inset: 0` inside `.zz-mail`, which became `position: fixed` in the previous fix. A fixed element is a stacking context, so their `z-index: 60`/`55` only ranked inside it, below the header and the bar (45).
