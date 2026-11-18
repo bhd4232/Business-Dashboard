@@ -97,6 +97,8 @@ class AiToolMenuTest extends TestCase
         Livewire::actingAs($admin)
             ->test(ToolMenu::class)
             ->assertOk()
+            ->assertSee('zz-ai-tools-page')
+            ->assertSee('zz-ai-tool-card-soon')
             ->assertSee('Coming soon')
             ->assertSee('Image Generation')
             ->assertSee('Video Generation')
