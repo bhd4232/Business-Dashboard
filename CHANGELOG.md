@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [2.153.0] - 2026-11-18
+
+**Release type:** Minor Feature Update
+
 ### Added
 
 - **A reseller can change an order while its store cost is held.** Owner request 2026-11-15. Once staff took the store cost of a cash-on-delivery order from the reseller's balance, the reseller could not change the order at all. They can now (until the courier is booked, as before): the held amount follows the new cost. A higher cost takes the extra from the deposit first, then the earnings, and the change is refused when the balance does not cover it; a lower cost gives the difference back (earnings first, then deposit). The same voucher is corrected, no second voucher is made, and the order's activity shows the change. The delivery method cannot be changed while a cost is held. The edit page shows a note that the cost is held.
@@ -16,7 +20,6 @@
 ### Technical Notes
 
 - `InboundEmailTest` (reply joins by subject) depended on today's date: its fixtures are dated 2 Nov 2026 and the subject window is 14 days, so it began failing on 16 Nov. The test now pins the date.
-
 ## [2.152.2] - 2026-11-16
 
 **Release type:** Patch/Fix Update
