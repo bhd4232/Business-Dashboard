@@ -6,6 +6,7 @@
 
 ### Fixed
 
+- **A pasted signing-key secret is no longer rejected for spaces, line breaks or quotes.** Seen 2026-11-18 in the first CI run with `ERP_KEYSTORE_BASE64` set: the step "Prepare the app signing key" stopped with `base64: invalid input` and `build-android` failed. A secret pasted into GitHub often carries a line break, spaces or quotes; the step now drops those before decoding. If the value is wrong in another way, the job says which way: not valid base64 (extra text such as a prompt or the word `base64`), or valid base64 that is not a keystore it can open (the line is cut off, or another password or alias).
 - **The Customers list shows its rows again on a computer.** Owner report 2026-11-18 (screenshot): on a PC the list had its tabs, cards and a footer ("Showing 1 to 10 of 770 results") but the rows were empty lines, with no column header, no search and no filter. The rules that turn the Order History on a customer's page into a card list (hide the table header, the search and the filters, hide every cell, make each row a block) were written for the whole Customers section, so they hid the Customers list table too. They now apply to the order history table only. Phones were not affected (the list has its own phone layout). Found by logging in with a headless browser on a throwaway database: the same blank rows, then the same page with the rows, header, search and filters back.
 
 ### Technical Notes

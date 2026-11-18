@@ -1,5 +1,14 @@
 # Update Notes
 
+## 2026-11-18 — The signing-key step accepts a pasted secret with spaces or quotes
+
+First CI run on `main` with the secret `ERP_KEYSTORE_BASE64` set (run #426, commit 5d2fa0c1): `tests` and the release cut passed, `build-android` failed at "Prepare the app signing key" with `base64: invalid input`. So the secret exists (the log shows it, masked) but its text is not plain base64. I cannot read the value. Tried on the real step script: a value with a trailing line break, wrapped lines, quotes, a leading space or CRLF now passes; one with a text prefix ("base64: …") or cut off fails with an error that names the problem (not valid base64 / not a keystore it can open). Before the change a quote or a leading space already failed. `docs/deployment.md` says what the value must be.
+
+Owner: if the next run still fails there, paste the secret again as only the output line of `base64 -w0 ~/.android/debug.keystore` run on the runner (the whole line, no prompt, no extra words).
+
+Commit status:
+- Committed to the feature branch `claude/order-management-features-nafks7`; not on `main` yet (needs the owner's approval).
+
 ## 2026-11-18 — Customers list: blank rows on a computer
 
 Owner report (screenshot, dark mode, 1864 px): the Customers list had tabs, KPI cards and the footer, but the rows were empty lines.

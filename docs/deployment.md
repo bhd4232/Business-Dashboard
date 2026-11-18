@@ -394,6 +394,10 @@ The `build-android` job therefore signs every `erp` debug APK with one fixed key
    `ERP_KEYSTORE_PASSWORD`, `ERP_KEY_ALIAS` and `ERP_KEY_PASSWORD`.
 3. Keep a copy of that file somewhere safe. Whoever has the secret or the file can sign an update that installs over the app.
 
+The value must be only that one line. Spaces, line breaks and quotes around it are ignored (a pasted secret often has them); anything else
+(the shell prompt, the word `base64`, only part of the line) stops the job at "Prepare the app signing key" with an error that says which of
+the two problems it is: not valid base64, or valid base64 that is not a keystore the job can open.
+
 Using the runner's current key keeps the APKs it has built so far valid (an app installed from one of them can be updated by every later build). After a run, its summary page shows the signing
 certificate (SHA-256) and whether the secret was used. The same value in two builds means the new APK updates the app without an
 uninstall; a different one means the key changed and the app has to be uninstalled once. The job fails at once, before the build,

@@ -197,9 +197,17 @@ jobs:
             exit 0
           fi
           KEYSTORE="${RUNNER_TEMP}/zamzam-erp-signing.jks"
-          printf '%s' "${ERP_KEYSTORE_BASE64}" | base64 --decode > "${KEYSTORE}"
+          # A pasted secret often carries spaces, a line break, a carriage return or quotes around it: drop those, nothing else.
+          CLEAN="$(printf '%s' "${ERP_KEYSTORE_BASE64}" | tr -d ' \t\r\n"'"'"'')"
+          if ! printf '%s' "${CLEAN}" | base64 --decode > "${KEYSTORE}" 2> /dev/null; then
+            echo "::error::ERP_KEYSTORE_BASE64 is not valid base64. The secret must be only the single line that this command prints on the runner: base64 -w0 ~/.android/debug.keystore (no extra text such as a prompt or the word base64, and the whole line, not part of it)."
+            exit 1
+          fi
           # Fail here, not after a four minute build, if the secret is not a keystore or its password or alias is wrong.
-          keytool -list -keystore "${KEYSTORE}" -storepass "${ERP_KEYSTORE_PASSWORD:-android}" -alias "${ERP_KEY_ALIAS:-androiddebugkey}" > /dev/null
+          if ! keytool -list -keystore "${KEYSTORE}" -storepass "${ERP_KEYSTORE_PASSWORD:-android}" -alias "${ERP_KEY_ALIAS:-androiddebugkey}" > /dev/null 2>&1; then
+            echo "::error::ERP_KEYSTORE_BASE64 is valid base64 but not a keystore this job can open (cut off? wrong password or alias?). Copy the whole line printed by: base64 -w0 ~/.android/debug.keystore. Only if that keystore was made with other values, also set ERP_KEYSTORE_PASSWORD and ERP_KEY_ALIAS."
+            exit 1
+          fi
           echo "ZZ_DEBUG_KEYSTORE_FILE=${KEYSTORE}" >> "$GITHUB_ENV"
           echo "ZZ_KEY_SOURCE=secret" >> "$GITHUB_ENV"
 
