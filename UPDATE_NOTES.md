@@ -1,5 +1,18 @@
 # Update Notes
 
+## 2026-11-18 — Customers list: blank rows on a computer
+
+Owner report (screenshot, dark mode, 1864 px): the Customers list had tabs, KPI cards and the footer, but the rows were empty lines.
+
+Cause: found by reproducing it (throwaway database, 25 customers, headless Chromium, same size and dark mode, same screenshot). The computed styles said the rows were 9 px blocks, every cell and the table header `display: none`. The rules came from `.fi-resource-customers .fi-ta-row > td { display: none }` and its neighbours in `theme.css` (commit 49607bba, the Order History card list on the customer page): `.fi-resource-customers` is the whole Customers resource, so the list page got them too. On a phone the list has its own `.zz-customer-card-cell` layout inside a media query, which hid the problem there.
+
+Fix: those rules are scoped to `.fi-resource-relation-manager` (the box Filament puts every relation-manager table in). Regression test `CustomersListCssScopeTest`. Verification: in the browser the list shows the header, search, filters, column toggle, rows and the View/Edit links; the customer page's order history keeps its rules (header, toolbar and search hidden, empty state text) before and after; `CustomersListCssScopeTest` fails on the old CSS and passes on the new; 43 related tests passed (`Customers`, `CustomerOrderHistory`, list-page tests). `npm run build` passed.
+
+Not looked at: the customer page with real orders (the throwaway database has none), and the list in Bangla / light mode / on a phone (the CSS change does not touch those rules).
+
+Commit status:
+- Committed to the feature branch `claude/order-management-features-nafks7`; not on `main` yet (needs the owner's approval).
+
 ## 2026-11-18 — The Android app updates itself from the ERP (notification + App update page)
 
 Owner request: "inside the Android app there is a notification of an app upgrade and a page from which the new version can be installed, and pressing Update downloads the app and installs it". Done as: the ERP keeps the APK files (GitHub's artifact storage was full and needs a login), a super admin publishes a build, phones that are behind get a push and an in-app notice, and the App update page downloads and installs.
