@@ -21,6 +21,19 @@ Not looked at: the customer page with real orders (the throwaway database has no
 
 Commit status:
 - Committed to the feature branch `claude/order-management-features-nafks7`; not on `main` yet (needs the owner's approval).
+## 2026-11-18 — ZamZam Mail: compose screen buttons were under the bottom bar
+
+Owner, with a real-phone screenshot: after the fit-to-screen fix, the compose page's buttons (file upload, Send, the rest of the bottom row) were under the bottom navigation, and the title row with the close button under the header. Cause: `.zz-mail-composer` (and `.zz-mail-cust.is-open`) are `position: fixed; inset: 0` inside `.zz-mail`, which became `position: fixed` in the previous fix. A fixed element is a stacking context, so their `z-index: 60`/`55` only ranked inside it, below the header and the bar (45).
+
+Fix (CSS only): in ZamZam Mail the compose window and the customer panel get `top: calc(4rem + 1px)`, `bottom: 0`, `padding-bottom: calc(3.4rem + safe area)`, same numbers as the mailbox; the Quick replies list is lifted by the same amount. The ERP's full-screen Email mode is untouched.
+
+Verification: looked at in a desktop browser at 412x915 and 360x640 with the ZamZamMail User-Agent (title row 65-125px, Send row ends 1px above the bar); `MailAppModeTest` gains a test for the rule. Not on the owner's phone yet. The customer panel and the Quick replies list were fixed by the same rule but not opened in the browser.
+
+Also (owner asked 2026-11-18): staff without Settings access should not see the Settings tab and should get four evenly spaced tabs. Already the case in code (`AdminBottomNavigation::mailViewData()` filters the tab by `EmailInboxSettings::canAccess()`, the page returns 403, every tab cell is `flex flex-1`). Added `MailAppModeTest::test_the_mail_app_bar_of_staff_without_settings_access_has_four_equal_tabs_and_no_settings` (sales staff, two companies: Inbox, Search, Compose, Company). A one-company user has no Company button (existing rule), so such a user without Settings sees three tabs, not four. Not checked on a real phone.
+
+Needs Bangla review: none.
+
+Commit status: committed on feature/mail-app-distribution on the owner's approval 2026-11-19 and pushed to main (see git log).
 
 ## 2026-11-18 — The Android app updates itself from the ERP (notification + App update page)
 

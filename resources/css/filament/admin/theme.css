@@ -2895,6 +2895,23 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
         bottom: 70px;
         width: auto;
     }
+
+    /*
+     * ZamZam Mail: the compose window and the customer panel stay between the app header and the bottom bar. Both are
+     * position: fixed inside the mailbox, which is itself fixed and so paints under the header (4rem) and the bar
+     * (z-index 45): left at inset: 0, the window's title row and its Send / attach / discard row ended up hidden under
+     * them (2026-11-18 phone screenshot). The bar's height is kept as padding, as for the mailbox itself.
+     */
+    body:has([data-mail-bottom-nav]) .zz-mail-composer,
+    body:has([data-mail-bottom-nav]) .zz-mail-cust.is-open {
+        top: calc(4rem + 1px);
+        bottom: 0;
+        padding-bottom: calc(3.4rem + env(safe-area-inset-bottom, 0px));
+    }
+
+    body:has([data-mail-bottom-nav]) .zz-mail-qr-pop {
+        bottom: calc(3.4rem + env(safe-area-inset-bottom, 0px) + 70px);
+    }
 }
 
 /* CRM -> Email: who the conversation is with (step 5b). The assignee and status pickers and the customer panel. */
