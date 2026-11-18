@@ -5,6 +5,7 @@
 Next Ads/AI Tools page.
 
 What changed:
+- Campaigns, Ad Sets and Ads now show as compact cards on phones with budget/metrics and primary View actions; Pause/Resume and Edit Daily Budget remain available.
 - Ad Account and Sync Window share one row on phones and desktop.
 - Five synced metric cards use a compact two-column grid on phones.
 - Campaign table keeps every column and scrolls horizontally instead of clipping.

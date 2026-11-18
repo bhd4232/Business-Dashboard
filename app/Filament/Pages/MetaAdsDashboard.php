@@ -12,13 +12,16 @@ use App\Services\MetaAdsSyncService;
 use App\Services\MetaMarketingApiClient;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Columns\TextInputColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
@@ -213,6 +216,11 @@ class MetaAdsDashboard extends Page implements HasTable
                 ->toggleable();
 
         return $table
+            ->heading(fn (): string => match (true) {
+                $this->adSetId !== null => __('Ads'),
+                $this->campaignId !== null => __('Ad Sets'),
+                default => __('Campaigns'),
+            })
             ->query($this->currentQuery())
             ->columns([
                 TextColumn::make('name')->label(__('Name'))->searchable()->sortable()->limit(40),
@@ -238,8 +246,19 @@ class MetaAdsDashboard extends Page implements HasTable
                 TextColumn::make('ctr')->label(__('CTR'))->suffix('%')->numeric(2)->sortable(),
                 TextColumn::make('cpc')->label(__('CPC'))->moneyWithoutTrailingZeroes('USD', decimalPlaces: 4)->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('insights_synced_at')->label('Synced')->since()->placeholder('never')->toggleable(isToggledHiddenByDefault: true),
+                ViewColumn::make('phone_card')
+                    ->view('filament.meta-ads-dashboard.row-card')
+                    ->label('')
+                    ->hiddenFrom('md'),
             ])
             ->recordActions([
+                Action::make('drillDown')
+                    ->label(fn (): string => $this->campaignId === null ? __('View Ad Sets') : __('View Ads'))
+                    ->icon(Heroicon::OutlinedChevronRight)
+                    ->button()
+                    ->color('primary')
+                    ->visible(fn (): bool => $this->adSetId === null)
+                    ->action(fn ($record) => $this->drillInto((int) $record->getKey())),
                 Action::make('toggleStatus')
                     ->label(fn (Model $record): string => $record->status === MetaMarketingApiClient::STATUS_ACTIVE ? __('Pause') : __('Resume'))
                     ->icon(fn (Model $record): Heroicon => $record->status === MetaMarketingApiClient::STATUS_ACTIVE ? Heroicon::OutlinedPause : Heroicon::OutlinedPlay)
@@ -247,11 +266,27 @@ class MetaAdsDashboard extends Page implements HasTable
                     ->visible(fn (Model $record): bool => in_array($record->status, [MetaMarketingApiClient::STATUS_ACTIVE, MetaMarketingApiClient::STATUS_PAUSED], true))
                     ->requiresConfirmation()
                     ->action(fn (Model $record, MetaMarketingApiClient $client) => $this->toggleStatus($record, $client)),
-                Action::make('drillDown')
-                    ->label(fn (): string => $this->campaignId === null ? __('View Ad Sets') : __('View Ads'))
-                    ->icon(Heroicon::OutlinedChevronRight)
-                    ->visible(fn (): bool => $this->adSetId === null)
-                    ->action(fn ($record) => $this->drillInto((int) $record->getKey())),
+                ActionGroup::make([
+                    Action::make('editBudget')
+                        ->label(__('Edit Daily Budget'))
+                        ->icon(Heroicon::OutlinedPencilSquare)
+                        ->visible(fn (): bool => $this->adSetId === null)
+                        ->schema([
+                            TextInput::make('daily_budget')
+                                ->label(__('Daily Budget'))
+                                ->numeric()
+                                ->minValue(0)
+                                ->required(),
+                        ])
+                        ->fillForm(fn (Model $record): array => ['daily_budget' => $record->daily_budget !== null ? (float) $record->daily_budget : null])
+                        ->action(function (Model $record, array $data): void {
+                            $this->updateBudget($record, $data['daily_budget'] ?? null);
+                        }),
+                ])
+                    ->icon('heroicon-o-ellipsis-horizontal')
+                    ->color('gray')
+                    ->iconButton()
+                    ->visible(fn (): bool => $this->adSetId === null),
             ])
             ->searchPlaceholder(__('Search by name...'))
             ->defaultSort('spend', 'desc')

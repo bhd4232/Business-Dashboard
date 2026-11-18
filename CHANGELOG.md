@@ -2,7 +2,7 @@
 
 ### Added
 
-- **Meta Ads Dashboard gets the compact phone layout.** 2026-11-18. The five synced metrics use a compact two-column grid on phones and the campaign table keeps every column and scrolls horizontally instead of clipping; page title, metric labels, statuses and row actions are translated. Account selection, Campaigns → Ad Sets → Ads drill-down, Sync Data, Pause/Resume, daily-budget editing and permissions are unchanged.
+- **Meta Ads Dashboard gets the compact phone layout.** 2026-11-18. The five synced metrics use a compact two-column grid on phones and the campaign table remains compact on desktop; page title, metric labels, statuses and row actions are translated. Account selection, Campaigns → Ad Sets → Ads drill-down, Sync Data, Pause/Resume, daily-budget editing and permissions are unchanged.
 
 - **Meta Ad Accounts list, forms and Trash use the compact card language.** 2026-11-18. The list has compact account rows and phone cards with active/default status, currency, last sync, failure count and AI budget; Edit is primary and Test Connection stays under `⋯`. Create/edit group the account, encrypted credentials, currency and AI guardrails into open folds with sticky Save; Trash uses the shared list layer with Restore and permanent delete under `⋯`. This resource has no View page; encrypted credentials, default-account rules, sync data, AI guardrails and permissions are unchanged.
 
@@ -121,6 +121,8 @@
 - **Save and create another below Create on the phone bar.** Owner request 2026-11-13. Create pages show the highlighted **Create** button and, below it, a non-highlighted **Save and create another** button. The second calls the page's own `createAnother` action, so the form clears and stays open for the next entry; edit pages still show only **Save changes**.
 
 ### Changed
+
+- **Meta Ads Dashboard campaign list uses cards on phones.** 2026-11-18. Campaigns, Ad Sets and Ads now show as compact phone cards with name/status, daily budget, Spend/Impressions/Clicks/CTR and View Ad Sets/View Ads primary actions; Pause/Resume and Edit Daily Budget stay available beside/under `⋯`. The desktop table remains compact with a Campaigns/Ad Sets/Ads heading. Meta sync, account selection, drill-down, budget writes and permissions are unchanged.
 
 - **Meta Ads Dashboard filters sit in one row.** 2026-11-18. Ad Account and Sync Window now share one row on phones and desktop instead of stacking vertically; no account, date, sync or permission behaviour changed.
 
