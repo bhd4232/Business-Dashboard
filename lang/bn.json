@@ -7521,5 +7521,11 @@
     "Search prompts or context…": "প্রম্পট বা কনটেক্সট খুঁজুন…",
     "videos": "ভিডিও",
     "No videos match these filters": "এই ফিল্টারে কোনো ভিডিও মেলেনি",
-    "Try clearing the search or filters.": "সার্চ বা ফিল্টার মুছে আবার চেষ্টা করুন।"
+    "Try clearing the search or filters.": "সার্চ বা ফিল্টার মুছে আবার চেষ্টা করুন।",
+    "Accountant": "অ্যাকাউন্ট্যান্ট",
+    "Inventory Staff": "ইনভেন্টরি স্টাফ",
+    "Manager": "ম্যানেজার",
+    "Sales Staff": "সেলস স্টাফ",
+    "Set monthly video limits and choose which roles need approval before attaching.": "ভিডিওর মাসিক সীমা নির্ধারণ করুন এবং কোন ভূমিকার জন্য সংযুক্ত করার আগে অনুমোদন লাগবে তা বেছে নিন।",
+    "Usage": "ব্যবহার"
 }

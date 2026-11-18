@@ -243,3 +243,9 @@ The AI & Marketing Tools module provides a suite of generative AI and digital ad
 - `VideoLibrary` adds custom search/status/context/filter query state and a `library_card` ViewColumn; the existing table still provides records, pagination, filters and actions.
 - `filament.pages.video-library` renders the compact toolbar; `filament/video-library/card.blade.php` renders poster cards and invokes Play/Reuse/favourite/Drive/review table actions. Table chrome is hidden by scoped CSS.
 - Filters, Play, Reuse, Download, Google Drive, reviewer actions and permissions are unchanged.
+
+
+## Video Governance pilot (2026-11-18)
+
+- `VideoGovernance` adds page classes/subheading and translated role labels; `video-governance.blade.php` organises caps, approval roles and usage into compact cards.
+- Scoped `zz-video-governance-page` CSS adds the desktop split, usage KPIs/tables and the phone Save footer. Cap/review saves, usage calculations and super-admin access are unchanged.
