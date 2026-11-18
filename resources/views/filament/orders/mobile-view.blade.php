@@ -206,7 +206,7 @@
                     @endif
                     <b>{{ $item->product?->name ?? __('Item') }}@if ($item->is_upsell) <span class="zz-ov-chip zz-ov-chip-ok zz-ov-tiny">{{ __('Upsell') }}</span>@endif</b>
                     <span class="zz-ov-amt">{{ $money($item->subtotal) }}</span>
-                    <span class="zz-ov-sub"><span class="zz-ov-qty">{{ $item->quantity }}</span> × {{ $money($item->unit_price) }}@if (filled($item->variant_label)) · {{ $item->variant_label }}@endif @if ((int) $item->returned_quantity > 0) · {{ __('Returned') }} {{ $item->returned_quantity }}@endif</span>
+                    <span class="zz-ov-sub"><span class="zz-ov-qty">{{ $item->quantity }}</span> × @if ($order->showsResellerSaleRates()){{ __('Store rate (reseller\'s cost)') }} {{ ($costRate = $order->resellerCostRate($item)) !== null ? $money($costRate) : '—' }} · {{ __('Reseller\'s sale rate (customer pays)') }} {{ $money($order->lineUnitPrice($item)) }}@else{{ $money($item->unit_price) }}@endif @if (filled($item->variant_label)) · {{ $item->variant_label }}@endif @if ((int) $item->returned_quantity > 0) · {{ __('Returned') }} {{ $item->returned_quantity }}@endif</span>
                 </div>
             @endforeach
         </div>

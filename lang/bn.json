@@ -7013,5 +7013,22 @@
     "Public Link": "পাবলিক লিংক",
     "Order :number created from quotation.": "কোটেশন থেকে অর্ডার :number তৈরি হয়েছে।",
     ":count days left": ":count দিন বাকি",
-    "Deleted": "মুছে ফেলা হয়েছে"
+    "Deleted": "মুছে ফেলা হয়েছে",
+    "Balance statement": "ব্যালেন্সের স্টেটমেন্ট",
+    "Every movement of your balance in one place: money added to or taken from your deposit, profits that became withdrawable, withdrawals, and what the store took for an order or gave back. The balance after each line is your deposit and withdrawable earnings together. Profits still waiting for delivery are not part of the balance yet.": "আপনার ব্যালেন্সের সব লেনদেন এক জায়গায়: ডিপোজিটে যোগ হওয়া বা কাটা টাকা, উত্তোলনযোগ্য হওয়া লাভ, উত্তোলন, আর অর্ডারের জন্য স্টোর যা কেটেছে বা ফেরত দিয়েছে। প্রতিটি লাইনের পরের ব্যালেন্স হলো আপনার ডিপোজিট আর উত্তোলনযোগ্য আয় মিলিয়ে। ডেলিভারির অপেক্ষায় থাকা লাভ এখনো ব্যালেন্সের অংশ নয়।",
+    "Profit of a delivered order": "ডেলিভারি হওয়া অর্ডারের লাভ",
+    "Withdrawal paid": "উত্তোলন পরিশোধ হয়েছে",
+    "Taken for an order (voucher :number)": "অর্ডারের জন্য কাটা হয়েছে (ভাউচার :number)",
+    "Given back from an order (voucher :number)": "অর্ডার থেকে ফেরত এসেছে (ভাউচার :number)",
+    "Withdrawable earnings": "উত্তোলনযোগ্য আয়",
+    "No balance movements yet": "এখনো ব্যালেন্সে কোনো লেনদেন নেই",
+    "Hello :name, :amount was taken from your balance for order :order (voucher :voucher). Your balance is now :balance.": "প্রিয় :name, অর্ডার :order এর জন্য আপনার ব্যালেন্স থেকে :amount নেওয়া হয়েছে (ভাউচার :voucher)। আপনার ব্যালেন্স এখন :balance।",
+    "Hello :name, :amount taken for order :order was given back to your balance. Your balance is now :balance.": "প্রিয় :name, অর্ডার :order এর জন্য নেওয়া :amount আপনার ব্যালেন্সে ফেরত দেওয়া হয়েছে। আপনার ব্যালেন্স এখন :balance।",
+    "When the cost of an order is taken from the balance": "অর্ডারের খরচ ব্যালেন্স থেকে নেওয়া হলে",
+    "When the cost of an order is given back to the balance": "অর্ডারের খরচ ব্যালেন্সে ফেরত দেওয়া হলে",
+    "This change costs :need more at the store, but your balance has only :have (deposit and earnings together). Add to your deposit or contact the store.": "এই পরিবর্তনে স্টোরে আরও :need খরচ হবে, কিন্তু আপনার ব্যালেন্সে আছে মাত্র :have (ডিপোজিট ও আয় মিলিয়ে)। ডিপোজিট বাড়ান অথবা স্টোরের সাথে যোগাযোগ করুন।",
+    "The store cost of this order is held from your balance, so its delivery method cannot be changed. Contact the store.": "এই অর্ডারের স্টোর খরচ আপনার ব্যালেন্স থেকে ধরে রাখা আছে, তাই এর ডেলিভারি পদ্ধতি বদলানো যাবে না। স্টোরের সাথে যোগাযোগ করুন।",
+    "The store cost of this order is held from your balance. If your change raises the cost, the extra is taken from your balance; if it lowers it, the difference is given back.": "এই অর্ডারের স্টোর খরচ আপনার ব্যালেন্স থেকে ধরে রাখা আছে। পরিবর্তনে খরচ বাড়লে বাড়তি টাকা আপনার ব্যালেন্স থেকে নেওয়া হবে; কমলে পার্থক্যটা ফেরত দেওয়া হবে।",
+    "Cost of the products": "প্রোডাক্টের খরচ",
+    "The cost of some products on this order is not recorded, so they are not in your profit. Contact the store.": "এই অর্ডারের কিছু প্রোডাক্টের খরচ রেকর্ড করা নেই, তাই সেগুলো আপনার লাভের হিসাবে ধরা হয়নি। স্টোরের সাথে যোগাযোগ করুন।"
 }

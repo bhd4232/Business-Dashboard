@@ -323,6 +323,130 @@ Commit status: committed and pushed to `ccr-0351925f-dtxzem`; not on `main`.
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
+## 2026-11-18 (latest) - Reseller order: cost covers every product and the delivery charge
+
+Owner report: reseller order with 3 products (necklace 430, keychain 45, lipstick 95, delivery 110, sale 1,050) showed cost 430 and profit 290.
+
+Root cause: the portal prices all lines correctly when an order is placed or when the reseller edits it (reproduced: cost 570, profit 370). A line added later by staff in the ERP kept no `reseller_base_price` (`applyEdit` only prices lines of non-portal orders), and the commission only counts lines that have one. The delivery charge was never part of the cost shown.
+
+What changed:
+- `app/Services/ResellerPricing.php::storeRateFor()`: the one rule for a line's store rate (used by `stampBasePrices()` and the new line hook).
+- `app/Models/OrderItem.php`: a line created on a store-delivered reseller order without a store rate takes it (`storeRate()`).
+- `app/Services/ResellerOrderAssignmentService.php::repairMissingCosts()` and `app/Console/Commands/RepairResellerOrderCosts.php` (`reseller:repair-order-costs`, dry run unless `--apply`): price the old lines and book the profit again. Orders with a cost held from the balance are not special-cased.
+- `resources/views/filament/reseller/pages/partials/order-detail.blade.php`: Sale amount / Cost of the products / Delivery charge / Your cost / My profit, and a note when a product has no recorded cost.
+- 2 new lang keys (en + bn).
+
+NOT done on purpose: the live data was not touched or seen (the owner's order could not be checked); the old lines are repaired only when the owner runs the command. Profit of an already delivered order rises when repaired, so its payable amount changes.
+
+Known limits: a product that has no wholesale rate at all still gets no cost (the box says so); the Earnings page and the earning cards still show the products' cost without delivery (they list the profit records).
+
+Needs Bangla review: the 2 new keys.
+
+Verification: new `ResellerOrderCostTest` (box adds up to 680 / 370; later-added plain and variation lines; no-rate line warns; command dry run and apply) — the later-added-line test fails without the fix; all Reseller* and guard tests pass (716); full suite — see commit status.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main`.
+
+## 2026-11-16 - A discount on a reseller order comes off the reseller's profit
+
+Owner rule: a discount on a reseller's order is the reseller's, never the store's. Also checked the owner's report that a discount does not reach the courier.
+
+What changed:
+- `app/Services/ResellerCommissionService.php::sync()`: sales (and so profit) are less the order's discount, floor 0.
+- `app/Services/ResellerOrderPlacementService.php::planEdit()`: the edit summary's profit is less the discount on a store-delivered order.
+
+Courier check (no code change needed): a discount given BEFORE booking reaches the courier (order total, booking form default and the Steadfast `create_order` payload all carry the discounted amount — covered by the new test). A discount given AFTER booking cannot be sent to a courier company by the app; it warns and offers "Courier amount updated" (`CourierService::codMismatch()`), as before.
+
+Known limits: a discount larger than the profit leaves profit 0 and the rest is still the store's; a discount on a zero-condition / own-courier order lowers what the reseller pays the store (no profit line exists there); old orders with a discount are corrected when next saved.
+
+Verification: new test in `ResellerBalanceVoucherTest`; ResellerCommission, ResellerOrderEdit, ResellerPortal, ResellerSalesReport tests pass; full `php artisan test`: 4646 passed, 2 skipped, 1 failed — `InboundEmailTest` (unrelated: its fixtures are dated 2 Nov and its 14-day window ran out on 16 Nov); that test now pins the date and its file passes (29 tests).
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main`.
+
+## 2026-11-16 - Customer invoice never shows the store's rate (lines without a saved sale rate)
+
+Owner request: the reseller's customer must never see what the reseller pays the store. Since 2026-11-15 every line prints the saved sale rate; the gap was a prepaid (zero condition / own courier) line with no saved rate.
+
+What changed:
+- `app/Models/OrderItem.php`: `buyerUnitPrice()` falls back to new `resellerSetRate()` (the reseller's saved price for the product, else the suggested price, never below the line's store rate) before the store rate; the `creating` hook saves that rate on a line added to a prepaid reseller order without one.
+- No migration, no change to stored money; cash-on-delivery lines are untouched.
+
+Known limit: for an old line the rate shown is what the reseller's store charges today, not what was charged then (that was never saved).
+
+Verification: new test in `ResellerOwnCourierOrderTest`; reseller order, edit, voucher, portal, summary-card and track tests pass; full `php artisan test`: 4646 passed, 2 skipped, 0 failed.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main`.
+
+## 2026-11-16 - Reseller can change an order while its store cost is held
+
+Owner request: item 6 of the improvement list. Item 5 (keeping the store rate and the sale rate in their own columns on every line) was looked at and NOT done: `reseller_base_price` being empty or filled is what the commission, the store cost and the edit page use to tell the order types apart, so filling it everywhere would change money logic; a second pair of columns would only copy what `Order::resellerCostRate()` / `lineUnitPrice()` already give and could go stale; and the sale rate of old lines was never saved, so it cannot be filled in without inventing it.
+
+What changed:
+- `app/Services/ResellerOwnCourierService.php`: `canEdit()` no longer refuses an order with an open cost voucher; new `resettleHeldCost()` corrects the voucher and the deposit to the new store cost (extra: deposit first, then earnings, refused when short; less: earnings first, then deposit); audit action `reseller_order_cost_changed_with_order`.
+- `app/Services/ResellerOrderPlacementService.php::updateOrder()`: calls `resettleHeldCost()` for a store-delivered order; refuses a delivery-method change while a cost is held.
+- `app/Services/OrderActivityFeedService.php`: sentence for the new audit action.
+- `resources/views/filament/reseller/pages/edit-order.blade.php`: callout while the cost is held.
+- 3 new lang keys (en + bn).
+
+Known limits: no SMS for this correction (the reseller made the change themselves); staff changing the items in the ERP while a cost is held still does not correct the held amount.
+
+Needs Bangla review: the 3 new keys.
+
+Verification: new test in `ResellerBalanceVoucherTest` (more, less, refused when short, method change refused, statement total, full return on delivery, callout); `ResellerOrderEditTest`, `ResellerOwnCourierOrderTest`, TranslationParity, InfoTip pass; full `php artisan test`: 4645 passed, 2 skipped, 0 failed.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main`.
+
+## 2026-11-15 - SMS to the reseller when a cost is taken from / given back to the balance
+
+Owner request: item 3 of the improvement list. (Item 4, the voucher PDF in Bangla, was already done with the browser-check fixes: mPDF + Anek Bangla.)
+
+What changed:
+- `app/Services/ResellerNotificationService.php`: two new moments, `balance_taken` and `balance_returned` (words `:name :amount :order :voucher :balance`; here `:balance` is deposit + withdrawable earnings).
+- `app/Services/ResellerOwnCourierService.php`: `payFromBalance()` and `takeCostFromBalance()` queue the "taken" SMS, `returnCostToBalance()` the "given back" SMS (`notifyBalance()`, once per voucher).
+- Migration `2026_11_18_110000_add_reseller_balance_messages_to_storefront_settings.php`; `StorefrontSetting` fillable; two more boxes in Reseller Settings → SMS to resellers.
+- 4 new lang keys (en + bn).
+
+Known limit: a cancelled zero-condition order that was paid from the balance gives the money back without an SMS (only the cash-on-delivery cost return is messaged).
+
+Needs Bangla review: the 2 built-in SMS texts and the 2 box labels.
+
+Verification: new test in `ResellerBalanceVoucherTest` (queued once per voucher, text and balance, own wording, never twice); `ResellerNotificationsTest`, TranslationParity, InfoTip, MigrationIdentifierLength pass; full `php artisan test`: 4644 passed, 2 skipped, 0 failed.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main`.
+
+## 2026-11-15 - Reseller balance statement (portal page + ERP button)
+
+Owner request: item 2 of the improvement list — one statement of the reseller's balance.
+
+What changed:
+- `app/Services/ResellerBalanceStatementService.php`: merges deposit entries, payable profits, withdrawals (requested / approved / paid) and the earnings part of balance vouchers into dated rows with a running balance. No new table; nothing is written.
+- Portal: `app/Filament/Reseller/Pages/Statement.php` + `resources/views/filament/reseller/pages/statement.blade.php` (30 rows, Show more), registered in `ResellerPanelProvider`.
+- ERP: **Balance statement** button on `Resellers/Pages/ViewReseller.php` (modal).
+- Shared view `resources/views/filament/reseller/partials/balance-statement.blade.php`.
+- 8 new lang keys (en + bn).
+
+Known limit: a voucher's "given back" row is dated by the voucher's last update (no own timestamp is stored).
+
+Needs Bangla review: the 8 new keys.
+
+Verification: `ResellerBalanceVoucherTest` new test (statement total = deposit + available, other reseller excluded, portal page, ERP modal); browser at 360 px (Bangla, dark) and 1366 px, and the ERP modal; full suite — see commit status.
+
+Commit status:
+
+- Committed and pushed to `claude/reseller-module-status-v9tobe` after the full suite; `main` only with the owner's approval.
+
+## 2026-11-15 - Reseller balance screens: browser check and four fixes
+
+Owner request: check the reseller-balance screens that went live (item 1 of the improvement list).
+
+Checked in a real browser on a throw-away database (360 px and 1366 px, Bangla and English, light and dark): portal Vouchers page, voucher PDF, ERP order page of a zero-condition and a COD reseller order, printed invoice. No sideways overflow; the invoice prints the reseller's sale rate on both orders.
+
+Faults found and fixed:
+- Voucher PDF: Bangla company name and the taka sign were empty boxes (dompdf). Now mPDF + Anek Bangla, in the portal's language (`ResellerBalanceVoucherPdfController`, `reseller/balance-voucher-pdf.blade.php`).
+- Vouchers list on a phone: the Download button was off-screen. Now a card per voucher (`columns/voucher-card.blade.php`, `rp-card-table`).
+- ERP order page, phone layout: only the store rate showed on a reseller order (`filament/orders/mobile-view.blade.php`).
+- Order activity: raw event keys for the two balance actions (`OrderActivityFeedService`).
+
+Verification: full `php artisan test` on the final code: 4642 passed, 2 skipped, no failures.
+
+Commit status:
+
+- Committed and pushed to `claude/reseller-module-status-v9tobe`; `main` only with the owner's approval.
+
 ## 2026-11-15 — Voucher view page card/approval-trail design
 
 Owner asked for the voucher view page to get the same design treatment as the product view.
@@ -376,7 +500,8 @@ Verification:
 
 Commit status:
 - Ready to commit on `feature/erp-pages-pilot`.
-## 2026-11-15 (latest) - Reseller order invoice always shows the reseller's sale rate
+
+## 2026-11-15 - Reseller order invoice always shows the reseller's sale rate
 
 Owner request: on a zero-condition reseller order the ERP showed the store's reseller rate and the invoice could print it; whatever the condition, the invoice must carry the rate the reseller set for their customer.
 

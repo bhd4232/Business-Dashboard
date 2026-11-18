@@ -74,14 +74,49 @@ class ResellerOrderAssignmentService
         // $onlyMissing: an order that was already the reseller's keeps the base prices it froze; only lines added
         // since (no base price yet) are priced now.
         $items->when($onlyMissing, fn ($items) => $items->whereNull('reseller_base_price'))->each(function (OrderItem $item) use ($costPerUnit): void {
-            $base = $item->productVariant
-                ? $item->productVariant->resellerCost($costPerUnit)
-                : ($item->product ? ResellerPricing::basePrice($item->product, $costPerUnit) : null);
+            $base = $item->product ? ResellerPricing::storeRateFor($item->product, $item->productVariant, $costPerUnit) : null;
 
             $item->forceFill(['reseller_base_price' => $base])->saveQuietly();
         });
 
         app(ResellerCommissionService::class)->sync($order->refresh());
+    }
+
+    /**
+     * Owner request 2026-11-18: lines of a store-delivered reseller order that never kept the store's rate (a product
+     * staff added in the ERP after the order was placed) get it now, and the profit is booked again, so the cost and
+     * the profit shown to the reseller cover every product. Only lines whose product has a wholesale rate are
+     * priced; the others stay as they are. Returns the lines priced. With $dryRun nothing is written.
+     */
+    public function repairMissingCosts(Order $order, bool $dryRun = false): int
+    {
+        if (! $order->reseller_customer_id || $order->isResellerPrepaid()) {
+            return 0;
+        }
+
+        $costPerUnit = (float) ($order->company?->storefrontSetting?->reseller_cost_per_unit ?? 0);
+        $fixed = 0;
+
+        foreach ($order->items()->withoutGlobalScopes()->whereNull('reseller_base_price')->with(['product', 'productVariant'])->get() as $item) {
+            $base = $item->product ? ResellerPricing::storeRateFor($item->product, $item->productVariant, $costPerUnit) : null;
+
+            if ($base === null) {
+                continue;
+            }
+
+            $fixed++;
+
+            if (! $dryRun) {
+                $item->forceFill(['reseller_base_price' => $base])->saveQuietly();
+            }
+        }
+
+        if ($fixed > 0 && ! $dryRun) {
+            app(ResellerCommissionService::class)->sync($order->refresh());
+            app(\App\Services\AuditLogService::class)->record('reseller_order_costs_repaired', $order, null, ['lines' => $fixed]);
+        }
+
+        return $fixed;
     }
 
     /**

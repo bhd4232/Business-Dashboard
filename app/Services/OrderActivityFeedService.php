@@ -180,6 +180,26 @@ class OrderActivityFeedService
                 MoneyFormatter::number((float) ($log->new_values['amount_to_collect'] ?? 0)),
                 filled($log->new_values['note'] ?? null) ? ': '.$log->new_values['note'] : '',
             ),
+            'reseller_order_paid_from_balance' => sprintf(
+                'Order paid from the reseller\'s balance by %s (voucher %s: %s from the deposit, %s from earnings).',
+                $actor,
+                $log->new_values['voucher'] ?? '-',
+                $this->money($log->new_values['from_deposit'] ?? 0),
+                $this->money($log->new_values['from_earnings'] ?? 0),
+            ),
+            'reseller_order_cost_taken_from_balance' => sprintf(
+                'Store cost taken from the reseller\'s balance by %s (voucher %s: %s from the deposit, %s from earnings).',
+                $actor,
+                $log->new_values['voucher'] ?? '-',
+                $this->money($log->new_values['from_deposit'] ?? 0),
+                $this->money($log->new_values['from_earnings'] ?? 0),
+            ),
+            'reseller_order_cost_changed_with_order' => sprintf(
+                'The reseller changed the order, so the store cost held from their balance changed too (voucher %s: deposit %s, earnings %s).',
+                $log->new_values['voucher'] ?? '-',
+                $this->money($log->new_values['deposit_change'] ?? 0),
+                $this->money($log->new_values['earnings_change'] ?? 0),
+            ),
             'updated' => match (true) {
                 array_key_exists('status', $log->new_values ?? []) => sprintf(
                     'Order status changed to %s by %s.',
