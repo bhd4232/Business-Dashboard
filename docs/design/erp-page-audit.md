@@ -1,0 +1,238 @@
+# ERP page audit — design rollout
+
+> Generated 2026-11-14 from the admin panel navigation, resource registry and page registry with a super-admin session. This is the inventory the design rollout works from; hidden-by-permission pages must be checked again per role.
+
+## Summary
+
+- **82 resources** and **77 pages** are registered in the admin panel.
+- This audit lists **159 visible surfaces**: Tier A 10, Tier B 113, Tier C 32, exception 4.
+- Orders list, Order view and New order are the **reference freeze** pages; they must not change visually when the shared layer arrives.
+- The phone shell is implemented (L+ dock, minimal header, search, profile alerts); this audit covers the page interiors.
+
+## Tiers used
+
+| Tier | Treatment |
+| --- | --- |
+| **A — operational** | Header + KPI strip where meaningful, real-workflow tabs, quick filters, two-line rows, one primary action, phone cards, empty/loading states. |
+| **B — supporting** | Cards, compact rows, quick filters, Open/Edit only; fewer or no KPIs. |
+| **C — system/log/settings** | Filter-first dense rows, copyable IDs, section cards for settings; no decorative KPIs. |
+| **Exception** | Inbox, POS/chat, scan/fraud/handover keep their specialised layout; only tokens, header and buttons are shared. |
+
+## Tier A pages and KPI owner input
+
+KPI **numbers and definitions are not invented here**. The owner approves the metrics below before the pilot; where no decision exists the page uses a plain header + filters, not an empty KPI row.
+
+| Page | Candidate KPI strip (owner to approve) |
+| --- | --- |
+| Orders | Open orders, today’s orders, due amount, confirmed-but-unshipped, returns. |
+| Customers | New customers, active customers, due balance, at-risk customers. |
+| Products | Active products, low stock, out of stock, stock value. |
+| Vouchers | This month’s vouchers, pending approval, debit/credit total, cash/bank movement. |
+| Expenses | This month’s expenses, unpaid, top category, cash/bank paid. |
+| Purchases | Open purchases, received this month, owed to suppliers, landed cost pending. |
+| Courier bookings | In transit, delivered this month, failed/returned, COD due. |
+| Resellers | Active resellers, pending withdrawals, commission due, reseller sales this month. |
+| Quotations | Open quotations, expiring this week, converted this month, value. |
+
+## Proposed rollout order (owner approval required)
+
+1. **Shared layer + reference freeze** — tokens, card/fold/row/header/empty/filter/save classes; before/after screenshots of Orders list, Order view and New order.
+2. **Pilot** — Customers (list/view/form), Products (list/form), Vouchers (list/form); desktop + phone, dark, empty, permission, build/tests.
+3. **Wave 1 — daily sales** — Orders list/new-order, Purchases, Expenses, Customer payments, Supplier payments.
+4. **Wave 2 — fulfilment/partners** — Courier bookings/dashboard, Resellers, Quotations, Supplier orders, Goods receipts.
+5. **Wave 3 — master data** — Inventory (products, categories, warehouses, stock pools/movements), CRM master pages, Storefront offers/carousels/pages/payment methods.
+6. **Wave 4 — money/insight** — Vouchers already piloted, Accounts, Transaction ledgers, Investment projects/investors, Reports, Ads/AI tools.
+7. **Wave 5 — system/settings/exceptions** — Settings, Users/Roles, logs/backups/versions, Inbox/POS/scan/fraud/handover; shared shell only.
+
+## Shared layer required before the pilot
+
+| Layer | Purpose |
+| --- | --- |
+| Page header | Same title/subtitle/actions scale as Orders; phone action menu stays. |
+| KPI strip | 2-up phone / 4-up desktop; values, labels and trend only where owner-approved. |
+| Card + fold | One surface, one border, one radius; fold summary 48px; no nested cards. |
+| List rows | Two-line operational rows; flat rows inside ledgers; status chips. |
+| Filters | Quick filter pills + search; no permanent dense filter panel on phone. |
+| Empty/loading | Compact one-card states; no screen-sized empty illustration. |
+| Save/footer | Existing floating-save and action docks; no second save UI. |
+
+## Full inventory
+
+| Area | Page / resource | Path | Registered pages | Tier |
+| --- | --- | --- | --- | --- |
+| Ads | Ads | `/ads` | page | B |
+| Ads | New meta ad campaign | `/ads/create-meta-ad-campaign` | page | B |
+| Ads | Meta ad accounts | `/ads/meta-ad-accounts` | index, trash, create, edit | B |
+| Ads | Ai assistant | `/ads/meta-ads-ai-assistant` | page | B |
+| Ads | Dashboard | `/ads/meta-ads-dashboard` | page | B |
+| Ads | Events manager | `/ads/meta-events-manager` | page | B |
+| AI Tools | Ai tools | `/ai-tools` | page | B |
+| AI Tools | Image generation | `/ai-tools/image-generation` | page | B |
+| AI Tools | Image governance | `/ai-tools/image-governance` | page | B |
+| AI Tools | Image library | `/ai-tools/image-library` | page | B |
+| AI Tools | Tool menu | `/ai-tools/tool-menu` | page | B |
+| AI Tools | Video generation | `/ai-tools/video-generation` | page | B |
+| AI Tools | Video governance | `/ai-tools/video-governance` | page | B |
+| AI Tools | Video library | `/ai-tools/video-library` | page | B |
+| Company | Company management | `/company-management` | page | B |
+| Company | Companies | `/company-management/companies` | index, create, view, edit | B |
+| Company | Company settings | `/company-management/company-settings` | page | B |
+| Courier | Courier | `/courier` | page | B |
+| Courier | Courier bookings | `/courier/courier-bookings` | index, view | A |
+| Courier | Handover sheet | `/courier/courier-handover-sheet` | page | B |
+| Courier | Dashboard | `/courier/courier-merchant-dashboard` | page | B |
+| Courier | Payments | `/courier/courier-payment-history` | page | B |
+| Courier | Courier providers | `/courier/courier-providers` | index, create, edit | B |
+| Courier | Courier returns | `/courier/courier-returns` | index | B |
+| Courier | Courier status logs | `/courier/courier-status-logs` | index | C |
+| Courier | Courier webhook logs | `/courier/courier-webhook-logs` | index | C |
+| Courier | Customer blacklists | `/courier/customer-blacklists` | index, create, edit | B |
+| Courier | Customer risk events | `/courier/customer-risk-events` | index | B |
+| Courier | Customer risk profiles | `/courier/customer-risk-profiles` | index | B |
+| Courier | Customer risk reviews | `/courier/customer-risk-reviews` | index | B |
+| Courier | Risk settings | `/courier/customer-risk-settings` | page | B |
+| Courier | Fraud checker | `/courier/fraud-checker` | page | B |
+| Courier | Scan parcels | `/courier/scan-parcels` | page | B |
+| CRM | Crm | `/crm` | page | B |
+| CRM | Agent desk | `/crm/agent-desk` | page | B |
+| CRM | Ai inbox report | `/crm/ai-inbox-report` | page | Exception |
+| CRM | Setup checklist | `/crm/ai-setup-checklist` | page | B |
+| CRM | Amazon ses | `/crm/amazon-ses` | page | B |
+| CRM | Broadcasts | `/crm/broadcasts` | index, create, edit | B |
+| CRM | Faqs | `/crm/company-faqs` | index, trash, create, edit | B |
+| CRM | Connect whatsapp app | `/crm/connect-whats-app-business-app` | page | B |
+| CRM | Ai / team activity | `/crm/conversation-activity` | page | B |
+| CRM | Chat channels | `/crm/conversation-channels` | index, create, trash, edit | B |
+| CRM | Email inbox | `/crm/email` | page | B |
+| CRM | Email delivery | `/crm/email-delivery` | page | B |
+| CRM | Email inbox settings | `/crm/email-inbox` | page | Exception |
+| CRM | Email templates | `/crm/email-templates` | page | B |
+| CRM | Inbox | `/crm/inbox` | page | Exception |
+| CRM | Knowledge base | `/crm/knowledge-documents` | index, trash, create, edit | B |
+| CRM | Leads | `/crm/leads` | index, create, trash, view, edit | B |
+| CRM | Needs attention | `/crm/needs-attention` | page | B |
+| CRM | Quick replies | `/crm/quick-replies` | index, trash, create, edit | B |
+| CRM | Quotations | `/crm/quotations` | index, create, trash, edit | A |
+| CRM | Sales automation | `/crm/sales-automation` | page | B |
+| CRM | Sales follow-ups | `/crm/sales-follow-ups` | page | B |
+| CRM | Support chat | `/crm/support-chat-settings` | page | Exception |
+| CRM | To chase | `/crm/to-chase` | page | B |
+| CRM | Unanswered questions | `/crm/unanswered-questions` | page | B |
+| CRM | Whatsapp web login | `/crm/whats-app-web-login` | page | B |
+| Documentation | Documentation | `/documentation` | page | B |
+| Finance | Finance | `/finance` | page | B |
+| Finance | Accounts | `/finance/accounts` | index, create, trash, view, edit | B |
+| Finance | Expense categories | `/finance/expense-categories` | index, create, trash, view, edit | B |
+| Finance | Smart scans | `/finance/expense-scans` | index, create, view, edit | B |
+| Finance | Expenses | `/finance/expenses` | index, create, trash, view, edit | A |
+| Finance | Transaction ledgers | `/finance/transaction-ledgers` | index, view | C |
+| Finance | Vouchers | `/finance/vouchers` | index, create, trash, view, edit | A |
+| General | Dashboard | `/admin` | page | B |
+| General | Fund sources | `—` | — | B |
+| General | Fund transfers | `—` | — | B |
+| General | Investments | `—` | view | B |
+| Inventory | Inventory | `/inventory` | page | B |
+| Inventory | Categories | `/inventory/categories` | index, trash, create, view, edit | B |
+| Inventory | Products | `/inventory/products` | index, create, bulk-stock, trash, view, edit | A |
+| Inventory | Stock movements | `/inventory/stock-movements` | index, create, view, edit | B |
+| Inventory | Stock pools | `/inventory/stock-pools` | index, create, trash, bulk-link, edit | B |
+| Inventory | Stock by warehouse | `/inventory/warehouse-stock-report` | page | B |
+| Inventory | Transfer history | `/inventory/warehouse-transfer-history` | page | B |
+| Inventory | Warehouses | `/inventory/warehouses` | index, create, trash, edit | B |
+| Investments | Investments | `/investments` | page | B |
+| Investments | Portal agreements | `/investments/agreement-templates` | index, trash, create, edit | B |
+| Investments | Channel partners | `/investments/channel-partners` | index, create, view, edit | B |
+| Investments | Exchange rates | `/investments/exchange-rates` | index, trash, create, edit | B |
+| Investments | Investment projects | `/investments/investment-projects` | index, create, trash, view, edit | B |
+| Investments | Investor drafts | `/investments/investor-drafts` | index, trash, edit | B |
+| Investments | Investor groups | `/investments/investor-groups` | index, create, view, edit | B |
+| Investments | Investor portal settings | `/investments/investor-portal-settings` | page | B |
+| Investments | Investor requests | `/investments/investor-requests` | index | B |
+| Investments | Investors | `/investments/investors` | index, create, view, edit | B |
+| Investments | Payout batches | `/investments/payout-batches` | index, view | B |
+| Investments | Project settlements | `/investments/project-settlements` | index, view | B |
+| Purchasing | Purchasing | `/purchasing` | page | B |
+| Purchasing | Goods receipts | `/purchasing/purchase-receipts` | index, create, view, edit | B |
+| Purchasing | Purchases | `/purchasing/purchases` | index, create, trash, view, edit | A |
+| Purchasing | Account entries | `/purchasing/supplier-account-adjustments` | index | B |
+| Purchasing | Supplier imports | `/purchasing/supplier-imports` | index | B |
+| Purchasing | Supplier orders | `/purchasing/supplier-orders` | index, create, view, edit | B |
+| Purchasing | Supplier payments | `/purchasing/supplier-payments` | index, create, trash, view, edit | B |
+| Purchasing | Suppliers | `/purchasing/suppliers` | index, trash, create, view, edit | B |
+| Reports | Reports | `/reports` | page | B |
+| Reports | Reports | `/reports/reports` | page | B |
+| Reports | Supplier product account | `/reports/supplier-product-account` | page | B |
+| Reports | Supplier report | `/reports/supplier-report` | page | B |
+| Resellers | Resellers | `/resellers` | page | B |
+| Resellers | Reseller profits | `/resellers/reseller-commissions` | index | B |
+| Resellers | Deposit entries | `/resellers/reseller-deposits` | index | B |
+| Resellers | Reseller levels | `/resellers/reseller-levels` | index, trash | B |
+| Resellers | Withdrawal requests | `/resellers/reseller-payout-requests` | index | B |
+| Resellers | Products | `/resellers/reseller-product-prices` | index | A |
+| Resellers | Reseller sales report | `/resellers/reseller-sales-report` | page | B |
+| Resellers | Reseller settings | `/resellers/reseller-settings` | page | B |
+| Resellers | Variations | `/resellers/reseller-variation-prices` | index | B |
+| Resellers | Resellers | `/resellers/resellers` | index, trash, view, edit | A |
+| Sales | Sales | `/sales` | page | B |
+| Sales | Customer payments | `/sales/customer-payments` | index, create, trash, view, edit | B |
+| Sales | Customers | `/sales/customers` | index, trash, create, view, edit | A |
+| Sales | Orders | `/sales/orders` | index, create, view, edit | A |
+| Settings | Settings | `/settings` | page | C |
+| Settings | App versions | `/settings/app-versions` | page | C |
+| Settings | Audit logs | `/settings/audit-logs` | index, view | C |
+| Settings | Backups | `/settings/backups` | page | C |
+| Settings | Cloud storage | `/settings/cloud-storage-settings` | page | C |
+| Settings | Deployment settings | `/settings/coolify-deployment-settings` | page | C |
+| Settings | Deployment errors | `/settings/deployment-errors` | index, view | C |
+| Settings | Documentation articles | `/settings/documentation-articles` | index, trash, create, edit | C |
+| Settings | Email log | `/settings/email-logs` | index | C |
+| Settings | Smart scan | `/settings/expense-scan-settings` | page | C |
+| Settings | Image providers | `/settings/image-provider-settings` | page | C |
+| Settings | Integrations | `/settings/integrations` | page | C |
+| Settings | Login security | `/settings/login-security-settings` | page | C |
+| Settings | Logs | `/settings/logs` | page | C |
+| Settings | Media hub | `/settings/media` | index | C |
+| Settings | Mobile crash reports | `/settings/mobile-crash-reports` | index, view | C |
+| Settings | Order whatsapp card | `/settings/order-whats-app-card` | page | C |
+| Settings | Product setup | `/settings/product-setup` | page | C |
+| Settings | Prompt enhancer | `/settings/prompt-enhancer-settings` | page | C |
+| Settings | Push notifications | `/settings/push-notification-settings` | page | C |
+| Settings | R2 backups | `/settings/r2-backups` | page | C |
+| Settings | Release notes | `/settings/release-notes` | page | C |
+| Settings | Sms dashboard | `/settings/sms-dashboard` | page | C |
+| Settings | Sms log | `/settings/sms-logs` | index | C |
+| Settings | User roles | `/settings/user-roles` | index, trash, create, edit | C |
+| Settings | Users | `/settings/users` | index, trash, create, view, edit | C |
+| Settings | Video providers | `/settings/video-provider-settings` | page | C |
+| Shipping | Containers | `/containers` | index, create, edit | B |
+| Shipping | Shipments | `/shipments` | index, create, edit | B |
+| Site | Site | `/storefront` | page | B |
+| Site | Offers | `/storefront/offers` | index, trash, create, edit | B |
+| Site | Product carousels | `/storefront/product-carousels` | index, trash, create, edit | B |
+| Site | Product reviews | `/storefront/product-reviews` | index, trash | B |
+| Site | Incomplete checkouts | `/storefront/storefront-cart-records` | index, view | B |
+| Site | Storefront checkout attempts | `/storefront/storefront-checkout-attempts` | index | C |
+| Site | Storefront complaints | `/storefront/storefront-complaints` | index, edit | B |
+| Site | Storefront meta events | `/storefront/storefront-meta-events` | index | C |
+| Site | Storefront pages | `/storefront/storefront-pages` | index, trash, create, edit | B |
+| Site | Payment methods | `/storefront/storefront-payment-methods` | index, trash, create, edit | B |
+| Site | Storefront payments | `/storefront/storefront-payments` | index | B |
+| Site | Storefront settings | `/storefront/storefront-settings` | index, create, edit | B |
+| Site | Storefront slides | `/storefront/storefront-slides` | index, trash, create, edit | B |
+
+## Audit findings
+
+- The admin panel has **82 resources** but only a subset are high-traffic daily work; treat logs, settings and AI tools as Tier C/B, not card-heavy dashboards.
+- Several registered resources are cluster landing pages or read-only logs; the wave plan must cover list/view/form pages, not every route equally.
+- Inbox, Email inbox, support chat, scan parcels, fraud checker and handover sheet are layout exceptions; changing their cards would break their workflows.
+- Some resources have no index route in the current registry (`fund sources`, `fund transfers`, `investments`). They are hidden or reached from another page; fix the route/registry separately, not by inventing a list page.
+- Orders list/view/new-order are already the reference design; the shared layer must be a no-op there after the freeze check.
+
+## Open owner decisions
+
+1. Approve the Tier A pages and the actual KPI numbers/definitions (or say “no KPI” for a page).
+2. Approve the wave order above, or move pages between waves.
+3. Confirm whether app-wide 90/95% screen zoom should be applied in production; it scales the frozen order action dock and needs an exception.
+4. Confirm whether the per-error Retry/Details center is required now; `DeploymentError` currently has no retry contract.
+
+No page code is changed by this audit. The next implementation step is the shared layer + Customers/Products/Vouchers pilot after decisions 1–2.

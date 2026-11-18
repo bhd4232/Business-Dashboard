@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Bottom navigation — three more directions</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 11 9-8 9 8"/><path d="M5 10v10h14V10"/></symbol>
+    <symbol id="i-building" viewBox="0 0 24 24"><path d="M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"/><path d="M16 9h2a2 2 0 0 1 2 2v10"/><path d="M8 7h4M8 11h4M8 15h4"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></symbol>
+    <symbol id="i-orders" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2"/><path d="M8 9h8M8 13h6M8 17h4"/></symbol>
+    <symbol id="i-cube" viewBox="0 0 24 24"><path d="m21 16-9 5-9-5V8l9-5 9 5Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="i-truck" viewBox="0 0 24 24"><path d="M10 17h4V5H2v12h3"/><path d="M20 17h2v-3.34a2 2 0 0 0-.59-1.42L18 9h-4v8h1"/><circle cx="7.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></symbol>
+    <symbol id="i-tag" viewBox="0 0 24 24"><path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82Z"/><circle cx="7" cy="7" r="1.5"/></symbol>
+    <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M20 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h15v12H5a2 2 0 0 1-2-2V5"/><path d="M16 13h2"/></symbol>
+</svg>
+
+<div class="board">
+    <div class="eyebrow">Business Dashboard · Phone navigation · More directions</div>
+    <h1>Three more ways to shape the bottom bar.</h1>
+    <p class="lede">
+        B (floating dock) remains the selected direction. These three explore different ergonomics without changing
+        the five slots: a notched bar, a morphing active tab, and split floating islands. The order view's action dock
+        stays frozen in all three.
+    </p>
+    <div class="rules">
+        <div class="rule"><i></i>D · Notch bar</div>
+        <div class="rule"><i></i>E · Morphing tab</div>
+        <div class="rule"><i></i>F · Split islands</div>
+        <div class="rule"><i></i>Same five slots</div>
+        <div class="rule"><i></i>Order dock untouched</div>
+    </div>
+
+    <div class="phones">
+        <section class="phone-wrap">
+            <div class="phone-cap"><b>D · Notch bar</b><span>curved cutout, raised +</span></div>
+            <div class="phone">
+                <div class="statusbar"><span>8:03</span><span>●●●  ▮</span></div>
+                <div class="topbar">
+                    <button class="icon-btn"><svg class="icon"><use href="#i-menu"/></svg></button>
+                    <div class="search"><svg class="icon sm"><use href="#i-search"/></svg>Search</div>
+                    <div class="avatar">ZA</div>
+                </div>
+                <div class="page page-d">
+                    <h2>Orders</h2>
+                    <p>Thursday, 13 November</p>
+                    <div class="card">
+                        <div class="card-head"><b>MAIN-20261113-03</b><span>৳ 5,000</span></div>
+                        <div class="card-meta">Floating Create Customer · 2 pcs</div>
+                        <div class="card-tags"><span class="tag warn">Processing</span><span class="tag">Courier</span></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-head"><b>MAIN-20261113-02</b><span>৳ 1,800</span></div>
+                        <div class="card-meta">Rahim Uddin · 1 pc</div>
+                        <div class="card-tags"><span class="tag ok">Confirmed</span></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-head"><b>MAIN-20261113-01</b><span>৳ 1,000</span></div>
+                        <div class="card-meta">CAM · 2 pcs</div>
+                        <div class="card-tags"><span class="tag ok">Completed</span></div>
+                    </div>
+                </div>
+                <nav class="nav-d" aria-label="Quick navigation">
+                    <svg class="nav-d-shape" viewBox="0 0 390 70" preserveAspectRatio="none" aria-hidden="true">
+                        <path d="M0 1 H150 C160 1 164 8 170 16 C178 28 186 33 195 33 C204 33 212 28 220 16 C226 8 230 1 240 1 H390 V70 H0 Z" fill="#fff" stroke="#e4e2dc" stroke-width="1"/>
+                    </svg>
+                    <div class="nav-d-grid">
+                        <button class="tab"><span class="tab-icon"><svg class="icon"><use href="#i-home"/></svg></span><span class="tab-label">Dashboard</span></button>
+                        <button class="tab"><span class="tab-icon"><svg class="icon"><use href="#i-building"/></svg></span><span class="tab-label two">Main Company</span></button>
+                        <span></span>
+                        <button class="tab is-active"><span class="tab-icon"><svg class="icon"><use href="#i-orders"/></svg></span><span class="tab-label">Orders</span></button>
+                        <button class="tab"><span class="tab-icon"><svg class="icon"><use href="#i-cube"/></svg></span><span class="tab-label">Products</span></button>
+                    </div>
+                    <div class="fab-wrap"><button class="fab" aria-label="Quick create"><svg class="icon"><use href="#i-plus"/></svg></button></div>
+                </nav>
+            </div>
+            <div class="note"><b>Distinct silhouette</b><p>The bar curves around the quick-create button; the active tab uses a soft pill and underline. B is still the selected direction.</p></div>
+        </section>
+
+        <section class="phone-wrap">
+            <div class="phone-cap"><b>E · Morphing tab</b><span>icon-only → labelled</span></div>
+            <div class="phone">
+                <div class="statusbar"><span>8:03</span><span>●●●  ▮</span></div>
+                <div class="topbar">
+                    <button class="icon-btn"><svg class="icon"><use href="#i-menu"/></svg></button>
+                    <div class="search"><svg class="icon sm"><use href="#i-search"/></svg>Search</div>
+                    <div class="avatar">ZA</div>
+                </div>
+                <div class="page page-e">
+                    <h2>Orders</h2>
+                    <p>Thursday, 13 November</p>
+                    <div class="card">
+                        <div class="card-head"><b>MAIN-20261113-03</b><span>৳ 5,000</span></div>
+                        <div class="card-meta">Floating Create Customer · 2 pcs</div>
+                        <div class="card-tags"><span class="tag warn">Processing</span><span class="tag">Courier</span></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-head"><b>MAIN-20261113-02</b><span>৳ 1,800</span></div>
+                        <div class="card-meta">Rahim Uddin · 1 pc</div>
+                        <div class="card-tags"><span class="tag ok">Confirmed</span></div>
+                    </div>
+                </div>
+                <nav class="nav-e" aria-label="Quick navigation">
+                    <div class="nav-e-grid">
+                        <button class="tab" aria-label="Dashboard"><svg class="icon"><use href="#i-home"/></svg></button>
+                        <button class="tab company-tab"><svg class="icon"><use href="#i-building"/></svg><span class="tab-label">Main Company</span></button>
+                        <div class="fab-wrap"><button class="fab" aria-label="Quick create"><svg class="icon"><use href="#i-plus"/></svg></button></div>
+                        <button class="tab is-active"><svg class="icon"><use href="#i-orders"/></svg><span class="tab-label">Orders</span></button>
+                        <button class="tab" aria-label="Products"><svg class="icon"><use href="#i-cube"/></svg></button>
+                    </div>
+                </nav>
+            </div>
+            <div class="note"><b>Content-first</b><p>Inactive tabs are icon-only; the active tab expands to show its label. Company stays labelled because it is a switcher.</p></div>
+        </section>
+
+        <section class="phone-wrap">
+            <div class="phone-cap"><b>F · Split islands</b><span>two docks + centre +</span></div>
+            <div class="phone">
+                <div class="statusbar"><span>8:03</span><span>●●●  ▮</span></div>
+                <div class="topbar">
+                    <button class="icon-btn"><svg class="icon"><use href="#i-menu"/></svg></button>
+                    <div class="search"><svg class="icon sm"><use href="#i-search"/></svg>Search</div>
+                    <div class="avatar">ZA</div>
+                </div>
+                <div class="page page-f">
+                    <h2>Dashboard</h2>
+                    <p>Today at a glance</p>
+                    <div class="card">
+                        <div class="card-head"><b>Today's sales</b><span class="tag ok">+12%</span></div>
+                        <div class="card-head" style="margin-top:6px"><b style="font-size:18px">৳ 48,500</b><span>42 orders</span></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-head"><b>Pending courier</b><span>8 orders</span></div>
+                        <div class="card-meta">3 need a booking today</div>
+                    </div>
+                </div>
+                <nav class="nav-f" aria-label="Quick navigation">
+                    <div class="nav-f-island">
+                        <button class="tab is-active"><span class="tab-icon"><svg class="icon"><use href="#i-home"/></svg></span><span class="tab-label">Dashboard</span></button>
+                        <button class="tab company-tab"><span class="tab-icon"><svg class="icon"><use href="#i-building"/></svg></span><span class="tab-label">Main Company</span></button>
+                    </div>
+                    <button class="fab" aria-label="Quick create"><svg class="icon"><use href="#i-plus"/></svg></button>
+                    <div class="nav-f-island">
+                        <button class="tab"><span class="tab-icon"><svg class="icon"><use href="#i-orders"/></svg></span><span class="tab-label">Orders</span></button>
+                        <button class="tab"><span class="tab-icon"><svg class="icon"><use href="#i-cube"/></svg></span><span class="tab-label">Products</span></button>
+                    </div>
+                </nav>
+            </div>
+            <div class="note"><b>Airy and balanced</b><p>Two small docks keep the centre button separate. The most spacious option; needs careful spacing for long company names.</p></div>
+        </section>
+    </div>
+
+    <div class="foot">
+        <div><small>D · Notch</small><div>Strongest visual identity; more custom CSS/SVG than A or B.</div></div>
+        <div><small>E · Morphing</small><div>Most content space; inactive tabs need tooltips/aria labels.</div></div>
+        <div><small>F · Split</small><div>Most airy; company name and small screens need extra testing.</div></div>
+    </div>
+</div>
+</body>
+</html>

@@ -71,7 +71,9 @@ release needs a signed release build — see below.
   **signed release APK** (artifact `zamzam-mail-release-apk`) when the four
   `MAIL_KEYSTORE_*` / `MAIL_KEY_*` secrets exist, else the debug APK
   (`zamzam-mail-debug-apk`). Keystore, secrets and how staff install it:
-  `docs/mail-app-install.md`.
+  `docs/mail-app-install.md`. It runs on the self-hosted runner (the GitHub-hosted
+  minutes are not available) and also keeps the APK in `~/zamzam-mail-apk/` on
+  that machine, in case the artifact upload fails.
 - `BuildConfig.MAIL_APP` (true only in `mail`) switches on two things in
   `MainActivity`: the app lock (`AppLock`: fingerprint/face the phone counts as
   strong, else the screen PIN; on every cold start and after 60 s away) and

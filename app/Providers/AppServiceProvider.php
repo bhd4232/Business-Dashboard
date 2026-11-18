@@ -94,6 +94,10 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Events\MigrationsEnded;
 use Illuminate\Http\Request;
+use Illuminate\Queue\Events\JobExceptionOccurred;
+use Illuminate\Queue\Events\JobFailed;
+use Illuminate\Queue\Events\JobProcessed;
+use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Queue;
@@ -143,6 +147,23 @@ class AppServiceProvider extends ServiceProvider
         });
 
         // A migration run may have created a missing table: re-check (ModuleHealth).
+        // A queued job chooses its own company and clears it when it ends. On a worker
+        // that is right; on the sync queue (tests, local development) the job runs inside
+        // the caller's request, so the caller's company is put back when the job is done
+        // (audit SEC-18).
+        $companyBeforeJob = [];
+        Event::listen(JobProcessing::class, function (JobProcessing $event) use (&$companyBeforeJob): void {
+            $companyBeforeJob[spl_object_id($event->job)] = app(CompanyContext::class)->snapshot();
+        });
+        Event::listen([JobProcessed::class, JobFailed::class, JobExceptionOccurred::class], function ($event) use (&$companyBeforeJob): void {
+            $key = spl_object_id($event->job);
+
+            if (isset($companyBeforeJob[$key])) {
+                app(CompanyContext::class)->restore($companyBeforeJob[$key]);
+                unset($companyBeforeJob[$key]);
+            }
+        });
+
         Event::listen(MigrationsEnded::class, function (): void {
             ModuleHealth::forget();
         });

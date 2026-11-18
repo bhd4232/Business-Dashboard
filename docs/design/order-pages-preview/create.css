@@ -1,0 +1,295 @@
+/* Create-order design preview. Shares the order-view tokens and card system. */
+
+.form-head-card {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 14px 16px;
+}
+.form-head-main { flex: 1; min-width: 0; }
+.form-head-eyebrow {
+    color: var(--muted);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+.form-head-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 3px;
+    font-size: 17px;
+    font-weight: 750;
+    letter-spacing: -.02em;
+}
+.form-head-sub {
+    margin-top: 4px;
+    color: var(--muted);
+    font-size: 12px;
+}
+.form-head-nums {
+    display: flex;
+    gap: 16px;
+    flex: none;
+}
+.form-head-nums > div {
+    min-width: 74px;
+    padding-left: 14px;
+    border-left: 1px solid var(--line);
+}
+.form-head-nums small {
+    display: block;
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 650;
+}
+.form-head-nums b {
+    display: block;
+    margin-top: 2px;
+    font-size: 16px;
+    font-weight: 750;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.form-head-nums .due b { color: var(--warn); }
+
+.field-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+.field { display: grid; gap: 6px; min-width: 0; }
+.field > label {
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 650;
+}
+.field-full { grid-column: 1 / -1; }
+.control {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 40px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--surface-2);
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 550;
+}
+.control > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.control .icon { width: 16px; height: 16px; color: var(--muted); }
+.control .money-prefix { color: var(--muted); font-weight: 650; }
+.control .control-chevron { margin-left: auto; }
+.control textarea { width: 100%; min-height: 82px; padding: 9px 0; border: 0; outline: 0; background: transparent; resize: vertical; font: inherit; color: var(--ink); }
+.control textarea::placeholder { color: var(--faint); }
+.control-note { align-items: flex-start; padding: 10px; }
+
+.customer-picked {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface-2);
+}
+.customer-picked .customer-avatar { width: 38px; height: 38px; }
+.customer-picked .customer-name { font-size: 14px; }
+.customer-picked .customer-meta {
+    margin-top: 2px;
+    color: var(--muted);
+    font-size: 11.5px;
+    line-height: 1.4;
+}
+.customer-picked .edit-link {
+    margin-left: auto;
+    color: var(--primary);
+    font-size: 11.5px;
+    font-weight: 700;
+}
+.customer-extra {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 9px;
+    color: var(--muted);
+    font-size: 11.5px;
+}
+.customer-extra .icon { width: 14px; height: 14px; color: var(--ok); }
+
+.item-edit {
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr) 92px 84px 28px;
+    gap: 9px;
+    align-items: center;
+    padding: 10px 0;
+    border-top: 1px solid var(--line-2);
+}
+.item-edit:first-of-type { border-top: 0; padding-top: 0; }
+.item-edit .item-thumb { width: 42px; height: 42px; }
+.item-edit .item-copy { min-width: 0; }
+.item-edit .item-name { font-size: 13px; font-weight: 650; }
+.item-edit .item-meta { margin-top: 2px; color: var(--muted); font-size: 11px; }
+.item-edit .item-subtotal {
+    text-align: right;
+    font-size: 13px;
+    font-weight: 750;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.qty-stepper {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2px;
+    height: 30px;
+    padding: 0 3px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+}
+.qty-stepper button {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 1;
+}
+.qty-stepper button:hover { background: var(--surface-2); color: var(--ink); }
+.qty-stepper b { min-width: 18px; text-align: center; font-size: 12px; font-variant-numeric: tabular-nums; }
+.remove-item {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--muted);
+}
+.remove-item:hover { background: var(--bad-soft); color: var(--bad); }
+.remove-item .icon { width: 15px; height: 15px; }
+.add-item {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    min-height: 39px;
+    margin-top: 9px;
+    border: 1px dashed var(--line);
+    border-radius: 9px;
+    background: transparent;
+    color: var(--primary);
+    font-size: 12px;
+    font-weight: 700;
+}
+.add-item:hover { border-color: var(--primary); background: var(--primary-soft); }
+.add-item .icon { width: 15px; height: 15px; }
+
+.summary-rows { display: grid; gap: 0; margin-top: 2px; }
+.summary-rows > div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 0;
+    border-top: 1px solid var(--line-2);
+    color: var(--muted);
+    font-size: 12.5px;
+}
+.summary-rows > div:first-child { border-top: 0; }
+.summary-rows b { color: var(--ink); font-weight: 650; font-variant-numeric: tabular-nums; }
+.summary-rows .summary-total {
+    padding-top: 9px;
+    border-top: 1px solid var(--line);
+    color: var(--ink);
+    font-size: 13.5px;
+    font-weight: 750;
+}
+.summary-rows .summary-total b { font-size: 18px; font-weight: 800; }
+.summary-rows .plus { color: var(--ok); }
+.summary-rows .minus { color: var(--bad); }
+
+.payment-progress { margin: 11px 0 7px; }
+.payment-progress .meter { margin: 0; }
+.payment-progress-text {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    color: var(--muted);
+    font-size: 11px;
+}
+.payment-progress-text b { color: var(--ink); }
+.payment-due { color: var(--warn) !important; }
+
+.create-savebar {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 50;
+    display: grid;
+    gap: 5px;
+    max-width: 430px;
+    margin: 0 auto;
+    padding: 8px 10px calc(10px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+    box-shadow: 0 -8px 24px rgb(28 25 23 / .06);
+}
+.create-savebar .btn-primary {
+    height: 44px;
+    border-radius: 10px;
+    font-size: 13.5px;
+}
+.create-savebar .save-another {
+    min-height: 32px;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 650;
+}
+.create-savebar .save-another:hover { color: var(--ink); }
+
+.mobile-create .mobile-content { padding-bottom: 8px; }
+.mobile-create { padding-bottom: 130px; }
+
+@media (max-width: 767px) {
+    .form-head-card { align-items: flex-start; flex-direction: column; gap: 12px; }
+    .form-head-nums { width: 100%; gap: 0; }
+    .form-head-nums > div { flex: 1; min-width: 0; padding-left: 10px; }
+    .form-head-nums > div:first-child { padding-left: 0; border-left: 0; }
+    .form-head-nums b { font-size: 15px; }
+    .field-grid { grid-template-columns: 1fr; }
+    .field-full { grid-column: auto; }
+    .item-edit {
+        grid-template-columns: 38px minmax(0, 1fr) auto;
+        grid-template-areas:
+            "thumb copy remove"
+            "thumb qty subtotal";
+        row-gap: 7px;
+    }
+    .item-edit .item-thumb { grid-area: thumb; width: 38px; height: 38px; }
+    .item-edit .item-copy { grid-area: copy; }
+    .item-edit .qty-stepper { grid-area: qty; justify-self: start; }
+    .item-edit .item-subtotal { grid-area: subtotal; }
+    .item-edit .remove-item { grid-area: remove; justify-self: end; }
+}
+
+button.card-head-action,
+button.edit-link {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+}

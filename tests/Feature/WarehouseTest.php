@@ -91,7 +91,8 @@ class WarehouseTest extends TestCase
         $this->assertSame(1, Warehouse::query()->count());
         $this->assertNull(Warehouse::query()->where('code', 'B-ONLY')->first());
 
-        app(CompanyContext::class)->clear();
+        // Looking across every company is asked for on purpose.
+        app(CompanyContext::class)->all();
 
         $this->assertSame(1, Warehouse::query()->where('company_id', $companyA->getKey())->count());
         $this->assertSame(2, Warehouse::query()->where('company_id', $companyB->getKey())->count());
@@ -122,7 +123,7 @@ class WarehouseTest extends TestCase
 
     protected function company(string $name): Company
     {
-        return Company::query()->create([
+        $company = Company::query()->create([
             'name' => $name,
             'slug' => Str::slug($name).'-'.Str::random(6),
             'invoice_prefix' => strtoupper(Str::random(4)),
@@ -130,5 +131,10 @@ class WarehouseTest extends TestCase
             'timezone' => 'Asia/Dhaka',
             'is_active' => true,
         ]);
+
+        // The test goes on as this company's admin (audit SEC-18: nothing is read before a company is chosen).
+        app(CompanyContext::class)->set($company);
+
+        return $company;
     }
 }

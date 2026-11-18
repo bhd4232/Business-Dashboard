@@ -1,5 +1,267 @@
 # Update Notes
 
+## 2026-11-16 (late) — ZamZam Mail: header and bottom bar stay in the inbox
+
+Owner: ZamZam Mail is its own email app, so hiding the header and the bottom bar when the inbox opens is bad UX. Cause: the phone full-screen rules for the Email page (`body:has(.zz-mail-page) .fi-topbar, .zz-bottom-nav-root ... {display:none}`, written 2026-11-05 for the ERP app) matched inside ZamZam Mail too.
+
+What changed (CSS only, `theme.css`, `@media (max-width: 760px)`): those hide rules, and the `.fi-main-ctn` bottom padding reset, now skip pages that carry the mail bar (`:not(:has([data-mail-bottom-nav]))`). In ZamZam Mail: `.zz-mail` height = `100dvh - 9.25rem - safe area` (header about 4rem, bar about 5rem), the Filament page title is hidden (redundant), the "Back to ERP" button is hidden. ERP app untouched.
+
+Verification: new test `test_the_mail_app_inbox_keeps_its_header_and_bottom_bar` checks the rules exist (see commit status). Not looked at on a phone: the 9.25rem is an estimate from the CSS; if the last rows sit under the bar or a gap shows, that number is the one to tune.
+
+Needs Bangla review: none.
+
+Commit status:
+
+- Committed on `feature/mail-app-distribution` and put on `main` on the owner's explicit approval (2026-11-17). `MailAppModeTest`: 15 passed; Pint passed. Checked in a desktop browser at 375px with the ZamZamMail User-Agent (header, bar and list all show); not on a real phone.
+
+## 2026-11-16 (later) — ZamZam Mail APK goes to staff through Firebase App Distribution
+
+Owner asked for a store-like way to get the APK to staff straight from the AWS runner (GitHub artifacts are over quota and staff have no GitHub login). Chosen: Firebase App Distribution (free on the Spark plan, same Firebase project, no store review). Google Play internal testing stays the later option.
+
+What changed:
+- `android-mail.yml`: last step "Send the APK to Firebase App Distribution" (`firebase-tools@13.29.1 appdistribution:distribute --app 1:569311109559:android:fc3f7ebcd313cafdbb4832 --groups staff`); skipped while the secret `FIREBASE_APP_DISTRIBUTION_SA` is missing. Job env gets that secret so the step `if` can test it.
+- `docs/mail-app-install.md`: owner setup and the Bangla staff install steps now start from the invite email.
+
+Owner did (2026-11-16, in the consoles): App Distribution enabled for ZamZam Mail, tester group, service account `ci-app-distribution` and its JSON key. Still the owner: save the JSON as the GitHub secret `FIREBASE_APP_DISTRIBUTION_SA` (whole file, not base64), delete the downloaded file, and check the service account has the role "Firebase App Distribution Admin" and the group alias is `staff`.
+
+Verification: workflow YAML parses; not yet run with the secret (see commit status).
+
+Needs Bangla review: the Bangla invite step in `docs/mail-app-install.md`.
+
+Commit status:
+
+- Committed on `feature/mail-app-distribution` (run 6 on the branch passed, including the Firebase step) and put on `main` on the owner's explicit approval (2026-11-16). Arrival of the invite email on a phone not checked.
+
+## 2026-11-16 (night) — ZamZam Mail bottom bar: taps did nothing
+
+Owner, on the phone after the company switch deployed: the Company button shows (header and favicon fine) but tapping it does nothing.
+
+Cause: `.zz-bottom-nav` in `resources/css/filament/admin/theme.css` is `pointer-events: none`; the ERP bar re-enables taps on its inner `.zz-bottom-dock`. The mail bar is a plain `<nav class="zz-bottom-nav …">` with no dock, so it inherited `none` and every tap went through to the page, the four tabs included. Found by reading the CSS; not reproduced in a browser.
+
+Fix: `.zz-bottom-nav[data-mail-bottom-nav] { pointer-events: auto; }`. New test `MailAppModeTest::test_the_mail_app_bar_takes_taps_itself` checks the rule exists. No PHP, markup or APK change; deploy runs `npm run build`.
+
+Not verified: on the phone after deploy. If the button still does nothing then, the next suspect is the Alpine state / sheet, and the check is the browser console on the phone.
+
+Needs Bangla review: none.
+
+Commit status:
+
+- Committed on `fix/mail-app-bar-taps` and put on `main` (877b62c6f) on the owner's explicit approval (2026-11-16). `MailAppModeTest`: 14 passed; Pint passed.
+
+## 2026-11-16 — Two tests made CI on `main` red (a clock-dependent one and a random one)
+
+CI #416 (the Android upload fix) failed in `tests` with 2 failures, so `cut-release` and `build-android` were skipped: no APK. Cause, found by reading the log and re-running locally:
+- `InboundEmailTest::test_a_reply_without_headers_joins_by_subject_and_sender_but_a_stranger_does_not` is clock-dependent. Its fixture mails are dated 2 Nov 2026 and `EmailThreadResolver` only joins by subject within `SUBJECT_WINDOW_DAYS` = 14 of `now()`, so it began to fail on 16 Nov 2026 at about 10:42 UTC (it passed in runs #414/#415 before that and failed 3 of 3 times locally after). Fix: `travelTo` 3 Nov 2026 inside that test. Product code untouched (real mail arrives fresh).
+- `AllCompaniesImsTest` used `'C'.random_int(1000, 9999)` as the prefix of two or more companies per test; two of them occasionally drew the same one (`UNIQUE constraint failed: companies.invoice_prefix`, seen in CI #416 and once locally). Fix: a counter. About ten other test files use the same random pattern (not changed; each is a small chance).
+
+Verification: both classes 53 passed (259 assertions); `AllCompaniesImsTest` alone 8 of 8 runs without a collision. The full suite is run before this goes to `main`.
+
+Commit status:
+- Committed (`01f60a0b`) and put on `main` on the owner's explicit approval (2026-11-16). Full suite on the branch before the merge with `main`'s company-switch commit: 4674 passed, 0 failed.
+
+## 2026-11-16 (evening) — ZamZam Mail: company switch in the phone bar
+
+Owner installed ZamZam Mail on a phone (screenshot): "No mailbox yet" for the current company and no way to switch. The top bar's company dropdown is hidden at phone width (`.fi-topbar .zz-company-switcher { display: none !important }`), and my mail bottom bar had `company => null` with a wrong comment that the switch "stays in the top bar's user menu".
+
+What changed:
+- `AdminBottomNavigation::companyData()` (extracted from `viewData()`, same output) now also feeds `mailViewData()`.
+- New partial `admin-bottom-company-sheet.blade.php` (the ERP bar's company sheet, moved unchanged) is included by both bars; the mail nav adds a **Company** button (favicon chip) when the user has several companies or is a super admin.
+- CSS: round 1.5rem avatar in the tab icon slot. Posts to the existing `admin.company.switch` route (access check unchanged).
+
+Verification: see the commit status below. Not looked at in a browser or on the phone (needs `npm run build` and a deploy; checked by tests only).
+
+Needs Bangla review: none (existing keys).
+
+Commit status:
+
+- Committed on `feature/mail-app-company-switch` and put on `main` (b3c69d679) on the owner's explicit approval (2026-11-16). `MailAppModeTest` + `AdminBottomNavigationTest`: 31 passed; Pint passed.
+
+## 2026-11-16 — Android build: keep the APK on the runner when GitHub's artifact storage is full
+
+First CI run with the fixed signing key steps (CI #414, before my push, same job): `build-android` built the APK and failed at "Upload APK": "Failed to CreateArtifact: Artifact storage quota has been hit". My own signing-certificate step sat after the upload, so it would have been skipped too. The ZamZam Mail workflow already handles this (copy on the runner, soft upload); the ERP job now does the same.
+
+Changes: `.github/workflows/deploy.yml` — certificate summary before the upload; "Keep a copy of the APK on the runner" (`~/zamzam-erp-apk/zamzam-erp-debug-<run number>.apk`, newest 10 kept, path on the run summary); `Upload APK` with `continue-on-error: true`. `docs/deployment.md`, `CHANGELOG.md` [Unreleased] updated. No application code, no UI strings.
+
+Verification: workflow YAML parses; the copy-and-prune commands run in a throwaway folder leave the newest 10 of 12 files. The change is not exercised by CI yet (it runs on pushes to `main`).
+
+Open for the owner: getting the APK off the runner needs access to that machine. A download that does not depend on GitHub (for example a login-protected page in the ERP) would fix it for good; not built, not decided.
+
+Commit status:
+- Committed (`1a0a22b5`) and put on `main` on the owner's explicit approval (2026-11-16).
+
+## 2026-11-16 — Android APK: a fixed signing key, so an update installs over the old app
+
+Owner report (screenshot): installing the new APK stops with "App not installed as package conflicts with an existing package". The `erp` debug APK is signed with Gradle's own debug key, and every fresh CI machine makes a new one, so each build had a different signature (Android only updates an app with the same key). Manifest check: the `fileprovider` authority uses `${applicationId}`, so it is not a provider clash with ZamZam Mail. Owner asked for a permanent fix.
+
+Changes:
+- `android/app/build.gradle`: `signingConfigs.debug` takes the key file from `ZZ_DEBUG_KEYSTORE_FILE` (password and alias default to the standard Android debug values); without it a local build keeps Gradle's own key.
+- `.github/workflows/deploy.yml` (`build-android`): "Prepare the app signing key" decodes the secret `ERP_KEYSTORE_BASE64` and checks it with `keytool -list` (fails before the build when it is wrong); the build sets `ZZ_VERSION_CODE` to the run number (it was 1 for every build); "Show the APK signing certificate" writes the SHA-256 to the run summary; "Remove the signing key file" always runs. Without the secret the job builds with a warning and the runner's own key.
+- `docs/deployment.md` "Android app signing key": the two steps for the owner (print the runner's key with `base64 -w0 ~/.android/debug.keystore`, save it as the secret), what the summary shows, and the "do not rename deploy.yml" note (a restarted run number is a lower version code).
+- `CHANGELOG.md` [Unreleased], `PROJECT_GUIDE.md`, `docs/codebase-map/other-apps.md` updated. No PHP code, no UI strings, no new Bangla keys.
+
+Verification:
+- Local `./gradlew assembleErpDebug` with a throwaway keystore: `apksigner verify --print-certs` shows that keystore's SHA-256 and `versionCode` 409; without the variables: the default debug key and version code 1.
+- `keytool -list` exits 1 for a wrong password and for a file that is not a keystore; passes for the decoded secret. The workflow file parses as YAML.
+- The CI run itself is not tested yet: the workflow runs on pushes to `main` and by hand, and the secret has to be added first.
+
+Owner steps (the only way to get this fully permanent):
+1. On the runner as `ubuntu`: `base64 -w0 ~/.android/debug.keystore`; add the output as the repository secret `ERP_KEYSTORE_BASE64` and keep a copy of the file.
+2. Uninstall the ZamZam Dashboard app on the phone once, then install an APK built from the runner (the one from CI run 43699237440 or any later one). The first install after that, and every later one, updates in place.
+
+Commit status:
+- Committed to the feature branch `claude/order-management-features-nafks7` (`cbefcf0d`), merged with `main` (ZamZam Mail runner change) and put on `main` on the owner's explicit approval (2026-11-16). The merge kept both [Unreleased] entries; the explicit `**Release type:** Maintenance Update` line of the Mail entry was dropped so the release is labelled from its content (`Fixed` + `Changed` = Patch/Fix Update; the version number is the same either way).
+
+## 2026-11-16 — ZamZam Mail Android workflow moves to the self-hosted runner
+
+Owner: the GitHub payment is suspended and will not be fixed, so GitHub-hosted jobs fail at start ("recent account payments have failed"). The ZamZam Mail workflow run on `main` (43835052829) died in 2 seconds for that reason. The owner asked whether the self-hosted runner can build it: yes, `build-android` in `deploy.yml` already does since 2026-11-15.
+
+What changed:
+- `.github/workflows/android-mail.yml`: `runs-on` is the self-hosted runner; the "Install Android SDK" step is copied from `deploy.yml` (SDK kept in `~/android-sdk`); Firebase file decoded into `$RUNNER_TEMP`; keystore removed by `trap`; the APK is also copied to `~/zamzam-mail-apk/`; both artifact uploads are `continue-on-error` (artifact storage is over quota).
+- `docs/mail-app-install.md`, `mobile-shell/README.md`: where to find the APK when the artifact is missing.
+
+Verification: workflow YAML parses. Run on the self-hosted runner from the branch: SDK install, Firebase file (it lists `com.zamzamint.mail`), `testMailDebugUnitTest` and `assembleMailDebug` passed; `Upload debug APK` failed softly because GitHub's artifact storage is full. Release signing secrets are still missing, so only the debug APK was built.
+
+Needs Bangla review: none.
+
+Commit status:
+
+- Committed (`79ffa35fd`) and put on `main` on the owner's explicit approval (2026-11-16). The workflow run from the branch (run 3) passed on the runner: Android unit tests and the debug APK; the artifact upload failed softly (storage quota), the APK is in `~/zamzam-mail-apk/zamzam-mail-debug-3.apk` on the runner.
+
+## 2026-11-16 — Dark-mode menu icon backgrounds follow the company colour
+
+Owner screenshot showed the More sheet icon tiles staying brown in dark mode while the selected company colour was blue; the tile rule was hard-coded to a translucent amber.
+
+Fix:
+- Dark mode uses the selected company colour's `--primary-950` shade for the More and quick-create icon tiles, the bottom-navigation company avatar, and the active bottom-navigation icon tile, so a blue company gets deep navy, a green company deep green, and so on.
+- Light mode is unchanged (`--primary-50` tiles).
+- The order view's frozen action dock is untouched.
+
+Verification:
+- `AdminBottomNavigationTest` 18 passed (123 assertions), including a CSS regression test for the dark rule.
+- Browser check at 390px in dark mode with a blue company: icon backgrounds and the bottom-navigation company/active-icon backgrounds resolve to the company's `--primary-950`, not amber.
+- `npm run build` passed with `NODE_OPTIONS=--max-old-space-size=8192`.
+- Review capture: `docs/design/more-menu-preview/more-menu-dark-company-shade.png`.
+
+Commit status:
+- Pushed to `feature/erp-pages-pilot` and then to `main` on the owner's instruction (2026-11-16).
+
+## 2026-11-16 — Quotations pilot: list, form and Trash
+
+Owner approved the all-page design and asked to implement it.
+
+What changed:
+- Quotations list: four KPIs (open, expiring this week, converted this month, total open value), real-status tabs, compact two-line rows and phone cards.
+- Primary action is **Edit**; Mark Sent / Accepted / Rejected / Convert to Order / Public link / WhatsApp are in `⋯`.
+- Expiring-this-week quick filter.
+- Create/Edit: the Quotation and Totals cards beside Items on desktop, stacked on phones; sticky Create/Save changes. The item repeater keeps the existing product, variation, quantity, price and total logic.
+- Trash: shared list/phone-card layer with **Restore** as the explicit button and permanent delete under `⋯`.
+- Public customer quotation page unchanged.
+- Bilingual labels for the new list/KPI/form/actions.
+
+Verification:
+- `QuotationsPilotTest` 3 passed (30 assertions); `QuotationTest`, `CrmTrashTest`, `TranslationParityTest` and `InfoTipGuardTest` pass.
+- Browser checks at 1440px and 390px, English and Bangla; no console/runtime errors.
+- `npm run build` passed with `NODE_OPTIONS=--max-old-space-size=8192`.
+
+Commit status:
+- Pushed to `feature/erp-pages-pilot` and then to `main` on the owner's instruction (2026-11-16), after merging the then-current `main` (v2.151.1) into the feature branch and checking the fast-forward.
+
+## 2026-11-15 — Security-audit work put on `main` (owner: "send what is done so far to main")
+
+`origin/main` (36 commits: v2.150.0 to v2.151.0, design pilot, Fund Transfers, reseller sale-rate invoices, Android CI on the self-hosted runner, mpdf) was merged into `ccr-0351925f-dtxzem`. Conflicts only in `.env.production.example`, `CHANGELOG.md`, `UPDATE_NOTES.md`, `docs/codebase-map/core-platform.md`, resolved by hand with both sides kept; `APP_VERSION` stays main's (the release cutter owns it). One slip caught and fixed: three of this branch's new `[Unreleased]` Security bullets had landed under the already released `[2.148.1]`; they are back in `[Unreleased]`, and a check against `origin/main` shows no `main` bullet missing.
+On the merged tree: `composer install` from the merged lock (Livewire 4.4.8, mpdf added), `npm ci`, `npm run build` OK. Full `php artisan test` with `COMPANY_SCOPE_FAIL_CLOSED` off: 4668 passed, 2 skipped, 0 failed (56074 assertions); with it on: the same.
+What goes live with this push (the switch itself stays off): the audit fixes since v2.149.0 (hardening switches for 2FA, HSTS and the chat cap; optional authenticator app; model hooks, relations and webhooks choosing their company; the storefront domain middleware ahead of route binding; reseller download pages; sync-queue jobs keeping the caller's company). Behaviour that changes even with the switch off: a record saved with no company chosen (webhook, job, command) now runs its hooks inside its own company; relations hanging off a loaded record ignore the chosen company.
+Commit status: pushed to `ccr-0351925f-dtxzem` and to `main` on the owner's explicit instruction.
+
+## 2026-11-15 — SEC-18 finished on the test side: the whole suite is green with the switch on and off
+
+Last steps (switch ON, the remaining ~10 failures): `ShippingFeeServiceTest`, `Ims\ProposalsAndJobsTest`, `PeopleTrashTest`, `CrmTrashTest`, `AiHandoverRulesTest` read after an API call or command that cleared the company, so they choose it again (for `PeopleTrashTest` it is the company of the API key, not the admin's). `MultiCompanyIsolationTest::company context boundary states` now states both behaviours explicitly (unset reads everything with the switch off, nothing with it on, `all()` works either way). Real code: `ResellerBalanceVoucherPdfController` and `ResellerProductPhotosController` look their record up after the portal's domain chose the company (route model binding ran first). A try at pinning `ResolveCompanyFromResellerPortalDomain` before `SubstituteBindings` like the storefront one broke five reseller tests with the switch off too (`auth:customer` then runs before the company is chosen), so it was taken out again.
+Result: full `php artisan test` with `COMPANY_SCOPE_FAIL_CLOSED` off: 4597 passed, 2 skipped, 0 failed; with it on: the same, 4597 passed, 2 skipped, 0 failed (55123 assertions each).
+Before the owner turns the switch on in production: the suite proves the tested paths, not every live path. Turn it on first where a mistake is cheap (a staging copy, or production at a quiet hour with Deploy Error Logs open), check a courier webhook, a payment return, the reseller portal and the storefront checkout, and keep the old behaviour one step away: unset `COMPANY_SCOPE_FAIL_CLOSED` and run `php artisan config:cache`. The switch stays OFF in every committed file.
+Commit status: committed and pushed to `ccr-0351925f-dtxzem`; not on `main`.
+
+## 2026-11-15 — SEC-18 step 9: sync-queue jobs keep the caller's company; more tests
+
+Full `php artisan test` with the switch ON after step 8: 29 failed (was 305), in 15 classes, none with an `app/` frame. One more real cause found by probing a failing Inbox test: a job that runs on the sync queue ends with `CompanyContext::clear()`, which wiped the company of the request that had dispatched it (a worker never notices; 35+ jobs and commands do it). Fix once instead of per job: `AppServiceProvider` remembers the context on `JobProcessing` and puts it back on `JobProcessed` / `JobFailed` / `JobExceptionOccurred`, via new `CompanyContext::snapshot()` and `restore()`. `tests/Feature/QueuedJobCompanyContextTest.php` (2 tests, fail without the listener). That also fixed the four Inbox tests in `CrmTrashTest` and `WhatsAppWebArchiveTest`.
+Test set-up: `WarehouseTest` (helper chooses the company; a cross-company read now asks for `all()` instead of `clear()`), and "look again as this company" lines after an entry point that cleared it in `AttentionQueueTest`, `ConversationModeTest`, `EmailSnoozeAndTrashTest`, `SaveVideoToDriveTest`, `SupplierImportTest`, `CrmTrashTest`, `AiHandoverRulesTest`. Per class, green with the switch on and off except `CrmTrashTest` and `AiHandoverRulesTest` (one test each still failing with the switch on, none with it off).
+Still failing with the switch on (about 10): `CrmTrashTest` 1, `AiHandoverRulesTest` 1, `Ims\ProposalsAndJobsTest` 3, `ShippingFeeServiceTest` 2, `ResellerPortalProductsTest` 2, `ResellerBalanceVoucherTest` 1, `PeopleTrashTest` 1, and `MultiCompanyIsolationTest::company context boundary states`, which asserts the old "unset reads everything" and has to change on the day the switch is turned on. Full `php artisan test` with the switch OFF for this commit: 4597 passed, 2 skipped, 0 failed (55121 assertions).
+Commit status: committed and pushed to `ccr-0351925f-dtxzem`; not on `main`.
+
+## 2026-11-15 — SEC-18 step 8: relations follow their record
+
+Remaining after step 7, switch ON, on the 24 classes still failing: 44 failed. None had an `app/` frame except one; most were a test reading with no company after an entry point that clears it. The app-side cause behind the rest: a relation read from a loaded record (`$conversation->channel`, `$message->conversation`) was scoped by the chosen company, so a job or webhook with none chosen got null. Fix at the source, once: `app/Models/Concerns/RelationsFollowTheirRecord.php` makes `belongsTo` / `hasOne` / `hasMany` ignore `CompanyScope` (the record itself came through the scope and the relation is tied to it by a key); `BelongsToCompany` uses it, and so do the four models that have no company id of their own but point at company-owned ones (`ConversationMessage`, `LeadActivity`, `BroadcastRecipient`, `ResellerProduct`; found by reflecting over every model). `StockPool` is left alone on purpose (its products belong to several companies). Direct queries (`Model::query()`) and route model binding are still scoped.
+`SesTrackingTest`: `setUp` chooses the company and the three tests that follow a webhook choose it again before reading (the webhook clears it).
+Result, switch ON, same 24 classes: 44 → 30 failed; `MetaMessagingReliabilityTest`'s app-side failures are gone. Full `php artisan test` with the switch OFF: 4595 passed, 2 skipped, 0 failed (55117 assertions).
+Commit status: committed and pushed to `ccr-0351925f-dtxzem`; not on `main`.
+
+## 2026-11-15 — SEC-18 step 4: re-measurement and the `InDefaultCompany` test trait
+
+Re-measurement with the switch ON after steps 2 and 3: 217 failed (was 305), in 60 test classes (was 79). By the first frame of each failure: 155 in the test itself (it creates or reads records with no company chosen), 24 in `app/` (validation hooks on records a test made without a company: `StockMovementService`, `CustomerPayment`, `SupplierPayment`, `OrderStatusWorkflowService`, `ProductCsvService`, `Shipment`), 38 without a frame (assertions).
+New test trait `tests/Concerns/InDefaultCompany.php` (uses Laravel's `setUp<Trait>` hook): the test acts as an admin of the default company. Added by script to each failing class and kept only where the class is green with the switch on AND off: 25 classes kept, 35 reverted. The 35 are the ones with several companies or with an entry point that has no signed-in user (SES / Meta / WhatsApp-web webhooks, scheduled sends, storefront and Next.js API, reseller portal, warehouse, shipping fee, trash pages); most show 1–5 failures with the switch on and none with it off, so each needs its own look.
+Verification: every kept class green with the switch on and off (run per class). Full suite not re-run for this commit; the switch stays off.
+Step 5 (same day): of the 35 classes left, 120 tests failed with the switch on and none of them in `app/` (first frame: 93 in the test, 27 assertions). The three Next.js API classes were the biggest group (38): the API middleware clears its company when a call ends (correct), so the tests' own reads after a call found nothing; their helpers (`api()`, `placeOrder()`, `place()`, `finalize()`, `getOrder()`) now put the test back as the company's admin after each call. `StorefrontApiAccountTest`, `StorefrontApiCheckoutTest`, `StorefrontApiTest`: green with the switch on and off.
+Step 6 (same day): ten Blade-storefront test classes each carry a private `createPublishedStorefrontCompany()` that builds a company and returns it without choosing it; the tests then read `$company->storefrontSetting` with no company. The helper now ends with `CompanyContext::set($company)` (the test goes on as that company's admin). Eight classes are green with the switch on and off (`StorefrontUxFixes`, `StorefrontBanner`, `StorefrontMenu` had 11 failures between them; `ProductCarousel`, `StorefrontSlide`, `StorefrontReorder`, `StorefrontB2b`, `StorefrontContentPages` already passed); `StorefrontFoundationTest` (4) and `StorefrontCustomerAuthTest` (1) kept their failures with the helper change and need their own look.
+Step 7 (same day), found by running those two classes with the exception handler off (a temporary copy of each test with `withoutExceptionHandling()`, deleted again) and reading the first `app/` frame: real code, not test set-up. (1) `ResolveCompanyFromDomain` ran after route model binding, so `/checkout/success/{order}` and the other domain routes looked their record up before any company was chosen; it is now pinned before `SubstituteBindings` in `bootstrap/app.php`, exactly like `SetCurrentCompany`. It reads only the host, so moving it earlier changes nothing else. (2) `$company->storefrontSetting` (used by about 30 storefront controllers) was scoped by the chosen company; the three settings relations on `Company` now ignore it. (3) `PreviewController::previewCompany()` and `PageController::domainStorefront()` pick the "first published storefront" for local preview across companies, on purpose (`withoutGlobalScopes()`).
+Result with the switch on: `StorefrontFoundationTest`, `StorefrontCustomerAuthTest`, `StorefrontMarketplaceProPagesTest`, `StorefrontMetaTrackingTest` (109 tests) green; with it off the same four green. A run of every Storefront / Reseller / Checkout / Portal / Preview / Offer / Cart / Domain / Subdomain / Nextjs / Page / Investor test with the switch off: 1991 passed. (One earlier run of a slightly smaller selection showed `InvestorPortalStaffEntryTest::the preview opens the portal pages even before a password was set` failing once; alone and in the two later runs it passes, so it looks like an unrelated flake; watch for it.)
+Commit status: committed and pushed to `ccr-0351925f-dtxzem`; not on `main`.
+
+## 2026-11-15 — SEC-18 step 2: courier and payment entry points (owner: "one by one")
+
+Area 1 of the plan: webhooks and their jobs. Tests are run with `COMPANY_SCOPE_FAIL_CLOSED=true` and with it off; each area is only done when both are green.
+Real code fixed (not just tests): `CourierWebhookController` (provider found explicitly, context set to its company), `ProcessCourierWebhook` (`with('provider')` and the `failed()` eager load were company-scoped, so they returned null with no company), `ZiniPayWebhookController`, `PayStationWebhookController`, `Storefront\CheckoutController::paymentReturn` / `paymentReturnPreview`, `Reseller\ResellerOnlinePaymentReturnController` (the payment is now looked up inside the domain's company, so a payment id of another company finds nothing). Test set-up fixed: `CourierStatusFlowAuditTest` (the webhook job clears the company when it ends; the test sets it again before counting).
+Verification: Courier*, Steadfast*, StorefrontOnlineGatewayCheckout, StorefrontPaystationPayment, StorefrontPreorderPayment, ResellerOnlineAdvancePayment, StorefrontCustomerAdvanceAndComplaint: 100 tests, green with the switch on and off. Full suite not re-run for this commit.
+Step 3 (same day): the same problem showed up in model hooks, so it is fixed once for all company-owned models: `BelongsToCompany::fireModelEvent()` runs every event except `retrieved` inside the record's own company when no company, "all" or "no access" is set (`CompanyContext::runAsCompanyOf()`); `Order` also wraps its hooks per listener (the company id is only known after the trait's `creating` hook) and takes its customer's name without the company scope (`Order::ownCustomerName()`). Seen with the switch on: the order, order-ledger, status-workflow, WooCommerce push and webhook tests went from 19 failures to the ones that read data in the test itself with no company chosen (test set-up, to be fixed per class). `MultiCompanyIsolationTest::company context boundary states` asserts the old "unset = all" behaviour and must be changed on the day the switch is turned on. Full `php artisan test` with the switch OFF after steps 2 and 3: 4595 passed, 2 skipped, 0 failed (55117 assertions). The re-measurement with the switch ON is in the next note.
+Still to do in SEC-18: WooCommerce / SES / Meta / WhatsApp-web / inbound-email webhooks, scheduled commands and jobs, the all-companies pages, storefront and Next.js API, then the remaining test set-ups. The switch stays off.
+Commit status: committed and pushed to `ccr-0351925f-dtxzem`; not on `main`.
+
+## 2026-11-14 — SEC-18 step 1: `COMPANY_SCOPE_FAIL_CLOSED` switch
+
+`app/Scopes/CompanyScope.php` and `config/security.php`: with `COMPANY_SCOPE_FAIL_CLOSED=true` an unset company context returns nothing (`1 = 0`) instead of every company. Default off: behaviour unchanged. A full `php artisan test` with the switch ON was started to count how much code still relies on the unset context; **Measured result (full `php artisan test`, switch ON): 305 failed, 2 skipped, 4290 passed; the 305 are spread over 79 test classes** (accounts and payments, supplier pages, orders and invoice print, the WooCommerce / courier / WhatsApp webhooks, the trash purge command, storefront and Next.js API tests, the all-companies pages, investor and reseller screens, scheduled alerts). Both kinds of cause are mixed in: test set-up that creates records with no company chosen, and real code paths (webhooks, queued jobs, commands, the all-companies pages) that run with no company set and rely on the old "read everything" behaviour. So the default cannot simply be flipped. The way forward is per area: give each webhook, job and command an explicit `CompanyContext::set()` or `all()`, fix the tests, run again with the switch on, and only then turn it on in production. Nothing turns the switch on; with it off behaviour is unchanged.
+Commit status: committed and pushed to `ccr-0351925f-dtxzem`; not on `main`.
+
+## 2026-11-14 — Open audit items: switches for 2FA, HSTS; support-chat limits (SEC-13, SEC-15, SEC-20, SEC-23)
+
+Owner said "do these" for the list of open items. Done here, only what can be done without breaking the live site:
+- `config/security.php` (new): `STAFF_TWO_FACTOR_REQUIRED` (Filament's `isRequired` on the three staff panels; proved with a throwaway test that, with it on, a signed-in user without an authenticator app is redirected to `/admin/multi-factor-authentication/set-up`, and with it off gets the page), `HSTS_INCLUDE_SUBDOMAINS`, `SUPPORT_CHAT_WEBSITE_MESSAGES_PER_DAY`. Panel routes are registered at boot, so after changing the variable run `php artisan config:cache` and `php artisan route:cache` again (a set-up route exists only when the switch was on at that time).
+- `SupportChatController`: the Next.js API counts the visitor's `client_ip` (the field the site already forwards for sign-in); a per-company daily cap applies to every website chat message.
+- `.env.production.example`: the three switches and the way to find the proxy address for `TRUSTED_PROXIES`.
+Files: `config/security.php`, `app/Http/Middleware/SecurityHeaders.php`, the three `*PanelProvider.php`, `app/Http/Controllers/SupportChatController.php`, tests in `SupportChatTest`, `StaffTwoFactorTest`, `SecurityHardeningTest` (the two new chat tests fail without the change).
+NOT done, with the reason: the CSP `script-src` is still report-only (a strict policy needs the violations the live site reports first); `TRUSTED_PROXIES` keeps `*` (the proxy address is the owner's to read from Coolify); Android release minify (no Android SDK here, and three JavaScript bridges, push, print and share, would break silently if shrinking removed them); SEC-18 is measured in the next note.
+Commit status: committed and pushed to `ccr-0351925f-dtxzem`; not on `main`.
+
+## 2026-11-15 — Merge `main` into the ERP pages pilot for the main push
+
+Owner instruction: push everything done so far to `main` together. `main` was 36 commits ahead (`v2.150.1`); it was fetched into the local object store with a pure-Python Git client because the sandbox's qroot/libc crashes `git fetch`, merged into `feature/erp-pages-pilot`, and every conflict was resolved by hand keeping both sides.
+
+Resolved:
+- `AdminPanelProvider`: keep the custom two-option English/Bangla profile switch; main's separate user-menu language actions are not duplicated. The quick-search route stays.
+- `admin-bottom-navigation.blade.php`: keep the L+ dock and its company/quick-create/More sheets for normal admin pages, and add main's four-tab ZamZam Mail bar under `$mailMode`.
+- `lang/en.json`, `lang/bn.json`: union of both key sets; `English` keeps the Bangla value `ইংরেজি` used by the custom switch.
+- `AdminLanguageSwitchTest`: assert the custom switch plus both language URLs.
+- `CHANGELOG.md` / `UPDATE_NOTES.md` / codebase maps: both histories kept; the pilot entries stay under `[Unreleased]`.
+- Customers phone card: the compact card now carries a working copy control again, so `CopyableColumnsTest` passes after the merge.
+
+Verification:
+- Merge conflict set resolved; no conflict markers outside vendor/node_modules.
+- Targeted batch: 88 passed (28,239 assertions), plus `CopyableColumnsTest` 4 passed.
+- `npm run build` passed with `NODE_OPTIONS=--max-old-space-size=8192`.
+- Full `php artisan test` is not runnable here: Composer cannot install the newly locked `mpdf` packages in this sandbox (qroot/libc crash), and the full suite still stops at the known `CourierHandoverSheetTest` qroot crash. The main branch's own release notes record the full suite green before this merge.
+
+Commit status:
+- Merge committed locally; main fast-forward push follows the owner's explicit approval.
+
+## 2026-11-15 - The Android build runs on the owner's runner
+
+Owner asked for the app's download link. There was none for the new version: `build-android` failed in 2 seconds on every CI run since 2026-11-13 10:55 (no runner, no log; most likely the GitHub-hosted free minutes are used up), so the last APK is the one from 2026-11-13 10:11 (v2.147.0, without `shareFile`). The owner pointed out the runner is connected as self-hosted.
+
+What changed: `build-android` in `.github/workflows/deploy.yml` now runs on `[self-hosted, linux, X64, zamzam]` and installs the Android SDK on first use (`~/android-sdk`). Verified here by running the same steps in a clean folder: SDK install (with the `python3 -m zipfile` fallback), `npx cap sync android`, `./gradlew assembleErpDebug` = BUILD SUCCESSFUL in 2 minutes, APK 4.9 MB, `shareFile` and `application/pdf` inside. Not run on the real runner yet: the first run happens when this reaches `main`.
+
+Not changed: `android-mail.yml` (ZamZam Mail) still uses `ubuntu-latest`; the debug APK is built without `google-services.json` here (the CI has the secret), so it was not shared.
+
+Commit status:
+
+- Committed on `claude/order-management-features-nafks7`; goes to `main` only with the owner's approval.
+
 ## 2026-11-14 — Merge of `origin/main` into the security-audit branch, ahead of putting it on `main`
 
 Owner approved the push to `main` and asked for the conflicts to be fixed. `origin/main` (39 commits, incl. v2.148.0 and the self-hosted CI runner) was merged into `ccr-0351925f-dtxzem`; conflicts were in `CHANGELOG.md`, `UPDATE_NOTES.md`, `lang/en.json`, `lang/bn.json`, `docs/codebase-map/core-platform.md`, `docs/codebase-map/other-apps.md`, `nginx.template.conf`, `docker/nginx.conf`, both browser-extension manifests and `tests/Feature/SupplierImportTest.php`. All resolved by hand, both sides kept:
@@ -170,6 +432,60 @@ Verification: full `php artisan test` on the final code: 4642 passed, 2 skipped,
 Commit status:
 
 - Committed and pushed to `claude/reseller-module-status-v9tobe`; `main` only with the owner's approval.
+
+## 2026-11-15 — Voucher view page card/approval-trail design
+
+Owner asked for the voucher view page to get the same design treatment as the product view.
+
+What changed:
+- Added `VoucherInfolist` + `VoucherViewData` and six view partials: identity/amount header, four facts, voucher details, approval trail, notes and attachments.
+- Attachments use the existing authenticated download route and keep their labels/types.
+- The page now shows submitted/verified/approved people and timestamps, result and rejection reason when present.
+- Edit, Move to trash, route, permissions, workflow and recorded values are unchanged.
+- Screenshots: `docs/design/vouchers-pilot/voucher-view-desktop.png`, `voucher-view-phone.png`, `voucher-view-phone-320.png`, `voucher-view-bangla.png`.
+
+Verification:
+- `VoucherViewDesignTest` 2 passed (23 assertions); `VouchersPilotTest`, `TranslationParityTest`, `InfoTipGuardTest` pass.
+- Browser checks at 1440px, 390px and 320px, English and Bangla.
+- `npm run build` passed with `NODE_OPTIONS=--max-old-space-size=8192`.
+
+Commit status:
+- Ready to commit on `feature/erp-pages-pilot`.
+## 2026-11-15 — Phone header light/dark logo fix
+
+Owner screenshot showed both the light and dark company logos side by side in the phone header (Deployment Errors, dark mode).
+
+Cause:
+- The phone topbar override in `theme.css` set `display: block` on every `.fi-topbar .fi-logo`. Filament's `fi-logo-light` / `fi-logo-dark` classes use display to show only the logo for the active theme, so the override made both visible.
+
+Fix:
+- Removed only that display override; the existing width/height/max-width and full vertical-logo sizing stay.
+- Added a CSS regression test so a future phone-header rule cannot force the logo display again.
+
+Verification:
+- Browser check with separate light and dark logo images at 390px: dark mode showed only `fi-logo-dark`, white mode only `fi-logo-light`.
+- `PageHeaderMobileMenuTest` 8 passed (34 assertions).
+- `npm run build` passed.
+
+Commit status:
+- Ready to commit on `feature/erp-pages-pilot`; main untouched until the owner approves.
+## 2026-11-15 — Product view page card/fold design
+
+Owner asked whether the product view was in the plan, then asked to implement it. The audit lists Products as Tier A (`view` included); the earlier Products pilot covered only list + form.
+
+What changed:
+- `ProductInfolist` now draws the approved product page: identity header (image, category, status/stock chips), four facts, product details, wholesale/reseller rules, variations, media, description fold.
+- `ViewProduct` stacks the Stock Movement History and Videos relation managers as folds (`ProductLedgerRelationManager`), instead of leaving them behind tabs.
+- Existing Edit action, route, permissions, field values, pricing, stock rules and relation-manager tables are unchanged.
+- Screenshots: `docs/design/products-pilot/product-view-desktop.png`, `product-view-phone.png`, `product-view-phone-320.png`, `product-view-bangla.png`.
+
+Verification:
+- `ProductViewDesignTest` 2 passed (20 assertions); `ProductsPilotTest` and `TranslationParityTest` pass.
+- Browser checks at 1440px, 390px and 320px, English and Bangla, dark tokens inherited from `.zz-pv`.
+- `npm run build` passed with `NODE_OPTIONS=--max-old-space-size=8192`.
+
+Commit status:
+- Ready to commit on `feature/erp-pages-pilot`.
 
 ## 2026-11-15 - Reseller order invoice always shows the reseller's sale rate
 
@@ -415,28 +731,227 @@ Commit status: committed and pushed to `ccr-0351925f-dtxzem`.
 
 ## 2026-11-13 - Order ledger cards match the sections above (duplicate heading kept from main)
 
-Owner report after the stacked-ledger change: the lower sections still did not match the cards at the top of the order page.
+## 2026-11-15 - Design review captures
+
+The owner asked to include all work done so far.
 
 What changed:
-- `.zz-ov-relations` now receives the same `--ov-*` tokens as the order cards; every `.fi-resource-relation-manager` is drawn as that card (same surface, line, 1rem radius, padding).
-- The ledger heading uses the same small uppercase muted style as the card headings.
-- Table chrome is transparent inside the card; empty header toolbars, the summary row and the phone column manager are hidden.
-- On phones the row is a separated item inside the card (border line, no second card layer); the desktop table keeps its columns.
-- Dark mode checked.
+- Added the remaining design review images for the phone shell, company switcher and order-ledger work.
+- Linked the list-page plan to the master ERP rollout plan and added the new-order phone capture to the order preview index.
+- Documentation only; no application code.
+
+Verification:
+- Files are the design captures already reviewed in the earlier work.
+
+Commit status:
+- Ready to commit on `feature/erp-pages-pilot`; no runtime change.
+## 2026-11-14 (latest) - Fund Transfers folded ledger
+
+Owner approved the design preview and asked to implement it.
+
+What changed:
+- Replaced the Fund Transfers `TableWidget` with one owner-approved folded ledger under the Vouchers list.
+- Closed state: live pending count, pending amount and this-month count.
+- Open state: compact rows with transfer/date/requester, from → to, amount/cost and status; one primary **Approve** action and **Reject** under `⋯`.
+- Phone uses the same card stacked; no table header, search or filter chrome.
+- `?ftStatus=pending|approved|rejected` opens and filters the fold for the existing summary-card drilldowns.
+- **New transfer** opens the voucher form with Fund Transfer selected (`?type=fund_transfer`).
+- Removed the old `filament/vouchers/fund-transfer-card.blade.php` view and the Vouchers table CSS.
+- Bilingual keys for the summary, empty state, actions, notifications and filter.
+
+Verification:
+- `FundTransfersWidgetTest` 5 passed (27 assertions).
+- `VouchersPilotTest`, `DashboardSummaryCardsTest`, `TranslationParityTest`, `InfoTipGuardTest` and `ModuleGuardTest` pass.
+- Browser checks at 1440px, 390px and 320px, plus Bangla and dark themes.
+- `npm run build` passed with `NODE_OPTIONS=--max-old-space-size=8192`.
+- Full `php artisan test` still stops in this sandbox with the existing qroot/libc `free(): invalid pointer` crash at `CourierHandoverSheetTest`; the targeted suites above are green. The unrelated existing `CopyableColumnsTest` Customers assertion is also red from the earlier pilot.
+
+Commit status:
+- Implementation committed as `70fc416060e50c036cf99e1fd0a7dcc21ef734ad` and pushed to `feature/erp-pages-pilot` (tree `03e198298cbc2e1cd8203b61cfa245fba1294b1a`).
+
+## 2026-11-14 (latest) - Vouchers list and form pilot
+
+Final page in the Customers -> Products -> Vouchers pilot order.
+
+What changed:
+- Vouchers list: four KPI cards (Pending, Verified, Paid, This month), All/Pending/Verified/Paid tabs with live counts, shared `.zz-list-page` layer and phone voucher cards.
+- Phone card: voucher number/date, submitter, type/transaction, amount/account, status and **Open + ellipsis**; desktop rows use the same compact two-line shape, one primary Open and an ellipsis action menu. The Fund Transfers section below is the folded ledger described in the latest entry.
+- Voucher form: Voucher and Parties & Account are open cards; Notes & Attachments is a fold. Workflow, permissions, fields and saving are unchanged.
+- New bilingual keys for the KPI/card/form labels.
+
+Verification:
+- `VouchersPilotTest` + voucher workflow/trash/isolation/translation/InfoTip batch: 29 passed (27,660 assertions).
+- Browser checks at 1440px and 390px: voucher list cards and form cards.
+- `npm run build` passed with `NODE_OPTIONS=--max-old-space-size=8192`.
+
+Commit status:
+- Ready to commit on `feature/erp-pages-pilot`; the pilot is complete.
+
+## 2026-11-14 (latest) - Products list and form pilot
+
+Next pilot after Customers (owner order: Customers -> Products -> Vouchers).
+
+What changed:
+- Products list: four KPI cards (Total SKU, Active SKU, Low stock, Stock value), All/Active/Inactive/Low stock tabs with live counts, shared `.zz-list-page` layer and phone product cards.
+- Phone card: name, SKU/category, active status, stock/reorder, status, selling price, low-stock warning; the card taps through to the product view.
+- Product form: Basic Information, Pricing and Stock, Wholesale (B2B), Product Images, Variations and Description use the open card/fold treatment and consistent icons. No field, validation, stock rule or save flow changed.
+- New bilingual keys for product KPIs, card labels and form section titles.
+
+Verification:
+- `ProductsPilotTest` 1 passed (12 assertions); `ProductStatsOverviewTest` still passes; combined batch 10 passed (27,531 assertions).
+- `TranslationParityTest` and `InfoTipGuardTest` pass.
+- Browser checks at 1440px and 390px: product list cards and product form cards.
+- `npm run build` passed with `NODE_OPTIONS=--max-old-space-size=8192`; deployment metadata regenerated.
+
+Commit status:
+- Ready to commit on `feature/erp-pages-pilot`; Vouchers remains.
+
+## 2026-11-14 (latest) - Customers list pilot + shared list layer
+
+Owner selected the plan's four Customers KPIs and the Customers -> Products -> Vouchers pilot order.
+
+What changed:
+- Orders list now uses the generic `.zz-list-page` layer via `HasListPageDesign`; visual freeze confirmed on desktop/phone.
+- Customers list: KPI cards (Total customers, With due, High risk, New this month), tabs (All, Active, Inactive, With due) with live counts, two-line desktop rows, risk/status badges, and phone customer cards with contact, type/source, risk, balance and actions.
+- Customer view: Order History is a card list with invoice/date, stage, items, money and Open; the wide table/header/search are gone, and the empty state is a quiet one-line card. Customer list query eager-loads `riskProfile`; KPI queries are company-scoped and wrapped in ModuleGuard. The existing customer view keeps its identity/money/contact/risk cards; the form uses the shared open-card + Address-fold treatment. No business logic, permissions or routes changed.
+- New bilingual keys for the KPI labels/notes and card labels.
+
+Verification:
+- `CustomersPilotTest` 1 passed (12 assertions); `ListPageDesignTest` 1 passed (4 assertions).
+- Combined pilot batch: 37 passed (27,649 assertions), including `TranslationParityTest` and `InfoTipGuardTest`.
+- Browser checks at 1440px and 390px; empty state and customer cards reviewed.
+- `npm run build` passed with `NODE_OPTIONS=--max-old-space-size=8192`; deployment metadata regenerated.
+
+Commit status:
+- Ready to commit on `feature/erp-pages-pilot`; Customers list/view/form are reviewed. Products and Vouchers remain.
+
+## 2026-11-14 (latest) - ERP page audit
+
+Next plan step after the phone shell: the full admin page inventory is now documented.
+
+What changed:
+- `docs/design/erp-page-audit.md` (new): 82 resources + 77 registered pages = 159 surfaces, sorted by area and Tier A/B/C/exception.
+- Tier A: Orders, Customers, Products, Vouchers, Expenses, Purchases, Courier bookings, Resellers, Quotations.
+- KPI candidates are listed but explicitly left for owner approval; no numbers were invented.
+- Proposed pilot: Customers, Products, Vouchers; then daily sales, fulfilment/partners, master data, money/insight, system/settings/exceptions.
+- Shared-layer requirements and reference-freeze rules are listed before the pilot.
+- No page code changed; owner gates are the KPI numbers and wave order.
+
+Verification:
+- Inventory generated from the admin panel navigation/resource/page registries with a super-admin session.
+- No PHP/CSS/JS changed in this audit.
+- Commit status: ready to commit with the audit document.
+
+## 2026-11-14 (latest) - Phone shell L+: navigation, header, search and profile alerts
+
+Owner request: finish the approved phone design. The phone shell now uses the L+ dock, the company favicon switcher, the minimal header and the profile menu for notifications, app errors and language.
+
+What changed:
+- Bottom dock: four fixed tabs (Dashboard, Orders, Products, More), company favicon at the left with green status dot, quick-create at the right. Company and quick-create both 54px at 390px and 50px at 320px. More is a hierarchical sheet (groups -> pages -> child items); quick create is a bottom sheet that opens the existing create actions.
+- Company sheet: search, All Companies (super admin), current check and the other companies. The favicon comes from Company Settings (`CompanySettingsService::faviconUrl()`); the initial is only a fallback.
+- Phone header: full vertical logo at natural ratio, one search icon and the profile avatar. The hamburger, company dropdown and bell are hidden below 1024px. The search icon opens a top sheet backed by `Admin\QuickSearchController` (`GET /admin/quick-search`) for pages, orders, products and customers.
+- Profile menu: notifications (with unread count), persistent App errors row (super admin) and a two-option English/Bangla switch. Avatar rings: red for app errors, amber for an available app update, red count badge for unread notifications. App errors stay highlighted until the deployment-error log is clear.
+- App upgrade: floating bottom notice with Upgrade/Later; desktop bottom-right, phone above the dock, stacked above the visible dirty save bar.
+- The order-view action dock is hidden from the global L+ dock and was not changed.
 
 Changed files:
-- `resources/css/filament/admin/theme.css`
-- `docs/design/list-pages-preview/verification/order-view-ledgers-{mobile,desktop,mobile-dark}.png`
+- `app/Livewire/AdminBottomNavigation.php`, `app/Providers/Filament/AdminPanelProvider.php`
+- `app/Http/Controllers/Admin/QuickSearchController.php` (new)
+- `resources/views/filament/partials/admin-bottom-navigation.blade.php`, `admin-bottom-navigation-tab.blade.php`
+- New partials: `company-avatar`, `mobile-profile-menu-items`, `phone-search-trigger`, `profile-alert-state`
+- `resources/views/filament/partials/app-updater.blade.php`, `resources/views/livewire/mobile-database-notifications-menu-item.blade.php`
+- `resources/js/app-updater.js`, `resources/css/filament/admin/theme.css`
+- `app/Filament/Resources/{Orders,Products,Customers}/*Resource.php`
+- `lang/en.json`, `lang/bn.json`
+- `tests/Feature/AdminBottomNavigationTest.php`, `AdminLanguageSwitchTest.php`, `PageHeaderMobileMenuTest.php`, `QuickSearchTest.php` (new)
+- `docs/design/erp-design-rollout-plan.md`, `PROJECT_GUIDE.md`, `docs/codebase-map/core-platform.md`
 - `CHANGELOG.md`, `UPDATE_NOTES.md`
 
 Verification:
-- Browser at 390 × 844, 1440px and dark mode: the four ledger cards now match the top order cards; no tab strip; payment/cost rows visible.
-- `OrderMobileViewTest` + order ledger suites: **45 passed** (206 assertions) from the previous commit; CSS-only follow-up.
+- `AdminBottomNavigationTest`: 17 passed (114 assertions).
+- `AdminLanguageSwitchTest`: 4 passed; `QuickSearchTest`: 3 passed.
+- Combined targeted run: 76 passed (27,857 assertions); `PageHeaderMobileMenuTest`: 7 passed after removing a backtracking regex.
+- `TranslationParityTest`: 2 passed (27,430 assertions); `InfoTipGuardTest`: 2 passed.
+- `npm run build` passed with `NODE_OPTIONS=--max-old-space-size=8192`; deployment metadata regenerated.
+- Full `php artisan test` was attempted; the sandbox stopped it with `free(): invalid pointer` / `[qroot-CRASH] signal=6` after the CourierHandoverSheetTest block, with no failed assertion recorded. Targeted suites above are green; this is the known qroot/libc sandbox blocker, not a test failure.
+- Browser checks at 390px and 320px: dock, More company/quick sheets, search results, profile alert/language, app-upgrade notice, 390 desktop header.
+- `mobile-view.blade.php` and `.zz-ov-dock` / `.zz-ov-dk` / `.zz-ov-go` are unchanged.
+
+Deferred:
+- App-wide 90/95% zoom is still preview-only; production zoom would also scale the frozen order action dock and needs an explicit exception.
+- The full ERP page wave order and Tier A KPI numbers remain owner-gated.
+
+Commit status:
+- Ready to commit on `feature/phone-shell`; targeted suites and build are green, and the full-suite attempt hit the known qroot/libc crash with no failed assertion.
+
+
+## 2026-11-13 (latest) - New order page: same card language as the order view
+
+Owner request: the order create page should use the same design concept as the approved order view.
+
+What changed:
+- Customer, Items, Totals and Payment are open cards with uppercase muted headings; Invoice details and Note are folds, matching the order view.
+- A selected customer is shown as a compact card under the picker with avatar, name, phone and copyable address; the picker and every field/saving rule are unchanged.
+- The totals header uses plain dividers instead of coloured boxes; form fields use neutral soft surfaces.
+- The cards are scoped to `.fi-resource-orders` (`.zz-pf-*`); the order view's phone bottom dock was not touched.
+- No form field, validation, permission or save flow changed.
+
+Changed files:
+- `app/Filament/Resources/Orders/Schemas/OrderForm.php`
+- `resources/views/filament/orders/form-customer-address.blade.php`
+- `resources/css/filament/admin/theme.css`
+- `tests/Feature/OrderFormRedesignTest.php`
+- `docs/design/order-pages-preview/*`
+- `CHANGELOG.md`, `UPDATE_NOTES.md`, `PROJECT_GUIDE.md`, `docs/codebase-map/sales-orders-couriers.md`
+
+Verification:
+- `OrderFormRedesignTest` 5 passed (42 assertions); the combined order form/view run: 49 passed.
+- Browser at 1440px and 390px with a customer and product selected.
+- `npm run build` passed.
+- `git diff` confirms no changes to `mobile-view.blade.php` or `.zz-ov-dock` / `.zz-ov-dk` / `.zz-ov-go`.
+
+Commit status:
+- Ready to commit on `feature/order-ledger-cards`.
+
+## 2026-11-13 (latest) - Order view ledgers: collapsible cards, matching the upper folds
+
+Owner request: the four ledger sections must look exactly like the order page's upper folds, be collapsible, stay collapsed when empty, and open with their values when they have records. The phone bottom action bar is frozen and must not change.
+
+What changed:
+- The four relation managers (Payments History, Associated Costs, Extra shipments, Status History) now render as one collapsible card each, using `OrderLedgerRelationManager` + `resources/views/filament/orders/ledger-relation-manager.blade.php`.
+- Filled ledgers open by default and show a compact count/total in the summary; empty ledgers stay collapsed with `No payments` / `No costs` / `No shipments` / `No changes`.
+- The summary row matches the upper folds: 48px, muted 13px title, short value, rotating chevron. No icon in the summary.
+- Phone and desktop rows are flat: `resources/views/filament/orders/relation-cards/{payment,cost,extra-shipment,status}.blade.php`. The old nested `zz-rm-card` wrappers are gone.
+- The table header, column headers, per-page selector and single-page pagination are hidden inside the ledger; empty states are reduced to a one-line note.
+- The phone bottom dock (`.zz-ov-dock` / `.zz-ov-dk` / `.zz-ov-go`) and `mobile-view.blade.php` were not touched.
+- New bilingual keys: `No payments`, `No costs`, `No shipments`, `No changes`, `1 payment`, `:count payments`, `1 cost`, `1 shipment`, `:count shipments`, `1 change`, `:count changes`.
+
+Changed files:
+- `app/Filament/Resources/Orders/RelationManagers/OrderLedgerRelationManager.php` (new)
+- `app/Filament/Resources/Orders/RelationManagers/PaymentsRelationManager.php`
+- `app/Filament/Resources/Orders/RelationManagers/CostsRelationManager.php`
+- `app/Filament/Resources/Orders/RelationManagers/ExtraShipmentsRelationManager.php`
+- `app/Filament/Resources/Orders/RelationManagers/StatusTransitionsRelationManager.php`
+- `resources/views/filament/orders/ledger-relation-manager.blade.php` (new)
+- `resources/views/filament/orders/relation-cards/*.blade.php`
+- `resources/css/filament/admin/theme.css`
+- `tests/Feature/OrderMobileViewTest.php`
+- `lang/en.json`, `lang/bn.json`
+- `docs/design/order-view-redesign-plan.md`, `docs/design/order-ledger-redesign/README.md`
+- `docs/design/order-ledger-redesign/verification/*.png` (new)
+- `docs/codebase-map/sales-orders-couriers.md`, `PROJECT_GUIDE.md`
+- `CHANGELOG.md`, `UPDATE_NOTES.md`
+
+Verification:
+- `OrderMobileViewTest` + `OrderExtraShipmentTest` + `OrderLedgersTest` + `TranslationParityTest` + `OrderManagementFeaturesTest`: **54 passed** (27,607 assertions).
+- Browser at 390 × 844: filled ledgers open with exact rows; empty ledgers collapsed; dark mode checked; an empty ledger opens to a one-line note.
+- Browser at 1440px: two-column layout, ledgers in the left column, production header action icons, empty state collapsed.
+- `git diff` confirms no changes in `resources/views/filament/orders/mobile-view.blade.php` or the `.zz-ov-dock` / `.zz-ov-dk` / `.zz-ov-go` rules.
 - `NODE_OPTIONS=--max-old-space-size=4096 npm run build`: passed.
 
 Commit status:
 
-- Ready to commit on `feature/order-ledger-cards` and push to `main` with the owner's approval.
+- Ready to commit on a feature branch; `main` waits for the owner's explicit approval.
 
 ## 2026-11-13 - Order view ledgers: stacked sections, no tabs
 
@@ -2037,7 +2552,12 @@ Verification (2026-11-01, plain `php artisan test`, in a worktree of `origin/mai
 
 Commit status: committed on `fix/woocommerce-description-repair`, merged into `main` on the owner's approval ("মেইনে মারজ করে দেও") and pushed to `origin/main` on the owner's approval ("হ্যাঁ, পুশ করো"). Nothing is run on the live products yet: deploy, then dry run on the server, then `--apply`. Files: `app/Support/WooCommerceDescription.php`, `app/Services/WooCommerceImportService.php`, `tests/Feature/WooCommerceImportTest.php`, `CHANGELOG.md`, `UPDATE_NOTES.md`, `PROJECT_GUIDE.md` (changed); `app/Services/WooCommerceDescriptionRepairService.php`, `app/Console/Commands/RepairWooCommerceDescriptions.php`, `tests/Feature/WooCommerceDescriptionDecideTest.php`, `tests/Feature/WooCommerceDescriptionRepairTest.php` (new).
 
-## 2026-11-07 (latest) - `origin/main` merged into this branch (owner: "মেইনে মার্জ কর")
+## 2026-11-07 (latest) - Language menu: always a way back to English
+
+Owner report (screenshot of Sales → Orders): after "Switch to Bangla" there was no way back to English. The cause could not be reproduced on the server (a Bangla session shows "Switch to English"), but the menu offered only one link chosen from the current language, so any wrong reading left no way back. The user menu now lists **English** and **বাংলা** together, the one in use with a tick. 2 new keys (`English`, `Bangla`) in both lang files. Checked: `AdminLanguageSwitchTest`, `TranslationParityTest`, `InfoTipGuardTest`.
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr`; `main` only on the owner's go-ahead.
+
+## 2026-11-07 - `origin/main` merged into this branch (owner: "মেইনে মার্জ কর")
 
 `main` was 153 commits ahead (28 conflicting files). Merged with a normal merge commit, no rebase, no force; every conflict was resolved by hand keeping both sides (CHANGELOG, UPDATE_NOTES, both lang files and the code-map files keep both entries; where `main` redesigned a page — Purchase form and wizard, Order form, reseller Create / Edit order, Withdrawals, Email delivery usage, Reports — `main`'s layout was taken and this branch's ⓘ, Trash and `info-tip:keep` changes were put back on it).
 - **Rules re-applied to what `main` brought in:** ~55 `helperText()` / `description()` texts moved into `->infoTip(__())`, 13 Section descriptions into `InfoTip::heading`, 6 Blade paragraphs into `<x-info-tip>`, 18 marked `info-tip:keep` (step subtitles, empty states, warnings, mock-ups); the Products list got the Trash button back; purchase numbers keep the "in Trash" message; the six new email tables that name a user (`email_messages`, `email_threads`, `email_rules`, `email_imports`, `email_ai_runs`) are in `UserTrashService::RECORD_COLUMNS`; 1 new key (favicon of the ERP) in both lang files. **Needs Bangla review:** "Small square icon shown in the browser tab of the ERP…".

@@ -433,6 +433,7 @@ Release-note audience filtering in `app/Support/AppRelease.php` recognizes inlin
 - Filament database notifications are eagerly mounted and poll every 15 seconds. The mobile avatar-menu notification badge is a matching Livewire poller and counts only unread Filament-format rows.
 - Business alerts are company-scoped: `notifications.company_id` (indexed) is set on create, `App\Models\DatabaseNotification` has a `company` global scope, and `User::notifications()` uses it, so the bell, badge, mobile menu, mark-all-read and clear show only the active company plus system-wide (`company_id = null`) rows. Super admins receive every company's alerts (`BusinessNotificationService::notifyCompany()`), and `GET /admin/notifications/open?token=...` switches the session to the alert's company before redirecting. Push links are host-independent `/admin` paths (`App\Support\NotificationActionUrl`); an absolute storefront/reseller URL is what made the Capacitor APK open the system browser and hit a 404. Phone browsers no longer register web push (the APK is the mobile channel). Verify with `php artisan test --filter=Notification` and a real company-B push tap.
 - The Android app defaults the admin panel to **90% zoom**: the panel's HEAD_END render hook sees the WebView's `; wv` user-agent and adds `html { zoom: 0.9; width: 100%; }`. A normal mobile browser is untouched. No APK rebuild; test `AppWebViewZoomTest` in both cases.
+- **The Android APK built by CI updates the app without an uninstall (owner report 2026-11-16).** Android accepts an update only when it carries the same signing key, and a fresh build machine makes a new random debug key, so the `erp` debug APK is now signed with one fixed key from the repository secret `ERP_KEYSTORE_BASE64` (`android/app/build.gradle` `signingConfigs.debug`, `.github/workflows/deploy.yml` step "Prepare the app signing key"; setup in `docs/deployment.md`, "Android app signing key"). The version code is the workflow run number. Without the secret the job warns and signs with the runner's own debug key. The run's summary page shows the signing certificate (SHA-256); the same value in two builds means an update installs over the old app. After the key changes once, the app on the phone has to be uninstalled once.
 - The avatar menu exposes native **Profile Settings** at `/admin/profile`. It edits only the signed-in user's name, email, and password; role/company access remains outside that form.
 - Deferred upgrade retains the currently loaded frontend shell only. The server-side PHP/backend changes when the release is deployed, and a refresh, sign-in, Android process restart/WebView eviction, deep link, or app reopen can load that current backend before acknowledgement. Preserving the old full application until a device approves requires immutable old/new blue/green releases, restart-safe per-device or per-user sticky routing, shared sessions/database/object storage, backward-compatible migrations, and explicit promotion/retirement; a single replaced Coolify container cannot guarantee that behavior.
 - The admin panel includes a Release Notes page rendered with native Filament sections, badges, buttons, and empty states without page-local CSS.
@@ -1048,7 +1049,8 @@ Sales behavior:
 
 Order detail page (`ViewOrder` / `OrderInfolist`) — metrics parity work added 2026-08-14:
 
-- **Order view ledgers are stacked sections, not tabs:** Payments History, Associated Costs, Extra shipments and Status History are mounted eagerly below the order (`ViewOrder::getRelationManagersContentComponent()`); on phones each row is a card from `resources/views/filament/orders/relation-cards/`, with the table shown from 768px up. CSS `.zz-ov-relations`, `.zz-rm-table`, `.zz-rm-card`.
+- **Order view ledgers are collapsible cards, not tabs:** Payments History, Associated Costs, Extra shipments and Status History are mounted eagerly below the order (`ViewOrder::getRelationManagersContentComponent()`); each uses `OrderLedgerRelationManager` + `ledger-relation-manager.blade.php`. Filled ledgers open by default, empty ones stay collapsed. Both phone and desktop rows come from `resources/views/filament/orders/relation-cards/` as flat rows; CSS `.zz-ov-ledger*` in the admin `theme.css`. The phone bottom action bar is frozen and must not be changed.
+- **New-order form uses the order view's card language:** Customer, Items, Totals and Payment are open cards with uppercase muted headings; Invoice details and Note are folds; a selected customer appears in a compact card with a copyable address. Section classes `zz-pv zz-pf-card` in `OrderForm`, view `form-customer-address`, CSS `.zz-pf-*` in the admin `theme.css` scoped to `.fi-resource-orders`. Fields, validation and saving rules are unchanged; the order view's phone bottom bar is frozen.
 - **Payments History** — `OrderPayment` (`app/Models/OrderPayment.php`) is a per-order ledger (type, method, amount, note, received by, paid at), managed via `PaymentsRelationManager` on the order view page. `Order::paid_amount`/`due_amount` are derived from `SUM(order_payments.amount)` via `Order::recalculatePaidAmount()`, called from `OrderPayment`'s own `saved`/`deleted` hooks — the same forceFill+saveQuietly pattern `OrderWorkflowService::sync()` and `Customer::syncCurrentBalance()` already use. Creating an order still auto-seeds one `advance` payment row from the one-field "Paid Amount" input (`Order::booted()`'s `created` hook); after that, `OrderForm`'s `paid_amount` field is read-only (`readOnly(fn (string $operation) => $operation === 'edit')`) — corrections go through the ledger instead.
 - **Associated Costs** — `OrderCost` (`app/Models/OrderCost.php`, heads: purchase/courier_delivery/cod/other) is a manual, itemized per-order cost ledger, managed via `CostsRelationManager`. Feeds `Order::profit()` = `total_amount` − per-line COGS (`OrderItem::unit_cost`) − `Order::totalCost()` (the ledger sum), shown on `OrderInfolist`'s Totals section next to a computed Total Weight figure (`sum(quantity × Product::weight_kg)`).
 - `OrderInfolist` also shows the customer's type badge (`Customer::typeLabel()`), a click-to-WhatsApp phone link (same local-to-`88`-prefix normalization `QuotationsTable`'s "Share on WhatsApp" action uses), and each line item's `variant_label` and `Product::weight_kg`.
@@ -1118,8 +1120,9 @@ tests/Feature/PermanentSystemAccountsTest.php
 - Voucher form fields do not display helper/instruction text beneath the controls.
 - Selecting Fund Transfer shows `From Account`, `To Account`, and `Transaction Cost` in the same Voucher section; transaction-specific voucher fields, including the Debit Refund `Order Invoice`, are hidden and not required.
 - Submitting that form creates a pending `FundTransfer`, not an invalid third value in the persisted credit/debit voucher enum.
-- Fund Transfers appear as a native Filament table on the Vouchers list page for history and approval.
-- Authorized users create transfers from the Voucher form and approve or reject them from the embedded table.
+- Fund Transfers appear as the owner-approved folded ledger below the Vouchers list: a live pending/month summary when closed and compact rows when opened. It is not a table.
+- Authorized users create transfers from the Voucher form and approve or reject them from the fold; the **New transfer** button opens the voucher form with Fund Transfer already selected (`?type=fund_transfer`).
+- `?ftStatus=pending|approved|rejected` opens the fold filtered, for the existing summary-card drilldown links.
 - On approval, the destination receives the transfer amount. The source is debited by the transfer amount plus `transaction_cost`; a non-zero cost creates a separate `fund_transfer_cost` ledger entry for audit visibility.
 - Existing transfers remain compatible because `transaction_cost` defaults to `0.00`.
 - The former standalone Fund Transfer resource has no registered Filament page.
@@ -1265,7 +1268,7 @@ Flow:
 - `quotations:mark-expired` runs daily at 00:30 to expire past-`valid_until` sent quotations.
 - All three company-owned models (`Lead`, `Quotation`, `QuotationItem`) use `BelongsToCompany` and are covered by `MultiCompanyIsolationTest`.
 
-Admin resources live under the "CRM" navigation group: `app/Filament/Resources/Leads/`, `app/Filament/Resources/Quotations/`.
+Admin resources live under the "CRM" navigation group: `app/Filament/Resources/Leads/`, `app/Filament/Resources/Quotations/`. Quotations now uses the shared compact list language (four KPIs, real-status tabs, two-line rows, phone cards, Edit + workflow menu), a card/fold create/edit form with sticky save, and the same list layer on Trash; the public quotation link is unchanged.
 
 Conversation Inbox and chat-to-order:
 
@@ -1777,3 +1780,32 @@ Do not leave business-critical behavior only in code or conversation history.
 - `MetaGraphService::testAndSubscribe` records subscription failures with Messenger-specific permission guidance. Chat Channels Last Error shows the saved error.
 - `RefreshMessengerProfileJob` records sanitized profile failures without overwriting other channel errors. Requests are throttled five minutes per conversation/token; a different token allows the next chat selection/inbound message to retry immediately. A running queue worker is required; staff names remain protected.
 - Verify with `php artisan test tests/Feature/MetaMessagingReliabilityTest.php tests/Feature/CrmSalesAutomationTest.php`. After deployment, run Test & Subscribe and inspect Last Error, then open a nameless conversation. No live Meta permissions are changed; name availability still depends on Meta returning a name.
+
+### Phone shell (2026-11-14)
+
+- The admin phone shell is L+: `App\Livewire\AdminBottomNavigation` + `resources/views/filament/partials/admin-bottom-navigation.blade.php`. Four fixed tabs (Dashboard, Orders, Products, More), company favicon at the left, quick-create at the right; More and quick-create open sheets above the dock.
+- The topbar is overridden by CSS in `resources/css/filament/admin/theme.css`: below 1024px it shows the full logo, search icon and profile avatar only. The search icon opens the fetch-backed top sheet from `App\Http\Controllers\Admin\QuickSearchController` at `GET /admin/quick-search`.
+- Profile menu additions live in `resources/views/filament/partials/mobile-profile-menu-items.blade.php`; alert state is written by `profile-alert-state.blade.php`. App errors are persistent (DeploymentError log), app updates use the existing updater + floating notice, and the language switch is the two-option control.
+- The order view's own `.zz-ov-dock` is excluded from the global dock; verify `mobile-view.blade.php` has no diff.
+- Tests: `AdminBottomNavigationTest`, `QuickSearchTest`, `AdminLanguageSwitchTest`, `PageHeaderMobileMenuTest`; build with `NODE_OPTIONS=--max-old-space-size=8192 npm run build`.
+
+### Customers list pilot / shared list layer (2026-11-14)
+
+- `App\Filament\Concerns\HasListPageDesign` adds `zz-list-page` to a Filament list page. Orders is the visual reference and opts in first; the old Order-list CSS selectors are now generic `.zz-list-page` rules.
+- Customers list uses `CustomerListData::cards()` and `filament/customers/list-kpis.blade.php` for the four approved KPIs; `ListCustomers::getTabs()` adds All/Active/Inactive/With due; `CustomersTable` builds two-line rows and `filament/customers/list-card.blade.php` supplies the phone card.
+- Tests: `ListPageDesignTest`, `CustomersPilotTest`; verify at 1440/390px and in both locales. No migration.
+
+### Products list and form pilot (2026-11-14)
+
+- Product list uses `ProductListData::cards()` + `filament/products/list-kpis.blade.php`, tabs in `ListProducts::getTabs()`, and `filament/products/list-card.blade.php` for phone cards. `ProductStatsOverview` remains available but is no longer the list header widget.
+- Product form sections use `zz-pv zz-pf-card` with consistent icons; all existing fields, validation, stock and saving rules stay in `ProductForm`.
+- Product view (`ViewProduct`) uses the same identity/fact/card/fold language: image + category/status chips, sale/cost/stock/value facts, product and wholesale cards, variations, media gallery and description; Stock Movement History and Videos are stacked folds instead of tabs. Values and rules stay in `ProductViewData`.
+- Tests: `ProductsPilotTest`, `ProductViewDesignTest`, `ProductStatsOverviewTest`, `TranslationParityTest`, `InfoTipGuardTest`.
+
+### Vouchers list and form pilot (2026-11-14)
+
+- `VoucherListData::cards()` + `filament/vouchers/list-kpis.blade.php` feed the four KPI cards; `ListVouchers::getTabs()` provides All/Pending/Verified/Paid; `filament/vouchers/list-card.blade.php` is the phone card.
+- `VoucherResource` form sections use `zz-pv zz-pf-card`; Notes & Attachments is a persisted fold. Workflow/permissions/saving remain in the existing resource/service.
+- The Fund Transfers fold lives in `FundTransfersWidget` + `resources/views/filament/vouchers/fund-transfers.blade.php` (`zz-ft-*` CSS), with `ftStatus`, approve/reject actions and the `?type=fund_transfer` form default.
+- Voucher view (`ViewVoucher`) uses the identity/amount header, fact cards, voucher details, approval trail, notes and attachments card; `VoucherViewData` carries the recorded values, and `VoucherInfolist` draws it.
+- Tests: `VouchersPilotTest`, `FundTransfersWidgetTest`, `VoucherViewDesignTest`, plus the existing voucher workflow, trash, isolation, translation and InfoTip suites.

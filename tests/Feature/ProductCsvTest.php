@@ -9,10 +9,12 @@ use App\Services\ProductCsvService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
+use Tests\Concerns\InDefaultCompany;
 
 class ProductCsvTest extends TestCase
 {
     use RefreshDatabase;
+    use InDefaultCompany;
 
     public function test_product_csv_sample_can_be_downloaded(): void
     {

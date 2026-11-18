@@ -11,10 +11,7 @@ use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
-use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
-use Filament\Tables\Columns\Summarizers\Sum;
-use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -37,7 +34,7 @@ use Livewire\Attributes\On;
  * order's paid / due amounts and the account balance drop at once, and Restore
  * puts them back (OrderPayment::booted() saved / deleted handlers).
  */
-class PaymentsRelationManager extends RelationManager
+class PaymentsRelationManager extends OrderLedgerRelationManager
 {
     use HasTrashView;
 
@@ -94,6 +91,32 @@ class PaymentsRelationManager extends RelationManager
         ]);
     }
 
+    public function ledgerCount(): int
+    {
+        return $this->ledgerQuery()->count();
+    }
+
+    public function ledgerSummary(int $count): string
+    {
+        if ($count === 0) {
+            return __('No payments');
+        }
+
+        $total = (float) $this->ledgerQuery()->sum('amount');
+        $label = $count === 1
+            ? __('1 payment')
+            : __(':count payments', ['count' => $count]);
+
+        return $this->compactMoney($total).' · '.$label;
+    }
+
+    protected function ledgerQuery(): Builder
+    {
+        $query = $this->getRelationship()->getQuery();
+
+        return $this->showTrash ? $query->onlyTrashed() : $query;
+    }
+
     public function table(Table $table): Table
     {
         return $table
@@ -105,26 +128,7 @@ class PaymentsRelationManager extends RelationManager
             ->columns([
                 ViewColumn::make('card')
                     ->label('')
-                    ->view('filament.orders.relation-cards.payment')
-                    ->hiddenFrom('md'),
-                TextColumn::make('type')
-                    ->badge()
-                    ->visibleFrom('md')
-                    ->formatStateUsing(fn (string $state): string => OrderPayment::TYPES[$state] ?? str($state)->headline()->toString()),
-                TextColumn::make('method')
-                    ->label(__('Payment Method'))
-                    ->badge()
-                    ->visibleFrom('md')
-                    ->formatStateUsing(fn (OrderPayment $record, string $state): string => $record->account?->name
-                        ?? OrderPayment::METHODS[$state]
-                        ?? str($state)->headline()->toString()),
-                TextColumn::make('amount')
-                    ->moneyWithoutTrailingZeroes('BDT')
-                    ->visibleFrom('md')
-                    ->summarize(Sum::make()->moneyWithoutTrailingZeroes('BDT')->hidden(fn (): bool => $this->showTrash)),
-                TextColumn::make('paid_at')->date()->visibleFrom('md'),
-                TextColumn::make('receivedBy.name')->label('Received By')->placeholder('System')->visibleFrom('md'),
-                TextColumn::make('note')->limit(40)->placeholder('-')->visibleFrom('md')->toggleable(isToggledHiddenByDefault: true),
+                    ->view('filament.orders.relation-cards.payment'),
             ])
             ->defaultSort('paid_at', 'desc')
             ->headerActions([

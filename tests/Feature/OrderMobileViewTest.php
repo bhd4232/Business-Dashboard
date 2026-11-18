@@ -76,7 +76,22 @@ class OrderMobileViewTest extends TestCase
             ->assertSee('Activity');
     }
 
-    public function test_the_ledgers_are_stacked_and_their_mobile_cards_render(): void
+    public function test_empty_ledgers_are_collapsed_with_a_muted_summary(): void
+    {
+        $html = Livewire::test(ViewOrder::class, ['record' => $this->order->getKey()])->html();
+        $normalized = preg_replace('/\s+/', ' ', $html);
+
+        $this->assertSame(4, substr_count($normalized, 'class="zz-ov-ledger"'));
+        // The setup creates the order's first status transition, so only
+        // Status History is allowed to be open in this otherwise empty order.
+        $this->assertSame(1, substr_count($normalized, 'class="zz-ov-ledger" open'));
+        $this->assertStringContainsString('No payments', $html);
+        $this->assertStringContainsString('No costs', $html);
+        $this->assertStringContainsString('No shipments', $html);
+        $this->assertStringContainsString('1 change', $html);
+    }
+
+    public function test_the_ledgers_are_stacked_and_their_rows_render(): void
     {
         $this->order->payments()->create([
             'type' => OrderPayment::TYPE_ADVANCE,
@@ -90,10 +105,16 @@ class OrderMobileViewTest extends TestCase
             'note' => 'Test cost',
         ]);
 
-        Livewire::test(ViewOrder::class, ['record' => $this->order->getKey()])
-            ->assertSeeHtml('zz-ov-relations')
-            ->assertSeeHtml('zz-rm-card')
-            ->assertSee('Test cost');
+        $html = Livewire::test(ViewOrder::class, ['record' => $this->order->getKey()])->html();
+
+        $normalized = preg_replace('/\s+/', ' ', $html);
+        $this->assertSame(3, substr_count($normalized, 'class="zz-ov-ledger" open'));
+        $this->assertSame(4, substr_count($html, 'class="zz-ov-ledger"'));
+        $this->assertStringContainsString('zz-ov-relations', $html);
+        $this->assertStringContainsString('zz-ov-ledger-row', $html);
+        $this->assertStringContainsString('Test cost', $html);
+        $this->assertStringContainsString('৳100 · 1 cost', $html);
+        $this->assertStringContainsString('৳500 · 1 payment', $html);
     }
 
     public function test_the_wide_action_row_has_the_main_actions_and_the_rest_sit_under_the_menu(): void

@@ -26,15 +26,19 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class ResellerBalanceVoucherPdfController extends Controller
 {
-    public function __invoke(Request $request, ResellerBalanceVoucher $voucher): Response
+    public function __invoke(Request $request, string $voucher): Response
     {
         $reseller = Auth::guard('customer')->user();
 
-        abort_unless($reseller instanceof Customer && (int) $voucher->customer_id === (int) $reseller->getKey(), 404);
-
         $company = app(CompanyContext::class)->company();
 
-        abort_unless($company !== null && (int) $voucher->company_id === (int) $company->getKey(), 404);
+        abort_unless($reseller instanceof Customer && $company !== null, 404);
+
+        // Looked up here, after the portal's domain chose the company: route model binding
+        // runs before that and would find nothing (audit SEC-18).
+        $voucher = ResellerBalanceVoucher::query()->where('company_id', $company->getKey())->findOrFail($voucher);
+
+        abort_unless((int) $voucher->customer_id === (int) $reseller->getKey(), 404);
 
         $voucher->loadMissing('order');
 

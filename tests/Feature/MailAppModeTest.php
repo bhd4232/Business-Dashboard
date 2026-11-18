@@ -172,7 +172,56 @@ class MailAppModeTest extends TestCase
         $this->assertStringContainsString('data-mail-bottom-nav', $html);
         $this->assertStringNotContainsString('data-bottom-nav="orders"', $html);
         $this->assertStringNotContainsString('data-quick-create-menu', $html);
+    }
 
+    public function test_the_mail_app_bar_has_a_company_switch_for_staff_with_several_companies(): void
+    {
+        // The top bar's company dropdown is hidden on a phone, so the bar must carry the switch.
+        $this->actingAs($this->admin);
+        $this->makeCompany('Second Mail Co', 'second-mail-co');
+
+        $html = Livewire::withHeaders(['User-Agent' => self::MAIL_APP])->test(AdminBottomNavigation::class)->html();
+
+        $this->assertStringContainsString('data-mail-bottom-nav', $html);
+        $this->assertStringContainsString('data-bottom-nav="company"', $html);
+        $this->assertStringContainsString('zz-company-sheet', $html);
+        $this->assertStringContainsString('Second Mail Co', $html);
+        $this->assertStringContainsString('name="company_id" value="all"', $html);
+        $this->assertStringContainsString(route('admin.company.switch'), $html);
+    }
+
+    public function test_the_mail_app_bar_has_no_company_switch_for_staff_with_one_company(): void
+    {
+        $staff = User::factory()->create(['role' => 'viewer', 'is_active' => true]);
+        $staff->companies()->sync([$this->company->getKey() => ['role' => 'viewer', 'is_default' => true]]);
+        $this->actingAs($staff);
+        app(CompanyContext::class)->set($this->company);
+
+        $html = Livewire::withHeaders(['User-Agent' => self::MAIL_APP])->test(AdminBottomNavigation::class)->html();
+
+        $this->assertStringContainsString('data-mail-bottom-nav', $html);
+        $this->assertStringNotContainsString('data-bottom-nav="company"', $html);
+        $this->assertStringNotContainsString('zz-company-sheet', $html);
+    }
+
+    public function test_the_mail_app_bar_takes_taps_itself(): void
+    {
+        // .zz-bottom-nav is pointer-events: none (the ERP dock turns taps back on). The mail bar has no dock, so without its
+        // own rule every tap on it, the Company button included, fell through to the page (seen on a phone 2026-11-16).
+        $css = (string) file_get_contents(resource_path('css/filament/admin/theme.css'));
+
+        $this->assertMatchesRegularExpression('/\.zz-bottom-nav\[data-mail-bottom-nav\]\s*\{[^}]*pointer-events:\s*auto/', $css);
+    }
+
+    public function test_the_mail_app_inbox_keeps_its_header_and_bottom_bar(): void
+    {
+        // The ERP's phone full-screen Email mode hides the top bar and the bottom bar. ZamZam Mail is email only, so it keeps both.
+        $css = (string) file_get_contents(resource_path('css/filament/admin/theme.css'));
+
+        $this->assertStringContainsString('body:has(.zz-mail-page):not(:has([data-mail-bottom-nav])) .fi-topbar', $css);
+        $this->assertStringContainsString('body:has(.zz-mail-page):not(:has([data-mail-bottom-nav])) .zz-bottom-nav-root', $css);
+        $this->assertDoesNotMatchRegularExpression('/^\s*body:has\(\.zz-mail-page\) \.(fi-topbar|zz-bottom-nav-root)/m', $css);
+        $this->assertMatchesRegularExpression('/body:has\(\[data-mail-bottom-nav\]\) \.zz-mail-exit\s*\{\s*display:\s*none/', $css);
     }
 
     public function test_the_compose_and_search_tabs_open_the_inbox_ready_to_type(): void

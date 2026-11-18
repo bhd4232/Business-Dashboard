@@ -6,8 +6,9 @@ on:
       - main
   workflow_dispatch:
 
-# Runs on the owner's own runner (AWS, labels zamzam/aws) so the free GitHub-hosted minutes are not used up; build-android stays
-# on GitHub because it needs the Android SDK, which the runner does not have.
+# Runs on the owner's own runner (AWS, labels zamzam/aws) so the free GitHub-hosted minutes are not used up. build-android runs
+# there too since 2026-11-15 (the GitHub-hosted minutes ran out and the job failed before it started): the runner has no Android
+# SDK, so that job installs it once into ~/android-sdk (the runner keeps it for the next builds).
 jobs:
   tests:
     runs-on: [self-hosted, linux, X64, zamzam]
@@ -120,7 +121,7 @@ jobs:
           git push origin HEAD:main
 
   build-android:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, X64, zamzam]
     needs: tests
     env:
       FIREBASE_ANDROID_GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.FIREBASE_ANDROID_GOOGLE_SERVICES_JSON_BASE64 }}
@@ -144,6 +145,29 @@ jobs:
       - name: Install npm dependencies
         run: npm ci
 
+      # Google's own command-line tools, downloaded once and kept in ~/android-sdk. Licences are accepted so Gradle can fetch any
+      # other part it asks for. (A pipe from `yes` ends with SIGPIPE, hence the `|| true`.)
+      - name: Install Android SDK
+        run: |
+          export ANDROID_HOME="$HOME/android-sdk"
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            mkdir -p "$ANDROID_HOME/cmdline-tools"
+            curl -fsSL -o "$RUNNER_TEMP/cmdline-tools.zip" "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip"
+            rm -rf "$RUNNER_TEMP/cmdline-tools"
+            if command -v unzip > /dev/null; then
+              unzip -q "$RUNNER_TEMP/cmdline-tools.zip" -d "$RUNNER_TEMP/cmdline-tools"
+            else
+              python3 -m zipfile -e "$RUNNER_TEMP/cmdline-tools.zip" "$RUNNER_TEMP/cmdline-tools"
+            fi
+            mv "$RUNNER_TEMP/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
+            chmod +x "$ANDROID_HOME"/cmdline-tools/latest/bin/*
+          fi
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
+
       - name: Configure Firebase Android
         if: env.FIREBASE_ANDROID_GOOGLE_SERVICES_JSON_BASE64 != ''
         run: |
@@ -154,8 +178,36 @@ jobs:
       - name: Sync Capacitor Android project
         run: npx cap sync android
 
+      # One fixed key signs every debug APK, so a new APK installs over the one on the phone (android/app/build.gradle). Android
+      # refuses an update signed with another key ("App not installed as package conflicts with an existing package"), and a fresh
+      # machine makes a new random debug key. The key is the ERP_KEYSTORE_BASE64 secret (docs/deployment.md, "Android app signing
+      # key"); without it Gradle signs with this runner's own ~/.android/debug.keystore, which lasts only as long as this runner.
+      - name: Prepare the app signing key
+        env:
+          ERP_KEYSTORE_BASE64: ${{ secrets.ERP_KEYSTORE_BASE64 }}
+          ERP_KEYSTORE_PASSWORD: ${{ secrets.ERP_KEYSTORE_PASSWORD }}
+          ERP_KEY_ALIAS: ${{ secrets.ERP_KEY_ALIAS }}
+        run: |
+          if [ -z "${ERP_KEYSTORE_BASE64}" ]; then
+            echo "ZZ_KEY_SOURCE=runner" >> "$GITHUB_ENV"
+            echo "::warning::ERP_KEYSTORE_BASE64 is not set, so this APK is signed with the runner's own debug key. It updates the app only while this runner keeps that key. Add the secret (docs/deployment.md, Android app signing key) to make updates permanent."
+            exit 0
+          fi
+          KEYSTORE="${RUNNER_TEMP}/zamzam-erp-signing.jks"
+          printf '%s' "${ERP_KEYSTORE_BASE64}" | base64 --decode > "${KEYSTORE}"
+          # Fail here, not after a four minute build, if the secret is not a keystore or its password or alias is wrong.
+          keytool -list -keystore "${KEYSTORE}" -storepass "${ERP_KEYSTORE_PASSWORD:-android}" -alias "${ERP_KEY_ALIAS:-androiddebugkey}" > /dev/null
+          echo "ZZ_DEBUG_KEYSTORE_FILE=${KEYSTORE}" >> "$GITHUB_ENV"
+          echo "ZZ_KEY_SOURCE=secret" >> "$GITHUB_ENV"
+
       - name: Build debug APK
         working-directory: android
+        env:
+          ZZ_DEBUG_KEYSTORE_PASSWORD: ${{ secrets.ERP_KEYSTORE_PASSWORD }}
+          ZZ_DEBUG_KEY_ALIAS: ${{ secrets.ERP_KEY_ALIAS }}
+          ZZ_DEBUG_KEY_PASSWORD: ${{ secrets.ERP_KEY_PASSWORD }}
+          # Android only installs an APK whose code is not lower than the one on the phone; the run number only goes up.
+          ZZ_VERSION_CODE: ${{ github.run_number }}
         run: |
           chmod +x ./gradlew
           # Only the "erp" flavor here. ZamZam Mail ("mail" flavor) builds in
@@ -163,8 +215,43 @@ jobs:
           # pay for two Android builds.
           ./gradlew assembleErpDebug --no-daemon
 
+      # The signing certificate of the APK just built, on the run's summary page: the same value as in the last build means
+      # this APK updates the app on the phone without an uninstall. A different value means the key changed.
+      - name: Show the APK signing certificate
+        continue-on-error: true
+        run: |
+          APK="android/app/build/outputs/apk/erp/debug/app-erp-debug.apk"
+          SHA="$("${ANDROID_HOME}/build-tools/35.0.0/apksigner" verify --print-certs "${APK}" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')"
+          {
+            echo "### Android app signing key"
+            echo
+            echo "- Signing certificate (SHA-256): \`${SHA}\`"
+            if [ "${ZZ_KEY_SOURCE}" = "secret" ]; then
+              echo "- Key: the \`ERP_KEYSTORE_BASE64\` secret (permanent)"
+            else
+              echo "- Key: this runner's own debug key. Add the \`ERP_KEYSTORE_BASE64\` secret to make updates permanent (docs/deployment.md)."
+            fi
+            echo "- Version code: ${{ github.run_number }}"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # GitHub's artifact storage can be full (it is, while the account is suspended: "Artifact storage quota has been hit"),
+      # and then the upload below fails. So the APK is also kept on the runner, in ~/zamzam-erp-apk, named with the run number
+      # (the newest 10 are kept).
+      - name: Keep a copy of the APK on the runner
+        run: |
+          DIR="$HOME/zamzam-erp-apk"
+          mkdir -p "$DIR"
+          cp android/app/build/outputs/apk/erp/debug/app-erp-debug.apk "$DIR/zamzam-erp-debug-${{ github.run_number }}.apk"
+          ls -1t "$DIR"/zamzam-erp-debug-*.apk | tail -n +11 | xargs -r rm -f --
+          echo "- APK kept on the runner: \`$DIR/zamzam-erp-debug-${{ github.run_number }}.apk\`" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Upload APK
+        continue-on-error: true
         uses: actions/upload-artifact@v6
         with:
           name: business-dashboard-debug-apk
           path: android/app/build/outputs/apk/erp/debug/app-erp-debug.apk
+
+      - name: Remove the signing key file
+        if: always()
+        run: rm -f "${RUNNER_TEMP}/zamzam-erp-signing.jks"

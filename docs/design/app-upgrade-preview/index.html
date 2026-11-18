@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>App upgrade — floating bottom notice</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="board">
+    <div class="eyebrow">Business Dashboard · App update · Design review</div>
+    <h1>When an upgrade is ready, bring it to the bottom.</h1>
+    <p class="lede">
+        The profile menu still carries Upgrade App, but a ready deployment should also appear as a floating
+        notice: bottom-right on desktop, a compact bar above the phone bottom navigation. If a form is dirty,
+        the upgrade notice stacks above the existing save bar instead of covering it.
+    </p>
+    <div class="rules">
+        <div class="rule"><i></i>Only when update is ready</div>
+        <div class="rule"><i></i>Bottom-right on desktop</div>
+        <div class="rule"><i></i>Above phone bottom nav</div>
+        <div class="rule"><i></i>Stacks above dirty save bar</div>
+        <div class="rule"><i></i>Uses existing upgrade dialog</div>
+    </div>
+
+    <div class="stage-grid">
+        <section class="panel">
+            <div class="cap"><b>Desktop · floating notice</b><span>bottom-right</span></div>
+            <div class="desktop">
+                <div class="topbar">
+                    <div class="brand"><div class="brand-mark">Z</div><div><b>ZamZam International</b><small>Business Dashboard</small></div></div>
+                    <div class="search"><svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>Search</div>
+                    <div class="avatar">ZA</div>
+                </div>
+                <div class="page-mock">
+                    <div class="mock-card"></div>
+                    <div class="mock-card mid"></div>
+                    <div class="mock-card short"></div>
+                </div>
+                <div class="upgrade-float">
+                    <div class="upgrade-icon">
+                        <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16V8"/><path d="m8 12 4-4 4 4"/></svg>
+                    </div>
+                    <div class="upgrade-copy">
+                        <small>App upgrade ready</small>
+                        <b>New version is available <span class="version">v2.148.0</span></b>
+                        <p>A newer deployment is ready. Save any draft, then upgrade when it suits you.</p>
+                        <div class="actions">
+                            <button class="btn btn-primary" type="button">
+                                <svg class="icon" style="width:13px;height:13px" viewBox="0 0 24 24"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
+                                Upgrade
+                            </button>
+                            <button class="btn btn-quiet" type="button">Later</button>
+                        </div>
+                    </div>
+                    <button class="close" aria-label="Dismiss">
+                        <svg class="icon" style="width:14px;height:14px" viewBox="0 0 24 24"><path d="m6 6 12 12"/><path d="m18 6-12 12"/></svg>
+                    </button>
+                </div>
+            </div>
+            <div class="annotation"><i></i>Does not cover the page header or the primary action</div>
+            <div class="annotation"><i></i>Upgrade opens the existing confirmation modal</div>
+        </section>
+
+        <section class="panel">
+            <div class="cap"><b>Phone · above the bottom navigation</b><span>&lt; 1024px</span></div>
+            <div class="phone">
+                <div class="phone-top">
+                    <div class="avatar">ZA</div>
+                    <div class="phone-search"><svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>Search</div>
+                </div>
+                <div class="phone-body">
+                    <div class="phone-card"></div>
+                    <div class="phone-card"></div>
+                    <div class="phone-float">
+                        <div class="upgrade-icon"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16V8"/><path d="m8 12 4-4 4 4"/></svg></div>
+                        <div class="upgrade-copy">
+                            <small>App upgrade ready</small>
+                            <b>New version available <span class="version">v2.148.0</span></b>
+                            <div class="actions">
+                                <button class="btn btn-primary" type="button">Upgrade</button>
+                                <button class="btn btn-quiet" type="button">Later</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bottom-nav">
+                        <span class="nav-item"><svg class="icon" viewBox="0 0 24 24"><path d="m3 11 9-8 9 8"/><path d="M5 10v10h14V10"/></svg>Dashboard</span>
+                        <span class="nav-item"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h6"/></svg>Orders</span>
+                        <span class="nav-item"><svg class="icon" viewBox="0 0 24 24"><path d="m21 16-9 5-9-5V8l9-5 9 5Z"/><path d="m3.3 7 8.7 5 8.7-5"/></svg>Products</span>
+                    </div>
+                </div>
+            </div>
+            <div class="annotation"><i></i>Compact bar sits above the 64px bottom navigation</div>
+            <div class="annotation"><i></i>No extra top-bar button on a phone</div>
+        </section>
+    </div>
+
+    <div class="row">
+        <section class="mini">
+            <h3>Dirty form · stacked</h3>
+            <p>The save bar keeps priority; the upgrade notice moves above it, so neither is covered.</p>
+            <div style="position:relative;height:220px;border:1px solid var(--line);border-radius:13px;background:#f7f6f3;overflow:hidden">
+                <div class="save-stack">
+                    <div class="upgrade-float compact">
+                        <div class="upgrade-icon"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16V8"/><path d="m8 12 4-4 4 4"/></svg></div>
+                        <div class="upgrade-copy">
+                            <small>App upgrade ready</small>
+                            <b>New version <span class="version">v2.148.0</span></b>
+                            <div class="actions"><button class="btn btn-primary" type="button">Upgrade</button></div>
+                        </div>
+                    </div>
+                    <div class="save-bar">
+                        <button class="btn btn-primary" type="button">Save changes</button>
+                        <button class="quiet" type="button">Save and create another</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <section class="mini">
+            <h3>Profile menu fallback</h3>
+            <p>The existing Upgrade App row remains available; the floating notice is an additional entry point.</p>
+            <div class="menu">
+                <div class="menu-item"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Profile Settings</div>
+                <div class="menu-item"><svg class="icon" viewBox="0 0 24 24"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>Upgrade App<span class="badge">New</span></div>
+            </div>
+        </section>
+    </div>
+
+    <div class="states">
+        <div class="state">
+            <small>Update available</small>
+            <div class="upgrade-float">
+                <div class="upgrade-icon"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16V8"/><path d="m8 12 4-4 4 4"/></svg></div>
+                <div class="upgrade-copy"><small>App upgrade ready</small><b>New version <span class="version">v2.148.0</span></b><div class="actions"><button class="btn btn-primary" type="button">Upgrade</button></div></div>
+            </div>
+        </div>
+        <div class="state">
+            <small>Upgrading</small>
+            <div class="upgrade-float">
+                <div class="upgrade-icon"><span class="spinner"></span></div>
+                <div class="upgrade-copy"><small>Installing</small><b>Upgrading the app…</b><div class="actions"><button class="btn" type="button" disabled><span class="spinner"></span>Upgrading…</button></div></div>
+            </div>
+        </div>
+        <div class="state dark-state">
+            <small>Dark mode</small>
+            <div class="upgrade-float">
+                <div class="upgrade-icon"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16V8"/><path d="m8 12 4-4 4 4"/></svg></div>
+                <div class="upgrade-copy"><small>App upgrade ready</small><b>New version <span class="version">v2.148.0</span></b><div class="actions"><button class="btn btn-primary" type="button">Upgrade</button></div></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="foot">
+        <div><small>Desktop</small><div>Bottom-right card, 384px max-width, above the page content; no layout shift.</div></div>
+        <div><small>Phone</small><div>Above the bottom navigation and above a dirty save bar; safe-area aware.</div></div>
+        <div><small>Behaviour</small><div>Shown only when a deployment is ready; Upgrade uses the existing dialog and route.</div></div>
+    </div>
+</div>
+</body>
+</html>

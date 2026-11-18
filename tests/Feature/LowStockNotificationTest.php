@@ -7,10 +7,12 @@ use App\Models\User;
 use App\Services\LowStockAlertService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
+use Tests\Concerns\InDefaultCompany;
 
 class LowStockNotificationTest extends TestCase
 {
     use RefreshDatabase;
+    use InDefaultCompany;
 
     public function test_low_stock_alert_service_finds_products_at_reorder_level(): void
     {

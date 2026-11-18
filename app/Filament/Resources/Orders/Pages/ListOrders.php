@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Orders\Pages;
 
+use App\Filament\Concerns\HasListPageDesign;
 use App\Filament\Resources\Orders\OrderResource;
 use App\Models\AppSetting;
 use App\Models\Order;
@@ -29,6 +30,8 @@ use Illuminate\Validation\ValidationException;
 
 class ListOrders extends ListRecords
 {
+    use HasListPageDesign;
+
     protected static string $resource = OrderResource::class;
 
     /** The four cards come first, then the status tabs and the table. */

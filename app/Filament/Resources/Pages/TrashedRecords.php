@@ -138,7 +138,7 @@ abstract class TrashedRecords extends ListRecords
     }
 
     /** A restore that a model rule refuses (for example "this would make the balance negative") says why instead of failing silently. */
-    private function restoreRecord(Model $record, RestoreAction $action): bool
+    protected function restoreRecord(Model $record, RestoreAction $action): bool
     {
         try {
             return (bool) $record->restore();

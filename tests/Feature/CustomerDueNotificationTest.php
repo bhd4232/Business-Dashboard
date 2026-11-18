@@ -7,10 +7,12 @@ use App\Models\User;
 use App\Services\CustomerDueAlertService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
+use Tests\Concerns\InDefaultCompany;
 
 class CustomerDueNotificationTest extends TestCase
 {
     use RefreshDatabase;
+    use InDefaultCompany;
 
     public function test_customer_due_alert_service_finds_customers_with_due_balance(): void
     {

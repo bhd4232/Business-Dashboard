@@ -19,6 +19,7 @@ use Filament\Support\Enums\Width;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
@@ -121,6 +122,11 @@ class ProductsTable
                 IconColumn::make('is_active')
                     ->label('Active')
                     ->boolean(),
+
+                ViewColumn::make('phone_card')
+                    ->view('filament.products.list-card')
+                    ->label('')
+                    ->extraAttributes(['class' => 'zz-product-card-cell']),
             ])
             ->filters([
                 SelectFilter::make('category_id')

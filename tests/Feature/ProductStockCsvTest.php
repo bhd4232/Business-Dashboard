@@ -12,6 +12,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
+use Tests\Concerns\InDefaultCompany;
 
 /**
  * "Bulk Update Stock" — a focused, sku+stock-only sibling of the full
@@ -22,6 +23,7 @@ use Tests\TestCase;
 class ProductStockCsvTest extends TestCase
 {
     use RefreshDatabase;
+    use InDefaultCompany;
 
     public function test_stock_csv_sample_can_be_downloaded(): void
     {

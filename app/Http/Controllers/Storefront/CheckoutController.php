@@ -214,7 +214,7 @@ class CheckoutController extends Controller
         ]);
     }
 
-    public function paymentReturn(Request $request, StorefrontPayment $payment): RedirectResponse
+    public function paymentReturn(Request $request, string $payment): RedirectResponse
     {
         // PayStation appends invoice_number/trx_id onto this signed URL
         // when it redirects the browser back — those weren't part of the
@@ -225,7 +225,7 @@ class CheckoutController extends Controller
         // redirects that may append their own extra params.
         if (! $request->hasValidSignatureWhileIgnoring(['invoice_number', 'trx_id', 'status', 'cancel'])) {
             Log::info('Storefront payment return had an invalid/expired signature — redirecting to checkout.', [
-                'payment' => $payment->getKey(),
+                'payment' => $payment,
             ]);
 
             return redirect()->route('storefront.checkout.show')
@@ -234,14 +234,18 @@ class CheckoutController extends Controller
 
         [$company, $setting] = $this->domainStorefront($request);
 
+        // The company comes from the domain, so the payment is looked up inside
+        // it: another company's payment id finds nothing here (audit SEC-18).
+        $payment = StorefrontPayment::withoutGlobalScopes()->where('company_id', $company->getKey())->findOrFail($payment);
+
         return $this->completePaymentReturn($payment, $company, $setting, transactionId: $request->query('trx_id'));
     }
 
-    public function paymentReturnPreview(Request $request, Company $company, StorefrontPayment $payment): RedirectResponse
+    public function paymentReturnPreview(Request $request, Company $company, string $payment): RedirectResponse
     {
         if (! $request->hasValidSignatureWhileIgnoring(['invoice_number', 'trx_id', 'status', 'cancel'])) {
             Log::info('Storefront preview payment return had an invalid/expired signature — redirecting to checkout.', [
-                'payment' => $payment->getKey(),
+                'payment' => $payment,
             ]);
 
             return redirect()->route('storefront.preview.checkout.show', $company->slug)
@@ -249,6 +253,8 @@ class CheckoutController extends Controller
         }
 
         $setting = $this->previewStorefront($company);
+
+        $payment = StorefrontPayment::withoutGlobalScopes()->where('company_id', $company->getKey())->findOrFail($payment);
 
         return $this->completePaymentReturn($payment, $company, $setting, $company->slug, $request->query('trx_id'));
     }

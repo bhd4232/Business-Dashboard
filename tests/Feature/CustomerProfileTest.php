@@ -5,10 +5,12 @@ namespace Tests\Feature;
 use App\Models\Customer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
+use Tests\Concerns\InDefaultCompany;
 
 class CustomerProfileTest extends TestCase
 {
     use RefreshDatabase;
+    use InDefaultCompany;
 
     public function test_customer_profile_fields_can_be_saved(): void
     {

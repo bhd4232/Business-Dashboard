@@ -6,10 +6,12 @@ use App\Models\Product;
 use App\Models\StockMovement;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
+use Tests\Concerns\InDefaultCompany;
 
 class ProductStockFormTest extends TestCase
 {
     use RefreshDatabase;
+    use InDefaultCompany;
 
     public function test_product_form_stock_creates_opening_stock_movement_for_new_stock(): void
     {

@@ -251,7 +251,7 @@ class ShippingFeeServiceTest extends TestCase
 
     protected function companyWithZones(): Company
     {
-        return Company::query()->create([
+        $company = Company::query()->create([
             'name' => 'Zone Company '.uniqid(),
             'slug' => 'zone-company-'.uniqid(),
             'invoice_prefix' => 'ZC'.rand(100, 999),
@@ -266,5 +266,10 @@ class ShippingFeeServiceTest extends TestCase
                 ],
             ],
         ]);
+
+        // The test goes on as this company's admin (audit SEC-18: nothing is read before a company is chosen).
+        app(CompanyContext::class)->set($company);
+
+        return $company;
     }
 }

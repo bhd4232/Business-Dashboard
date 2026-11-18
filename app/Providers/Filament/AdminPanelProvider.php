@@ -67,7 +67,7 @@ class AdminPanelProvider extends PanelProvider
             ->login(AdminLogin::class)
             // Optional authenticator-app step (audit SEC-13). On every staff panel,
             // so a user who switched it on cannot skip it through another panel.
-            ->multiFactorAuthentication([AppAuthentication::make()->recoverable()])
+            ->multiFactorAuthentication([AppAuthentication::make()->recoverable()], isRequired: fn (): bool => (bool) config('security.staff_two_factor_required'))
             ->profile(isSimple: false)
             ->spa()
             // A link to a file (report PDF / CSV) must be a normal browser
@@ -95,14 +95,13 @@ class AdminPanelProvider extends PanelProvider
             ->databaseNotificationsPolling('15s')
             ->routes(function (): void {
                 Route::get('language/{locale}', AdminLocaleController::class)->whereIn('locale', SetAdminLocale::LOCALES)->name('language');
+                Route::get('quick-search', \App\Http\Controllers\Admin\QuickSearchController::class)
+                    ->middleware([Authenticate::class])
+                    ->name('quick-search');
             })
             ->userMenuItems([
-                // English / বাংলা (ⓘ plan Phase 4.0): English is the default.
-                Action::make('language')
-                    ->label(fn (): string => app()->getLocale() === 'bn' ? __('Switch to English') : __('Switch to Bangla'))
-                    ->icon(Heroicon::OutlinedLanguage)
-                    ->url(fn (): string => route('filament.admin.language', ['locale' => app()->getLocale() === 'bn' ? 'en' : 'bn']))
-                    ->sort(PHP_INT_MAX - 2),
+                // English / বাংলা live in the custom profile-menu switch (resources/views/filament/partials/
+                // mobile-profile-menu-items.blade.php): one two-option control instead of two separate menu rows.
                 'profile' => fn (Action $action): Action => $action
                     ->label('Profile Settings')
                     ->icon(Heroicon::OutlinedUserCircle),
@@ -502,6 +501,10 @@ class AdminPanelProvider extends PanelProvider
             )
             ->renderHook(
                 PanelsRenderHook::BODY_END,
+                fn (): HtmlString => new HtmlString(view('filament.partials.profile-alert-state')->render()),
+            )
+            ->renderHook(
+                PanelsRenderHook::BODY_END,
                 fn (): HtmlString => new HtmlString(view('filament.partials.floating-save')->render()),
             )
             ->renderHook(
@@ -518,8 +521,12 @@ class AdminPanelProvider extends PanelProvider
                 fn (): HtmlString => new HtmlString(view('filament.partials.company-switcher')->render()),
             )
             ->renderHook(
+                PanelsRenderHook::GLOBAL_SEARCH_AFTER,
+                fn (): HtmlString => new HtmlString(view('filament.partials.phone-search-trigger')->render()),
+            )
+            ->renderHook(
                 PanelsRenderHook::USER_MENU_PROFILE_AFTER,
-                fn (): HtmlString => new HtmlString(view('filament.partials.mobile-notifications-menu-item')->render()),
+                fn (): HtmlString => new HtmlString(view('filament.partials.mobile-profile-menu-items')->render()),
             )
             // Phone-width bottom bar (owner request 2026-11-01): Dashboard and
             // the company switch, a "+" that opens the quick-create popups,

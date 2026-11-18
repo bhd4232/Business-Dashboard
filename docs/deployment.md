@@ -47,9 +47,9 @@ APP_DEBUG=false
 APP_URL=https://your-domain.com
 ASSET_URL=https://your-domain.com
 TRUSTED_PROXIES=*
-APP_VERSION=2.150.0
-APP_RELEASE_TYPE=minor
-APP_RELEASE_DATE=2026-11-14
+APP_VERSION=2.152.2
+APP_RELEASE_TYPE=patch
+APP_RELEASE_DATE=2026-11-16
 
 DB_CONNECTION=mysql
 DB_HOST=127.0.0.1
@@ -371,11 +371,44 @@ The migration creates the native device and delivery ledgers plus the user's ack
 
 The first FCM-enabled APK cannot send a push back in time to an installation that has never registered. Each device must install/open that updated APK, sign in, and grant notification permission once; only then can later deployments reach it while the app is backgrounded or closed. Receiving or tapping the push reveals the pending upgrade after server verification but does not acknowledge or reload the app.
 
-The current GitHub workflow builds a debug APK for validation. A production
+The current GitHub workflow builds a debug APK for validation (the `build-android` job runs on the self-hosted runner and installs the Android SDK into `~/android-sdk` on its first run; the APK is the artifact `business-dashboard-debug-apk`). A production
 release still needs the normal signed APK/AAB build and distribution process.
 If `FIREBASE_ANDROID_GOOGLE_SERVICES_JSON_BASE64` is absent, the Android build
 continues without applying Google Services, so that artifact cannot register an
 FCM token.
+
+### Android app signing key (so a new APK installs over the old one)
+
+Android installs an update only when it is signed with the same key as the app on the phone. A debug APK is signed with a
+debug key that Gradle makes on its own, and a fresh build machine makes a new one, so an APK from another key stops with
+"App not installed as package conflicts with an existing package" and the old app had to be uninstalled first.
+
+The `build-android` job therefore signs every `erp` debug APK with one fixed key, taken from the repository secret
+`ERP_KEYSTORE_BASE64`:
+
+1. On the self-hosted runner (the `ubuntu` user), print the key the runner has used so far on one line:
+   `base64 -w0 ~/.android/debug.keystore`
+2. GitHub → Settings → Secrets and variables → Actions → New repository secret: name `ERP_KEYSTORE_BASE64`, value that line.
+   Nothing else is needed: the store password, the alias and the key password default to the standard Android debug values
+   (`android`, `androiddebugkey`, `android`), which is what that file uses. If the key was made differently, also add
+   `ERP_KEYSTORE_PASSWORD`, `ERP_KEY_ALIAS` and `ERP_KEY_PASSWORD`.
+3. Keep a copy of that file somewhere safe. Whoever has the secret or the file can sign an update that installs over the app.
+
+Using the runner's current key keeps the APKs it has built so far valid (an app installed from one of them can be updated by every later build). After a run, its summary page shows the signing
+certificate (SHA-256) and whether the secret was used. The same value in two builds means the new APK updates the app without an
+uninstall; a different one means the key changed and the app has to be uninstalled once. The job fails at once, before the build,
+when the secret is not a keystore or its password or alias is wrong. Without the secret the job still builds, with a warning, and
+signs with the runner's own `~/.android/debug.keystore`, which lasts only as long as that machine keeps it.
+
+**When GitHub's artifact storage is full** (the upload step then fails with "Artifact storage quota has been hit"; this happens while the
+account payment is suspended), the job still succeeds and the APK is also kept on the runner: `~/zamzam-erp-apk/zamzam-erp-debug-<run number>.apk`
+(the run summary prints the path; the newest 10 are kept). Take the APK from there. The run summary with the signing certificate is written
+before the upload, so it is there either way.
+
+`ZZ_VERSION_CODE` is the run number of the workflow, so each APK has a higher version code than the last one. Do not rename
+`deploy.yml`: a renamed workflow starts counting at 1 again and Android refuses an APK with a lower code. A local build
+(`./gradlew assembleErpDebug`) has no secret, signs with the developer's own debug key and has version code 1; it does not update a
+CI build, and a CI build does not update it.
 
 ### 4. Verify without exposing credentials
 
