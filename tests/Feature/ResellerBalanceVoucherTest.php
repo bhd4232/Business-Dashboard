@@ -427,6 +427,106 @@ class ResellerBalanceVoucherTest extends TestCase
         $this->assertSame(0.0, (float) $commission()->amount);
     }
 
+    public function test_staff_changing_the_items_of_an_order_with_a_held_cost_moves_the_held_amount_and_is_refused_when_the_balance_is_short(): void
+    {
+        // Owner request (2026-11-18): the ERP edit now keeps the held store cost in step with the items.
+        $order = $this->codOrder();
+        $line = $order->items()->sole();
+        $service = app(ResellerOwnCourierService::class);
+        $this->earn(1500);
+        $this->creditDeposit(100);
+        $before = $service->storeCost($order)['total'];
+        $voucher = $service->takeCostFromBalance($order);
+        $total = fn (): float => round($service->depositBalance($this->reseller) + app(ResellerCommissionService::class)->balances($this->reseller)['available'], 2);
+        $this->actAsStaff();
+        $edit = fn () => Livewire::test(\App\Filament\Resources\Orders\Pages\EditOrder::class, ['record' => $order->getRouteKey()]);
+        $withQuantity = function ($component, int $quantity) {
+            return $component->set('data.items', collect($component->get('data.items'))->map(fn (array $item): array => [...$item, 'quantity' => $quantity])->all());
+        };
+
+        // Two pieces: the held amount follows (the deposit part stays, the earnings carry the rest).
+        $withQuantity($edit(), 2)->call('save')->assertHasNoFormErrors();
+        $more = $service->storeCost($order->fresh())['total'];
+        $this->assertGreaterThan($before, $more);
+        $this->assertEqualsWithDelta($more, $voucher->fresh()->totalAmount(), 0.01);
+        $this->assertSame(1, ResellerBalanceVoucher::query()->where('order_id', $order->getKey())->count());
+        $this->assertEqualsWithDelta(1600 - $more, $total(), 0.01);
+
+        // Back to one: the difference is given back.
+        $withQuantity($edit(), 1)->call('save')->assertHasNoFormErrors();
+        $this->assertEqualsWithDelta($before, $voucher->fresh()->totalAmount(), 0.01);
+        $this->assertEqualsWithDelta(1600 - $before, $total(), 0.01);
+
+        // Far more than the balance can carry: refused before anything is saved, staff are told.
+        $withQuantity($edit(), 9)->call('save')->assertNotified(__('The reseller\'s balance does not cover this change'));
+        $this->assertSame(1, (int) $line->fresh()->quantity);
+        $this->assertEqualsWithDelta($before, $voucher->fresh()->totalAmount(), 0.01);
+        $this->assertEqualsWithDelta(1600 - $before, $total(), 0.01);
+    }
+
+    public function test_the_reseller_is_told_when_a_cancelled_order_gives_back_what_was_taken_from_their_balance(): void
+    {
+        $order = $this->unpaidOrder();
+        $this->earn(800);
+        $this->creditDeposit(100);
+        $service = app(ResellerOwnCourierService::class);
+        $voucher = $service->payFromBalance($order);
+        $jobs = fn (): \Illuminate\Support\Collection => Queue::pushed(\App\Jobs\SendResellerNotificationJob::class, fn ($job): bool => $job->event === 'balance_returned');
+        $this->assertCount(0, $jobs());
+
+        $order->fresh()->update(['status' => Order::STATUS_CANCELLED]);
+
+        // Both parts that were taken are shown as given back on the voucher, and one SMS is queued for the voucher.
+        $voucher = $voucher->fresh();
+        $this->assertSame((float) $voucher->from_deposit, (float) $voucher->deposit_returned);
+        $this->assertSame((float) $voucher->from_earnings, (float) $voucher->earnings_returned);
+        $this->assertCount(1, $jobs());
+        $job = $jobs()->first();
+        $this->assertSame((int) $voucher->getKey(), $job->subjectId);
+
+        // The text names what came back (deposit + earnings) and the balance it left, in the company's gateway.
+        \Illuminate\Support\Facades\Cache::flush();
+        \Illuminate\Support\Facades\Http::fake(['sms.example.test/*' => \Illuminate\Support\Facades\Http::response('{"response_code":202}', 200)]);
+        $this->company->storefrontSetting->forceFill([
+            'notification_credentials' => ['sms_api_url' => 'http://sms.example.test/send?key={api_key}&to={phone}&msg={message}&from={sender_id}', 'sms_api_key' => 'key', 'sms_sender_id' => '8809617643387'],
+        ])->save();
+        $this->assertTrue(app(\App\Services\ResellerNotificationService::class)->send($job->companyId, $job->event, $job->resellerId, $job->subjectId, $job->once));
+        $money = fn (float $amount): string => \App\Support\MoneyFormatter::currency($amount, 'BDT');
+        $text = urldecode((string) collect(\Illuminate\Support\Facades\Http::recorded())->first()[0]->url());
+        $this->assertStringContainsString($money((float) $voucher->totalAmount()).' taken for order '.$order->order_number.' was given back', $text);
+        $this->assertStringContainsString('Your balance is now '.$money(900), $text);
+
+        // The same cancelled order saved again does not tell the reseller twice.
+        $this->assertFalse(app(\App\Services\ResellerNotificationService::class)->send($job->companyId, $job->event, $job->resellerId, $job->subjectId, $job->once));
+    }
+
+    public function test_an_order_paid_from_the_balance_names_its_payments_reseller_balance_not_other(): void
+    {
+        $order = $this->unpaidOrder();
+        $this->earn(800);
+        $this->creditDeposit(100);
+        app(ResellerOwnCourierService::class)->payFromBalance($order);
+
+        $payments = \App\Models\OrderPayment::query()->where('order_id', $order->getKey())->get();
+        $this->assertCount(2, $payments);
+        $this->assertSame(['reseller_balance'], $payments->pluck('method')->unique()->values()->all());
+        foreach ($payments as $payment) {
+            $html = view('filament.orders.relation-cards.payment', ['record' => $payment])->render();
+            $this->assertStringContainsString('Reseller balance', $html);
+            $this->assertStringNotContainsString('Other', $html);
+        }
+        // It is not offered when staff record a payment by hand.
+        $this->assertArrayNotHasKey('reseller_balance', \App\Models\OrderPayment::METHODS);
+
+        // Payments recorded before the change are relabelled; an unrelated "other" payment is left alone.
+        $now = now();
+        $old = \Illuminate\Support\Facades\DB::table('order_payments')->insertGetId(['company_id' => $this->company->getKey(), 'order_id' => $order->getKey(), 'type' => 'advance', 'method' => 'other', 'amount' => 10, 'note' => 'Paid from the reseller\'s earnings.', 'paid_at' => $now->toDateString(), 'created_at' => $now, 'updated_at' => $now]);
+        $keep = \Illuminate\Support\Facades\DB::table('order_payments')->insertGetId(['company_id' => $this->company->getKey(), 'order_id' => $order->getKey(), 'type' => 'advance', 'method' => 'other', 'amount' => 10, 'note' => 'Cheque', 'paid_at' => $now->toDateString(), 'created_at' => $now, 'updated_at' => $now]);
+        (require base_path('database/migrations/2026_11_18_120000_label_reseller_balance_order_payments.php'))->up();
+        $this->assertSame('reseller_balance', \Illuminate\Support\Facades\DB::table('order_payments')->where('id', $old)->value('method'));
+        $this->assertSame('other', \Illuminate\Support\Facades\DB::table('order_payments')->where('id', $keep)->value('method'));
+    }
+
     public function test_staff_cannot_give_a_discount_larger_than_the_resellers_profit(): void
     {
         // Owner rule (2026-11-18): the discount is the reseller's, so at most their profit (here 500 - 310 = 190).

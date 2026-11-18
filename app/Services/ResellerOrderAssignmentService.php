@@ -101,21 +101,49 @@ class ResellerOrderAssignmentService
             return null;
         }
 
+        $profit = collect($this->formLines($items))
+            ->filter(fn (array $line): bool => $line['base'] !== null)
+            ->sum(fn (array $line): float => ($line['unit_price'] - $line['base']) * $line['quantity']);
+
+        return max(0.0, round($profit, 2));
+    }
+
+    /**
+     * What the store will charge the reseller for the order as the ERP form has it now: every line's store rate times
+     * its quantity, plus the delivery charge (owner request 2026-11-18, so a cost held from the reseller's balance can
+     * be checked against the balance before staff's change is saved).
+     *
+     * @param  array<int|string, array<string, mixed>>  $items
+     */
+    public function projectedStoreCost(array $items, float $delivery): float
+    {
+        $products = collect($this->formLines($items))
+            ->filter(fn (array $line): bool => $line['base'] !== null)
+            ->sum(fn (array $line): float => $line['base'] * $line['quantity']);
+
+        return round($products + max(0.0, $delivery), 2);
+    }
+
+    /**
+     * The form's item rows with each line's store rate: a line already on the order keeps the cost it froze; a new
+     * or changed one is costed at today's store rate (null when its product has none).
+     *
+     * @param  array<int|string, array<string, mixed>>  $items
+     * @return list<array{quantity: int, unit_price: float, base: ?float}>
+     */
+    protected function formLines(array $items): array
+    {
         $costPerUnit = (float) (app(\App\Services\CompanyContext::class)->company()?->storefrontSetting?->reseller_cost_per_unit ?? 0);
-        $profit = 0.0;
+        $lines = [];
 
         foreach ($items as $key => $row) {
-            $quantity = (int) ($row['quantity'] ?? 0);
-            $unitPrice = (float) ($row['unit_price'] ?? 0);
-            $line = str_starts_with((string) $key, 'record-')
+            $record = str_starts_with((string) $key, 'record-')
                 ? OrderItem::withoutGlobalScopes()->find((int) substr((string) $key, 7))
                 : null;
-            $sameProduct = $line
-                && (int) $line->product_id === (int) ($row['product_id'] ?? 0)
-                && (int) $line->product_variant_id === (int) ($row['product_variant_id'] ?? 0);
-
-            // A line already on the order keeps the cost it froze; a new or changed one is costed at today's store rate.
-            $base = $sameProduct ? $line->reseller_base_price : null;
+            $sameProduct = $record
+                && (int) $record->product_id === (int) ($row['product_id'] ?? 0)
+                && (int) $record->product_variant_id === (int) ($row['product_variant_id'] ?? 0);
+            $base = $sameProduct && $record->reseller_base_price !== null ? (float) $record->reseller_base_price : null;
 
             if ($base === null && ! $sameProduct && filled($row['product_id'] ?? null)) {
                 $product = Product::withoutGlobalScopes()->find((int) $row['product_id']);
@@ -123,12 +151,10 @@ class ResellerOrderAssignmentService
                 $base = $product ? ResellerPricing::storeRateFor($product, $variant, $costPerUnit) : null;
             }
 
-            if ($base !== null) {
-                $profit += ($unitPrice - (float) $base) * $quantity;
-            }
+            $lines[] = ['quantity' => (int) ($row['quantity'] ?? 0), 'unit_price' => (float) ($row['unit_price'] ?? 0), 'base' => $base];
         }
 
-        return max(0.0, round($profit, 2));
+        return $lines;
     }
 
     /**

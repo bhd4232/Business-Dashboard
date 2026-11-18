@@ -7032,5 +7032,8 @@
     "Cost of the products": "Cost of the products",
     "The cost of some products on this order is not recorded, so they are not in your profit. Contact the store.": "The cost of some products on this order is not recorded, so they are not in your profit. Contact the store.",
     "This is a reseller's order, so the discount comes out of the reseller's profit, never from the store: at most ৳:max.": "This is a reseller's order, so the discount comes out of the reseller's profit, never from the store: at most ৳:max.",
-    "The discount cannot be more than the reseller's profit on this order (৳:max): it comes out of the reseller's profit, never from the store.": "The discount cannot be more than the reseller's profit on this order (৳:max): it comes out of the reseller's profit, never from the store."
+    "The discount cannot be more than the reseller's profit on this order (৳:max): it comes out of the reseller's profit, never from the store.": "The discount cannot be more than the reseller's profit on this order (৳:max): it comes out of the reseller's profit, never from the store.",
+    "Reseller balance": "Reseller balance",
+    "The reseller's balance does not cover this change": "The reseller's balance does not cover this change",
+    "The store cost of this order is held from the reseller's balance. This change costs :need more, but the balance has only :have (deposit and earnings together). Lower the change or ask the reseller to add to their deposit.": "The store cost of this order is held from the reseller's balance. This change costs :need more, but the balance has only :have (deposit and earnings together). Lower the change or ask the reseller to add to their deposit."
 }

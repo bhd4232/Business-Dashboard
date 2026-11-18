@@ -7032,5 +7032,8 @@
     "Cost of the products": "প্রোডাক্টের খরচ",
     "The cost of some products on this order is not recorded, so they are not in your profit. Contact the store.": "এই অর্ডারের কিছু প্রোডাক্টের খরচ রেকর্ড করা নেই, তাই সেগুলো আপনার লাভের হিসাবে ধরা হয়নি। স্টোরের সাথে যোগাযোগ করুন।",
     "This is a reseller's order, so the discount comes out of the reseller's profit, never from the store: at most ৳:max.": "এটা রিসেলারের অর্ডার, তাই ডিসকাউন্ট রিসেলারের লাভ থেকে যাবে, স্টোর থেকে কখনোই নয়: সর্বোচ্চ ৳:max।",
-    "The discount cannot be more than the reseller's profit on this order (৳:max): it comes out of the reseller's profit, never from the store.": "ডিসকাউন্ট এই অর্ডারে রিসেলারের লাভের (৳:max) চেয়ে বেশি হতে পারবে না: এটা রিসেলারের লাভ থেকে যায়, স্টোর থেকে কখনোই নয়।"
+    "The discount cannot be more than the reseller's profit on this order (৳:max): it comes out of the reseller's profit, never from the store.": "ডিসকাউন্ট এই অর্ডারে রিসেলারের লাভের (৳:max) চেয়ে বেশি হতে পারবে না: এটা রিসেলারের লাভ থেকে যায়, স্টোর থেকে কখনোই নয়।",
+    "Reseller balance": "রিসেলার ব্যালেন্স",
+    "The reseller's balance does not cover this change": "রিসেলারের ব্যালেন্সে এই পরিবর্তনের টাকা কুলোচ্ছে না",
+    "The store cost of this order is held from the reseller's balance. This change costs :need more, but the balance has only :have (deposit and earnings together). Lower the change or ask the reseller to add to their deposit.": "এই অর্ডারের স্টোর খরচ রিসেলারের ব্যালেন্স থেকে ধরে রাখা আছে। এই পরিবর্তনে আরও :need খরচ হবে, কিন্তু ব্যালেন্সে আছে মাত্র :have (ডিপোজিট ও আয় মিলিয়ে)। পরিবর্তন কমান অথবা রিসেলারকে ডিপোজিট বাড়াতে বলুন।"
 }
