@@ -1,5 +1,19 @@
 # Update Notes
 
+## 2026-11-17 — ZamZam Mail: the mailbox now fits the screen on a real phone (follow-up)
+
+Owner, with a screenshot from a real phone after the header/bar fix went live: the list card ends about 118 CSS px above the bottom bar, empty screen between (header and bar are fine). My `.zz-mail` height `calc(100dvh - 9.25rem - safe area)` did not match the real WebView (the 375px desktop check had looked right, so that check was not enough). Owner asked that it be flexible: fit any phone's screen.
+
+Fix (CSS only): in ZamZam Mail the phone `.zz-mail` is `position: fixed` with `top: calc(4rem + 1px)` (under the header), `bottom: 0`, `height: auto`, and `padding-bottom: calc(4.75rem + safe area)` for the bar. No `dvh` sum any more, so it follows the real screen edges on every phone. The 3.4rem is the bar height without the screen inset (53px measured; the owner's phone bar is about 73px with its inset) and is the number to tune if a gap or overlap remains.
+
+Verification: `MailAppModeTest` asserts the rule (see commit status). Looked at in a desktop browser at 360x640, 375x812 and 412x915 with the ZamZamMail User-Agent; not on the owner's phone yet.
+
+Needs Bangla review: none.
+
+Commit status:
+
+- Committed on `feature/mail-app-distribution` and put on `main` on the owner's explicit approval (2026-11-18). `MailAppModeTest`: 15 passed (66 assertions); Pint passed. Measured in a desktop browser at 412x915, 360x640 and 412x1000 with the ZamZamMail User-Agent: card bottom within 1px of the bar top, list and open conversation. Not on the owner's phone.
+
 ## 2026-11-16 (late) — ZamZam Mail: header and bottom bar stay in the inbox
 
 Owner: ZamZam Mail is its own email app, so hiding the header and the bottom bar when the inbox opens is bad UX. Cause: the phone full-screen rules for the Email page (`body:has(.zz-mail-page) .fi-topbar, .zz-bottom-nav-root ... {display:none}`, written 2026-11-05 for the ERP app) matched inside ZamZam Mail too.

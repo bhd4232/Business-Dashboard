@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [2.153.0] - 2026-11-18
+
+**Release type:** Minor Feature Update
+
 ### Added
 
 - **A reseller can change an order while its store cost is held.** Owner request 2026-11-15. Once staff took the store cost of a cash-on-delivery order from the reseller's balance, the reseller could not change the order at all. They can now (until the courier is booked, as before): the held amount follows the new cost. A higher cost takes the extra from the deposit first, then the earnings, and the change is refused when the balance does not cover it; a lower cost gives the difference back (earnings first, then deposit). The same voucher is corrected, no second voucher is made, and the order's activity shows the change. The delivery method cannot be changed while a cost is held. The edit page shows a note that the cost is held.
@@ -17,12 +21,13 @@
 ### Technical Notes
 
 - `InboundEmailTest` (reply joins by subject) depended on today's date: its fixtures are dated 2 Nov 2026 and the subject window is 14 days, so it began failing on 16 Nov. The test now pins the date.
-
 ## [2.152.2] - 2026-11-16
 
 **Release type:** Patch/Fix Update
 
 ### Fixed
+
+- **ZamZam Mail fills the whole screen between its header and bottom bar.** Seen on a real phone 2026-11-16 (after the header and bar came back): the mailbox card stopped about 7rem above the bottom bar and left empty screen. The height had been worked out from `100dvh`, which did not match that phone's real screen. The mailbox is now pinned to the screen's own top (under the header) and bottom edges, so it fits any phone size.
 
 - **ZamZam Mail keeps its header and bottom bar in the inbox.** Owner report 2026-11-16: opening the inbox in the phone app hid the top header and the bottom bar, because the ERP's full-screen Email mode (made so the ERP could give the mailbox the whole screen) also applied inside ZamZam Mail, which is email only. Now, in ZamZam Mail the header and the bottom bar (Inbox / Search / Compose / Settings / Company) stay on screen, the mailbox height leaves room for both, and the "Back to ERP" button is gone. The ERP app is unchanged.
 

@@ -2469,9 +2469,21 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
         padding: 8px 10px 0;
     }
 
-    /* ZamZam Mail: the app header (about 4rem) above and the bar (about 5rem + safe area) below take their room. */
+    /*
+     * ZamZam Mail: the mailbox fills exactly the space between the app header and the bottom bar, on any phone. It is
+     * pinned to the screen's real edges (top under the 4rem header, bottom at the screen end, with room kept for the
+     * bar) instead of a height worked out from 100dvh: on a real phone (2026-11-16 screenshot) the dvh sum left about
+     * 7rem of empty screen above the bar.
+     */
     body:has([data-mail-bottom-nav]) .zz-mail-page .zz-mail {
-        height: calc(100dvh - 9.25rem - env(safe-area-inset-bottom, 0px));
+        position: fixed;
+        inset-inline: 0;
+        top: calc(4rem + 1px);
+        bottom: 0;
+        height: auto;
+        min-height: 0;
+        /* The bar is about 3.3rem tall (53px) plus the screen's own bottom inset, which the bar adds to its own padding. */
+        padding-bottom: calc(3.4rem + env(safe-area-inset-bottom, 0px));
     }
 
     .zz-mail-exit {
