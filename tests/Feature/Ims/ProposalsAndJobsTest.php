@@ -18,6 +18,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
+use App\Services\CompanyContext;
 
 /**
  * Profit proposals (PRD FR-45), the frozen cycle (FR-47) and the daily jobs
@@ -51,6 +52,8 @@ class ProposalsAndJobsTest extends TestCase
         $this->artisan('ims:profit-proposals')->assertSuccessful();
         $this->artisan('ims:profit-proposals')->assertSuccessful();
 
+        // The command clears the company when it ends; look again as this company (audit SEC-18).
+        app(CompanyContext::class)->set($this->company);
         $this->assertSame(1, ProfitProposal::query()->count());
         $this->assertSame(0, ProjectSettlement::query()->count(), 'nothing is settled without a decision');
         $this->assertSame('closed', $project->refresh()->status);
@@ -123,6 +126,8 @@ class ProposalsAndJobsTest extends TestCase
 
         $this->artisan('ims:maturity-reminders')->assertSuccessful();
         $this->assertEquals($sentAt, $investment->refresh()->maturity_reminder_sent_at);
+        // The command clears the company when it ends; look again as this company (audit SEC-18).
+        app(CompanyContext::class)->set($this->company);
         $this->assertSame(1, $this->portalNotifications($investment->investor_id, 'maturity_near'));
     }
 
@@ -134,6 +139,8 @@ class ProposalsAndJobsTest extends TestCase
         $this->artisan('ims:monthly-statements', ['--period' => '2026-09'])->assertSuccessful();
         $this->artisan('ims:monthly-statements', ['--period' => '2026-09'])->assertSuccessful();
 
+        // The command clears the company when it ends; look again as this company (audit SEC-18).
+        app(CompanyContext::class)->set($this->company);
         $this->assertSame(1, StatementDispatch::query()->count());
         $this->assertSame(1, $this->portalNotifications($investor->id, 'monthly_statement'));
     }

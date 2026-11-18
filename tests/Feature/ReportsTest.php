@@ -24,10 +24,12 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 use ZipArchive;
+use Tests\Concerns\InDefaultCompany;
 
 class ReportsTest extends TestCase
 {
     use RefreshDatabase;
+    use InDefaultCompany;
 
     public function test_reports_page_renders_for_authenticated_user(): void
     {

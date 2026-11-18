@@ -8,6 +8,7 @@ use App\Models\OrderItem;
 use Filament\Actions\Action;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -74,6 +75,11 @@ class OrdersRelationManager extends RelationManager
                 TextColumn::make('due_amount')
                     ->moneyWithoutTrailingZeroes('BDT')
                     ->sortable(),
+
+                ViewColumn::make('customer_order_card')
+                    ->view('filament.customers.order-history-row')
+                    ->label('')
+                    ->extraAttributes(['class' => 'zz-customer-order-card-cell']),
             ])
             ->filters([
                 SelectFilter::make('status')

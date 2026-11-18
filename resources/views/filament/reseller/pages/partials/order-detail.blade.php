@@ -206,7 +206,17 @@
             @else
                 <div class="flex justify-between gap-3"><span class="text-gray-500 dark:text-gray-400">{{ __('Sale amount') }}</span><span class="tabular-nums">{{ MoneyFormatter::screenCurrency($order->buyerTotal(), $currency) }}</span></div>
                 @if ($commission)
-                    <div class="flex justify-between gap-3"><span class="text-gray-500 dark:text-gray-400">{{ __('Your cost') }}</span><span class="tabular-nums">{{ MoneyFormatter::screenCurrency($commission->base_amount, $currency) }}</span></div>
+                    {{-- The sale amount already holds the delivery charge, so the cost is the products plus the delivery: sale - cost = profit. --}}
+                    @php $delivery = round((float) $order->shipping_fee + (float) $order->packaging_fee, 2); @endphp
+                    <div class="flex justify-between gap-3"><span class="text-gray-500 dark:text-gray-400">{{ __('Cost of the products') }}</span><span class="tabular-nums">{{ MoneyFormatter::screenCurrency($commission->base_amount, $currency) }}</span></div>
+                    @if ($delivery > 0)
+                        <div class="flex justify-between gap-3"><span class="text-gray-500 dark:text-gray-400">{{ __('Delivery charge') }}</span><span class="tabular-nums" data-order-delivery>{{ MoneyFormatter::screenCurrency($delivery, $currency) }}</span></div>
+                    @endif
+                    <div class="flex justify-between gap-3 font-semibold"><span>{{ __('Your cost') }}</span><span class="tabular-nums" data-order-cost>{{ MoneyFormatter::screenCurrency((float) $commission->base_amount + $delivery, $currency) }}</span></div>
+                    @if ($order->items->contains(fn ($item): bool => $item->reseller_base_price === null))
+                        {{-- info-tip:keep (state of this order: some lines have no recorded cost) --}}
+                        <p class="text-xs text-warning-700 dark:text-warning-400" data-missing-cost>{{ __('The cost of some products on this order is not recorded, so they are not in your profit. Contact the store.') }}</p>
+                    @endif
                 @endif
             @endif
 

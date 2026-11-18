@@ -10,6 +10,8 @@ use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
@@ -23,150 +25,171 @@ class QuotationForm
         return $schema
             ->columns(1)
             ->components([
-                Section::make(__('Quotation'))
+                Grid::make(['default' => 1, 'lg' => 3])
                     ->columnSpanFull()
                     ->schema([
-                        Select::make('lead_id')
-                            ->label(__('Lead'))
-                            ->relationship('lead', 'name')
-                            ->searchable(['name', 'phone'])
-                            ->preload(),
+                        Group::make([
+                            Section::make(__('Quotation'))
+                                ->icon('heroicon-o-document-text')
+                                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
+                                ->schema([
+                                    Select::make('lead_id')
+                                        ->label(__('Lead'))
+                                        ->relationship('lead', 'name')
+                                        ->searchable(['name', 'phone'])
+                                        ->preload(),
 
-                        Select::make('customer_id')
-                            ->label(__('Customer'))
-                            ->relationship('customer', 'name')
-                            ->searchable(['name', 'phone'])
-                            ->preload()
-                            ->infoTip(__('Leave blank for a new lead — the lead is converted to a customer on order.')),
+                                    Select::make('customer_id')
+                                        ->label(__('Customer'))
+                                        ->relationship('customer', 'name')
+                                        ->searchable(['name', 'phone'])
+                                        ->preload()
+                                        ->infoTip(__('Leave blank for a new lead — the lead is converted to a customer on order.')),
 
-                        Select::make('status')
-                            ->options(Lang::map(Quotation::STATUSES))
-                            ->default('draft')
-                            ->required()
-                            ->native(false),
+                                    Select::make('status')
+                                        ->label(__('Status'))
+                                        ->options(Lang::map(Quotation::STATUSES))
+                                        ->default('draft')
+                                        ->required()
+                                        ->native(false),
 
-                        DatePicker::make('valid_until')
-                            ->label(__('Valid Until'))
-                            ->default(now()->addDays(7)),
-                    ])
-                    ->columns(2),
+                                    DatePicker::make('valid_until')
+                                        ->label(__('Valid until'))
+                                        ->default(now()->addDays(7)),
+                                ])
+                                ->columns(2),
 
-                Section::make(__('Items'))
-                    ->columnSpanFull()
-                    ->schema([
-                        Repeater::make('items')
-                            ->relationship()
-                            ->schema([
-                                Select::make('product_id')
-                                    ->label(__('Product'))
-                                    ->relationship('product', 'name', fn ($query) => $query->where('is_active', true))
-                                    ->searchable()
-                                    ->live()
-                                    ->required()
-                                    ->afterStateUpdated(function (Get $get, Set $set, $state): void {
-                                        $product = Product::find($state);
+                            Section::make(__('Items'))
+                                ->icon('heroicon-o-shopping-bag')
+                                ->extraAttributes(['class' => 'zz-pv zz-pf-card zz-pf-items'])
+                                ->schema([
+                                    Repeater::make('items')
+                                        ->relationship()
+                                        ->schema([
+                                            Select::make('product_id')
+                                                ->label(__('Product'))
+                                                ->relationship('product', 'name', fn ($query) => $query->where('is_active', true))
+                                                ->searchable()
+                                                ->live()
+                                                ->required()
+                                                ->afterStateUpdated(function (Get $get, Set $set, $state): void {
+                                                    $product = Product::find($state);
 
-                                        if (! $product) {
-                                            return;
-                                        }
+                                                    if (! $product) {
+                                                        return;
+                                                    }
 
-                                        $set('product_variant_id', null);
-                                        $set('variant_label', null);
-                                        $set('unit_price', $product->selling_price);
-                                        $set('subtotal', (int) ($get('quantity') ?? 0) * (float) $product->selling_price);
-                                        self::setQuotationTotals($get, $set, '../../');
-                                    }),
+                                                    $set('product_variant_id', null);
+                                                    $set('variant_label', null);
+                                                    $set('unit_price', $product->selling_price);
+                                                    $set('subtotal', (int) ($get('quantity') ?? 0) * (float) $product->selling_price);
+                                                    self::setQuotationTotals($get, $set, '../../');
+                                                }),
 
-                                Select::make('product_variant_id')
-                                    ->label(__('Variation'))
-                                    ->options(function (Get $get): array {
-                                        $product = Product::query()->with('activeVariants')->find($get('product_id'));
+                                            Select::make('product_variant_id')
+                                                ->label(__('Variation'))
+                                                ->options(function (Get $get): array {
+                                                    $product = Product::query()->with('activeVariants')->find($get('product_id'));
 
-                                        if (! $product?->has_variants) {
-                                            return [];
-                                        }
+                                                    if (! $product?->has_variants) {
+                                                        return [];
+                                                    }
 
-                                        return $product->activeVariants
-                                            ->mapWithKeys(fn (ProductVariant $variant): array => [
-                                                $variant->getKey() => $variant->label(),
-                                            ])
-                                            ->all();
-                                    })
-                                    ->visible(fn (Get $get): bool => (bool) Product::query()->whereKey($get('product_id'))->value('has_variants'))
-                                    ->live()
-                                    ->afterStateUpdated(function (Get $get, Set $set, $state): void {
-                                        $variant = ProductVariant::query()->find($state);
+                                                    return $product->activeVariants
+                                                        ->mapWithKeys(fn (ProductVariant $variant): array => [
+                                                            $variant->getKey() => $variant->label(),
+                                                        ])
+                                                        ->all();
+                                                })
+                                                ->visible(fn (Get $get): bool => (bool) Product::query()->whereKey($get('product_id'))->value('has_variants'))
+                                                ->live()
+                                                ->afterStateUpdated(function (Get $get, Set $set, $state): void {
+                                                    $variant = ProductVariant::query()->find($state);
 
-                                        if (! $variant) {
-                                            $set('variant_label', null);
+                                                    if (! $variant) {
+                                                        $set('variant_label', null);
 
-                                            return;
-                                        }
+                                                        return;
+                                                    }
 
-                                        $set('variant_label', $variant->label());
-                                        $set('unit_price', $variant->effectiveSalePrice());
-                                        $set('subtotal', (int) ($get('quantity') ?? 0) * (float) $variant->effectiveSalePrice());
-                                        self::setQuotationTotals($get, $set, '../../');
-                                    }),
+                                                    $set('variant_label', $variant->label());
+                                                    $set('unit_price', $variant->effectiveSalePrice());
+                                                    $set('subtotal', (int) ($get('quantity') ?? 0) * (float) $variant->effectiveSalePrice());
+                                                    self::setQuotationTotals($get, $set, '../../');
+                                                }),
 
-                                Hidden::make('variant_label'),
+                                            Hidden::make('variant_label'),
 
-                                TextInput::make('quantity')
-                                    ->integer()
-                                    ->minValue(1)
-                                    ->default(1)
-                                    ->required()
-                                    ->live(onBlur: true)
-                                    ->afterStateUpdated(function (Get $get, Set $set): void {
-                                        $set('subtotal', (int) ($get('quantity') ?? 0) * (float) ($get('unit_price') ?? 0));
-                                        self::setQuotationTotals($get, $set, '../../');
-                                    }),
+                                            TextInput::make('quantity')
+                                                ->label(__('Quantity'))
+                                                ->integer()
+                                                ->minValue(1)
+                                                ->default(1)
+                                                ->required()
+                                                ->live(onBlur: true)
+                                                ->afterStateUpdated(function (Get $get, Set $set): void {
+                                                    $set('subtotal', (int) ($get('quantity') ?? 0) * (float) ($get('unit_price') ?? 0));
+                                                    self::setQuotationTotals($get, $set, '../../');
+                                                }),
 
-                                TextInput::make('unit_price')
-                                    ->numeric()
-                                    ->prefix('৳')
-                                    ->minValue(0)
-                                    ->required()
-                                    ->live(onBlur: true)
-                                    ->afterStateUpdated(function (Get $get, Set $set): void {
-                                        $set('subtotal', (int) ($get('quantity') ?? 0) * (float) ($get('unit_price') ?? 0));
-                                        self::setQuotationTotals($get, $set, '../../');
-                                    }),
+                                            TextInput::make('unit_price')
+                                                ->label(__('Unit price'))
+                                                ->numeric()
+                                                ->prefix('৳')
+                                                ->minValue(0)
+                                                ->required()
+                                                ->live(onBlur: true)
+                                                ->afterStateUpdated(function (Get $get, Set $set): void {
+                                                    $set('subtotal', (int) ($get('quantity') ?? 0) * (float) ($get('unit_price') ?? 0));
+                                                    self::setQuotationTotals($get, $set, '../../');
+                                                }),
 
-                                TextInput::make('subtotal')
-                                    ->numeric()
-                                    ->prefix('৳')
-                                    ->readOnly(),
-                            ])
-                            ->columns(4)
-                            ->defaultItems(1)
-                            ->addActionLabel(__('Add item'))
-                            ->reorderable(false)
-                            ->live()
-                            ->afterStateUpdated(fn (Get $get, Set $set) => self::setQuotationTotals($get, $set))
-                            ->columnSpanFull(),
+                                            TextInput::make('subtotal')
+                                                ->label(__('Subtotal'))
+                                                ->numeric()
+                                                ->prefix('৳')
+                                                ->readOnly(),
+                                        ])
+                                        ->columns(['default' => 2, 'md' => 4])
+                                        ->defaultItems(1)
+                                        ->addActionLabel(__('Add item'))
+                                        ->reorderable(false)
+                                        ->hiddenLabel()
+                                        ->live()
+                                        ->afterStateUpdated(fn (Get $get, Set $set) => self::setQuotationTotals($get, $set))
+                                        ->columnSpanFull(),
+                                ])
+                                ->columns(1),
+                        ])
+                            ->columnSpan(['default' => 1, 'lg' => 2])
+                            ->extraAttributes(['class' => 'zz-pe-main']),
+
+                        Group::make([
+                            Section::make(__('Totals'))
+                                ->icon('heroicon-o-calculator')
+                                ->extraAttributes(['class' => 'zz-pv zz-pf-card zz-pf-totals'])
+                                ->schema([
+                                    TextInput::make('discount_amount')
+                                        ->label(__('Discount'))
+                                        ->numeric()
+                                        ->prefix('৳')
+                                        ->default(0)
+                                        ->minValue(0)
+                                        ->required()
+                                        ->live(onBlur: true)
+                                        ->afterStateUpdated(fn (Get $get, Set $set) => self::setQuotationTotals($get, $set)),
+
+                                    TextInput::make('total_amount')
+                                        ->label(__('Total'))
+                                        ->numeric()
+                                        ->prefix('৳')
+                                        ->readOnly(),
+                                ])
+                                ->columns(1),
+                        ])
+                            ->columnSpan(['default' => 1, 'lg' => 1])
+                            ->extraAttributes(['class' => 'zz-pe-side']),
                     ]),
-
-                Section::make(__('Totals'))
-                    ->columnSpanFull()
-                    ->schema([
-                        TextInput::make('discount_amount')
-                            ->label(__('Discount'))
-                            ->numeric()
-                            ->prefix('৳')
-                            ->default(0)
-                            ->minValue(0)
-                            ->required()
-                            ->live(onBlur: true)
-                            ->afterStateUpdated(fn (Get $get, Set $set) => self::setQuotationTotals($get, $set)),
-
-                        TextInput::make('total_amount')
-                            ->label(__('Total'))
-                            ->numeric()
-                            ->prefix('৳')
-                            ->readOnly(),
-                    ])
-                    ->columns(2),
             ]);
     }
 

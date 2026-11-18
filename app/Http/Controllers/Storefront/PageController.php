@@ -65,7 +65,8 @@ class PageController extends Controller
         $company = $request->attributes->get('storefront_company');
 
         if (! $company instanceof Company && app()->environment(['local', 'testing'])) {
-            $company = StorefrontSetting::query()
+            // No company is chosen on this guest route, so look across all of them on purpose (audit SEC-18).
+            $company = StorefrontSetting::withoutGlobalScopes()
                 ->blade()
                 ->where('is_published', true)
                 ->whereHas('company', fn ($query) => $query->where('is_active', true))

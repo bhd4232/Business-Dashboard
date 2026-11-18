@@ -53,6 +53,15 @@ class SecurityHardeningTest extends TestCase
             ->assertHeaderMissing('Strict-Transport-Security');
     }
 
+    public function test_hsts_covers_subdomains_only_when_the_owner_switches_it_on(): void
+    {
+        Route::get('/_test/hsts-sub', fn () => 'ok')->middleware('web');
+
+        config(['security.hsts_include_subdomains' => true]);
+        $this->get('https://localhost/_test/hsts-sub')
+            ->assertHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+    }
+
     public function test_sensitive_storefront_and_webhook_routes_are_throttled(): void
     {
         foreach ([

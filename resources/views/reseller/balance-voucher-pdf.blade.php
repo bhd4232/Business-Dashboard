@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="en">
+<html lang="{{ app()->getLocale() }}">
 <head>
     <meta charset="utf-8">
     <title>{{ $voucher->voucher_number }}</title>
     <style>
-        body { font-family: DejaVu Sans, sans-serif; font-size: 12px; color: #111827; }
+        body { font-family: anekbangla; font-size: 12px; color: #111827; }
         h1 { font-size: 18px; margin: 0 0 4px; }
         .muted { color: #6b7280; }
         table { width: 100%; border-collapse: collapse; margin-top: 14px; }

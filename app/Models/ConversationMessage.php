@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\RelationsFollowTheirRecord;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\HtmlString;
@@ -9,6 +10,8 @@ use LogicException;
 
 class ConversationMessage extends Model
 {
+    use RelationsFollowTheirRecord;
+
     public const TYPES = [
         'text' => 'Text',
         'image' => 'Image',

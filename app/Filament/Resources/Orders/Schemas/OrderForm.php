@@ -23,6 +23,7 @@ use App\Services\OrderAutofill\OrderAutofillService;
 use App\Services\ResellerOrderAssignmentService;
 use App\Services\ShippingFeeService;
 use App\Support\FraudCheckReport;
+use App\Support\MoneyFormatter;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Hidden;
@@ -125,6 +126,7 @@ class OrderForm
         return [
             Section::make(__('Customer'))
                 ->icon('heroicon-o-user')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card zz-pf-customer'])
                 ->schema([
                     Select::make('customer_id')
                         ->label(__('Customer'))
@@ -178,9 +180,10 @@ class OrderForm
 
                     Hidden::make('customer_name'),
 
-                    // The customer's address, shown under the customer and copied with one click (owner request 2026-11-10).
+                    // The chosen customer, shown under the picker as a compact card with the address copied with one click
+                    // (owner request 2026-11-10; card restyle 2026-11-13).
                     Html::make(fn (Get $get): HtmlString => new HtmlString(view('filament.orders.form-customer-address', [
-                        'address' => filled($get('customer_id')) ? Customer::query()->whereKey($get('customer_id'))->value('address') : null,
+                        'customer' => filled($get('customer_id')) ? Customer::query()->find($get('customer_id')) : null,
                     ])->render())),
 
                     Flex::make([
@@ -240,6 +243,7 @@ class OrderForm
 
             Section::make(__('Items'))
                 ->icon('heroicon-o-cube')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card zz-pf-items'])
                 ->infoTip(fn (?Order $record): ?string => $record?->reseller_own_courier
                     ? __('The reseller sends this order with their own courier and has paid for these items in advance, so only the reseller can add or change items, from the reseller portal.')
                     : null)
@@ -376,6 +380,7 @@ class OrderForm
                 ->columns(1),
 
             Section::make(__('Invoice Details'))
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card zz-pf-invoice'])
                 ->icon('heroicon-o-document-text')
                 ->schema([
                     TextInput::make('order_number')
@@ -532,6 +537,7 @@ class OrderForm
             self::courierParcelSection(),
 
             Section::make(__('Note'))
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card zz-pf-note'])
                 ->icon('heroicon-o-pencil-square')
                 ->schema([
                     Textarea::make('note')
@@ -599,6 +605,7 @@ class OrderForm
         return [
             Section::make(__('Totals'))
                 ->icon('heroicon-o-calculator')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card zz-pf-totals'])
                 ->schema([
                     // Worked out by setOrderTotals() and shown in the Payment card's summary; kept as hidden
                     // state so they are saved with the order.
@@ -611,6 +618,19 @@ class OrderForm
                         ->default(0)
                         ->minValue(0)
                         ->required()
+                        // Owner rule 2026-11-18: on a reseller's order the discount is the reseller's, so at most their profit.
+                        ->infoTip(function (Get $get, ?Order $record): ?string {
+                            $max = app(ResellerOrderAssignmentService::class)->maxDiscount($record, $get('reseller_customer_id') ?? $record?->reseller_customer_id, (array) ($get('items') ?? []));
+
+                            return $max === null ? null : __('This is a reseller\'s order, so the discount comes out of the reseller\'s profit, never from the store: at most ৳:max.', ['max' => MoneyFormatter::screenNumber($max)]);
+                        })
+                        ->rules([fn (Get $get, ?Order $record): \Closure => function (string $attribute, mixed $value, \Closure $fail) use ($get, $record): void {
+                            $max = app(ResellerOrderAssignmentService::class)->maxDiscount($record, $get('reseller_customer_id') ?? $record?->reseller_customer_id, (array) ($get('items') ?? []));
+
+                            if ($max !== null && (float) $value > $max + 0.004) {
+                                $fail(__('The discount cannot be more than the reseller\'s profit on this order (৳:max): it comes out of the reseller\'s profit, never from the store.', ['max' => MoneyFormatter::screenNumber($max)]));
+                            }
+                        }])
                         ->live(debounce: self::TOTALS_DEBOUNCE_MS)
                         ->afterStateUpdated(fn (Get $get, Set $set) => self::setOrderTotals($get, $set)),
 
@@ -663,6 +683,7 @@ class OrderForm
             Section::make(__('Payment'))
                 ->infoTip(__('Enter the advance or payment the customer has already paid. The courier is asked to collect only the due amount.'))
                 ->icon('heroicon-o-banknotes')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card zz-pf-payment'])
                 ->schema([
                     TextInput::make('paid_amount')
                         ->label(__('Advance / paid amount'))

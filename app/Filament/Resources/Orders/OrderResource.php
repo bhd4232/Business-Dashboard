@@ -95,6 +95,16 @@ class OrderResource extends Resource
         ];
     }
 
+    public static function getGloballySearchableAttributes(): array
+    {
+        return ['order_number', 'customer_name'];
+    }
+
+    public static function getGlobalSearchResultDetails(Model $record): array
+    {
+        return ['Customer' => $record->customer_name];
+    }
+
     public static function getPages(): array
     {
         return [

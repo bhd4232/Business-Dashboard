@@ -183,6 +183,23 @@ class OrderActivityFeedService
                     'actor' => $actor,
                     'amount' => MoneyFormatter::screenNumber((float) ($log->new_values['amount_to_collect'] ?? 0)),
                 ]),
+            'reseller_order_paid_from_balance' => __('Order paid from the reseller\'s balance by :actor (voucher :voucher: :deposit from the deposit, :earnings from earnings).', [
+                'actor' => $actor,
+                'voucher' => $log->new_values['voucher'] ?? '-',
+                'deposit' => $this->money($log->new_values['from_deposit'] ?? 0),
+                'earnings' => $this->money($log->new_values['from_earnings'] ?? 0),
+            ]),
+            'reseller_order_cost_taken_from_balance' => __('Store cost taken from the reseller\'s balance by :actor (voucher :voucher: :deposit from the deposit, :earnings from earnings).', [
+                'actor' => $actor,
+                'voucher' => $log->new_values['voucher'] ?? '-',
+                'deposit' => $this->money($log->new_values['from_deposit'] ?? 0),
+                'earnings' => $this->money($log->new_values['from_earnings'] ?? 0),
+            ]),
+            'reseller_order_cost_changed_with_order' => __('The reseller changed the order, so the store cost held from their balance changed too (voucher :voucher: deposit :deposit, earnings :earnings).', [
+                'voucher' => $log->new_values['voucher'] ?? '-',
+                'deposit' => $this->money($log->new_values['deposit_change'] ?? 0),
+                'earnings' => $this->money($log->new_values['earnings_change'] ?? 0),
+            ]),
             'updated' => match (true) {
                 array_key_exists('status', $log->new_values ?? []) => __('Order status changed to :status by :actor.', [
                     'status' => __(Order::STATUSES[$log->new_values['status']] ?? $log->new_values['status']),

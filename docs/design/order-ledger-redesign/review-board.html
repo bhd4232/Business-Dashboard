@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Order view — ledger sections design review</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0; padding: 36px; background: #f3f1ed; color: #1c1917;
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+        }
+        .board { width: 1528px; margin: 0 auto; }
+        .eyebrow { color: #b45309; font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+        h1 { margin: 8px 0 8px; font-size: 42px; line-height: 1.05; letter-spacing: -.035em; font-weight: 800; }
+        .lede { max-width: 920px; margin: 0; color: #6b665e; font-size: 15px; line-height: 1.6; }
+        .rules { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+        .rule {
+            display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 11px;
+            border: 1px solid #e4e2dc; border-radius: 999px; background: #fff; color: #3a362f;
+            font-size: 11.5px; font-weight: 650;
+        }
+        .rule i { width: 7px; height: 7px; border-radius: 50%; background: #b45309; }
+        .phones { display: flex; gap: 18px; margin-top: 24px; }
+        .phone-card { flex: 1; padding: 14px; border: 1px solid #e4e2dc; border-radius: 18px; background: #fff; box-shadow: 0 1px 2px rgb(28 25 23 / .04); }
+        .phone-card img { display: block; width: 100%; border-radius: 14px; border: 1px solid #eceae5; }
+        .cap { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+        .cap b { font-size: 13px; font-weight: 750; }
+        .cap span { color: #6b665e; font-size: 11px; }
+        .desktops { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 18px; }
+        .desktop-card { padding: 14px; border: 1px solid #e4e2dc; border-radius: 18px; background: #fff; box-shadow: 0 1px 2px rgb(28 25 23 / .04); }
+        .desktop-card img { display: block; width: 100%; border-radius: 12px; border: 1px solid #eceae5; }
+        .foot {
+            display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px;
+            margin-top: 18px; padding: 18px 20px; border-radius: 16px; background: #1c1917; color: #fafaf9;
+        }
+        .foot small { display: block; color: #a8a29e; font-size: 9.5px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+        .foot div div { margin-top: 4px; font-size: 12.5px; line-height: 1.5; }
+        .foot code { color: #fbbf24; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; }
+    </style>
+</head>
+<body>
+<div class="board">
+    <div class="eyebrow">Business Dashboard · Order view · Design review</div>
+    <h1>The lower ledgers now speak the same language.</h1>
+    <p class="lede">
+        Payments History, Associated Costs, Extra shipments and Status History are built as the same collapsible
+        cards as <b>Weight, costs and profit</b>, <b>Customer risk score</b> and <b>Activity</b> above them.
+        Empty sections stay collapsed with a muted value; sections with records open with their count/total.
+    </p>
+    <div class="rules">
+        <div class="rule"><i></i>Same 52px summary row</div>
+        <div class="rule"><i></i>Same card / border / radius</div>
+        <div class="rule"><i></i>Title + value + chevron</div>
+        <div class="rule"><i></i>Empty → collapsed</div>
+        <div class="rule"><i></i>Data → open</div>
+        <div class="rule"><i></i>Works in dark mode</div>
+    </div>
+
+    <div class="phones">
+        <section class="phone-card">
+            <div class="cap"><b>Phone · with data</b><span>ledgers open by default</span></div>
+            <img src="preview-mobile-filled-ledgers.png" alt="Mobile order view with open ledger cards">
+        </section>
+        <section class="phone-card">
+            <div class="cap"><b>Phone · empty</b><span>all four collapsed</span></div>
+            <img src="preview-mobile-empty-ledgers.png" alt="Mobile order view with empty ledger cards collapsed">
+        </section>
+        <section class="phone-card">
+            <div class="cap"><b>Phone · dark</b><span>same pattern</span></div>
+            <img src="preview-mobile-filled-dark.png" alt="Mobile order view ledger cards in dark mode">
+        </section>
+    </div>
+
+    <div class="desktops">
+        <section class="desktop-card">
+            <div class="cap"><b>Desktop · with data</b><span>left column</span></div>
+            <img src="preview-desktop-filled.png" alt="Desktop order view with open ledger cards">
+        </section>
+        <section class="desktop-card">
+            <div class="cap"><b>Desktop · empty</b><span>collapsed cards</span></div>
+            <img src="preview-desktop-empty.png" alt="Desktop order view with empty ledger cards collapsed">
+        </section>
+    </div>
+
+    <div class="foot">
+        <div><small>Section body</small><div>Flat rows with a line between them; no second card layer.</div></div>
+        <div><small>Values</small><div><code>৳2.5k · 2</code>, <code>৳180 · 2</code>, <code>1 shipment</code>, <code>3 changes</code></div></div>
+        <div><small>Empty state</small><div>“No payments”, “No costs”, “No shipments”, “No changes” — muted, collapsed.</div></div>
+    </div>
+</div>
+</body>
+</html>

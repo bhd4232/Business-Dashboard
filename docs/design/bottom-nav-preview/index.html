@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Bottom navigation — three design directions</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 11 9-8 9 8"/><path d="M5 10v10h14V10"/></symbol>
+    <symbol id="i-building" viewBox="0 0 24 24"><path d="M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"/><path d="M16 9h2a2 2 0 0 1 2 2v10"/><path d="M8 7h4M8 11h4M8 15h4"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></symbol>
+    <symbol id="i-orders" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2"/><path d="M8 9h8M8 13h6M8 17h4"/></symbol>
+    <symbol id="i-cube" viewBox="0 0 24 24"><path d="m21 16-9 5-9-5V8l9-5 9 5Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+    <symbol id="i-truck" viewBox="0 0 24 24"><path d="M10 17h4V5H2v12h3"/><path d="M20 17h2v-3.34a2 2 0 0 0-.59-1.42L18 9h-4v8h1"/><circle cx="7.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></symbol>
+    <symbol id="i-tag" viewBox="0 0 24 24"><path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82Z"/><circle cx="7" cy="7" r="1.5"/></symbol>
+    <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M20 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h15v12H5a2 2 0 0 1-2-2V5"/><path d="M16 13h2"/></symbol>
+</svg>
+
+<div class="board">
+    <div class="eyebrow">Business Dashboard · Phone navigation · Design review</div>
+    <h1>Three ways to hold the bottom navigation.</h1>
+    <p class="lede">
+        This is the global app bottom bar — Dashboard, company, quick create, Orders, Products. The order view's
+        separate action dock (Print / Card / Edit / Change status / Action) is frozen and is not part of this redesign.
+        All three options keep the same five slots, the raised quick-create button, 44px+ targets and safe-area padding.
+    </p>
+    <div class="rules">
+        <div class="rule"><i></i>Same five actions</div>
+        <div class="rule"><i></i>Active state</div>
+        <div class="rule"><i></i>Quick create in the centre</div>
+        <div class="rule"><i></i>Safe-area aware</div>
+        <div class="rule"><i></i>Order action dock untouched</div>
+    </div>
+
+    <div class="phones">
+        <section class="phone-wrap">
+            <div class="phone-cap"><b>A · Classic elevated</b><span>full-width, raised +</span></div>
+            <div class="phone">
+                <div class="statusbar"><span>8:03</span><span>●●●  ▮</span></div>
+                <div class="topbar">
+                    <button class="icon-btn"><svg class="icon"><use href="#i-menu"/></svg></button>
+                    <div class="search"><svg class="icon sm"><use href="#i-search"/></svg>Search</div>
+                    <div class="avatar">ZA</div>
+                </div>
+                <div class="page">
+                    <h2>Orders</h2>
+                    <p>Thursday, 13 November</p>
+                    <div class="card">
+                        <div class="card-head"><b>MAIN-20261113-03</b><span>৳ 5,000</span></div>
+                        <div class="card-meta">Floating Create Customer · 2 pcs</div>
+                        <div class="card-tags"><span class="tag warn">Processing</span><span class="tag">Courier</span></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-head"><b>MAIN-20261113-02</b><span>৳ 1,800</span></div>
+                        <div class="card-meta">Rahim Uddin · 1 pc</div>
+                        <div class="card-tags"><span class="tag ok">Confirmed</span><span class="tag">Pickup</span></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-head"><b>MAIN-20261113-01</b><span>৳ 1,000</span></div>
+                        <div class="card-meta">CAM · 2 pcs</div>
+                        <div class="card-tags"><span class="tag ok">Completed</span></div>
+                    </div>
+                </div>
+                <div class="quick">
+                    <div class="quick-note">QUICK CREATE</div>
+                    <div class="quick-item"><span class="qicon"><svg class="icon sm"><use href="#i-truck"/></svg></span>Book courier</div>
+                    <div class="quick-item"><span class="qicon"><svg class="icon sm"><use href="#i-tag"/></svg></span>New order</div>
+                    <div class="quick-item"><span class="qicon"><svg class="icon sm"><use href="#i-wallet"/></svg></span>Record payment</div>
+                </div>
+                <nav class="nav-a" aria-label="Quick navigation">
+                    <div class="nav-a-grid">
+                        <button class="tab"><span class="tab-icon"><svg class="icon"><use href="#i-home"/></svg></span><span class="tab-label">Dashboard</span></button>
+                        <button class="tab"><span class="tab-icon"><svg class="icon"><use href="#i-building"/></svg></span><span class="tab-label two">Main Company</span></button>
+                        <div class="fab-wrap"><button class="fab" aria-label="Quick create"><svg class="icon"><use href="#i-plus"/></svg></button></div>
+                        <button class="tab is-active"><span class="tab-icon"><svg class="icon"><use href="#i-orders"/></svg></span><span class="tab-label">Orders</span></button>
+                        <button class="tab"><span class="tab-icon"><svg class="icon"><use href="#i-cube"/></svg></span><span class="tab-label">Products</span></button>
+                    </div>
+                </nav>
+            </div>
+            <div class="note"><b>Clean and familiar</b><p>White bar, soft active pill, raised quick-create. Closest to the current bar with a more finished active state.</p></div>
+        </section>
+
+        <section class="phone-wrap">
+            <div class="phone-cap"><b>B · Floating dock</b><span>detached, blurred</span></div>
+            <div class="phone">
+                <div class="statusbar"><span>8:03</span><span>●●●  ▮</span></div>
+                <div class="topbar">
+                    <button class="icon-btn"><svg class="icon"><use href="#i-menu"/></svg></button>
+                    <div class="search"><svg class="icon sm"><use href="#i-search"/></svg>Search</div>
+                    <div class="avatar">ZA</div>
+                </div>
+                <div class="page page-b">
+                    <h2>Dashboard</h2>
+                    <p>Today at a glance</p>
+                    <div class="card">
+                        <div class="card-head"><b>Today's sales</b><span class="tag ok">+12%</span></div>
+                        <div class="card-head" style="margin-top:6px"><b style="font-size:18px">৳ 48,500</b><span>42 orders</span></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-head"><b>Pending courier</b><span>8 orders</span></div>
+                        <div class="card-meta">3 need a booking today</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-head"><b>Low stock</b><span>4 products</span></div>
+                        <div class="card-meta">Rose Pearl Necklace, CAM, …</div>
+                    </div>
+                </div>
+                <nav class="nav-b" aria-label="Quick navigation">
+                    <div class="nav-b-grid">
+                        <button class="tab is-active"><span class="tab-icon"><svg class="icon"><use href="#i-home"/></svg></span><span class="tab-label">Dashboard</span></button>
+                        <button class="tab"><span class="tab-icon"><svg class="icon"><use href="#i-building"/></svg></span><span class="tab-label two">Main Company</span></button>
+                        <div class="fab-wrap"><button class="fab" aria-label="Quick create"><svg class="icon"><use href="#i-plus"/></svg></button></div>
+                        <button class="tab"><span class="tab-icon"><svg class="icon"><use href="#i-orders"/></svg></span><span class="tab-label">Orders</span></button>
+                        <button class="tab"><span class="tab-icon"><svg class="icon"><use href="#i-cube"/></svg></span><span class="tab-label">Products</span></button>
+                    </div>
+                </nav>
+            </div>
+            <div class="note"><b>Modern and airy</b><p>Detached dock with blur and shadow; the raised + floats on the page. Gives the app a more current feel.</p></div>
+        </section>
+
+        <section class="phone-wrap">
+            <div class="phone-cap"><b>C · Minimal indicator</b><span>flat, compact +</span></div>
+            <div class="phone">
+                <div class="statusbar"><span>8:03</span><span>●●●  ▮</span></div>
+                <div class="topbar">
+                    <button class="icon-btn"><svg class="icon"><use href="#i-menu"/></svg></button>
+                    <div class="search"><svg class="icon sm"><use href="#i-search"/></svg>Search</div>
+                    <div class="avatar">ZA</div>
+                </div>
+                <div class="page">
+                    <h2>Products</h2>
+                    <p>Catalog · 128 active</p>
+                    <div class="card">
+                        <div class="card-head"><b>Rose Pearl Necklace</b><span>৳ 2,500</span></div>
+                        <div class="card-meta">Gold · 12 in stock</div>
+                        <div class="card-tags"><span class="tag ok">Active</span></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-head"><b>CAM</b><span>৳ 500</span></div>
+                        <div class="card-meta">CS-CAM · 2 in stock</div>
+                        <div class="card-tags"><span class="tag warn">Low stock</span></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-head"><b>Wireless Earbuds Pro</b><span>৳ 900</span></div>
+                        <div class="card-meta">WE-1 · 20 in stock</div>
+                        <div class="card-tags"><span class="tag ok">Active</span></div>
+                    </div>
+                </div>
+                <nav class="nav-c" aria-label="Quick navigation">
+                    <div class="nav-c-grid">
+                        <button class="tab"><span class="tab-icon"><svg class="icon"><use href="#i-home"/></svg></span><span class="tab-label">Dashboard</span></button>
+                        <button class="tab"><span class="tab-icon"><svg class="icon"><use href="#i-building"/></svg></span><span class="tab-label two">Main Company</span></button>
+                        <div class="fab-wrap"><button class="fab" aria-label="Quick create"><svg class="icon"><use href="#i-plus"/></svg></button></div>
+                        <button class="tab"><span class="tab-icon"><svg class="icon"><use href="#i-orders"/></svg></span><span class="tab-label">Orders</span></button>
+                        <button class="tab is-active"><span class="tab-icon"><svg class="icon"><use href="#i-cube"/></svg></span><span class="tab-label">Products</span></button>
+                    </div>
+                </nav>
+            </div>
+            <div class="note"><b>Quiet and compact</b><p>Flat bar with a top indicator and a compact quick-create. Leaves the most room for content.</p></div>
+        </section>
+    </div>
+
+    <div class="foot">
+        <div><small>Common</small><div>Same five slots, company name can take two lines, quick-create menu opens above the bar.</div></div>
+        <div><small>Not changed</small><div>The order view's separate action dock (Print / Card / Edit / Change status / Action) stays frozen.</div></div>
+        <div><small>Next step</small><div>Pick one direction; then build the shared bottom-nav component with safe-area and dark mode.</div></div>
+    </div>
+</div>
+</body>
+</html>

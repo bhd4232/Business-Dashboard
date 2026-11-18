@@ -63,7 +63,7 @@ class TradePortalPanelProvider extends PanelProvider
             ->login(AdminLogin::class)
             // Optional authenticator-app step (audit SEC-13). On every staff panel,
             // so a user who switched it on cannot skip it through another panel.
-            ->multiFactorAuthentication([AppAuthentication::make()->recoverable()])
+            ->multiFactorAuthentication([AppAuthentication::make()->recoverable()], isRequired: fn (): bool => (bool) config('security.staff_two_factor_required'))
             ->brandName(fn (): string => app(CompanySettingsService::class)->name(app(CompanyContext::class)->company()))
             ->brandLogo(fn (): ?string => app(CompanySettingsService::class)->logoUrl(app(CompanyContext::class)->company()))
             ->brandLogoHeight('2.25rem')

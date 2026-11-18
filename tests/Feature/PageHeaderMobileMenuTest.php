@@ -38,7 +38,20 @@ class PageHeaderMobileMenuTest extends TestCase
         $html = $this->get(ProductResource::getUrl('index', panel: 'admin'))->assertOk()->getContent();
 
         $this->assertStringContainsString('zz-header-has-menu', $html);
-        $this->assertMatchesRegularExpression('/data-zz-header-menu.*Import CSV.*Sample CSV.*Bulk Update Stock.*Export CSV/s', $html);
+
+        $menuStart = strpos($html, 'data-zz-header-menu');
+        $this->assertNotFalse($menuStart);
+
+        $menu = substr($html, $menuStart);
+        $positions = array_map(
+            fn (string $label): int|false => strpos($menu, $label),
+            ['Import CSV', 'Sample CSV', 'Bulk Update Stock', 'Export CSV'],
+        );
+
+        $this->assertNotContains(false, $positions);
+        $sorted = $positions;
+        sort($sorted);
+        $this->assertSame($sorted, $positions);
     }
 
     public function test_the_orders_import_button_is_called_import_orders(): void
@@ -120,5 +133,17 @@ class PageHeaderMobileMenuTest extends TestCase
         $this->assertMatchesRegularExpression('/@media \(max-width: 1023px\)\s*\{\s*\.fi-header\.zz-header-has-menu\s*\{[^}]*flex-direction:\s*row/s', $theme);
         $this->assertMatchesRegularExpression('/\.fi-header\.zz-header-has-menu:not\(\.zz-header-has-pinned\) > \.fi-header-actions-ctn\s*\{\s*display:\s*none;/', $theme);
         $this->assertMatchesRegularExpression('/\.fi-header\.zz-header-has-pinned > \.fi-header-actions-ctn \.fi-btn:not\(\[data-header-pinned\]\)\s*\{\s*display:\s*none;/', $theme);
+    }
+
+    public function test_the_phone_header_does_not_override_light_and_dark_logo_display(): void
+    {
+        $theme = (string) file_get_contents(resource_path('css/filament/admin/theme.css'));
+
+        preg_match('/\.fi-topbar \.fi-logo\s*\{(?<body>[^}]*)\}/', $theme, $match);
+
+        $this->assertNotEmpty($match['body'] ?? null);
+        // Filament shows one of its fi-logo-light / fi-logo-dark images by
+        // setting display; a phone-header rule must not force both visible.
+        $this->assertStringNotContainsString('display:', $match['body']);
     }
 }

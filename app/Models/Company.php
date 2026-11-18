@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Scopes\CompanyScope;
 use App\Services\CompanyContext;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -140,22 +141,24 @@ class Company extends Model
      * The company's Blade storefront settings (the reseller store). Stays the
      * answer to "the company's storefront setting" for everything that predates
      * the site split; the Next.js site has its own row, see nextjsSetting().
+     * The three settings relations ignore the chosen company: they are "this
+     * company's" rows whichever company is chosen (audit SEC-18).
      */
     public function storefrontSetting(): HasOne
     {
-        return $this->hasOne(StorefrontSetting::class)->where('site_type', StorefrontSetting::SITE_BLADE);
+        return $this->hasOne(StorefrontSetting::class)->withoutGlobalScope(CompanyScope::class)->where('site_type', StorefrontSetting::SITE_BLADE);
     }
 
     /** The company's Next.js site settings (the main storefront); null until one is created. */
     public function nextjsSetting(): HasOne
     {
-        return $this->hasOne(StorefrontSetting::class)->where('site_type', StorefrontSetting::SITE_NEXTJS);
+        return $this->hasOne(StorefrontSetting::class)->withoutGlobalScope(CompanyScope::class)->where('site_type', StorefrontSetting::SITE_NEXTJS);
     }
 
     /** Every storefront settings row of the company, whatever the site. */
     public function storefrontSettings(): HasMany
     {
-        return $this->hasMany(StorefrontSetting::class);
+        return $this->hasMany(StorefrontSetting::class)->withoutGlobalScope(CompanyScope::class);
     }
 
     public function storageRoot(): string

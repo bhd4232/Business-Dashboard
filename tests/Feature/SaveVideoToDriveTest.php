@@ -141,6 +141,8 @@ class SaveVideoToDriveTest extends TestCase
         $this->assertSame('drive-file-9', $video->drive_file_id);
         $this->assertSame('https://drive.google.com/file/d/drive-file-9/view', $video->drive_url);
         $this->assertNotNull($video->drive_saved_at);
+        // An earlier step cleared the company; look again as this company (audit SEC-18).
+        app(CompanyContext::class)->set($this->company);
         $this->assertTrue(AuditLog::query()->where('action', 'ai_video.saved_to_drive')->exists());
 
         Http::assertSent(function (Request $request) use ($video): bool {

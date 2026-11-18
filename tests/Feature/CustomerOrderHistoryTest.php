@@ -141,7 +141,8 @@ class CustomerOrderHistoryTest extends TestCase
             ->assertCanSeeTableRecords([$newer, $older, $draft], inOrder: false)
             ->assertCanNotSeeTableRecords([$stranger])
             ->assertSee('Order History')
-            ->assertSee('History Lamp');
+            ->assertSee('History Lamp')
+            ->assertSee('zz-customer-order-row', false);
 
         // Newest sale first.
         Livewire::test(OrdersRelationManager::class, ['ownerRecord' => $buyer, 'pageClass' => ViewCustomer::class])

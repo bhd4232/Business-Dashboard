@@ -7,26 +7,39 @@
     $proofCount = count($record->proofs ?? []);
 @endphp
 
-<div class="zz-rm-card rounded-xl border border-gray-200 bg-white p-3 dark:border-white/10 dark:bg-gray-900">
-    <div class="flex items-start justify-between gap-3">
-        <div class="min-w-0">
-            <span class="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-semibold text-gray-700 dark:bg-white/10 dark:text-gray-200">{{ $reason }}</span>
-            <div class="mt-1 text-xs text-gray-600 dark:text-gray-400">{{ $record->sent_on?->localFormat('d M Y') }}</div>
+<div class="zz-ov-ledger-row">
+    <div class="zz-ov-ledger-line">
+        <div class="zz-ov-ledger-left">
+            <span class="zz-ov-chip zz-ov-chip-ok">{{ $reason }}</span>
         </div>
         @if ((float) $record->delivery_charge > 0)
-            <div class="shrink-0 text-right">
-                <div class="text-sm font-bold tabular-nums text-gray-950 dark:text-white">{{ MoneyFormatter::screenCurrency($record->delivery_charge, 'BDT') }}</div>
-                <div class="text-xs text-gray-500 dark:text-gray-400">{{ $paidBy }}</div>
-            </div>
+            <span class="zz-ov-ledger-amount">{{ MoneyFormatter::screenCurrency($record->delivery_charge, 'BDT') }}</span>
         @endif
     </div>
 
-    <div class="mt-2 text-sm text-gray-800 dark:text-gray-200">{{ $record->itemsText() }}</div>
-
-    <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1 border-t border-gray-100 pt-2 text-xs text-gray-500 dark:border-white/10 dark:text-gray-400">
-        @if (filled($record->tracking_id))
-            <span>{{ __('Tracking ID') }}: {{ $record->tracking_id }}</span>
+    <div class="zz-ov-ledger-meta">
+        {{ $record->itemsText() }}
+        @if ($record->sent_on)
+            · {{ $record->sent_on->localFormat('d M Y') }}
         @endif
-        <span>{{ __('Proof') }}: {{ $proofCount }}</span>
+        @if ((float) $record->delivery_charge > 0)
+            · {{ $paidBy }}
+        @endif
     </div>
+
+    @if (filled($record->tracking_id) || $proofCount > 0)
+        <div class="zz-ov-ledger-note">
+            @if (filled($record->tracking_id))
+                {{ __('Tracking ID') }}: {{ $record->tracking_id }}
+            @endif
+            @if (filled($record->tracking_id) && $proofCount > 0)
+                ·
+            @endif
+            {{ __('Proof') }}: {{ $proofCount }}
+        </div>
+    @endif
+
+    @if (filled($record->note))
+        <div class="zz-ov-ledger-note">{{ $record->note }}</div>
+    @endif
 </div>

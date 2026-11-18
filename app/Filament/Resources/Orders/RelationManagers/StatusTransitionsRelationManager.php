@@ -2,15 +2,12 @@
 
 namespace App\Filament\Resources\Orders\RelationManagers;
 
-use App\Models\Order;
-use Filament\Resources\RelationManagers\RelationManager;
-use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
 use App\Support\Lang;
 
-class StatusTransitionsRelationManager extends RelationManager
+class StatusTransitionsRelationManager extends OrderLedgerRelationManager
 {
     protected static string $relationship = 'statusTransitions';
 
@@ -21,6 +18,22 @@ class StatusTransitionsRelationManager extends RelationManager
         return __('Status History');
     }
 
+    public function ledgerCount(): int
+    {
+        return $this->getRelationship()->count();
+    }
+
+    public function ledgerSummary(int $count): string
+    {
+        if ($count === 0) {
+            return __('No changes');
+        }
+
+        return $count === 1
+            ? __('1 change')
+            : __(':count changes', ['count' => $count]);
+    }
+
     public function table(Table $table): Table
     {
         return $table
@@ -28,50 +41,7 @@ class StatusTransitionsRelationManager extends RelationManager
             ->columns([
                 ViewColumn::make('card')
                     ->label('')
-                    ->view('filament.orders.relation-cards.status')
-                    ->hiddenFrom('md'),
-                TextColumn::make('created_at')
-                    ->label(__('Changed At'))
-                    ->dateTime()
-                    ->sortable()
-                    ->visibleFrom('md'),
-                TextColumn::make('stage')
-                    ->label(__('Workflow Stage'))
-                    ->badge()
-                    ->visibleFrom('md')
-                    ->formatStateUsing(fn (?string $state): string => __(Lang::map(Order::WORKFLOW_STAGES)[$state ?? ''] ?? ($state ? str($state)->headline()->toString() : 'Direct update')))
-                    ->placeholder(__('Direct update')),
-                TextColumn::make('from_status')
-                    ->label(__('From Order Status'))
-                    ->visibleFrom('md')
-                    ->formatStateUsing(fn (?string $state): string => __(Lang::map(Order::STATUSES)[$state ?? ''] ?? ($state ? str($state)->headline()->toString() : '-'))),
-                TextColumn::make('to_status')
-                    ->label(__('To Order Status'))
-                    ->badge()
-                    ->visibleFrom('md')
-                    ->formatStateUsing(fn (string $state): string => __(Lang::map(Order::STATUSES)[$state] ?? str($state)->headline()->toString())),
-                TextColumn::make('from_delivery_status')
-                    ->label(__('From Delivery'))
-                    ->visibleFrom('md')
-                    ->formatStateUsing(fn (?string $state): string => __(Lang::map(Order::DELIVERY_STATUSES)[$state ?? ''] ?? ($state ? str($state)->headline()->toString() : '-')))
-                    ->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('to_delivery_status')
-                    ->label(__('To Delivery'))
-                    ->visibleFrom('md')
-                    ->formatStateUsing(fn (?string $state): string => __(Lang::map(Order::DELIVERY_STATUSES)[$state ?? ''] ?? ($state ? str($state)->headline()->toString() : '-'))),
-                TextColumn::make('changedBy.name')
-                    ->label(__('Changed By'))
-                    ->placeholder(__('System'))
-                    ->visibleFrom('md'),
-                TextColumn::make('source')->label(__('Source'))
-                    ->badge()
-                    ->visibleFrom('md')
-                    ->formatStateUsing(fn (string $state): string => str($state)->headline()->toString())
-                    ->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('reason')->label(__('Reason'))
-                    ->wrap()
-                    ->placeholder('-')
-                    ->visibleFrom('md'),
+                    ->view('filament.orders.relation-cards.status'),
             ])
             ->defaultSort('created_at', 'desc');
     }

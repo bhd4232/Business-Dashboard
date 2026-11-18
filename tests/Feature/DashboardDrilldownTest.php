@@ -17,10 +17,12 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
+use Tests\Concerns\InDefaultCompany;
 
 class DashboardDrilldownTest extends TestCase
 {
     use RefreshDatabase;
+    use InDefaultCompany;
 
     public function test_every_business_overview_stat_except_account_balance_opens_a_drilldown_modal(): void
     {

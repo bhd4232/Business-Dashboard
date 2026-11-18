@@ -35,6 +35,8 @@ class ProductForm
             ->columns(1)
             ->components([
                 Section::make(__('Basic Information'))
+                    ->icon('heroicon-o-cube')
+                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                     ->columnSpanFull()
                     ->schema([
                         TextInput::make('name')
@@ -132,6 +134,8 @@ class ProductForm
                     ->persistCollapsed(),
 
                 Section::make(__('Pricing and Stock'))
+                    ->icon('heroicon-o-banknotes')
+                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                     ->columnSpanFull()
                     ->schema([
                         TextInput::make('cost_price')
@@ -196,6 +200,8 @@ class ProductForm
                     ->persistCollapsed(),
 
                 Section::make(__('Wholesale (B2B)'))
+                    ->icon('heroicon-o-building-storefront')
+                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                     ->columnSpanFull()
                     ->infoTip(__('Optional storefront wholesale rules. Leave empty for normal retail behavior.'))
                     ->schema([
@@ -242,6 +248,8 @@ class ProductForm
                     ->persistCollapsed(),
 
                 Section::make(__('Product Images'))
+                    ->icon('heroicon-o-photo')
+                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                     ->columnSpanFull()
                     ->schema([
                         FileUpload::make('image')
@@ -291,6 +299,8 @@ class ProductForm
                     ->persistCollapsed(),
 
                 Section::make(__('Variations'))
+                    ->icon('heroicon-o-swatch')
+                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                     ->columnSpanFull()
                     ->infoTip(__('Enable for products that come in multiple options (size, color, model). Each variation has its own SKU, price, stock, and images — like WooCommerce variable products.'))
                     ->schema([
@@ -384,6 +394,8 @@ class ProductForm
                     ->persistCollapsed(),
 
                 Section::make(__('Description'))
+                    ->icon('heroicon-o-pencil-square')
+                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                     ->columnSpanFull()
                     ->schema([
                         RichEditor::make('description')

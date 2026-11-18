@@ -5,7 +5,6 @@ namespace App\Filament\Resources\Products\RelationManagers;
 use App\Models\ProductVideo;
 use App\Support\CompanyMedia;
 use Filament\Actions\Action;
-use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 
@@ -13,8 +12,18 @@ use Filament\Tables\Table;
  * All videos imported from a supplier page (the first is also the product's
  * main video). Read-only: the file itself is managed by the import job.
  */
-class ProductVideosRelationManager extends RelationManager
+class ProductVideosRelationManager extends ProductLedgerRelationManager
 {
+    public function ledgerCount(): int
+    {
+        return $this->getOwnerRecord()->videos()->count();
+    }
+
+    public function ledgerSummary(int $count): string
+    {
+        return trans_choice(':count video|:count videos', $count, ['count' => $count]);
+    }
+
     protected static string $relationship = 'videos';
 
     protected static ?string $title = 'Videos';

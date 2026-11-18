@@ -9,10 +9,7 @@ use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
-use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
-use Filament\Tables\Columns\Summarizers\Sum;
-use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
@@ -24,7 +21,7 @@ use App\Support\Lang;
  * single settings-driven number. Feeds Order::profit() on OrderInfolist's
  * Totals section.
  */
-class CostsRelationManager extends RelationManager
+class CostsRelationManager extends OrderLedgerRelationManager
 {
     protected static string $relationship = 'costs';
 
@@ -55,6 +52,25 @@ class CostsRelationManager extends RelationManager
         ]);
     }
 
+    public function ledgerCount(): int
+    {
+        return $this->getRelationship()->count();
+    }
+
+    public function ledgerSummary(int $count): string
+    {
+        if ($count === 0) {
+            return __('No costs');
+        }
+
+        $total = (float) $this->getRelationship()->sum('amount');
+        $label = $count === 1
+            ? __('1 cost')
+            : __(':count costs', ['count' => $count]);
+
+        return $this->compactMoney($total).' · '.$label;
+    }
+
     public function table(Table $table): Table
     {
         return $table
@@ -63,19 +79,7 @@ class CostsRelationManager extends RelationManager
             ->columns([
                 ViewColumn::make('card')
                     ->label('')
-                    ->view('filament.orders.relation-cards.cost')
-                    ->hiddenFrom('md'),
-                TextColumn::make('cost_head')
-                    ->label(__('Cost Head'))
-                    ->badge()
-                    ->visibleFrom('md')
-                    ->formatStateUsing(fn (string $state): string => Lang::map(OrderCost::HEADS)[$state] ?? str($state)->headline()->toString()),
-                TextColumn::make('amount')->label(__('Amount'))
-                    ->moneyWithoutTrailingZeroes('BDT')
-                    ->visibleFrom('md')
-                    ->summarize(Sum::make()->moneyWithoutTrailingZeroes('BDT')),
-                TextColumn::make('note')->label(__('Note'))->limit(40)->placeholder('-')->visibleFrom('md'),
-                TextColumn::make('updated_at')->dateTime()->label(__('Updated At'))->visibleFrom('md'),
+                    ->view('filament.orders.relation-cards.cost'),
             ])
             ->defaultSort('created_at', 'desc')
             ->headerActions([CreateAction::make()])

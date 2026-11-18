@@ -2,9 +2,9 @@
 
 namespace App\Filament\Resources\Products\Pages;
 
+use App\Filament\Concerns\HasListPageDesign;
 use App\Filament\Resources\Pages\TrashedRecords;
 use App\Filament\Resources\Products\ProductResource;
-use App\Filament\Resources\Products\Widgets\ProductStatsOverview;
 use App\Models\Product;
 use App\Services\ProductCsvService;
 use Filament\Actions\Action;
@@ -12,15 +12,51 @@ use Filament\Actions\CreateAction;
 use Filament\Forms\Components\FileUpload;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
+use Filament\Schemas\Components\EmbeddedTable;
+use Filament\Schemas\Components\RenderHook;
+use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Components\View;
+use Filament\Schemas\Schema;
+use Filament\View\PanelsRenderHook;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Storage;
 
 class ListProducts extends ListRecords
 {
+    use HasListPageDesign;
+
     protected static string $resource = ProductResource::class;
 
-    protected function getHeaderWidgets(): array
+    public function content(Schema $schema): Schema
     {
-        return [ProductStatsOverview::class];
+        return parent::content($schema)->components([
+            View::make('filament.products.list-kpis'),
+            $this->getTabsContentComponent(),
+            RenderHook::make(PanelsRenderHook::RESOURCE_PAGES_LIST_RECORDS_TABLE_BEFORE),
+            EmbeddedTable::make(),
+            RenderHook::make(PanelsRenderHook::RESOURCE_PAGES_LIST_RECORDS_TABLE_AFTER),
+        ]);
+    }
+
+    public function getTabs(): array
+    {
+        $all = Product::query();
+
+        return [
+            'all' => Tab::make(__('All'))->badge((clone $all)->count()),
+            'active' => Tab::make(__('Active'))
+                ->badge((clone $all)->where('is_active', true)->count())
+                ->badgeColor('success')
+                ->modifyQueryUsing(fn (Builder $query): Builder => $query->where('is_active', true)),
+            'inactive' => Tab::make(__('Inactive'))
+                ->badge((clone $all)->where('is_active', false)->count())
+                ->badgeColor('gray')
+                ->modifyQueryUsing(fn (Builder $query): Builder => $query->where('is_active', false)),
+            'low' => Tab::make(__('Low stock'))
+                ->badge((clone $all)->whereColumn('stock', '<=', 'reorder_level')->count())
+                ->badgeColor('danger')
+                ->modifyQueryUsing(fn (Builder $query): Builder => $query->whereColumn('stock', '<=', 'reorder_level')),
+        ];
     }
 
     /**

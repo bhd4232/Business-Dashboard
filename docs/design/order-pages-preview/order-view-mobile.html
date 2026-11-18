@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Order view — ledger design (mobile, filled)</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="mobile-page">
+    <header class="mobile-topbar">
+        <button class="icon-btn" aria-label="Menu"><svg class="icon"><use href="#i-menu"/></svg></button>
+        <label class="mobile-search">
+            <svg class="icon" style="width:16px;height:16px"><use href="#i-search"/></svg>
+            <span>Search</span>
+        </label>
+        <div class="avatar">ZA</div>
+    </header>
+
+    <div class="mobile-orderbar">
+        <a class="mobile-back" href="#" aria-label="Back to orders"><svg class="icon"><use href="#i-arrow-left"/></svg></a>
+        <div class="mobile-order-title">
+            <b>MAIN-20261113-03</b>
+            <span>Nov 13, 2026</span>
+        </div>
+        <a class="mobile-nav" href="#" aria-label="Next order"><svg class="icon" style="transform:rotate(-90deg)"><use href="#i-arrow-right"/></svg></a>
+    </div>
+
+    <main class="mobile-content">
+        <div class="chips">
+            <span class="chip chip-warn">Processing</span>
+            <span class="chip">Delivery: Not booked</span>
+            <span class="chip chip-pri">Regular</span>
+            <span class="chip">Admin</span>
+        </div>
+
+        <section class="card">
+            <div class="customer-row">
+                <div class="customer-avatar">FU</div>
+                <div style="flex:1;min-width:0">
+                    <div class="customer-name">Floating Create Customer</div>
+                    <div class="customer-phone">01712-345678 · Mirpur, Dhaka</div>
+                </div>
+                <svg class="icon" style="color:var(--muted)"><use href="#i-arrow-right"/></svg>
+            </div>
+            <div class="contact-actions">
+                <button class="contact-btn"><svg class="icon"><use href="#i-phone"/></svg>Call</button>
+                <button class="contact-btn ok"><svg class="icon"><use href="#i-chat"/></svg>WhatsApp</button>
+            </div>
+        </section>
+
+        <section class="card">
+            <div class="card-head"><svg class="icon"><use href="#i-receipt"/></svg>Payment</div>
+            <div class="payment-total"><small>Grand total</small><b>৳ 5,000</b></div>
+            <div class="meter"><i style="width:50%"></i></div>
+            <div class="payment-split">
+                <div><small>Advance / paid</small><b class="ok">৳ 2,500</b></div>
+                <div><small>Due amount</small><b class="warn">৳ 2,500</b></div>
+            </div>
+        </section>
+
+        <section class="card">
+            <div class="card-head"><svg class="icon"><use href="#i-truck"/></svg>Courier</div>
+            <div class="kv">
+                <div><span>Courier status</span><b>Not booked</b></div>
+                <div><span>COD</span><b>৳ 2,500</b></div>
+            </div>
+            <button class="btn btn-primary" style="width:100%;margin-top:10px"><svg class="icon"><use href="#i-truck"/></svg>Book courier</button>
+        </section>
+
+        <section class="card">
+            <div class="card-head"><svg class="icon"><use href="#i-bag"/></svg>Items · 1</div>
+            <div class="item-row">
+                <span class="item-thumb"><svg class="icon"><use href="#i-diamond"/></svg></span>
+                <div>
+                    <div class="item-name">Rose Pearl Necklace</div>
+                    <div class="item-meta">2 × ৳ 2,500 · Gold</div>
+                </div>
+                <span class="item-amount">৳ 5,000</span>
+            </div>
+        </section>
+
+        <section class="card">
+            <div class="card-head">Totals</div>
+            <div class="kv">
+                <div><span>Subtotal</span><b>৳ 5,000</b></div>
+                <div><span>Discount</span><b>৳ 0</b></div>
+                <div><span>VAT</span><b>৳ 0</b></div>
+                <div><span>Grand total</span><b>৳ 5,000</b></div>
+            </div>
+        </section>
+
+        <!-- Upper folds: the pattern the new ledger sections follow. -->
+        <details class="card fold">
+            <summary>
+                <span class="fold-title">Weight, costs and profit</span>
+                <span class="fold-value">0.320 kg</span>
+                <svg class="icon fold-chevron"><use href="#i-chevron"/></svg>
+            </summary>
+            <div class="fold-body">
+                <div class="kv">
+                    <div><span>Total weight</span><b>0.320 kg</b></div>
+                    <div><span>Associated costs</span><b>৳ 180</b></div>
+                    <div><span>Profit</span><b class="ok">৳ 1,340</b></div>
+                </div>
+            </div>
+        </details>
+
+        <details class="card fold">
+            <summary>
+                <span class="fold-title">Customer risk score</span>
+                <span class="fold-value">Not checked</span>
+                <svg class="icon fold-chevron"><use href="#i-chevron"/></svg>
+            </summary>
+            <div class="fold-body">
+                <p class="fold-note">No fraud check has been run for this customer yet.</p>
+            </div>
+        </details>
+
+        <details class="card fold">
+            <summary>
+                <span class="fold-title">Activity</span>
+                <span class="fold-value">4 events</span>
+                <svg class="icon fold-chevron"><use href="#i-chevron"/></svg>
+            </summary>
+            <div class="fold-body">
+                <ul class="activity-list">
+                    <li class="activity-item"><span class="activity-dot"><svg class="icon"><use href="#i-check"/></svg></span><div><b>Order created</b><br>13 Nov 2026, 09:40 · Admin</div></li>
+                    <li class="activity-item"><span class="activity-dot"><svg class="icon"><use href="#i-wallet"/></svg></span><div><b>Payment ৳ 2,000 recorded</b><br>13 Nov 2026, 09:48 · Cash</div></li>
+                    <li class="activity-item"><span class="activity-dot"><svg class="icon"><use href="#i-arrow-right"/></svg></span><div><b>Status changed to Processing</b><br>13 Nov 2026, 10:24 · Admin</div></li>
+                </ul>
+            </div>
+        </details>
+
+        <!-- New ledger folds: same card, same 52px summary, same chevron. -->
+        <details class="card fold" open>
+            <summary>
+                <span class="ledger-title">Payments History</span>
+                <span class="ledger-count">৳2.5k · 2</span>
+                <svg class="icon fold-chevron"><use href="#i-chevron"/></svg>
+            </summary>
+            <div class="ledger-body">
+                <div class="ledger-row">
+                    <div class="ledger-line">
+                        <div class="ledger-left"><span class="ledger-badge pri">Advance</span></div>
+                        <span class="ledger-amount">৳ 2,000</span>
+                    </div>
+                    <div class="ledger-meta">Cash · 13 Nov 2026 · Received by System</div>
+                </div>
+                <div class="ledger-row">
+                    <div class="ledger-line">
+                        <div class="ledger-left"><span class="ledger-badge">Partial</span></div>
+                        <span class="ledger-amount">৳ 500</span>
+                    </div>
+                    <div class="ledger-meta">bKash · 13 Nov 2026 · Received by Admin</div>
+                </div>
+            </div>
+        </details>
+
+        <details class="card fold" open>
+            <summary>
+                <span class="ledger-title">Associated Costs</span>
+                <span class="ledger-count">৳180 · 2</span>
+                <svg class="icon fold-chevron"><use href="#i-chevron"/></svg>
+            </summary>
+            <div class="ledger-body">
+                <div class="ledger-row">
+                    <div class="ledger-line">
+                        <div class="ledger-left"><span class="ledger-badge warn">Delivery</span></div>
+                        <span class="ledger-amount">৳ 80</span>
+                    </div>
+                    <div class="ledger-meta">Courier charge · 13 Nov 2026</div>
+                </div>
+                <div class="ledger-row">
+                    <div class="ledger-line">
+                        <div class="ledger-left"><span class="ledger-badge">Packaging</span></div>
+                        <span class="ledger-amount">৳ 100</span>
+                    </div>
+                    <div class="ledger-meta">Gift box · 13 Nov 2026</div>
+                </div>
+            </div>
+        </details>
+
+        <details class="card fold" open>
+            <summary>
+                <span class="ledger-title">Extra shipments</span>
+                <span class="ledger-count">1 shipment</span>
+                <svg class="icon fold-chevron"><use href="#i-chevron"/></svg>
+            </summary>
+            <div class="ledger-body">
+                <div class="ledger-row">
+                    <div class="ledger-line">
+                        <div class="ledger-left"><span class="ledger-badge ok">Missing item</span></div>
+                        <span class="ledger-amount">৳ 0</span>
+                    </div>
+                    <div class="ledger-meta">Lipstick × 1 · 13 Nov 2026</div>
+                    <div class="ledger-note">Tracking: SA-778812 · Proof: 2 photos</div>
+                </div>
+            </div>
+        </details>
+
+        <details class="card fold" open>
+            <summary>
+                <span class="ledger-title">Status History</span>
+                <span class="ledger-count">3 changes</span>
+                <svg class="icon fold-chevron"><use href="#i-chevron"/></svg>
+            </summary>
+            <div class="ledger-body">
+                <div class="ledger-row">
+                    <div class="ledger-line">
+                        <div class="ledger-left"><span class="ledger-badge warn">Processing</span></div>
+                        <span class="ledger-amount" style="font-size:12px;font-weight:600;color:var(--muted)">13 Nov, 10:24</span>
+                    </div>
+                    <div class="ledger-meta">Confirmed → Processing · by Admin</div>
+                    <div class="ledger-note">Customer confirmed on phone.</div>
+                </div>
+                <div class="ledger-row">
+                    <div class="ledger-line">
+                        <div class="ledger-left"><span class="ledger-badge ok">Confirmed</span></div>
+                        <span class="ledger-amount" style="font-size:12px;font-weight:600;color:var(--muted)">13 Nov, 09:52</span>
+                    </div>
+                    <div class="ledger-meta">Draft → Confirmed · by Admin</div>
+                </div>
+                <div class="ledger-row">
+                    <div class="ledger-line">
+                        <div class="ledger-left"><span class="ledger-badge">Draft</span></div>
+                        <span class="ledger-amount" style="font-size:12px;font-weight:600;color:var(--muted)">13 Nov, 09:40</span>
+                    </div>
+                    <div class="ledger-meta">Created · by System</div>
+                </div>
+            </div>
+        </details>
+    </main>
+
+    <nav class="mobile-dock">
+        <button class="dock-item"><svg class="icon"><use href="#i-doc"/></svg>Print</button>
+        <button class="dock-item"><svg class="icon"><use href="#i-wallet"/></svg>Card</button>
+        <button class="dock-item"><svg class="icon"><use href="#i-tag"/></svg>Edit</button>
+        <button class="dock-item dock-primary"><svg class="icon"><use href="#i-arrow-right"/></svg>Change status</button>
+        <button class="dock-item"><svg class="icon"><use href="#i-dots"/></svg>Action</button>
+    </nav>
+</div>
+<script src="icons.js"></script>
+</body>
+</html>

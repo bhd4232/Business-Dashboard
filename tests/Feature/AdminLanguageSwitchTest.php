@@ -38,8 +38,11 @@ class AdminLanguageSwitchTest extends TestCase
 
         $html = $this->get('/admin/investments/investor-groups/create')->assertOk()->getContent();
 
-        $this->assertStringContainsString('admin/language/bn', $html);
+        $this->assertStringContainsString('zz-language-switch', $html);
+        $this->assertStringContainsString('English', $html);
+        $this->assertStringContainsString('Bangla', $html);
         $this->assertStringContainsString('admin/language/en', $html);
+        $this->assertStringContainsString('admin/language/bn', $html);
         $this->assertSame('en', app()->getLocale());
     }
 
@@ -60,7 +63,10 @@ class AdminLanguageSwitchTest extends TestCase
         $html = $this->withSession([SetAdminLocale::SESSION_KEY => 'bn'])
             ->get('/admin/investments/investor-groups/create')->assertOk()->getContent();
 
-        // Both languages stay in the menu, so there is always a way back to English.
+        $this->assertStringContainsString('zz-language-switch', $html);
+        $this->assertStringContainsString('ইংরেজি', $html);
+        $this->assertStringContainsString('বাংলা', $html);
+        // Both languages stay in the switch, so there is always a way back to English.
         $this->assertStringContainsString('admin/language/en', $html);
         $this->assertStringContainsString('admin/language/bn', $html);
         $this->assertSame('bn', app()->getLocale());

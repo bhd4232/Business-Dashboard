@@ -471,6 +471,8 @@ class SupplierImportTest extends TestCase
 
         app()->call([$job, 'handle']);
 
+        // An earlier step cleared the company; look again as this company (audit SEC-18).
+        app(CompanyContext::class)->set($this->company);
         $video = ProductVideo::query()->where('product_id', $product->getKey())->sole();
 
         $this->assertTrue(Storage::disk(CompanyMedia::publicDiskName())->exists($video->path));

@@ -24,7 +24,7 @@ class ProcessCourierWebhook implements ShouldQueue
 
     public function handle(CourierManager $couriers, CourierService $service, CompanyContext $context): void
     {
-        $log = CourierWebhookLog::withoutGlobalScopes()->with('provider')->findOrFail($this->webhookLogId);
+        $log = CourierWebhookLog::withoutGlobalScopes()->with(['provider' => fn ($query) => $query->withoutGlobalScopes()])->findOrFail($this->webhookLogId);
         $context->set($log->provider->company);
         $log->increment('attempts');
 
@@ -80,7 +80,7 @@ class ProcessCourierWebhook implements ShouldQueue
      */
     public function failed(?Throwable $exception): void
     {
-        $log = CourierWebhookLog::withoutGlobalScopes()->with('provider.company')->find($this->webhookLogId);
+        $log = CourierWebhookLog::withoutGlobalScopes()->with(['provider' => fn ($query) => $query->withoutGlobalScopes(), 'provider.company'])->find($this->webhookLogId);
 
         if (! $log || ! $log->provider) {
             return;

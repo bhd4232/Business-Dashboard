@@ -68,15 +68,31 @@ class SupportChatController extends Controller
         RateLimiter::hit($throttle, 60);
 
         // A website visitor picks their own token, so a fresh token per request
-        // would slip past the limit above. The address is counted as well, on
-        // the Blade storefront only: the Next.js site calls the API from its own
-        // server, so every visitor there arrives from one address.
-        if ($surface === SupportSurface::WEBSITE && ! $request->is('api/*')) {
-            $perAddress = "support-chat-ip:{$company->getKey()}:".sha1((string) $request->ip());
-            if (RateLimiter::tooManyAttempts($perAddress, self::WEBSITE_MESSAGES_PER_HOUR_PER_ADDRESS)) {
+        // would slip past the limit above. The visitor's address is counted as
+        // well. On the Blade storefront that is the connection's own address;
+        // the Next.js site calls the API from its own server, so it forwards the
+        // visitor's address as `client_ip` (the same trust the sign-in limiter
+        // already places in the API key holder). A call that forwards none is
+        // still held by the per-company daily cap below.
+        if ($surface === SupportSurface::WEBSITE) {
+            $address = $request->is('api/*') ? $this->forwardedAddress($request) : (string) $request->ip();
+
+            if ($address !== null) {
+                $perAddress = "support-chat-ip:{$company->getKey()}:".sha1($address);
+                if (RateLimiter::tooManyAttempts($perAddress, self::WEBSITE_MESSAGES_PER_HOUR_PER_ADDRESS)) {
+                    return response()->json(['message' => __('You are sending messages too fast. Please wait a moment.')], 429);
+                }
+                RateLimiter::hit($perAddress, 60 * 60);
+            }
+
+            // One company's website chat cannot run up the AI bill without end,
+            // however many tokens or addresses the messages come from.
+            $perDay = max(1, (int) config('security.support_chat_website_messages_per_day_per_company'));
+            $perCompany = "support-chat-day:{$company->getKey()}:".now()->toDateString();
+            if (RateLimiter::tooManyAttempts($perCompany, $perDay)) {
                 return response()->json(['message' => __('You are sending messages too fast. Please wait a moment.')], 429);
             }
-            RateLimiter::hit($perAddress, 60 * 60);
+            RateLimiter::hit($perCompany, 60 * 60 * 24);
         }
 
         $thread = $this->chat->openThread($company, $surface, $ownerKey, $profile);
@@ -129,5 +145,13 @@ class SupportChatController extends Controller
             'name' => $user->name ?? null,
             'phone' => $user->phone ?? null,
         ]];
+    }
+
+    /** The visitor's address as the Next.js server forwarded it, or null when it sent none (or garbage). */
+    protected function forwardedAddress(Request $request): ?string
+    {
+        $ip = $request->input('client_ip');
+
+        return is_string($ip) && filter_var($ip, FILTER_VALIDATE_IP) !== false ? $ip : null;
     }
 }

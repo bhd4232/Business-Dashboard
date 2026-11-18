@@ -8,6 +8,7 @@ use App\Filament\Resources\Vouchers\Pages\EditVoucher;
 use App\Filament\Resources\Vouchers\Pages\ListVouchers;
 use App\Filament\Resources\Vouchers\Pages\TrashedVouchers;
 use App\Filament\Resources\Vouchers\Pages\ViewVoucher;
+use App\Filament\Resources\Vouchers\Schemas\VoucherInfolist;
 use App\Models\Account;
 use App\Models\Order;
 use App\Models\Purchase;
@@ -20,6 +21,7 @@ use App\Services\VoucherTrashService;
 use App\Support\TypeToConfirmDelete;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
@@ -33,6 +35,7 @@ use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -60,7 +63,11 @@ class VoucherResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->columns(1)->components([
-            Section::make(__('Voucher'))->columnSpanFull()->schema([
+            Section::make(__('Voucher'))
+                ->icon('heroicon-o-document-text')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
+                ->columnSpanFull()
+                ->schema([
                 Select::make('type')
                     ->label(__('Voucher Type'))
                     ->options(function (string $operation): array {
@@ -90,9 +97,16 @@ class VoucherResource extends Resource
                             $set('order_ids', []);
                         }
                     })
-                    ->default(fn (): string => (Auth::user()?->canCreateVoucher() ?? false)
-                        ? Voucher::TYPE_CREDIT
-                        : Voucher::FORM_TYPE_FUND_TRANSFER),
+                    ->default(function (): string {
+                        if (request()->query('type') === Voucher::FORM_TYPE_FUND_TRANSFER
+                            && (Auth::user()?->canCreateFundTransfer() ?? false)) {
+                            return Voucher::FORM_TYPE_FUND_TRANSFER;
+                        }
+
+                        return (Auth::user()?->canCreateVoucher() ?? false)
+                            ? Voucher::TYPE_CREDIT
+                            : Voucher::FORM_TYPE_FUND_TRANSFER;
+                    }),
                 Select::make('transaction_type')
                     ->label(__('Transaction Type'))
                     ->options(fn () => collect(Voucher::TRANSACTION_TYPES)->except('fund_transfer')->all())
@@ -189,6 +203,8 @@ class VoucherResource extends Resource
             ])->columns(2),
 
             Section::make(__('Parties & Account'))
+                ->icon('heroicon-o-user-group')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                 ->columnSpanFull()
                 ->visible(fn (Get $get): bool => $get('type') === Voucher::TYPE_DEBIT
                     && in_array($get('transaction_type'), ['supplier_payment', 'business_expense'], true))
@@ -201,7 +217,13 @@ class VoucherResource extends Resource
                         ->required(fn (Get $get) => $get('transaction_type') === 'business_expense'),
                 ])->columns(2),
 
-            Section::make(__('Notes & Attachments'))->columnSpanFull()->schema([
+            Section::make(__('Notes & Attachments'))
+                ->icon('heroicon-o-paper-clip')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
+                ->columnSpanFull()
+                ->collapsible()
+                ->persistCollapsed()
+                ->schema([
                 Textarea::make('purpose')->label(__('Notes'))->rows(2),
                 Repeater::make('attachments')
                     ->relationship()
@@ -230,25 +252,54 @@ class VoucherResource extends Resource
         ]);
     }
 
+    public static function infolist(Schema $schema): Schema
+    {
+        return VoucherInfolist::configure($schema);
+    }
+
     public static function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query) => Auth::user()?->canViewAllVouchers()
-                ? $query
-                : $query->where('submitted_by', Auth::id()))
+            ->modifyQueryUsing(function (Builder $query): Builder {
+                $query = Auth::user()?->canViewAllVouchers()
+                    ? $query
+                    : $query->where('submitted_by', Auth::id());
+
+                return $query->with(['submitter', 'account']);
+            })
             ->columns([
-                TextColumn::make('voucher_number')->label(__('Voucher #'))->searchable()->sortable(),
-                TextColumn::make('type')->badge()->color(fn (string $state) => $state === 'credit' ? 'success' : 'danger'),
-                TextColumn::make('transaction_type')->badge()->formatStateUsing(fn (string $state) => Lang::map(Voucher::TRANSACTION_TYPES)[$state] ?? $state),
-                TextColumn::make('amount')->moneyWithoutTrailingZeroes('BDT')->sortable(),
-                TextColumn::make('status')->badge()->color(fn (string $state) => match ($state) {
-                    'approved' => 'success',
-                    'rejected', 'cancelled' => 'danger',
-                    'verified' => 'info',
-                    default => 'warning',
-                }),
-                TextColumn::make('submitter.name')->label(__('Submitted By')),
-                TextColumn::make('created_at')->dateTime()->sortable(),
+                TextColumn::make('voucher_number')
+                    ->label(__('Voucher'))
+                    ->searchable()
+                    ->sortable()
+                    ->description(fn (Voucher $record): string => trim(($record->created_at?->localFormat('d M Y') ?? '').' · '.($record->submitter?->name ?? '—'))),
+                TextColumn::make('type')
+                    ->badge()
+                    ->formatStateUsing(fn (string $state): string => __(Voucher::TYPES[$state] ?? $state))
+                    ->color(fn (string $state): string => $state === Voucher::TYPE_CREDIT ? 'success' : 'danger')
+                    ->description(fn (Voucher $record): ?string => $record->transaction_type ? __(Voucher::TRANSACTION_TYPES[$record->transaction_type] ?? $record->transaction_type) : null),
+                TextColumn::make('amount')
+                    ->moneyWithoutTrailingZeroes('BDT')
+                    ->sortable()
+                    ->description(fn (Voucher $record): ?string => $record->account?->name),
+                TextColumn::make('status')
+                    ->badge()
+                    ->formatStateUsing(fn (string $state): string => __(Voucher::STATUSES[$state] ?? $state))
+                    ->color(fn (string $state): string => match ($state) {
+                        Voucher::STATUS_APPROVED => 'success',
+                        Voucher::STATUS_REJECTED, Voucher::STATUS_CANCELLED => 'danger',
+                        Voucher::STATUS_VERIFIED => 'info',
+                        default => 'warning',
+                    }),
+                TextColumn::make('created_at')
+                    ->dateTime()
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+
+                ViewColumn::make('phone_card')
+                    ->view('filament.vouchers.list-card')
+                    ->label('')
+                    ->extraAttributes(['class' => 'zz-voucher-card-cell']),
             ])
             ->filters([
                 SelectFilter::make('type')->options(Lang::map(Voucher::TYPES)),
@@ -256,57 +307,68 @@ class VoucherResource extends Resource
                 SelectFilter::make('transaction_type')->options(Lang::map(Voucher::TRANSACTION_TYPES)),
             ])
             ->recordActions([
-                Action::make('verify')
-                    ->label(__('Verify'))
-                    ->color('info')
-                    ->icon(Heroicon::OutlinedMagnifyingGlass)
-                    ->visible(fn (Voucher $record): bool => $record->isPending() && (Auth::user()?->canVerifyVoucher() ?? false))
-                    ->requiresConfirmation()
-                    ->action(function (Voucher $record): void {
-                        app(VoucherService::class)->verify($record, Auth::user());
-                        Notification::make()->title(__('Voucher verified.'))->success()->send();
-                    }),
-                Action::make('approve')
-                    ->label(__('Approve'))
-                    ->color('success')
-                    ->icon(Heroicon::OutlinedCheck)
-                    ->visible(fn (Voucher $record): bool => in_array($record->status, ['pending', 'verified'], true) && (Auth::user()?->canApproveVoucher() ?? false))
-                    ->requiresConfirmation()
-                    ->action(function (Voucher $record): void {
-                        try {
-                            app(VoucherService::class)->approve($record, Auth::user());
-                            Notification::make()->title(__('Voucher approved.'))->success()->send();
-                        } catch (ValidationException $exception) {
-                            Notification::make()->title(__('Could not approve voucher'))->body(collect($exception->errors())->flatten()->implode(' '))->danger()->send();
-                        }
-                    }),
-                Action::make('reject')
-                    ->label(__('Reject'))
-                    ->color('danger')
-                    ->icon(Heroicon::OutlinedXMark)
-                    ->visible(fn (Voucher $record): bool => in_array($record->status, ['pending', 'verified'], true) && (Auth::user()?->canRejectVoucher() ?? false))
-                    ->requiresConfirmation()
-                    ->schema([Textarea::make('reason')->label(__('Rejection reason'))->required()])
-                    ->action(function (Voucher $record, array $data): void {
-                        app(VoucherService::class)->reject($record, $data['reason'], Auth::user());
-                        Notification::make()->title(__('Voucher rejected.'))->warning()->send();
-                    }),
-                Action::make('cancel')
-                    ->label(__('Cancel'))
+                Action::make('open')
+                    ->label(__('Open'))
+                    ->icon('heroicon-o-eye')
+                    ->button()
+                    ->url(fn (Voucher $record): string => VoucherResource::getUrl('view', ['record' => $record])),
+
+                ActionGroup::make([
+                    Action::make('verify')
+                        ->label(__('Verify'))
+                        ->color('info')
+                        ->icon(Heroicon::OutlinedMagnifyingGlass)
+                        ->visible(fn (Voucher $record): bool => $record->isPending() && (Auth::user()?->canVerifyVoucher() ?? false))
+                        ->requiresConfirmation()
+                        ->action(function (Voucher $record): void {
+                            app(VoucherService::class)->verify($record, Auth::user());
+                            Notification::make()->title(__('Voucher verified.'))->success()->send();
+                        }),
+                    Action::make('approve')
+                        ->label(__('Approve'))
+                        ->color('success')
+                        ->icon(Heroicon::OutlinedCheck)
+                        ->visible(fn (Voucher $record): bool => in_array($record->status, ['pending', 'verified'], true) && (Auth::user()?->canApproveVoucher() ?? false))
+                        ->requiresConfirmation()
+                        ->action(function (Voucher $record): void {
+                            try {
+                                app(VoucherService::class)->approve($record, Auth::user());
+                                Notification::make()->title(__('Voucher approved.'))->success()->send();
+                            } catch (ValidationException $exception) {
+                                Notification::make()->title(__('Could not approve voucher'))->body(collect($exception->errors())->flatten()->implode(' '))->danger()->send();
+                            }
+                        }),
+                    Action::make('reject')
+                        ->label(__('Reject'))
+                        ->color('danger')
+                        ->icon(Heroicon::OutlinedXMark)
+                        ->visible(fn (Voucher $record): bool => in_array($record->status, ['pending', 'verified'], true) && (Auth::user()?->canRejectVoucher() ?? false))
+                        ->requiresConfirmation()
+                        ->schema([Textarea::make('reason')->label(__('Rejection reason'))->required()])
+                        ->action(function (Voucher $record, array $data): void {
+                            app(VoucherService::class)->reject($record, $data['reason'], Auth::user());
+                            Notification::make()->title(__('Voucher rejected.'))->warning()->send();
+                        }),
+                    Action::make('cancel')
+                        ->label(__('Cancel'))
+                        ->color('gray')
+                        ->visible(fn (Voucher $record): bool => $record->isPending() && (Auth::user()?->canCancelVoucher() ?? false))
+                        ->requiresConfirmation()
+                        ->action(function (Voucher $record): void {
+                            app(VoucherService::class)->cancel($record);
+                            Notification::make()->title(__('Voucher cancelled.'))->send();
+                        }),
+                    static::moveToTrashAction(),
+                    Action::make('receipt')
+                        ->label(__('Print Receipt'))
+                        ->icon(Heroicon::OutlinedPrinter)
+                        ->visible(fn (Voucher $record): bool => $record->isCredit() && $record->status === Voucher::STATUS_APPROVED)
+                        ->url(fn (Voucher $record): string => URL::signedRoute('vouchers.receipt', ['voucher' => $record->voucher_number]))
+                        ->openUrlInNewTab(),
+                ])
+                    ->icon('heroicon-o-ellipsis-horizontal')
                     ->color('gray')
-                    ->visible(fn (Voucher $record): bool => $record->isPending() && (Auth::user()?->canCancelVoucher() ?? false))
-                    ->requiresConfirmation()
-                    ->action(function (Voucher $record): void {
-                        app(VoucherService::class)->cancel($record);
-                        Notification::make()->title(__('Voucher cancelled.'))->send();
-                    }),
-                static::moveToTrashAction(),
-                Action::make('receipt')
-                    ->label(__('Print Receipt'))
-                    ->icon(Heroicon::OutlinedPrinter)
-                    ->visible(fn (Voucher $record): bool => $record->isCredit() && $record->status === Voucher::STATUS_APPROVED)
-                    ->url(fn (Voucher $record): string => URL::signedRoute('vouchers.receipt', ['voucher' => $record->voucher_number]))
-                    ->openUrlInNewTab(),
+                    ->iconButton(),
             ]);
     }
 

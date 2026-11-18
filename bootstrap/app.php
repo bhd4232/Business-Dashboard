@@ -4,6 +4,7 @@ use App\Http\Middleware\InvalidateStaleCustomerSession;
 use App\Http\Middleware\PreventDemoModeWrites;
 use App\Http\Middleware\RestrictPortalHosts;
 use App\Http\Middleware\SecurityHeaders;
+use App\Http\Middleware\ResolveCompanyFromDomain;
 use App\Http\Middleware\SetCurrentCompany;
 use App\Http\Middleware\SetResellerPortalLocale;
 use App\Http\Middleware\SignOutInactiveStaff;
@@ -178,6 +179,13 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prependToPriorityList(
             before: SubstituteBindings::class,
             prepend: SetCurrentCompany::class,
+        );
+        // The storefront's domain picks the company for the public Blade routes
+        // ({order}, {payment} ...): it must also run before route model binding,
+        // or those records are looked up before any company is chosen (audit SEC-18).
+        $middleware->prependToPriorityList(
+            before: SubstituteBindings::class,
+            prepend: ResolveCompanyFromDomain::class,
         );
     })
     ->withExceptions(function (Exceptions $exceptions) {

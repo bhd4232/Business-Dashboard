@@ -17,10 +17,12 @@ use App\Services\OrderStatusWorkflowService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
+use Tests\Concerns\InDefaultCompany;
 
 class OrderStatusWorkflowTest extends TestCase
 {
     use RefreshDatabase;
+    use InDefaultCompany;
 
     public function test_controlled_workflow_maps_shipping_and_delivery_without_double_counting_stock(): void
     {

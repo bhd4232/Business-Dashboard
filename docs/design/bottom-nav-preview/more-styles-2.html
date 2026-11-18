@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Bottom navigation — G/H/I</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 11 9-8 9 8"/><path d="M5 10v10h14V10"/></symbol>
+    <symbol id="i-building" viewBox="0 0 24 24"><path d="M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"/><path d="M16 9h2a2 2 0 0 1 2 2v10"/><path d="M8 7h4M8 11h4M8 15h4"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></symbol>
+    <symbol id="i-orders" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2"/><path d="M8 9h8M8 13h6M8 17h4"/></symbol>
+    <symbol id="i-cube" viewBox="0 0 24 24"><path d="m21 16-9 5-9-5V8l9-5 9 5Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+</svg>
+
+<div class="board">
+    <div class="eyebrow">Business Dashboard · Phone navigation · Third round</div>
+    <h1>Three directions that change the shape, not just the colour.</h1>
+    <p class="lede">
+        B is still selected. These push further: a wide Create command pill, an asymmetric dock with the quick-create
+        button at the right thumb, and a curved arc shelf. All keep the same five slots and leave the order view's
+        action dock frozen.
+    </p>
+    <div class="rules">
+        <div class="rule"><i></i>G · Command pill</div>
+        <div class="rule"><i></i>H · Right FAB</div>
+        <div class="rule"><i></i>I · Arc shelf</div>
+        <div class="rule"><i></i>Same five slots</div>
+        <div class="rule"><i></i>Order dock untouched</div>
+    </div>
+
+    <div class="phones">
+        <section class="phone-wrap">
+            <div class="phone-cap"><b>G · Command pill</b><span>wide Create action</span></div>
+            <div class="phone">
+                <div class="statusbar"><span>8:03</span><span>●●●  ▮</span></div>
+                <div class="topbar"><button class="icon-btn"><svg class="icon"><use href="#i-menu"/></svg></button><div class="search"><svg class="icon sm"><use href="#i-search"/></svg>Search</div><div class="avatar">ZA</div></div>
+                <div class="page page-g">
+                    <h2>Orders</h2><p>Thursday, 13 November</p>
+                    <div class="card"><div class="card-head"><b>MAIN-20261113-03</b><span>৳ 5,000</span></div><div class="card-meta">Floating Create Customer · 2 pcs</div><div class="card-tags"><span class="tag warn">Processing</span><span class="tag">Courier</span></div></div>
+                    <div class="card"><div class="card-head"><b>MAIN-20261113-02</b><span>৳ 1,800</span></div><div class="card-meta">Rahim Uddin · 1 pc</div><div class="card-tags"><span class="tag ok">Confirmed</span></div></div>
+                    <div class="card"><div class="card-head"><b>MAIN-20261113-01</b><span>৳ 1,000</span></div><div class="card-meta">CAM · 2 pcs</div><div class="card-tags"><span class="tag ok">Completed</span></div></div>
+                </div>
+                <nav class="nav-g" aria-label="Quick navigation">
+                    <div class="nav-g-grid">
+                        <button class="tab"><span class="tab-icon"><svg class="icon"><use href="#i-home"/></svg></span><span class="tab-label">Dashboard</span></button>
+                        <button class="tab"><span class="tab-icon"><svg class="icon"><use href="#i-building"/></svg></span><span class="tab-label two">Main Company</span></button>
+                        <div class="create-wrap"><button class="create-pill"><svg class="icon"><use href="#i-plus"/></svg>Create</button></div>
+                        <button class="tab is-active"><span class="tab-icon"><svg class="icon"><use href="#i-orders"/></svg></span><span class="tab-label">Orders</span></button>
+                        <button class="tab"><span class="tab-icon"><svg class="icon"><use href="#i-cube"/></svg></span><span class="tab-label">Products</span></button>
+                    </div>
+                </nav>
+            </div>
+            <div class="note"><b>Clear primary action</b><p>The centre is a labelled Create pill, not an icon. Best discoverability; takes more horizontal space.</p></div>
+        </section>
+
+        <section class="phone-wrap">
+            <div class="phone-cap"><b>H · Right FAB</b><span>asymmetric dock</span></div>
+            <div class="phone">
+                <div class="statusbar"><span>8:03</span><span>●●●  ▮</span></div>
+                <div class="topbar"><button class="icon-btn"><svg class="icon"><use href="#i-menu"/></svg></button><div class="search"><svg class="icon sm"><use href="#i-search"/></svg>Search</div><div class="avatar">ZA</div></div>
+                <div class="page page-h">
+                    <h2>Orders</h2><p>Thursday, 13 November</p>
+                    <div class="card"><div class="card-head"><b>MAIN-20261113-03</b><span>৳ 5,000</span></div><div class="card-meta">Floating Create Customer · 2 pcs</div><div class="card-tags"><span class="tag warn">Processing</span><span class="tag">Courier</span></div></div>
+                    <div class="card"><div class="card-head"><b>MAIN-20261113-02</b><span>৳ 1,800</span></div><div class="card-meta">Rahim Uddin · 1 pc</div><div class="card-tags"><span class="tag ok">Confirmed</span></div></div>
+                </div>
+                <nav class="nav-h" aria-label="Quick navigation">
+                    <div class="nav-h-dock">
+                        <button class="tab"><span class="tab-icon"><svg class="icon"><use href="#i-home"/></svg></span><span class="tab-label">Dashboard</span></button>
+                        <button class="tab"><span class="tab-icon"><svg class="icon"><use href="#i-building"/></svg></span><span class="tab-label two">Main Company</span></button>
+                        <button class="tab is-active"><span class="tab-icon"><svg class="icon"><use href="#i-orders"/></svg></span><span class="tab-label">Orders</span></button>
+                        <button class="tab"><span class="tab-icon"><svg class="icon"><use href="#i-cube"/></svg></span><span class="tab-label">Products</span></button>
+                    </div>
+                    <button class="fab" aria-label="Quick create"><svg class="icon"><use href="#i-plus"/></svg></button>
+                </nav>
+            </div>
+            <div class="note"><b>Right-thumb first</b><p>The quick-create is a separate FAB at the right edge; the dock stays four tabs. Great for one-handed use.</p></div>
+        </section>
+
+        <section class="phone-wrap">
+            <div class="phone-cap"><b>I · Arc shelf</b><span>curved floating shelf</span></div>
+            <div class="phone">
+                <div class="statusbar"><span>8:03</span><span>●●●  ▮</span></div>
+                <div class="topbar"><button class="icon-btn"><svg class="icon"><use href="#i-menu"/></svg></button><div class="search"><svg class="icon sm"><use href="#i-search"/></svg>Search</div><div class="avatar">ZA</div></div>
+                <div class="page page-i">
+                    <h2>Products</h2><p>Catalog · 128 active</p>
+                    <div class="card"><div class="card-head"><b>Rose Pearl Necklace</b><span>৳ 2,500</span></div><div class="card-meta">Gold · 12 in stock</div><div class="card-tags"><span class="tag ok">Active</span></div></div>
+                    <div class="card"><div class="card-head"><b>CAM</b><span>৳ 500</span></div><div class="card-meta">CS-CAM · 2 in stock</div><div class="card-tags"><span class="tag warn">Low stock</span></div></div>
+                </div>
+                <nav class="nav-i" aria-label="Quick navigation">
+                    <svg class="nav-i-shape" viewBox="0 0 370 112" preserveAspectRatio="none" aria-hidden="true">
+                        <path d="M0 54 Q185 -18 370 54 L370 96 Q370 108 358 108 L12 108 Q0 108 0 96 Z" fill="rgba(255,255,255,.92)" stroke="#e4e2dc" stroke-width="1"/>
+                    </svg>
+                    <div class="nav-i-grid">
+                        <button class="tab"><span class="tab-icon"><svg class="icon"><use href="#i-home"/></svg></span><span class="tab-label">Dashboard</span></button>
+                        <button class="tab"><span class="tab-icon"><svg class="icon"><use href="#i-building"/></svg></span><span class="tab-label two">Main Company</span></button>
+                        <span></span>
+                        <button class="tab"><span class="tab-icon"><svg class="icon"><use href="#i-orders"/></svg></span><span class="tab-label">Orders</span></button>
+                        <button class="tab is-active"><span class="tab-icon"><svg class="icon"><use href="#i-cube"/></svg></span><span class="tab-label">Products</span></button>
+                    </div>
+                    <div class="fab-wrap"><button class="fab" aria-label="Quick create"><svg class="icon"><use href="#i-plus"/></svg></button></div>
+                </nav>
+            </div>
+            <div class="note"><b>Signature shape</b><p>A curved shelf lifts the centre action and gives the app a distinctive silhouette. It needs the most space and testing.</p></div>
+        </section>
+    </div>
+
+    <div class="foot">
+        <div><small>G · Command</small><div>Best clarity for “Create”; busiest at 320px.</div></div>
+        <div><small>H · Right FAB</small><div>Best one-handed reach; breaks the centred symmetry.</div></div>
+        <div><small>I · Arc</small><div>Most distinctive; tallest and most custom CSS/SVG.</div></div>
+    </div>
+</div>
+</body>
+</html>

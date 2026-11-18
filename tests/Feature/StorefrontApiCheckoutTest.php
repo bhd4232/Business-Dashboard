@@ -580,7 +580,7 @@ class StorefrontApiCheckoutTest extends TestCase
     /** @param  list<array<string, mixed>>  $items */
     protected function place(array $items, array $overrides = []): TestResponse
     {
-        return $this->postJson('/api/v1/storefront/checkout', array_merge([
+        $response = $this->postJson('/api/v1/storefront/checkout', array_merge([
             'items' => $items,
             'name' => 'Karim',
             'phone' => '01712345678',
@@ -589,16 +589,29 @@ class StorefrontApiCheckoutTest extends TestCase
             'return_url' => self::RETURN_URL,
             'cancel_url' => self::CANCEL_URL,
         ], $overrides), $this->headers());
+
+        // The API clears its company when the call ends; the test goes on as that company's admin.
+        app(CompanyContext::class)->set($this->company);
+
+        return $response;
     }
 
     protected function finalize(int $paymentId, string $ref, array $extra = []): TestResponse
     {
-        return $this->postJson('/api/v1/storefront/checkout/payments/'.$paymentId.'/finalize', ['ref' => $ref] + $extra, $this->headers());
+        $response = $this->postJson('/api/v1/storefront/checkout/payments/'.$paymentId.'/finalize', ['ref' => $ref] + $extra, $this->headers());
+        // The API clears its company when the call ends; the test goes on as that company's admin.
+        app(CompanyContext::class)->set($this->company);
+
+        return $response;
     }
 
     protected function getOrder(string $number, ?string $orderToken, ?string $apiToken = null): TestResponse
     {
-        return $this->getJson('/api/v1/storefront/orders/'.$number.($orderToken ? '?token='.$orderToken : ''), $this->headers($apiToken));
+        $response = $this->getJson('/api/v1/storefront/orders/'.$number.($orderToken ? '?token='.$orderToken : ''), $this->headers($apiToken));
+        // The API clears its company when the call ends; the test goes on as that company's admin.
+        app(CompanyContext::class)->set($this->company);
+
+        return $response;
     }
 
     /** @return array<string, string> */
