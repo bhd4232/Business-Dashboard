@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [2.154.0] - 2026-11-18
+
+**Release type:** Minor Feature Update
+
 ### Added
 
 - **Supplier orders, goods receipts and supplier account entries now go to Trash** (Purchasing → Supplier Orders / Goods Receipts / Account Entries, each with a Trash button). Deleting one still asks for its name first, then moves it to Trash. A **receipt** in Trash has taken its pieces out of stock and is out of the supplier's account (refused, as before, when those pieces were already sold); **Restore** puts the stock and the account back. An **order** in Trash has given its pieces back to stock; **Restore** takes them out again, and if the stock is no longer enough it says so and the order stays in Trash. **Delete permanently** removes it for good. An account entry in Trash is out of the supplier's account until restored. The Trash and the buttons follow the Purchasing delete permission.
@@ -50,7 +54,6 @@
 - Distribution step in `android-mail.yml`: `firebase-tools@13.29.1 appdistribution:distribute` with the service account written to `$RUNNER_TEMP` and removed by a `trap`; App ID `1:569311109559:android:fc3f7ebcd313cafdbb4832` (not a secret); release APK when the signing secrets exist, else debug.
 - Voucher view: `app/Filament/Resources/Vouchers/Support/VoucherViewData.php`, `VoucherInfolist`, `resources/views/filament/vouchers/view-*.blade.php`, `.zz-vd-*` in `theme.css`; `VoucherResource` now exposes the infolist. Tests: `VoucherViewDesignTest` (2). No migration.
 - Product view: `app/Filament/Resources/Products/Support/ProductViewData.php`, `resources/views/filament/products/view-*.blade.php`, `.zz-pd-*` in `theme.css`; `ViewProduct::getRelationManagersContentComponent()` stacks the relation managers, and `ProductLedgerRelationManager` + `resources/views/filament/products/ledger-relation-manager.blade.php` provide the folds. Tests: `ProductViewDesignTest` (2). No migration.
-
 ## [2.153.0] - 2026-11-18
 
 **Release type:** Minor Feature Update
