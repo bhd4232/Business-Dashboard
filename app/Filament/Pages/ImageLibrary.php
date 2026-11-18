@@ -17,12 +17,14 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\Auth;
 
 /**
@@ -56,6 +58,44 @@ class ImageLibrary extends Page implements HasTable
     public static function canAccess(): bool
     {
         return Auth::user()?->hasPermission('ai_tools.image_generation') ?? false;
+    }
+
+    public string $librarySearch = '';
+
+    public ?string $libraryStatus = null;
+
+    public ?string $libraryContext = null;
+
+    public ?string $libraryKind = null;
+
+    public bool $libraryFavorites = false;
+
+    public bool $libraryVideoReferences = false;
+
+    public ?string $libraryReview = null;
+
+    public ?string $libraryAttached = null;
+
+    public ?int $libraryUser = null;
+
+    public function getTitle(): string|Htmlable
+    {
+        return __('Image Library');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Image Library');
+    }
+
+    public function getSubheading(): ?string
+    {
+        return __('Browse generated images, reuse a prompt, or check review and video-reference state.');
+    }
+
+    public function getPageClasses(): array
+    {
+        return [...parent::getPageClasses(), 'zz-image-library-page'];
     }
 
     public function hasSelectedCompany(): bool
@@ -142,9 +182,12 @@ class ImageLibrary extends Page implements HasTable
                         default => 'warning',
                     }),
                 TextColumn::make('created_at')
-                    ->label('Created')
+                    ->label(__('Created'))
                     ->dateTime()
                     ->sortable(),
+                ViewColumn::make('library_card')
+                    ->view('filament.image-library.card')
+                    ->label(''),
             ])
             ->filters([
                 SelectFilter::make('context')
@@ -232,8 +275,10 @@ class ImageLibrary extends Page implements HasTable
                         Notification::make()->title('Image rejected')->success()->send();
                     }),
             ])
-            ->emptyStateHeading('No generations yet')
-            ->emptyStateDescription('Images you create in the Image Generation tool are collected here.')
+            ->emptyStateHeading(fn (): string => $this->hasLibraryFilters() ? __('No images match these filters') : __('No generations yet'))
+            ->emptyStateDescription(fn (): string => $this->hasLibraryFilters()
+                ? __('Try clearing the search or filters.')
+                : __('Images you create in the Image Generation tool are collected here.'))
             ->emptyStateIcon(Heroicon::OutlinedPhoto);
     }
 
@@ -251,11 +296,88 @@ class ImageLibrary extends Page implements HasTable
         // The blade already hides the table unless one company is selected;
         // this keeps an all-companies super admin from ever reading across
         // companies even if the table renders.
-        return $this->hasSelectedCompany() ? $query : $query->whereRaw('1 = 0');
+        if (! $this->hasSelectedCompany()) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        return $query
+            ->when(filled($this->librarySearch), function (Builder $query): void {
+                $term = '%'.trim($this->librarySearch).'%';
+
+                $query->where(fn (Builder $query): Builder => $query
+                    ->where('prompt', 'like', $term)
+                    ->orWhere('original_prompt', 'like', $term));
+            })
+            ->when($this->libraryStatus === 'processing', fn (Builder $query): Builder => $query->whereIn('status', [GeneratedImage::STATUS_PROCESSING, GeneratedImage::STATUS_QUEUED]))
+            ->when(filled($this->libraryStatus) && $this->libraryStatus !== 'processing', fn (Builder $query): Builder => $query->where('status', $this->libraryStatus))
+            ->when($this->libraryContext, fn (Builder $query): Builder => $query->where('context', $this->libraryContext))
+            ->when($this->libraryKind, fn (Builder $query): Builder => $query->where('operation', $this->libraryKind))
+            ->when($this->libraryFavorites, fn (Builder $query): Builder => $query->where('is_favorite', true))
+            ->when($this->libraryVideoReferences, fn (Builder $query): Builder => $query->where('is_video_reference', true))
+            ->when($this->libraryReview, fn (Builder $query): Builder => $query->where('review_status', $this->libraryReview))
+            ->when($this->libraryAttached === 'yes', fn (Builder $query): Builder => $query->whereNotNull('linked_id'))
+            ->when($this->libraryAttached === 'no', fn (Builder $query): Builder => $query->whereNull('linked_id'))
+            ->when($this->libraryUser, fn (Builder $query): Builder => $query->where('user_id', $this->libraryUser));
+    }
+
+    /** @return array{all:int, completed:int, processing:int, failed:int} */
+    public function libraryStatusCounts(): array
+    {
+        if (! $this->hasSelectedCompany()) {
+            return ['all' => 0, 'completed' => 0, 'processing' => 0, 'failed' => 0];
+        }
+
+        $counts = GeneratedImage::query()
+            ->where('tool', GeneratedImage::TOOL_IMAGE_GENERATION)
+            ->selectRaw('status, COUNT(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        return [
+            'all' => (int) $counts->sum(),
+            'completed' => (int) ($counts[GeneratedImage::STATUS_COMPLETED] ?? 0),
+            'processing' => (int) (($counts[GeneratedImage::STATUS_PROCESSING] ?? 0) + ($counts[GeneratedImage::STATUS_QUEUED] ?? 0)),
+            'failed' => (int) ($counts[GeneratedImage::STATUS_FAILED] ?? 0),
+        ];
+    }
+
+    public function setLibraryStatus(?string $status): void
+    {
+        $this->libraryStatus = $status;
+        $this->resetTable();
+    }
+
+    public function hasLibraryFilters(): bool
+    {
+        return filled($this->librarySearch)
+            || $this->libraryStatus !== null
+            || $this->libraryContext !== null
+            || $this->libraryKind !== null
+            || $this->libraryFavorites
+            || $this->libraryVideoReferences
+            || $this->libraryReview !== null
+            || $this->libraryAttached !== null
+            || $this->libraryUser !== null;
+    }
+
+    public function clearLibraryFilters(): void
+    {
+        $this->reset(
+            'librarySearch',
+            'libraryStatus',
+            'libraryContext',
+            'libraryKind',
+            'libraryFavorites',
+            'libraryVideoReferences',
+            'libraryReview',
+            'libraryAttached',
+            'libraryUser',
+        );
+        $this->resetTable();
     }
 
     /** @return array<int, string> */
-    protected function creatorOptions(): array
+    public function creatorOptions(): array
     {
         if (! $this->hasSelectedCompany()) {
             return [];

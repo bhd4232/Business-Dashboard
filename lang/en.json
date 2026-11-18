@@ -7527,5 +7527,16 @@
     "Manager": "Manager",
     "Sales Staff": "Sales Staff",
     "Set monthly video limits and choose which roles need approval before attaching.": "Set monthly video limits and choose which roles need approval before attaching.",
-    "Usage": "Usage"
+    "Usage": "Usage",
+    "All images": "All images",
+    "Any kind": "Any kind",
+    "Browse generated images, reuse a prompt, or check review and video-reference state.": "Browse generated images, reuse a prompt, or check review and video-reference state.",
+    "Image Library": "Image Library",
+    "Images you create in the Image Generation tool are collected here.": "Images you create in the Image Generation tool are collected here.",
+    "No generations yet": "No generations yet",
+    "No images match these filters": "No images match these filters",
+    "Reuse prompt": "Reuse prompt",
+    "Select a single company from the switcher above to browse its image library.": "Select a single company from the switcher above to browse its image library.",
+    "Video ref": "Video ref",
+    "Video references": "Video references"
 }

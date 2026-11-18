@@ -7527,5 +7527,16 @@
     "Manager": "ম্যানেজার",
     "Sales Staff": "সেলস স্টাফ",
     "Set monthly video limits and choose which roles need approval before attaching.": "ভিডিওর মাসিক সীমা নির্ধারণ করুন এবং কোন ভূমিকার জন্য সংযুক্ত করার আগে অনুমোদন লাগবে তা বেছে নিন।",
-    "Usage": "ব্যবহার"
+    "Usage": "ব্যবহার",
+    "All images": "সব ছবি",
+    "Any kind": "যেকোনো ধরন",
+    "Browse generated images, reuse a prompt, or check review and video-reference state.": "জেনারেট করা ছবি দেখুন, প্রম্পট আবার ব্যবহার করুন বা রিভিউ ও ভিডিও-রেফারেন্স অবস্থা দেখুন।",
+    "Image Library": "ইমেজ লাইব্রেরি",
+    "Images you create in the Image Generation tool are collected here.": "Image Generation টুলে তৈরি করা ছবি এখানে সংগ্রহ করা হয়।",
+    "No generations yet": "এখনো কোনো ছবি তৈরি হয়নি",
+    "No images match these filters": "এই ফিল্টারে কোনো ছবি মেলেনি",
+    "Reuse prompt": "প্রম্পট পুনরায় ব্যবহার",
+    "Select a single company from the switcher above to browse its image library.": "ইমেজ লাইব্রেরি দেখতে উপরের সুইচার থেকে একটি কোম্পানি নির্বাচন করুন।",
+    "Video ref": "ভিডিও রেফ",
+    "Video references": "ভিডিও রেফারেন্স"
 }

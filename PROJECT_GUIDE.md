@@ -311,6 +311,8 @@ tests/Feature/OrderStatusWorkflowTest.php
 
 - Image Generation now uses the approved compact workspace: a small composed form and recent-generation thumbnail rows, with a 56px reference-image preview and compact per-output actions; labels/options are translated.
 
+- Image Library now uses a compact gallery with search, status chips, context/filter controls and 4-column desktop / 2-column phone cards; Reuse prompt, favourite, video-reference and review actions are unchanged.
+
 - Video Generation now uses the same compact workspace: a New video composer, small starting-image preview, poster-style result rows with play/duration and compact attach/download actions; labels/options are translated.
 
 - Video Library now uses a gallery grid with status chips, search, context/filter controls and compact poster cards; Play, Reuse, favourite, Drive and review actions are unchanged.

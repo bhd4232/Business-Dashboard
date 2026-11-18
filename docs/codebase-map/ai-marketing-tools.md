@@ -249,3 +249,10 @@ The AI & Marketing Tools module provides a suite of generative AI and digital ad
 
 - `VideoGovernance` adds page classes/subheading and translated role labels; `video-governance.blade.php` organises caps, approval roles and usage into compact cards.
 - Scoped `zz-video-governance-page` CSS adds the desktop split, usage KPIs/tables and the phone Save footer. Cap/review saves, usage calculations and super-admin access are unchanged.
+
+
+## Image Library gallery pilot (2026-11-18)
+
+- `ImageLibrary` adds custom search/status/context/kind/favourites/video-reference/review/attached/user query state and a `library_card` ViewColumn; the existing table still supplies records, filters and actions.
+- `filament.pages.image-library` renders the compact toolbar and `filament/image-library/card.blade.php` renders image cards that invoke existing Reuse/favourite/video-reference/review actions.
+- Generation/review rules, storage and permissions are unchanged.
