@@ -1,5 +1,22 @@
 # Update Notes
 
+## 2026-11-18 — Meta Ad Accounts pilot
+
+Wave 4 Ads/AI Tools begins.
+
+What changed:
+- List: compact ad-account rows and phone cards with status, currency, last sync, failure count and AI budget; Edit primary, Test Connection under `⋯`.
+- Create/Edit: Meta Ads Account, API Credentials, Currency and AI Guardrails folds; sticky Save; secrets stay blank unless replaced.
+- Trash: shared list/phone-card layer with Restore and permanent delete under `⋯`.
+- No View page. Encrypted credentials, default-account rules, sync data, AI guardrails and permissions unchanged.
+
+Verification:
+- `MetaAdAccountsPilotTest` 3 passed; existing account/trash/translation/info-tip tests 26 passed; `npm run build` passed.
+- Browser checks at 1440px and 390px, English and Bangla; captures in `docs/design/meta-ad-accounts-pilot/`.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-18 — Supplier Payments pilot
 
 Wave 1 closes with this page.

@@ -176,3 +176,9 @@ The AI & Marketing Tools module provides a suite of generative AI and digital ad
 - `12_AI_TOOL_MENU_VIDEO_GENERATION_PLAN.md` — Video generation provider architecture and Google Drive export rules.
 - `14_AI_TOOL_MENU_CONTENT_CREATION_PLAN.md` — Ad creative generation and prompt enhancement architecture.
 - `07_OFFERS_COMBO_LANDING_PAGE_PLAN.md` — Architecture for combo promotional offers and AI-generated landing pages.
+
+
+## Meta Ad Accounts pilot (2026-11-18)
+
+- `app/Filament/Resources/MetaAdAccounts/MetaAdAccountResource.php` — compact account list, Edit primary, Test Connection under `⋯`; create/edit open-card folds.
+- `resources/views/filament/meta-ad-accounts/list-card.blade.php` and shared list/trash layers; encrypted credential handling and default-account/sync/AI rules unchanged.

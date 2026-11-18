@@ -7293,5 +7293,20 @@
     "Supplier Payments": "Supplier Payments",
     "Supplier payment": "Supplier payment",
     "supplier payment": "supplier payment",
-    "supplier payments": "supplier payments"
+    "supplier payments": "supplier payments",
+    "AI Marketing Assistant Guardrails": "AI Marketing Assistant Guardrails",
+    "AI budget max": "AI budget max",
+    "API Credentials": "API Credentials",
+    "Ad Accounts": "Ad Accounts",
+    "Ad account": "Ad account",
+    "Connection failed": "Connection failed",
+    "Connection successful": "Connection successful",
+    "Last sync": "Last sync",
+    "Meta Ads Account": "Meta Ads Account",
+    "No currency set": "No currency set",
+    "Sync failures": "Sync failures",
+    "Test Connection": "Test Connection",
+    "ad account": "ad account",
+    "ad accounts": "ad accounts",
+    "status": "status"
 }

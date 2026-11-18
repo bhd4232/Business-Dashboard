@@ -10975,6 +10975,135 @@ body:has(.zz-ov-dock) .fi-main-ctn {
     background: var(--ol-chip);
 }
 
+/* Meta Ad Accounts pilot: desktop table, phone ad-account cards. */
+.fi-resource-meta-ad-accounts.zz-list-page .zz-ad-account-card-cell,
+.fi-resource-meta-ad-accounts.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-meta-ad-accounts.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+@media (max-width: 767px) {
+    .fi-resource-meta-ad-accounts.zz-list-page .fi-ta-table {
+        width: 100%;
+        min-width: 0;
+        table-layout: fixed;
+    }
+
+    .fi-resource-meta-ad-accounts.zz-list-page .fi-ta-table tbody {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .fi-resource-meta-ad-accounts.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-meta-ad-accounts.zz-list-page .fi-ta-row {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-meta-ad-accounts.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-meta-ad-accounts.zz-list-page .fi-ta-row > .zz-ad-account-card-cell,
+    .fi-resource-meta-ad-accounts.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+
+    .fi-resource-meta-ad-accounts.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-meta-ad-accounts.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+}
+
+.zz-ad-account-card {
+    display: grid;
+    gap: 0.375rem;
+    min-width: 0;
+}
+
+.zz-ad-account-card-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+}
+
+.zz-ad-account-card-identity {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    gap: 0.125rem;
+}
+
+.zz-ad-account-card-identity b {
+    color: var(--ol-ink);
+    font-size: 0.9375rem;
+    font-weight: 750;
+    overflow-wrap: anywhere;
+}
+
+.zz-ad-account-card-identity span {
+    color: var(--ol-muted);
+    font-size: 0.75rem;
+}
+
+.zz-ad-account-card-status {
+    flex: none;
+    padding: 0.1875rem 0.5rem;
+    border-radius: 999px;
+    background: var(--ol-chip);
+    color: var(--ol-chipink);
+    font-size: 0.6875rem;
+    font-weight: 650;
+    white-space: nowrap;
+}
+
+.zz-ad-account-card-status-ok { background: var(--ol-okbg); color: var(--ol-okink); }
+.zz-ad-account-card-status-plain { background: var(--ol-chip); color: var(--ol-chipink); }
+
+.zz-ad-account-card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+}
+
+.zz-ad-account-card-chip {
+    max-width: 100%;
+    padding: 0.1875rem 0.5rem;
+    border-radius: 999px;
+    background: var(--ol-chip);
+    color: var(--ol-chipink);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.zz-ad-account-card-chip.is-bad { background: var(--ol-badbg); color: var(--ol-badink); }
+
+.zz-ad-account-card-error,
+.zz-ad-account-card-trash {
+    margin: 0;
+    color: var(--ol-muted);
+    font-size: 0.75rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.zz-ad-account-card-error { color: var(--ol-badink); }
+
 /* Vouchers pilot: desktop table, phone voucher cards. */
 .fi-resource-vouchers.zz-list-page .zz-voucher-card-cell,
 .fi-resource-vouchers.zz-list-page .fi-ta-cell-phone-card,
