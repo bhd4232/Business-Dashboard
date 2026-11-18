@@ -32,6 +32,7 @@ use Filament\Pages\Page;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
@@ -94,6 +95,26 @@ class VideoGeneration extends Page
 
     /** Per-request memo so one render does not query the same 12 rows three times. */
     private ?Collection $recentGenerationsCache = null;
+
+    public function getPageClasses(): array
+    {
+        return [...parent::getPageClasses(), 'zz-video-gen-page'];
+    }
+
+    public function getTitle(): string|Htmlable
+    {
+        return __('Video Generation');
+    }
+
+    public function getSubheading(): ?string
+    {
+        return __('Turn a starting image and a motion prompt into a short marketing video.');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Video Generation');
+    }
 
     public static function canAccess(): bool
     {
@@ -204,7 +225,7 @@ class VideoGeneration extends Page
                 Hidden::make('source_generated_image_id'),
                 Hidden::make('original_prompt'),
                 Textarea::make('prompt')
-                    ->label('Motion / scene prompt')
+                    ->label(__('Motion / scene prompt'))
                     ->required()
                     ->rows(3)
                     ->maxLength(2000)
@@ -215,26 +236,26 @@ class VideoGeneration extends Page
                     ->placeholder('Slow push-in on the product, soft studio lighting, subtle steam rising from the cup')
                     ->columnSpanFull(),
                 Select::make('context')
-                    ->label('What is this for?')
-                    ->options(GeneratedVideo::CONTEXTS)
+                    ->label(__('What is this for?'))
+                    ->options(collect(GeneratedVideo::CONTEXTS)->map(fn (string $label): string => __($label))->all())
                     ->default('general')
                     ->required()
                     ->native(false),
                 Select::make('aspect_ratio')
-                    ->label('Aspect ratio')
-                    ->options(collect(GeneratedVideo::ASPECT_RATIOS)->map(fn (array $r): string => $r['label'])->all())
+                    ->label(__('Aspect ratio'))
+                    ->options(collect(GeneratedVideo::ASPECT_RATIOS)->map(fn (array $r): string => __($r['label']))->all())
                     ->default(GeneratedVideo::DEFAULT_ASPECT_RATIO)
                     ->required()
                     ->native(false),
                 Select::make('duration_preset')
-                    ->label('Duration')
-                    ->options(collect(GeneratedVideo::DURATION_PRESETS)->map(fn (array $d): string => $d['label'])->all())
+                    ->label(__('Duration'))
+                    ->options(collect(GeneratedVideo::DURATION_PRESETS)->map(fn (array $d): string => __($d['label']))->all())
                     ->default(GeneratedVideo::DEFAULT_DURATION_PRESET)
                     ->required()
                     ->native(false)
                     ->infoTip(__('Some providers (Stability today) always return one fixed-length clip regardless of this pick — it matters once a duration-capable provider is added.')),
                 Select::make('provider_profile_id')
-                    ->label('Provider')
+                    ->label(__('Provider'))
                     ->options(fn (): array => collect($this->providerProfiles())
                         ->mapWithKeys(fn (array $p): array => [$p['id'] => $p['label'].($p['is_default'] ? ' (default)' : '')])
                         ->all())
@@ -247,7 +268,7 @@ class VideoGeneration extends Page
                         : __('No video provider is configured yet. A super admin can add one on Settings → Integrations → Video Providers.')),
 
                 Select::make('video_reference_pick')
-                    ->label('Or pick from your video-reference pool')
+                    ->label(__('Or pick from your video-reference pool'))
                     ->infoTip(__('Images marked "video reference" in the Image Generation library.'))
                     ->options(fn (): array => $this->videoReferenceOptions())
                     ->native(false)
@@ -276,8 +297,9 @@ class VideoGeneration extends Page
                     })
                     ->columnSpanFull(),
                 FileUpload::make('source_image')
-                    ->label('Starting image')
+                    ->label(__('Starting image'))
                     ->infoTip(__('The frame the video starts from.'))
+                    ->imagePreviewHeight('64')
                     ->image()
                     ->required()
                     ->tap(static::browserImagePrecompression())
@@ -320,7 +342,7 @@ class VideoGeneration extends Page
         return [
             $this->enhancePromptAction(),
             Action::make('generate')
-                ->label('Generate')
+                ->label(__('Generate'))
                 ->icon(Heroicon::OutlinedSparkles)
                 ->keyBindings(['mod+enter'])
                 ->disabled(fn (): bool => ! $this->hasSelectedCompany() || ! $this->hasConfiguredProvider())
