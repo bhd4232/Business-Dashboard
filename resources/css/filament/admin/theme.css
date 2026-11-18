@@ -11104,6 +11104,30 @@ body:has(.zz-ov-dock) .fi-main-ctn {
 
 .zz-ad-account-card-error { color: var(--ol-badink); }
 
+/* Meta Ads Dashboard: compact phone stats and horizontally scrollable table. */
+@media (max-width: 767px) {
+    .zz-meta-ads-page .fi-wi-stats-overview-stat {
+        padding: 0.75rem !important;
+        border-radius: 0.75rem;
+    }
+
+    .zz-meta-ads-page .fi-wi-stats-overview-stat-label {
+        font-size: 0.75rem;
+    }
+
+    .zz-meta-ads-page .fi-wi-stats-overview-stat-value {
+        font-size: 1.125rem !important;
+    }
+
+    .zz-meta-ads-page .fi-ta-content-ctn {
+        overflow-x: auto;
+    }
+
+    .zz-meta-ads-page .fi-ta-table {
+        min-width: 46rem;
+    }
+}
+
 /* Vouchers pilot: desktop table, phone voucher cards. */
 .fi-resource-vouchers.zz-list-page .zz-voucher-card-cell,
 .fi-resource-vouchers.zz-list-page .fi-ta-cell-phone-card,

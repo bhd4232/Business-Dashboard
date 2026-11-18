@@ -1,5 +1,22 @@
 # Update Notes
 
+## 2026-11-18 — Meta Ads Dashboard pilot
+
+Next Ads/AI Tools page.
+
+What changed:
+- Five synced metric cards use a compact two-column grid on phones.
+- Campaign table keeps every column and scrolls horizontally instead of clipping.
+- Page title, metric labels, statuses and Pause/Resume/drill actions are translated.
+- Account selection, drill-down, Sync Data, Pause/Resume, daily-budget editing and permissions unchanged.
+
+Verification:
+- `MetaAdsDashboardPilotTest` passed; existing dashboard/translation/info-tip tests 14 passed; `npm run build` passed.
+- Browser checks at 1440px and 390px, English and Bangla; captures in `docs/design/meta-ads-dashboard-pilot/`.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-18 — Meta Ad Accounts pilot
 
 Wave 4 Ads/AI Tools begins.
