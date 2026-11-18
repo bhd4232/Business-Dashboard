@@ -1,5 +1,14 @@
 ## [Unreleased]
 
+### Fixed
+
+- **ZamZam Mail: the Send, attach and discard buttons of a new message are no longer hidden under the bottom bar.** Owner report 2026-11-18 (phone screenshot): after the mailbox was fitted to the screen, the compose screen's bottom row (Send, Send later, attach files, Quick replies, discard) sat under the bottom navigation, and its title row ("New message" and the close button) under the top header. The compose window, the customer panel and the Quick replies list now stay between the header and the bottom bar on any phone.
+
+### Technical Notes
+
+- `resources/css/filament/admin/theme.css` (`@media (max-width: 760px)`): `.zz-mail-composer` and `.zz-mail-cust.is-open` are `position: fixed` inside `.zz-mail`, which is itself fixed in ZamZam Mail and so is its own stacking context (their `z-index: 60` / `55` only counted inside it, under the header and the bar at 45). In ZamZam Mail (`body:has([data-mail-bottom-nav])`) they get `top: calc(4rem + 1px)`, `bottom: 0` and `padding-bottom: calc(3.4rem + env(safe-area-inset-bottom))`; `.zz-mail-qr-pop` is lifted by the same amount. The ERP's own full-screen Email mode is unchanged. Covered by `MailAppModeTest`.
+- ZamZam Mail bottom bar for staff without Settings access: no code change (the Settings tab was already hidden by `EmailInboxSettings::canAccess()` and the page already answers 403); `MailAppModeTest` now locks it in: a sales-staff user of two companies gets Inbox, Search, Compose and Company, four equal-width cells (`flex flex-1`), no Settings.
+
 ## [2.153.0] - 2026-11-18
 
 **Release type:** Minor Feature Update
