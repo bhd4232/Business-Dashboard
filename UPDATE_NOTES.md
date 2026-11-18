@@ -1,5 +1,21 @@
 # Update Notes
 
+## 2026-11-18 — Image Library gallery pilot
+
+What changed:
+- The dense table is now a 4-column desktop / 2-column phone image grid.
+- Search, status chips, context and a filter panel sit above the gallery.
+- Cards show status, favourite, video-reference/review state and Reuse prompt; video-reference/reviewer actions stay in the menu.
+- The searchable table, filters, image links and all generation/review rules are unchanged.
+
+Verification:
+- `ImageLibraryTest` 9 passed; translation/info-tip passed.
+- Browser checks at 1440px and 390px, English and Bangla; captures in `docs/design/image-library-pilot/`.
+- `npm run build` passed; 320/360/390/768/1440 width check found no overflow.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-18 — Video Governance pilot
 
 What changed:

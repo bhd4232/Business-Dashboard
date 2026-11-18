@@ -66,7 +66,8 @@ class ImageLibraryTest extends TestCase
         $this->actingAs($this->user($company, 'manager'))
             ->withSession(['current_company_id' => $company->getKey()])
             ->get($this->url)
-            ->assertOk();
+            ->assertOk()
+            ->assertSee('zz-image-library-page');
 
         $this->actingAs($this->user($company, 'sales_staff'))
             ->withSession(['current_company_id' => $company->getKey()])
@@ -90,6 +91,24 @@ class ImageLibraryTest extends TestCase
             ->test(ImageLibrary::class)
             ->assertCanSeeTableRecords([$mine])
             ->assertCanNotSeeTableRecords([$theirs]);
+    }
+
+    public function test_gallery_status_and_search_controls_filter_the_table(): void
+    {
+        $company = $this->company();
+        $user = $this->user($company, 'manager');
+        $completed = $this->generation($company, $user, ['prompt' => 'completed marketing image', 'status' => GeneratedImage::STATUS_COMPLETED]);
+        $failed = $this->generation($company, $user, ['prompt' => 'failed marketing image', 'status' => GeneratedImage::STATUS_FAILED]);
+
+        Livewire::actingAs($user)
+            ->test(ImageLibrary::class)
+            ->set('libraryStatus', 'failed')
+            ->assertCanSeeTableRecords([$failed])
+            ->assertCanNotSeeTableRecords([$completed])
+            ->set('libraryStatus', null)
+            ->set('librarySearch', 'completed marketing')
+            ->assertCanSeeTableRecords([$completed])
+            ->assertCanNotSeeTableRecords([$failed]);
     }
 
     public function test_the_favourites_filter_narrows_the_list(): void
