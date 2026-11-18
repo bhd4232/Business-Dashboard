@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToCompany;
+use App\Models\Concerns\HasTranslations;
 use App\Models\Concerns\NotifiesWebsiteOfStorefrontChanges;
 use App\Support\StorefrontListingCache;
 use Illuminate\Database\Eloquent\Model;
@@ -12,10 +13,16 @@ use Illuminate\Support\Facades\Cache;
 class Category extends Model
 {
     use BelongsToCompany;
+    use HasTranslations;
     use NotifiesWebsiteOfStorefrontChanges;
     use SoftDeletes;
 
-    protected $fillable = ['company_id', 'name', 'slug', 'description', 'tagline', 'image', 'icon', 'is_active'];
+    /** Text with a Bangla version (HasTranslations). */
+    protected array $translatable = ['name', 'description', 'tagline'];
+
+    protected $fillable = ['company_id', 'name', 'slug', 'description', 'tagline', 'image', 'icon', 'is_active', 'translations'];
+
+    protected $casts = ['translations' => 'json:unicode'];
 
     protected static function booted(): void
     {

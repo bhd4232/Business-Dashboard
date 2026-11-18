@@ -119,6 +119,15 @@ Each phase lists **Do**, **Files**, **Tests**, and **Done when**. Do them in ord
 **Tests:** unit tests for the formatter in both digit styles; checkout accepts `০১৭০০১১১৩৩৩`.
 
 ### Phase 4 — Admin-managed content in two languages
+
+**Status (2026-11-18): first slice built.** Owner answers that set the scope: product name and description are both translated; a missing Bangla version shows the text as entered; the visitor's default language is unchanged (browser language, else English); search by a Bangla product name comes later; the Bangla version is filled in from the English text by the company's Translation API key and checked by the admin before saving; existing content is filled by `php artisan storefront:translate-drafts`.
+
+**Decisions recorded (4.1):**
+- Storage: a nullable `translations` JSON column (`{"name": {"bn": "…"}}`) on `products`, `categories`, `offers` (collections), `storefront_pages`, `storefront_slides` and `storefront_settings`. The base column keeps the main (English) text, so invoices, the ERP, WooCommerce and reports are unchanged. Model trait `App\Models\Concerns\HasTranslations`.
+- Built now: product name and description; category name, description and tagline; collection title and short description; page title, excerpt, content and meta texts; slide texts; the Next.js site's hero, utility bar, campaign, business callout, offer and SEO texts.
+- Not built yet: menus and footer links, footer blocks, the homepage section builder's texts, trust items, bulk-pricing rows, variation labels, product search by a Bangla name.
+- Auto-fill: Google Cloud Translation (v2), because it translates into Bangla (DeepL does not). The key is the company's encrypted "Translation API key" in Storefront Settings, Next.js row, never an environment variable. Without it nothing is sent.
+- Existing content: `php artisan storefront:translate-drafts [--company=] [--dry-run]` fills only empty Bangla versions and never changes the English text. A main text that is already Bangla is copied to the Bangla version; its English version still has to be entered in the main field.
 Storefront content the owner types (hero slides, trust strip, campaign text, footer blocks, menus, pages, offers, product name/description, category names, payment-method instructions, SEO title/description).
 **Do**
 4.1 Decide storage per model (record the decision in this file):

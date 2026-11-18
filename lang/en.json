@@ -7013,5 +7013,13 @@
     "Public Link": "Public Link",
     "Order :number created from quotation.": "Order :number created from quotation.",
     ":count days left": ":count days left",
-    "Deleted": "Deleted"
+    "Deleted": "Deleted",
+    "Bangla version": "Bangla version",
+    "Filled in from the English text when you leave the English field. Check it, correct it if needed and save. Needs the Translation API key in Storefront Settings (Next.js site).": "Filled in from the English text when you leave the English field. Check it, correct it if needed and save. Needs the Translation API key in Storefront Settings (Next.js site).",
+    "Translate again": "Translate again",
+    "The Bangla version could not be filled in. Type it by hand.": "The Bangla version could not be filled in. Type it by hand.",
+    "Website text in Bangla": "Website text in Bangla",
+    "Bangla and English for the Next.js website text. Each English field fills in its Bangla field by itself, using the Translation API key below (Google Cloud Translation). Check the Bangla text, correct it if needed and save. Without the key, type the Bangla by hand.": "Bangla and English for the Next.js website text. Each English field fills in its Bangla field by itself, using the Translation API key below (Google Cloud Translation). Check the Bangla text, correct it if needed and save. Without the key, type the Bangla by hand.",
+    "Translation API key": "Translation API key",
+    "Google Cloud Translation API key (the Cloud Translation API must be enabled). Used only to fill in the Bangla text. Stored encrypted.": "Google Cloud Translation API key (the Cloud Translation API must be enabled). Used only to fill in the Bangla text. Stored encrypted."
 }

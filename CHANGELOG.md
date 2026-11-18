@@ -1,5 +1,26 @@
 ## [Unreleased]
 
+**Release type:** Minor/Feature Update
+
+### Added
+
+- **Bangla versions of the storefront text.** Product names and descriptions, categories, collections, pages, hero slides, and the Next.js site's hero, campaign, business, offer and SEO text each have a "Bangla version" field under the English field in the admin. The Next.js site shows the version in the visitor's language. Without one it shows the text as entered. Owner decisions 2026-11-18 (`docs/i18n-bangla-english-plan.md`, Phase 4).
+- **The Bangla version is filled in from the English text.** When the admin leaves an English field, an empty Bangla field is filled in by Google Cloud Translation with the company's Translation API key (Storefront Settings → Next.js site → "Website text in Bangla", encrypted). The admin checks and corrects it, then saves. "Translate again" fills it again. Without a key nothing is sent and the Bangla is typed by hand.
+- **`php artisan storefront:translate-drafts`** fills the empty Bangla versions of existing content from the English text (`--company=`, `--dry-run` first). It never changes a Bangla version that was written, or the English text.
+
+### Changed
+
+- **The storefront API returns admin text in the language the site asks for** (`?lang=bn|en`, or the `X-Locale` header). The Next.js website sends the visitor's language on every ERP call and caches each language separately. Switching the language on zamzamint.com now changes the content that has a Bangla version, as well as the interface labels.
+- **The Next.js site's global error page** shows one language (the saved choice, else the browser language), not both.
+
+### Technical Notes
+
+- Migration `2026_11_18_110000_add_bangla_translations_to_storefront_content`: nullable `translations` JSON on `products`, `categories`, `offers`, `storefront_pages`, `storefront_slides` and `storefront_settings`; `translation_credentials` (encrypted text) on `storefront_settings`.
+- `App\Models\Concerns\HasTranslations` (`translated()`, `translationFor()`, `setTranslation()`), `App\Support\Locale\ContentLocale`, `App\Services\ContentTranslationService` (failures are reported through `ModuleGuard`, the key is never logged, plain-text answers are decoded from HTML entities), `App\Filament\Forms\BanglaCompanion` (the Bangla field and its blur auto-fill, with the same visibility rule as its English field), `App\Console\Commands\TranslateStorefrontDrafts`.
+- `StorefrontCatalogService`, `StorefrontSiteConfigService` and `Api\V1\StorefrontController` read the translated fields. The slide product query reads the `translations` column too. Base columns and the Blade storefront are unchanged.
+- Website (`zamzamint-new-website-theme`): `erpGet()` appends `lang`; `global-error.tsx` reads the `zi-lang` cookie; two keys in `src/i18n/messages.ts`.
+- Not translated yet: menus and footer links, footer blocks, the homepage section builder's texts, trust items, bulk-pricing rows, variation labels, and product search by a Bangla name.
+
 ## [2.152.2] - 2026-11-16
 
 **Release type:** Patch/Fix Update

@@ -5,6 +5,7 @@ namespace App\Filament\Resources\StorefrontSettings;
 use App\Filament\Clusters\Storefront;
 use App\Filament\Concerns\OptimizesUploadedImages;
 use App\Filament\Concerns\SelectableFromMediaHub;
+use App\Filament\Forms\BanglaCompanion;
 use App\Filament\Resources\StorefrontSettings\Pages\CreateStorefrontSetting;
 use App\Filament\Resources\StorefrontSettings\Pages\EditStorefrontSetting;
 use App\Filament\Resources\StorefrontSettings\Pages\ListStorefrontSettings;
@@ -235,34 +236,50 @@ class StorefrontSettingResource extends Resource
                 ->infoTip(__('Theme-specific campaign copy. The hero shows your Hero Slides banner; the campaign text below is used only when no hero slide exists. Empty fields are hidden on the storefront — nothing is filled in automatically.'))
                 ->visible(fn (Get $get): bool => $get('storefront_theme') === StorefrontThemeRegistry::MARKETPLACE_PRO)
                 ->schema([
-                    TextInput::make('marketplace_campaign_badge')
-                        ->label('Campaign badge')
-                        ->maxLength(60)
-                        ->placeholder('WHOLESALE OFFERS'),
-                    TextInput::make('marketplace_campaign_heading')
-                        ->label('Campaign heading')
-                        ->maxLength(140)
-                        ->placeholder('Up to 25% off on bulk orders')
-                        ->columnSpanFull(),
-                    Textarea::make('marketplace_campaign_subheading')
-                        ->label('Campaign description')
-                        ->rows(2)
-                        ->maxLength(280)
-                        ->placeholder('Factory-direct pricing and dependable nationwide support for every business order.')
-                        ->columnSpanFull(),
-                    TextInput::make('marketplace_campaign_cta_label')
-                        ->label('Campaign action label')
-                        ->maxLength(40)
-                        ->placeholder('Shop wholesale'),
+                    ...BanglaCompanion::pair(
+                        TextInput::make('marketplace_campaign_badge')
+                            ->label('Campaign badge')
+                            ->maxLength(60)
+                            ->placeholder('WHOLESALE OFFERS'),
+                        'marketplace_campaign_badge',
+                    ),
+                    ...BanglaCompanion::pair(
+                        TextInput::make('marketplace_campaign_heading')
+                            ->label('Campaign heading')
+                            ->maxLength(140)
+                            ->placeholder('Up to 25% off on bulk orders')
+                            ->columnSpanFull(),
+                        'marketplace_campaign_heading',
+                    ),
+                    ...BanglaCompanion::pair(
+                        Textarea::make('marketplace_campaign_subheading')
+                            ->label('Campaign description')
+                            ->rows(2)
+                            ->maxLength(280)
+                            ->placeholder('Factory-direct pricing and dependable nationwide support for every business order.')
+                            ->columnSpanFull(),
+                        'marketplace_campaign_subheading',
+                    ),
+                    ...BanglaCompanion::pair(
+                        TextInput::make('marketplace_campaign_cta_label')
+                            ->label('Campaign action label')
+                            ->maxLength(40)
+                            ->placeholder('Shop wholesale'),
+                        'marketplace_campaign_cta_label',
+                    ),
                     Toggle::make('marketplace_utility_bar_enabled')
                         ->label('Show top utility bar message')
                         ->default(false)
                         ->live(),
-                    TextInput::make('marketplace_utility_bar_text')
-                        ->label('Utility bar message')
-                        ->maxLength(160)
-                        ->visible(fn (Get $get): bool => (bool) $get('marketplace_utility_bar_enabled'))
-                        ->required(fn (Get $get): bool => (bool) $get('marketplace_utility_bar_enabled')),
+                    ...BanglaCompanion::pair(
+                        TextInput::make('marketplace_utility_bar_text')
+                            ->label('Utility bar message')
+                            ->maxLength(160)
+                            ->visible(fn (Get $get): bool => (bool) $get('marketplace_utility_bar_enabled'))
+                            ->required(fn (Get $get): bool => (bool) $get('marketplace_utility_bar_enabled')),
+                        'marketplace_utility_bar_text',
+                        fn (Get $get): bool => (bool) $get('marketplace_utility_bar_enabled'),
+                    ),
                     TextInput::make('marketplace_helpline')
                         ->label('Helpline number (header & checkout)')
                         ->tel()
@@ -299,15 +316,21 @@ class StorefrontSettingResource extends Resource
                         ->reorderable()
                         ->defaultItems(0)
                         ->columnSpanFull(),
-                    TextInput::make('marketplace_business_heading')
-                        ->label('Business account callout heading')
-                        ->maxLength(140)
-                        ->placeholder('Open a business account'),
-                    Textarea::make('marketplace_business_text')
-                        ->label('Business account callout text')
-                        ->rows(2)
-                        ->maxLength(280)
-                        ->columnSpanFull(),
+                    ...BanglaCompanion::pair(
+                        TextInput::make('marketplace_business_heading')
+                            ->label('Business account callout heading')
+                            ->maxLength(140)
+                            ->placeholder('Open a business account'),
+                        'marketplace_business_heading',
+                    ),
+                    ...BanglaCompanion::pair(
+                        Textarea::make('marketplace_business_text')
+                            ->label('Business account callout text')
+                            ->rows(2)
+                            ->maxLength(280)
+                            ->columnSpanFull(),
+                        'marketplace_business_text',
+                    ),
                 ])
                 ->columns(2)
                 ->collapsible(),
@@ -579,25 +602,49 @@ class StorefrontSettingResource extends Resource
                 ->columns(3)
                 ->collapsible(),
 
+            Section::make(__('Website text in Bangla'))
+                ->columnSpanFull()
+                ->infoTip(__('Bangla and English for the Next.js website text. Each English field fills in its Bangla field by itself, using the Translation API key below (Google Cloud Translation). Check the Bangla text, correct it if needed and save. Without the key, type the Bangla by hand.'))
+                ->visible(fn (Get $get): bool => ($get('site_type') ?: StorefrontSetting::SITE_BLADE) === StorefrontSetting::SITE_NEXTJS)
+                ->schema([
+                    TextInput::make('translation_credentials.api_key')
+                        ->label(__('Translation API key'))
+                        ->password()
+                        ->revealable()
+                        ->maxLength(255)
+                        ->infoTip(__('Google Cloud Translation API key (the Cloud Translation API must be enabled). Used only to fill in the Bangla text. Stored encrypted.'))
+                        ->columnSpanFull(),
+                ])
+                ->collapsible(),
+
             Section::make('Homepage Content')
                 ->columnSpanFull()
                 ->infoTip(__('Override the default homepage hero copy. Leave blank to use the automatic default.'))
                 ->schema([
-                    TextInput::make('hero_heading')
-                        ->label('Hero heading')
-                        ->maxLength(120)
-                        ->placeholder('Shop the latest from {company name}.')
-                        ->columnSpanFull(),
-                    Textarea::make('hero_subheading')
-                        ->label('Hero subheading')
-                        ->rows(2)
-                        ->maxLength(240)
-                        ->placeholder('Browse current products, order directly, and track purchases from one clean storefront.')
-                        ->columnSpanFull(),
-                    TextInput::make('hero_cta_label')
-                        ->label('Hero call-to-action label')
-                        ->maxLength(40)
-                        ->placeholder('Start shopping'),
+                    ...BanglaCompanion::pair(
+                        TextInput::make('hero_heading')
+                            ->label('Hero heading')
+                            ->maxLength(120)
+                            ->placeholder('Shop the latest from {company name}.')
+                            ->columnSpanFull(),
+                        'hero_heading',
+                    ),
+                    ...BanglaCompanion::pair(
+                        Textarea::make('hero_subheading')
+                            ->label('Hero subheading')
+                            ->rows(2)
+                            ->maxLength(240)
+                            ->placeholder('Browse current products, order directly, and track purchases from one clean storefront.')
+                            ->columnSpanFull(),
+                        'hero_subheading',
+                    ),
+                    ...BanglaCompanion::pair(
+                        TextInput::make('hero_cta_label')
+                            ->label('Hero call-to-action label')
+                            ->maxLength(40)
+                            ->placeholder('Start shopping'),
+                        'hero_cta_label',
+                    ),
                 ])
                 ->columns(2)
                 ->visible(fn (Get $get): bool => in_array(
@@ -632,10 +679,13 @@ class StorefrontSettingResource extends Resource
                 ->columnSpanFull()
                 ->infoTip(__('An optional sitewide flash-sale banner with a countdown, shown on the homepage until it ends. Leave the title blank to hide it.'))
                 ->schema([
-                    TextInput::make('offer_title')
-                        ->label('Offer title')
-                        ->maxLength(120)
-                        ->placeholder('Flash Sale'),
+                    ...BanglaCompanion::pair(
+                        TextInput::make('offer_title')
+                            ->label('Offer title')
+                            ->maxLength(120)
+                            ->placeholder('Flash Sale'),
+                        'offer_title',
+                    ),
                     TextInput::make('offer_discount_percent')
                         ->label('Discount %')
                         ->numeric()
@@ -1332,12 +1382,18 @@ class StorefrontSettingResource extends Resource
             Section::make('SEO')
                 ->columnSpanFull()
                 ->schema([
-                    TextInput::make('meta_title')
-                        ->maxLength(70),
-                    Textarea::make('meta_description')
-                        ->rows(3)
-                        ->maxLength(160)
-                        ->columnSpanFull(),
+                    ...BanglaCompanion::pair(
+                        TextInput::make('meta_title')
+                            ->maxLength(70),
+                        'meta_title',
+                    ),
+                    ...BanglaCompanion::pair(
+                        Textarea::make('meta_description')
+                            ->rows(3)
+                            ->maxLength(160)
+                            ->columnSpanFull(),
+                        'meta_description',
+                    ),
                 ])
                 ->columns(2)
                 ->collapsible(),
@@ -1386,6 +1442,7 @@ class StorefrontSettingResource extends Resource
             'design',
             'design',
             'design',
+            'nextjs_site',
             'homepage',
             'homepage',
             'homepage',

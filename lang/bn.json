@@ -7013,5 +7013,13 @@
     "Public Link": "পাবলিক লিংক",
     "Order :number created from quotation.": "কোটেশন থেকে অর্ডার :number তৈরি হয়েছে।",
     ":count days left": ":count দিন বাকি",
-    "Deleted": "মুছে ফেলা হয়েছে"
+    "Deleted": "মুছে ফেলা হয়েছে",
+    "Bangla version": "বাংলা সংস্করণ",
+    "Filled in from the English text when you leave the English field. Check it, correct it if needed and save. Needs the Translation API key in Storefront Settings (Next.js site).": "ইংরেজি ঘর ছেড়ে গেলে ইংরেজি লেখা থেকে এই ঘরে বাংলা বসে যায়। যাচাই করুন, দরকার হলে সংশোধন করে সেভ করুন। এর জন্য Storefront Settings-এ (Next.js সাইট) অনুবাদের API key লাগে।",
+    "Translate again": "আবার অনুবাদ করুন",
+    "The Bangla version could not be filled in. Type it by hand.": "বাংলা লেখাটি বসানো যায়নি। হাতে লিখুন।",
+    "Website text in Bangla": "ওয়েবসাইটের লেখা বাংলায়",
+    "Bangla and English for the Next.js website text. Each English field fills in its Bangla field by itself, using the Translation API key below (Google Cloud Translation). Check the Bangla text, correct it if needed and save. Without the key, type the Bangla by hand.": "Next.js ওয়েবসাইটের লেখার বাংলা ও ইংরেজি। প্রতিটি ইংরেজি ঘরের বাংলা ঘর নিজে থেকে ভরে যায়, নিচের অনুবাদের API key (Google Cloud Translation) দিয়ে। বাংলা লেখা যাচাই করে দরকার হলে সংশোধন করে সেভ করুন। key না থাকলে বাংলা হাতে লিখুন।",
+    "Translation API key": "অনুবাদের API key",
+    "Google Cloud Translation API key (the Cloud Translation API must be enabled). Used only to fill in the Bangla text. Stored encrypted.": "Google Cloud Translation API key (Cloud Translation API চালু থাকতে হবে)। শুধু বাংলা লেখা বসাতে ব্যবহৃত হয়। এনক্রিপ্ট করে সংরক্ষিত থাকে।"
 }

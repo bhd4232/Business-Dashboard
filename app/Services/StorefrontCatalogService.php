@@ -78,12 +78,12 @@ class StorefrontCatalogService
             'id' => $product->getKey(),
             'sku' => $product->sku,
             'slug' => $product->slug,
-            'name' => $product->name,
+            'name' => $product->translated('name'),
             'brand' => $product->brand,
             'unit' => $product->unit,
             'category' => $product->category ? [
                 'id' => $product->category->getKey(),
-                'name' => $product->category->name,
+                'name' => $product->category->translated('name'),
                 'slug' => $product->category->slug,
             ] : null,
             'image_url' => Media::url($product->image, $this->company),
@@ -136,8 +136,8 @@ class StorefrontCatalogService
             ->get();
 
         return $this->card($product) + [
-            'description_html' => RichText::html($product->description),
-            'description_text' => RichText::text($product->description),
+            'description_html' => RichText::html($product->translated('description')),
+            'description_text' => RichText::text($product->translated('description')),
             'weight_kg' => $product->weight_kg !== null ? (float) $product->weight_kg : null,
             'gallery_urls' => Media::urls(collect([$product->image])->merge($product->gallery_images ?? []), $this->company),
             'video_url' => Media::url($product->video_path, $this->company),
@@ -164,8 +164,8 @@ class StorefrontCatalogService
                 ])->all(),
             'related' => $related->map(fn (Product $item): array => $this->card($item))->all(),
             'seo' => [
-                'title' => $product->name,
-                'description' => Str::limit(RichText::text($product->description), 160, ''),
+                'title' => $product->translated('name'),
+                'description' => Str::limit(RichText::text($product->translated('description')), 160, ''),
             ],
         ];
     }
@@ -183,10 +183,10 @@ class StorefrontCatalogService
             ->get()
             ->map(fn (Category $category): array => [
                 'id' => $category->getKey(),
-                'name' => $category->name,
+                'name' => $category->translated('name'),
                 'slug' => $category->slug,
-                'description' => $category->description,
-                'tagline' => $category->tagline,
+                'description' => $category->translated('description'),
+                'tagline' => $category->translated('tagline'),
                 'image_url' => Media::url($category->image, $this->company),
                 'icon' => $category->icon,
                 'products_count' => (int) $category->visible_products_count,
@@ -223,9 +223,9 @@ class StorefrontCatalogService
                 'id' => $offer->getKey(),
                 'kind' => $offer->collection_kind,
                 'kind_slug' => self::kindSlug($offer->collection_kind),
-                'title' => $offer->title,
+                'title' => $offer->translated('title'),
                 'slug' => $offer->slug,
-                'short_description' => $offer->short_description,
+                'short_description' => $offer->translated('short_description'),
                 'cover_image_url' => Media::url($offer->cover_image, $this->company),
                 'starts_at' => $offer->starts_at?->toIso8601String(),
                 'ends_at' => $offer->ends_at?->toIso8601String(),

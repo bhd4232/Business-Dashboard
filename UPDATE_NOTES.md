@@ -1,5 +1,37 @@
 # Update Notes
 
+## 2026-11-18 — Bangla versions of the storefront text (Next.js site, Phase 4 first slice)
+
+Owner: the language switch on zamzamint.com changed only the interface labels; the admin's content (products, categories, pages, banners, hero text) stayed in the language it was typed in. Owner answers (2026-11-18): scope A (catalog, pages, slides, collections, the Next.js site's hero/campaign/offer/SEO text); product name and description both translated; a missing Bangla version shows the entered text; visitor default language unchanged; Bangla product search later; the admin types English and the Bangla field fills in automatically, the admin checks and saves; existing content gets Bangla drafts through a command.
+
+What changed:
+- ERP: `translations` JSON on products, categories, offers (collections), storefront pages, storefront slides and storefront settings; `translation_credentials` (encrypted) on storefront settings. Migration `2026_11_18_110000_add_bangla_translations_to_storefront_content`.
+- `HasTranslations` trait: `translated($field)` returns the text in the requested language, else the entered text, else the other language. `ContentLocale::current()` reads the locale the storefront API middleware set (`?lang=` / `X-Locale`).
+- `StorefrontCatalogService`, `StorefrontSiteConfigService`, `Api\V1\StorefrontController`: the translated fields (table in `docs/api/storefront-api.md` §2.1).
+- `ContentTranslationService`: Google Cloud Translation v2, en → bn, HTML kept as HTML, plain-text answers decoded (the service returns `&#39;` for an apostrophe), texts over 25,000 characters left alone, failures reported through `ModuleGuard`. Without a key nothing is sent.
+- Admin: `App\Filament\Forms\BanglaCompanion` adds a "Bangla version" field under each English field (product form and its Quick Edit, category form and the create-category option, collection form, storefront page, slide, and the Next.js settings tabs). Leaving the English field fills an empty Bangla field; "Translate again" fills it again. A new section "Website text in Bangla" on the Next.js settings tab holds the encrypted Translation API key.
+- Command `php artisan storefront:translate-drafts [--company=] [--dry-run]`: fills only empty Bangla versions; never changes the English text or a written Bangla version.
+- Website (`zamzamint-new-website-theme`): `erpGet()` sends `lang`; `global-error.tsx` picks one language; README updated.
+- Docs: `docs/api/storefront-api.md` §2.1 and §8, `docs/i18n-bangla-english-plan.md` (Phase 4 status and decisions), `docs/rules/nextjs-storefront.md`, `CHANGELOG.md`, `PROJECT_GUIDE.md`, `docs/codebase-map/api-integrations.md`, `docs/codebase-map/catalog-inventory.md`.
+
+Not in this slice (stated in the docs): menus and footer links, footer blocks, homepage section builder texts, trust items, bulk-pricing rows, variation labels, product search by a Bangla name. The site is therefore not fully Bangla yet: the content above switches, the rest does not.
+
+Important before the owner runs anything on the server:
+- Google Cloud Translation key: enter it in Storefront Settings → the Next.js row → "Website text in Bangla". Without it the auto-fill does nothing and the Bangla is typed by hand.
+- Existing content: run `php artisan storefront:translate-drafts --dry-run` first, then `php artisan storefront:translate-drafts`. It is safe to run again. Products whose main name is already Bangla are reported: the English name still has to be entered in the main field (invoices use the main name).
+
+Verification:
+- Targeted tests passed: `HasTranslationsTest`, `ContentTranslationServiceTest`, `StorefrontApiTranslationTest`, `TranslateStorefrontDraftsCommandTest`, `BanglaAdminFormsTest` (the admin autofill on blur, no overwrite, no key, and a product save that keeps the Bangla version), `StorefrontApiTest`, `CategoryMediaTest`, `NextjsSiteSettingsTest` (34 translation tests passed after the last service change).
+- `php artisan test --filter=InfoTip`: 109 passed. `TranslationParityTest` and `InfoTipGuardTest`: passed.
+- `vendor/bin/pint --test` on every changed PHP file: passed.
+- Full suite `php artisan test`: still running when this was committed, with 461 passed and no failures so far. Its final result is recorded in a docs-only follow-up commit when the run ends.
+- Website (`zamzamint-new-website-theme`): `npm run typecheck` and `npm run build` passed. Checked locally with a throwaway ERP database (SQLite in the session scratchpad, migrated and seeded for this check only, not committed) and headless Chromium: the header's বাংলা button switches the product list, the product page and the homepage to Bangla (product name, description, category, hero text, Flash Sale title). A product without a Bangla version shows its English name. English switches back, the cookie follows, and no page errors.
+- Not checked here: the Google Cloud Translation call itself (no key in this environment) and the live zamzamint.com server.
+
+Needs Bangla review: "Bangla version", "Translate again", "Website text in Bangla", "Translation API key", the field hint texts, the auto-fill warning, and the website keys `error.shop_title` / `error.shop_hint` (new Bangla wording: "দোকানটি এখন লোড করা যাচ্ছে না", "কিছুক্ষণ পর আবার চেষ্টা করুন।").
+
+Commit status: committed on branch `ccr-842c0724-ddqvqb` with this note and pushed to origin (new branch). The website change is committed and pushed on the same branch name in `zamzamint-new-website-theme`. Not merged to `main`: that needs the owner's approval (Coolify deploys `main` on push).
+
 ## 2026-11-16 (late) — ZamZam Mail: header and bottom bar stay in the inbox
 
 Owner: ZamZam Mail is its own email app, so hiding the header and the bottom bar when the inbox opens is bad UX. Cause: the phone full-screen rules for the Email page (`body:has(.zz-mail-page) .fi-topbar, .zz-bottom-nav-root ... {display:none}`, written 2026-11-05 for the ERP app) matched inside ZamZam Mail too.

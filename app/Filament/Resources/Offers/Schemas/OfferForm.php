@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Offers\Schemas;
 
 use App\Filament\Concerns\OptimizesUploadedImages;
 use App\Filament\Concerns\SelectableFromMediaHub;
+use App\Filament\Forms\BanglaCompanion;
 use App\Filament\Forms\Components\AttachedVideoPreview;
 use App\Models\Offer;
 use App\Models\Product;
@@ -62,8 +63,15 @@ class OfferForm
                     TextInput::make('title')
                         ->required()
                         ->live(onBlur: true)
-                        ->afterStateUpdated(fn (Set $set, Get $get, ?string $state) => $get('slug') ? null : $set('slug', Offer::normalizeSlug($state)))
+                        ->afterStateUpdated(function (Set $set, Get $get, ?string $state): void {
+                            if (! $get('slug')) {
+                                $set('slug', Offer::normalizeSlug($state));
+                            }
+
+                            BanglaCompanion::autoFill('title')($state, $get, $set);
+                        })
                         ->maxLength(255),
+                    BanglaCompanion::text('title'),
                     TextInput::make('slug')
                         ->required()
                         ->maxLength(120)
@@ -73,10 +81,13 @@ class OfferForm
                         ->infoTip(fn (Get $get): string => $get('type') === Offer::TYPE_COLLECTION
                             ? __('Only an identifier for this collection — it has no public page.')
                             : __('Used in the public URL: /offers/your-slug')),
-                    Textarea::make('short_description')
-                        ->rows(2)
-                        ->maxLength(500)
-                        ->columnSpanFull(),
+                    ...BanglaCompanion::pair(
+                        Textarea::make('short_description')
+                            ->rows(2)
+                            ->maxLength(500)
+                            ->columnSpanFull(),
+                        'short_description',
+                    ),
                     FileUpload::make('cover_image')
                         ->label('Cover image')
                         ->infoTip(__('Used as the landing page hero banner and social share image. Automatically compressed to WebP.'))

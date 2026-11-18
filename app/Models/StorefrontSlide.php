@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToCompany;
+use App\Models\Concerns\HasTranslations;
 use App\Models\Concerns\NotifiesWebsiteOfStorefrontChanges;
 use App\Support\StorefrontThemeRegistry;
 use Illuminate\Database\Eloquent\Builder;
@@ -15,8 +16,12 @@ use Illuminate\Support\Facades\Cache;
 class StorefrontSlide extends Model
 {
     use BelongsToCompany;
+    use HasTranslations;
     use NotifiesWebsiteOfStorefrontChanges;
     use SoftDeletes;
+
+    /** Text with a Bangla version (HasTranslations). */
+    protected array $translatable = ['eyebrow', 'heading', 'subheading', 'cta_label'];
 
     protected $fillable = [
         'company_id',
@@ -36,6 +41,7 @@ class StorefrontSlide extends Model
         'is_active',
         'starts_at',
         'ends_at',
+        'translations',
     ];
 
     protected $casts = [
@@ -44,6 +50,7 @@ class StorefrontSlide extends Model
         'sort_order' => 'integer',
         'starts_at' => 'datetime',
         'ends_at' => 'datetime',
+        'translations' => 'json:unicode',
     ];
 
     protected static function booted(): void

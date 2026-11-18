@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Products\Schemas;
 
 use App\Filament\Concerns\OptimizesUploadedImages;
 use App\Filament\Concerns\SelectableFromMediaHub;
+use App\Filament\Forms\BanglaCompanion;
 use App\Filament\Forms\Components\AttachedVideoPreview;
 use App\Filament\Resources\Categories\Schemas\CategoryForm;
 use App\Filament\Resources\Resellers\ResellerResource;
@@ -38,10 +39,13 @@ class ProductForm
                     ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                     ->columnSpanFull()
                     ->schema([
-                        TextInput::make('name')
-                            ->label('Product Name')
-                            ->required()
-                            ->maxLength(255),
+                        ...BanglaCompanion::pair(
+                            TextInput::make('name')
+                                ->label('Product Name')
+                                ->required()
+                                ->maxLength(255),
+                            'name',
+                        ),
 
                         Select::make('category_id')
                             ->label('Category')
@@ -397,12 +401,15 @@ class ProductForm
                     ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                     ->columnSpanFull()
                     ->schema([
-                        RichEditor::make('description')
-                            ->label('Description')
-                            ->required(false)
-                            ->fileAttachmentsDisk(fn (): string => CompanyMedia::publicDiskName())
-                            ->fileAttachmentsDirectory(fn ($record): string => CompanyMedia::publicDirectory('products/description', $record))
-                            ->columnSpanFull(),
+                        ...BanglaCompanion::pair(
+                            RichEditor::make('description')
+                                ->label('Description')
+                                ->required(false)
+                                ->fileAttachmentsDisk(fn (): string => CompanyMedia::publicDiskName())
+                                ->fileAttachmentsDirectory(fn ($record): string => CompanyMedia::publicDirectory('products/description', $record))
+                                ->columnSpanFull(),
+                            'description',
+                        ),
                     ])
                     ->collapsible()
                     ->persistCollapsed(),
@@ -412,13 +419,19 @@ class ProductForm
     public static function categoryCreateOptionForm(): array
     {
         return [
-            TextInput::make('name')
-                ->label('Category Name')
-                ->required()
-                ->maxLength(255),
-            Textarea::make('description')
-                ->rows(3)
-                ->columnSpanFull(),
+            ...BanglaCompanion::pair(
+                TextInput::make('name')
+                    ->label('Category Name')
+                    ->required()
+                    ->maxLength(255),
+                'name',
+            ),
+            ...BanglaCompanion::pair(
+                Textarea::make('description')
+                    ->rows(3)
+                    ->columnSpanFull(),
+                'description',
+            ),
             ...CategoryForm::mediaFields(),
             Toggle::make('is_active')
                 ->label('Active')

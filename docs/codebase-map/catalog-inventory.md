@@ -1,4 +1,5 @@
 # Catalog & Inventory
+> Last checked: 2026-11-18, branch `ccr-842c0724-ddqvqb` (Bangla versions of product and category text: `Product`, `Category` use `HasTranslations` with a `translations` JSON column; `App\Filament\Forms\BanglaCompanion` adds the Bangla field in the product form, its Quick Edit and the category form)
 > Last checked: 2026-11-15, branch `feature/erp-pages-pilot` (Products view page now uses the card/fold design: identity/fact cards, details, wholesale, variations, media, description, and stacked Stock Movement History/Videos folds; list/form pilot from 2026-11-14 is unchanged)
 > Last checked: 2026-11-12, branch `feature/amazon-supplier-import` (Amazon.com/.ae/.co.uk/.de/.in support through the config source registry; Amazon Twister parser; catalog-only imports with inactive products; before it: review popup variation preview; before it: browser-side media upload fallback; before it: Phase 6 warehouse reports)
 > Last checked: 2026-11-05, branch `claude/order-management-features-nafks7` (Purchase view page, Create purchase wizard, Edit purchase redesign, out-of-stock products hidden from the storefront and resellers)
