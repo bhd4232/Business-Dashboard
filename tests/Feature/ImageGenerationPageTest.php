@@ -88,7 +88,9 @@ class ImageGenerationPageTest extends TestCase
         $this->actingAs($this->user($company, 'manager'))
             ->withSession(['current_company_id' => $company->getKey()])
             ->get($this->url)
-            ->assertOk();
+            ->assertOk()
+            ->assertSee('zz-image-gen-page')
+            ->assertSee('zz-image-gen-footer');
 
         $this->actingAs($this->user($company, 'sales_staff'))
             ->withSession(['current_company_id' => $company->getKey()])

@@ -29,6 +29,7 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Collection;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Url;
@@ -81,6 +82,21 @@ class ImageGeneration extends Page
 
     /** Per-request memo so one render does not query the same 12 rows three times. */
     private ?Collection $recentGenerationsCache = null;
+
+    public function getPageClasses(): array
+    {
+        return [...parent::getPageClasses(), 'zz-image-gen-page'];
+    }
+
+    public function getTitle(): string|Htmlable
+    {
+        return __('Image Generation');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Image Generation');
+    }
 
     public static function canAccess(): bool
     {
@@ -171,7 +187,7 @@ class ImageGeneration extends Page
             ->components([
                 Hidden::make('original_prompt'),
                 Textarea::make('prompt')
-                    ->label('Prompt')
+                    ->label(__('Prompt'))
                     ->required(fn (Get $get): bool => ! $this->isBackgroundRemovalUpload($get))
                     ->rows(4)
                     ->maxLength(2000)
@@ -182,27 +198,27 @@ class ImageGeneration extends Page
                     ->placeholder('A studio product photo of a matte-black stainless steel water bottle on a warm neutral background, soft daylight, subtle shadow')
                     ->columnSpanFull(),
                 Select::make('context')
-                    ->label('What is this for?')
-                    ->options(GeneratedImage::CONTEXTS)
+                    ->label(__('What is this for?'))
+                    ->options(collect(GeneratedImage::CONTEXTS)->map(fn (string $label): string => __($label))->all())
                     ->default('general')
                     ->required()
                     ->native(false),
                 Select::make('aspect_ratio')
-                    ->label('Aspect ratio')
-                    ->options(collect(GeneratedImage::ASPECT_RATIOS)->map(fn (array $r): string => $r['label'])->all())
+                    ->label(__('Aspect ratio'))
+                    ->options(collect(GeneratedImage::ASPECT_RATIOS)->map(fn (array $r): string => __($r['label']))->all())
                     ->default(GeneratedImage::DEFAULT_ASPECT_RATIO)
                     ->required()
                     ->native(false),
                 Select::make('variations')
-                    ->label('How many images?')
+                    ->label(__('How many images?'))
                     ->options(collect(range(1, GeneratedImage::MAX_VARIATIONS))
-                        ->mapWithKeys(fn (int $n): array => [$n => $n === 1 ? '1 image' : "{$n} images"])
+                        ->mapWithKeys(fn (int $n): array => [$n => $n === 1 ? __('1 image') : __(':count images', ['count' => $n])])
                         ->all())
                     ->default(1)
                     ->required()
                     ->native(false),
                 Select::make('provider_profile_id')
-                    ->label('Provider')
+                    ->label(__('Provider'))
                     ->options(fn (): array => collect($this->providerProfiles())
                         ->mapWithKeys(fn (array $p): array => [$p['id'] => $p['label'].($p['is_default'] ? ' (default)' : '')])
                         ->all())
@@ -214,7 +230,8 @@ class ImageGeneration extends Page
                         : __('No image provider is configured yet. A super admin can add one on Settings → Integrations → Image Providers.')),
 
                 FileUpload::make('reference_image')
-                    ->label('Start from an image (optional)')
+                    ->label(__('Start from an image (optional)'))
+                    ->placeholder(__('Drag & Drop your files or <span class="filepond--label-action">Browse</span>'))
                     ->infoTip(__('Upload a photo to reimagine with your prompt, or to remove its background — instead of generating from scratch. The provider that runs it is picked automatically.'))
                     ->image()
                     ->tap(static::browserImagePrecompression())
@@ -263,7 +280,7 @@ class ImageGeneration extends Page
         return [
             $this->enhancePromptAction(),
             Action::make('generate')
-                ->label('Generate')
+                ->label(__('Generate'))
                 ->icon(Heroicon::OutlinedSparkles)
                 ->keyBindings(['mod+enter'])
                 ->disabled(fn (): bool => ! $this->hasSelectedCompany() || ! $this->hasConfiguredProvider())
@@ -767,12 +784,12 @@ class ImageGeneration extends Page
                         'strong' => 'Strong — reinterpret freely',
                     ]),
                 Select::make('variations')
-                    ->label('How many images?')
+                    ->label(__('How many images?'))
                     ->native(false)
                     ->required()
                     ->default(1)
                     ->options(collect(range(1, GeneratedImage::MAX_VARIATIONS))
-                        ->mapWithKeys(fn (int $n): array => [$n => $n === 1 ? '1 image' : "{$n} images"])
+                        ->mapWithKeys(fn (int $n): array => [$n => $n === 1 ? __('1 image') : __(':count images', ['count' => $n])])
                         ->all()),
             ])
             ->action(function (array $arguments, array $data): void {

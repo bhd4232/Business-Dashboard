@@ -1,5 +1,21 @@
 # Update Notes
 
+## 2026-11-18 — Image Generation pilot
+
+What changed:
+- New image prompt/provider form now sits in a compact card with translated labels and upload prompt.
+- Recent generations use result cards; completed images keep their download, Product, Offer banner, Regenerate, review and favourite actions.
+- Phones get a Generate footer above the app bar; desktop keeps the header Generate action. The footer respects the existing provider-readiness state.
+- No generation, provider, cap, review or permission logic changed.
+
+Verification:
+- `ImageGenerationPageTest` 18 passed; translation/info-tip passed.
+- Browser checks at 1440px and 390px, English and Bangla; captures in `docs/design/image-generation-pilot/` (demo provider/images).
+- `npm run build` passed; 320/360/390/768/1440 width check found no overflow.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-18 — AI Tools menu pilot
 
 What changed:
