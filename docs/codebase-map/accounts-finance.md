@@ -218,3 +218,10 @@ The Accounts & Finance module manages tenant-level financial accounting, multi-s
 - `app/Filament/Resources/CustomerPayments/Tables/CustomerPaymentsTable.php` — compact customer payment rows, phone card, View/Edit actions.
 - `app/Filament/Resources/CustomerPayments/Schemas/CustomerPaymentInfolist.php` and `resources/views/filament/customer-payments/*.blade.php` — identity/facts/details view.
 - `CustomerPaymentForm` open cards; `ListCustomerPayments`/`TrashedCustomerPayments` shared list layer. Balance/ledger rules and test-payment deletion remain unchanged.
+
+
+## Supplier Payments pilot (2026-11-18)
+
+- `app/Filament/Resources/SupplierPayments/Tables/SupplierPaymentsTable.php` — compact supplier payment rows, phone card, View/Edit actions.
+- `app/Filament/Resources/SupplierPayments/Schemas/SupplierPaymentInfolist.php` and `resources/views/filament/supplier-payments/*.blade.php` — identity/facts/details view.
+- `SupplierPaymentForm` open cards; `ListSupplierPayments`/`TrashedSupplierPayments` shared list layer. Balance/ledger rules, supplier-account advances and test-payment deletion remain unchanged.

@@ -18,7 +18,9 @@ class SupplierPaymentForm
     public static function configure(Schema $schema): Schema
     {
         return $schema->columns(1)->components([
-            Section::make('Payment')
+            Section::make(__('Payment'))
+                ->icon('heroicon-o-banknotes')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                 ->columnSpanFull()
                 ->schema([
                     TextInput::make('payment_number')
@@ -51,8 +53,12 @@ class SupplierPaymentForm
                     TextInput::make('amount')->numeric()->prefix('৳')->minValue(0.01)->required(),
                     Select::make('method')->options(SupplierPayment::METHODS)->default('cash')->required(),
                     TextInput::make('reference')->maxLength(255),
-                ])->columns(2),
-            Section::make('Note')->columnSpanFull()->schema([
+                ])->columns(['default' => 1, 'md' => 2]),
+            Section::make(__('Note'))
+                ->icon('heroicon-o-document-text')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
+                ->columnSpanFull()
+                ->schema([
                 Textarea::make('note')->rows(3)->columnSpanFull(),
             ]),
         ]);
