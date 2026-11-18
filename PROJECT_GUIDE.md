@@ -309,6 +309,8 @@ tests/Feature/OrderStatusWorkflowTest.php
 
 ### Meta Ads Manager (Phase A: integration/sync/dashboard; Phase B: Pause/Resume + budget editing; Phase C: create Campaign/Ad Set/Ad; Phase D: AI Marketing Assistant; Phase E: Events Manager — Pixel Health + Audiences)
 
+- Meta Ads Dashboard now uses compact two-column phone stats and a horizontally scrollable report table; its account selection, drill-down, Meta sync/write-back, budget editing and permissions are unchanged.
+
 - Meta Ad Accounts list/create/edit/Trash now use the compact card language; encrypted credentials, sync data, default-account rules, AI guardrails and permissions are unchanged.
 
 - Real integration with Meta's Marketing (Graph) API — not the separate Meta Pixel/Conversions API feature (`MetaCapiSettings`, Site cluster), which only sends storefront events *to* Meta and has no campaign data. A company can connect one or more `MetaAdAccount` rows (App ID, App Secret, Access Token, Ad Account ID — encrypted `credentials`, same `text` column + `encrypted:array` cast shape as `CourierProvider`, for the same reason: encrypted ciphertext is not valid JSON) under **Ads → Ad Accounts**, with a **Test Connection** action. Unlike `CourierProvider`, `credentials` is Eloquent-`$hidden` (kept out of Filament's default form fill, which would otherwise send the real App Secret/Access Token to the browser as plaintext) — `EditMetaAdAccount::mutateFormDataBeforeFill()`/`mutateFormDataBeforeSave()` re-include the non-secret sub-fields and apply the same "blank means keep the existing value" pattern already used by `EditConversationChannel` for the two actual secrets.

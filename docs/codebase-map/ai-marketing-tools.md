@@ -182,3 +182,9 @@ The AI & Marketing Tools module provides a suite of generative AI and digital ad
 
 - `app/Filament/Resources/MetaAdAccounts/MetaAdAccountResource.php` — compact account list, Edit primary, Test Connection under `⋯`; create/edit open-card folds.
 - `resources/views/filament/meta-ad-accounts/list-card.blade.php` and shared list/trash layers; encrypted credential handling and default-account/sync/AI rules unchanged.
+
+
+## Meta Ads Dashboard pilot (2026-11-18)
+
+- `app/Filament/Pages/MetaAdsDashboard.php` adds the `zz-meta-ads-page` page class and bilingual labels; the dedicated view remains free of page-local CSS.
+- Phone stat/table styling in `resources/css/filament/admin/theme.css`; table scrolls horizontally. Account/drill/sync/write-back/permission rules unchanged.
