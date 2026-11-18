@@ -7030,5 +7030,7 @@
     "The store cost of this order is held from your balance, so its delivery method cannot be changed. Contact the store.": "এই অর্ডারের স্টোর খরচ আপনার ব্যালেন্স থেকে ধরে রাখা আছে, তাই এর ডেলিভারি পদ্ধতি বদলানো যাবে না। স্টোরের সাথে যোগাযোগ করুন।",
     "The store cost of this order is held from your balance. If your change raises the cost, the extra is taken from your balance; if it lowers it, the difference is given back.": "এই অর্ডারের স্টোর খরচ আপনার ব্যালেন্স থেকে ধরে রাখা আছে। পরিবর্তনে খরচ বাড়লে বাড়তি টাকা আপনার ব্যালেন্স থেকে নেওয়া হবে; কমলে পার্থক্যটা ফেরত দেওয়া হবে।",
     "Cost of the products": "প্রোডাক্টের খরচ",
-    "The cost of some products on this order is not recorded, so they are not in your profit. Contact the store.": "এই অর্ডারের কিছু প্রোডাক্টের খরচ রেকর্ড করা নেই, তাই সেগুলো আপনার লাভের হিসাবে ধরা হয়নি। স্টোরের সাথে যোগাযোগ করুন।"
+    "The cost of some products on this order is not recorded, so they are not in your profit. Contact the store.": "এই অর্ডারের কিছু প্রোডাক্টের খরচ রেকর্ড করা নেই, তাই সেগুলো আপনার লাভের হিসাবে ধরা হয়নি। স্টোরের সাথে যোগাযোগ করুন।",
+    "This is a reseller's order, so the discount comes out of the reseller's profit, never from the store: at most ৳:max.": "এটা রিসেলারের অর্ডার, তাই ডিসকাউন্ট রিসেলারের লাভ থেকে যাবে, স্টোর থেকে কখনোই নয়: সর্বোচ্চ ৳:max।",
+    "The discount cannot be more than the reseller's profit on this order (৳:max): it comes out of the reseller's profit, never from the store.": "ডিসকাউন্ট এই অর্ডারে রিসেলারের লাভের (৳:max) চেয়ে বেশি হতে পারবে না: এটা রিসেলারের লাভ থেকে যায়, স্টোর থেকে কখনোই নয়।"
 }

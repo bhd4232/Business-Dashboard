@@ -23,6 +23,7 @@ use App\Services\OrderAutofill\OrderAutofillService;
 use App\Services\ResellerOrderAssignmentService;
 use App\Services\ShippingFeeService;
 use App\Support\FraudCheckReport;
+use App\Support\MoneyFormatter;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Hidden;
@@ -615,6 +616,19 @@ class OrderForm
                         ->default(0)
                         ->minValue(0)
                         ->required()
+                        // Owner rule 2026-11-18: on a reseller's order the discount is the reseller's, so at most their profit.
+                        ->infoTip(function (Get $get, ?Order $record): ?string {
+                            $max = app(ResellerOrderAssignmentService::class)->maxDiscount($record, $get('reseller_customer_id') ?? $record?->reseller_customer_id, (array) ($get('items') ?? []));
+
+                            return $max === null ? null : __('This is a reseller\'s order, so the discount comes out of the reseller\'s profit, never from the store: at most ৳:max.', ['max' => MoneyFormatter::number($max)]);
+                        })
+                        ->rules([fn (Get $get, ?Order $record): \Closure => function (string $attribute, mixed $value, \Closure $fail) use ($get, $record): void {
+                            $max = app(ResellerOrderAssignmentService::class)->maxDiscount($record, $get('reseller_customer_id') ?? $record?->reseller_customer_id, (array) ($get('items') ?? []));
+
+                            if ($max !== null && (float) $value > $max + 0.004) {
+                                $fail(__('The discount cannot be more than the reseller\'s profit on this order (৳:max): it comes out of the reseller\'s profit, never from the store.', ['max' => MoneyFormatter::number($max)]));
+                            }
+                        }])
                         ->live(debounce: self::TOTALS_DEBOUNCE_MS)
                         ->afterStateUpdated(fn (Get $get, Set $set) => self::setOrderTotals($get, $set)),
 

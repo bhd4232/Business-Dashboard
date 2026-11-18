@@ -309,7 +309,23 @@ Commit status: committed and pushed to `ccr-0351925f-dtxzem`; not on `main`.
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-18 (latest) - Reseller order: cost covers every product and the delivery charge
+## 2026-11-18 (later) - Discount on a reseller order: at most the reseller's profit
+
+Owner request: stop a discount larger than the reseller's profit (the part above it would come out of the store).
+
+What changed:
+- `app/Services/ResellerOrderAssignmentService.php::maxDiscount()`: the ceiling = Σ (unit price − frozen store rate) × quantity of the form's lines; a new or changed line is costed at today's store rate (`ResellerPricing::storeRateFor()`); null (no ceiling) for an order of no reseller or a prepaid one.
+- `app/Filament/Resources/Orders/Schemas/OrderForm.php`: the `discount` field refuses more than the ceiling (checked again on every save, so a lower price or a new product is caught) and shows the ceiling in its ⓘ.
+- 2 new lang keys (en + bn).
+
+Known limits: only the ERP order form can set a discount, so only it is guarded (a direct database or import write is not); the portal's own edit never sets one. Zero-condition / own-courier orders still let staff lower what the reseller pays the store with a discount (separate item). Orders that already carry a bigger discount are not changed; the profit is just 0.
+
+Needs Bangla review: the 2 new keys.
+
+Verification: two new tests in `ResellerBalanceVoucherTest` (191 refused / 190 accepted / lowering the price re-checks; ceiling rules per order type) — the first fails without the form rule; 1198 order, reseller and guard tests pass; full suite — see commit status.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main`.
+
+## 2026-11-18 - Reseller order: cost covers every product and the delivery charge
 
 Owner report: reseller order with 3 products (necklace 430, keychain 45, lipstick 95, delivery 110, sale 1,050) showed cost 430 and profit 290.
 

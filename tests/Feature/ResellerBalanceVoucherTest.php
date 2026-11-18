@@ -427,6 +427,52 @@ class ResellerBalanceVoucherTest extends TestCase
         $this->assertSame(0.0, (float) $commission()->amount);
     }
 
+    public function test_staff_cannot_give_a_discount_larger_than_the_resellers_profit(): void
+    {
+        // Owner rule (2026-11-18): the discount is the reseller's, so at most their profit (here 500 - 310 = 190).
+        $order = $this->codOrder();
+        $service = app(\App\Services\ResellerOrderAssignmentService::class);
+        $this->actAsStaff();
+        $edit = fn () => Livewire::test(\App\Filament\Resources\Orders\Pages\EditOrder::class, ['record' => $order->getRouteKey()]);
+
+        $row = ['product_id' => $order->items()->sole()->product_id, 'quantity' => 1, 'unit_price' => 500];
+        $this->assertSame(190.0, $service->maxDiscount($order->fresh(), $order->reseller_customer_id, ['record-'.$order->items()->sole()->getKey() => $row]));
+
+        // More than the profit: refused, the order is untouched.
+        $edit()->set('data.discount', 191)->call('save')->assertHasFormErrors(['discount']);
+        $this->assertSame(0.0, (float) $order->fresh()->discount);
+
+        // Exactly the profit: accepted, and the reseller is left with no profit on it (never a negative one).
+        $edit()->set('data.discount', 190)->call('save')->assertHasNoFormErrors();
+        $this->assertSame(190.0, (float) $order->fresh()->discount);
+        $this->assertSame(0.0, (float) ResellerCommission::query()->where('order_id', $order->getKey())->sole()->amount);
+
+        // Lowering the price of the line lowers the ceiling at once: a discount of 190 no longer fits a price of 400.
+        $edit()->set('data.items', collect($edit()->get('data.items'))->map(fn (array $item): array => [...$item, 'unit_price' => 400])->all())
+            ->call('save')->assertHasFormErrors(['discount']);
+    }
+
+    public function test_the_discount_ceiling_only_applies_to_store_delivered_reseller_orders(): void
+    {
+        $service = app(\App\Services\ResellerOrderAssignmentService::class);
+        $row = fn (int $productId): array => ['product_id' => $productId, 'quantity' => 2, 'unit_price' => 500];
+        $ring = $this->pickProduct('Ring', tier: 300, stock: 20, price: 450);
+
+        // An order of no reseller: no ceiling.
+        $this->assertNull($service->maxDiscount(null, null, ['a' => $row($ring->getKey())]));
+        // A new ERP order assigned to the reseller: the ceiling is 2 x (500 - 310), the line costed at today's store rate.
+        $this->assertSame(380.0, $service->maxDiscount(null, $this->reseller->getKey(), ['a' => $row($ring->getKey())]));
+        // A product with no wholesale rate has no profit line, so nothing may be taken off for it.
+        $plain = Product::query()->create([
+            'company_id' => $this->company->getKey(), 'name' => 'Plain', 'sku' => 'PL-'.Str::random(6), 'price' => 80, 'sale_price' => 80,
+            'cost_price' => 20, 'stock' => 0, 'unit' => 'pcs', 'reorder_level' => 1, 'vat_rate' => 0, 'is_active' => true, 'status' => Product::STATUS_AVAILABLE,
+        ]);
+        $this->assertSame(0.0, $service->maxDiscount(null, $this->reseller->getKey(), ['a' => ['product_id' => $plain->getKey(), 'quantity' => 1, 'unit_price' => 80]]));
+        // A zero-condition order (paid in advance): the reseller pays the store's price and has no profit line, no ceiling.
+        $zero = $this->placeZero([['product_id' => $ring->getKey(), 'quantity' => 1, 'price' => 500]]);
+        $this->assertNull($service->maxDiscount($zero, $zero->reseller_customer_id, ['a' => $row($ring->getKey())]));
+    }
+
     public function test_the_reseller_gets_an_sms_when_a_cost_is_taken_and_when_it_is_given_back(): void
     {
         \Illuminate\Support\Facades\Cache::flush();

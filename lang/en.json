@@ -7030,5 +7030,7 @@
     "The store cost of this order is held from your balance, so its delivery method cannot be changed. Contact the store.": "The store cost of this order is held from your balance, so its delivery method cannot be changed. Contact the store.",
     "The store cost of this order is held from your balance. If your change raises the cost, the extra is taken from your balance; if it lowers it, the difference is given back.": "The store cost of this order is held from your balance. If your change raises the cost, the extra is taken from your balance; if it lowers it, the difference is given back.",
     "Cost of the products": "Cost of the products",
-    "The cost of some products on this order is not recorded, so they are not in your profit. Contact the store.": "The cost of some products on this order is not recorded, so they are not in your profit. Contact the store."
+    "The cost of some products on this order is not recorded, so they are not in your profit. Contact the store.": "The cost of some products on this order is not recorded, so they are not in your profit. Contact the store.",
+    "This is a reseller's order, so the discount comes out of the reseller's profit, never from the store: at most ৳:max.": "This is a reseller's order, so the discount comes out of the reseller's profit, never from the store: at most ৳:max.",
+    "The discount cannot be more than the reseller's profit on this order (৳:max): it comes out of the reseller's profit, never from the store.": "The discount cannot be more than the reseller's profit on this order (৳:max): it comes out of the reseller's profit, never from the store."
 }
