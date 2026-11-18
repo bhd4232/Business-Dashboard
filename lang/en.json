@@ -7289,5 +7289,9 @@
     "Payment reference": "Payment reference",
     "Customer Payments": "Customer Payments",
     "customer payment": "customer payment",
-    "customer payments": "customer payments"
+    "customer payments": "customer payments",
+    "Supplier Payments": "Supplier Payments",
+    "Supplier payment": "Supplier payment",
+    "supplier payment": "supplier payment",
+    "supplier payments": "supplier payments"
 }

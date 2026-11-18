@@ -1,5 +1,23 @@
 # Update Notes
 
+## 2026-11-18 — Supplier Payments pilot
+
+Wave 1 closes with this page.
+
+What changed:
+- List: compact payment rows and phone cards; View primary, Edit under `⋯`.
+- View: identity head, amount/account/date/reference facts, Payment Details and Note card.
+- Create/Edit: Payment and Note open cards with sticky Save.
+- Trash: shared list/phone-card layer with Restore and permanent delete under `⋯`.
+- Account/supplier balance updates, supplier-account advances, test-payment deletion rule, filters and permissions unchanged.
+
+Verification:
+- `SupplierPaymentsPilotTest` 3 passed; existing finance/trash/translation/info-tip tests 21 passed; `npm run build` passed.
+- Browser checks at 1440px and 390px, English and Bangla; captures in `docs/design/supplier-payments-pilot/`.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-18 — Customer Payments pilot
 
 Wave 1 resumes after the money/insight work.

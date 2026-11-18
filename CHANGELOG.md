@@ -2,6 +2,8 @@
 
 ### Added
 
+- **Supplier Payments list, view, forms and Trash use the compact card language.** 2026-11-18. The list has compact payment rows and phone cards with supplier/payment number, account/method, date, amount and reference; View is primary and Edit stays under `⋯`. The view page has an identity header, amount/account/date/reference facts and Payment Details/Note card; create/edit use Payment and Note open cards with sticky Save; Trash uses the shared list layer with Restore and permanent delete under `⋯`. Account/supplier balance updates, supplier-account advances, the test-payment deletion rule, filters and permissions are unchanged.
+
 - **Customer Payments list, view, forms and Trash use the compact card language.** 2026-11-18. The list has compact payment rows and phone cards with customer/payment number, account/method, date, amount and reference; View is primary and Edit stays under `⋯`. The view page has an identity header, amount/account/date/reference facts and Payment Details/Note card; create/edit use Payment and Note open cards with sticky Save; Trash uses the shared list layer with Restore and permanent delete under `⋯`. Customer/account balance updates, the test-payment deletion rule, filters and permissions are unchanged.
 
 - **Reports page gets the compact phone layout without changing report behaviour.** 2026-11-17. The six top metrics now form a compact two-column grid on phones; dense report tables keep every column and scroll horizontally instead of clipping, and the report tabs stay horizontally scrollable. The page keeps its native Filament filter controls, date presets, report tabs, totals, dynamic table and CSV/Excel/Print/PDF actions; no report definition, query, export, period or permission changed. The Blade view still contains no page-local CSS.
@@ -52,6 +54,7 @@
 
 ### Technical Notes
 
+- Supplier Payments pilot: `Tables/SupplierPaymentsTable.php`, `filament/supplier-payments/{list-card,view-head,view-facts,view-details}.blade.php`; `ListSupplierPayments`/`TrashedSupplierPayments` shared list layer; `SupplierPaymentForm` open cards; `SupplierPaymentInfolist` view cards. Tests: `SupplierPaymentsPilotTest` (3) + `FinanceTrashTest`/translation/info-tip (21 total). No migration.
 - Customer Payments pilot: `Tables/CustomerPaymentsTable.php`, `filament/customer-payments/{list-card,view-head,view-facts,view-details}.blade.php`; `ListCustomerPayments`/`TrashedCustomerPayments` shared list layer; `CustomerPaymentForm` open cards; `CustomerPaymentInfolist` view cards. Tests: `CustomerPaymentsPilotTest` (3) + `FinanceTrashTest`/translation/info-tip (21 total). No migration.
 - Reports pilot: `Reports::getPageClasses()` adds `zz-reports-page`; the KPI wrapper uses the existing `reports-kpis` hook; phone KPI/table CSS lives in `resources/css/filament/admin/theme.css`. Tests: `ReportsPilotTest` + existing report page/export tests. No migration.
 - Project Settlements pilot: `ProjectSettlementResource` compact list/View cards; `filament/project-settlements/{list-card,view-head,view-facts,view-details,relation-payout-card,relation-channel-payout-card}.blade.php`; `ProjectSettlementInfolist`; payout relation ViewColumns and translated settlement labels. Tests: `ProjectSettlementsPilotTest` (3) + targeted settlement/translation/info-tip (10). No migration.

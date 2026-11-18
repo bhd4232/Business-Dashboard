@@ -36,6 +36,21 @@ class SupplierPaymentResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'payment_number';
 
+    public static function getNavigationLabel(): string
+    {
+        return __('Supplier Payments');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('supplier payment');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('supplier payments');
+    }
+
     public static function form(Schema $schema): Schema
     {
         return SupplierPaymentForm::configure($schema);
