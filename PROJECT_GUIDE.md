@@ -309,6 +309,8 @@ tests/Feature/OrderStatusWorkflowTest.php
 
 ### Meta Ads Manager (Phase A: integration/sync/dashboard; Phase B: Pause/Resume + budget editing; Phase C: create Campaign/Ad Set/Ad; Phase D: AI Marketing Assistant; Phase E: Events Manager — Pixel Health + Audiences)
 
+- Meta Events Manager now uses a compact Pixel Health card and audience cards on phones; filters sit two-up, audiences keep type/size/delivery/origin/last-sync, and delete stays under `⋯`.
+
 - Meta Ads AI Assistant list now uses compact recommendation cards on phones; generation, guardrails, Review & Launch, dismissal and permissions are unchanged.
 
 - Meta Ads Dashboard now keeps Ad Account and Sync Window in one row on phones and desktop, uses compact two-column phone stats and phone campaign/ad-set/ad cards; its account selection, drill-down, Meta sync/write-back, budget editing and permissions are unchanged.

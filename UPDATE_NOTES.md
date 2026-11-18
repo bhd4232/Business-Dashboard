@@ -1,5 +1,21 @@
 # Update Notes
 
+## 2026-11-18 — Meta Events Manager pilot
+
+What changed:
+- Ad Account and Stats Window filters stay two-up on phones.
+- Pixel Health is always present: real empty state without a Pixel, real error state, or identity/facts plus the separate Meta-recorded and local-send panels.
+- Audiences render as compact phone cards with type, approximate size, delivery, origin and last sync; delete stays under `⋯`.
+- Desktop Audiences table remains compact; page and table labels/statuses translated.
+
+Verification:
+- `MetaEventsManagerPageTest` passed 7/8 locally (the one `callAction('newAudience')` case still hits the known qroot/libc crash; its code path is unchanged); translation/info-tip passed.
+- Browser checks at 1440px and 390px, English and Bangla; captures in `docs/design/meta-events-manager-pilot/`.
+- `npm run build` passed.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-18 — Meta Ads AI Assistant pilot
 
 What changed:
