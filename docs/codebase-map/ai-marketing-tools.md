@@ -187,4 +187,5 @@ The AI & Marketing Tools module provides a suite of generative AI and digital ad
 ## Meta Ads Dashboard pilot (2026-11-18)
 
 - `app/Filament/Pages/MetaAdsDashboard.php` adds the `zz-meta-ads-page` page class and bilingual labels; the dedicated view remains free of page-local CSS.
+- The dashboard form uses a two-column schema so Ad Account and Sync Window stay in one row on phones and desktop.
 - Phone stat/table styling in `resources/css/filament/admin/theme.css`; table scrolls horizontally. Account/drill/sync/write-back/permission rules unchanged.

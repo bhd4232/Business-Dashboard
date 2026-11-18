@@ -122,6 +122,8 @@
 
 ### Changed
 
+- **Meta Ads Dashboard filters sit in one row.** 2026-11-18. Ad Account and Sync Window now share one row on phones and desktop instead of stacking vertically; no account, date, sync or permission behaviour changed.
+
 - **Orders list CSS is now shared.** The Orders list selectors moved to the generic `.zz-list-page` layer and `ListOrders` opts in through `HasListPageDesign`; Orders is visually unchanged at desktop and phone widths. Customers is the first page to use the same tabs/table/phone-card foundation.
 
 - **Phone navigation and header behaviour.** Owner request 2026-11-14. The old five-slot bar with a company name and a raised middle "+" is replaced by the L+ dock above. The phone header no longer carries a hamburger, company dropdown or bell; those controls live in the bottom dock and profile menu. More is active on pages outside the three primary destinations. The company switcher now uses the uploaded favicon, not a building icon or typed initial, with the initial only as fallback. `OrderResource`, `ProductResource` and `CustomerResource` now expose global search fields for the desktop global search.
