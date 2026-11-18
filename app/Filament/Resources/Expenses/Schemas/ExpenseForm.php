@@ -17,16 +17,16 @@ class ExpenseForm
     public static function configure(Schema $schema): Schema
     {
         return $schema->columns(1)->components([
-            Section::make('Expense')
+            Section::make(__('Expense'))
                 ->columnSpanFull()
                 ->schema([
                     Select::make('expense_category_id')
-                        ->label('Category')
+                        ->label(__('Category'))
                         ->relationship('category', 'name', fn ($query) => $query->where('is_active', true))
                         ->searchable()
                         ->createOptionForm([
                             TextInput::make('name')
-                                ->label('Category Name')
+                                ->label(__('Category Name'))
                                 ->required()
                                 ->maxLength(255),
                             Textarea::make('description')
@@ -39,7 +39,7 @@ class ExpenseForm
                         )->getKey())
                         ->required(),
                     Select::make('account_id')
-                        ->label('Pay From Account')
+                        ->label(__('Pay From Account'))
                         ->relationship('account', 'name', fn ($query) => $query->manual()->where('is_active', true))
                         ->searchable()
                         ->required(),
@@ -67,7 +67,7 @@ class ExpenseForm
                         ->visible(fn (Get $get): bool => filled($get('supplier_id')))
                         ->required(fn (Get $get): bool => filled($get('supplier_id'))),
                 ])->columns(2),
-            Section::make('Note')->columnSpanFull()->schema([
+            Section::make(__('Note'))->columnSpanFull()->schema([
                 Textarea::make('note')->rows(3)->columnSpanFull(),
             ]),
         ]);

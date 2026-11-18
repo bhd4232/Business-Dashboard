@@ -18,7 +18,7 @@ class QuotationsRelationManager extends RelationManager
     {
         return $table
             ->columns([
-                TextColumn::make('quotation_number')->label('Quotation #')->searchable(),
+                TextColumn::make('quotation_number')->label(__('Quotation #'))->searchable(),
                 TextColumn::make('status')
                     ->badge()
                     ->color(fn (string $state): string => match ($state) {
@@ -35,12 +35,12 @@ class QuotationsRelationManager extends RelationManager
             ->defaultSort('created_at', 'desc')
             ->headerActions([
                 CreateAction::make()
-                    ->label('New quotation')
+                    ->label(__('New quotation'))
                     ->url(fn (): string => QuotationResource::getUrl('create', ['lead' => $this->getOwnerRecord()->getKey()])),
             ])
             ->recordActions([
                 Action::make('open')
-                    ->label('Open')
+                    ->label(__('Open'))
                     ->url(fn (Quotation $record): string => QuotationResource::getUrl('edit', ['record' => $record])),
             ]);
     }

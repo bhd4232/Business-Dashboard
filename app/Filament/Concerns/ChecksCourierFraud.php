@@ -55,7 +55,7 @@ trait ChecksCourierFraud
                     ->tel()
                     ->prefix($this->showsStoreData() ? '+88' : null)
                     ->prefixIcon($this->showsStoreData() ? null : \Filament\Support\Icons\Heroicon::OutlinedPhone)
-                    ->placeholder('01XXXXXXXXX')
+                    ->placeholder(__('01XXXXXXXXX'))
                     ->autofocus()
                     ->required()
                     ->regex(self::PHONE_PATTERN)

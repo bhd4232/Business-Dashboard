@@ -5,6 +5,8 @@ namespace App\Services;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\Product;
+use App\Models\ProductVariant;
 use App\Models\ResellerCommission;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -74,14 +76,96 @@ class ResellerOrderAssignmentService
         // $onlyMissing: an order that was already the reseller's keeps the base prices it froze; only lines added
         // since (no base price yet) are priced now.
         $items->when($onlyMissing, fn ($items) => $items->whereNull('reseller_base_price'))->each(function (OrderItem $item) use ($costPerUnit): void {
-            $base = $item->productVariant
-                ? $item->productVariant->resellerCost($costPerUnit)
-                : ($item->product ? ResellerPricing::basePrice($item->product, $costPerUnit) : null);
+            $base = $item->product ? ResellerPricing::storeRateFor($item->product, $item->productVariant, $costPerUnit) : null;
 
             $item->forceFill(['reseller_base_price' => $base])->saveQuietly();
         });
 
         app(ResellerCommissionService::class)->sync($order->refresh());
+    }
+
+    /**
+     * Owner rule 2026-11-18: a discount on a reseller's order is the reseller's, so it can never be more than the
+     * profit they make on it (what the lines sell for minus what the store charges the reseller for them): any more
+     * would come out of the store. Returns that ceiling for the order being edited in the ERP form, or null when no
+     * ceiling applies (an order of no reseller, or one paid in advance -- zero condition / own courier -- where the
+     * reseller pays the store's price and has no profit line).
+     *
+     * @param  array<int|string, array<string, mixed>>  $items  the form's item rows (quantity, unit_price, product, variation)
+     */
+    public function maxDiscount(?Order $record, mixed $resellerId, array $items): ?float
+    {
+        $resellerId = filled($resellerId) ? (int) $resellerId : null;
+
+        if ($resellerId === null || ($record?->exists && $record->isResellerPrepaid())) {
+            return null;
+        }
+
+        $costPerUnit = (float) (app(\App\Services\CompanyContext::class)->company()?->storefrontSetting?->reseller_cost_per_unit ?? 0);
+        $profit = 0.0;
+
+        foreach ($items as $key => $row) {
+            $quantity = (int) ($row['quantity'] ?? 0);
+            $unitPrice = (float) ($row['unit_price'] ?? 0);
+            $line = str_starts_with((string) $key, 'record-')
+                ? OrderItem::withoutGlobalScopes()->find((int) substr((string) $key, 7))
+                : null;
+            $sameProduct = $line
+                && (int) $line->product_id === (int) ($row['product_id'] ?? 0)
+                && (int) $line->product_variant_id === (int) ($row['product_variant_id'] ?? 0);
+
+            // A line already on the order keeps the cost it froze; a new or changed one is costed at today's store rate.
+            $base = $sameProduct ? $line->reseller_base_price : null;
+
+            if ($base === null && ! $sameProduct && filled($row['product_id'] ?? null)) {
+                $product = Product::withoutGlobalScopes()->find((int) $row['product_id']);
+                $variant = filled($row['product_variant_id'] ?? null) ? ProductVariant::withoutGlobalScopes()->find((int) $row['product_variant_id']) : null;
+                $base = $product ? ResellerPricing::storeRateFor($product, $variant, $costPerUnit) : null;
+            }
+
+            if ($base !== null) {
+                $profit += ($unitPrice - (float) $base) * $quantity;
+            }
+        }
+
+        return max(0.0, round($profit, 2));
+    }
+
+    /**
+     * Owner request 2026-11-18: lines of a store-delivered reseller order that never kept the store's rate (a product
+     * staff added in the ERP after the order was placed) get it now, and the profit is booked again, so the cost and
+     * the profit shown to the reseller cover every product. Only lines whose product has a wholesale rate are
+     * priced; the others stay as they are. Returns the lines priced. With $dryRun nothing is written.
+     */
+    public function repairMissingCosts(Order $order, bool $dryRun = false): int
+    {
+        if (! $order->reseller_customer_id || $order->isResellerPrepaid()) {
+            return 0;
+        }
+
+        $costPerUnit = (float) ($order->company?->storefrontSetting?->reseller_cost_per_unit ?? 0);
+        $fixed = 0;
+
+        foreach ($order->items()->withoutGlobalScopes()->whereNull('reseller_base_price')->with(['product', 'productVariant'])->get() as $item) {
+            $base = $item->product ? ResellerPricing::storeRateFor($item->product, $item->productVariant, $costPerUnit) : null;
+
+            if ($base === null) {
+                continue;
+            }
+
+            $fixed++;
+
+            if (! $dryRun) {
+                $item->forceFill(['reseller_base_price' => $base])->saveQuietly();
+            }
+        }
+
+        if ($fixed > 0 && ! $dryRun) {
+            app(ResellerCommissionService::class)->sync($order->refresh());
+            app(\App\Services\AuditLogService::class)->record('reseller_order_costs_repaired', $order, null, ['lines' => $fixed]);
+        }
+
+        return $fixed;
     }
 
     /**

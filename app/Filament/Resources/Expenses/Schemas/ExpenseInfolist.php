@@ -13,10 +13,10 @@ class ExpenseInfolist
     public static function configure(Schema $schema): Schema
     {
         return $schema->columns(1)->components([
-            Section::make('Expense')->columnSpanFull()->schema([
-                TextEntry::make('expense_number')->label('Expense Number'),
-                TextEntry::make('category.name')->label('Category'),
-                TextEntry::make('account.name')->label('Account'),
+            Section::make(__('Expense'))->columnSpanFull()->schema([
+                TextEntry::make('expense_number')->label(__('Expense Number')),
+                TextEntry::make('category.name')->label(__('Category')),
+                TextEntry::make('account.name')->label(__('Account')),
                 TextEntry::make('expense_date')->date(),
                 TextEntry::make('amount')->moneyWithoutTrailingZeroes('BDT'),
                 TextEntry::make('reference'),

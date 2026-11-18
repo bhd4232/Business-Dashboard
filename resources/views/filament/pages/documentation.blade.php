@@ -57,7 +57,7 @@
             @if ($article)
                 <h1 class="text-2xl font-semibold text-gray-950 dark:text-white">{{ $article->title }}</h1>
                 <p class="mt-1 text-xs text-gray-400 dark:text-gray-500">
-                    {{ __('Last updated :date', ['date' => $article->updated_at->format('d M, Y')]) }}
+                    {{ __('Last updated :date', ['date' => $article->updated_at->localFormat('d M, Y')]) }}
                 </p>
 
                 <div class="storefront-richtext mt-5 text-[15px] leading-7 text-gray-700 dark:text-gray-200">

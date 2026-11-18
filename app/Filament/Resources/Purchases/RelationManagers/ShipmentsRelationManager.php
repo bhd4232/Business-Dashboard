@@ -20,6 +20,7 @@ use Filament\Tables\Table;
 use Livewire\Attributes\On;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Schema as SchemaFacade;
+use App\Support\Lang;
 
 class ShipmentsRelationManager extends RelationManager
 {
@@ -68,13 +69,13 @@ class ShipmentsRelationManager extends RelationManager
                 })
                 ->schema([
                     TextInput::make('tracking_number')
-                        ->label('Shipment / Tracking Number')
+                        ->label(__('Shipment / Tracking Number'))
                         ->required()
                         ->maxLength(100),
                     TextInput::make('carrier')
                         ->maxLength(255),
                     Select::make('container_id')
-                        ->label('Container')
+                        ->label(__('Container'))
                         ->relationship('container', 'container_number')
                         ->searchable()
                         ->preload()
@@ -83,17 +84,17 @@ class ShipmentsRelationManager extends RelationManager
                             TextInput::make('shipping_line')->maxLength(255),
                             TextInput::make('origin')->maxLength(255),
                             TextInput::make('destination')->maxLength(255),
-                            Select::make('status')->options(Container::STATUSES)->default('planned')->required(),
+                            Select::make('status')->options(Lang::map(Container::STATUSES))->default('planned')->required(),
                             DatePicker::make('estimated_departure'),
                             DatePicker::make('estimated_arrival'),
                         ])
                         ->createOptionUsing(fn (array $data): int => Container::query()->create($data)->getKey()),
                     Select::make('transport_mode')
-                        ->options(['sea' => 'Sea', 'air' => 'Air', 'road' => 'Road', 'rail' => 'Rail'])
+                        ->options(['sea' => __('Sea'), 'air' => __('Air'), 'road' => __('Road'), 'rail' => __('Rail')])
                         ->default('sea')
                         ->required(),
                     Select::make('status')
-                        ->options(Shipment::STATUSES)
+                        ->options(Lang::map(Shipment::STATUSES))
                         ->default('planned')
                         ->required(),
                     DatePicker::make('shipped_at'),
@@ -115,8 +116,8 @@ class ShipmentsRelationManager extends RelationManager
                 default => 'Add the shipment and container plan for this draft purchase.',
             })
             ->columns([
-                TextColumn::make('tracking_number')->label('Tracking Number')->searchable(),
-                TextColumn::make('container.container_number')->label('Container')->placeholder('Not assigned'),
+                TextColumn::make('tracking_number')->label(__('Tracking Number'))->searchable(),
+                TextColumn::make('container.container_number')->label(__('Container'))->placeholder(__('Not assigned')),
                 TextColumn::make('carrier')->placeholder('-'),
                 TextColumn::make('transport_mode')->badge(),
                 TextColumn::make('status')->badge(),
@@ -125,7 +126,7 @@ class ShipmentsRelationManager extends RelationManager
             ])
             ->headerActions([
                 CreateAction::make()
-                    ->label('Add shipment plan')
+                    ->label(__('Add shipment plan'))
                     ->visible(fn (): bool => $this->getOwnerRecord()->status === 'draft'),
             ])
             ->recordActions([

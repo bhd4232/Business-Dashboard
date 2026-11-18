@@ -46,7 +46,7 @@ class DeliveryMethodActions
                 && self::canUpdate())
             ->modalHeading(fn (Order $record): string => $record->isPickup() ? __('The customer collected the order') : __('The rider took the order'))
             ->modalDescription(fn (Order $record): string => (float) $record->due_amount > 0
-                ? __('Still due: :due. The order becomes Completed once the full payment is recorded.', ['due' => number_format((float) $record->due_amount, 2)])
+                ? __('Still due: :due. The order becomes Completed once the full payment is recorded.', ['due' => \App\Support\BanglaDigits::numberFormat((float) $record->due_amount, 2)])
                 : __('Nothing is due, so the order becomes Completed now.'))
             ->fillForm(fn (Order $record): array => [
                 'handed_over_at' => now(),
@@ -85,7 +85,7 @@ class DeliveryMethodActions
                 && in_array($record->status, [Order::STATUS_DRAFT, Order::STATUS_CONFIRMED, Order::STATUS_PROCESSING], true)
                 && self::canUpdate())
             ->modalHeading(__('Payment received'))
-            ->modalDescription(fn (Order $record): string => __('Still due: :due. Keep the full amount to complete the payment, or type less to record a part of it.', ['due' => number_format((float) $record->due_amount, 2)]))
+            ->modalDescription(fn (Order $record): string => __('Still due: :due. Keep the full amount to complete the payment, or type less to record a part of it.', ['due' => \App\Support\BanglaDigits::numberFormat((float) $record->due_amount, 2)]))
             ->fillForm(fn (Order $record): array => [
                 'amount' => (float) $record->due_amount,
                 'paid_at' => now()->toDateString(),
@@ -127,7 +127,7 @@ class DeliveryMethodActions
                     ->success()
                     ->title((float) $record->due_amount > 0 ? __('Part payment recorded') : __('Payment complete'))
                     ->body((float) $record->due_amount > 0
-                        ? __('Still due: :due.', ['due' => number_format((float) $record->due_amount, 2)])
+                        ? __('Still due: :due.', ['due' => \App\Support\BanglaDigits::numberFormat((float) $record->due_amount, 2)])
                         : null)
                     ->send();
             });

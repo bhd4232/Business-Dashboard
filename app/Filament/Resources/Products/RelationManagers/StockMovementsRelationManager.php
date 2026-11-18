@@ -6,6 +6,7 @@ use App\Models\StockMovement;
 use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use App\Support\Lang;
 
 class StockMovementsRelationManager extends ProductLedgerRelationManager
 {
@@ -28,14 +29,14 @@ class StockMovementsRelationManager extends ProductLedgerRelationManager
         return $table
             ->columns([
                 TextColumn::make('created_at')
-                    ->label('Date')
+                    ->label(__('Date'))
                     ->dateTime()
                     ->sortable(),
 
                 TextColumn::make('type')
-                    ->label('Type')
+                    ->label(__('Type'))
                     ->badge()
-                    ->formatStateUsing(fn (string $state): string => StockMovement::TYPES[$state] ?? ucfirst($state))
+                    ->formatStateUsing(fn (string $state): string => Lang::map(StockMovement::TYPES)[$state] ?? ucfirst($state))
                     ->color(fn (string $state): string => match ($state) {
                         'sale', 'damage' => 'danger',
                         'adjustment' => 'warning',
@@ -43,11 +44,11 @@ class StockMovementsRelationManager extends ProductLedgerRelationManager
                     }),
 
                 TextColumn::make('quantity')
-                    ->label('Entered Quantity')
+                    ->label(__('Entered Quantity'))
                     ->sortable(),
 
                 TextColumn::make('signed_quantity')
-                    ->label('Stock Impact')
+                    ->label(__('Stock Impact'))
                     ->badge()
                     ->color(fn (int $state): string => $state < 0 ? 'danger' : 'success'),
 
@@ -60,24 +61,24 @@ class StockMovementsRelationManager extends ProductLedgerRelationManager
                     ->toggleable(),
 
                 TextColumn::make('reason')
-                    ->label('Reason')
+                    ->label(__('Reason'))
                     ->limit(40)
                     ->placeholder('-')
                     ->searchable()
                     ->toggleable(),
 
                 TextColumn::make('reference_type')
-                    ->label('Reference')
-                    ->placeholder('Manual')
+                    ->label(__('Reference'))
+                    ->placeholder(__('Manual'))
                     ->toggleable(),
 
                 TextColumn::make('reference_id')
-                    ->label('Reference ID')
+                    ->label(__('Reference ID'))
                     ->placeholder('-')
                     ->toggleable(),
 
                 TextColumn::make('note')
-                    ->label('Note')
+                    ->label(__('Note'))
                     ->limit(50)
                     ->placeholder('-')
                     ->toggleable(isToggledHiddenByDefault: true),

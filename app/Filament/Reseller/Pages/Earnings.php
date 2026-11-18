@@ -152,8 +152,8 @@ class Earnings extends Page implements HasTable
                 // "!" resets the day to 1, so "2026-02" never overflows into March.
                 'month' => ($date = Carbon::createFromFormat('!Y-m', $row->getAttribute('period')))->translatedFormat($date->isCurrentYear() ? 'F' : 'F Y'),
                 'orders' => (int) $row->getAttribute('orders'),
-                'pending' => MoneyFormatter::currency((float) $row->getAttribute('pending_total'), $currency),
-                'payable' => MoneyFormatter::currency((float) $row->getAttribute('payable_total'), $currency),
+                'pending' => MoneyFormatter::screenCurrency((float) $row->getAttribute('pending_total'), $currency),
+                'payable' => MoneyFormatter::screenCurrency((float) $row->getAttribute('payable_total'), $currency),
             ])
             ->all();
     }
@@ -200,18 +200,18 @@ class Earnings extends Page implements HasTable
                 TextColumn::make('sales_amount')
                     ->visibleFrom('md')
                     ->label(__('Sale amount'))
-                    ->state(fn (ResellerCommission $record): string => MoneyFormatter::currency($record->sales_amount, $currency)),
+                    ->state(fn (ResellerCommission $record): string => MoneyFormatter::screenCurrency($record->sales_amount, $currency)),
 
                 TextColumn::make('base_amount')
                     ->visibleFrom('md')
                     ->label(__('Your cost'))
-                    ->state(fn (ResellerCommission $record): string => MoneyFormatter::currency($record->base_amount, $currency))
+                    ->state(fn (ResellerCommission $record): string => MoneyFormatter::screenCurrency($record->base_amount, $currency))
                     ->toggleable(),
 
                 TextColumn::make('amount')
                     ->visibleFrom('md')
                     ->label(__('My profit'))
-                    ->state(fn (ResellerCommission $record): string => MoneyFormatter::currency($record->amount, $currency))
+                    ->state(fn (ResellerCommission $record): string => MoneyFormatter::screenCurrency($record->amount, $currency))
                     ->weight('bold')
                     ->sortable(),
 

@@ -108,7 +108,7 @@ class InvestorPortalSettings extends Page
                             ->disabled(fn (): bool => ! (Auth::user()?->hasPermission('ims.domain.manage') ?? false)),
                         TextInput::make('ims_domain')
                             ->label(__('IMS domain'))
-                            ->placeholder('example.com')
+                            ->placeholder(__('example.com'))
                             ->infoTip(__('The main domain only, for example example.com. www.example.com opens it too.'))
                             ->maxLength(255)
                             ->disabled(fn (): bool => ! (Auth::user()?->hasPermission('ims.domain.manage') ?? false)),
@@ -119,7 +119,7 @@ class InvestorPortalSettings extends Page
                     ->schema([
                         TextInput::make('ims_central_domain')
                             ->label(__('Central sign-in address'))
-                            ->placeholder('ims.example.com')
+                            ->placeholder(__('ims.example.com'))
                             ->infoTip(__('Leave blank to turn it off.'))
                             ->maxLength(255)
                             ->disabled(fn (): bool => ! (Auth::user()?->hasPermission('ims.domain.manage') ?? false)),

@@ -64,7 +64,7 @@ class MyInvestments extends Page implements HasTable
                     ->state(fn (Investment $record): string => app(InvestorPortalCards::class)->title($record->project))
                     ->description(fn (Investment $record): ?string => $record->project?->deal_reference)
                     ->wrap(),
-                TextColumn::make('amount')->label(__('Amount'))->formatStateUsing(fn ($state): string => MoneyFormatter::currency($state, $currency)),
+                TextColumn::make('amount')->label(__('Amount'))->formatStateUsing(fn ($state): string => MoneyFormatter::screenCurrency($state, $currency)),
                 TextColumn::make('invested_at')->label(__('Invested on'))->date('d M Y')->sortable()->visibleFrom('md'),
                 TextColumn::make('project.end_date')->label(__('Expected end'))->date('d M Y')->placeholder('-')->toggleable()->visibleFrom('lg'),
                 TextColumn::make('state')
@@ -95,8 +95,8 @@ class MyInvestments extends Page implements HasTable
                             return __(ProjectSettlement::OUTCOMES[$settlement->outcome] ?? $settlement->outcome);
                         }
 
-                        return __(':rate per lakh', ['rate' => MoneyFormatter::currency($settlement->rate_per_lac, $currency)])
-                            .($settlement->annualized_return_percent !== null ? ' · '.__(':percent% a year', ['percent' => MoneyFormatter::number($settlement->annualized_return_percent)]) : '');
+                        return __(':rate per lakh', ['rate' => MoneyFormatter::screenCurrency($settlement->rate_per_lac, $currency)])
+                            .($settlement->annualized_return_percent !== null ? ' · '.__(':percent% a year', ['percent' => MoneyFormatter::screenNumber($settlement->annualized_return_percent)]) : '');
                     })
                     ->placeholder(__('Not settled yet'))
                     ->visibleFrom('md')

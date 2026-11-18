@@ -18,6 +18,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\HtmlString;
+use App\Support\Lang;
 
 /**
  * Payment accounts of an investor or channel partner
@@ -79,7 +80,7 @@ class BankAccountsRelationManager extends RelationManager
                         TextInput::make('routing_number')->label(__('Routing number (9 digits)'))->required()->regex('/^\d{9}$/')->visible(fn (Get $get): bool => $get('type') === InvestorBankAccount::TYPE_BANK),
                         TextInput::make('account_name')->label(__('Account name'))->required()->visible(fn (Get $get): bool => $get('type') === InvestorBankAccount::TYPE_BANK),
                         TextInput::make('account_number')->label(__('Account number'))->required()->visible(fn (Get $get): bool => $get('type') === InvestorBankAccount::TYPE_BANK),
-                        Select::make('mfs_provider')->label(__('Service'))->options(InvestorBankAccount::MFS_PROVIDERS)->required()->visible(fn (Get $get): bool => $get('type') === InvestorBankAccount::TYPE_MFS),
+                        Select::make('mfs_provider')->label(__('Service'))->options(Lang::map(InvestorBankAccount::MFS_PROVIDERS))->required()->visible(fn (Get $get): bool => $get('type') === InvestorBankAccount::TYPE_MFS),
                         TextInput::make('mfs_number')->label(__('Mobile number'))->tel()->required()->regex('/^01\d{9}$/')->visible(fn (Get $get): bool => $get('type') === InvestorBankAccount::TYPE_MFS),
                     ])
                     ->action(function (array $data): void {

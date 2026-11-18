@@ -12,7 +12,7 @@ class ExpenseCategoryInfolist
     public static function configure(Schema $schema): Schema
     {
         return $schema->columns(1)->components([
-            Section::make('Category')->columnSpanFull()->schema([
+            Section::make(__('Category'))->columnSpanFull()->schema([
                 TextEntry::make('name'),
                 TextEntry::make('slug'),
                 IconEntry::make('is_active')->boolean(),

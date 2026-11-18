@@ -30,7 +30,7 @@
                     <span class="zz-ft-summary">
                         <b>{{ __(':count pending', ['count' => $summary['pending']]) }}</b>
                         <span aria-hidden="true">·</span>
-                        <span>{{ MoneyFormatter::currency($summary['pending_amount'], 'BDT') }}</span>
+                        <span>{{ MoneyFormatter::screenCurrency($summary['pending_amount'], 'BDT') }}</span>
                         <span aria-hidden="true">·</span>
                         <span>{{ __(':count this month', ['count' => $summary['month']]) }}</span>
                     </span>
@@ -87,7 +87,7 @@
                     <div class="zz-ft-id">
                         <b>{{ $transfer->transfer_number }}</b>
                         <span>
-                            {{ $transfer->created_at?->format('d M Y') }}
+                            {{ $transfer->created_at?->localFormat('d M Y') }}
                             @if ($transfer->requester)
                                 · {{ $transfer->requester->name }}
                             @endif
@@ -101,9 +101,9 @@
                     </div>
 
                     <div class="zz-ft-money">
-                        <b>{{ MoneyFormatter::currency((float) $transfer->amount, 'BDT') }}</b>
+                        <b>{{ MoneyFormatter::screenCurrency((float) $transfer->amount, 'BDT') }}</b>
                         @if ((float) $transfer->transaction_cost > 0)
-                            <span>{{ __('Cost') }} {{ MoneyFormatter::currency((float) $transfer->transaction_cost, 'BDT') }}</span>
+                            <span>{{ __('Cost') }} {{ MoneyFormatter::screenCurrency((float) $transfer->transaction_cost, 'BDT') }}</span>
                         @endif
                     </div>
 

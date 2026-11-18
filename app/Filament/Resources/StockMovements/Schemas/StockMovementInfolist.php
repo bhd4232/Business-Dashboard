@@ -6,6 +6,7 @@ use App\Models\StockMovement;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use App\Support\Lang;
 
 class StockMovementInfolist
 {
@@ -14,47 +15,47 @@ class StockMovementInfolist
         return $schema
             ->columns(1)
             ->components([
-                Section::make('Movement Details')
+                Section::make(__('Movement Details'))
                     ->columnSpanFull()
                     ->schema([
                         TextEntry::make('warehouse.name')
                             ->label(__('Warehouse')),
 
                         TextEntry::make('product.name')
-                            ->label('Product'),
+                            ->label(__('Product')),
 
                         TextEntry::make('type')
-                            ->label('Type')
+                            ->label(__('Type'))
                             ->badge()
-                            ->formatStateUsing(fn (string $state): string => StockMovement::TYPES[$state] ?? ucfirst($state)),
+                            ->formatStateUsing(fn (string $state): string => Lang::map(StockMovement::TYPES)[$state] ?? ucfirst($state)),
 
                         TextEntry::make('quantity')
-                            ->label('Entered Quantity'),
+                            ->label(__('Entered Quantity')),
 
                         TextEntry::make('signed_quantity')
-                            ->label('Stock Impact')
+                            ->label(__('Stock Impact'))
                             ->badge()
                             ->color(fn (int $state): string => $state < 0 ? 'danger' : 'success'),
 
                         TextEntry::make('reason')
-                            ->label('Adjustment Reason')
-                            ->placeholder('No reason'),
+                            ->label(__('Adjustment Reason'))
+                            ->placeholder(__('No reason')),
 
                         TextEntry::make('reference_type')
-                            ->label('Reference Type')
-                            ->placeholder('No reference'),
+                            ->label(__('Reference Type'))
+                            ->placeholder(__('No reference')),
 
                         TextEntry::make('reference_id')
-                            ->label('Reference ID')
-                            ->placeholder('No reference'),
+                            ->label(__('Reference ID'))
+                            ->placeholder(__('No reference')),
 
                         TextEntry::make('note')
-                            ->label('Note')
-                            ->placeholder('No note')
+                            ->label(__('Note'))
+                            ->placeholder(__('No note'))
                             ->columnSpanFull(),
 
                         TextEntry::make('created_at')
-                            ->label('Created')
+                            ->label(__('Created'))
                             ->dateTime(),
                     ])
                     ->columns(2),

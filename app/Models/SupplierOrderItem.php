@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\BelongsToCompany;
 use App\Services\SupplierOrderService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\DB;
@@ -30,6 +31,15 @@ class SupplierOrderItem extends Model
 
     protected static function booted(): void
     {
+        // The lines of an order in Trash are hidden with it (their stock was given back); Restore shows them
+        // again. See SupplierOrder and plan T9.
+        static::addGlobalScope('orderNotInTrash', function (Builder $query): void {
+            $query->whereIn(
+                $query->getModel()->qualifyColumn('supplier_order_id'),
+                SupplierOrder::withoutGlobalScopes()->withoutTrashed()->select('id'),
+            );
+        });
+
         static::creating(function (SupplierOrderItem $item): void {
             $item->company_id ??= $item->order?->company_id;
         });

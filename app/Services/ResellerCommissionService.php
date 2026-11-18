@@ -47,7 +47,9 @@ class ResellerCommissionService
             return;
         }
 
-        $sales = round((float) $lines->sum(fn ($line): float => (float) $line->unit_price * (int) $line->quantity), 2);
+        // Owner rule (2026-11-16): a discount on a reseller's order is the reseller's own -- the customer is
+        // theirs -- so it comes off their sales, and with it their profit, never off what the store gets.
+        $sales = round(max(0.0, (float) $lines->sum(fn ($line): float => (float) $line->unit_price * (int) $line->quantity) - (float) $order->discount), 2);
         $base = round((float) $lines->sum(fn ($line): float => (float) $line->reseller_base_price * (int) $line->quantity), 2);
         $status = $this->statusFor($order);
 

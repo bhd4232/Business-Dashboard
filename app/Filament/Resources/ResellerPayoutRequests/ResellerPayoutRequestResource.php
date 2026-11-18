@@ -23,6 +23,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\Auth;
+use App\Support\Lang;
 
 /**
  * Reseller withdrawal requests (owner's rule: the reseller requests, staff
@@ -82,12 +83,12 @@ class ResellerPayoutRequestResource extends Resource
                 TextColumn::make('amount')->label(__('Amount'))->numeric(2)->sortable(),
                 TextColumn::make('method')
                     ->label(__('Payment method'))
-                    ->formatStateUsing(fn (?string $state): string => __(ResellerPayoutRequest::METHODS[$state] ?? (string) $state)),
+                    ->formatStateUsing(fn (?string $state): string => __(Lang::map(ResellerPayoutRequest::METHODS)[$state] ?? (string) $state)),
                 TextColumn::make('account_details')->label(__('Account number / details'))->copyable()->wrap(),
                 TextColumn::make('status')
                     ->label(__('Status'))
                     ->badge()
-                    ->formatStateUsing(fn (?string $state): string => __(ResellerPayoutRequest::STATUSES[$state] ?? (string) $state))
+                    ->formatStateUsing(fn (?string $state): string => __(Lang::map(ResellerPayoutRequest::STATUSES)[$state] ?? (string) $state))
                     ->color(fn (?string $state): string => match ($state) {
                         ResellerPayoutRequest::STATUS_PAID => 'success',
                         ResellerPayoutRequest::STATUS_APPROVED => 'info',

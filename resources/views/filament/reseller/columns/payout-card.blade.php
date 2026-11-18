@@ -20,7 +20,7 @@
     @include('filament.reseller.partials.method-mark', ['method' => $record->method])
     <div class="min-w-0 flex-1">
         <div class="flex items-center gap-2">
-            <span class="font-semibold tabular-nums">{{ MoneyFormatter::currency($record->amount, $currency) }}</span>
+            <span class="font-semibold tabular-nums">{{ MoneyFormatter::screenCurrency($record->amount, $currency) }}</span>
             <x-filament::badge :color="$color" size="sm">{{ __(ResellerPayoutRequest::STATUSES[$record->status] ?? $record->status) }}</x-filament::badge>
         </div>
         <div class="truncate text-sm text-gray-500 dark:text-gray-400">{{ __(ResellerPayoutRequest::METHODS[$record->method] ?? $record->method) }} · {{ PayoutAccountMask::mask($record->method, $record->account_details) }}</div>

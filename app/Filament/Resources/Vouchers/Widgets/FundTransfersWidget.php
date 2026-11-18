@@ -18,6 +18,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Url;
+use App\Support\Lang;
 
 /**
  * The Fund Transfers fold under the Vouchers list.

@@ -7,7 +7,7 @@
     $order = $getLivewire()->getRecord();
     $order->loadMissing(['items.product', 'items.productVariant']);
 
-    $money = fn ($amount): string => MoneyFormatter::currency($amount, 'BDT');
+    $money = fn ($amount): string => MoneyFormatter::screenCurrency($amount, 'BDT');
     $items = $order->items;
     $showReturned = $items->contains(fn ($item): bool => (int) $item->returned_quantity > 0);
     // A reseller's order shows what each unit costs the reseller (the store rate) beside the sale rate the
@@ -67,7 +67,7 @@
                         @else
                             <td class="zz-od-n">{{ $money($item->unit_price) }}</td>
                         @endif
-                        <td class="zz-od-n">{{ $item->unitWeightKg() !== null ? number_format($item->unitWeightKg(), 3) : '—' }}</td>
+                        <td class="zz-od-n">{{ $item->unitWeightKg() !== null ? \App\Support\BanglaDigits::numberFormat($item->unitWeightKg(), 3) : '—' }}</td>
                         <td class="zz-od-n"><b>{{ $money($item->subtotal) }}</b></td>
                     </tr>
                 @endforeach

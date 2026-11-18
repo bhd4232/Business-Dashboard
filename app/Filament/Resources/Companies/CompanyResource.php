@@ -63,7 +63,7 @@ class CompanyResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->columns(1)->components([
-            Section::make('Company Profile')
+            Section::make(__('Company Profile'))
                 ->columnSpanFull()
                 ->schema([
                     TextInput::make('name')
@@ -82,12 +82,12 @@ class CompanyResource extends Resource
                         ->unique(ignoreRecord: true)
                         ->dehydrateStateUsing(fn (?string $state): string => Str::upper(trim((string) $state))),
                     Toggle::make('is_active')
-                        ->label('Active')
+                        ->label(__('Active'))
                         ->default(true),
                 ])
                 ->columns(2),
 
-            Section::make('Branding and Contact')
+            Section::make(__('Branding and Contact'))
                 ->columnSpanFull()
                 ->schema([
                     FileUpload::make('logo')
@@ -124,7 +124,7 @@ class CompanyResource extends Resource
                         ->rows(3)
                         ->columnSpanFull(),
                     TextInput::make('google_maps_url')
-                        ->label('Google Maps link')
+                        ->label(__('Google Maps link'))
                         ->url()
                         ->maxLength(500)
                         ->columnSpanFull()
@@ -229,7 +229,7 @@ class CompanyResource extends Resource
                 ->collapsible()
                 ->visible(fn (): bool => SchemaFacade::hasColumn('companies', 'trade_portal_enabled')),
 
-            Section::make('Localization')
+            Section::make(__('Localization'))
                 ->columnSpanFull()
                 ->schema([
                     TextInput::make('currency')
@@ -272,12 +272,12 @@ class CompanyResource extends Resource
                     ->searchable()
                     ->toggleable(),
                 TextColumn::make('domain')
-                    ->label('Storefront Domain')
+                    ->label(__('Storefront Domain'))
                     ->searchable()
                     ->placeholder('-')
                     ->toggleable(),
                 IconColumn::make('domain_verified')
-                    ->label('Domain Verified')
+                    ->label(__('Domain Verified'))
                     ->boolean()
                     ->sortable()
                     ->toggleable(),
@@ -285,18 +285,18 @@ class CompanyResource extends Resource
                     ->badge()
                     ->searchable(),
                 ColorColumn::make('dashboard_color')
-                    ->label('Color')
+                    ->label(__('Color'))
                     ->toggleable(),
                 TextColumn::make('currency')
                     ->badge(),
                 TextColumn::make('timezone')
                     ->toggleable(isToggledHiddenByDefault: true),
                 IconColumn::make('is_active')
-                    ->label('Active')
+                    ->label(__('Active'))
                     ->boolean()
                     ->sortable(),
                 IconColumn::make('reseller_module_enabled')
-                    ->label('Resellers')
+                    ->label(__('Resellers'))
                     ->boolean()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
@@ -316,9 +316,9 @@ class CompanyResource extends Resource
     public static function deleteAction(): DeleteAction
     {
         return DeleteAction::make()
-            ->modalDescription('This permanently deletes the company, its audit metadata, and its automatic system accounts. If business records still belong to it, deletion will be blocked so no operational data is lost.')
+            ->modalDescription(__('This permanently deletes the company, its audit metadata, and its automatic system accounts. If business records still belong to it, deletion will be blocked so no operational data is lost.'))
             ->using(fn (Company $record): bool => app(CompanyDeletionService::class)->delete($record))
-            ->failureNotificationTitle('Company was not deleted')
+            ->failureNotificationTitle(__('Company was not deleted'))
             ->failureNotificationBody('This company still owns business records. Move or delete those records first, then try again.');
     }
 
@@ -345,10 +345,10 @@ class CompanyResource extends Resource
             TextEntry::make('name'),
             TextEntry::make('slug'),
             TextEntry::make('domain')
-                ->label('Storefront Domain')
+                ->label(__('Storefront Domain'))
                 ->placeholder('-'),
             IconEntry::make('domain_verified')
-                ->label('Domain Verified')
+                ->label(__('Domain Verified'))
                 ->boolean(),
             TextEntry::make('business_type'),
             TextEntry::make('invoice_prefix')
@@ -360,7 +360,7 @@ class CompanyResource extends Resource
                 ->badge(),
             TextEntry::make('timezone'),
             ColorEntry::make('dashboard_color')
-                ->label('Dashboard Color'),
+                ->label(__('Dashboard Color')),
             TextEntry::make('dashboard_color_foreground')
                 ->label(__('Button text color'))
                 ->formatStateUsing(fn (?string $state): string => match ($state) {

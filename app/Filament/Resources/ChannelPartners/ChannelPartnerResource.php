@@ -32,6 +32,7 @@ use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use App\Support\Lang;
 
 /**
  * Channel partners, kept apart from investors with their own accounts
@@ -116,7 +117,7 @@ class ChannelPartnerResource extends Resource
                 TextEntry::make('due')->label(__('Commission due'))->state(fn (ChannelPartner $record): float => $record->totalDue())->moneyWithoutTrailingZeroes('BDT')->color(fn (ChannelPartner $record): string => $record->totalDue() > 0 ? 'warning' : 'success'),
             ])->columns(5),
             Section::make(__('Payment account'))->schema([
-                TextEntry::make('payment_method')->label(__('Payment Method'))->formatStateUsing(fn (?string $state): string => __(ChannelPartner::PAYMENT_METHODS[$state] ?? (string) $state))->placeholder('-'),
+                TextEntry::make('payment_method')->label(__('Payment Method'))->formatStateUsing(fn (?string $state): string => __(Lang::map(ChannelPartner::PAYMENT_METHODS)[$state] ?? (string) $state))->placeholder('-'),
                 TextEntry::make('account_number')->label(__('Account / wallet number'))->placeholder('-'),
                 TextEntry::make('account_name')->label(__('Account name'))->placeholder('-'),
                 TextEntry::make('bank_name')->label(__('Bank name'))->placeholder('-'),

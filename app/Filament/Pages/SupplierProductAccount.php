@@ -64,7 +64,7 @@ class SupplierProductAccount extends Page
     {
         return __(':supplier, as of :date', [
             'supplier' => (string) $this->supplier()?->name,
-            'date' => ReportFilters::make($this->asOf, $this->asOf)->to->format('d M Y'),
+            'date' => ReportFilters::make($this->asOf, $this->asOf)->to->localFormat('d M Y'),
         ]);
     }
 
@@ -106,11 +106,11 @@ class SupplierProductAccount extends Page
 
     public function money(float|int|string|null $amount): string
     {
-        return MoneyFormatter::currency($amount);
+        return MoneyFormatter::screenCurrency($amount);
     }
 
     public function number(float|int|string|null $amount): string
     {
-        return MoneyFormatter::number($amount);
+        return MoneyFormatter::screenNumber($amount);
     }
 }

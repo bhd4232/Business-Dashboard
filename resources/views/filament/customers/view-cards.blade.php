@@ -24,11 +24,11 @@
         </div>
         @if ($d['paidPercent'] !== null)
             <div class="zz-pw-paid" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $d['paidPercent'] }}" aria-label="{{ __('Total paid') }}"><i style="width: {{ $d['paidPercent'] }}%"></i></div>
-            <p class="zz-cv-meter-text">{{ __(':percent% of the goods taken is paid', ['percent' => $d['paidPercent']]) }}</p>
+            <p class="zz-cv-meter-text">{{ __(':percent% of the goods taken is paid', ['percent' => \App\Support\BanglaDigits::localize((string) $d['paidPercent'])]) }}</p>
         @endif
         <dl class="zz-cv-kv">
             <div><dt>{{ __('Opening Balance') }}</dt><dd>{{ $d['opening'] }}</dd></div>
-            <div><dt>{{ __('Orders') }}</dt><dd>{{ number_format($d['orders']) }}</dd></div>
+            <div><dt>{{ __('Orders') }}</dt><dd>{{ \App\Support\BanglaDigits::numberFormat($d['orders']) }}</dd></div>
         </dl>
     </section>
 
@@ -43,7 +43,7 @@
             <div class="zz-cv-ratios">
                 @foreach ([['Success Ratio', 'success', 'ok'], ['Return Ratio', 'return', 'warn'], ['Cancel Ratio', 'cancel', 'bad']] as [$label, $key, $tone])
                     <div class="zz-cv-ratio">
-                        <div><span>{{ __($label) }}</span><b>{{ rtrim(rtrim(number_format($risk[$key], 2), '0'), '.') }}%</b></div>
+                        <div><span>{{ __($label) }}</span><b>{{ rtrim(rtrim(\App\Support\BanglaDigits::numberFormat($risk[$key], 2), '0'), '.') }}%</b></div>
                         <div class="zz-cv-bar"><i class="zz-cv-bar-{{ $tone }}" style="width: {{ max(0, min(100, $risk[$key])) }}%"></i></div>
                     </div>
                 @endforeach

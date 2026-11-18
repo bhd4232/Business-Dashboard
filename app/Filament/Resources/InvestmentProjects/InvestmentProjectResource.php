@@ -40,6 +40,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
+use App\Support\Lang;
 
 class InvestmentProjectResource extends Resource
 {
@@ -58,10 +59,10 @@ class InvestmentProjectResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->columns(1)->components([
-            Section::make('Project Details')->schema([
+            Section::make(__('Project Details'))->schema([
                 TextInput::make('project_code')
                     ->infoTip(__('A unique reference number for every investment project. It is created automatically when you save, by company and year; you do not need to type or change it.'))
-                    ->disabled()->dehydrated(false)->placeholder('Generated on save'),
+                    ->disabled()->dehydrated(false)->placeholder(__('Generated on save')),
                 TextInput::make('name')
                     ->infoTip(__('Give the project a short name that makes it easy to recognise. Example: “Shearing Machine Import 2026”. This name shows in the list, in settlements and in the investor history.'))
                     ->required()->maxLength(255),
@@ -73,7 +74,7 @@ class InvestmentProjectResource extends Resource
                     ->relationship('purchase', 'purchase_number')->searchable()->preload(),
                 Select::make('duration_type')
                     ->infoTip(__('Choose the expected trade cycle of the deal. With 2, 6 or 12 months the number of days is set automatically; for any other term choose Custom days.'))
-                    ->options(InvestmentProject::DURATIONS)->default('custom_days')->required()->live(),
+                    ->options(Lang::map(InvestmentProject::DURATIONS))->default('custom_days')->required()->live(),
                 TextInput::make('trade_cycle_days')
                     ->infoTip(__('For a Custom duration, enter the total days from the start of the project to the expected settlement. This number is used to work out the annualized return report; the actual profit payout does not change.'))
                     ->numeric()->minValue(1)->required(fn (Get $get): bool => $get('duration_type') === 'custom_days')->visible(fn (Get $get): bool => $get('duration_type') === 'custom_days'),
@@ -84,10 +85,10 @@ class InvestmentProjectResource extends Resource
                     ->infoTip(__('The expected date on which the project or trade cycle ends. Leave empty if you are not sure; it cannot be before the Start Date.'))
                     ->afterOrEqual('start_date'),
                 DatePicker::make('investment_opens_at')
-                    ->label('Investment Window Opens')
+                    ->label(__('Investment Window Opens'))
                     ->infoTip(__('The date from which investors can start putting money into this project. Optional — if left empty there is no window restriction.')),
                 DatePicker::make('investment_closes_at')
-                    ->label('Investment Window Closes')
+                    ->label(__('Investment Window Closes'))
                     ->infoTip(__('After this date, adding a new investment needs a special permission (Override) and a reason. Optional — if left empty there is no window restriction.'))
                     ->afterOrEqual('investment_opens_at'),
                 TextInput::make('target_amount')
@@ -101,19 +102,19 @@ class InvestmentProjectResource extends Resource
                     ->maxLength(255)
                     ->visible(fn (Get $get): bool => (float) $get('company_contribution_amount') > 0),
                 FundSourceSelect::make('receiving_fund_source_id')
-                    ->label('Receiving Fund Source')
+                    ->label(__('Receiving Fund Source'))
                     ->infoTip(__('Optional. If chosen, every new investment from investors is booked to this fund source as a pending capital investment voucher — someone verifies or approves it in the existing Voucher workflow. If left empty, no voucher is created.')),
                 FundSourceSelect::make('payout_fund_source_id')
-                    ->label('Payout Fund Source')
+                    ->label(__('Payout Fund Source'))
                     ->infoTip(__('Optional. If chosen, marking an investor or channel-partner payout as "Mark as Paid" creates a pending investor payout voucher from this fund source.')),
                 Select::make('status')
                     ->infoTip(__('Open = taking investment; Running = the deal is on; Closed = the figures are ready and the project can be settled. The Settled status cannot be set by hand — it is set automatically when the Calculate & Settle action succeeds.'))
-                    ->options(fn (?InvestmentProject $record): array => $record?->status === 'settled' ? ['settled' => 'Settled'] : array_diff_key(InvestmentProject::STATUSES, ['settled' => true]))->default('open')->required(),
+                    ->options(fn (?InvestmentProject $record): array => $record?->status === 'settled' ? ['settled' => __('Settled')] : \App\Support\Lang::map(array_diff_key(InvestmentProject::STATUSES, ['settled' => true])))->default('open')->required(),
                 Textarea::make('description')
                     ->infoTip(__('Write the purpose of the deal, the goods, the expected sales plan, any direct cost told to investors in advance and other important terms. It stays as a transparency and audit reference.'))
                     ->rows(3)->columnSpanFull(),
             ])->columns(2),
-            Section::make('Profit Split (%)')
+            Section::make(__('Profit Split (%)'))
                 ->infoTip(__('The three shares must total exactly 100%. Defaults are 40% investor, 10% channel partner, and 50% company.'))
                 ->schema([
                     TextInput::make('investor_share_percent')
@@ -130,9 +131,9 @@ class InvestmentProjectResource extends Resource
                         ->live(debounce: 500)
                         ->rule(fn (Get $get): Closure => static::profitSplitValidationRule($get)),
                     Callout::make(fn (Get $get): string => static::hasValidProfitSplit($get)
-                        ? 'Profit split is valid'
-                        : 'Profit split needs correction')
-                        ->description(fn (Get $get): string => 'Current total: '.MoneyFormatter::number(static::profitSplitTotal($get)).'%. Investor, channel partner, and company shares must total exactly 100.00%.')
+                        ? __('Profit split is valid')
+                        : __('Profit split needs correction'))
+                        ->description(fn (Get $get): string => __('Current total: :total%. Investor, channel partner, and company shares must total exactly 100.00%.', ['total' => \App\Support\BanglaDigits::localize(MoneyFormatter::screenNumber(static::profitSplitTotal($get)))]))
                         ->status(fn (Get $get): string => static::hasValidProfitSplit($get) ? 'success' : 'danger')
                         ->columnSpanFull(),
                 ])->columns(3),
@@ -163,7 +164,7 @@ class InvestmentProjectResource extends Resource
     public static function infolist(Schema $schema): Schema
     {
         return $schema->columns(1)->components([
-            Section::make('Project Summary')->schema([
+            Section::make(__('Project Summary'))->schema([
                 TextEntry::make('project_code'),
                 TextEntry::make('name'),
                 TextEntry::make('group.name')
@@ -174,7 +175,7 @@ class InvestmentProjectResource extends Resource
                 TextEntry::make('deal_reference')->placeholder('-'),
                 TextEntry::make('status')->badge(),
                 TextEntry::make('investment_window')
-                    ->label('Investment Window')
+                    ->label(__('Investment Window'))
                     ->state(fn (InvestmentProject $record): ?string => $record->investmentWindowLabel())
                     ->badge()
                     ->color(fn (InvestmentProject $record): string => $record->isWithinInvestmentWindow() ? 'success' : 'danger')
@@ -184,13 +185,13 @@ class InvestmentProjectResource extends Resource
                 TextEntry::make('target_amount')->moneyWithoutTrailingZeroes('BDT')->placeholder('-'),
                 TextEntry::make('total_invested')->state(fn (InvestmentProject $record): float => $record->totalInvested())->moneyWithoutTrailingZeroes('BDT'),
                 TextEntry::make('company_contribution_amount')
-                    ->label('Company Contribution')
+                    ->label(__('Company Contribution'))
                     ->moneyWithoutTrailingZeroes('BDT')
                     ->placeholder('-')
                     // info-tip:keep (record data: the contribution note)
                     ->hint(fn (InvestmentProject $record): ?string => $record->company_contribution_note),
                 TextEntry::make('capital_base')
-                    ->label('Total Capital Base')
+                    ->label(__('Total Capital Base'))
                     ->state(fn (InvestmentProject $record): float => $record->totalCapitalBase())
                     ->moneyWithoutTrailingZeroes('BDT')
                     ->infoTip(__('Investor + company contribution — the profit pool and the rate per lac in the settlement are worked out on this.')),
@@ -200,29 +201,29 @@ class InvestmentProjectResource extends Resource
                     ->color('warning')
                     ->columnSpanFull()
                     ->visible(fn (InvestmentProject $record): bool => $record->capitalBaseGap() !== null && $record->status !== 'settled'),
-                TextEntry::make('receivingFundSource.name')->label('Receiving Fund Source')->placeholder('Not configured — no voucher created'),
-                TextEntry::make('payoutFundSource.name')->label('Payout Fund Source')->placeholder('Not configured — no voucher created'),
+                TextEntry::make('receivingFundSource.name')->label(__('Receiving Fund Source'))->placeholder(__('Not configured — no voucher created')),
+                TextEntry::make('payoutFundSource.name')->label(__('Payout Fund Source'))->placeholder(__('Not configured — no voucher created')),
                 TextEntry::make('funding_progress')
-                    ->label('Funding Progress')
+                    ->label(__('Funding Progress'))
                     ->state(fn (InvestmentProject $record): ?float => static::fundingProgress($record))
                     ->suffix('%')
                     ->badge()
                     ->color(fn (?float $state): string => static::fundingProgressColor($state))
-                    ->placeholder('No target'),
-                TextEntry::make('profit_split')->state(fn (InvestmentProject $record): string => "{$record->investor_share_percent}% / {$record->channel_partner_share_percent}% / {$record->company_share_percent}%")->label('Investor / Channel / Company'),
+                    ->placeholder(__('No target')),
+                TextEntry::make('profit_split')->state(fn (InvestmentProject $record): string => "{$record->investor_share_percent}% / {$record->channel_partner_share_percent}% / {$record->company_share_percent}%")->label(__('Investor / Channel / Company')),
                 TextEntry::make('description')->columnSpanFull()->placeholder('-'),
             ])->columns(2),
-            Section::make('Direct Cost Summary')->schema([
+            Section::make(__('Direct Cost Summary'))->schema([
                 TextEntry::make('total_landed_cost')
-                    ->label('Total Landed Cost')
+                    ->label(__('Total Landed Cost'))
                     ->state(fn (InvestmentProject $record): float => $record->totalLandedCost())
                     ->moneyWithoutTrailingZeroes('BDT'),
                 TextEntry::make('total_local_expense')
-                    ->label('Total Local Expense')
+                    ->label(__('Total Local Expense'))
                     ->state(fn (InvestmentProject $record): float => $record->totalLocalExpense())
                     ->moneyWithoutTrailingZeroes('BDT'),
                 TextEntry::make('total_direct_cost')
-                    ->label('Total Direct Cost')
+                    ->label(__('Total Direct Cost'))
                     ->state(fn (InvestmentProject $record): float => $record->totalCostItems())
                     ->moneyWithoutTrailingZeroes('BDT'),
             ])->columns(3),
@@ -236,22 +237,22 @@ class InvestmentProjectResource extends Resource
             TextColumn::make('name')->searchable()->sortable(),
             TextColumn::make('group.group_code')->label(__('Group'))->placeholder('-')->sortable()->toggleable(),
             TextColumn::make('deal_reference')->limit(30)->placeholder('-'),
-            TextColumn::make('investments_sum_amount')->label('Invested')->moneyWithoutTrailingZeroes('BDT')->sortable(),
+            TextColumn::make('investments_sum_amount')->label(__('Invested'))->moneyWithoutTrailingZeroes('BDT')->sortable(),
             TextColumn::make('target_amount')->moneyWithoutTrailingZeroes('BDT')->placeholder('-'),
             TextColumn::make('funding_progress')
-                ->label('Funding')
+                ->label(__('Funding'))
                 ->state(fn (InvestmentProject $record): ?float => static::fundingProgress($record))
                 ->suffix('%')
                 ->badge()
                 ->color(fn (?float $state): string => static::fundingProgressColor($state))
                 ->icon(Heroicon::OutlinedChartBar)
                 ->description(fn (InvestmentProject $record): ?string => (float) $record->target_amount > 0
-                    ? MoneyFormatter::currency((float) ($record->investments_sum_amount ?? 0)).' of '.MoneyFormatter::currency((float) $record->target_amount)
+                    ? MoneyFormatter::screenCurrency((float) ($record->investments_sum_amount ?? 0)).' of '.MoneyFormatter::screenCurrency((float) $record->target_amount)
                     : null)
-                ->placeholder('No target'),
+                ->placeholder(__('No target')),
             TextColumn::make('status')->badge()->sortable(),
             TextColumn::make('investment_window')
-                ->label('Window')
+                ->label(__('Window'))
                 ->state(fn (InvestmentProject $record): ?string => $record->investmentWindowLabel())
                 ->badge()
                 ->color(fn (InvestmentProject $record): string => $record->isWithinInvestmentWindow() ? 'success' : 'danger')

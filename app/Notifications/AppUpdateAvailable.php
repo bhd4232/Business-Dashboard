@@ -41,12 +41,12 @@ class AppUpdateAvailable extends Notification
             : '';
 
         $message = FilamentNotification::make()
-            ->title("App update v{$version} available")
+            ->title(__('App update v:version available', ['version' => $version]))
             ->body("{$typeLabel}{$releaseDate}{$buildLabel}. Upgrade when you are ready; your open app will not reload automatically.")
             ->warning()
             ->actions([
                 Action::make('releaseNotes')
-                    ->label('View Release Notes')
+                    ->label(__('View Release Notes'))
                     ->url(ReleaseNotes::getUrl(panel: 'admin'))
                     ->button()
                     ->markAsRead(),

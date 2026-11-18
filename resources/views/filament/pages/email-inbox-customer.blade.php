@@ -64,7 +64,7 @@
                         <li wire:key="cust-order-{{ $order->id }}">
                             {{-- ZamZam Mail has no order page: there the row has no href, so it is text, not a link (same styling). --}}
                             <a @if ($contact['erpLinks']) href="{{ \App\Filament\Resources\Orders\OrderResource::getUrl('view', ['record' => $order]) }}" target="_blank" rel="noopener" @endif>
-                                <span><b>{{ $order->order_number }}</b><small>{{ $order->order_date?->translatedFormat('M j, Y') }} · {{ __(\App\Models\Order::STATUSES[$order->status] ?? ucfirst((string) $order->status)) }}</small></span>
+                                <span><b>{{ $order->order_number }}</b><small>{{ $order->order_date?->translatedFormat('M j, Y') }} · {{ __(\App\Support\Lang::map(\App\Models\Order::STATUSES)[$order->status] ?? ucfirst((string) $order->status)) }}</small></span>
                                 <span>{{ $this->money($order->total_amount) }}</span>
                             </a>
                         </li>
@@ -123,7 +123,7 @@
                     <input id="zz-mail-lead-name" type="text" wire:model="leadName" maxlength="190" autocomplete="off">
                     @error('leadName')<p class="zz-mail-err">{{ $message }}</p>@enderror
                     <label for="zz-mail-lead-phone">{{ __('Phone') }}</label>
-                    <input id="zz-mail-lead-phone" type="tel" wire:model="leadPhone" maxlength="30" autocomplete="off" placeholder="01XXXXXXXXX">
+                    <input id="zz-mail-lead-phone" type="tel" wire:model="leadPhone" maxlength="30" autocomplete="off" placeholder="{{ __('01XXXXXXXXX') }}">
                     @error('leadPhone')<p class="zz-mail-err">{{ $message }}</p>@enderror
                     <button type="submit" class="zz-mail-btn">{{ __('Create lead') }}</button>
                 </form>

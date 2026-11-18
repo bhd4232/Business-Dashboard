@@ -1,6 +1,6 @@
 {{-- Orders list on a phone: Total, Paid and Due side by side (phone design, owner request 2026-11-06). Spans only: it sits inside a table cell's text. --}}
 @php
-    $money = fn ($amount): string => \App\Support\MoneyFormatter::currency($amount, 'BDT');
+    $money = fn ($amount): string => \App\Support\MoneyFormatter::screenCurrency($amount, 'BDT');
     $closed = in_array($order->status, [\App\Models\Order::STATUS_CANCELLED, \App\Models\Order::STATUS_RETURNED, \App\Models\Order::STATUS_REFUNDED], true);
     $owes = ! $closed && (float) $order->due_amount > 0;
 @endphp

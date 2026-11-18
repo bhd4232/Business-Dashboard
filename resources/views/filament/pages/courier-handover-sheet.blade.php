@@ -2,7 +2,7 @@
     @php
         $sheet = $this->sheet();
         $currency = app(\App\Services\CompanyContext::class)->company()?->currency ?: 'BDT';
-        $money = fn (float $amount): string => \App\Support\MoneyFormatter::currency($amount, $currency);
+        $money = fn (float $amount): string => \App\Support\MoneyFormatter::screenCurrency($amount, $currency);
     @endphp
 
     <div class="space-y-6">

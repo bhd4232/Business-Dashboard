@@ -236,7 +236,7 @@ class LcFileResource extends Resource
             ->columns([
                 TextColumn::make('purchase.lc_number')->label(__('LC no.'))->placeholder(__('Not opened yet'))->searchable()->weight('bold'),
                 TextColumn::make('purchase.supplier.name')->label(__('Supplier'))->searchable()->wrap(),
-                TextColumn::make('value')->label(__('LC value (USD)'))->state(fn (LcFile $record): string => '$ '.number_format($record->lcValue(), 2)),
+                TextColumn::make('value')->label(__('LC value (USD)'))->state(fn (LcFile $record): string => '$ '.\App\Support\BanglaDigits::numberFormat($record->lcValue(), 2)),
                 TextColumn::make('stage')->label(__('Stage'))->badge()->formatStateUsing(fn (?string $state): string => LcFile::stageLabel($state))
                     ->color(fn (?string $state): string => $state === 'cleared' ? 'success' : 'info'),
                 TextColumn::make('doc_status')->label(__('Documents at the bank'))->badge()->formatStateUsing(fn (?string $state): string => LcFile::docStatusLabel($state))

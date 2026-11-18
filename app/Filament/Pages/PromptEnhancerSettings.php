@@ -24,6 +24,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
+use App\Support\Lang;
 
 /**
  * Super-admin config for the shared Prompt Enhancer (the ✨ Enhance button on
@@ -120,15 +121,15 @@ class PromptEnhancerSettings extends Page
         return $schema
             ->statePath('data')
             ->components([
-                Section::make('Enhancer model')
+                Section::make(__('Enhancer model'))
                     ->infoTip(__('The ✨ Enhance button rewrites a rough prompt before generation. This is its own provider/key so you can point it at a small, cheap model.'))
                     ->columns(2)
                     ->schema([
                         Toggle::make('enabled')
-                            ->label('Enable the ✨ Enhance button for this company')
+                            ->label(__('Enable the ✨ Enhance button for this company'))
                             ->columnSpanFull(),
                         Select::make('api_format')
-                            ->label('API format')
+                            ->label(__('API format'))
                             ->options([
                                 'anthropic' => 'Anthropic (Claude Messages API)',
                                 'openai' => 'OpenAI-compatible (Chat Completions)',
@@ -136,21 +137,21 @@ class PromptEnhancerSettings extends Page
                             ->required()
                             ->native(false),
                         TextInput::make('provider')
-                            ->label('Provider name (label only)')
+                            ->label(__('Provider name (label only)'))
                             ->maxLength(100)
-                            ->placeholder('e.g. Anthropic, OpenAI, Groq'),
+                            ->placeholder(__('e.g. Anthropic, OpenAI, Groq')),
                         TextInput::make('base_url')
-                            ->label('Base URL (optional)')
+                            ->label(__('Base URL (optional)'))
                             ->url()
                             ->maxLength(500)
-                            ->placeholder("Leave blank for the API format's default endpoint")
+                            ->placeholder(__('Leave blank for the API format\'s default endpoint'))
                             ->columnSpanFull(),
                         TextInput::make('model')
-                            ->label('Model')
+                            ->label(__('Model'))
                             ->maxLength(120)
-                            ->placeholder('claude-haiku-4-5-20251001'),
+                            ->placeholder(__('claude-haiku-4-5-20251001')),
                         TextInput::make('api_key')
-                            ->label('API key')
+                            ->label(__('API key'))
                             ->password()
                             ->revealable()
                             ->maxLength(500)
@@ -159,16 +160,16 @@ class PromptEnhancerSettings extends Page
                                 ? __('Saved and encrypted — leave blank to keep it.')
                                 : __('Stored encrypted per company.')),
                     ]),
-                Section::make('Brand visual style')
+                Section::make(__('Brand visual style'))
                     ->infoTip(__('Folded into every enhancement so images stay on-brand without restating it each time. Optional.'))
                     ->schema([
                         Textarea::make('brand_style')
                             ->hiddenLabel()
                             ->rows(3)
                             ->maxLength(1000)
-                            ->placeholder('e.g. Warm, premium, natural daylight. Muted earthy palette. Avoid harsh studio flash and neon colours.'),
+                            ->placeholder(__('e.g. Warm, premium, natural daylight. Muted earthy palette. Avoid harsh studio flash and neon colours.')),
                     ]),
-                Section::make('Context guides')
+                Section::make(__('Context guides'))
                     ->infoTip(__('Expert defaults ship in the app. Override any of them here for this company — leave blank to keep the default.'))
                     ->collapsible()
                     ->collapsed()
@@ -197,17 +198,17 @@ class PromptEnhancerSettings extends Page
 
         // Both tools have a "general" context, so the label names the tool.
         if (str_starts_with($contextKey, 'video_generation.')) {
-            return __('Video — :context guide', ['context' => GeneratedVideo::CONTEXTS[$context] ?? Str::headline($context)]);
+            return __('Video — :context guide', ['context' => Lang::map(GeneratedVideo::CONTEXTS)[$context] ?? Str::headline($context)]);
         }
 
-        return __('Image — :context guide', ['context' => GeneratedImage::CONTEXTS[$context] ?? Str::headline($context)]);
+        return __('Image — :context guide', ['context' => Lang::map(GeneratedImage::CONTEXTS)[$context] ?? Str::headline($context)]);
     }
 
     protected function getHeaderActions(): array
     {
         return [
             Action::make('save')
-                ->label('Save changes')
+                ->label(__('Save changes'))
                 ->icon(Heroicon::OutlinedCheck)
                 ->keyBindings(['mod+s'])
                 ->visible(fn (): bool => $this->hasSelectedCompany())
@@ -218,7 +219,7 @@ class PromptEnhancerSettings extends Page
     public function save(): void
     {
         if (! $this->hasSelectedCompany()) {
-            Notification::make()->title('Select a single company first')->warning()->send();
+            Notification::make()->title(__('Select a single company first'))->warning()->send();
 
             return;
         }
@@ -250,7 +251,7 @@ class PromptEnhancerSettings extends Page
 
         $this->mount();
 
-        Notification::make()->title('Prompt Enhancer settings saved')->success()->send();
+        Notification::make()->title(__('Prompt Enhancer settings saved'))->success()->send();
     }
 
     protected function company(): ?Company

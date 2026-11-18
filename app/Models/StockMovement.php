@@ -34,7 +34,7 @@ class StockMovement extends Model
      */
     public static function userSelectableTypes(): array
     {
-        return Arr::except(self::TYPES, ['transfer']);
+        return \App\Support\Lang::map(Arr::except(self::TYPES, ['transfer']));
     }
 
     public const DAMAGE_SOURCE_CUSTOMER_RETURN = 'customer_return';

@@ -180,12 +180,12 @@
                                         @endif
                                     </div>
                                     <div class="truncate text-xs text-gray-500 dark:text-gray-400">
-                                        {{ $order->order_number }} · {{ $order->order_date?->format('d M Y') }}
+                                        {{ $order->order_number }} · {{ $order->order_date?->localFormat('d M Y') }}
                                     </div>
                                 </div>
 
                                 <div class="flex shrink-0 flex-col items-end gap-1">
-                                    <span class="text-sm font-semibold">{{ MoneyFormatter::currency($order->buyerTotal(), $currency) }}</span>
+                                    <span class="text-sm font-semibold">{{ MoneyFormatter::screenCurrency($order->buyerTotal(), $currency) }}</span>
                                     <x-filament::badge :color="$stageColor" size="sm">
                                         {{ __(Order::WORKFLOW_STAGES[$stage] ?? Order::STATUSES[$order->status] ?? $order->status) }}
                                     </x-filament::badge>

@@ -53,7 +53,7 @@
                     <tbody class="divide-y divide-gray-200 dark:divide-white/10">
                         @forelse ($detail['receipts'] as $item)
                             <tr>
-                                <td class="{{ $cell }}">{{ $item->receipt->received_on->format('d M Y') }}@if ($item->receipt->is_opening) <span class="text-xs text-gray-500">({{ __('Opening receipt') }})</span>@endif</td>
+                                <td class="{{ $cell }}">{{ $item->receipt->received_on->localFormat('d M Y') }}@if ($item->receipt->is_opening) <span class="text-xs text-gray-500">({{ __('Opening receipt') }})</span>@endif</td>
                                 <td class="{{ $cell }}">{{ $item->receipt->receipt_number }}</td>
                                 <td class="{{ $cell }}">{{ $item->cartons ?? '-' }}</td>
                                 <td class="{{ $cell }}">{{ $item->pcs_per_carton ?? '-' }}</td>
@@ -121,7 +121,7 @@
                     <tbody class="divide-y divide-gray-200 dark:divide-white/10">
                         @forelse ($detail['damage'] as $movement)
                             <tr>
-                                <td class="{{ $cell }}">{{ $movement->created_at->format('d M Y') }}</td>
+                                <td class="{{ $cell }}">{{ $movement->created_at->localFormat('d M Y') }}</td>
                                 <td class="{{ $cell }}">{{ $this->number(abs($movement->quantity)) }}</td>
                                 <td class="{{ $cell }}">{{ $movement->reason ?: $movement->note }}</td>
                             </tr>
@@ -138,7 +138,7 @@
             <div class="flex flex-wrap gap-3">
                 @forelse ($detail['pipeline'] as $status => $quantity)
                     <x-filament::badge color="gray" size="lg">
-                        {{ __(\App\Models\Order::STATUSES[$status] ?? $status) }}: {{ $this->number($quantity) }}
+                        {{ __(\App\Support\Lang::map(\App\Models\Order::STATUSES)[$status] ?? $status) }}: {{ $this->number($quantity) }}
                     </x-filament::badge>
                 @empty
                     <span class="text-sm text-gray-500 dark:text-gray-400">{{ __('Nothing on the way.') }}</span>
@@ -160,13 +160,13 @@
                     <tbody class="divide-y divide-gray-200 dark:divide-white/10">
                         @forelse ($detail['taken'] as $item)
                             <tr>
-                                <td class="{{ $cell }}">{{ $item->order->order_date->format('d M Y') }}</td>
+                                <td class="{{ $cell }}">{{ $item->order->order_date->localFormat('d M Y') }}</td>
                                 <td class="{{ $cell }}">{{ $item->order->order_number }}</td>
                                 <td class="{{ $cell }}">{{ $item->order->customer_name ?: '-' }}</td>
                                 <td class="{{ $cell }}">{{ $this->number($item->quantity) }}</td>
                                 <td class="{{ $cell }}">{{ $this->money($item->supplier_unit_cost) }}</td>
                                 <td class="{{ $cell }}">{{ $this->money($item->cost()) }}</td>
-                                <td class="{{ $cell }}">{{ __(\App\Models\SupplierOrder::STATUSES[$item->order->status] ?? $item->order->status) }}</td>
+                                <td class="{{ $cell }}">{{ __(\App\Support\Lang::map(\App\Models\SupplierOrder::STATUSES)[$item->order->status] ?? $item->order->status) }}</td>
                             </tr>
                         @empty
                             <tr><td class="{{ $cell }}" colspan="7">{{ __('The supplier took nothing yet.') }}</td></tr>
@@ -190,7 +190,7 @@
                     <tbody class="divide-y divide-gray-200 dark:divide-white/10">
                         @forelse ($detail['advance'] as $order)
                             <tr>
-                                <td class="{{ $cell }}">{{ $order->order_date->format('d M Y') }}</td>
+                                <td class="{{ $cell }}">{{ $order->order_date->localFormat('d M Y') }}</td>
                                 <td class="{{ $cell }}">{{ $order->order_number }}</td>
                                 <td class="{{ $cell }}">{{ $order->customer_name ?: '-' }}</td>
                                 <td class="{{ $cell }}">{{ $this->money($order->advance_amount) }}</td>

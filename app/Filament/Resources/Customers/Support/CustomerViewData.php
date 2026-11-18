@@ -8,6 +8,7 @@ use App\Services\CustomerOrderSummaryService;
 use App\Support\MoneyFormatter;
 use App\Support\PhoneLinks;
 use Illuminate\Support\Carbon;
+use App\Support\Lang;
 
 /**
  * Everything the redesigned customer page draws (owner request 2026-11-06): the identity header, the contact card,
@@ -39,23 +40,23 @@ class CustomerViewData
             'type' => Customer::typeLabel($customer->customer_type) ?? __('Regular'),
             'source' => Customer::sourceLabel($customer->customer_source),
             'isActive' => (bool) $customer->is_active,
-            'since' => $customer->created_at?->format('d M Y'),
+            'since' => $customer->created_at?->localFormat('d M Y'),
             'orders' => $summary['orders'],
-            'lastOrder' => $summary['last_order_date'] ? Carbon::parse($summary['last_order_date'])->format('d M Y') : null,
-            'opening' => MoneyFormatter::currency($customer->opening_balance, 'BDT'),
-            'due' => MoneyFormatter::currency($due, 'BDT'),
+            'lastOrder' => $summary['last_order_date'] ? Carbon::parse($summary['last_order_date'])->localFormat('d M Y') : null,
+            'opening' => MoneyFormatter::screenCurrency($customer->opening_balance, 'BDT'),
+            'due' => MoneyFormatter::screenCurrency($due, 'BDT'),
             'dueRaw' => $due,
             'paidPercent' => $summary['purchased'] > 0 ? (int) max(0, min(100, round($summary['paid'] / $summary['purchased'] * 100))) : null,
             'risk' => [
                 'evaluated' => $profile !== null && $profile->risk_score !== null,
                 'score' => $profile?->risk_score,
-                'label' => CustomerRiskProfile::LEVELS[$level ?? ''] ?? __('Not evaluated'),
+                'label' => Lang::map(CustomerRiskProfile::LEVELS)[$level ?? ''] ?? __('Not evaluated'),
                 'tone' => self::riskTone($level),
                 'blacklisted' => (bool) $profile?->is_blacklisted,
                 'success' => (float) ($profile?->success_ratio ?? 0),
                 'return' => (float) ($profile?->return_ratio ?? 0),
                 'cancel' => (float) ($profile?->cancel_ratio ?? 0),
-                'at' => $profile?->evaluated_at?->format('d M Y, h:i A'),
+                'at' => $profile?->evaluated_at?->localFormat('d M Y, h:i A'),
             ],
         ];
     }

@@ -16,6 +16,7 @@ use App\Filament\Reseller\Pages\Orders;
 use App\Filament\Reseller\Pages\PayoutAccounts;
 use App\Filament\Reseller\Pages\Products;
 use App\Filament\Reseller\Pages\Profile;
+use App\Filament\Reseller\Pages\Statement;
 use App\Filament\Reseller\Pages\Vouchers;
 use App\Filament\Reseller\Pages\Withdrawals;
 use App\Http\Controllers\Reseller\ResellerPortalGuideController;
@@ -92,6 +93,7 @@ class ResellerPanelProvider extends PanelProvider
                 Withdrawals::class,
                 PayoutAccounts::class,
                 Vouchers::class,
+                Statement::class,
                 MyStore::class,
                 Profile::class,
             ])

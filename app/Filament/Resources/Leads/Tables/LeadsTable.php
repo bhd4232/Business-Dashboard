@@ -14,6 +14,7 @@ use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use App\Support\Lang;
 
 class LeadsTable
 {
@@ -23,11 +24,11 @@ class LeadsTable
             ->columns([
                 TextColumn::make('name')->searchable()->sortable(),
                 TextColumn::make('phone')->searchable(),
-                TextColumn::make('temperature')->badge()->sortable(),
-                TextColumn::make('qualification_score')->label('Qualification score')->sortable(),
+                TextColumn::make('temperature')->badge()->sortable()->formatStateUsing(fn (?string $state): string => __(ucfirst((string) $state))),
+                TextColumn::make('qualification_score')->label(__('Qualification score'))->sortable(),
                 TextColumn::make('source')
                     ->badge()
-                    ->formatStateUsing(fn (?string $state): string => Lead::SOURCES[$state] ?? (string) $state),
+                    ->formatStateUsing(fn (?string $state): string => Lang::map(Lead::SOURCES)[$state] ?? (string) $state),
                 TextColumn::make('status')
                     ->badge()
                     ->color(fn (string $state): string => match ($state) {
@@ -38,11 +39,11 @@ class LeadsTable
                         'lost' => 'danger',
                         default => 'gray',
                     })
-                    ->formatStateUsing(fn (?string $state): string => Lead::STATUSES[$state] ?? (string) $state),
+                    ->formatStateUsing(fn (?string $state): string => Lang::map(Lead::STATUSES)[$state] ?? (string) $state),
                 TextColumn::make('estimated_value')->moneyWithoutTrailingZeroes('BDT')->sortable()->placeholder('-'),
-                TextColumn::make('assignedUser.name')->label('Assigned To')->placeholder('-'),
+                TextColumn::make('assignedUser.name')->label(__('Assigned To'))->placeholder('-'),
                 TextColumn::make('next_follow_up_at')
-                    ->label('Next Follow-up')
+                    ->label(__('Next Follow-up'))
                     ->dateTime()
                     ->sortable()
                     ->placeholder('-')
@@ -51,16 +52,16 @@ class LeadsTable
             ])
             ->defaultSort('created_at', 'desc')
             ->filters([
-                SelectFilter::make('status')->options(Lead::STATUSES),
-                SelectFilter::make('temperature')->options(['cold' => 'Cold', 'warm' => 'Warm', 'hot' => 'Hot']),
-                Filter::make('unassigned')->label('Unassigned leads')->query(fn (Builder $query) => $query->whereNull('assigned_to')),
-                SelectFilter::make('source')->options(Lead::SOURCES),
-                SelectFilter::make('assigned_to')->relationship('assignedUser', 'name')->label('Assigned To'),
+                SelectFilter::make('status')->options(Lang::map(Lead::STATUSES)),
+                SelectFilter::make('temperature')->options(['cold' => __('Cold'), 'warm' => __('Warm'), 'hot' => __('Hot')]),
+                Filter::make('unassigned')->label(__('Unassigned leads'))->query(fn (Builder $query) => $query->whereNull('assigned_to')),
+                SelectFilter::make('source')->options(Lang::map(Lead::SOURCES)),
+                SelectFilter::make('assigned_to')->relationship('assignedUser', 'name')->label(__('Assigned To')),
                 Filter::make('follow_up_today')
-                    ->label("Today's follow-ups")
+                    ->label(__('Today\'s follow-ups'))
                     ->query(fn (Builder $query): Builder => $query->whereDate('next_follow_up_at', today())),
                 Filter::make('follow_up_overdue')
-                    ->label('Overdue follow-ups')
+                    ->label(__('Overdue follow-ups'))
                     ->query(fn (Builder $query): Builder => $query
                         ->where('next_follow_up_at', '<', now())
                         ->whereNotIn('status', ['won', 'lost'])),
@@ -69,7 +70,7 @@ class LeadsTable
                 ViewAction::make(),
                 EditAction::make(),
                 Action::make('convertToCustomer')
-                    ->label('Convert to Customer')
+                    ->label(__('Convert to Customer'))
                     ->icon(Heroicon::OutlinedUserPlus)
                     ->color('success')
                     ->visible(fn (Lead $record): bool => ! $record->converted_customer_id)
@@ -77,7 +78,7 @@ class LeadsTable
                     ->action(function (Lead $record): void {
                         $customer = app(LeadConversionService::class)->convertToCustomer($record);
                         Notification::make()
-                            ->title("Lead converted to customer: {$customer->name}")
+                            ->title(__('Lead converted to customer: :name', ['name' => $customer->name]))
                             ->success()
                             ->send();
                     }),

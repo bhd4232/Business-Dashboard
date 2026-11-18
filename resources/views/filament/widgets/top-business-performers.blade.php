@@ -13,7 +13,7 @@
             'max' => $productMax,
             'empty' => 'No product sales yet.',
             'name' => fn ($product) => $product->name,
-            'meta' => fn ($product) => number_format((float) $product->quantity) . ' units',
+            'meta' => fn ($product) => \App\Support\BanglaDigits::numberFormat((float) $product->quantity) . ' units',
             'value' => fn ($product) => (float) $product->revenue,
             'trail' => fn ($product) => 'Revenue',
         ],
@@ -26,7 +26,7 @@
             'max' => $customerMax,
             'empty' => 'No customer sales yet.',
             'name' => fn ($customer) => $customer->name,
-            'meta' => fn ($customer) => 'Due '.\App\Support\MoneyFormatter::currency((float) $customer->current_balance),
+            'meta' => fn ($customer) => 'Due '.\App\Support\MoneyFormatter::screenCurrency((float) $customer->current_balance),
             'value' => fn ($customer) => (float) $customer->total_sales,
             'trail' => fn ($customer) => 'Sales',
         ],
@@ -39,7 +39,7 @@
             'max' => $supplierMax,
             'empty' => 'No supplier purchases yet.',
             'name' => fn ($supplier) => $supplier->name,
-            'meta' => fn ($supplier) => 'Payable '.\App\Support\MoneyFormatter::currency((float) $supplier->current_balance),
+            'meta' => fn ($supplier) => 'Payable '.\App\Support\MoneyFormatter::screenCurrency((float) $supplier->current_balance),
             'value' => fn ($supplier) => (float) $supplier->total_purchases,
             'trail' => fn ($supplier) => 'Purchases',
         ],
@@ -377,8 +377,8 @@
     </style>
 
     <x-filament::section class="zz-performers-section">
-        <x-slot name="heading">Top Business Performers</x-slot>
-        <x-slot name="description">Best products, customers, and suppliers by confirmed business activity.</x-slot>
+        <x-slot name="heading">{{ __('Top Business Performers') }}</x-slot>
+        <x-slot name="description">{{ __('Best products, customers, and suppliers by confirmed business activity.') }}</x-slot>
 
         <div class="zz-performers">
             <div class="zz-performers__grid">
@@ -411,7 +411,7 @@
                                         </div>
                                     </div>
                                     <div class="zz-performer-value">
-                                        <strong>{{ \App\Support\MoneyFormatter::currency($value) }}</strong>
+                                        <strong>{{ \App\Support\MoneyFormatter::screenCurrency($value) }}</strong>
                                         <span>{{ $group['trail']($item) }}</span>
                                     </div>
                                 </div>

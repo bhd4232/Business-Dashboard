@@ -16,6 +16,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
+use App\Support\Lang;
 
 class QuotationForm
 {
@@ -47,7 +48,7 @@ class QuotationForm
 
                                     Select::make('status')
                                         ->label(__('Status'))
-                                        ->options(Quotation::STATUSES)
+                                        ->options(Lang::map(Quotation::STATUSES))
                                         ->default('draft')
                                         ->required()
                                         ->native(false),

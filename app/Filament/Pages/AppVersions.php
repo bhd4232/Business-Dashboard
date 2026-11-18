@@ -71,13 +71,13 @@ class AppVersions extends Page
     public function rollbackAction(): Action
     {
         return Action::make('rollback')
-            ->label('Rollback to this version')
+            ->label(__('Rollback to this version'))
             ->color('danger')
             ->icon(Heroicon::OutlinedArrowUturnLeft)
             ->requiresConfirmation()
             ->modalHeading(fn (array $arguments): string => 'Rollback to '.Str::substr((string) ($arguments['commit'] ?? ''), 0, 7))
-            ->modalDescription('This queues a real redeploy on Coolify using this exact commit — the running app restarts on the old code. It does not touch the database or undo any migration.')
-            ->modalSubmitActionLabel('Yes, roll back')
+            ->modalDescription(__('This queues a real redeploy on Coolify using this exact commit — the running app restarts on the old code. It does not touch the database or undo any migration.'))
+            ->modalSubmitActionLabel(__('Yes, roll back'))
             ->action(function (array $arguments): void {
                 $commit = (string) ($arguments['commit'] ?? '');
 
@@ -89,7 +89,7 @@ class AppVersions extends Page
                     $result = app(CoolifyDeploymentService::class)->rollback($commit);
                 } catch (Throwable $exception) {
                     Notification::make()
-                        ->title('Rollback failed')
+                        ->title(__('Rollback failed'))
                         ->body($exception->getMessage())
                         ->danger()
                         ->send();
@@ -98,7 +98,7 @@ class AppVersions extends Page
                 }
 
                 Notification::make()
-                    ->title('Rollback queued')
+                    ->title(__('Rollback queued'))
                     ->body($result['message'].' Coolify is rebuilding and redeploying that commit now.')
                     ->success()
                     ->send();

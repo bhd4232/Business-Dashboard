@@ -103,7 +103,7 @@ class AdminPanelProvider extends PanelProvider
                 // English / বাংলা live in the custom profile-menu switch (resources/views/filament/partials/
                 // mobile-profile-menu-items.blade.php): one two-option control instead of two separate menu rows.
                 'profile' => fn (Action $action): Action => $action
-                    ->label('Profile Settings')
+                    ->label(__('Profile Settings'))
                     ->icon(Heroicon::OutlinedUserCircle),
                 Action::make('androidAppUpdate')
                     ->label(fn (): string => __('App update'))
@@ -111,10 +111,10 @@ class AdminPanelProvider extends PanelProvider
                     ->url(fn (): string => \App\Filament\Pages\AndroidAppUpdate::getUrl())
                     ->sort(PHP_INT_MAX - 2),
                 Action::make('upgradeApp')
-                    ->label('Upgrade App')
+                    ->label(__('Upgrade App'))
                     ->icon(Heroicon::OutlinedArrowUpCircle)
                     ->color('warning')
-                    ->badge('New')
+                    ->badge(__('New'))
                     ->badgeColor('warning')
                     ->sort(PHP_INT_MAX - 1)
                     ->actionJs(<<<'JS'
@@ -124,7 +124,7 @@ class AdminPanelProvider extends PanelProvider
                         JS)
                     ->extraAttributes(fn (): array => [
                         'data-zz-app-upgrade-action' => '',
-                        'aria-label' => 'Upgrade App to the latest deployed version',
+                        'aria-label' => __('Upgrade App to the latest deployed version'),
                         ...(app(AppUpdateService::class)->isAvailable(auth()->user())
                             ? []
                             : [

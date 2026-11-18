@@ -45,7 +45,7 @@
     </div>
 
     <div class="zz-customer-card-money">
-        <b>৳ {{ number_format(abs($balance), 0) }}</b>
+        <b>৳ {{ \App\Support\BanglaDigits::numberFormat(abs($balance), 0) }}</b>
         <span class="{{ $balance > 0 ? 'is-due' : 'is-clear' }}">
             {{ $balance > 0 ? __('Due') : __('Paid in full') }}
         </span>

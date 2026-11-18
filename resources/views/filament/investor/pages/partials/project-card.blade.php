@@ -25,7 +25,7 @@
         </span>
     </div>
 
-    <div class="text-2xl font-bold tracking-tight tabular-nums">{{ MoneyFormatter::currency($card['amount'], $currency) }}</div>
+    <div class="text-2xl font-bold tracking-tight tabular-nums">{{ MoneyFormatter::screenCurrency($card['amount'], $currency) }}</div>
 
     {{-- Progress towards the end of the project in ten blocks; all ten once its cycle is over. --}}
     @if ($running || $state !== InvestorPortalCards::RUNNING)
@@ -54,7 +54,7 @@
                     <span class="font-bold tabular-nums text-gray-950 dark:text-white">{{ $card['progress'] }}%</span>
                 </div>
                 @if ($card['ends_on'])
-                    <div class="text-sm text-gray-600 dark:text-gray-400">{{ __('Ends on :date', ['date' => $card['ends_on']->format('d M Y')]) }}</div>
+                    <div class="text-sm text-gray-600 dark:text-gray-400">{{ __('Ends on :date', ['date' => $card['ends_on']->localFormat('d M Y')]) }}</div>
                 @endif
             @else
                 <div class="flex items-center gap-1.5 text-sm font-semibold text-[#1d5b33] dark:text-[#cdeaa9]">
@@ -75,11 +75,11 @@
         @if ($settlement)
             @if ($settlement->rate_per_lac !== null)
                 <dt class="text-gray-600 dark:text-gray-400">{{ __('Profit per lakh') }}</dt>
-                <dd class="tabular-nums">{{ MoneyFormatter::currency($settlement->rate_per_lac, $currency) }}</dd>
+                <dd class="tabular-nums">{{ MoneyFormatter::screenCurrency($settlement->rate_per_lac, $currency) }}</dd>
             @endif
             @if ($settlement->annualized_return_percent !== null)
                 <dt class="text-gray-600 dark:text-gray-400">{{ __('Annualized return') }}</dt>
-                <dd class="tabular-nums">{{ MoneyFormatter::number($settlement->annualized_return_percent) }}%</dd>
+                <dd class="tabular-nums">{{ MoneyFormatter::screenNumber($settlement->annualized_return_percent) }}%</dd>
             @endif
             @if ($settlement->outcome !== 'profit')
                 <dt class="text-gray-600 dark:text-gray-400">{{ __('Result') }}</dt>
@@ -89,18 +89,18 @@
 
         @if ($payout)
             <dt class="text-gray-600 dark:text-gray-400">{{ __('Your profit') }}</dt>
-            <dd class="tabular-nums">{{ MoneyFormatter::currency($card['profit'], $currency) }}</dd>
+            <dd class="tabular-nums">{{ MoneyFormatter::screenCurrency($card['profit'], $currency) }}</dd>
             @if (($card['principal_returned'] ?? 0) > 0)
                 <dt class="text-gray-600 dark:text-gray-400">{{ __('Capital returned') }}</dt>
-                <dd class="tabular-nums">{{ MoneyFormatter::currency($card['principal_returned'], $currency) }}</dd>
+                <dd class="tabular-nums">{{ MoneyFormatter::screenCurrency($card['principal_returned'], $currency) }}</dd>
             @endif
             <dt class="text-gray-600 dark:text-gray-400">{{ $state === InvestorPortalCards::PAID ? __('Paid to you') : __('You receive') }}</dt>
-            <dd class="font-bold tabular-nums">{{ MoneyFormatter::currency($card['total_payout'], $currency) }}</dd>
+            <dd class="font-bold tabular-nums">{{ MoneyFormatter::screenCurrency($card['total_payout'], $currency) }}</dd>
         @endif
 
         @if ($state === InvestorPortalCards::PAID)
             <dt class="text-gray-600 dark:text-gray-400">{{ __('Paid on') }}</dt>
-            <dd>{{ $payout->paid_at?->format('d M Y') ?? '-' }}</dd>
+            <dd>{{ $payout->paid_at?->localFormat('d M Y') ?? '-' }}</dd>
             <dt class="text-gray-600 dark:text-gray-400">{{ __('Screenshot') }}</dt>
             <dd>{{ __('The company will add the payment screenshot here.') }}</dd>
         @endif

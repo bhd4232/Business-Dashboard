@@ -339,7 +339,7 @@ class ResellerSettings extends Page
                                     ->label(__('Name'))
                                     ->required()
                                     ->maxLength(255)
-                                    ->placeholder('e.g. bKash (Reseller)'),
+                                    ->placeholder(__('e.g. bKash (Reseller)')),
                                 TextInput::make('account_number')
                                     ->label(__('Send-money / account number'))
                                     ->required()
@@ -396,6 +396,8 @@ class ResellerSettings extends Page
         return match ($event) {
             ResellerNotificationService::EVENT_APPROVED => __('When an application is approved'),
             ResellerNotificationService::EVENT_PROFIT_PAYABLE => __('When a profit becomes payable'),
+            ResellerNotificationService::EVENT_BALANCE_TAKEN => __('When the cost of an order is taken from the balance'),
+            ResellerNotificationService::EVENT_BALANCE_RETURNED => __('When the cost of an order is given back to the balance'),
             default => __('When a withdrawal is paid'),
         };
     }

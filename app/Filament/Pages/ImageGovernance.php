@@ -90,7 +90,7 @@ class ImageGovernance extends Page
         return $schema
             ->statePath('data')
             ->components([
-                Section::make('Monthly image cap per role')
+                Section::make(__('Monthly image cap per role'))
                     ->infoTip(__('The most images a user in each role may generate per calendar month for this company. 0 means unlimited. Super admins are always unlimited. Failed generations do not count.'))
                     ->columns(2)
                     ->schema(collect($roles)->map(fn (string $label, string $role): TextInput => TextInput::make($this->capField($role))
@@ -99,7 +99,7 @@ class ImageGovernance extends Page
                         ->minValue(0)
                         ->step(1)
                         ->default(0))->values()->all()),
-                Section::make('Approval before attaching')
+                Section::make(__('Approval before attaching'))
                     ->infoTip(__('Generations made by these roles land as “pending review”. The image is still generated, but it cannot be set as a product or offer image until someone with the “approve others’ images” permission approves it on the Image Library.'))
                     ->schema([
                         CheckboxList::make('review_roles')
@@ -119,7 +119,7 @@ class ImageGovernance extends Page
     {
         return [
             Action::make('save')
-                ->label('Save')
+                ->label(__('Save'))
                 ->icon(Heroicon::OutlinedCheck)
                 ->visible(fn (): bool => $this->hasSelectedCompany())
                 ->action('save'),
@@ -129,7 +129,7 @@ class ImageGovernance extends Page
     public function save(): void
     {
         if (! $this->hasSelectedCompany()) {
-            Notification::make()->title('Select a company first')->warning()->send();
+            Notification::make()->title(__('Select a company first'))->warning()->send();
 
             return;
         }
@@ -148,7 +148,7 @@ class ImageGovernance extends Page
 
         $this->mount();
 
-        Notification::make()->title('Governance settings saved')->success()->send();
+        Notification::make()->title(__('Governance settings saved'))->success()->send();
     }
 
     /**

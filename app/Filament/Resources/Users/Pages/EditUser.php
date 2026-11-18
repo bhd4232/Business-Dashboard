@@ -49,7 +49,7 @@ class EditUser extends EditRecord
                     Notification::make()->title(__('Authenticator app switched off'))->success()->send();
                 }),
             DeleteAction::make()
-                ->label('Move to trash')
+                ->label(__('Move to trash'))
                 ->using(function (User $record, DeleteAction $action): bool {
                     $why = app(UserTrashService::class)->tryMoveToTrash($record);
 

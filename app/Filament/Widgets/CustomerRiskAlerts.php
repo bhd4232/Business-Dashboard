@@ -14,6 +14,7 @@ use Filament\Widgets\TableWidget;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
+use App\Support\Lang;
 
 class CustomerRiskAlerts extends TableWidget
 {
@@ -40,10 +41,10 @@ class CustomerRiskAlerts extends TableWidget
                 ->orderBy('risk_score')
                 ->orderByDesc('evaluated_at'))
             ->columns([
-                TextColumn::make('customer.name')->label('Customer')->searchable()->placeholder('-'),
+                TextColumn::make('customer.name')->label(__('Customer'))->searchable()->placeholder('-'),
                 TextColumn::make('phone')->searchable(),
-                TextColumn::make('risk_score')->label('Score')->sortable(),
-                TextColumn::make('risk_level')->badge()->formatStateUsing(fn (string $state): string => CustomerRiskProfile::LEVELS[$state] ?? $state)
+                TextColumn::make('risk_score')->label(__('Score'))->sortable(),
+                TextColumn::make('risk_level')->badge()->formatStateUsing(fn (string $state): string => Lang::map(CustomerRiskProfile::LEVELS)[$state] ?? $state)
                     ->color('danger'),
                 TextColumn::make('return_ratio')->suffix('%')->sortable(),
                 TextColumn::make('cancel_ratio')->suffix('%')->sortable(),
@@ -51,7 +52,7 @@ class CustomerRiskAlerts extends TableWidget
             ])
             ->recordActions([
                 Action::make('viewCustomer')
-                    ->label('View customer')
+                    ->label(__('View customer'))
                     ->icon(Heroicon::OutlinedEye)
                     ->url(fn (CustomerRiskProfile $record): ?string => $record->customer_id ? CustomerResource::getUrl('view', ['record' => $record->customer_id]) : null)
                     ->visible(fn (CustomerRiskProfile $record): bool => filled($record->customer_id)),
