@@ -7521,5 +7521,11 @@
     "Search prompts or context…": "Search prompts or context…",
     "videos": "videos",
     "No videos match these filters": "No videos match these filters",
-    "Try clearing the search or filters.": "Try clearing the search or filters."
+    "Try clearing the search or filters.": "Try clearing the search or filters.",
+    "Accountant": "Accountant",
+    "Inventory Staff": "Inventory Staff",
+    "Manager": "Manager",
+    "Sales Staff": "Sales Staff",
+    "Set monthly video limits and choose which roles need approval before attaching.": "Set monthly video limits and choose which roles need approval before attaching.",
+    "Usage": "Usage"
 }
