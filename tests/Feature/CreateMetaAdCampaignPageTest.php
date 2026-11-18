@@ -47,6 +47,18 @@ class CreateMetaAdCampaignPageTest extends TestCase
         $this->assertFalse($products->contains('id', $otherProduct->getKey()));
     }
 
+    public function test_page_uses_the_compact_pilot_layer_and_phone_save_footer(): void
+    {
+        [$company, $user] = $this->makeCompanyAndUser();
+        $this->actingAs($user)->withSession(['current_company_id' => $company->id]);
+        $this->account($company, ['page_id' => '999']);
+
+        Livewire::test(CreateMetaAdCampaign::class)
+            ->assertSee('zz-mac-page')
+            ->assertSee('zz-mac-footer')
+            ->assertSee('Create Campaign (Paused)');
+    }
+
     public function test_submitting_creates_the_campaign_and_redirects_to_the_dashboard(): void
     {
         [$company, $user] = $this->makeCompanyAndUser();
