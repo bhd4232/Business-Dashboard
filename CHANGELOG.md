@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [2.155.0] - 2026-11-18
+
+**Release type:** Minor Feature Update
+
 ### Added
 
 - **The Android app updates itself from the ERP.** Owner request 2026-11-16: inside the app there is a notification and a page where the newest version is installed, and pressing Update downloads it and installs it. A super admin sees every app build under **Settings → App releases** (CI hands each build over as a draft; **Publish** makes one the version the app offers, **Retire** stops offering it, **Upload APK** is the manual way, **CI upload token** makes the secret CI uses). Phones that are behind get a push notification when a version is published, and the app shows a notice with an **Update** button (at most one check every six hours). The **App update** page (profile menu) shows the newest version and what is new; in the app **Update** downloads the APK, checks it (https and the ERP's own host only, the announced size and SHA-256, that it is this app and a newer version) and opens Android's installer, where the person confirms (Android never installs silently; the first time it asks to allow installing from this app, and the page has a button for that setting). In a phone browser the same page offers the APK as a normal download, which is how the app is installed the first time. The APK files are kept by the ERP, not by GitHub, so a full GitHub artifact storage no longer stops anyone from getting the app. The ERP app only (ZamZam Mail has its own flow). The app on the phones today has no update bridge: it needs one manual install of a build with this feature; after that it updates from inside. How it works and the phone check: `docs/android-app-update.md`.
@@ -16,7 +20,6 @@
 - In-app Android update (CI): `deploy.yml` steps "Hand the APK to the ERP" (`curl` to the `server.url` of `capacitor.config.json` with the secret `ERP_APK_UPLOAD_TOKEN`; skipped without it, never fails the job) and "Test Android app update". Checked end to end on a local server with the real built APK: the CI `curl` gets 201, publish, the signed link downloads a file with the same SHA-256 (a changed or missing signature gives 403).
 - `resources/css/filament/admin/theme.css` (`@media (max-width: 760px)`): `.zz-mail-composer` and `.zz-mail-cust.is-open` are `position: fixed` inside `.zz-mail`, which is itself fixed in ZamZam Mail and so is its own stacking context (their `z-index: 60` / `55` only counted inside it, under the header and the bar at 45). In ZamZam Mail (`body:has([data-mail-bottom-nav])`) they get `top: calc(4rem + 1px)`, `bottom: 0` and `padding-bottom: calc(3.4rem + env(safe-area-inset-bottom))`; `.zz-mail-qr-pop` is lifted by the same amount. The ERP's own full-screen Email mode is unchanged. Covered by `MailAppModeTest`.
 - ZamZam Mail bottom bar for staff without Settings access: no code change (the Settings tab was already hidden by `EmailInboxSettings::canAccess()` and the page already answers 403); `MailAppModeTest` now locks it in: a sales-staff user of two companies gets Inbox, Search, Compose and Company, four equal-width cells (`flex flex-1`), no Settings.
-
 ## [2.154.0] - 2026-11-18
 
 **Release type:** Minor Feature Update
