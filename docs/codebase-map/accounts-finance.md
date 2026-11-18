@@ -211,3 +211,10 @@ The Accounts & Finance module manages tenant-level financial accounting, multi-s
 - `app/Filament/Pages/Reports.php` adds the `zz-reports-page` page class; the existing `resources/views/filament/pages/reports.blade.php` KPI grid uses `reports-kpis` and keeps no page-local CSS.
 - Phone KPI/table styling is in `resources/css/filament/admin/theme.css`; the report table scrolls horizontally instead of clipping.
 - Report definitions, queries, date presets, totals, exports and permissions are unchanged.
+
+
+## Customer Payments pilot (2026-11-18)
+
+- `app/Filament/Resources/CustomerPayments/Tables/CustomerPaymentsTable.php` — compact customer payment rows, phone card, View/Edit actions.
+- `app/Filament/Resources/CustomerPayments/Schemas/CustomerPaymentInfolist.php` and `resources/views/filament/customer-payments/*.blade.php` — identity/facts/details view.
+- `CustomerPaymentForm` open cards; `ListCustomerPayments`/`TrashedCustomerPayments` shared list layer. Balance/ledger rules and test-payment deletion remain unchanged.
