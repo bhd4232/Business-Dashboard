@@ -29,7 +29,8 @@ android {
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode zzVersionCode
-        versionName "1.0"
+        // "1.0.<build number>": the App update page shows the same name for the installed and the offered version.
+        versionName "1.0.${zzVersionCode}"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

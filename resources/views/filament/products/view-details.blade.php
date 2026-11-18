@@ -50,7 +50,7 @@
                 @foreach ($d['tiers'] as $tier)
                     <li>
                         <span>{{ __('From :count', ['count' => $tier['min_qty']]) }}</span>
-                        <b>{{ \App\Support\MoneyFormatter::currency($tier['price'], 'BDT') }}</b>
+                        <b>{{ \App\Support\MoneyFormatter::screenCurrency($tier['price'], 'BDT') }}</b>
                     </li>
                 @endforeach
             </ul>

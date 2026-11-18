@@ -7,6 +7,7 @@ use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use App\Support\Lang;
 
 class RecipientsRelationManager extends RelationManager
 {
@@ -20,7 +21,7 @@ class RecipientsRelationManager extends RelationManager
                 TextColumn::make('phone')->searchable(),
                 TextColumn::make('recipient_type')
                     ->badge()
-                    ->formatStateUsing(fn (?string $state): string => BroadcastRecipient::TYPES[$state] ?? (string) $state),
+                    ->formatStateUsing(fn (?string $state): string => Lang::map(BroadcastRecipient::TYPES)[$state] ?? (string) $state),
                 TextColumn::make('status')
                     ->badge()
                     ->color(fn (string $state): string => match ($state) {
@@ -28,14 +29,14 @@ class RecipientsRelationManager extends RelationManager
                         'failed' => 'danger',
                         default => 'gray',
                     })
-                    ->formatStateUsing(fn (?string $state): string => BroadcastRecipient::STATUSES[$state] ?? (string) $state),
+                    ->formatStateUsing(fn (?string $state): string => Lang::map(BroadcastRecipient::STATUSES)[$state] ?? (string) $state),
                 TextColumn::make('channel_used')->placeholder('-'),
                 TextColumn::make('error')->limit(60)->tooltip(fn (?BroadcastRecipient $record): ?string => $record?->error)->placeholder('-'),
                 TextColumn::make('sent_at')->dateTime()->placeholder('-'),
             ])
             ->defaultSort('id', 'desc')
             ->filters([
-                SelectFilter::make('status')->options(BroadcastRecipient::STATUSES),
+                SelectFilter::make('status')->options(Lang::map(BroadcastRecipient::STATUSES)),
             ]);
     }
 }

@@ -15,6 +15,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\Schema as SchemaFacade;
 use Illuminate\Support\Str;
+use App\Support\Lang;
 
 class UserForm
 {
@@ -23,7 +24,7 @@ class UserForm
         return $schema
             ->columns(1)
             ->components([
-                Section::make('User Information')
+                Section::make(__('User Information'))
                     ->columnSpanFull()
                     ->schema([
                         TextInput::make('name')
@@ -53,21 +54,21 @@ class UserForm
                             ->preload()
                             ->createOptionForm([
                                 TextInput::make('name')
-                                    ->label('Role Name')
+                                    ->label(__('Role Name'))
                                     ->required()
                                     ->maxLength(255),
 
                                 CheckboxList::make('permissions')
-                                    ->label('Permissions')
-                                    ->options(User::CUSTOM_PERMISSION_OPTIONS)
+                                    ->label(__('Permissions'))
+                                    ->options(Lang::map(User::CUSTOM_PERMISSION_OPTIONS))
                                     ->default(['dashboard.view'])
                                     ->columns(2)
                                     ->bulkToggleable(),
                             ])
                             ->createOptionAction(fn (Action $action): Action => $action
-                                ->label('Create role')
+                                ->label(__('Create role'))
                                 ->icon('heroicon-o-plus')
-                                ->modalHeading('Create user role'))
+                                ->modalHeading(__('Create user role')))
                             ->createOptionUsing(function (array $data): string {
                                 abort_unless(auth()->user()?->canChangePermissions(), 403);
 
@@ -96,12 +97,12 @@ class UserForm
                             ->native(false),
 
                         Toggle::make('is_active')
-                            ->label('Active')
+                            ->label(__('Active'))
                             ->default(true),
                     ])
                     ->columns(2),
 
-                Section::make('Password')
+                Section::make(__('Password'))
                     ->columnSpanFull()
                     ->schema([
                         TextInput::make('password')
@@ -114,11 +115,11 @@ class UserForm
                             ->infoTip(__('Leave blank while editing to keep the current password.')),
                     ]),
 
-                Section::make('Company Access')
+                Section::make(__('Company Access'))
                     ->columnSpanFull()
                     ->schema([
                         Select::make('company_ids')
-                            ->label('Assigned Companies')
+                            ->label(__('Assigned Companies'))
                             ->multiple()
                             // Only companies the signed-in user may hand out
                             // (all for a Super Admin); CreateUser/EditUser
@@ -145,7 +146,7 @@ class UserForm
                             }),
 
                         Select::make('default_company_id')
-                            ->label('Default Company')
+                            ->label(__('Default Company'))
                             // Only companies the signed-in user may hand out
                             // (all for a Super Admin); CreateUser/EditUser
                             // enforce the same rule server-side.

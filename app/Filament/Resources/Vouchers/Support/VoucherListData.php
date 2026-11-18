@@ -23,10 +23,10 @@ class VoucherListData
             $thisMonth = Voucher::query()->where('created_at', '>=', now()->startOfMonth())->count();
 
             return [
-                ['label' => __('Pending'), 'value' => number_format($pending), 'note' => __('Needs review'), 'tone' => $pending > 0 ? 'warn' : 'plain'],
-                ['label' => __('Verified'), 'value' => number_format($verified), 'note' => __('Ready to approve'), 'tone' => 'ok'],
-                ['label' => __('Paid'), 'value' => number_format($paid), 'note' => __('Approved vouchers'), 'tone' => 'ok'],
-                ['label' => __('This month'), 'value' => number_format($thisMonth), 'note' => __('Created this month'), 'tone' => 'plain'],
+                ['label' => __('Pending'), 'value' => \App\Support\BanglaDigits::numberFormat($pending), 'note' => __('Needs review'), 'tone' => $pending > 0 ? 'warn' : 'plain'],
+                ['label' => __('Verified'), 'value' => \App\Support\BanglaDigits::numberFormat($verified), 'note' => __('Ready to approve'), 'tone' => 'ok'],
+                ['label' => __('Paid'), 'value' => \App\Support\BanglaDigits::numberFormat($paid), 'note' => __('Approved vouchers'), 'tone' => 'ok'],
+                ['label' => __('This month'), 'value' => \App\Support\BanglaDigits::numberFormat($thisMonth), 'note' => __('Created this month'), 'tone' => 'plain'],
             ];
         }, []);
     }

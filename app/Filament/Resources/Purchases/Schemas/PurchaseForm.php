@@ -247,7 +247,7 @@ class PurchaseForm
     protected static function supplierField(): Select
     {
         return Select::make('supplier_id')
-            ->label('Supplier')
+            ->label(__('Supplier'))
             ->relationship('supplier', 'name', fn ($query) => $query->where('is_active', true))
             ->searchable(['name', 'phone', 'company_name'])
             ->preload()
@@ -258,12 +258,12 @@ class PurchaseForm
             ])->filter()->join(' | '))
             ->createOptionForm([
                 TextInput::make('name')
-                    ->label('Supplier Name')
+                    ->label(__('Supplier Name'))
                     ->required()
                     ->maxLength(255),
 
                 TextInput::make('company_name')
-                    ->label('Company Name')
+                    ->label(__('Company Name'))
                     ->maxLength(255),
 
                 PhoneInput::make(),
@@ -277,7 +277,7 @@ class PurchaseForm
                     ->required(),
 
                 Textarea::make('address')
-                    ->label('Address')
+                    ->label(__('Address'))
                     ->rows(3)
                     ->columnSpanFull(),
             ])
@@ -305,27 +305,27 @@ class PurchaseForm
     {
         return [
             TextInput::make('lc_number')
-                ->label('LC Number')
+                ->label(__('LC Number'))
                 ->maxLength(255),
 
             DatePicker::make('lc_date')
-                ->label('LC Date'),
+                ->label(__('LC Date')),
 
             TextInput::make('pi_number')
-                ->label('PI Number')
+                ->label(__('PI Number'))
                 ->infoTip(__('Leave empty — filled automatically the first time you click "Generate PI".'))
                 ->maxLength(255),
 
             DatePicker::make('pi_date')
-                ->label('PI Date'),
+                ->label(__('PI Date')),
 
             TextInput::make('ci_number')
-                ->label('CI Number')
+                ->label(__('CI Number'))
                 ->infoTip(__('Leave empty — filled automatically the first time you click "Generate CI".'))
                 ->maxLength(255),
 
             DatePicker::make('ci_date')
-                ->label('CI Date'),
+                ->label(__('CI Date')),
 
             TextInput::make('pl_number')
                 ->label(__('PL Number'))
@@ -406,18 +406,18 @@ class PurchaseForm
     {
         return [
             TextInput::make('name')
-                ->label('Product Name')
+                ->label(__('Product Name'))
                 ->required()
                 ->maxLength(255),
 
             Select::make('category_id')
-                ->label('Category')
+                ->label(__('Category'))
                 ->relationship('category', 'name', fn ($query) => $query->where('is_active', true))
                 ->searchable()
                 ->preload()
                 ->createOptionForm([
                     TextInput::make('name')
-                        ->label('Category Name')
+                        ->label(__('Category Name'))
                         ->required()
                         ->maxLength(255),
 
@@ -445,22 +445,22 @@ class PurchaseForm
                 ->required(),
 
             TextInput::make('sku')
-                ->label('SKU')
+                ->label(__('SKU'))
                 ->required()
                 ->unique(Product::class, 'sku', modifyRuleUsing: CompanyScopedUnique::rule())
                 ->maxLength(255),
 
             TextInput::make('barcode')
-                ->label('Barcode')
+                ->label(__('Barcode'))
                 ->unique(Product::class, 'barcode', modifyRuleUsing: CompanyScopedUnique::rule())
                 ->maxLength(255),
 
             TextInput::make('brand')
-                ->label('Brand')
+                ->label(__('Brand'))
                 ->maxLength(255),
 
             TextInput::make('unit')
-                ->label('Unit')
+                ->label(__('Unit'))
                 ->default('pcs')
                 ->required()
                 ->maxLength(50),
@@ -470,7 +470,7 @@ class PurchaseForm
                 ->maxLength(50),
 
             TextInput::make('cost_price')
-                ->label('Cost Price')
+                ->label(__('Cost Price'))
                 ->numeric()
                 ->prefix('৳')
                 ->default(0)
@@ -478,7 +478,7 @@ class PurchaseForm
                 ->required(),
 
             TextInput::make('sale_price')
-                ->label('Sale Price')
+                ->label(__('Sale Price'))
                 ->numeric()
                 ->prefix('৳')
                 ->default(0)
@@ -486,7 +486,7 @@ class PurchaseForm
                 ->required(),
 
             TextInput::make('stock')
-                ->label('Opening Stock')
+                ->label(__('Opening Stock'))
                 ->integer()
                 ->default(0)
                 ->minValue(0)
@@ -524,20 +524,20 @@ class PurchaseForm
     protected static function customCostsRepeater(): Repeater
     {
         return Repeater::make('custom_costs')
-            ->label('Custom Fields')
+            ->label(__('Custom Fields'))
             ->hidden(fn (Get $get): bool => blank($get('custom_costs')))
             ->table([
-                TableColumn::make('Field Name'),
-                TableColumn::make('Amount'),
+                TableColumn::make(__('Field Name')),
+                TableColumn::make(__('Amount')),
             ])
             ->schema([
                 TextInput::make('label')
-                    ->label('Field Name')
+                    ->label(__('Field Name'))
                     ->required()
                     ->maxLength(255),
 
                 TextInput::make('amount')
-                    ->label('Amount')
+                    ->label(__('Amount'))
                     ->numeric()
                     ->prefix('৳')
                     ->minValue(0)
@@ -874,17 +874,17 @@ class PurchaseForm
     protected static function addCustomCostFieldAction(): Action
     {
         return Action::make('add_custom_cost_field')
-            ->label('Add new field')
+            ->label(__('Add new field'))
             ->icon('heroicon-o-plus')
-            ->modalHeading('Create custom cost field')
+            ->modalHeading(__('Create custom cost field'))
             ->schema([
                 TextInput::make('label')
-                    ->label('Field Name')
+                    ->label(__('Field Name'))
                     ->required()
                     ->maxLength(255),
 
                 TextInput::make('amount')
-                    ->label('Amount')
+                    ->label(__('Amount'))
                     ->numeric()
                     ->prefix('৳')
                     ->minValue(0)

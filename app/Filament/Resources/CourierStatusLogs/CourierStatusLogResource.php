@@ -13,6 +13,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\Auth;
+use App\Support\Lang;
 
 class CourierStatusLogResource extends Resource
 {
@@ -31,14 +32,14 @@ class CourierStatusLogResource extends Resource
     public static function table(Table $table): Table
     {
         return $table->defaultSort('created_at', 'desc')->columns([
-            TextColumn::make('booking.tracking_id')->label('Tracking ID')->searchable(),
-            TextColumn::make('booking.order.order_number')->label('Invoice')->searchable(),
-            TextColumn::make('from_status')->placeholder('New')->badge(),
+            TextColumn::make('booking.tracking_id')->label(__('Tracking ID'))->searchable(),
+            TextColumn::make('booking.order.order_number')->label(__('Invoice'))->searchable(),
+            TextColumn::make('from_status')->placeholder(__('New'))->badge(),
             TextColumn::make('to_status')->badge(),
             TextColumn::make('note')->limit(60),
-            TextColumn::make('creator.name')->label('Changed by')->placeholder('System'),
+            TextColumn::make('creator.name')->label(__('Changed by'))->placeholder(__('System')),
             TextColumn::make('created_at')->dateTime()->sortable(),
-        ])->filters([SelectFilter::make('to_status')->options(CourierBooking::STATUSES)]);
+        ])->filters([SelectFilter::make('to_status')->options(Lang::map(CourierBooking::STATUSES))]);
     }
 
     public static function canViewAny(): bool

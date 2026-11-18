@@ -27,7 +27,7 @@
         </div>
         <div class="trade-actions">
             <x-filament::button tag="a" :href="$printUrl" target="_blank" icon="heroicon-o-printer">{{ __('Print') }}</x-filament::button>
-            <x-filament::button tag="a" :href="$pdfUrl" target="_blank" icon="heroicon-o-document-arrow-down" color="gray" :tooltip="__('PDF file in English')">PDF</x-filament::button>
+            <x-filament::button tag="a" :href="$pdfUrl" target="_blank" icon="heroicon-o-document-arrow-down" color="gray" :tooltip="__('PDF file in English')">{{ __('PDF') }}</x-filament::button>
             <x-filament::button tag="a" :href="$excelUrl" icon="heroicon-o-table-cells" color="gray">Excel</x-filament::button>
         </div>
     </div>

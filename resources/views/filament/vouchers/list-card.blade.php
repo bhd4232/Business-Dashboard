@@ -18,7 +18,7 @@
     <div class="zz-voucher-card-top">
         <div class="zz-voucher-card-identity">
             <b>{{ $voucher->voucher_number }}</b>
-            <span>{{ $voucher->created_at?->format('d M Y') }} @if ($voucher->submitter) · {{ $voucher->submitter->name }} @endif</span>
+            <span>{{ $voucher->created_at?->localFormat('d M Y') }} @if ($voucher->submitter) · {{ $voucher->submitter->name }} @endif</span>
         </div>
         <span class="zz-voucher-card-status zz-voucher-card-status-{{ $statusTone }}">{{ $statusLabel }}</span>
     </div>
@@ -31,7 +31,7 @@
     </div>
 
     <div class="zz-voucher-card-money">
-        <b>{{ MoneyFormatter::currency((float) $voucher->amount, 'BDT') }}</b>
+        <b>{{ MoneyFormatter::screenCurrency((float) $voucher->amount, 'BDT') }}</b>
         <span>{{ $voucher->account?->name ?: '—' }}</span>
     </div>
 </div>

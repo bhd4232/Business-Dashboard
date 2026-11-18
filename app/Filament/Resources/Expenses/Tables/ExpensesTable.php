@@ -18,15 +18,15 @@ class ExpensesTable
         return $table
             ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['category', 'account']))
             ->columns([
-                TextColumn::make('expense_number')->label('Expense Number')->searchable()->sortable(),
-                TextColumn::make('category.name')->label('Category')->searchable()->sortable(),
-                TextColumn::make('account.name')->label('Account')->searchable()->sortable(),
+                TextColumn::make('expense_number')->label(__('Expense Number'))->searchable()->sortable(),
+                TextColumn::make('category.name')->label(__('Category'))->searchable()->sortable(),
+                TextColumn::make('account.name')->label(__('Account'))->searchable()->sortable(),
                 TextColumn::make('expense_date')->date()->sortable(),
                 TextColumn::make('amount')->moneyWithoutTrailingZeroes('BDT')->sortable(),
             ])
             ->filters([
-                SelectFilter::make('expense_category_id')->label('Category')->relationship('category', 'name')->searchable(),
-                SelectFilter::make('account_id')->label('Account')->relationship('account', 'name')->searchable(),
+                SelectFilter::make('expense_category_id')->label(__('Category'))->relationship('category', 'name')->searchable(),
+                SelectFilter::make('account_id')->label(__('Account'))->relationship('account', 'name')->searchable(),
             ])
             ->recordActions([ViewAction::make(), EditAction::make()])
             ->toolbarActions([BulkActionGroup::make([DeleteBulkAction::make()])])

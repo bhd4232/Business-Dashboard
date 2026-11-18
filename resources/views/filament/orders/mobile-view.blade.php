@@ -19,7 +19,7 @@
     $order = $livewire->getRecord();
     $order->loadMissing(['customer', 'reseller', 'items.product', 'items.productVariant', 'latestCourierBooking.provider', 'latestFraudCheck']);
 
-    $money = fn ($amount): string => MoneyFormatter::currency($amount, 'BDT');
+    $money = fn ($amount): string => MoneyFormatter::screenCurrency($amount, 'BDT');
     $actions = $livewire->mobileActions();
     $customer = $order->customer;
     $customerUrl = OrderInfolist::customerUrl($order);
@@ -62,7 +62,7 @@
         </a>
         <div class="zz-ov-title">
             <b>{{ $order->order_number }}</b>
-            <span>{{ $order->order_date?->format('M j, Y') }}</span>
+            <span>{{ $order->order_date?->localFormat('M j, Y') }}</span>
         </div>
         @if ($previousUrl)
             <a href="{{ $previousUrl }}" class="zz-ov-ib" aria-label="{{ __('Previous order') }}"><x-filament::icon icon="heroicon-o-arrow-up" class="zz-ov-i" /></a>
@@ -81,7 +81,7 @@
         @endif
 
         <div class="zz-ov-chips">
-            <span class="zz-ov-chip zz-ov-chip-{{ $statusTone }}">{{ Order::STATUSES[$order->status] ?? str($order->status)->headline() }}</span>
+            <span class="zz-ov-chip zz-ov-chip-{{ $statusTone }}">{{ __(Order::STATUSES[$order->status] ?? str($order->status)->headline()) }}</span>
             <span class="zz-ov-chip">{{ __('Delivery') }}: {{ $order->deliveryStatusLabel() }}</span>
             @if (! $order->usesCourier())
                 <span class="zz-ov-chip zz-ov-chip-pri">{{ $order->deliveryMethodLabel() }}</span>
@@ -90,7 +90,7 @@
             @if (filled($order->sales_channel))
                 <span class="zz-ov-chip">{{ Order::salesChannelLabel($order->sales_channel) }}</span>
             @endif
-            <span class="zz-ov-chip">{{ Order::SOURCES[$order->source ?? Order::SOURCE_ADMIN] ?? str($order->source)->headline() }}</span>
+            <span class="zz-ov-chip">{{ __(Order::SOURCES[$order->source ?? Order::SOURCE_ADMIN] ?? str($order->source)->headline()) }}</span>
             @if ($order->reseller)
                 <span class="zz-ov-chip zz-ov-chip-pri">{{ __('Reseller') }}: {{ $order->reseller->business_name ?: $order->reseller->name }}</span>
             @endif
@@ -152,7 +152,7 @@
                     @if ($ownCourier->refundedTo($order) > 0)
                         <div><span>{{ __('Returned to the reseller\'s deposit') }}</span><b>{{ $money($ownCourier->refundedTo($order)) }}</b></div>
                     @endif
-                    <div><span>{{ __('Packed') }}</span><b>{{ $order->reseller_parcel_packed_at?->format('d M Y, h:i A') ?? __('Not yet') }}</b></div>
+                    <div><span>{{ __('Packed') }}</span><b>{{ $order->reseller_parcel_packed_at?->localFormat('d M Y, h:i A') ?? __('Not yet') }}</b></div>
                 </div>
                 @if (($paymentLines = OrderInfolist::resellerPaymentLines($order)) !== [])
                     <ul class="zz-ov-feed">
@@ -243,18 +243,18 @@
         <details class="zz-ov-card zz-ov-fold">
             <summary><span>{{ __('Weight, costs and profit') }}</span><x-filament::icon icon="heroicon-o-chevron-down" class="zz-ov-i zz-ov-sm" /></summary>
             <div class="zz-ov-kv">
-                <div><span>{{ __('Total Weight') }}</span><b>{{ number_format($weight, 3) }} kg</b></div>
+                <div><span>{{ __('Total Weight') }}</span><b>{{ \App\Support\BanglaDigits::numberFormat($weight, 3) }} kg</b></div>
                 <div><span>{{ __('Associated Costs') }}</span><b>{{ $money($order->totalCost()) }}</b></div>
                 <div><span>{{ __('Profit') }}</span><b class="{{ $profit >= 0 ? 'zz-ov-good' : 'zz-ov-badtext' }}">{{ $money($profit) }}</b></div>
             </div>
         </details>
 
         <details class="zz-ov-card zz-ov-fold">
-            <summary><span>{{ __('Customer risk score') }}</span><b>{{ $risk?->risk_score !== null ? $risk->risk_score.' · '.(CustomerRiskProfile::LEVELS[$risk->risk_level ?? ''] ?? $risk->risk_level) : __('Not checked') }}</b></summary>
+            <summary><span>{{ __('Customer risk score') }}</span><b>{{ $risk?->risk_score !== null ? $risk->risk_score.' · '.__(CustomerRiskProfile::LEVELS[$risk->risk_level ?? ''] ?? $risk->risk_level) : __('Not checked') }}</b></summary>
             <div class="zz-ov-kv">
-                <div><span>{{ __('Checked At') }}</span><b>{{ $risk?->created_at?->format('d M Y, h:i A') ?? __('Never') }}</b></div>
-                <div><span>{{ __('Review Status') }}</span><b>{{ \App\Models\CustomerRiskReview::STATUSES[$order->latestRiskReview?->status ?? ''] ?? __('Not required') }}</b></div>
-                <div><span>{{ __('Approval Type') }}</span><b>{{ \App\Models\CustomerRiskReview::TYPES[$order->latestRiskReview?->approval_type ?? ''] ?? __('Not required') }}</b></div>
+                <div><span>{{ __('Checked At') }}</span><b>{{ $risk?->created_at?->localFormat('d M Y, h:i A') ?? __('Never') }}</b></div>
+                <div><span>{{ __('Review Status') }}</span><b>{{ \App\Support\Lang::map(\App\Models\CustomerRiskReview::STATUSES)[$order->latestRiskReview?->status ?? ''] ?? __('Not required') }}</b></div>
+                <div><span>{{ __('Approval Type') }}</span><b>{{ \App\Support\Lang::map(\App\Models\CustomerRiskReview::TYPES)[$order->latestRiskReview?->approval_type ?? ''] ?? __('Not required') }}</b></div>
                 <div><span>{{ __('Review Note') }}</span><b>{{ filled($order->latestRiskReview?->review_note) ? $order->latestRiskReview->review_note : '—' }}</b></div>
             </div>
         </details>

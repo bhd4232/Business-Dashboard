@@ -34,11 +34,11 @@ class ListStorefrontSlides extends ListRecords
     protected function paginationDisplayAction(): Action
     {
         return Action::make('paginationDisplay')
-            ->label('Pagination display')
+            ->label(__('Pagination display'))
             ->icon('heroicon-o-view-columns')
-            ->modalHeading('Banner pagination display')
-            ->modalDescription('Show or hide the hero banner\'s dot navigation for each display type. This applies to the whole banner carousel, not a single slide.')
-            ->modalSubmitActionLabel('Save')
+            ->modalHeading(__('Banner pagination display'))
+            ->modalDescription(__('Show or hide the hero banner\'s dot navigation for each display type. This applies to the whole banner carousel, not a single slide.'))
+            ->modalSubmitActionLabel(__('Save'))
             ->visible(fn (): bool => static::activeStorefrontSetting() !== null)
             ->fillForm(fn (): array => [
                 'banner_pagination_desktop' => static::activeStorefrontSetting()?->showsBannerPagination('desktop') ?? true,
@@ -46,11 +46,11 @@ class ListStorefrontSlides extends ListRecords
             ])
             ->schema([
                 Toggle::make('banner_pagination_desktop')
-                    ->label('Show pagination on desktop')
+                    ->label(__('Show pagination on desktop'))
                     ->infoTip(__('Screens 1024px and wider.'))
                     ->default(true),
                 Toggle::make('banner_pagination_mobile')
-                    ->label('Show pagination on mobile')
+                    ->label(__('Show pagination on mobile'))
                     ->infoTip(__('Screens narrower than 1024px.'))
                     ->default(true),
             ])
@@ -68,7 +68,7 @@ class ListStorefrontSlides extends ListRecords
 
                 Notification::make()
                     ->success()
-                    ->title('Banner pagination display updated')
+                    ->title(__('Banner pagination display updated'))
                     ->send();
             });
     }

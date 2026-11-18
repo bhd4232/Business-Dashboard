@@ -11,7 +11,7 @@
             ['label' => __('All orders'), 'value' => $figures['all']],
             ['label' => __('Waiting for delivery'), 'value' => $figures['shipping'], 'note' => __('On the way to the customer')],
             ['label' => __('Completed'), 'value' => $figures['completed']],
-            ['label' => __('Pending profit'), 'value' => MoneyFormatter::currency($figures['pending_profit'], $currency), 'note' => __('Payable after delivery'), 'color' => 'success'],
+            ['label' => __('Pending profit'), 'value' => MoneyFormatter::screenCurrency($figures['pending_profit'], $currency), 'note' => __('Payable after delivery'), 'color' => 'success'],
         ]])
     </div>
 

@@ -12,6 +12,8 @@ use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
+use App\Support\Lang;
 
 /**
  * Order-level "Associated Costs" ledger (OrderCost) — Purchase / Courier
@@ -25,21 +27,26 @@ class CostsRelationManager extends OrderLedgerRelationManager
 
     protected static ?string $title = 'Associated Costs';
 
+    public static function getTitle(Model $ownerRecord, string $pageClass): string
+    {
+        return __('Associated Costs');
+    }
+
     public function form(Schema $schema): Schema
     {
         return $schema->components([
             Select::make('cost_head')
-                ->label('Cost Head')
-                ->options(OrderCost::HEADS)
+                ->label(__('Cost Head'))
+                ->options(Lang::map(OrderCost::HEADS))
                 ->default(OrderCost::HEAD_OTHER)
                 ->native(false)
                 ->required(),
-            TextInput::make('amount')
+            TextInput::make('amount')->label(__('Amount'))
                 ->numeric()
                 ->prefix('৳')
                 ->minValue(0)
                 ->required(),
-            Textarea::make('note')
+            Textarea::make('note')->label(__('Note'))
                 ->rows(2)
                 ->columnSpanFull(),
         ]);

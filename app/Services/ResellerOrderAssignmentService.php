@@ -5,6 +5,8 @@ namespace App\Services;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\Product;
+use App\Models\ProductVariant;
 use App\Models\ResellerCommission;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -80,6 +82,53 @@ class ResellerOrderAssignmentService
         });
 
         app(ResellerCommissionService::class)->sync($order->refresh());
+    }
+
+    /**
+     * Owner rule 2026-11-18: a discount on a reseller's order is the reseller's, so it can never be more than the
+     * profit they make on it (what the lines sell for minus what the store charges the reseller for them): any more
+     * would come out of the store. Returns that ceiling for the order being edited in the ERP form, or null when no
+     * ceiling applies (an order of no reseller, or one paid in advance -- zero condition / own courier -- where the
+     * reseller pays the store's price and has no profit line).
+     *
+     * @param  array<int|string, array<string, mixed>>  $items  the form's item rows (quantity, unit_price, product, variation)
+     */
+    public function maxDiscount(?Order $record, mixed $resellerId, array $items): ?float
+    {
+        $resellerId = filled($resellerId) ? (int) $resellerId : null;
+
+        if ($resellerId === null || ($record?->exists && $record->isResellerPrepaid())) {
+            return null;
+        }
+
+        $costPerUnit = (float) (app(\App\Services\CompanyContext::class)->company()?->storefrontSetting?->reseller_cost_per_unit ?? 0);
+        $profit = 0.0;
+
+        foreach ($items as $key => $row) {
+            $quantity = (int) ($row['quantity'] ?? 0);
+            $unitPrice = (float) ($row['unit_price'] ?? 0);
+            $line = str_starts_with((string) $key, 'record-')
+                ? OrderItem::withoutGlobalScopes()->find((int) substr((string) $key, 7))
+                : null;
+            $sameProduct = $line
+                && (int) $line->product_id === (int) ($row['product_id'] ?? 0)
+                && (int) $line->product_variant_id === (int) ($row['product_variant_id'] ?? 0);
+
+            // A line already on the order keeps the cost it froze; a new or changed one is costed at today's store rate.
+            $base = $sameProduct ? $line->reseller_base_price : null;
+
+            if ($base === null && ! $sameProduct && filled($row['product_id'] ?? null)) {
+                $product = Product::withoutGlobalScopes()->find((int) $row['product_id']);
+                $variant = filled($row['product_variant_id'] ?? null) ? ProductVariant::withoutGlobalScopes()->find((int) $row['product_variant_id']) : null;
+                $base = $product ? ResellerPricing::storeRateFor($product, $variant, $costPerUnit) : null;
+            }
+
+            if ($base !== null) {
+                $profit += ($unitPrice - (float) $base) * $quantity;
+            }
+        }
+
+        return max(0.0, round($profit, 2));
     }
 
     /**

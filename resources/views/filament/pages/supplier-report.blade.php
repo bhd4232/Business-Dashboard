@@ -78,7 +78,7 @@
             @else
                 <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     @foreach ([
-                        [__('Purchases'), $this->number($summary['purchase_count']), $summary['first_date']?->format('d M Y').' – '.$summary['last_date']?->format('d M Y')],
+                        [__('Purchases'), $this->number($summary['purchase_count']), $summary['first_date']?->localFormat('d M Y').' – '.$summary['last_date']?->localFormat('d M Y')],
                         [__('Total landed cost'), $this->money($summary['landed_cost']), __('Purchase :purchase + import :import', ['purchase' => $this->money($summary['purchase_value']), 'import' => $this->money($summary['import_cost'])])],
                         [__('Sales'), $this->money($summary['revenue']), __(':sold units sold', ['sold' => $this->number($summary['sold'])])],
                         [__('Average sale price'), $summary['avg_price'] === null ? '—' : $this->money($summary['avg_price']), __('per unit')],
@@ -136,7 +136,7 @@
                             <tbody>
                                 @foreach ($report['purchases'] as $row)
                                     <tr class="border-t border-gray-200 dark:border-white/10">
-                                        <td class="py-1.5 pe-3">{{ $row['purchase_date']?->format('d M Y') }}</td>
+                                        <td class="py-1.5 pe-3">{{ $row['purchase_date']?->localFormat('d M Y') }}</td>
                                         <td class="py-1.5 pe-3">{{ $row['purchase_number'] }}</td>
                                         <td class="py-1.5 pe-3">{{ $row['warehouse'] ?? '-' }}</td>
                                         <td class="{{ $td }}">{{ $this->number($row['ordered']) }}</td>
@@ -305,7 +305,7 @@
                                 <tbody>
                                     @foreach ($page['batches'] as $batch)
                                         <tr class="border-t border-gray-200 dark:border-white/10">
-                                            <td class="py-1.5 pe-3">{{ $batch['purchase_date']?->format('d M Y') }}</td>
+                                            <td class="py-1.5 pe-3">{{ $batch['purchase_date']?->localFormat('d M Y') }}</td>
                                             <td class="py-1.5 pe-3">{{ $batch['purchase_number'] }}</td>
                                             <td class="{{ $td }}">{{ $this->number($batch['ordered']) }}</td>
                                             <td class="{{ $td }}">{{ $this->money($batch['unit_cost']) }}</td>

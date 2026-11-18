@@ -22,7 +22,7 @@
             'step' => 1,
             'label' => __('Items'),
             'value' => $d['itemCount'] > 0
-                ? __(':count products', ['count' => $d['itemCount']]).' · '.__(':count pcs', ['count' => number_format($d['pieces'])]).' · '.$d['subtotal']
+                ? __(':count products', ['count' => $d['itemCount']]).' · '.__(':count pcs', ['count' => \App\Support\BanglaDigits::numberFormat($d['pieces'])]).' · '.$d['subtotal']
                 : null,
             'empty' => __('No products added yet'),
         ],
@@ -88,7 +88,7 @@
         <i style="width: {{ $d['paidPercent'] }}%"></i>
     </div>
     <div class="zz-pw-paid-text">
-        <span>{{ __(':percent% paid', ['percent' => $d['paidPercent']]) }} &middot; {{ __('Paid') }} {{ $d['paid'] }}</span>
+        <span>{{ __(':percent% paid', ['percent' => \App\Support\BanglaDigits::localize((string) $d['paidPercent'])]) }} &middot; {{ __('Paid') }} {{ $d['paid'] }}</span>
         <span>{{ __('Due') }} <b>{{ $d['due'] }}</b></span>
     </div>
     <p class="zz-pw-landed">{{ __('Landed cost total') }} {{ $d['landed'] }}</p>

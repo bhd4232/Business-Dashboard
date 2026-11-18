@@ -14,6 +14,105 @@ Needs Bangla review: none.
 
 Commit status: committed on feature/mail-app-distribution on the owner's approval 2026-11-19 and pushed to main (see git log).
 
+## 2026-11-18 — The Android app updates itself from the ERP (notification + App update page)
+
+Owner request: "inside the Android app there is a notification of an app upgrade and a page from which the new version can be installed, and pressing Update downloads the app and installs it". Done as: the ERP keeps the APK files (GitHub's artifact storage was full and needs a login), a super admin publishes a build, phones that are behind get a push and an in-app notice, and the App update page downloads and installs.
+
+Decisions I made (change on request): CI hands every build over as a **draft** and a super admin presses **Publish** (otherwise every docs commit would notify everyone); one global app (not per company); ERP app only (ZamZam Mail keeps its own flow); Android always asks the person to confirm the installation, and the first time to allow installing from this app (no app can install silently).
+
+What changed: see `CHANGELOG.md` [Unreleased] ("Added" and the four Technical Notes bullets) and `docs/android-app-update.md` (how it works, the owner's steps, what must hold, the phone check).
+Files: `database/migrations/2026_11_18_200000_create_android_releases_table.php`, `..._200100_add_app_version_code_to_push_devices_table.php`; `app/Models/AndroidRelease.php`; `app/Services/AndroidReleaseService.php`, `AndroidReleasePushService.php`; `app/Jobs/SendAndroidReleasePushJob.php`; `app/Support/AndroidReleaseUploadToken.php`; `app/Http/Controllers/Api/AndroidReleaseUploadController.php`, `Admin/AndroidAppController.php`; `app/Filament/Pages/AndroidAppUpdate.php`; `app/Filament/Resources/AndroidReleases/*`; `resources/js/android-app-update.js`; `resources/views/filament/pages/android-app-update.blade.php`, `filament/partials/android-app-update.blade.php`; `android/app/src/main/java/com/zamzamint/erp/AppUpdateBridge.java`, `AppUpdatePolicy.java`, `AppUpdateReceiver.java`, `android/app/src/erp/AndroidManifest.xml`; `.github/workflows/deploy.yml`.
+
+Verification:
+- `AndroidReleaseUpdateTest` (16) and `AndroidAppUpdatePagesTest` (11): upload with and without the token, a file that is not an APK, replacing a draft, never a published one, pruning, publish rules, the info endpoint, signed download (changed / missing / expired signature, missing file), the push audience, stale tokens, the version code a phone registers, the screens and who may use them. `npm run test:android-app-update` 9 and `npm run test:push-notifications` 18 passed. `./gradlew testErpDebugUnitTest`: `AppUpdatePolicyTest` 9 passed (with the two existing classes). Both flavors build; the ERP APK has `REQUEST_INSTALL_PACKAGES` and the receiver, the Mail APK neither.
+- End to end on a local server with the real built APK (5 MB): the CI `curl` upload gives 201, the wrong token 401, publish, the signed link downloads a byte-identical file (same SHA-256), a changed or missing signature 403.
+- **Not tried on a phone:** the part inside Android (download in the app, PackageInstaller, Android's confirmation window, the permission screen). That needs a real device; the steps are in `docs/android-app-update.md`.
+
+Needs Bangla review: the 74 new keys (names such as "App releases", "Publish", "Retire", "CI upload token", the update page texts, and the error texts).
+
+Owner steps: 1) after this is on `main`: Settings → App releases → CI upload token → Make the token → put it into the GitHub secret `ERP_APK_UPLOAD_TOKEN`; 2) make sure the ERP's `storage/app` is a persistent volume; 3) install one APK with this feature by hand (the App update page offers the download in a phone browser); 4) publish a newer build and try Update on the phone.
+
+Commit status:
+- Committed to the feature branch `claude/order-management-features-nafks7` and put on `main` on the owner's explicit approval (2026-11-18). Full suite after the last merge with `main`: 4768 passed, 1 failed (fixed afterwards: the App update page had no navigation label, and `AdminSidebarBanglaTest` wants a Bangla key for every menu name; it now uses the existing key `App update`). Earlier full run: the manual APK upload field said 30 MB, the server accepts 12 MB (fixed).
+
+## 2026-11-18 - Merge of `origin/main` into the feature branch; release versions of the latest deploys
+
+- **Why:** the owner approved putting this branch on `main` and noticed that the latest deploys did not get a new version number.
+- **Version cause:** `release:cut` (deploy job) only cuts a version when `[Unreleased]` has notes. Twelve notes of the latest deploys sat under versions that were already cut (2.153.0, 2.152.2, 2.152.1, 2.151.0, 2.148.0). They are moved back to `[Unreleased]`, so the deploy after this push cuts one new version holding them and this branch's work. `docs/rules/release-notes.md` got the "re-check after every merge" rule.
+- **Merge:** 25 conflicting files resolved by hand, both sides kept. Main's redesigned screens (Customers, Products, Quotations, Vouchers, Orders ledger cards, reseller order detail) were taken as the base; this branch's `__()` labels, `Lang::map`, Bangla-digit formatters (`screenCurrency`, `numberFormat`, `localFormat`) and the Trash/ⓘ rules were put back on them. `lang/en.json` and `lang/bn.json` merged key by key (no key lost); where both sides had translated the same key differently, main's wording was kept (list below).
+- **Needs Bangla review:** 18 keys where main's wording won over this branch's: "Add item", "Customer Payment", "Supplier Payment", "Fund Transfer", "Basic Information", "VAT Rate", "Minimum order quantity (MOQ)", "Tiered prices", "Mark Sent", "Mark Accepted", "Mark Rejected", "Convert to Order", "Business Expense", "Investor Payout (Mudarabah)", "Rejection reason", "Fund transfer approved.", "Fund transfer rejected.", "Valid until", "Deleted". New keys: "Select company", "Open order :number" and three reseller activity-feed lines.
+- Commit status: merge commit on `claude/upbeat-franklin-hy6fhr` after the full suite; pushed to `main` on the owner's go-ahead (2026-11-18).
+
+## 2026-11-18 - Taka amounts in Bangla digits, calculation in English digits
+
+- **Why:** the owner asked for taka amounts in Bangla digits, with the rule that the backend and the database keep English digits and only the screen shows Bangla.
+- **What:** `MoneyFormatter::screenNumber()/screenCurrency()` and `BanglaDigits::numberFormat()` print for a person; `number()/currency()` and `number_format()` stay Latin for programs. About 440 display call sites in the admin were switched, plus the Filament money macros, stat cards, tab and sidebar count badges, the report table, the order activity timeline and the paid-share lines. In Bangla, thousands are grouped 12,34,567 (as Filament's own number columns already did), so one screen no longer mixes two groupings.
+- **Stays Latin on purpose:** every calculation and stored value; printed invoices and documents; CSV/XLSX/PDF exports; messages to customers, couriers and the AI; the storefront; identifiers (order and invoice numbers, SKUs, tracking IDs, phone numbers); number inputs (a browser's number box takes only Latin digits); chart axes.
+- **Important files:** `app/Support/MoneyFormatter.php`, `app/Support/BanglaDigits.php`, `app/Filament/Widgets/Support/LocalizedStat.php`, `app/Filament/Schemas/LocalizedTab.php`, `app/Providers/AppServiceProvider.php`, `resources/views/vendor/filament-panels/components/sidebar/item.blade.php`, `tests/Feature/BanglaAmountsTest.php`.
+- **Verification:** the new test (5 tests); all admin pages rendered in Bangla against the seeded scratch database show no Latin-digit amount left (only the printed order, a document, stays Latin); full suite result below.
+- **For the next developer:** new admin screen text uses `screenCurrency()` / `screenNumber()` / `BanglaDigits::numberFormat()`; a document, export or outgoing message uses the plain ones.
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr` after the full suite passed (4690 passed, 7 skipped); `main` only on the owner's go-ahead.
+
+## 2026-11-16 - Leftover English on the admin pages (second sweep)
+
+- **Why:** after the last sweep the owner said "next task". The remaining English was text the code builds itself, and text that shows only after an action.
+- **What:** a second probe (all admin pages in Bangla) found 81 texts that had a Bangla key but were printed without `__()`: status words in options and filters, voucher and stat-card labels, the Cloud Storage help pop-ups, the category icon picker, the Authenticator-app card. They are wrapped. A static sweep wrapped the plain literals left in `->title()/->body()/->label()/->modalHeading()` and similar calls, and notification texts with a name or number became placeholder keys. Filament actions are translated globally. About 190 new keys.
+- **Names the system creates (owner request 2026-11-17):** the system accounts, the Main Warehouse and the built-in roles read in Bangla through `TranslatesSystemName`; the database keeps English and a typed name is never translated.
+- **Left on purpose:** SMS template bodies, the English release notes, example placeholders, and names in the audit log. Amounts, KPI numbers and tab badge counts still use Latin digits (open question to the owner).
+- **Important files:** `app/Providers/AppServiceProvider.php`, `app/Filament/Pages/CloudStorageSettings.php`, `app/Filament/Pages/Integrations.php`, `app/Models/StockMovement.php`, `app/Models/User.php`, `app/Support/StorefrontThemeRegistry.php`, `resources/views/filament/forms/components/category-icon-picker.blade.php`, `lang/vendor/filament-panels/bn/auth/multi-factor/app/provider.php`, `lang/en.json`, `lang/bn.json`, `tests/Feature/AdminLeftoverEnglishBanglaTest.php`, `app/Models/Concerns/TranslatesSystemName.php`, `tests/Feature/SystemNamesBanglaTest.php`.
+- **Verification:** the all-pages probe fell from 81 keyed texts to 8 (all data, release notes or SMS bodies); the new test and the lint pass; full suite result below.
+- **Needs Bangla review:** about 190 new keys, mostly the Cloud Storage (Cloudflare R2) help steps, the notification sentences and the voucher words.
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr` after the full suite passed (4685 passed, 7 skipped); `main` only on the owner's go-ahead.
+
+## 2026-11-16 - Every other admin page rendered in Bangla and the English found fixed
+
+- **Why:** after Orders, Customers, Courier and the Trash pages, the owner asked for the next task. A probe rendered all 223 admin pages in Bangla and listed the English left: 738 distinct texts on 221 pages (apart from the release-notes history and the category icon list, which are English content).
+- **What:** the literals on those pages were wrapped in `__()` (PHP and Blade), constant label maps use `Lang::map()`, and about 900 Bangla keys were added to `lang/en.json` and `lang/bn.json`. The count fell to 172 distinct texts on 68 pages.
+- **Left on purpose:** data an admin typed or chose (role names such as "Trade Owner", the default AI prompt texts, company and customer names), identifiers and example values (`smtp.gmail.com`, `whisper-1`), and about 100 one-off places where the text sits inside code that is not a plain label (status words built from a code, the voucher tab titles, the stock-movement types, the Sales Automation statuses). They are the next small task.
+- **Important files:** `app/Filament/Pages/*`, `app/Filament/Resources/*`, `resources/views/filament/pages/*`, `lang/en.json`, `lang/bn.json`, `tests/Feature/AdminSettingsPagesBanglaTest.php`.
+- **Not covered:** the reseller, IMS, investor and trade panels (checked in their own earlier phases), and the English release notes.
+- **Needs Bangla review:** about 900 new keys. Please look at the technical wording first (Meta, Cloud Storage, Integrations), the permission names and the finance words.
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr` after the full suite passed (4677 passed, 7 skipped); `main` only on the owner's go-ahead.
+
+## 2026-11-16 - Dates, times and counts in Bangla (identifiers stay Latin)
+
+- **Why:** the screenshots showed "নভে 16, 2026" (Bangla month, Latin day and year) and "3 এর মধ্যে 1 থেকে 3". The owner approved fixing it, with one rule: **IDs are not changed to Bangla, because they are the main key for finding a source** (decision 2026-11-16).
+- **What:** dates, times and "3 days ago" in tables and detail pages show Bangla month names and Bangla digits; the default formats are "১৬ নভেম্বর ২০২৬" and "১৬ নভেম্বর ২০২৬, ০৯:১৪". About 40 hand-written `->format('d M Y')` calls now use the `localFormat()` Carbon macro. Filament's counts in its own sentences use Bangla digits.
+- **Not changed on purpose:** order and invoice numbers, SKUs, tracking IDs, phone numbers, record IDs, amounts, KPI numbers and badge counts. Settings format samples and the inbox timestamps (with time zone) keep their English format.
+- **Important files:** `app/Support/BanglaDigits.php`, `app/Support/BanglaCountTranslator.php`, `app/Filament/Support/LocalizesDateDigits.php`, `app/Filament/{Tables/Columns,Infolists/Components}/Localized*.php`, `app/Providers/AppServiceProvider.php`, `tests/Feature/BanglaDatesAndCountsTest.php`.
+- **Verification:** `BanglaDatesAndCountsTest`; browser screenshots of the Orders list and detail, Customers, and the Customer Payments Trash in Bangla.
+- **Open question for the owner:** should amounts ("৳ 500") and the KPI / badge numbers also use Bangla digits? They are left in Latin digits for now.
+- **Also fixed (not from this change):** `InboundEmailTest` failed from 16 Nov 2026 because its fixture mails are dated 2 Nov 2026 and the resolver only joins a same-subject mail within 14 days of `now()`. It failed on the already-pushed commit too. The test now freezes the clock just after the fixtures; no production code changed.
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr`; the full suite ran 4674 passed and the one time-dependent failure above, fixed afterwards and re-run with the Email, Inbox and date tests (388 passed). `main` only on the owner's go-ahead.
+
+## 2026-11-16 - Anek Bangla font and the browser check of the Trash pages
+
+- **Why:** the owner asked for (3) a browser check of the Trash pages and the test-payment switch, and for the Anek Bangla font (already installed in the ERP) to be set as the Bangla font.
+- **Font:** `resources/css/filament/anek-bangla.css` (Bengali-range `@font-face` from `resources/fonts/anek-bangla`) imported by the admin, IMS and trade themes; English keeps Inter. Checked in a real browser: the face reports `loaded`, the computed stack is `"Inter Variable", "Anek Bangla", ...`. `npm run build` ran clean.
+- **Browser check (Playwright, Bangla, scratch database):** Customers Trash, Customer Payments list → bulk delete → the "type DELETE" confirmation and the "These are test payments" switch → the test payment goes to Trash with a "moved to trash" notice → Trash page shows Restore and Delete permanently → Restore works; Products Trash; the Orders Trash pop-up. The checks found real English in the Orders trash pop-up, the payment method column and about 20 Trash pages; all fixed and covered by `TrashPagesBanglaTest`.
+- **Important files:** `resources/css/filament/anek-bangla.css`, `app/Livewire/OrderTrashTable.php`, `app/Filament/Resources/{Products,Leads,Quotations,Vouchers,Users,UserRoles,StockPools,Offers,...}/`, `lang/en.json`, `lang/bn.json`, `tests/Feature/{AnekBanglaFontTest,TrashPagesBanglaTest}.php`.
+- **Not covered:** dates ("16 Nov 2026"), the reseller / reseller-level Trash pages (403 for the test user), numbers inside notifications ("1 টি"), and data (account names such as "Customer Due", source names such as "Facebook").
+- **Needs Bangla review:** the ~450 new keys, especially the permission names (e.g. "Trade Portal: …", "IMS: …"), the voucher and lead status names, and the Bangla for "Warm" ("গরম হচ্ছে").
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr` after the full suite passed (4668 passed, 7 skipped); `main` only on the owner's go-ahead.
+
+## 2026-11-16 - Customers, Customer Payments and Courier pages read in Bangla
+
+- **Why:** the owner asked for the Customers, Customer Payments and Courier pages (after Orders and the sidebar) to be fully Bangla/English.
+- **What:** app-wide `translateLabel()` on fields, entries, columns and filters; `Lang::map()` for status/risk/type/method lists; the page title, header and `InfoTip::heading()` translate; literals in the Customers, Customer Payments and 11 Courier resources, the Courier pages and their Blade views wrapped in `__()`; ~330 keys added; `lang/vendor/filament-*/bn/` fills 55 labels Filament's own Bangla pack lacks (table counters, "Skip to content", Yes/No, section collapse, image editor); the Upgrade App dialog translated.
+- **Important files:** `app/Providers/AppServiceProvider.php`, `app/Support/Lang.php`, `resources/views/vendor/filament-panels/components/{header,layout}/`, `lang/vendor/`, `app/Filament/Resources/{Customers,CustomerPayments,Courier*,CustomerRisk*,CustomerBlacklists}/`, `app/Filament/Pages/Courier*.php`, `tests/Feature/CustomersAndCourierBanglaTest.php`.
+- **Verification:** `CustomersAndCourierBanglaTest` (pages rendered with `admin_locale=bn`, English stays English); the Customers/Courier/InfoTip/TranslationParity filter run.
+- **Not covered:** the same auto-label rule now helps every other page, but their remaining English (option lists, notifications, custom Blade text) is not checked page by page; dates ("16 Nov 2026") are still English.
+- **Needs Bangla review:** the new keys (Courier labels, risk-rule settings, API field names, the Filament overrides).
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr` after the full suite passed (4664 passed, 7 skipped); `main` only on the owner's go-ahead.
+
+## 2026-11-16 - Admin sidebar, groups and breadcrumb read in Bangla
+
+- **Why:** the owner's screenshot of Sales -> Orders in Bangla still had the menu (Sales, Customers...) in English.
+- **What:** the Filament sidebar group/item views and the breadcrumb view are overridden to print `__()` of each label; ~75 menu-name keys added to `lang/en.json` and `lang/bn.json`; "Profile Settings", "Upgrade App" and its badge translated.
+- **Important files:** `resources/views/vendor/filament-panels/components/sidebar/`, `resources/views/vendor/filament/components/breadcrumbs.blade.php`, `app/Providers/Filament/AdminPanelProvider.php`, `tests/Feature/AdminSidebarBanglaTest.php`.
+- **Verification:** `AdminSidebarBanglaTest` (every menu name has a key; Bangla and English sidebar and breadcrumb); browser screenshots of the Orders page in both languages.
+- **Needs Bangla review:** the ~75 menu-name translations (e.g. "Risk Profiles", "Shared Stock Pools", "Prompt Enhancer").
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr` after the full suite passed (4659 passed, 7 skipped); `main` only on the owner's go-ahead.
 ## 2026-11-17 — ZamZam Mail: the mailbox now fits the screen on a real phone (follow-up)
 
 Owner, with a screenshot from a real phone after the header/bar fix went live: the list card ends about 118 CSS px above the bottom bar, empty screen between (header and bar are fine). My `.zz-mail` height `calc(100dvh - 9.25rem - safe area)` did not match the real WebView (the 375px desktop check had looked right, so that check was not enough). Owner asked that it be flexible: fit any phone's screen.
@@ -337,7 +436,23 @@ Commit status: committed and pushed to `ccr-0351925f-dtxzem`; not on `main`.
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-18 (latest) - Reseller order: cost covers every product and the delivery charge
+## 2026-11-18 (later) - Discount on a reseller order: at most the reseller's profit
+
+Owner request: stop a discount larger than the reseller's profit (the part above it would come out of the store).
+
+What changed:
+- `app/Services/ResellerOrderAssignmentService.php::maxDiscount()`: the ceiling = Σ (unit price − frozen store rate) × quantity of the form's lines; a new or changed line is costed at today's store rate (`ResellerPricing::storeRateFor()`); null (no ceiling) for an order of no reseller or a prepaid one.
+- `app/Filament/Resources/Orders/Schemas/OrderForm.php`: the `discount` field refuses more than the ceiling (checked again on every save, so a lower price or a new product is caught) and shows the ceiling in its ⓘ.
+- 2 new lang keys (en + bn).
+
+Known limits: only the ERP order form can set a discount, so only it is guarded (a direct database or import write is not); the portal's own edit never sets one. Zero-condition / own-courier orders still let staff lower what the reseller pays the store with a discount (separate item). Orders that already carry a bigger discount are not changed; the profit is just 0.
+
+Needs Bangla review: the 2 new keys.
+
+Verification: two new tests in `ResellerBalanceVoucherTest` (191 refused / 190 accepted / lowering the price re-checks; ceiling rules per order type) — the first fails without the form rule; 1198 order, reseller and guard tests pass; full suite — see commit status.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main`.
+
+## 2026-11-18 - Reseller order: cost covers every product and the delivery charge
 
 Owner report: reseller order with 3 products (necklace 430, keychain 45, lipstick 95, delivery 110, sale 1,050) showed cost 430 and profit 290.
 
@@ -2580,7 +2695,22 @@ Verification (2026-11-01, plain `php artisan test`, in a worktree of `origin/mai
 
 Commit status: committed on `fix/woocommerce-description-repair`, merged into `main` on the owner's approval ("মেইনে মারজ করে দেও") and pushed to `origin/main` on the owner's approval ("হ্যাঁ, পুশ করো"). Nothing is run on the live products yet: deploy, then dry run on the server, then `--apply`. Files: `app/Support/WooCommerceDescription.php`, `app/Services/WooCommerceImportService.php`, `tests/Feature/WooCommerceImportTest.php`, `CHANGELOG.md`, `UPDATE_NOTES.md`, `PROJECT_GUIDE.md` (changed); `app/Services/WooCommerceDescriptionRepairService.php`, `app/Console/Commands/RepairWooCommerceDescriptions.php`, `tests/Feature/WooCommerceDescriptionDecideTest.php`, `tests/Feature/WooCommerceDescriptionRepairTest.php` (new).
 
-## 2026-11-07 (latest) - Language menu: always a way back to English
+## 2026-11-15 (latest) - Orders pages read fully in Bangla
+
+Owner: "Order page এর টা করো" (the Sales → Orders screenshot mixed Bangla and English). The list, an order's page and the order form are translated: constant label maps through `Order::translated()` / `__()` at the point of use, labels on every component that had none, section headings, relation-manager titles, notifications, the history sentences (`OrderActivityFeedService`, named placeholders), the customer type chip, the delivery-zone message. Found by rendering the three pages in Bangla and listing the English words left; `tests/Feature/OrdersPageBanglaTest.php` now does the same and fails when one comes back.
+- **Needs Bangla review:** about 160 new keys, all from the Orders pages: labels (Recipient name, COD amount, Delivery Area ID, Thana…), the 16 history sentences (`Order viewed by :actor.` …), the bulk-action and trash notifications, the risk and approval levels, "Auto-detected zone: :zone. Adjust if needed.".
+- **Not done (left for the owner to decide):** (1) the **sidebar and its group names are English in Bangla mode on every page** (Filament prints the navigation labels as they are; a fix is one override of the sidebar item and group views, or a label on each of ~70 resources); (2) "3 results" under the table and dates such as "Nov 15, 2026" use Filament's / PHP's own English formats; (3) the other Orders-related screens (Customers, Customer Payments, Courier) were not checked.
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr` after the full suite passed (4656 passed, 7 skipped); `main` only on the owner's go-ahead.
+
+## 2026-11-15 - Trash plan T9: supplier orders, goods receipts and account entries
+
+Owner: "1 দিয়ে শুরু কর" (the supplier models `main` added had no Trash). `SupplierOrder`, `PurchaseReceipt`, `SupplierAccountAdjustment` are soft-deleted with a Trash page each; `SupplierPayment` already was (T6c). Stock and the supplier account follow the Trash exactly as a delete did; Restore re-books the stock in one transaction and refuses with the reason when it cannot. Details: `docs/delete-and-trash-plan.md` T9.
+- **Files:** migration `2026_11_15_100000_add_soft_deletes_to_supplier_account_tables.php`; the three models and their two item models; `SupplierAccountService`, `SupplierWorkbookImportService`; three `Trashed*` pages, the three Resources and two list pages; `tests/Feature/SupplierRecordsTrashTest.php` (14 tests); plan, code map, CHANGELOG.
+- **Needs the owner's eye:** (1) a receipt cannot go to Trash while its pieces are sold (unchanged rule, now also shown from Trash's side); (2) restoring an order needs enough stock, otherwise it stays in Trash with the reason; (3) no new lang keys (the existing texts are reused), so no Bangla review for this step.
+- **Checked:** `SupplierRecordsTrashTest`, the supplier / receipt / order / import / report tests, `InfoTipGuardTest`, `MultiCompanyIsolationTest`. Full suite: see the commit status line below.
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr`; full suite 4651 passed, 7 skipped, 0 failed. `main` only on the owner's go-ahead.
+
+## 2026-11-07 - Language menu: always a way back to English
 
 Owner report (screenshot of Sales → Orders): after "Switch to Bangla" there was no way back to English. The cause could not be reproduced on the server (a Bangla session shows "Switch to English"), but the menu offered only one link chosen from the current language, so any wrong reading left no way back. The user menu now lists **English** and **বাংলা** together, the one in use with a tick. 2 new keys (`English`, `Bangla`) in both lang files. Checked: `AdminLanguageSwitchTest`, `TranslationParityTest`, `InfoTipGuardTest`.
 - Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr`; `main` only on the owner's go-ahead.

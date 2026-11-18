@@ -10,7 +10,7 @@
         <div class="zz-ov-ledger-left">
             <span class="zz-ov-chip zz-ov-chip-warn">{{ $head }}</span>
         </div>
-        <span class="zz-ov-ledger-amount">{{ MoneyFormatter::currency($record->amount, 'BDT') }}</span>
+        <span class="zz-ov-ledger-amount">{{ MoneyFormatter::screenCurrency($record->amount, 'BDT') }}</span>
     </div>
 
     @if (filled($record->note))
@@ -18,6 +18,6 @@
     @endif
 
     <div class="zz-ov-ledger-note">
-        {{ __('Updated :date', ['date' => $record->updated_at?->format('d M Y') ?? '—']) }}
+        {{ __('Updated :date', ['date' => $record->updated_at?->localFormat('d M Y') ?? '—']) }}
     </div>
 </div>

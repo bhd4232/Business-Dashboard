@@ -106,12 +106,12 @@
                 @foreach ($order->extraShipments as $shipment)
                     <div class="space-y-2 p-4 text-sm">
                         <div class="flex flex-wrap items-center justify-between gap-2">
-                            <span class="font-semibold">{{ __(\App\Models\OrderExtraShipment::REASONS[$shipment->reason] ?? $shipment->reason) }}</span>
+                            <span class="font-semibold">{{ __(\App\Support\Lang::map(\App\Models\OrderExtraShipment::REASONS)[$shipment->reason] ?? $shipment->reason) }}</span>
                             <span class="text-xs text-gray-500 dark:text-gray-400">{{ $shipment->sent_on?->translatedFormat('j F Y') }}</span>
                         </div>
                         <div>{{ $shipment->itemsText() }}</div>
                         @if ($shipment->charge_paid_by !== 'none')
-                            <div class="text-gray-600 dark:text-gray-300">{{ __(\App\Models\OrderExtraShipment::PAID_BY[$shipment->charge_paid_by] ?? $shipment->charge_paid_by) }}: <b>{{ MoneyFormatter::currency((float) $shipment->delivery_charge, $currency) }}</b>@if ((float) $shipment->reseller_charged > 0) · {{ __('taken from your balance') }}@endif</div>
+                            <div class="text-gray-600 dark:text-gray-300">{{ __(\App\Support\Lang::map(\App\Models\OrderExtraShipment::PAID_BY)[$shipment->charge_paid_by] ?? $shipment->charge_paid_by) }}: <b>{{ MoneyFormatter::screenCurrency((float) $shipment->delivery_charge, $currency) }}</b>@if ((float) $shipment->reseller_charged > 0) · {{ __('taken from your balance') }}@endif</div>
                         @endif
                         @if (filled($shipment->courier_name) || filled($shipment->tracking_id))
                             <div class="text-gray-600 dark:text-gray-300">{{ $shipment->courier_name }} {{ $shipment->tracking_id }}</div>
@@ -172,10 +172,10 @@
                     <div class="min-w-0 flex-1">
                         <div class="truncate font-semibold">{{ $item->product?->name ?? '—' }}</div>
                         <div class="text-xs text-gray-500 dark:text-gray-400">
-                            @if ($item->variant_label){{ $item->variant_label }} · @endif{{ $item->quantity }} × {{ MoneyFormatter::currency($item->buyerUnitPrice(), $currency) }}
+                            @if ($item->variant_label){{ $item->variant_label }} · @endif{{ $item->quantity }} × {{ MoneyFormatter::screenCurrency($item->buyerUnitPrice(), $currency) }}
                         </div>
                     </div>
-                    <div class="font-semibold tabular-nums">{{ MoneyFormatter::currency($item->buyerSubtotal(), $currency) }}</div>
+                    <div class="font-semibold tabular-nums">{{ MoneyFormatter::screenCurrency($item->buyerSubtotal(), $currency) }}</div>
                 </div>
             @endforeach
         </div>
@@ -190,29 +190,29 @@
                     $courier = app(ResellerOwnCourierService::class);
                     $outstanding = $courier->outstandingAmount($order);
                 @endphp
-                <div class="flex justify-between gap-3"><span class="text-gray-500 dark:text-gray-400">{{ __('Sale amount') }}</span><span class="tabular-nums">{{ MoneyFormatter::currency($order->buyerTotal(), $currency) }}</span></div>
-                <div class="flex justify-between gap-3"><span class="text-gray-500 dark:text-gray-400">{{ __('You pay the store') }}</span><span class="tabular-nums">{{ MoneyFormatter::currency($order->total_amount, $currency) }}</span></div>
+                <div class="flex justify-between gap-3"><span class="text-gray-500 dark:text-gray-400">{{ __('Sale amount') }}</span><span class="tabular-nums">{{ MoneyFormatter::screenCurrency($order->buyerTotal(), $currency) }}</span></div>
+                <div class="flex justify-between gap-3"><span class="text-gray-500 dark:text-gray-400">{{ __('You pay the store') }}</span><span class="tabular-nums">{{ MoneyFormatter::screenCurrency($order->total_amount, $currency) }}</span></div>
                 @if ((float) $order->packaging_fee > 0)
-                    <div class="flex justify-between gap-3"><span class="text-gray-500 dark:text-gray-400">{{ __('Packaging charge') }}</span><span class="tabular-nums">{{ MoneyFormatter::currency($order->packaging_fee, $currency) }}</span></div>
+                    <div class="flex justify-between gap-3"><span class="text-gray-500 dark:text-gray-400">{{ __('Packaging charge') }}</span><span class="tabular-nums">{{ MoneyFormatter::screenCurrency($order->packaging_fee, $currency) }}</span></div>
                 @endif
                 @if (($credited = $courier->creditedFrom($order)) > 0)
-                    <div class="flex justify-between gap-3"><span class="text-gray-500 dark:text-gray-400">{{ __('Added to your deposit') }}</span><span class="tabular-nums">{{ MoneyFormatter::currency($credited, $currency) }}</span></div>
+                    <div class="flex justify-between gap-3"><span class="text-gray-500 dark:text-gray-400">{{ __('Added to your deposit') }}</span><span class="tabular-nums">{{ MoneyFormatter::screenCurrency($credited, $currency) }}</span></div>
                 @endif
                 @if ($outstanding > 0 && $order->status !== Order::STATUS_CANCELLED)
-                    <div class="flex justify-between gap-3"><span class="text-gray-500 dark:text-gray-400">{{ __('Still to send') }}</span><span class="tabular-nums">{{ MoneyFormatter::currency($outstanding, $currency) }}</span></div>
+                    <div class="flex justify-between gap-3"><span class="text-gray-500 dark:text-gray-400">{{ __('Still to send') }}</span><span class="tabular-nums">{{ MoneyFormatter::screenCurrency($outstanding, $currency) }}</span></div>
                 @endif
                 <div class="flex justify-between gap-3"><span class="text-gray-500 dark:text-gray-400">{{ __('Advance payment') }}</span><span>{{ \App\Services\ResellerOwnCourierService::paymentStateLabels()[$courier->paymentState($order)] }}</span></div>
                 <div class="flex justify-between gap-3"><span class="text-gray-500 dark:text-gray-400">{{ __('Packed') }}</span><span>{{ $order->reseller_parcel_packed_at?->translatedFormat('j F, h:i A') ?? __('Not yet') }}</span></div>
             @else
-                <div class="flex justify-between gap-3"><span class="text-gray-500 dark:text-gray-400">{{ __('Sale amount') }}</span><span class="tabular-nums">{{ MoneyFormatter::currency($order->buyerTotal(), $currency) }}</span></div>
+                <div class="flex justify-between gap-3"><span class="text-gray-500 dark:text-gray-400">{{ __('Sale amount') }}</span><span class="tabular-nums">{{ MoneyFormatter::screenCurrency($order->buyerTotal(), $currency) }}</span></div>
                 @if ($commission)
                     {{-- The sale amount already holds the delivery charge, so the cost is the products plus the delivery: sale - cost = profit. --}}
                     @php $delivery = round((float) $order->shipping_fee + (float) $order->packaging_fee, 2); @endphp
-                    <div class="flex justify-between gap-3"><span class="text-gray-500 dark:text-gray-400">{{ __('Cost of the products') }}</span><span class="tabular-nums">{{ MoneyFormatter::currency($commission->base_amount, $currency) }}</span></div>
+                    <div class="flex justify-between gap-3"><span class="text-gray-500 dark:text-gray-400">{{ __('Cost of the products') }}</span><span class="tabular-nums">{{ MoneyFormatter::screenCurrency($commission->base_amount, $currency) }}</span></div>
                     @if ($delivery > 0)
-                        <div class="flex justify-between gap-3"><span class="text-gray-500 dark:text-gray-400">{{ __('Delivery charge') }}</span><span class="tabular-nums" data-order-delivery>{{ MoneyFormatter::currency($delivery, $currency) }}</span></div>
+                        <div class="flex justify-between gap-3"><span class="text-gray-500 dark:text-gray-400">{{ __('Delivery charge') }}</span><span class="tabular-nums" data-order-delivery>{{ MoneyFormatter::screenCurrency($delivery, $currency) }}</span></div>
                     @endif
-                    <div class="flex justify-between gap-3 font-semibold"><span>{{ __('Your cost') }}</span><span class="tabular-nums" data-order-cost>{{ MoneyFormatter::currency((float) $commission->base_amount + $delivery, $currency) }}</span></div>
+                    <div class="flex justify-between gap-3 font-semibold"><span>{{ __('Your cost') }}</span><span class="tabular-nums" data-order-cost>{{ MoneyFormatter::screenCurrency((float) $commission->base_amount + $delivery, $currency) }}</span></div>
                     @if ($order->items->contains(fn ($item): bool => $item->reseller_base_price === null))
                         {{-- info-tip:keep (state of this order: some lines have no recorded cost) --}}
                         <p class="text-xs text-warning-700 dark:text-warning-400" data-missing-cost>{{ __('The cost of some products on this order is not recorded, so they are not in your profit. Contact the store.') }}</p>
@@ -227,7 +227,7 @@
                     <span class="text-gray-500 dark:text-gray-400">{{ __('None (own courier)') }}</span>
                 @elseif ($commission)
                     <span class="flex items-center gap-1.5 font-semibold tabular-nums text-success-700 dark:text-success-400">
-                        {{ MoneyFormatter::currency($commission->amount, $currency) }}
+                        {{ MoneyFormatter::screenCurrency($commission->amount, $currency) }}
                         <x-filament::badge :color="$commission->status === ResellerCommission::STATUS_PAYABLE ? 'success' : ($commission->status === ResellerCommission::STATUS_CANCELLED ? 'danger' : 'warning')" size="sm">
                             {{ ResellerCommission::portalLabel($commission->status) }}
                         </x-filament::badge>
@@ -257,10 +257,10 @@
                 @foreach ($order->resellerAdvancePayments as $payment)
                     <div class="flex items-center justify-between gap-3 py-3">
                         <div class="min-w-0">
-                            <div class="truncate font-medium">{{ $payment->gateway === \App\Services\ResellerOwnCourierService::GATEWAY_DEPOSIT ? __('From your deposit') : (isset(\App\Services\ResellerOwnCourierService::ONLINE_GATEWAYS[$payment->gateway]) ? __('Online (:gateway)', ['gateway' => \App\Services\ResellerOwnCourierService::ONLINE_GATEWAYS[$payment->gateway]]) : $payment->transaction_id) }}</div>
+                            <div class="truncate font-medium">{{ $payment->gateway === \App\Services\ResellerOwnCourierService::GATEWAY_DEPOSIT ? __('From your deposit') : (isset(\App\Support\Lang::map(\App\Services\ResellerOwnCourierService::ONLINE_GATEWAYS)[$payment->gateway]) ? __('Online (:gateway)', ['gateway' => \App\Support\Lang::map(\App\Services\ResellerOwnCourierService::ONLINE_GATEWAYS)[$payment->gateway]]) : $payment->transaction_id) }}</div>
                             <div class="text-xs text-gray-500 dark:text-gray-400">{{ $paymentStatuses[$payment->status] ?? $payment->status }}</div>
                         </div>
-                        <div class="font-semibold tabular-nums">{{ MoneyFormatter::currency($payment->amount, $currency) }}</div>
+                        <div class="font-semibold tabular-nums">{{ MoneyFormatter::screenCurrency($payment->amount, $currency) }}</div>
                     </div>
                 @endforeach
             </div>
@@ -270,7 +270,7 @@
     @if (($returnCharge = app(ResellerOwnCourierService::class)->returnChargeOf($order)) > 0)
         <section class="{{ $card }} p-4">
             <div class="mb-1 text-sm font-semibold">{{ __('Return charge') }}</div>
-            <p class="text-sm">{{ __(':amount was taken from your deposit because this order was returned.', ['amount' => MoneyFormatter::currency($returnCharge, $currency)]) }}</p>
+            <p class="text-sm">{{ __(':amount was taken from your deposit because this order was returned.', ['amount' => MoneyFormatter::screenCurrency($returnCharge, $currency)]) }}</p>
         </section>
     @endif
 </div>

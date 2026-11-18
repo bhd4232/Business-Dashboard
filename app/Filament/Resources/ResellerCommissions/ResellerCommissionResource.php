@@ -13,6 +13,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\Auth;
+use App\Support\Lang;
 
 /**
  * Read-only ledger of reseller commissions. Rows are created and updated
@@ -61,7 +62,7 @@ class ResellerCommissionResource extends Resource
                 TextColumn::make('status')
                     ->label(__('Status'))
                     ->badge()
-                    ->formatStateUsing(fn (?string $state): string => __(ResellerCommission::STATUSES[$state] ?? (string) $state))
+                    ->formatStateUsing(fn (?string $state): string => __(Lang::map(ResellerCommission::STATUSES)[$state] ?? (string) $state))
                     ->color(fn (?string $state): string => match ($state) {
                         ResellerCommission::STATUS_PAYABLE => 'success',
                         ResellerCommission::STATUS_PENDING => 'warning',

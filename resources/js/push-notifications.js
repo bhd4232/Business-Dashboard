@@ -5,6 +5,8 @@ import { PushNotifications } from '@capacitor/push-notifications';
 export const APP_UPDATE_PUSH_KIND = 'app-update';
 export const APP_UPDATE_CHANNEL_ID = 'app-updates';
 export const BUSINESS_ALERT_PUSH_KIND = 'business-alert';
+// A new version of the Android app itself (not of the website) can be installed; a tap opens the app update page.
+export const ANDROID_APP_UPDATE_PUSH_KIND = 'android-app-update';
 export const BUSINESS_ALERT_CHANNEL_ID = 'business-alerts';
 export const PUSH_INSTALLATION_STORAGE_KEY = 'zz-native-push-installation-id';
 
@@ -271,6 +273,37 @@ export function deliverBusinessAlertPush(payload, targetWindow = globalThis.wind
     return true;
 }
 
+export function deliverAndroidAppUpdatePush(payload, targetWindow = globalThis.window, { navigate = false } = {}) {
+    const data = extractPushData(payload);
+
+    if (data.kind !== ANDROID_APP_UPDATE_PUSH_KIND || !targetWindow) {
+        return false;
+    }
+
+    const CustomEventConstructor = targetWindow.CustomEvent;
+
+    if (
+        typeof CustomEventConstructor === 'function'
+        && typeof targetWindow.dispatchEvent === 'function'
+    ) {
+        targetWindow.dispatchEvent(new CustomEventConstructor(
+            'zz:android-app-update',
+            { detail: data },
+        ));
+    }
+
+    // Like a business alert: only a tap navigates, a foreground receive never pulls the user off their page.
+    if (navigate && data.action_url && targetWindow.location) {
+        const path = adminActionPath(data.action_url, targetWindow.location.href);
+
+        if (path) {
+            targetWindow.location.href = path;
+        }
+    }
+
+    return true;
+}
+
 async function registerToken({
     token,
     platform,
@@ -428,11 +461,13 @@ export async function initializeNativePushNotifications({
     await pushNotifications.addListener('pushNotificationReceived', (notification) => {
         deliverAppUpdatePush(notification, windowObject);
         deliverBusinessAlertPush(notification, windowObject);
+        deliverAndroidAppUpdatePush(notification, windowObject);
     });
 
     await pushNotifications.addListener('pushNotificationActionPerformed', (action) => {
         deliverAppUpdatePush(action, windowObject);
         deliverBusinessAlertPush(action, windowObject, { navigate: true });
+        deliverAndroidAppUpdatePush(action, windowObject, { navigate: true });
     });
 
     windowObject.addEventListener('online', () => void attemptRegistration());

@@ -13,6 +13,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
+use App\Support\Lang;
 
 class CustomerRiskProfileResource extends Resource
 {
@@ -29,16 +30,16 @@ class CustomerRiskProfileResource extends Resource
     public static function table(Table $table): Table
     {
         return $table->defaultSort('risk_score')->columns([
-            TextColumn::make('customer.name')->label('Customer')->searchable(),
+            TextColumn::make('customer.name')->label(__('Customer'))->searchable(),
             TextColumn::make('phone')->searchable(),
-            TextColumn::make('risk_score')->label('Score')->sortable(),
-            TextColumn::make('risk_level')->badge()->formatStateUsing(fn (string $state): string => CustomerRiskProfile::LEVELS[$state] ?? $state),
-            TextColumn::make('total_courier_orders')->label('Courier Orders')->sortable(),
+            TextColumn::make('risk_score')->label(__('Score'))->sortable(),
+            TextColumn::make('risk_level')->badge()->formatStateUsing(fn (string $state): string => Lang::map(CustomerRiskProfile::LEVELS)[$state] ?? $state),
+            TextColumn::make('total_courier_orders')->label(__('Courier Orders'))->sortable(),
             TextColumn::make('success_ratio')->suffix('%')->sortable(),
             TextColumn::make('return_ratio')->suffix('%')->sortable(),
             TextColumn::make('cancel_ratio')->suffix('%')->sortable(),
             TextColumn::make('evaluated_at')->dateTime()->sortable(),
-        ])->filters([SelectFilter::make('risk_level')->options(CustomerRiskProfile::LEVELS)]);
+        ])->filters([SelectFilter::make('risk_level')->options(Lang::map(CustomerRiskProfile::LEVELS))]);
     }
 
     public static function canViewAny(): bool

@@ -21,7 +21,7 @@ class CategoriesTable
         return $table
             ->columns([
                 ImageColumn::make('image')
-                    ->label('Image')
+                    ->label(__('Image'))
                     ->state(fn (Category $record): ?string => CompanyMedia::filamentPublicUrl($record->image, $record))
                     ->height(44)
                     ->square(),
@@ -30,7 +30,7 @@ class CategoriesTable
                 TextColumn::make('slug')
                     ->searchable(),
                 IconColumn::make('icon')
-                    ->label('Icon fallback')
+                    ->label(__('Icon fallback'))
                     ->icon(fn (?string $state): string => StorefrontCategoryIcons::normalize($state) ?? 'heroicon-o-tag')
                     ->tooltip(fn (?string $state): string => StorefrontCategoryIcons::label($state) ?? 'Category initial')
                     ->color(fn (?string $state): string => StorefrontCategoryIcons::normalize($state) ? 'primary' : 'gray')

@@ -15,58 +15,58 @@ class PurchaseInfolist
         return $schema
             ->columns(1)
             ->components([
-                Section::make('Purchase')
+                Section::make(__('Purchase'))
                     ->columnSpanFull()
                     ->schema([
-                        TextEntry::make('purchase_number')->label('Purchase Number'),
-                        TextEntry::make('supplier.name')->label('Supplier'),
+                        TextEntry::make('purchase_number')->label(__('Purchase Number')),
+                        TextEntry::make('supplier.name')->label(__('Supplier')),
                         TextEntry::make('purchase_date')->date(),
                         TextEntry::make('status')->badge(),
                     ])
                     ->columns(2),
 
-                Section::make('Document Tracking')
+                Section::make(__('Document Tracking'))
                     ->columnSpanFull()
                     ->schema([
                         TextEntry::make('lc_number')
-                            ->label('LC Number')
-                            ->placeholder('Not set'),
+                            ->label(__('LC Number'))
+                            ->placeholder(__('Not set')),
                         TextEntry::make('lc_date')
-                            ->label('LC Date')
+                            ->label(__('LC Date'))
                             ->date()
-                            ->placeholder('Not set'),
+                            ->placeholder(__('Not set')),
                         TextEntry::make('pi_number')
-                            ->label('PI Number')
-                            ->placeholder('Not set'),
+                            ->label(__('PI Number'))
+                            ->placeholder(__('Not set')),
                         TextEntry::make('pi_date')
-                            ->label('PI Date')
+                            ->label(__('PI Date'))
                             ->date()
-                            ->placeholder('Not set'),
+                            ->placeholder(__('Not set')),
                         TextEntry::make('ci_number')
-                            ->label('CI Number')
-                            ->placeholder('Not set'),
+                            ->label(__('CI Number'))
+                            ->placeholder(__('Not set')),
                         TextEntry::make('ci_date')
-                            ->label('CI Date')
+                            ->label(__('CI Date'))
                             ->date()
-                            ->placeholder('Not set'),
+                            ->placeholder(__('Not set')),
                     ])
                     ->columns(3),
 
-                Section::make('China to BD Costs')
+                Section::make(__('China to BD Costs'))
                     ->columnSpanFull()
                     ->schema(self::chinaToBdCostEntries())
                     ->columns(3),
 
-                Section::make('Totals')
+                Section::make(__('Totals'))
                     ->columnSpanFull()
                     ->schema([
                         TextEntry::make('subtotal')->moneyWithoutTrailingZeroes('BDT'),
                         TextEntry::make('china_to_bd_cost_total')
-                            ->label('China to BD Costs')
+                            ->label(__('China to BD Costs'))
                             ->state(fn (Purchase $record): float => $record->chinaToBdCostTotal())
                             ->moneyWithoutTrailingZeroes('BDT'),
                         TextEntry::make('landed_cost_total')
-                            ->label('Landed Cost Total')
+                            ->label(__('Landed Cost Total'))
                             ->state(fn (Purchase $record): float => $record->landedCostTotal())
                             ->moneyWithoutTrailingZeroes('BDT'),
                         TextEntry::make('discount')->moneyWithoutTrailingZeroes('BDT'),
@@ -77,14 +77,14 @@ class PurchaseInfolist
                     ])
                     ->columns(3),
 
-                Section::make('Items')
+                Section::make(__('Items'))
                     ->columnSpanFull()
                     ->schema([
                         RepeatableEntry::make('items')
                             ->label('')
                             ->schema([
                                 TextEntry::make('product.name')
-                                    ->label('Product'),
+                                    ->label(__('Product')),
 
                                 TextEntry::make('quantity')
                                     ->badge(),
@@ -96,11 +96,11 @@ class PurchaseInfolist
                                     ->moneyWithoutTrailingZeroes('BDT'),
 
                                 TextEntry::make('allocated_cost')
-                                    ->label('Allocated Cost')
+                                    ->label(__('Allocated Cost'))
                                     ->moneyWithoutTrailingZeroes('BDT'),
 
                                 TextEntry::make('landed_unit_cost')
-                                    ->label('Landed Unit Cost')
+                                    ->label(__('Landed Unit Cost'))
                                     ->moneyWithoutTrailingZeroes('BDT'),
                             ])
                             ->columns(6)
@@ -121,12 +121,12 @@ class PurchaseInfolist
                     ->moneyWithoutTrailingZeroes('BDT'))
                 ->all(),
             RepeatableEntry::make('custom_costs')
-                ->label('Custom Fields')
+                ->label(__('Custom Fields'))
                 ->schema([
                     TextEntry::make('label')
-                        ->label('Field Name'),
+                        ->label(__('Field Name')),
                     TextEntry::make('amount')
-                        ->label('Amount')
+                        ->label(__('Amount'))
                         ->moneyWithoutTrailingZeroes('BDT'),
                 ])
                 ->columns(2)

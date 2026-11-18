@@ -3,9 +3,11 @@
 namespace App\Filament\Resources\SupplierOrders;
 
 use App\Filament\Clusters\Purchasing;
+use App\Filament\Concerns\TrashFollowsDelete;
 use App\Filament\Resources\SupplierOrders\Pages\CreateSupplierOrder;
 use App\Filament\Resources\SupplierOrders\Pages\EditSupplierOrder;
 use App\Filament\Resources\SupplierOrders\Pages\ListSupplierOrders;
+use App\Filament\Resources\SupplierOrders\Pages\TrashedSupplierOrders;
 use App\Filament\Resources\SupplierOrders\Pages\ViewSupplierOrder;
 use App\Filament\Resources\SupplierOrders\Schemas\SupplierOrderForm;
 use App\Filament\Resources\SupplierOrders\Schemas\SupplierOrderInfolist;
@@ -28,6 +30,8 @@ class SupplierOrderResource extends Resource
     protected static ?string $cluster = Purchasing::class;
 
     protected static ?int $navigationSort = 4;
+
+    use TrashFollowsDelete;
 
     protected static ?string $recordTitleAttribute = 'order_number';
 
@@ -66,6 +70,7 @@ class SupplierOrderResource extends Resource
         return [
             'index' => ListSupplierOrders::route('/'),
             'create' => CreateSupplierOrder::route('/create'),
+            'trash' => TrashedSupplierOrders::route('/trash'),
             'view' => ViewSupplierOrder::route('/{record}'),
             'edit' => EditSupplierOrder::route('/{record}/edit'),
         ];

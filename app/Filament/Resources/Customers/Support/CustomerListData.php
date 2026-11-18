@@ -36,25 +36,25 @@ class CustomerListData
             return [
                 [
                     'label' => __('Total customers'),
-                    'value' => number_format($total),
-                    'note' => __(':count active', ['count' => number_format($active)]),
+                    'value' => \App\Support\BanglaDigits::numberFormat($total),
+                    'note' => __(':count active', ['count' => \App\Support\BanglaDigits::numberFormat($active)]),
                     'tone' => 'plain',
                 ],
                 [
                     'label' => __('With due'),
-                    'value' => '৳ '.number_format($dueTotal, 0),
-                    'note' => __(':count customers', ['count' => number_format($dueCustomers)]),
+                    'value' => '৳ '.\App\Support\BanglaDigits::numberFormat($dueTotal, 0),
+                    'note' => __(':count customers', ['count' => \App\Support\BanglaDigits::numberFormat($dueCustomers)]),
                     'tone' => 'warn',
                 ],
                 [
                     'label' => __('High risk'),
-                    'value' => number_format($highRisk),
+                    'value' => \App\Support\BanglaDigits::numberFormat($highRisk),
                     'note' => __('Needs review'),
                     'tone' => 'bad',
                 ],
                 [
                     'label' => __('New this month'),
-                    'value' => number_format($newThisMonth),
+                    'value' => \App\Support\BanglaDigits::numberFormat($newThisMonth),
                     'note' => __('This month'),
                     'tone' => 'ok',
                 ],

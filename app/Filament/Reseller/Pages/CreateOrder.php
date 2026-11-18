@@ -180,8 +180,8 @@ class CreateOrder extends Page
             $profit = round(($price - $base) * max(1, (int) $get('quantity')), 2);
 
             return new HtmlString('<div class="rp-lc rp-lc-hint text-xs text-gray-500 dark:text-gray-400" data-line-hint>'.__('Store price :amount · Profit on this item :profit', [
-                'amount' => e(MoneyFormatter::currency($base, $this->currency())),
-                'profit' => '<b class="text-success-700 dark:text-success-400">'.e(MoneyFormatter::currency($profit, $this->currency())).'</b>',
+                'amount' => e(MoneyFormatter::screenCurrency($base, $this->currency())),
+                'profit' => '<b class="text-success-700 dark:text-success-400">'.e(MoneyFormatter::screenCurrency($profit, $this->currency())).'</b>',
             ]).'</div>');
         };
         // The - and + buttons of a line's quantity.
@@ -375,7 +375,7 @@ class CreateOrder extends Page
                                     ->dehydrated()
                                     // info-tip:keep (live value: the lowest price allowed for the chosen product)
                                     ->helperText(fn (Get $get): ?string => ($min = $minPrice($get)) !== null
-                                        ? __('At least :amount.', ['amount' => MoneyFormatter::number($min)])
+                                        ? __('At least :amount.', ['amount' => MoneyFormatter::screenNumber($min)])
                                         : null)
                                     ->live(onBlur: true)
                                     ->extraFieldWrapperAttributes(['class' => 'rp-lc rp-lc-price']),
@@ -403,11 +403,11 @@ class CreateOrder extends Page
                             // info-tip:keep (live payment instructions: the amount or the store's own account details)
                             ->helperText(fn (Get $get): ?string => $fromBalance($get)
                                 ? __(':amount is taken from your balance now and a voucher is made. Nothing to send.', [
-                                    'amount' => MoneyFormatter::currency((float) ($this->summary()['to_send'] ?? 0), $this->currency()),
+                                    'amount' => MoneyFormatter::screenCurrency((float) ($this->summary()['to_send'] ?? 0), $this->currency()),
                                 ])
                                 : ($online($get)
                                 ? __('You will go to the secure payment page to pay :amount. The store packs the parcel once the payment is confirmed.', [
-                                    'amount' => MoneyFormatter::currency((float) ($this->summary()['to_send'] ?? 0), $this->currency()),
+                                    'amount' => MoneyFormatter::screenCurrency((float) ($this->summary()['to_send'] ?? 0), $this->currency()),
                                 ])
                                 : $paymentMethods->get((int) $get('payment_method_id'))?->instructions))
                             ->columnSpanFull(),
@@ -447,7 +447,7 @@ class CreateOrder extends Page
     {
         $base = $this->lineBasePrice($get, $products, $service, $reseller, $lineVariant, $hasVariants);
 
-        return $base === null ? '<div class="rp-lc rp-lc-store"></div>' : '<div class="rp-lc rp-lc-store tabular-nums">'.e(MoneyFormatter::currency($base * max(1, (int) $get('quantity')), $this->currency())).'</div>';
+        return $base === null ? '<div class="rp-lc rp-lc-store"></div>' : '<div class="rp-lc rp-lc-store tabular-nums">'.e(MoneyFormatter::screenCurrency($base * max(1, (int) $get('quantity')), $this->currency())).'</div>';
     }
 
     /** What the reseller makes on a line (store delivery), for the large-screen table. */
@@ -460,7 +460,7 @@ class CreateOrder extends Page
             return '<div class="rp-lc rp-lc-profit"></div>';
         }
 
-        return '<div class="rp-lc rp-lc-profit"><b class="tabular-nums text-success-700 dark:text-success-400">'.e(MoneyFormatter::currency(round(($price - $base) * max(1, (int) $get('quantity')), 2), $this->currency())).'</b></div>';
+        return '<div class="rp-lc rp-lc-profit"><b class="tabular-nums text-success-700 dark:text-success-400">'.e(MoneyFormatter::screenCurrency(round(($price - $base) * max(1, (int) $get('quantity')), 2), $this->currency())).'</b></div>';
     }
 
     protected function lineBasePrice(Get $get, $products, $service, $reseller, \Closure $lineVariant, \Closure $hasVariants): ?float
@@ -512,9 +512,9 @@ class CreateOrder extends Page
             ->label(__('Amount sent'))
             ->numeric()
             ->minValue(fn (): float => $owed())
-            ->placeholder(fn (): string => MoneyFormatter::number($owed()))
+            ->placeholder(fn (): string => MoneyFormatter::screenNumber($owed()))
             ->infoTip(fn (): string => __('Leave empty if you sent exactly :amount. If you sent more, the extra goes to your deposit and pays your next orders.', [
-                'amount' => MoneyFormatter::currency($owed(), $currency),
+                'amount' => MoneyFormatter::screenCurrency($owed(), $currency),
             ]))
             ->columnSpanFull();
     }

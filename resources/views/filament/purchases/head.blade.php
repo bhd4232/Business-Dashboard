@@ -33,7 +33,7 @@
                 <div class="zz-pv-sub">{{ __('Purchase date') }}: {{ $d['date'] }} &middot; {{ $d['supplier']['name'] }}</div>
                 <div class="zz-pv-chips">
                     <span class="zz-pv-hchip {{ $d['statusTone'] ? 'zz-pv-hchip-'.$d['statusTone'] : '' }}">{{ $d['statusLabel'] }}</span>
-                    <span class="zz-pv-hchip">{{ __(':count items', ['count' => $d['itemCount']]) }} &middot; {{ __(':count pcs', ['count' => number_format($d['qtyTotal'])]) }}</span>
+                    <span class="zz-pv-hchip">{{ __(':count items', ['count' => $d['itemCount']]) }} &middot; {{ __(':count pcs', ['count' => \App\Support\BanglaDigits::numberFormat($d['qtyTotal'])]) }}</span>
                     @foreach ($d['documents'] as $doc)
                         <span class="zz-pv-hchip {{ $doc['set'] ? 'zz-pv-hchip-set' : 'zz-pv-hchip-warn' }}">{{ $doc['set'] ? __(':document set', ['document' => $doc['label']]) : __(':document not set', ['document' => $doc['label']]) }}</span>
                     @endforeach

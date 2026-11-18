@@ -28,6 +28,16 @@ class CustomerResource extends Resource
 
     protected static ?string $model = Customer::class;
 
+    public static function getModelLabel(): string
+    {
+        return __('customer');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('customers');
+    }
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUserGroup;
 
     protected static ?string $cluster = Sales::class;

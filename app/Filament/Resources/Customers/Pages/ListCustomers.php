@@ -63,14 +63,14 @@ class ListCustomers extends ListRecords
     {
         return [
             Action::make('importCsv')
-                ->label('Import CSV')
+                ->label(__('Import CSV'))
                 ->icon('heroicon-o-arrow-up-tray')
                 ->color('gray')
                 ->visible(fn (): bool => auth()->user()?->canPerformModelAbility('create', Customer::class)
                     && auth()->user()?->canPerformModelAbility('update', Customer::class))
                 ->schema([
                     FileUpload::make('csv')
-                        ->label('Customer CSV')
+                        ->label(__('Customer CSV'))
                         ->disk('local')
                         ->directory('imports/customers')
                         ->acceptedFileTypes(['text/csv', 'text/plain', 'application/csv', 'application/vnd.ms-excel'])
@@ -99,14 +99,14 @@ class ListCustomers extends ListRecords
                     Storage::disk('local')->delete($file);
 
                     Notification::make()
-                        ->title('Customers imported')
-                        ->body("Created {$result['created']} and updated {$result['updated']} customers.")
+                        ->title(__('Customers imported'))
+                        ->body(__('Created :created and updated :updated customers.', ['created' => \App\Support\BanglaDigits::localize((string) $result['created']), 'updated' => \App\Support\BanglaDigits::localize((string) $result['updated'])]))
                         ->success()
                         ->send();
                 }),
 
             Action::make('downloadSampleCsv')
-                ->label('Sample CSV')
+                ->label(__('Sample CSV'))
                 ->icon('heroicon-o-document-arrow-down')
                 ->color('gray')
                 ->url(route('customers.import.sample'))
@@ -114,7 +114,7 @@ class ListCustomers extends ListRecords
                 ->visible(fn (): bool => auth()->user()?->canPerformModelAbility('viewAny', Customer::class)),
 
             Action::make('exportCsv')
-                ->label('Export CSV')
+                ->label(__('Export CSV'))
                 ->icon('heroicon-o-arrow-down-tray')
                 ->color('gray')
                 ->url(route('customers.export.csv'))

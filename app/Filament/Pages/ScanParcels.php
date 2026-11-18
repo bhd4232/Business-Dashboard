@@ -11,6 +11,7 @@ use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
+use App\Support\Lang;
 
 /**
  * Scan parcels (16_AI_INBOX_CONTROL_PLANE_PLAN.md §4.8): scan or type invoice
@@ -146,7 +147,7 @@ class ScanParcels extends Page
         }
         $this->skipped = $skipped;
 
-        $notification = Notification::make()->title(__(':count order(s) moved to :stage', ['count' => $moved, 'stage' => __(Order::WORKFLOW_STAGES[$this->stage])]));
+        $notification = Notification::make()->title(__(':count order(s) moved to :stage', ['count' => $moved, 'stage' => __(Lang::map(Order::WORKFLOW_STAGES)[$this->stage])]));
         if ($moved === 0) {
             $notification->danger();
         } elseif ($skipped !== []) {

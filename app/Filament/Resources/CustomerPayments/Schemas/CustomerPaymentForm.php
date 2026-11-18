@@ -18,17 +18,17 @@ class CustomerPaymentForm
     public static function configure(Schema $schema): Schema
     {
         return $schema->columns(1)->components([
-            Section::make('Payment')
+            Section::make(__('Payment'))
                 ->columnSpanFull()
                 ->schema([
                     TextInput::make('payment_number')
-                        ->label('Payment Number')
+                        ->label(__('Payment Number'))
                         ->default(fn (): string => CustomerPayment::nextPaymentNumber())
                         ->required()
                         ->unique(ignoreRecord: true)
                         ->maxLength(255),
                     Select::make('customer_id')
-                        ->label('Customer')
+                        ->label(__('Customer'))
                         ->relationship('customer', 'name', fn ($query) => $query->where('is_active', true))
                         ->searchable()
                         ->required(),
@@ -48,7 +48,7 @@ class CustomerPaymentForm
                     Hidden::make('method')->default('cash'),
                     TextInput::make('reference')->maxLength(255),
                 ])->columns(2),
-            Section::make('Note')->columnSpanFull()->schema([
+            Section::make(__('Note'))->columnSpanFull()->schema([
                 Textarea::make('note')->rows(3)->columnSpanFull(),
             ]),
         ]);

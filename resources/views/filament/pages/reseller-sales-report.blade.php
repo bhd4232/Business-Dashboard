@@ -4,11 +4,11 @@
     <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <x-filament::section>
             <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Resellers with orders') }}</p>
-            <p class="mt-1 text-2xl font-semibold">{{ number_format($totals['resellers']) }}</p>
+            <p class="mt-1 text-2xl font-semibold">{{ \App\Support\BanglaDigits::numberFormat($totals['resellers']) }}</p>
         </x-filament::section>
         <x-filament::section>
             <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Orders') }}</p>
-            <p class="mt-1 text-2xl font-semibold">{{ number_format($totals['orders']) }}</p>
+            <p class="mt-1 text-2xl font-semibold">{{ \App\Support\BanglaDigits::numberFormat($totals['orders']) }}</p>
             <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
                 {{ __(':cancelled cancelled, :returned returned', ['cancelled' => $totals['cancelled'], 'returned' => $totals['returned']]) }}
             </p>

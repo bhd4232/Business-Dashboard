@@ -339,7 +339,7 @@ class ResellerSettings extends Page
                                     ->label(__('Name'))
                                     ->required()
                                     ->maxLength(255)
-                                    ->placeholder('e.g. bKash (Reseller)'),
+                                    ->placeholder(__('e.g. bKash (Reseller)')),
                                 TextInput::make('account_number')
                                     ->label(__('Send-money / account number'))
                                     ->required()

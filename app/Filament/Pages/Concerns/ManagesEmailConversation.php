@@ -119,8 +119,8 @@ trait ManagesEmailConversation
             'chatUrl' => $chat === null || ! $erpLinks ? null : Inbox::getUrl(['conversation' => $chat->getKey(), 'status' => 'all']),
             'orders' => $orders,
             'orderCount' => $customer === null ? 0 : Order::query()->where('customer_id', $customer->getKey())->count(),
-            'spent' => $accounted === null ? null : MoneyFormatter::currency((float) $accounted->sum('total_amount'), $currency),
-            'due' => $customer === null ? null : MoneyFormatter::currency((float) $customer->current_balance, $currency),
+            'spent' => $accounted === null ? null : MoneyFormatter::screenCurrency((float) $accounted->sum('total_amount'), $currency),
+            'due' => $customer === null ? null : MoneyFormatter::screenCurrency((float) $customer->current_balance, $currency),
             'createOrderUrl' => OrderResource::getUrl('create', $customer === null ? [] : ['customer' => $customer->getKey()]),
             'customerUrl' => $customer === null || ! $erpLinks ? null : CustomerResource::getUrl('view', ['record' => $customer]),
             'leadUrl' => $lead === null || ! $erpLinks ? null : LeadResource::getUrl('view', ['record' => $lead]),
@@ -130,7 +130,7 @@ trait ManagesEmailConversation
 
     public function money(mixed $amount): string
     {
-        return MoneyFormatter::currency((float) $amount, (string) ($this->company()?->currency ?: 'BDT'));
+        return MoneyFormatter::screenCurrency((float) $amount, (string) ($this->company()?->currency ?: 'BDT'));
     }
 
     /** Opens the small form for a new lead: the name and phone are filled from the customer when there is one. */

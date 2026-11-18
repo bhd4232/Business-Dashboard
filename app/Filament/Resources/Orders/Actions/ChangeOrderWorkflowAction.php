@@ -12,13 +12,14 @@ use Filament\Schemas\Components\Utilities\Get;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 use Throwable;
+use App\Support\Lang;
 
 class ChangeOrderWorkflowAction
 {
     public static function make(): Action
     {
         return Action::make('changeWorkflowStatus')
-            ->label('Change status')
+            ->label(__('Change status'))
             ->icon('heroicon-o-arrow-path-rounded-square')
             ->visible(fn (Order $record): bool => filled($record->allowedWorkflowStages())
                 && (Auth::user()?->hasPermission('sales.update') ?? false))
@@ -29,13 +30,13 @@ class ChangeOrderWorkflowAction
                     : ''))
             ->schema(fn (Order $record): array => [
                 Select::make('stage')
-                    ->label('Move to')
+                    ->label(__('Move to'))
                     ->options($record->groupedWorkflowStageOptions())
                     ->required()
                     ->live()
                     ->native(false),
                 Textarea::make('reason')
-                    ->label('Reason / note')
+                    ->label(__('Reason / note'))
                     ->rows(3)
                     ->maxLength(1000)
                     ->required(fn (Get $get): bool => in_array($get('stage'), Order::REASON_REQUIRED_STAGES, true))
@@ -63,8 +64,8 @@ class ChangeOrderWorkflowAction
 
                     Notification::make()
                         ->danger()
-                        ->title('Could not update the order status')
-                        ->body('Something unexpected went wrong and the order was left unchanged. Please try again — if it keeps happening, share this with support: '.$exception->getMessage())
+                        ->title(__('Could not update the order status'))
+                        ->body(__('Something unexpected went wrong and the order was left unchanged. Please try again — if it keeps happening, share this with support: :message', ['message' => $exception->getMessage()]))
                         ->send();
 
                     $action->halt();
@@ -75,8 +76,8 @@ class ChangeOrderWorkflowAction
             ->successNotification(
                 fn (Order $record): Notification => Notification::make()
                     ->success()
-                    ->title('Order status updated')
-                    ->body("{$record->order_number} is now ".(Order::WORKFLOW_STAGES[$record->workflowStage()] ?? ucfirst($record->status)).'.')
+                    ->title(__('Order status updated'))
+                    ->body(__(':number is now :stage.', ['number' => $record->order_number, 'stage' => __(Lang::map(Order::WORKFLOW_STAGES)[$record->workflowStage()] ?? ucfirst($record->status))]))
             );
     }
 }

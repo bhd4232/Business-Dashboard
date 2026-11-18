@@ -64,7 +64,7 @@ class ProductStatsOverview extends Widget
 
     public function formatCurrency(int|float $value): string
     {
-        return html_entity_decode('&#2547;').' '.MoneyFormatter::number($value);
+        return html_entity_decode('&#2547;').' '.MoneyFormatter::screenNumber($value);
     }
 
     /**
@@ -114,23 +114,23 @@ class ProductStatsOverview extends Widget
         $totalDamage = (int) StockMovement::query()->where('type', 'damage')->sum('quantity');
 
         return [
-            ['label' => 'Total SKU', 'value' => $totalSkus, 'icon' => 'heroicon-o-tag', 'valueColor' => null],
-            ['label' => 'Total Variants', 'value' => $totalVariants, 'icon' => 'heroicon-o-swatch', 'valueColor' => null],
-            ['label' => 'New SKU', 'value' => $newSkus, 'icon' => 'heroicon-o-sparkles', 'valueColor' => null],
-            ['label' => 'Active SKU', 'value' => $activeSkus, 'icon' => 'heroicon-o-check-circle', 'valueColor' => 'text-success-600 dark:text-success-400'],
-            ['label' => 'Inactive SKU', 'value' => $inactiveSkus, 'icon' => 'heroicon-o-x-circle', 'valueColor' => $inactiveSkus > 0 ? 'text-danger-600 dark:text-danger-400' : null],
-            ['label' => 'Total Available Quantity', 'value' => $availableQuantity, 'icon' => 'heroicon-o-archive-box', 'valueColor' => null],
-            ['label' => 'Total Stock Value', 'value' => $stockValue, 'icon' => 'heroicon-o-banknotes', 'valueColor' => 'text-info-600 dark:text-info-400', 'isCurrency' => true],
-            ['label' => 'Total Purchase Cost', 'value' => $purchaseCost, 'icon' => 'heroicon-o-shopping-cart', 'valueColor' => 'text-success-600 dark:text-success-400', 'isCurrency' => true],
+            ['label' => __('Total SKU'), 'value' => $totalSkus, 'icon' => 'heroicon-o-tag', 'valueColor' => null],
+            ['label' => __('Total Variants'), 'value' => $totalVariants, 'icon' => 'heroicon-o-swatch', 'valueColor' => null],
+            ['label' => __('New SKU'), 'value' => $newSkus, 'icon' => 'heroicon-o-sparkles', 'valueColor' => null],
+            ['label' => __('Active SKU'), 'value' => $activeSkus, 'icon' => 'heroicon-o-check-circle', 'valueColor' => 'text-success-600 dark:text-success-400'],
+            ['label' => __('Inactive SKU'), 'value' => $inactiveSkus, 'icon' => 'heroicon-o-x-circle', 'valueColor' => $inactiveSkus > 0 ? 'text-danger-600 dark:text-danger-400' : null],
+            ['label' => __('Total Available Quantity'), 'value' => $availableQuantity, 'icon' => 'heroicon-o-archive-box', 'valueColor' => null],
+            ['label' => __('Total Stock Value'), 'value' => $stockValue, 'icon' => 'heroicon-o-banknotes', 'valueColor' => 'text-info-600 dark:text-info-400', 'isCurrency' => true],
+            ['label' => __('Total Purchase Cost'), 'value' => $purchaseCost, 'icon' => 'heroicon-o-shopping-cart', 'valueColor' => 'text-success-600 dark:text-success-400', 'isCurrency' => true],
             [
-                'label' => 'Total Shortage',
+                'label' => __('Total Shortage'),
                 'value' => $shortageCount,
                 'icon' => 'heroicon-o-exclamation-triangle',
                 'valueColor' => $shortageCount > 0 ? 'text-danger-600 dark:text-danger-400' : null,
                 'url' => BulkUpdateStock::getUrl().'?shortageOnly=1',
             ],
             [
-                'label' => 'Total Damage',
+                'label' => __('Total Damage'),
                 'value' => $totalDamage,
                 'icon' => 'heroicon-o-exclamation-circle',
                 'valueColor' => $totalDamage > 0 ? 'text-danger-600 dark:text-danger-400' : null,

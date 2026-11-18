@@ -86,23 +86,23 @@ class Vouchers extends Page implements HasTable
                     ->visibleFrom('md'),
                 TextColumn::make('product_amount')
                     ->label(__('Products'))
-                    ->formatStateUsing(fn ($state): string => MoneyFormatter::currency((float) $state, $currency))
+                    ->formatStateUsing(fn ($state): string => MoneyFormatter::screenCurrency((float) $state, $currency))
                     ->visibleFrom('md'),
                 TextColumn::make('delivery_charge')
                     ->label(__('Delivery charge'))
-                    ->formatStateUsing(fn ($state): string => MoneyFormatter::currency((float) $state, $currency))
+                    ->formatStateUsing(fn ($state): string => MoneyFormatter::screenCurrency((float) $state, $currency))
                     ->visibleFrom('md'),
                 TextColumn::make('from_deposit')
                     ->label(__('From deposit'))
-                    ->formatStateUsing(fn ($state): string => MoneyFormatter::currency((float) $state, $currency))
+                    ->formatStateUsing(fn ($state): string => MoneyFormatter::screenCurrency((float) $state, $currency))
                     ->visibleFrom('md'),
                 TextColumn::make('from_earnings')
                     ->label(__('From earnings'))
-                    ->formatStateUsing(fn ($state): string => MoneyFormatter::currency((float) $state, $currency))
+                    ->formatStateUsing(fn ($state): string => MoneyFormatter::screenCurrency((float) $state, $currency))
                     ->visibleFrom('md'),
                 TextColumn::make('total')
                     ->label(__('Total taken'))
-                    ->state(fn (ResellerBalanceVoucher $record): string => MoneyFormatter::currency($record->totalAmount(), $currency))
+                    ->state(fn (ResellerBalanceVoucher $record): string => MoneyFormatter::screenCurrency($record->totalAmount(), $currency))
                     ->weight('bold')
                     ->visibleFrom('md'),
             ])

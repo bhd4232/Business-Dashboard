@@ -30,7 +30,7 @@
                     <div class="flex items-center justify-between gap-3 py-2 text-sm">
                         <div>
                             <div class="font-medium">{{ $applicant['name'] }}</div>
-                            <div class="text-xs text-gray-500 dark:text-gray-400">{{ $applicant['date']?->format('d M Y') }}</div>
+                            <div class="text-xs text-gray-500 dark:text-gray-400">{{ $applicant['date']?->localFormat('d M Y') }}</div>
                         </div>
                         <x-filament::badge class="shrink-0">{{ $applicant['status'] }}</x-filament::badge>
                     </div>

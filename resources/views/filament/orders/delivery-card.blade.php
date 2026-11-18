@@ -19,7 +19,7 @@
         @endif
         <div><span>{{ $order->isPickup() ? __('Collected by') : __('Rider / tracking') }}</span><b>{{ $order->delivery_reference ?: '—' }}</b></div>
         @if ($order->handed_over_at)
-            <div><span>{{ $order->isPickup() ? __('Collected at') : __('Handed to the rider at') }}</span><b>{{ $order->handed_over_at->format('d M Y, h:i A') }}</b></div>
+            <div><span>{{ $order->isPickup() ? __('Collected at') : __('Handed to the rider at') }}</span><b>{{ $order->handed_over_at->localFormat('d M Y, h:i A') }}</b></div>
         @endif
         <div><span>{{ __('Paid') }}</span><b>{{ $money($order->paid_amount) }}</b></div>
         <div><span>{{ __('Due') }}</span><b>{{ $money($order->due_amount) }}</b></div>

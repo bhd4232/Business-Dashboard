@@ -75,16 +75,16 @@
             <x-filament::section>
                 <p class="text-sm font-medium text-gray-500 dark:text-gray-400">{{ __('Stored in R2') }}</p>
                 <p class="mt-1 text-3xl font-semibold tracking-tight">{{ $this->bytes($report['bytes']) }}</p>
-                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ __(':count files', ['count' => number_format($report['count'])]) }}</p>
+                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ __(':count files', ['count' => \App\Support\BanglaDigits::numberFormat($report['count'])]) }}</p>
             </x-filament::section>
 
             <x-filament::section>
                 <p class="text-sm font-medium text-gray-500 dark:text-gray-400">{{ __('Free allowance used') }}</p>
-                <p class="mt-1 text-3xl font-semibold tracking-tight">{{ number_format(min($usedPercent, 999), $usedPercent < 10 ? 1 : 0) }}%</p>
+                <p class="mt-1 text-3xl font-semibold tracking-tight">{{ \App\Support\BanglaDigits::numberFormat(min($usedPercent, 999), $usedPercent < 10 ? 1 : 0) }}%</p>
                 <div class="mt-2 h-2 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-white/10">
                     <div class="h-2 rounded-full {{ $barColor }}" style="width: {{ min(100, max(0, $usedPercent)) }}%"></div>
                 </div>
-                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ __(':used of :free GB free every month', ['used' => rtrim(rtrim(number_format($now['storage_gb'], 2), '0'), '.') ?: '0', 'free' => rtrim(rtrim(number_format($price['free_storage_gb'], 2), '0'), '.')]) }}</p>
+                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ __(':used of :free GB free every month', ['used' => rtrim(rtrim(\App\Support\BanglaDigits::numberFormat($now['storage_gb'], 2), '0'), '.') ?: '0', 'free' => rtrim(rtrim(\App\Support\BanglaDigits::numberFormat($price['free_storage_gb'], 2), '0'), '.')]) }}</p>
             </x-filament::section>
 
             <x-filament::section>
@@ -146,21 +146,21 @@
                     <tbody>
                         <tr class="border-t border-gray-200 dark:border-white/10">
                             <td class="py-1.5 pe-3">{{ __('Storage') }}</td>
-                            <td class="py-1.5 pe-3 text-gray-500 dark:text-gray-400">{{ __(':price per GB-month, first :free GB free', ['price' => $this->usd($price['storage_per_gb_month']), 'free' => rtrim(rtrim(number_format($price['free_storage_gb'], 2), '0'), '.')]) }}</td>
+                            <td class="py-1.5 pe-3 text-gray-500 dark:text-gray-400">{{ __(':price per GB-month, first :free GB free', ['price' => $this->usd($price['storage_per_gb_month']), 'free' => rtrim(rtrim(\App\Support\BanglaDigits::numberFormat($price['free_storage_gb'], 2), '0'), '.')]) }}</td>
                             <td class="py-1.5 pe-3 text-right">{{ $this->bytes($report['bytes']) }} → {{ $this->usd($now['storage_usd']) }}</td>
                             <td class="py-1.5 text-right">{{ $hasForecast ? $this->bytes($d['forecast']['steady_bytes']).' → '.$this->usd($full['storage_usd']) : '—' }}</td>
                         </tr>
                         <tr class="border-t border-gray-200 dark:border-white/10">
                             <td class="py-1.5 pe-3">{{ __('Writes and lists (Class A)') }}</td>
-                            <td class="py-1.5 pe-3 text-gray-500 dark:text-gray-400">{{ __(':price per million, first :free million free', ['price' => $this->usd($price['class_a_per_million']), 'free' => rtrim(rtrim(number_format($price['free_class_a'] / 1000000, 2), '0'), '.')]) }}</td>
-                            <td class="py-1.5 pe-3 text-right">{{ number_format($now['class_a']) }} → {{ $this->usd($now['class_a_usd']) }}</td>
-                            <td class="py-1.5 text-right">{{ $hasForecast ? number_format($full['class_a']).' → '.$this->usd($full['class_a_usd']) : '—' }}</td>
+                            <td class="py-1.5 pe-3 text-gray-500 dark:text-gray-400">{{ __(':price per million, first :free million free', ['price' => $this->usd($price['class_a_per_million']), 'free' => rtrim(rtrim(\App\Support\BanglaDigits::numberFormat($price['free_class_a'] / 1000000, 2), '0'), '.')]) }}</td>
+                            <td class="py-1.5 pe-3 text-right">{{ \App\Support\BanglaDigits::numberFormat($now['class_a']) }} → {{ $this->usd($now['class_a_usd']) }}</td>
+                            <td class="py-1.5 text-right">{{ $hasForecast ? \App\Support\BanglaDigits::numberFormat($full['class_a']).' → '.$this->usd($full['class_a_usd']) : '—' }}</td>
                         </tr>
                         <tr class="border-t border-gray-200 dark:border-white/10">
                             <td class="py-1.5 pe-3">{{ __('Reads and checks (Class B)') }}</td>
-                            <td class="py-1.5 pe-3 text-gray-500 dark:text-gray-400">{{ __(':price per million, first :free million free', ['price' => $this->usd($price['class_b_per_million']), 'free' => rtrim(rtrim(number_format($price['free_class_b'] / 1000000, 2), '0'), '.')]) }}</td>
-                            <td class="py-1.5 pe-3 text-right">{{ number_format($now['class_b']) }} → {{ $this->usd($now['class_b_usd']) }}</td>
-                            <td class="py-1.5 text-right">{{ $hasForecast ? number_format($full['class_b']).' → '.$this->usd($full['class_b_usd']) : '—' }}</td>
+                            <td class="py-1.5 pe-3 text-gray-500 dark:text-gray-400">{{ __(':price per million, first :free million free', ['price' => $this->usd($price['class_b_per_million']), 'free' => rtrim(rtrim(\App\Support\BanglaDigits::numberFormat($price['free_class_b'] / 1000000, 2), '0'), '.')]) }}</td>
+                            <td class="py-1.5 pe-3 text-right">{{ \App\Support\BanglaDigits::numberFormat($now['class_b']) }} → {{ $this->usd($now['class_b_usd']) }}</td>
+                            <td class="py-1.5 text-right">{{ $hasForecast ? \App\Support\BanglaDigits::numberFormat($full['class_b']).' → '.$this->usd($full['class_b_usd']) : '—' }}</td>
                         </tr>
                         <tr class="border-t border-gray-200 dark:border-white/10">
                             <td class="py-1.5 pe-3">{{ __('Downloading a backup to restore') }}</td>
@@ -189,7 +189,7 @@
                         <tbody>
                             @foreach ($d['scenarios'] as $scenario)
                                 <tr class="border-t border-gray-200 dark:border-white/10">
-                                    <td class="py-1.5 pe-3">{{ $scenario['factor'] == 1 ? __('As big as now') : __(':times times as big', ['times' => rtrim(rtrim(number_format($scenario['factor'], 1), '0'), '.')]) }}</td>
+                                    <td class="py-1.5 pe-3">{{ $scenario['factor'] == 1 ? __('As big as now') : __(':times times as big', ['times' => rtrim(rtrim(\App\Support\BanglaDigits::numberFormat($scenario['factor'], 1), '0'), '.')]) }}</td>
                                     <td class="py-1.5 pe-3 text-right">{{ $this->bytes($scenario['steady_bytes']) }}</td>
                                     <td class="py-1.5 text-right">{{ $this->usd($scenario['bill']['total_usd']) }}@if ($scenario['bill']['total_bdt'] !== null) <span class="text-gray-500 dark:text-gray-400">({{ $this->taka($scenario['bill']['total_bdt']) }})</span>@endif</td>
                                 </tr>

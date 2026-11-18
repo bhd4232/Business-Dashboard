@@ -101,7 +101,7 @@
             
                         <div class="fi-input-wrp-content-ctn">
                 
-        <input id="rg-fraud-input" placeholder="01XXXXXXXXX" required="required" type="tel" class="fi-input" data-rg-fill="01712345678" readonly="">
+        <input id="rg-fraud-input" placeholder="{{ __('01XXXXXXXXX') }}" required="required" type="tel" class="fi-input" data-rg-fill="01712345678" readonly="">
 
         
                     </div>

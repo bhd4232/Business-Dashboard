@@ -134,18 +134,18 @@ final class StorefrontThemeRegistry
     public static function themeOptions(): array
     {
         return collect(self::themes())
-            ->mapWithKeys(fn (array $theme, string $key): array => [$key => $theme['label']])
+            ->mapWithKeys(fn (array $theme, string $key): array => [$key => __($theme['label'])])
             ->all();
     }
 
     public static function templateOptions(?string $theme): array
     {
-        return self::themes()[self::normalizeTheme($theme)]['templates'];
+        return \App\Support\Lang::map(self::themes()[self::normalizeTheme($theme)]['templates']);
     }
 
     public static function themeDescription(?string $theme): string
     {
-        return self::themes()[self::normalizeTheme($theme)]['description'];
+        return __(self::themes()[self::normalizeTheme($theme)]['description']);
     }
 
     public static function normalizeTheme(?string $theme): string

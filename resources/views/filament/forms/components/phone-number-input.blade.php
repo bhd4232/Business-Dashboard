@@ -154,7 +154,7 @@
                             type="search"
                             x-model="search"
                             x-on:input="cleanSearch($event.target.value)"
-                            placeholder="Search country or code"
+                            placeholder="{{ __('Search country or code') }}"
                             lang="en"
                             inputmode="search"
                             autocomplete="off"

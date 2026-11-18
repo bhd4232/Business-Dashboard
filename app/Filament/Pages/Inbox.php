@@ -118,7 +118,7 @@ class Inbox extends Page
         $channelNameCounts = $channels->countBy('display_name');
         $channelActions = [
             Action::make('filterAllChannels')
-                ->label('All channels')
+                ->label(__('All channels'))
                 ->icon(Heroicon::OutlinedSquares2x2)
                 ->badge(fn (): ?string => $this->allUnreadCount > 0 ? (string) $this->allUnreadCount : null)
                 ->color(fn (): string => $this->channelId === null ? 'primary' : 'gray')
@@ -150,7 +150,7 @@ class Inbox extends Page
         }
 
         return [
-            Action::make('useAiSuggestion')->label('Use AI suggestion')->icon(Heroicon::OutlinedSparkles)
+            Action::make('useAiSuggestion')->label(__('Use AI suggestion'))->icon(Heroicon::OutlinedSparkles)
                 ->visible(fn () => $this->canManageConversations && $this->selectedConversationId !== null)
                 ->action(function (): void {
                     abort_unless($this->canManageConversations, 403);
@@ -160,7 +160,7 @@ class Inbox extends Page
                     }
                     $run = CrmAiRun::query()->where('conversation_id', $conversation->getKey())->where('status', 'suggested')->latest('id')->first();
                     if (! $run || $conversation->messages()->where('direction', 'incoming')->where('id', '>', $run->source_message_id)->exists()) {
-                        Notification::make()->title('No current AI suggestion.')->warning()->send();
+                        Notification::make()->title(__('No current AI suggestion.'))->warning()->send();
 
                         return;
                     }
@@ -188,10 +188,10 @@ class Inbox extends Page
             ActionGroup::make($channelActions)
                 ->label(function () use ($channels): string {
                     if ($this->channelId === null) {
-                        return 'All channels';
+                        return __('All channels');
                     }
 
-                    return $channels->firstWhere('id', $this->channelId)?->display_name ?? 'All channels';
+                    return $channels->firstWhere('id', $this->channelId)?->display_name ?? __('All channels');
                 })
                 ->icon(function () use ($channels): string|BackedEnum {
                     $provider = $channels->firstWhere('id', $this->channelId)?->provider;
@@ -206,7 +206,7 @@ class Inbox extends Page
                 })
                 ->button()
                 ->dropdownPlacement('bottom-end')
-                ->tooltip('Select conversation channel')
+                ->tooltip(__('Select conversation channel'))
                 ->extraAttributes([
                     'class' => 'zz-inbox-channel-selector',
                 ]),
@@ -767,7 +767,7 @@ class Inbox extends Page
 
                 if ($message->delivery_status === 'failed') {
                     Notification::make()
-                        ->title('Message saved, but the channel rejected it')
+                        ->title(__('Message saved, but the channel rejected it'))
                         ->body((string) data_get($message->raw_payload, 'error.message', 'Check the channel connection, token, and reply window, then retry.'))
                         ->warning()
                         ->send();
@@ -819,7 +819,7 @@ class Inbox extends Page
             $notification->send();
         } catch (Throwable $exception) {
             report($exception);
-            Notification::make()->title('Retry failed')->body('Test the channel connection and try again.')->danger()->send();
+            Notification::make()->title(__('Retry failed'))->body(__('Test the channel connection and try again.'))->danger()->send();
         }
 
         $this->forgetInboxComputedProperties();
@@ -831,7 +831,7 @@ class Inbox extends Page
         $company = app(CompanyContext::class)->company();
 
         if (! $company) {
-            Notification::make()->title('Select a company before logging a manual conversation.')->warning()->send();
+            Notification::make()->title(__('Select a company before logging a manual conversation.'))->warning()->send();
 
             return;
         }
@@ -896,7 +896,7 @@ class Inbox extends Page
 
         $currency = $conversation->company?->currency ?: 'BDT';
         $body = "🛍️ {$product->name}\n"
-            .MoneyFormatter::currency((float) $product->sale_price, $currency)."\n\n"
+            .MoneyFormatter::screenCurrency((float) $product->sale_price, $currency)."\n\n"
             ."অর্ডার করতে এই লিংকে ক্লিক করুন: {$link->publicUrl()}";
 
         try {
@@ -944,8 +944,8 @@ class Inbox extends Page
         } catch (Throwable $exception) {
             report($exception);
             Notification::make()
-                ->title('Order link created, but the channel could not send it')
-                ->body('Copy the link from the thread after testing the channel connection.')
+                ->title(__('Order link created, but the channel could not send it'))
+                ->body(__('Copy the link from the thread after testing the channel connection.'))
                 ->warning()
                 ->send();
         }

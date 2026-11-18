@@ -90,7 +90,7 @@ class ListInvestorDrafts extends ListRecords
                         ->rows(14)
                         ->maxLength(50000)
                         ->required()
-                        ->placeholder(__("Name: Abdul Karim\nFather's Name: Abdul Rahim\nPhone: 01712345678\nNID: 1990123456789\nAddress: House 4, Dhaka\nNominee: Karima Begum\nRelation: Wife\n\nName: Next investor\nPhone: ..."))
+                        ->placeholder("Name: Abdul Karim\nFather's Name: Abdul Rahim\nPhone: 01712345678\nNID: 1990123456789\nAddress: House 4, Dhaka\nNominee: Karima Begum\nRelation: Wife\n\nName: Next investor\nPhone: ...")
                         ->infoTip(__('One detail per line as "Label: value", with a blank line between investors. A table copied from Excel (with its header row) also works.')),
                     ...$this->importInvestmentFields(),
                 ])

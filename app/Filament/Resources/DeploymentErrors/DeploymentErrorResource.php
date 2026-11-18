@@ -72,16 +72,16 @@ class DeploymentErrorResource extends Resource
         return $schema
             ->columns(1)
             ->components([
-                Section::make('Error Details')
+                Section::make(__('Error Details'))
                     ->columnSpanFull()
                     ->schema([
-                        TextEntry::make('occurred_at')->label('Occurred')->dateTime(),
-                        TextEntry::make('source')->label('Deploy Step')->badge()->color('danger'),
-                        TextEntry::make('message')->label('Message')->columnSpanFull(),
+                        TextEntry::make('occurred_at')->label(__('Occurred'))->dateTime(),
+                        TextEntry::make('source')->label(__('Deploy Step'))->badge()->color('danger'),
+                        TextEntry::make('message')->label(__('Message'))->columnSpanFull(),
                     ])
                     ->columns(3),
 
-                Section::make('Full Log')
+                Section::make(__('Full Log'))
                     ->columnSpanFull()
                     ->schema([
                         TextEntry::make('details')
@@ -98,14 +98,14 @@ class DeploymentErrorResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('occurred_at')->label('Occurred')->dateTime()->sortable(),
-                TextColumn::make('source')->label('Deploy Step')->searchable()->badge()->color('danger'),
+                TextColumn::make('occurred_at')->label(__('Occurred'))->dateTime()->sortable(),
+                TextColumn::make('source')->label(__('Deploy Step'))->searchable()->badge()->color('danger'),
                 TextColumn::make('message')->limit(60),
             ])
             ->defaultSort('occurred_at', 'desc')
             ->recordActions([
                 Action::make('copyLog')
-                    ->label('Copy Log')
+                    ->label(__('Copy Log'))
                     ->icon(Heroicon::OutlinedClipboardDocumentCheck)
                     ->color('gray')
                     ->alpineClickHandler(fn (DeploymentError $record): string => ClipboardCopy::alpineHandler($record->details)),

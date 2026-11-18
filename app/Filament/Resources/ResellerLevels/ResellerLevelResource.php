@@ -104,11 +104,11 @@ class ResellerLevelResource extends Resource
                 TextColumn::make('sort_order')->label(__('Order in lists'))->sortable(),
                 TextColumn::make('return_charge')
                     ->label(__('Return charge'))
-                    ->formatStateUsing(fn ($state): string => $state === null ? __('Company amount') : MoneyFormatter::number($state))
+                    ->formatStateUsing(fn ($state): string => $state === null ? __('Company amount') : MoneyFormatter::screenNumber($state))
                     ->color(fn ($state): string => $state === null ? 'gray' : 'success'),
                 TextColumn::make('min_withdrawal')
                     ->label(__('Minimum withdrawal'))
-                    ->formatStateUsing(fn ($state): string => $state === null ? __('Company amount') : MoneyFormatter::number($state))
+                    ->formatStateUsing(fn ($state): string => $state === null ? __('Company amount') : MoneyFormatter::screenNumber($state))
                     ->color(fn ($state): string => $state === null ? 'gray' : 'success'),
                 TextColumn::make('resellers_count')
                     ->label(__('Resellers'))
@@ -145,8 +145,8 @@ class ResellerLevelResource extends Resource
         $setting = $companyId ? StorefrontSetting::bladeFor((int) $companyId) : null;
 
         return [
-            'return_charge' => MoneyFormatter::number((float) ($setting?->reseller_return_charge ?? 0)),
-            'min_withdrawal' => MoneyFormatter::number((float) ($setting?->reseller_min_withdrawal ?? 0)),
+            'return_charge' => MoneyFormatter::screenNumber((float) ($setting?->reseller_return_charge ?? 0)),
+            'min_withdrawal' => MoneyFormatter::screenNumber((float) ($setting?->reseller_min_withdrawal ?? 0)),
         ];
     }
 

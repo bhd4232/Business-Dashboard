@@ -33,10 +33,10 @@ class QuotationListData
                 ->sum('total_amount');
 
             return [
-                ['label' => __('Open quotations'), 'value' => number_format($open), 'note' => __('Draft + sent'), 'tone' => $open > 0 ? 'warn' : 'plain'],
-                ['label' => __('Expiring this week'), 'value' => number_format($expiring), 'note' => __('Need follow-up'), 'tone' => $expiring > 0 ? 'warn' : 'plain'],
-                ['label' => __('Converted this month'), 'value' => number_format($converted), 'note' => __('Orders created'), 'tone' => 'ok'],
-                ['label' => __('Total value'), 'value' => MoneyFormatter::currency($value, 'BDT'), 'note' => __('Open quotes'), 'tone' => 'plain'],
+                ['label' => __('Open quotations'), 'value' => \App\Support\BanglaDigits::numberFormat($open), 'note' => __('Draft + sent'), 'tone' => $open > 0 ? 'warn' : 'plain'],
+                ['label' => __('Expiring this week'), 'value' => \App\Support\BanglaDigits::numberFormat($expiring), 'note' => __('Need follow-up'), 'tone' => $expiring > 0 ? 'warn' : 'plain'],
+                ['label' => __('Converted this month'), 'value' => \App\Support\BanglaDigits::numberFormat($converted), 'note' => __('Orders created'), 'tone' => 'ok'],
+                ['label' => __('Total value'), 'value' => MoneyFormatter::screenCurrency($value, 'BDT'), 'note' => __('Open quotes'), 'tone' => 'plain'],
             ];
         }, []);
     }
