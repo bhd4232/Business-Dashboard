@@ -1,5 +1,21 @@
 # Update Notes
 
+## 2026-11-18 — AI Tools menu pilot
+
+What changed:
+- Tool Menu uses compact tool cards: Image Generation, Video Generation, and a dashed Content Creation "Coming soon" tile.
+- Available cards have the accent icon, description and chevron; labels/descriptions are translated.
+- AI Tools cluster label and breadcrumb are translated; cluster root still redirects to Tool Menu.
+- Governance header actions and all permissions/provider configuration are unchanged.
+
+Verification:
+- `AiToolMenuTest` 12 passed; translation/info-tip passed.
+- Browser checks at 1440px and 390px, English and Bangla; captures in `docs/design/ai-tools-menu-pilot/`.
+- `npm run build` passed.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-18 — Ads landing page pilot
 
 What changed:

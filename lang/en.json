@@ -7424,5 +7424,15 @@
     "Manage Meta credentials, default account and access.": "Manage Meta credentials, default account and access.",
     "Pixel health and custom audiences for the selected account.": "Pixel health and custom audiences for the selected account.",
     "Review AI-drafted campaigns and launch one when ready.": "Review AI-drafted campaigns and launch one when ready.",
-    "You do not have access to any Ads tools yet.": "You do not have access to any Ads tools yet."
+    "You do not have access to any Ads tools yet.": "You do not have access to any Ads tools yet.",
+    "AI Tools": "AI Tools",
+    "Coming soon": "Coming soon",
+    "Content Creation": "Content Creation",
+    "Draft captions, product descriptions, and campaign copy in your brand voice.": "Draft captions, product descriptions, and campaign copy in your brand voice.",
+    "Generate product shots, ad creatives, and offer banners from a text prompt.": "Generate product shots, ad creatives, and offer banners from a text prompt.",
+    "Image Generation": "Image Generation",
+    "No AI tools are available for your role yet. Ask an administrator to grant an \"AI Tools\" permission.": "No AI tools are available for your role yet. Ask an administrator to grant an \"AI Tools\" permission.",
+    "Tool Menu": "Tool Menu",
+    "Turn product images and prompts into short marketing videos.": "Turn product images and prompts into short marketing videos.",
+    "Video Generation": "Video Generation"
 }

@@ -12535,3 +12535,130 @@ body:has(.zz-ov-dock) .fi-main-ctn {
         padding: 0.875rem;
     }
 }
+
+/* AI Tools hub: compact tool cards that match the Ads launcher language. */
+.zz-ai-tools-page {
+    --ol-surface: #fff;
+    --ol-ink: #1c1917;
+    --ol-ink2: #3a362f;
+    --ol-muted: #6b665e;
+    --ol-line: #e4e2dc;
+    --ol-line2: #eceae5;
+    --ol-chip: #eeede9;
+    --ol-chipink: #4a463f;
+    --ol-accent: var(--company-color, var(--primary-600));
+}
+
+.dark .zz-ai-tools-page {
+    --ol-surface: var(--gray-900);
+    --ol-ink: var(--gray-50);
+    --ol-ink2: var(--gray-200);
+    --ol-muted: var(--gray-400);
+    --ol-line: rgb(255 255 255 / 0.12);
+    --ol-line2: rgb(255 255 255 / 0.09);
+    --ol-chip: rgb(255 255 255 / 0.09);
+    --ol-chipink: var(--gray-200);
+    --ol-accent: var(--company-color, var(--primary-500));
+}
+
+.zz-ai-tools {
+    width: 100%;
+    max-width: 64rem;
+}
+
+.zz-ai-tools-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: 0.75rem;
+}
+
+.zz-ai-tool-card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.875rem;
+    min-width: 0;
+    padding: 1rem;
+    border: 1px solid var(--ol-line);
+    border-radius: 0.875rem;
+    background: var(--ol-surface);
+    color: var(--ol-ink);
+    text-decoration: none;
+    transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+a.zz-ai-tool-card:hover {
+    border-color: var(--ol-accent);
+    background: var(--ol-hover, #f3f2ee);
+}
+
+.dark a.zz-ai-tool-card:hover {
+    background: rgb(255 255 255 / 0.07);
+}
+
+.zz-ai-tool-card-soon {
+    border-style: dashed;
+    background: color-mix(in oklab, var(--ol-surface) 70%, var(--ol-chip));
+    opacity: 0.8;
+}
+
+.zz-ai-tool-icon {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    flex: none;
+    border-radius: 0.75rem;
+    background: color-mix(in oklab, var(--ol-accent) 14%, var(--ol-chip));
+    color: var(--ol-accent);
+}
+
+.zz-ai-tool-card-soon .zz-ai-tool-icon {
+    background: var(--ol-chip);
+    color: var(--ol-muted);
+}
+
+.zz-ai-tool-icon svg {
+    width: 1.25rem;
+    height: 1.25rem;
+}
+
+.zz-ai-tool-copy {
+    display: grid;
+    min-width: 0;
+    gap: 0.2rem;
+}
+
+.zz-ai-tool-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    min-width: 0;
+}
+
+.zz-ai-tool-title b {
+    color: var(--ol-ink);
+    font-size: 0.9375rem;
+    font-weight: 750;
+    overflow-wrap: anywhere;
+}
+
+.zz-ai-tool-description {
+    color: var(--ol-muted);
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.zz-ai-tool-chevron {
+    width: 1.125rem;
+    height: 1.125rem;
+    color: var(--ol-muted);
+}
+
+@media (max-width: 47.9375rem) {
+    .zz-ai-tool-card {
+        padding: 0.875rem;
+    }
+}

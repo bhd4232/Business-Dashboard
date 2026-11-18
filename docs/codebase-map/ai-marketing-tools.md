@@ -215,3 +215,10 @@ The AI & Marketing Tools module provides a suite of generative AI and digital ad
 - `app/Filament/Clusters/Ads.php` now renders a real `/admin/ads` view (no-op mount, translated title/breadcrumb, empty subnavigation, page class).
 - `resources/views/filament/clusters/ads.blade.php` is a permission-gated card launcher for Dashboard, Ad Accounts, AI Assistant, Events Manager and New Campaign; CSS is scoped to `zz-ads-landing-page`.
 - Destinations, URLs, permissions, data and sync behaviour are unchanged; the page adds no counts or KPIs.
+
+
+## AI Tools menu pilot (2026-11-18)
+
+- `ToolMenu` adds the page class/title/nav and translated card labels/descriptions; `AiTools` supplies the translated cluster label and breadcrumb.
+- `resources/views/filament/pages/tool-menu.blade.php` renders available and coming-soon cards with scoped CSS under `zz-ai-tools-page`.
+- Permissions, cluster redirect, governance links and provider pages are unchanged.

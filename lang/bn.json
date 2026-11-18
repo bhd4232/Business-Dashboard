@@ -7424,5 +7424,15 @@
     "Manage Meta credentials, default account and access.": "Meta ক্রেডেনশিয়াল, ডিফল্ট অ্যাকাউন্ট ও অ্যাক্সেস ম্যানেজ করুন।",
     "Pixel health and custom audiences for the selected account.": "নির্বাচিত অ্যাকাউন্টের পিক্সেল হেলথ ও কাস্টম অডিয়েন্স।",
     "Review AI-drafted campaigns and launch one when ready.": "AI-খসড়া ক্যাম্পেইন পর্যালোচনা করুন এবং প্রস্তুত হলে চালু করুন।",
-    "You do not have access to any Ads tools yet.": "আপনার এখনো কোনো Ads টুলে অ্যাক্সেস নেই।"
+    "You do not have access to any Ads tools yet.": "আপনার এখনো কোনো Ads টুলে অ্যাক্সেস নেই।",
+    "AI Tools": "AI টুলস",
+    "Coming soon": "শীঘ্রই আসছে",
+    "Content Creation": "কনটেন্ট তৈরি",
+    "Draft captions, product descriptions, and campaign copy in your brand voice.": "ব্র্যান্ডের ভঙ্গিতে ক্যাপশন, পণ্যের বর্ণনা ও ক্যাম্পেইন কপি খসড়া করুন।",
+    "Generate product shots, ad creatives, and offer banners from a text prompt.": "টেক্সট প্রম্পট থেকে পণ্যের ছবি, বিজ্ঞাপন ক্রিয়েটিভ ও অফার ব্যানার তৈরি করুন।",
+    "Image Generation": "ইমেজ জেনারেশন",
+    "No AI tools are available for your role yet. Ask an administrator to grant an \"AI Tools\" permission.": "আপনার ভূমিকার জন্য এখনো কোনো AI টুল নেই। অ্যাডমিনকে \"AI Tools\" অনুমতি দিতে বলুন।",
+    "Tool Menu": "টুল মেনু",
+    "Turn product images and prompts into short marketing videos.": "পণ্যের ছবি ও প্রম্পট থেকে ছোট মার্কেটিং ভিডিও তৈরি করুন।",
+    "Video Generation": "ভিডিও জেনারেশন"
 }
