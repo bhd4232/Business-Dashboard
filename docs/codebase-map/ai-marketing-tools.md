@@ -189,3 +189,9 @@ The AI & Marketing Tools module provides a suite of generative AI and digital ad
 - `app/Filament/Pages/MetaAdsDashboard.php` adds the `zz-meta-ads-page` page class and bilingual labels; the dedicated view remains free of page-local CSS.
 - The dashboard form uses a two-column schema so Ad Account and Sync Window stay in one row on phones and desktop.
 - Phone stat/card styling in `resources/css/filament/admin/theme.css`; Campaigns/Ad Sets/Ads render as cards on phones while the desktop table remains compact. Account/drill/sync/write-back/permission rules unchanged.
+
+
+## Meta Ads AI Assistant pilot (2026-11-18)
+
+- `app/Filament/Pages/MetaAdsAiAssistant.php` adds the page class/title/status labels; phone cards in `resources/views/filament/meta-ads-ai-assistant/row-card.blade.php` with card CSS in the shared theme.
+- Review & Launch primary, Reasoning/Dismiss under `⋯`; generation, guardrails, PAUSED-on-create handoff and permissions unchanged.
