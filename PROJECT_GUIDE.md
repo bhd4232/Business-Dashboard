@@ -313,6 +313,8 @@ tests/Feature/OrderStatusWorkflowTest.php
 
 - Video Generation now uses the same compact workspace: a New video composer, small starting-image preview, poster-style result rows with play/duration and compact attach/download actions; labels/options are translated.
 
+- Video Library now uses a gallery grid with status chips, search, context/filter controls and compact poster cards; Play, Reuse, favourite, Drive and review actions are unchanged.
+
 - AI Tools menu now uses compact tool cards with an available/coming-soon distinction and translated labels; the cluster still redirects to Tool Menu, and governance/provider configuration is unchanged.
 
 - Ads cluster root is now a module launcher with cards for the Meta Ads Dashboard, Ad Accounts, AI Assistant, Events Manager and New Campaign; no counts are fabricated and each card keeps its destination permissions.
