@@ -195,3 +195,10 @@ The AI & Marketing Tools module provides a suite of generative AI and digital ad
 
 - `app/Filament/Pages/MetaAdsAiAssistant.php` adds the page class/title/status labels; phone cards in `resources/views/filament/meta-ads-ai-assistant/row-card.blade.php` with card CSS in the shared theme.
 - Review & Launch primary, Reasoning/Dismiss under `⋯`; generation, guardrails, PAUSED-on-create handoff and permissions unchanged.
+
+
+## Meta Events Manager pilot (2026-11-18)
+
+- `app/Filament/Pages/MetaEventsManager.php` adds page title/classes and translated labels; phone audience cards in `resources/views/filament/meta-events-manager/row-card.blade.php`; Pixel Health card and responsive table/card CSS in the shared theme.
+- `sendLogRows()` now returns an Eloquent collection when no Pixel is selected; the always-visible Pixel Health empty state no longer throws.
+- Sync, New Audience, delete (Meta-first), permissions and the two never-merged Pixel Health sources are unchanged. One existing `callAction('newAudience')` test hits the qroot/libc crash locally; code path unchanged.
