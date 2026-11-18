@@ -7472,5 +7472,18 @@
     "1 image": "১টি ছবি",
     ":count images": ":countটি ছবি",
     "Start from an image (optional)": "একটি ছবি থেকে শুরু করুন (ঐচ্ছিক)",
-    "Drag & Drop your files or <span class=\"filepond--label-action\">Browse</span>": "ফাইল ড্র্যাগ করে ছাড়ুন বা <span class=\"filepond--label-action\">ব্রাউজ করুন</span>"
+    "Drag & Drop your files or <span class=\"filepond--label-action\">Browse</span>": "ফাইল ড্র্যাগ করে ছাড়ুন বা <span class=\"filepond--label-action\">ব্রাউজ করুন</span>",
+    "Background generation": "ব্যাকগ্রাউন্ডে তৈরি হবে",
+    "Create product shots, ad creatives and offer banners from a prompt.": "প্রম্পট থেকে পণ্যের ছবি, বিজ্ঞাপন ক্রিয়েটিভ ও অফার ব্যানার তৈরি করুন।",
+    "Open image": "ছবি খুলুন",
+    "Recent generations": "সাম্প্রতিক তৈরি করা ছবি",
+    "results": "ফলাফল",
+    "Reference image selected": "রেফারেন্স ছবি নির্বাচিত",
+    "Balanced": "ভারসাম্যপূর্ণ",
+    "How much to change": "কতটা বদলাবে",
+    "Just remove its background": "শুধু ব্যাকগ্রাউন্ড সরান",
+    "Reimagine it from my prompt": "প্রম্পট দিয়ে নতুন রূপ দিন",
+    "Strong — reinterpret freely": "জোরালো — মুক্তভাবে নতুন রূপ দিন",
+    "Subtle — keep it close to the original": "সূক্ষ্ম — মূলটির কাছাকাছি রাখুন",
+    "What to do with it": "এটি দিয়ে কী করবেন"
 }

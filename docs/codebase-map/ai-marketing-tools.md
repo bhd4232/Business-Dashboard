@@ -226,6 +226,6 @@ The AI & Marketing Tools module provides a suite of generative AI and digital ad
 
 ## Image Generation pilot (2026-11-18)
 
-- `ImageGeneration` adds the page class/title/nav, translated form options/file-upload prompt and scoped page card/footer CSS.
-- `resources/views/filament/pages/image-generation.blade.php` keeps the same form, generation history, review badges and actions while adding the compact form/history cards and phone Generate footer.
+- `ImageGeneration` adds page title/subheading/classes/nav, translated form options and compact reference-preview behaviour; `resources/views/filament/pages/image-generation.blade.php` uses the approved Option A workspace.
+- The form/card styling, FilePond reference-preview row and result thumbnail/icon-action styling live under `zz-image-gen-page` in the shared theme. The header actions remain available to Filament/tests but are hidden in favour of the Generate button in the composer.
 - Provider resolution, generation jobs, caps, review gating, attach/regenerate/remove-background actions and permissions are unchanged.

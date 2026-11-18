@@ -7472,5 +7472,18 @@
     "1 image": "1 image",
     ":count images": ":count images",
     "Start from an image (optional)": "Start from an image (optional)",
-    "Drag & Drop your files or <span class=\"filepond--label-action\">Browse</span>": "Drag & Drop your files or <span class=\"filepond--label-action\">Browse</span>"
+    "Drag & Drop your files or <span class=\"filepond--label-action\">Browse</span>": "Drag & Drop your files or <span class=\"filepond--label-action\">Browse</span>",
+    "Background generation": "Background generation",
+    "Create product shots, ad creatives and offer banners from a prompt.": "Create product shots, ad creatives and offer banners from a prompt.",
+    "Open image": "Open image",
+    "Recent generations": "Recent generations",
+    "results": "results",
+    "Reference image selected": "Reference image selected",
+    "Balanced": "Balanced",
+    "How much to change": "How much to change",
+    "Just remove its background": "Just remove its background",
+    "Reimagine it from my prompt": "Reimagine it from my prompt",
+    "Strong — reinterpret freely": "Strong — reinterpret freely",
+    "Subtle — keep it close to the original": "Subtle — keep it close to the original",
+    "What to do with it": "What to do with it"
 }
