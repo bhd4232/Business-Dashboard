@@ -19,7 +19,7 @@ Needs Bangla review: the 74 new keys (names such as "App releases", "Publish", "
 Owner steps: 1) after this is on `main`: Settings → App releases → CI upload token → Make the token → put it into the GitHub secret `ERP_APK_UPLOAD_TOKEN`; 2) make sure the ERP's `storage/app` is a persistent volume; 3) install one APK with this feature by hand (the App update page offers the download in a phone browser); 4) publish a newer build and try Update on the phone.
 
 Commit status:
-- Committed to the feature branch `claude/order-management-features-nafks7` and put on `main` on the owner's explicit approval (2026-11-18). Full suite on the branch before the last merge with `main`: 4703 passed, 1 failed (fixed afterwards: the manual APK upload field said 30 MB, the server accepts 12 MB).
+- Committed to the feature branch `claude/order-management-features-nafks7` and put on `main` on the owner's explicit approval (2026-11-18). Full suite after the last merge with `main`: 4768 passed, 1 failed (fixed afterwards: the App update page had no navigation label, and `AdminSidebarBanglaTest` wants a Bangla key for every menu name; it now uses the existing key `App update`). Earlier full run: the manual APK upload field said 30 MB, the server accepts 12 MB (fixed).
 
 ## 2026-11-18 - Merge of `origin/main` into the feature branch; release versions of the latest deploys
 

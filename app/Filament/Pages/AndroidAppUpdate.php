@@ -32,6 +32,11 @@ class AndroidAppUpdate extends Page
         return Schema::hasTable('android_releases');
     }
 
+    public static function getNavigationLabel(): string
+    {
+        return __('App update');
+    }
+
     public function getTitle(): string
     {
         return __('App update');
