@@ -3,14 +3,14 @@
 ## 2026-11-18 — Image Generation pilot
 
 What changed:
-- New image prompt/provider form now sits in a compact card with translated labels and upload prompt.
-- Recent generations use result cards; completed images keep their download, Product, Offer banner, Regenerate, review and favourite actions.
-- Phones get a Generate footer above the app bar; desktop keeps the header Generate action. The footer respects the existing provider-readiness state.
-- No generation, provider, cap, review or permission logic changed.
+- The form is a compact composer card; recent generations sit beside it on desktop and below it on phones.
+- Generated outputs are small thumbnail rows with icon actions for Product, Offer banner, Regenerate, background removal and download.
+- A selected reference image shows a compact 56px thumbnail, filename, size and remove control; the native FilePond preview row is styled to fit.
+- Form options, result metadata and actions are translated. No generation, provider, cap, review or permission logic changed.
 
 Verification:
 - `ImageGenerationPageTest` 18 passed; translation/info-tip passed.
-- Browser checks at 1440px and 390px, English and Bangla; captures in `docs/design/image-generation-pilot/` (demo provider/images).
+- Browser checks at 1440px and 390px, English and Bangla; captures in `docs/design/image-generation-pilot/` (demo provider/images/reference).
 - `npm run build` passed; 320/360/390/768/1440 width check found no overflow.
 
 Commit status:

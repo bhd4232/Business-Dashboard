@@ -93,6 +93,11 @@ class ImageGeneration extends Page
         return __('Image Generation');
     }
 
+    public function getSubheading(): ?string
+    {
+        return __('Create product shots, ad creatives and offer banners from a prompt.');
+    }
+
     public static function getNavigationLabel(): string
     {
         return __('Image Generation');
@@ -231,6 +236,7 @@ class ImageGeneration extends Page
 
                 FileUpload::make('reference_image')
                     ->label(__('Start from an image (optional)'))
+                    ->imagePreviewHeight('64')
                     ->placeholder(__('Drag & Drop your files or <span class="filepond--label-action">Browse</span>'))
                     ->infoTip(__('Upload a photo to reimagine with your prompt, or to remove its background — instead of generating from scratch. The provider that runs it is picked automatically.'))
                     ->image()
@@ -243,10 +249,9 @@ class ImageGeneration extends Page
                     ->getDownloadableFileUrlUsing(CompanyMedia::publicFileUrlCallback())
                     ->saveUploadedFileUsing(static::optimizeImageUpload())
                     ->visible(fn (): bool => $this->canEditImages())
-                    ->live()
                     ->columnSpanFull(),
                 Select::make('reference_operation')
-                    ->label('What to do with it')
+                    ->label(__('What to do with it'))
                     ->options(fn (): array => $this->referenceOperationOptions())
                     ->default(GeneratedImage::OPERATION_IMAGE_TO_IMAGE)
                     ->native(false)
@@ -254,11 +259,11 @@ class ImageGeneration extends Page
                     ->visible(fn (Get $get): bool => $this->canEditImages() && filled($get('reference_image')))
                     ->live(),
                 Select::make('reference_strength')
-                    ->label('How much to change')
+                    ->label(__('How much to change'))
                     ->options([
-                        'subtle' => 'Subtle — keep it close to the original',
-                        'balanced' => 'Balanced',
-                        'strong' => 'Strong — reinterpret freely',
+                        'subtle' => __('Subtle — keep it close to the original'),
+                        'balanced' => __('Balanced'),
+                        'strong' => __('Strong — reinterpret freely'),
                     ])
                     ->default('balanced')
                     ->native(false)
@@ -774,14 +779,14 @@ class ImageGeneration extends Page
             ->schema([
                 Textarea::make('prompt')->label('Prompt')->required()->rows(3)->maxLength(2000),
                 Select::make('strength')
-                    ->label('How much to change')
+                    ->label(__('How much to change'))
                     ->native(false)
                     ->required()
                     ->default('balanced')
                     ->options([
-                        'subtle' => 'Subtle — keep it close to the original',
-                        'balanced' => 'Balanced',
-                        'strong' => 'Strong — reinterpret freely',
+                        'subtle' => __('Subtle — keep it close to the original'),
+                        'balanced' => __('Balanced'),
+                        'strong' => __('Strong — reinterpret freely'),
                     ]),
                 Select::make('variations')
                     ->label(__('How many images?'))
@@ -850,8 +855,8 @@ class ImageGeneration extends Page
     public function referenceOperationOptions(): array
     {
         return collect([
-            GeneratedImage::OPERATION_IMAGE_TO_IMAGE => 'Reimagine it from my prompt',
-            GeneratedImage::OPERATION_BACKGROUND_REMOVAL => 'Just remove its background',
+            GeneratedImage::OPERATION_IMAGE_TO_IMAGE => __('Reimagine it from my prompt'),
+            GeneratedImage::OPERATION_BACKGROUND_REMOVAL => __('Just remove its background'),
         ])
             ->filter(fn (string $label, string $operation): bool => $this->configuredProfileSupporting($operation) !== null)
             ->all();

@@ -309,7 +309,7 @@ tests/Feature/OrderStatusWorkflowTest.php
 
 ### Meta Ads Manager (Phase A: integration/sync/dashboard; Phase B: Pause/Resume + budget editing; Phase C: create Campaign/Ad Set/Ad; Phase D: AI Marketing Assistant; Phase E: Events Manager — Pixel Health + Audiences)
 
-- Image Generation now uses a compact prompt card and recent-generation cards, with a phone Generate footer, translated form/history labels and the existing review/attach/regenerate actions.
+- Image Generation now uses the approved compact workspace: a small composed form and recent-generation thumbnail rows, with a 56px reference-image preview and compact per-output actions; labels/options are translated.
 
 - AI Tools menu now uses compact tool cards with an available/coming-soon distinction and translated labels; the cluster still redirects to Tool Menu, and governance/provider configuration is unchanged.
 

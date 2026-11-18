@@ -12663,7 +12663,7 @@ a.zz-ai-tool-card:hover {
     }
 }
 
-/* Image Generation: form card, allowance strip and result cards. */
+/* Image Generation: Option A — compact studio workspace. */
 .zz-image-gen-page {
     --ol-surface: #fff;
     --ol-ink: #1c1917;
@@ -12704,13 +12704,25 @@ a.zz-ai-tool-card:hover {
     --ol-accent: var(--company-color, var(--primary-500));
 }
 
-.zz-image-gen-form,
-.zz-image-gen-history {
+.zz-image-gen-page .fi-header-actions-ctn {
+    display: none;
+}
+
+.zz-image-gen-workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+    align-items: start;
+    gap: 13px;
     width: 100%;
     max-width: 64rem;
 }
 
-.zz-image-gen-form .fi-section {
+.zz-image-gen-composer-col,
+.zz-image-gen-history-col {
+    min-width: 0;
+}
+
+.zz-image-gen-form-card .fi-section {
     overflow: hidden;
     border: 1px solid var(--ol-line);
     border-radius: 0.875rem;
@@ -12718,37 +12730,121 @@ a.zz-ai-tool-card:hover {
     box-shadow: none;
 }
 
-.zz-image-gen-form .fi-section-header {
-    padding: 0.75rem 1rem;
+.zz-image-gen-form-card .fi-section-header {
+    padding: 0.75rem 0.875rem;
     border-bottom: 1px solid var(--ol-line2);
 }
 
-.zz-image-gen-form .fi-section-content-ctn {
+.zz-image-gen-form-card .fi-section-content-ctn {
     border-top: 0;
 }
 
-.zz-image-gen-form .fi-section-content-ctn > .fi-section-content {
-    padding: 0.875rem 1rem 1rem;
+.zz-image-gen-form-card .fi-section-content-ctn > .fi-section-content {
+    padding: 0.75rem 0.875rem 0.875rem;
+}
+
+.zz-image-gen-form-card .fi-sc {
+    gap: 0.75rem;
+}
+
+.zz-image-gen-form-card .fi-fo-field-wrp {
+    gap: 0.25rem;
+}
+
+.zz-image-gen-form-card .fi-fo-field-wrp-label {
+    color: var(--ol-muted);
+    font-size: 0.625rem;
+    font-weight: 750;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.zz-image-gen-form-card .fi-input-wrp {
+    border-radius: 0.5rem;
+    background: var(--gray-50);
+}
+
+.dark .zz-image-gen-form-card .fi-input-wrp {
+    background: var(--gray-800);
+}
+
+.zz-image-gen-form-card .fi-fo-select .fi-select-input-btn,
+.zz-image-gen-form-card .fi-input {
+    min-height: 2.125rem;
+    font-size: 0.75rem;
+}
+
+.zz-image-gen-form-card textarea.fi-input {
+    min-height: 4.5rem;
+}
+
+.zz-image-gen-form-card .filepond--root {
+    margin-bottom: 0;
+}
+
+.zz-image-gen-form-card .filepond--panel-root {
+    min-height: 2.5rem;
+    border: 1px dashed var(--ol-line);
+    border-radius: 0.5rem;
+    background: var(--gray-50);
+}
+
+.zz-image-gen-form-card .filepond--drop-label {
+    min-height: 2.5rem;
+    color: var(--ol-muted);
+    font-size: 0.6875rem;
+}
+
+.zz-image-gen-form-card .filepond--label-action {
+    color: var(--ol-accent);
+    font-weight: 700;
+}
+
+.zz-image-gen-form-card .fi-fo-file-upload .filepond--item-panel {
+    border-radius: 0.5rem;
+}
+
+.zz-image-gen-form-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--ol-line2);
+}
+
+.zz-image-gen-hint {
+    flex: 1 1 5rem;
+    min-width: 0;
+    color: var(--ol-muted);
+    font-size: 0.6875rem;
+}
+
+.zz-image-gen-generate {
+    flex: 0 0 auto;
+    margin-left: auto;
+    min-height: 2.25rem;
 }
 
 .zz-image-gen-warning {
     display: flex;
     align-items: flex-start;
     gap: 0.5rem;
-    margin-top: 0.75rem;
-    padding: 0.75rem 0.875rem;
+    margin-top: 0.625rem;
+    padding: 0.625rem 0.75rem;
     border: 1px solid var(--ol-warnbg);
-    border-radius: 0.75rem;
+    border-radius: 0.625rem;
     background: var(--ol-warnbg);
     color: var(--ol-warnink);
-    font-size: 0.8125rem;
-    line-height: 1.45;
+    font-size: 0.75rem;
+    line-height: 1.4;
 }
 
 .zz-image-gen-warning svg {
     flex: none;
-    width: 1.125rem;
-    height: 1.125rem;
+    width: 1rem;
+    height: 1rem;
     margin-top: 0.0625rem;
 }
 
@@ -12756,116 +12852,348 @@ a.zz-ai-tool-card:hover {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    gap: 0.25rem 0.4rem;
-    margin-top: 0.625rem;
-    padding: 0.5rem 0.75rem;
+    gap: 0.2rem 0.35rem;
+    margin-top: 0.5rem;
+    padding: 0.45rem 0.65rem;
     border: 1px solid var(--ol-line2);
-    border-radius: 0.625rem;
+    border-radius: 0.5rem;
     background: var(--ol-surface);
     color: var(--ol-muted);
-    font-size: 0.75rem;
+    font-size: 0.6875rem;
 }
 
 .zz-image-gen-allowance b {
     color: var(--ol-ink);
-    font-size: 0.875rem;
+    font-size: 0.8125rem;
     font-weight: 750;
 }
 
-.zz-image-gen-history {
+.zz-image-gen-history-col {
     display: flex;
     flex-direction: column;
-    gap: 0.75rem;
-    margin-top: 1.25rem;
+    gap: 8px;
+}
+
+.zz-image-gen-history-heading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0;
 }
 
 .zz-image-gen-history-heading h3 {
     margin: 0;
     color: var(--ol-ink);
-    font-size: 1rem;
-    font-weight: 750;
+    font-size: 0.875rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
 }
 
-.zz-image-gen-history > .fi-section {
-    border: 1px solid var(--ol-line);
-    border-radius: 0.875rem;
-    background: var(--ol-surface);
-    box-shadow: none;
-}
-
-.zz-image-gen-history-card {
-    min-width: 0;
+.zz-image-gen-history-heading span {
+    color: var(--ol-muted);
+    font-size: 0.625rem;
+    font-weight: 600;
 }
 
 .zz-image-gen-history-card > .fi-section {
     overflow: hidden;
     border: 1px solid var(--ol-line);
-    border-radius: 0.875rem;
+    border-radius: 0.75rem;
     background: var(--ol-surface);
     box-shadow: none;
 }
 
-.zz-image-gen-history-card .fi-section-content-ctn > .fi-section-content {
-    padding: 1rem;
+.zz-image-gen-history-card .fi-section-content-ctn {
+    border-top: 0;
 }
 
-.zz-image-gen-history-card .fi-section-content {
+.zz-image-gen-history-card .fi-section-content-ctn > .fi-section-content {
+    padding: 0.625rem;
+}
+
+.zz-image-gen-card-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.zz-image-gen-card-title {
     min-width: 0;
 }
 
-.zz-image-gen-footer {
-    display: none;
+.zz-image-gen-prompt {
+    display: -webkit-box;
+    overflow: hidden;
+    margin: 0;
+    color: var(--ol-ink);
+    font-size: 0.6875rem;
+    font-weight: 650;
+    line-height: 1.35;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.zz-image-gen-derived {
+    display: inline-flex;
+    align-items: center;
+    margin-right: 0.25rem;
+    padding: 0.0625rem 0.35rem;
+    border-radius: 0.25rem;
+    background: var(--ol-chip);
+    color: var(--ol-muted);
+    font-size: 0.5625rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.zz-image-gen-meta {
+    margin: 0.2rem 0 0;
+    color: var(--ol-muted);
+    font-size: 0.625rem;
+    line-height: 1.3;
+}
+
+.zz-image-gen-card-head .fi-badge {
+    flex: none;
+}
+
+.zz-image-gen-outputs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+}
+
+.zz-image-gen-output {
+    width: 68px;
+}
+
+.zz-image-gen-thumb {
+    display: block;
+    overflow: hidden;
+    width: 68px;
+    height: 68px;
+    border: 1px solid var(--ol-line);
+    border-radius: 0.5rem;
+    background: var(--ol-chip);
+}
+
+.zz-image-gen-thumb img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 120ms ease;
+}
+
+.zz-image-gen-thumb:hover img {
+    transform: scale(1.04);
+}
+
+.zz-image-gen-output-actions {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2px;
+    margin-top: 3px;
+}
+
+.zz-image-gen-iconbtn {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 22px;
+    border: 1px solid var(--ol-line);
+    border-radius: 0.3rem;
+    background: var(--ol-surface);
+    color: var(--ol-muted);
+    cursor: pointer;
+}
+
+.zz-image-gen-iconbtn:hover {
+    border-color: var(--ol-accent);
+    color: var(--ol-accent);
+}
+
+.zz-image-gen-iconbtn svg {
+    width: 0.75rem;
+    height: 0.75rem;
+}
+
+.zz-image-gen-review {
+    margin-top: 0.5rem;
+}
+
+.zz-image-gen-card-foot {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--ol-line2);
+}
+
+.zz-image-gen-card-foot p {
+    margin: 0;
+    color: var(--ol-muted);
+    font-size: 0.625rem;
+}
+
+.zz-image-gen-card-foot p b {
+    color: var(--ol-ink2);
+    font-weight: 650;
+}
+
+.zz-image-gen-foot-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+}
+
+.zz-image-gen-foot-actions .fi-btn {
+    min-height: 1.5rem;
+    padding-inline: 0.45rem;
+    font-size: 0.625rem;
+}
+
+.zz-image-gen-pending {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0.6rem 0 0;
+    color: var(--ol-muted);
+    font-size: 0.75rem;
+}
+
+.zz-image-gen-error {
+    margin: 0.6rem 0 0;
+    color: var(--ol-badink);
+    font-size: 0.75rem;
+    line-height: 1.4;
+}
+
+.zz-image-gen-history-col > .fi-section {
+    border: 1px solid var(--ol-line);
+    border-radius: 0.75rem;
+    background: var(--ol-surface);
+    box-shadow: none;
+}
+
+.zz-image-gen-history-col > .fi-section .fi-section-content {
+    padding: 0.625rem 0.75rem;
 }
 
 @media (max-width: 1023px) {
-    .zz-image-gen-page .fi-header-actions-ctn {
-        display: none;
-    }
-
-    .zz-image-gen-footer {
-        position: sticky;
-        bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
-        z-index: 20;
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-        margin-inline: -1rem;
-        margin-top: 1rem;
-        padding: 0.75rem 1rem;
-        background: var(--ol-surface);
-        border-top: 1px solid var(--ol-line);
-    }
-
-    body:has(.zz-bottom-nav) .zz-image-gen-footer {
-        bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
-    }
-
-    .zz-image-gen-footer .zz-image-gen-enhance {
-        flex: none;
-    }
-
-    .zz-image-gen-footer .zz-image-gen-save {
-        flex: 1;
-        min-height: 2.75rem;
-    }
-}
-
-@media (min-width: 1024px) {
-    .zz-image-gen-footer {
-        display: none;
+    .zz-image-gen-workspace {
+        grid-template-columns: minmax(0, 1fr);
     }
 }
 
 @media (max-width: 47.9375rem) {
-    .zz-image-gen-form .fi-section-header {
+    .zz-image-gen-form-card .fi-section-header {
         padding: 0.625rem 0.75rem;
     }
 
-    .zz-image-gen-form .fi-section-content-ctn > .fi-section-content {
-        padding: 0.75rem;
+    .zz-image-gen-form-card .fi-section-content-ctn > .fi-section-content {
+        padding: 0.625rem 0.75rem 0.75rem;
     }
 
     .zz-image-gen-history-card .fi-section-content-ctn > .fi-section-content {
-        padding: 0.75rem;
+        padding: 0.625rem;
     }
+}
+
+
+/* Selected reference: keep FilePond's image preview but make it a small row. */
+.zz-image-gen-form-card .filepond--item-panel {
+    background: #fcfbf8 !important;
+    border: 1px solid var(--ol-line);
+    border-radius: 0.5rem;
+}
+
+.zz-image-gen-form-card .filepond--file {
+    position: relative;
+    min-height: 64px;
+    padding-left: 72px;
+}
+
+.zz-image-gen-form-card .filepond--image-preview-wrapper {
+    position: absolute !important;
+    left: 4px !important;
+    top: 4px !important;
+    width: 56px !important;
+    height: 56px !important;
+    overflow: hidden !important;
+    border-radius: 0.35rem;
+}
+
+.zz-image-gen-form-card .filepond--image-preview-overlay {
+    display: none !important;
+}
+
+.zz-image-gen-form-card .filepond--image-preview {
+    width: 100% !important;
+    height: 100% !important;
+    transform: none !important;
+    background: transparent !important;
+}
+
+.zz-image-gen-form-card .filepond--image-clip {
+    width: 56px !important;
+    height: 56px !important;
+}
+
+.zz-image-gen-form-card .filepond--image-canvas-wrapper {
+    width: 56px !important;
+    height: 56px !important;
+    transform: none !important;
+}
+
+.zz-image-gen-form-card .filepond--file-info {
+    position: absolute !important;
+    left: 68px !important;
+    right: 118px !important;
+    top: 13px !important;
+    margin: 0 !important;
+    z-index: 3;
+}
+
+.zz-image-gen-form-card .filepond--file-info-main {
+    color: var(--ol-ink2);
+    font-size: 0.6875rem;
+    font-weight: 700;
+}
+
+.zz-image-gen-form-card .filepond--file-info-sub {
+    color: var(--ol-muted);
+    font-size: 0.625rem;
+}
+
+.zz-image-gen-form-card .filepond--file-status {
+    position: absolute !important;
+    right: 38px !important;
+    top: 20px !important;
+    z-index: 3;
+    color: var(--ol-muted) !important;
+    font-size: 0.5625rem;
+}
+
+.zz-image-gen-form-card .filepond--file-action-button {
+    z-index: 4;
+}
+
+.zz-image-gen-form-card .fi-fo-file-upload .fi-sc-action {
+    display: none;
+}
+
+.zz-image-gen-form-card .filepond--file-status {
+    display: none !important;
+}
+
+.zz-image-gen-form-card .fi-fo-field-label-ctn .fi-sc-action {
+    display: none !important;
 }

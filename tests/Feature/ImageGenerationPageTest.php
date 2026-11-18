@@ -90,7 +90,7 @@ class ImageGenerationPageTest extends TestCase
             ->get($this->url)
             ->assertOk()
             ->assertSee('zz-image-gen-page')
-            ->assertSee('zz-image-gen-footer');
+            ->assertSee('zz-image-gen-workspace');
 
         $this->actingAs($this->user($company, 'sales_staff'))
             ->withSession(['current_company_id' => $company->getKey()])
