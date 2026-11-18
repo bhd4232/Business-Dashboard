@@ -36,6 +36,21 @@ class CustomerPaymentResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'payment_number';
 
+    public static function getNavigationLabel(): string
+    {
+        return __('Customer Payments');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('customer payment');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('customer payments');
+    }
+
     public static function form(Schema $schema): Schema
     {
         return CustomerPaymentForm::configure($schema);
