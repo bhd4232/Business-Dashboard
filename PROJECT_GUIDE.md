@@ -309,6 +309,8 @@ tests/Feature/OrderStatusWorkflowTest.php
 
 ### Meta Ads Manager (Phase A: integration/sync/dashboard; Phase B: Pause/Resume + budget editing; Phase C: create Campaign/Ad Set/Ad; Phase D: AI Marketing Assistant; Phase E: Events Manager — Pixel Health + Audiences)
 
+- Ads cluster root is now a module launcher with cards for the Meta Ads Dashboard, Ad Accounts, AI Assistant, Events Manager and New Campaign; no counts are fabricated and each card keeps its destination permissions.
+
 - New Meta Ad Campaign is now a compact carded form: AI prefill notice, Campaign/Audience/Ad sections, product/copy fields, and a phone Create/Cancel bar; creation, validation, always-paused Meta writes and proposal handoff are unchanged.
 
 - Meta Events Manager now uses a compact Pixel Health card and audience cards on phones; filters sit two-up, audiences keep type/size/delivery/origin/last-sync, and delete stays under `⋯`.
