@@ -2,6 +2,8 @@
 
 ### Added
 
+- **Meta Ads AI Assistant uses recommendation cards on phones.** 2026-11-18. Each draft/launched proposal now shows as a phone card with product, headline, recommended-pick marker, daily budget/duration, generated time and primary Review & Launch; Reasoning and Dismiss stay under `⋯`. The desktop table remains compact, with translated statuses. Generation, AI guardrails, PAUSED-on-create handoff, dismissal and permissions are unchanged; the AI still never launches or spends on its own.
+
 - **Meta Ads Dashboard gets the compact phone layout.** 2026-11-18. The five synced metrics use a compact two-column grid on phones and the campaign table remains compact on desktop; page title, metric labels, statuses and row actions are translated. Account selection, Campaigns → Ad Sets → Ads drill-down, Sync Data, Pause/Resume, daily-budget editing and permissions are unchanged.
 
 - **Meta Ad Accounts list, forms and Trash use the compact card language.** 2026-11-18. The list has compact account rows and phone cards with active/default status, currency, last sync, failure count and AI budget; Edit is primary and Test Connection stays under `⋯`. Create/edit group the account, encrypted credentials, currency and AI guardrails into open folds with sticky Save; Trash uses the shared list layer with Restore and permanent delete under `⋯`. This resource has no View page; encrypted credentials, default-account rules, sync data, AI guardrails and permissions are unchanged.
@@ -58,6 +60,7 @@
 
 ### Technical Notes
 
+- Meta Ads AI Assistant pilot: `MetaAdsAiAssistant` page class/title/status labels, `filament/meta-ads-ai-assistant/row-card.blade.php`, phone-card CSS; Review & Launch primary, Reasoning/Dismiss under `⋯`. Tests: `MetaAdsAiAssistantPageTest`/translation/info-tip. No migration.
 - Meta Ads Dashboard pilot: `MetaAdsDashboard::getPageClasses()` adds `zz-meta-ads-page`; phone stat/table CSS in `resources/css/filament/admin/theme.css`; page/view labels wrapped for bilingual use. Tests: `MetaAdsDashboardPilotTest` + existing dashboard tests/translation/info-tip (14). No migration.
 - Meta Ad Accounts pilot: `MetaAdAccountResource` compact list/form cards, `filament/meta-ad-accounts/list-card.blade.php`; `ListMetaAdAccounts`/`TrashedMetaAdAccounts` shared list layer; Test Connection under `⋯`. Tests: `MetaAdAccountsPilotTest` (3) + `MetaAdAccountResourceTest`/`SystemContentTrashTest` (26 total). No migration.
 - Supplier Payments pilot: `Tables/SupplierPaymentsTable.php`, `filament/supplier-payments/{list-card,view-head,view-facts,view-details}.blade.php`; `ListSupplierPayments`/`TrashedSupplierPayments` shared list layer; `SupplierPaymentForm` open cards; `SupplierPaymentInfolist` view cards. Tests: `SupplierPaymentsPilotTest` (3) + `FinanceTrashTest`/translation/info-tip (21 total). No migration.

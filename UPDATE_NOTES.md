@@ -1,5 +1,20 @@
 # Update Notes
 
+## 2026-11-18 — Meta Ads AI Assistant pilot
+
+What changed:
+- AI recommendations show as compact cards on phones: product/headline, recommended pick, budget/duration, generated time.
+- Review & Launch is the primary action; Reasoning and Dismiss stay under `⋯`.
+- Desktop table remains compact; page/status labels translated.
+- Generation, guardrails, PAUSED-on-create handoff, dismissal and permissions unchanged.
+
+Verification:
+- `MetaAdsAiAssistantPageTest`/translation/info-tip passed; `npm run build` passed.
+- Browser checks at 1440px and 390px, English and Bangla; captures in `docs/design/meta-ads-ai-assistant-pilot/`.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-18 — Meta Ads Dashboard pilot
 
 Next Ads/AI Tools page.

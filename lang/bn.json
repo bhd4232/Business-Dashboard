@@ -7341,5 +7341,19 @@
     "Ad Set": "অ্যাড সেট",
     "Ad": "বিজ্ঞাপন",
     "Daily budget": "দৈনিক বাজেট",
-    "Not synced": "সিঙ্ক হয়নি"
+    "Not synced": "সিঙ্ক হয়নি",
+    ":count days": ":count দিন",
+    "AI Assistant": "AI সহকারী",
+    "AI Marketing Assistant": "AI মার্কেটিং সহকারী",
+    "AI Reasoning": "AI যুক্তি",
+    "AI Recommendations": "AI সুপারিশ",
+    "Duration (days)": "সময়কাল (দিন)",
+    "Generate Recommendations": "সুপারিশ তৈরি করুন",
+    "Launched": "চালু হয়েছে",
+    "No headline": "কোনো শিরোনাম নেই",
+    "No reasoning recorded.": "কোনো যুক্তি রেকর্ড করা হয়নি।",
+    "Reasoning": "যুক্তি",
+    "Recommended": "সুপারিশকৃত",
+    "Recommended pick": "সুপারিশকৃত পছন্দ",
+    "Review & Launch": "পর্যালোচনা ও চালু"
 }

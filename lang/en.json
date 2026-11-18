@@ -7341,5 +7341,19 @@
     "Ad Set": "Ad Set",
     "Ad": "Ad",
     "Daily budget": "Daily budget",
-    "Not synced": "Not synced"
+    "Not synced": "Not synced",
+    ":count days": ":count days",
+    "AI Assistant": "AI Assistant",
+    "AI Marketing Assistant": "AI Marketing Assistant",
+    "AI Reasoning": "AI Reasoning",
+    "AI Recommendations": "AI Recommendations",
+    "Duration (days)": "Duration (days)",
+    "Generate Recommendations": "Generate Recommendations",
+    "Launched": "Launched",
+    "No headline": "No headline",
+    "No reasoning recorded.": "No reasoning recorded.",
+    "Reasoning": "Reasoning",
+    "Recommended": "Recommended",
+    "Recommended pick": "Recommended pick",
+    "Review & Launch": "Review & Launch"
 }
