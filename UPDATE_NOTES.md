@@ -5,6 +5,7 @@
 Next Ads/AI Tools page.
 
 What changed:
+- Ad Account and Sync Window share one row on phones and desktop.
 - Five synced metric cards use a compact two-column grid on phones.
 - Campaign table keeps every column and scrolls horizontally instead of clipping.
 - Page title, metric labels, statuses and Pause/Resume/drill actions are translated.

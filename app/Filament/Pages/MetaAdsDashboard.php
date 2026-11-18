@@ -128,7 +128,7 @@ class MetaAdsDashboard extends Page implements HasTable
 
     public function form(Schema $schema): Schema
     {
-        return $schema->components([
+        return $schema->columns(['default' => 2])->components([
             Select::make('accountId')
                 ->label(__('Ad Account'))
                 ->options(fn (): array => $this->accounts()->pluck('name', 'id')->all())
