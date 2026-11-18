@@ -47,7 +47,29 @@ Commit status: committed and pushed to `ccr-0351925f-dtxzem`; not on `main`.
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
-## 2026-11-16 (latest) - A discount on a reseller order comes off the reseller's profit
+## 2026-11-18 (latest) - Reseller order: cost covers every product and the delivery charge
+
+Owner report: reseller order with 3 products (necklace 430, keychain 45, lipstick 95, delivery 110, sale 1,050) showed cost 430 and profit 290.
+
+Root cause: the portal prices all lines correctly when an order is placed or when the reseller edits it (reproduced: cost 570, profit 370). A line added later by staff in the ERP kept no `reseller_base_price` (`applyEdit` only prices lines of non-portal orders), and the commission only counts lines that have one. The delivery charge was never part of the cost shown.
+
+What changed:
+- `app/Services/ResellerPricing.php::storeRateFor()`: the one rule for a line's store rate (used by `stampBasePrices()` and the new line hook).
+- `app/Models/OrderItem.php`: a line created on a store-delivered reseller order without a store rate takes it (`storeRate()`).
+- `app/Services/ResellerOrderAssignmentService.php::repairMissingCosts()` and `app/Console/Commands/RepairResellerOrderCosts.php` (`reseller:repair-order-costs`, dry run unless `--apply`): price the old lines and book the profit again. Orders with a cost held from the balance are not special-cased.
+- `resources/views/filament/reseller/pages/partials/order-detail.blade.php`: Sale amount / Cost of the products / Delivery charge / Your cost / My profit, and a note when a product has no recorded cost.
+- 2 new lang keys (en + bn).
+
+NOT done on purpose: the live data was not touched or seen (the owner's order could not be checked); the old lines are repaired only when the owner runs the command. Profit of an already delivered order rises when repaired, so its payable amount changes.
+
+Known limits: a product that has no wholesale rate at all still gets no cost (the box says so); the Earnings page and the earning cards still show the products' cost without delivery (they list the profit records).
+
+Needs Bangla review: the 2 new keys.
+
+Verification: new `ResellerOrderCostTest` (box adds up to 680 / 370; later-added plain and variation lines; no-rate line warns; command dry run and apply) — the later-added-line test fails without the fix; all Reseller* and guard tests pass (716); full suite — see commit status.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main`.
+
+## 2026-11-16 - A discount on a reseller order comes off the reseller's profit
 
 Owner rule: a discount on a reseller's order is the reseller's, never the store's. Also checked the owner's report that a discount does not reach the courier.
 

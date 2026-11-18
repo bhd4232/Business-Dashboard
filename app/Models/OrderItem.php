@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Concerns\BelongsToCompany;
 use App\Services\ResellerCommissionService;
 use App\Services\ResellerOrderPlacementService;
+use App\Services\ResellerPricing;
 use App\Support\CompanyMedia;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -49,6 +50,12 @@ class OrderItem extends Model
         static::creating(function (OrderItem $item): void {
             $item->company_id ??= $item->order?->company_id;
 
+            // A line added to a store-delivered reseller order after it was placed (staff, in the ERP) keeps the
+            // store's rate too, so the reseller's cost and profit cover it (owner request 2026-11-18).
+            if ($item->reseller_base_price === null && ($rate = $item->storeRate()) !== null) {
+                $item->reseller_base_price = $rate;
+            }
+
             // A line added to a prepaid reseller order outside the portal (staff, in the ERP) keeps the
             // reseller's own rate too, so the customer's invoice never falls back to the store's rate.
             if ($item->reseller_retail_price === null && ($rate = $item->resellerSetRate()) !== null) {
@@ -92,6 +99,25 @@ class OrderItem extends Model
         }
 
         return $this->resellerSetRate() ?? (float) $this->unit_price;
+    }
+
+    /**
+     * What the store charges the reseller for this line's product (the cost frozen on the line), or null when the
+     * order is not a store-delivered reseller order or the product has no wholesale rate.
+     */
+    public function storeRate(): ?float
+    {
+        $order = $this->order;
+
+        if (! $order?->reseller_customer_id || $order->isResellerPrepaid() || ! $this->product) {
+            return null;
+        }
+
+        return ResellerPricing::storeRateFor(
+            $this->product,
+            $this->productVariant,
+            (float) ($order->company?->storefrontSetting?->reseller_cost_per_unit ?? 0),
+        );
     }
 
     /**

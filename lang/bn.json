@@ -6891,5 +6891,7 @@
     "When the cost of an order is given back to the balance": "অর্ডারের খরচ ব্যালেন্সে ফেরত দেওয়া হলে",
     "This change costs :need more at the store, but your balance has only :have (deposit and earnings together). Add to your deposit or contact the store.": "এই পরিবর্তনে স্টোরে আরও :need খরচ হবে, কিন্তু আপনার ব্যালেন্সে আছে মাত্র :have (ডিপোজিট ও আয় মিলিয়ে)। ডিপোজিট বাড়ান অথবা স্টোরের সাথে যোগাযোগ করুন।",
     "The store cost of this order is held from your balance, so its delivery method cannot be changed. Contact the store.": "এই অর্ডারের স্টোর খরচ আপনার ব্যালেন্স থেকে ধরে রাখা আছে, তাই এর ডেলিভারি পদ্ধতি বদলানো যাবে না। স্টোরের সাথে যোগাযোগ করুন।",
-    "The store cost of this order is held from your balance. If your change raises the cost, the extra is taken from your balance; if it lowers it, the difference is given back.": "এই অর্ডারের স্টোর খরচ আপনার ব্যালেন্স থেকে ধরে রাখা আছে। পরিবর্তনে খরচ বাড়লে বাড়তি টাকা আপনার ব্যালেন্স থেকে নেওয়া হবে; কমলে পার্থক্যটা ফেরত দেওয়া হবে।"
+    "The store cost of this order is held from your balance. If your change raises the cost, the extra is taken from your balance; if it lowers it, the difference is given back.": "এই অর্ডারের স্টোর খরচ আপনার ব্যালেন্স থেকে ধরে রাখা আছে। পরিবর্তনে খরচ বাড়লে বাড়তি টাকা আপনার ব্যালেন্স থেকে নেওয়া হবে; কমলে পার্থক্যটা ফেরত দেওয়া হবে।",
+    "Cost of the products": "প্রোডাক্টের খরচ",
+    "The cost of some products on this order is not recorded, so they are not in your profit. Contact the store.": "এই অর্ডারের কিছু প্রোডাক্টের খরচ রেকর্ড করা নেই, তাই সেগুলো আপনার লাভের হিসাবে ধরা হয়নি। স্টোরের সাথে যোগাযোগ করুন।"
 }
