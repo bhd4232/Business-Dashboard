@@ -12247,3 +12247,158 @@ body:has(.zz-ov-dock) .fi-main-ctn {
 .zz-audience-delivery-ok { background: var(--ol-okbg); color: var(--ol-okink); }
 .zz-audience-delivery-bad { background: var(--ol-badbg); color: var(--ol-badink); }
 .zz-audience-delivery-plain { background: var(--ol-chip); color: var(--ol-chipink); }
+
+/* New Meta Ad Campaign: one compact form, phone save stays above the app bar. */
+.zz-mac-form {
+    width: 100%;
+    max-width: 64rem;
+}
+
+.zz-mac-page {
+    --ol-surface: #fff;
+    --ol-ink: #1c1917;
+    --ol-ink2: #3a362f;
+    --ol-muted: #6b665e;
+    --ol-line: #e4e2dc;
+    --ol-line2: #eceae5;
+    --ol-chip: #eeede9;
+    --ol-chipink: #4a463f;
+    --ol-okbg: #e4f4ea;
+    --ol-okink: #14693a;
+    --ol-warnbg: #fdefd4;
+    --ol-warnink: #8a4b06;
+    --ol-badbg: #fde6e6;
+    --ol-badink: #a11d1d;
+    --ol-infobg: #e5eefc;
+    --ol-infoink: #1e4fa3;
+}
+
+.dark .zz-mac-page {
+    --ol-surface: var(--gray-900);
+    --ol-ink: var(--gray-50);
+    --ol-ink2: var(--gray-200);
+    --ol-muted: var(--gray-400);
+    --ol-line: rgb(255 255 255 / 0.12);
+    --ol-line2: rgb(255 255 255 / 0.09);
+    --ol-chip: rgb(255 255 255 / 0.09);
+    --ol-chipink: var(--gray-200);
+    --ol-okbg: color-mix(in oklab, var(--success-500) 16%, transparent);
+    --ol-okink: var(--success-300);
+    --ol-warnbg: color-mix(in oklab, var(--warning-500) 16%, transparent);
+    --ol-warnink: var(--warning-300);
+    --ol-badbg: color-mix(in oklab, var(--danger-500) 16%, transparent);
+    --ol-badink: var(--danger-300);
+    --ol-infobg: color-mix(in oklab, var(--info-500) 16%, transparent);
+    --ol-infoink: var(--info-300);
+}
+
+.zz-mac-ai-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    margin-bottom: 0.875rem;
+    padding: 0.75rem 0.875rem;
+    border: 1px solid var(--ol-line);
+    border-radius: 0.75rem;
+    background: var(--ol-infobg);
+    color: var(--ol-infoink);
+    font-size: 0.8125rem;
+    line-height: 1.45;
+}
+
+.zz-mac-ai-icon {
+    flex: none;
+    width: 1.125rem;
+    height: 1.125rem;
+    margin-top: 0.0625rem;
+}
+
+.zz-mac-ai-note b {
+    display: block;
+    font-size: 0.875rem;
+    font-weight: 750;
+}
+
+.zz-mac-ai-note span {
+    display: block;
+    margin-top: 0.125rem;
+}
+
+.zz-mac-footer {
+    display: none;
+}
+
+@media (max-width: 1023px) {
+    .zz-mac-page .fi-header-actions-ctn {
+        display: none;
+    }
+
+    .zz-mac-footer {
+        position: sticky;
+        bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+        z-index: 20;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        margin-inline: -1rem;
+        margin-top: 1rem;
+        padding: 0.75rem 1rem;
+        background: var(--ol-surface);
+        border-top: 1px solid var(--ol-line);
+    }
+
+    body:has(.zz-bottom-nav) .zz-mac-footer {
+        bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+    }
+
+    .zz-mac-cancel {
+        flex: none;
+        color: var(--ol-muted);
+        font-size: 0.8125rem;
+        font-weight: 600;
+        padding: 0.5rem 0.25rem;
+    }
+
+    .zz-mac-save {
+        flex: 1;
+        min-height: 2.75rem;
+    }
+}
+
+@media (min-width: 1024px) {
+    .zz-mac-footer {
+        display: none;
+    }
+}
+
+/* Keep each campaign form section visually separated like the other pilot forms. */
+.zz-mac-page .zz-pf-card > .fi-section {
+    overflow: hidden;
+    border: 1px solid var(--ol-line);
+    border-radius: 0.875rem;
+    background: var(--ol-surface);
+    box-shadow: none;
+}
+
+.zz-mac-page .zz-pf-card .fi-section-header {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--ol-line2);
+}
+
+.zz-mac-page .zz-pf-card .fi-section-content-ctn {
+    border-top: 0;
+}
+
+.zz-mac-page .zz-pf-card .fi-section-content-ctn > .fi-section-content {
+    padding: 0.875rem 1rem 1rem;
+}
+
+@media (max-width: 47.9375rem) {
+    .zz-mac-page .zz-pf-card .fi-section-header {
+        padding: 0.625rem 0.75rem;
+    }
+
+    .zz-mac-page .zz-pf-card .fi-section-content-ctn > .fi-section-content {
+        padding: 0.75rem;
+    }
+}

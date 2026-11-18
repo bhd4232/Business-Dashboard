@@ -1,5 +1,21 @@
 # Update Notes
 
+## 2026-11-18 — Create Meta Ad Campaign pilot
+
+What changed:
+- Campaign, Audience and Ad fields sit in compact cards with translated labels and icons.
+- AI-proposal prefill is a compact notice instead of a heading-less section.
+- Phones get a Create Campaign (Paused) / Cancel bar above the app bottom bar; the desktop keeps the header action.
+- Form copy and notifications are translated; layout only, no field/behaviour changes.
+
+Verification:
+- `CreateMetaAdCampaignPageTest` 6 passed; translation/info-tip passed.
+- Browser checks at 1440px and 390px, English and Bangla; captures in `docs/design/create-meta-ad-campaign-pilot/`.
+- `npm run build` passed.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-18 — Meta Events Manager pilot
 
 What changed:
