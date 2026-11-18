@@ -58,7 +58,7 @@ class SupplierAccountAdjustmentResource extends Resource
 
         return filled($record->external_reference)
             ? (string) $record->external_reference
-            : trim(($record->supplier?->name ?? __('Supplier')).' · '.__(Lang::map(SupplierAccountAdjustment::TYPES)[$record->type] ?? (string) $record->type).' · '.number_format((float) $record->amount, 2));
+            : trim(($record->supplier?->name ?? __('Supplier')).' · '.__(Lang::map(SupplierAccountAdjustment::TYPES)[$record->type] ?? (string) $record->type).' · '.\App\Support\BanglaDigits::numberFormat((float) $record->amount, 2));
     }
 
     public static function getNavigationLabel(): string

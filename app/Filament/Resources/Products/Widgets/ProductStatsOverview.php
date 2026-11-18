@@ -64,7 +64,7 @@ class ProductStatsOverview extends Widget
 
     public function formatCurrency(int|float $value): string
     {
-        return html_entity_decode('&#2547;').' '.MoneyFormatter::number($value);
+        return html_entity_decode('&#2547;').' '.MoneyFormatter::screenNumber($value);
     }
 
     /**

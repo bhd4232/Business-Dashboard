@@ -113,6 +113,8 @@ class AppServiceProvider extends ServiceProvider
         // Bangla digits for dates, times and Filament's counts (owner request 2026-11-16); identifiers stay Latin.
         $this->app->bind(\Filament\Tables\Columns\TextColumn::class, \App\Filament\Tables\Columns\LocalizedTextColumn::class);
         $this->app->bind(\Filament\Infolists\Components\TextEntry::class, \App\Filament\Infolists\Components\LocalizedTextEntry::class);
+        $this->app->bind(\Filament\Widgets\StatsOverviewWidget\Stat::class, \App\Filament\Widgets\Support\LocalizedStat::class);
+        $this->app->bind(\Filament\Schemas\Components\Tabs\Tab::class, \App\Filament\Schemas\LocalizedTab::class);
         $this->app->extend('translator', function ($translator) {
             $counting = new \App\Support\BanglaCountTranslator($translator->getLoader(), $translator->getLocale());
             $counting->setFallback($translator->getFallback());
@@ -204,7 +206,7 @@ class AppServiceProvider extends ServiceProvider
                     $state /= $resolvedDivideBy;
                 }
 
-                return MoneyFormatter::currency($state, (string) $resolvedCurrency, $resolvedDecimals);
+                return MoneyFormatter::screenCurrency($state, (string) $resolvedCurrency, $resolvedDecimals);
             });
 
             return $this;
@@ -231,7 +233,7 @@ class AppServiceProvider extends ServiceProvider
                     $state /= $resolvedDivideBy;
                 }
 
-                return MoneyFormatter::currency($state, (string) $resolvedCurrency, $resolvedDecimals);
+                return MoneyFormatter::screenCurrency($state, (string) $resolvedCurrency, $resolvedDecimals);
             });
 
             return $this;
@@ -258,7 +260,7 @@ class AppServiceProvider extends ServiceProvider
                     $state /= $divideBy;
                 }
 
-                return MoneyFormatter::currency($state, (string) $resolvedCurrency, $resolvedDecimals);
+                return MoneyFormatter::screenCurrency($state, (string) $resolvedCurrency, $resolvedDecimals);
             });
 
             return $this;

@@ -66,19 +66,19 @@ class CourierQuickLinksWidget extends StatsOverviewWidget
         $webhookColor = $failedWebhooks > 0 ? 'danger' : 'gray';
 
         return [
-            Stat::make(__('Bookings'), number_format($bookings))
+            Stat::make(__('Bookings'), \App\Support\BanglaDigits::numberFormat($bookings))
                 ->icon(Heroicon::OutlinedClipboardDocumentCheck)
                 ->color('primary')
                 ->extraAttributes(['class' => $this->tint('primary')])
                 ->url(CourierBookingResource::getUrl()),
 
-            Stat::make(__('Status Logs'), number_format($statusLogs))
+            Stat::make(__('Status Logs'), \App\Support\BanglaDigits::numberFormat($statusLogs))
                 ->icon(Heroicon::OutlinedListBullet)
                 ->color('info')
                 ->extraAttributes(['class' => $this->tint('info')])
                 ->url(CourierStatusLogResource::getUrl()),
 
-            Stat::make(__('Returns'), number_format($returns))
+            Stat::make(__('Returns'), \App\Support\BanglaDigits::numberFormat($returns))
                 ->icon(Heroicon::OutlinedArrowUturnLeft)
                 ->color('warning')
                 ->extraAttributes(['class' => $this->tint('warning')])
@@ -87,7 +87,7 @@ class CourierQuickLinksWidget extends StatsOverviewWidget
             // The description text is gone (per the dashboard's card design),
             // but a failed-webhook signal still needs to survive somewhere —
             // it now lives entirely in the card's color switching to danger.
-            Stat::make(__('Webhook Logs'), number_format($failedWebhooks))
+            Stat::make(__('Webhook Logs'), \App\Support\BanglaDigits::numberFormat($failedWebhooks))
                 ->icon(Heroicon::OutlinedSignal)
                 ->color($webhookColor)
                 ->extraAttributes(['class' => $this->tint($webhookColor)])

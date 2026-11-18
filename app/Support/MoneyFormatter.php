@@ -40,6 +40,21 @@ class MoneyFormatter
         return rtrim(rtrim($formatted, '0'), '.');
     }
 
+    /**
+     * The amount as text for a screen (owner request 2026-11-18): Bangla digits when the admin is in Bangla, the
+     * same as number() otherwise. The figure itself is never changed, so calculations, exports and anything sent
+     * to another system keep using number() / currency(), which always give Latin digits.
+     */
+    public static function screenNumber(float|int|string|null $amount, int $maxDecimals = 2): string
+    {
+        return BanglaDigits::localize(BanglaDigits::lakhGroups(self::number($amount, $maxDecimals)));
+    }
+
+    public static function screenCurrency(float|int|string|null $amount, string $currency = 'BDT', int $maxDecimals = 2): string
+    {
+        return self::symbol($currency).' '.self::screenNumber($amount, $maxDecimals);
+    }
+
     public static function currency(float|int|string|null $amount, string $currency = 'BDT', int $maxDecimals = 2): string
     {
         return self::symbol($currency).' '.self::number($amount, $maxDecimals);

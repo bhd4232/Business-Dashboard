@@ -169,19 +169,19 @@ class OrderActivityFeedService
             'printed' => __('Order printed by :actor.', ['actor' => $actor]),
             'deleted' => __('Order deleted by :actor.', ['actor' => $actor]),
             'courier_cod_changed' => __('Amount for the courier to collect changed from :from to :to by :actor.', [
-                'from' => MoneyFormatter::number((float) ($log->old_values['cod_amount'] ?? 0)),
-                'to' => MoneyFormatter::number((float) ($log->new_values['cod_amount'] ?? 0)),
+                'from' => MoneyFormatter::screenNumber((float) ($log->old_values['cod_amount'] ?? 0)),
+                'to' => MoneyFormatter::screenNumber((float) ($log->new_values['cod_amount'] ?? 0)),
                 'actor' => $actor,
             ]),
             'short_shipment' => filled($log->new_values['note'] ?? null)
                 ? __('Order cut down to the pieces sent by :actor (amount to collect now :amount): :note.', [
                     'actor' => $actor,
-                    'amount' => MoneyFormatter::number((float) ($log->new_values['amount_to_collect'] ?? 0)),
+                    'amount' => MoneyFormatter::screenNumber((float) ($log->new_values['amount_to_collect'] ?? 0)),
                     'note' => $log->new_values['note'],
                 ])
                 : __('Order cut down to the pieces sent by :actor (amount to collect now :amount).', [
                     'actor' => $actor,
-                    'amount' => MoneyFormatter::number((float) ($log->new_values['amount_to_collect'] ?? 0)),
+                    'amount' => MoneyFormatter::screenNumber((float) ($log->new_values['amount_to_collect'] ?? 0)),
                 ]),
             'updated' => match (true) {
                 array_key_exists('status', $log->new_values ?? []) => __('Order status changed to :status by :actor.', [
@@ -222,6 +222,6 @@ class OrderActivityFeedService
 
     protected function money(mixed $amount): string
     {
-        return MoneyFormatter::currency((float) $amount);
+        return MoneyFormatter::screenCurrency((float) $amount);
     }
 }

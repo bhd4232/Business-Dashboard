@@ -41,7 +41,7 @@ class OrderFormData
         $total = max($subtotal - $discount + $vat + $shipping + $packaging, 0);
         $due = max($total - $paid, 0);
 
-        $money = fn ($amount): string => MoneyFormatter::currency($amount, 'BDT');
+        $money = fn ($amount): string => MoneyFormatter::screenCurrency($amount, 'BDT');
 
         return [
             'number' => (string) ($state['order_number'] ?? ''),

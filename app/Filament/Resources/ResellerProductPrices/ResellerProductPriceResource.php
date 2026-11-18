@@ -75,7 +75,7 @@ class ResellerProductPriceResource extends Resource
                     ->toggleable(),
                 TextColumn::make('sale_price')
                     ->label(__('Sale price'))
-                    ->formatStateUsing(fn ($state, Product $record): string => MoneyFormatter::currency($record->baseSellingPrice()))
+                    ->formatStateUsing(fn ($state, Product $record): string => MoneyFormatter::screenCurrency($record->baseSellingPrice()))
                     ->sortable(),
                 TextInputColumn::make('reseller_wholesale_rate')
                     ->label(__('Reseller wholesale rate'))

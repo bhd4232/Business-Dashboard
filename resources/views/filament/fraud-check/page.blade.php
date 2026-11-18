@@ -119,7 +119,7 @@
                     <div class="shrink-0 rounded-xl bg-white px-6 py-3 text-center shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10">
                         <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('Delivery success rate') }}</p>
                         <p class="text-3xl font-bold tabular-nums {{ $tone['text'] }}">
-                            {{ $summary['ratio'] === null ? '—' : MoneyFormatter::number($summary['ratio'], 1).'%' }}
+                            {{ $summary['ratio'] === null ? '—' : MoneyFormatter::screenNumber($summary['ratio'], 1).'%' }}
                         </p>
                     </div>
                 </div>
@@ -127,10 +127,10 @@
                 {{-- Summary tiles --}}
                 <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
                     @foreach ([
-                        ['label' => __('Total Parcels'), 'value' => MoneyFormatter::number($summary['total']), 'icon' => 'heroicon-o-cube', 'class' => 'text-gray-950 dark:text-white'],
-                        ['label' => __('Delivered'), 'value' => MoneyFormatter::number($summary['success']), 'icon' => 'heroicon-o-check-circle', 'class' => 'text-success-600 dark:text-success-400'],
-                        ['label' => __('Cancelled'), 'value' => MoneyFormatter::number($summary['cancel']), 'icon' => 'heroicon-o-x-circle', 'class' => 'text-danger-600 dark:text-danger-400'],
-                        ['label' => __('Success rate'), 'value' => $summary['ratio'] === null ? '—' : MoneyFormatter::number($summary['ratio'], 1).'%', 'icon' => 'heroicon-o-chart-bar', 'class' => $tone['text']],
+                        ['label' => __('Total Parcels'), 'value' => MoneyFormatter::screenNumber($summary['total']), 'icon' => 'heroicon-o-cube', 'class' => 'text-gray-950 dark:text-white'],
+                        ['label' => __('Delivered'), 'value' => MoneyFormatter::screenNumber($summary['success']), 'icon' => 'heroicon-o-check-circle', 'class' => 'text-success-600 dark:text-success-400'],
+                        ['label' => __('Cancelled'), 'value' => MoneyFormatter::screenNumber($summary['cancel']), 'icon' => 'heroicon-o-x-circle', 'class' => 'text-danger-600 dark:text-danger-400'],
+                        ['label' => __('Success rate'), 'value' => $summary['ratio'] === null ? '—' : MoneyFormatter::screenNumber($summary['ratio'], 1).'%', 'icon' => 'heroicon-o-chart-bar', 'class' => $tone['text']],
                     ] as $tile)
                         <div class="flex flex-col gap-1 rounded-xl bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:gap-2 ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10">
                             <span class="flex min-w-0 items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
@@ -149,7 +149,7 @@
                 @if ($summary['reports'] > 0)
                     <div class="flex items-start gap-3 rounded-xl border border-warning-300 bg-warning-50 p-4 text-sm text-warning-700 dark:border-warning-500/40 dark:bg-warning-500/10 dark:text-warning-400">
                         <x-filament::icon icon="heroicon-o-flag" class="mt-0.5 h-5 w-5 shrink-0" />
-                        <p>{{ __('Other merchants have filed :count fraud reports against this number.', ['count' => MoneyFormatter::number($summary['reports'])]) }}</p>
+                        <p>{{ __('Other merchants have filed :count fraud reports against this number.', ['count' => MoneyFormatter::screenNumber($summary['reports'])]) }}</p>
                     </div>
                 @endif
 
@@ -183,21 +183,21 @@
                                     <div class="grid grid-cols-3 gap-2 rounded-lg bg-gray-50 p-3 text-center dark:bg-white/5">
                                         <div>
                                             <p class="text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400">{{ __('Total') }}</p>
-                                            <p class="text-lg font-bold tabular-nums text-gray-950 dark:text-white">{{ MoneyFormatter::number($card['stats']['total']) }}</p>
+                                            <p class="text-lg font-bold tabular-nums text-gray-950 dark:text-white">{{ MoneyFormatter::screenNumber($card['stats']['total']) }}</p>
                                         </div>
                                         <div>
                                             <p class="text-[11px] uppercase tracking-wide text-success-600 dark:text-success-400">{{ __('Delivered') }}</p>
-                                            <p class="text-lg font-bold tabular-nums text-success-600 dark:text-success-400">{{ MoneyFormatter::number($card['stats']['success']) }}</p>
+                                            <p class="text-lg font-bold tabular-nums text-success-600 dark:text-success-400">{{ MoneyFormatter::screenNumber($card['stats']['success']) }}</p>
                                         </div>
                                         <div>
                                             <p class="text-[11px] uppercase tracking-wide text-danger-600 dark:text-danger-400">{{ __('Cancelled') }}</p>
-                                            <p class="text-lg font-bold tabular-nums text-danger-600 dark:text-danger-400">{{ MoneyFormatter::number($card['stats']['cancel']) }}</p>
+                                            <p class="text-lg font-bold tabular-nums text-danger-600 dark:text-danger-400">{{ MoneyFormatter::screenNumber($card['stats']['cancel']) }}</p>
                                         </div>
                                     </div>
 
                                     <div class="mt-3 flex items-center justify-between text-xs">
                                         <span class="text-gray-500 dark:text-gray-400">{{ __('Success rate') }}</span>
-                                        <span class="font-semibold tabular-nums">{{ $card['ratio'] === null ? '—' : MoneyFormatter::number($card['ratio'], 1).'%' }}</span>
+                                        <span class="font-semibold tabular-nums">{{ $card['ratio'] === null ? '—' : MoneyFormatter::screenNumber($card['ratio'], 1).'%' }}</span>
                                     </div>
                                     <div class="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-white/10">
                                         <div
@@ -208,7 +208,7 @@
 
                                     @if (($card['stats']['reports'] ?? 0) > 0)
                                         <p class="mt-2 text-xs text-danger-600 dark:text-danger-400">
-                                            {{ __(':count fraud reports from other merchants', ['count' => MoneyFormatter::number($card['stats']['reports'])]) }}
+                                            {{ __(':count fraud reports from other merchants', ['count' => MoneyFormatter::screenNumber($card['stats']['reports'])]) }}
                                         </p>
                                     @endif
                                 @elseif (! $card['configured'])
@@ -248,7 +248,7 @@
                             ] as $stat)
                                 <div>
                                     <p class="text-gray-500 dark:text-gray-400">{{ $stat['label'] }}</p>
-                                    <p class="text-lg font-semibold tabular-nums {{ $stat['class'] }}">{{ MoneyFormatter::number($stat['value']) }}</p>
+                                    <p class="text-lg font-semibold tabular-nums {{ $stat['class'] }}">{{ MoneyFormatter::screenNumber($stat['value']) }}</p>
                                 </div>
                             @endforeach
                         </div>

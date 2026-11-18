@@ -113,7 +113,7 @@
                     :color="$badgeColor"
                     :tooltip="$badgeTooltip"
                 >
-                    {{ $badge }}
+                    {{ is_string($badge) && preg_match('/^[0-9][0-9,.]*$/', $badge) === 1 ? \App\Support\BanglaDigits::localize($badge) : $badge }}
                 </x-filament::badge>
             </span>
         @endif

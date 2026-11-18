@@ -66,11 +66,11 @@ class ProductInfolist
                     ->schema([
                         TextEntry::make('cost_price')
                             ->label(__('Cost Price'))
-                            ->formatStateUsing(fn ($state) => $state === null ? 'Not set' : MoneyFormatter::currency((float) $state)),
+                            ->formatStateUsing(fn ($state) => $state === null ? 'Not set' : MoneyFormatter::screenCurrency((float) $state)),
 
                         TextEntry::make('sale_price')
                             ->label(__('Sale Price'))
-                            ->formatStateUsing(fn ($state, $record) => MoneyFormatter::currency((float) $record->selling_price)),
+                            ->formatStateUsing(fn ($state, $record) => MoneyFormatter::screenCurrency((float) $record->selling_price)),
 
                         TextEntry::make('stock')
                             ->label(__('Current Stock'))
@@ -84,7 +84,7 @@ class ProductInfolist
 
                         TextEntry::make('vat_rate')
                             ->label(__('VAT Rate'))
-                            ->formatStateUsing(fn ($state) => MoneyFormatter::number((float) $state).'%'),
+                            ->formatStateUsing(fn ($state) => MoneyFormatter::screenNumber((float) $state).'%'),
                     ])
                     ->columns(2),
 

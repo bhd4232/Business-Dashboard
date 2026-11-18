@@ -209,7 +209,7 @@
                                     @if ($section['leaving'])
                                         {{ __('You are leaving this group') }}
                                     @else
-                                        {{ __('Your money in this group: :amount', ['amount' => MoneyFormatter::currency($section['amount'], $currency)]) }}
+                                        {{ __('Your money in this group: :amount', ['amount' => MoneyFormatter::screenCurrency($section['amount'], $currency)]) }}
                                     @endif
                                     @if ($section['since'])
                                         · {{ __('since :date', ['date' => $section['since']->localFormat('d M Y')]) }}

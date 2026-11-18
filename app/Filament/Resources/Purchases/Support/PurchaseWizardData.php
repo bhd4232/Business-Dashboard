@@ -71,7 +71,7 @@ class PurchaseWizardData
             ->values()
             ->all();
 
-        $money = fn ($amount): string => MoneyFormatter::currency($amount, 'BDT');
+        $money = fn ($amount): string => MoneyFormatter::screenCurrency($amount, 'BDT');
 
         return [
             'number' => (string) ($state['purchase_number'] ?? ''),

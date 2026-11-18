@@ -108,7 +108,7 @@ class CostItemsRelationManager extends RelationManager
                     $onFile = ExchangeRate::rateOn((string) $get('currency'), $get('cost_date') ?: now()->toDateString());
 
                     return $onFile !== null
-                        ? __('Rate on file for this date: :rate. You can change it.', ['rate' => rtrim(rtrim(number_format($onFile, 6), '0'), '.')])
+                        ? __('Rate on file for this date: :rate. You can change it.', ['rate' => rtrim(rtrim(\App\Support\BanglaDigits::numberFormat($onFile, 6), '0'), '.')])
                         : __('No rate on file for this date: type the rate you used, or add it under Exchange Rates.');
                 }),
             TextInput::make('amount')
@@ -133,7 +133,7 @@ class CostItemsRelationManager extends RelationManager
             TextColumn::make('original_amount')
                 ->label(__('Original amount'))
                 ->state(fn (ProjectCostItem $record): ?string => $record->isForeign()
-                    ? $record->currency.' '.number_format((float) $record->original_amount, 2).' @ '.rtrim(rtrim(number_format((float) $record->exchange_rate, 6), '0'), '.')
+                    ? $record->currency.' '.\App\Support\BanglaDigits::numberFormat((float) $record->original_amount, 2).' @ '.rtrim(rtrim(\App\Support\BanglaDigits::numberFormat((float) $record->exchange_rate, 6), '0'), '.')
                     : null)
                 ->placeholder('-'),
             TextColumn::make('amount')->moneyWithoutTrailingZeroes('BDT')->summarize(Sum::make()->moneyWithoutTrailingZeroes('BDT')),

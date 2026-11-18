@@ -184,7 +184,7 @@ class CreateMetaAdCampaign extends Page
                                 }
 
                                 $set('headline', str($product->name)->limit(40, '')->toString());
-                                $price = MoneyFormatter::number((float) ($product->sale_price ?? $product->price));
+                                $price = MoneyFormatter::screenNumber((float) ($product->sale_price ?? $product->price));
                                 $set('primary_text', "Get {$product->name} now for just ৳{$price}!");
                             }),
                         Select::make('call_to_action')

@@ -92,7 +92,7 @@
                             @endif
                             @if (! empty($entry['tokens']))
                                 <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                                    {{ __(':count tokens', ['count' => number_format($entry['tokens'])]) }}@if (! empty($entry['cost'])) · ${{ number_format($entry['cost'], 4) }}@endif
+                                    {{ __(':count tokens', ['count' => \App\Support\BanglaDigits::numberFormat($entry['tokens'])]) }}@if (! empty($entry['cost'])) · ${{ \App\Support\BanglaDigits::numberFormat($entry['cost'], 4) }}@endif
                                 </p>
                             @endif
                         </div>

@@ -1,5 +1,15 @@
 # Update Notes
 
+## 2026-11-18 - Taka amounts in Bangla digits, calculation in English digits
+
+- **Why:** the owner asked for taka amounts in Bangla digits, with the rule that the backend and the database keep English digits and only the screen shows Bangla.
+- **What:** `MoneyFormatter::screenNumber()/screenCurrency()` and `BanglaDigits::numberFormat()` print for a person; `number()/currency()` and `number_format()` stay Latin for programs. About 440 display call sites in the admin were switched, plus the Filament money macros, stat cards, tab and sidebar count badges, the report table, the order activity timeline and the paid-share lines. In Bangla, thousands are grouped 12,34,567 (as Filament's own number columns already did), so one screen no longer mixes two groupings.
+- **Stays Latin on purpose:** every calculation and stored value; printed invoices and documents; CSV/XLSX/PDF exports; messages to customers, couriers and the AI; the storefront; identifiers (order and invoice numbers, SKUs, tracking IDs, phone numbers); number inputs (a browser's number box takes only Latin digits); chart axes.
+- **Important files:** `app/Support/MoneyFormatter.php`, `app/Support/BanglaDigits.php`, `app/Filament/Widgets/Support/LocalizedStat.php`, `app/Filament/Schemas/LocalizedTab.php`, `app/Providers/AppServiceProvider.php`, `resources/views/vendor/filament-panels/components/sidebar/item.blade.php`, `tests/Feature/BanglaAmountsTest.php`.
+- **Verification:** the new test (5 tests); all admin pages rendered in Bangla against the seeded scratch database show no Latin-digit amount left (only the printed order, a document, stays Latin); full suite result below.
+- **For the next developer:** new admin screen text uses `screenCurrency()` / `screenNumber()` / `BanglaDigits::numberFormat()`; a document, export or outgoing message uses the plain ones.
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr` after the full suite passed (4690 passed, 7 skipped); `main` only on the owner's go-ahead.
+
 ## 2026-11-16 - Leftover English on the admin pages (second sweep)
 
 - **Why:** after the last sweep the owner said "next task". The remaining English was text the code builds itself, and text that shows only after an action.

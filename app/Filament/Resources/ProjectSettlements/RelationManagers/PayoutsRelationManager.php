@@ -106,7 +106,7 @@ class PayoutsRelationManager extends RelationManager
                         ->required(fn (Get $get): bool => $get('election') === 'partial_reinvest')
                         ->visible(fn (Get $get): bool => $get('election') === 'partial_reinvest')
                         // info-tip:keep (live value: the investor total payout)
-                        ->helperText(fn (SettlementPayout $record): string => 'Total payout: '.MoneyFormatter::currency((float) $record->total_payout)),
+                        ->helperText(fn (SettlementPayout $record): string => 'Total payout: '.MoneyFormatter::screenCurrency((float) $record->total_payout)),
                     Select::make('next_target')
                         ->label(__('Reinvest into (open group)'))
                         ->options(fn (): array => app(InvestmentTargets::class)->options())

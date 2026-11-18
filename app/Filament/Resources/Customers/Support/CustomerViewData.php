@@ -43,8 +43,8 @@ class CustomerViewData
             'since' => $customer->created_at?->localFormat('d M Y'),
             'orders' => $summary['orders'],
             'lastOrder' => $summary['last_order_date'] ? Carbon::parse($summary['last_order_date'])->localFormat('d M Y') : null,
-            'opening' => MoneyFormatter::currency($customer->opening_balance, 'BDT'),
-            'due' => MoneyFormatter::currency($due, 'BDT'),
+            'opening' => MoneyFormatter::screenCurrency($customer->opening_balance, 'BDT'),
+            'due' => MoneyFormatter::screenCurrency($due, 'BDT'),
             'dueRaw' => $due,
             'paidPercent' => $summary['purchased'] > 0 ? (int) max(0, min(100, round($summary['paid'] / $summary['purchased'] * 100))) : null,
             'risk' => [

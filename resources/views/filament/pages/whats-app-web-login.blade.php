@@ -70,9 +70,9 @@
                     <div style="flex: 1 1 280px; display: grid; gap: .5rem; font-size: .875rem;">
                         <div><x-filament::badge :color="$color" style="display: inline-flex;">{{ __($label) }}</x-filament::badge></div>
                         <div>{{ __('Phone') }}: <strong>{{ $channel->web_phone ? '+'.$channel->web_phone : '—' }}</strong></div>
-                        <div>{{ __('Chats saved') }}: <strong>{{ number_format($channel->conversations_count) }}</strong></div>
-                        <div>{{ __('Messages saved') }}: <strong>{{ number_format($this->messageCount($channel)) }}</strong></div>
-                        <div>{{ __('Contacts saved') }}: <strong>{{ number_format($this->contactCount($channel)) }}</strong></div>
+                        <div>{{ __('Chats saved') }}: <strong>{{ \App\Support\BanglaDigits::numberFormat($channel->conversations_count) }}</strong></div>
+                        <div>{{ __('Messages saved') }}: <strong>{{ \App\Support\BanglaDigits::numberFormat($this->messageCount($channel)) }}</strong></div>
+                        <div>{{ __('Contacts saved') }}: <strong>{{ \App\Support\BanglaDigits::numberFormat($this->contactCount($channel)) }}</strong></div>
                         <div>
                             {{ __('History sync') }}:
                             <strong>

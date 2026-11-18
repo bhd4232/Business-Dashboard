@@ -57,7 +57,7 @@ class ResellerOverview extends StatsOverviewWidget
 
     protected function getStats(): array
     {
-        $money = fn (float|int $amount): string => MoneyFormatter::currency((float) $amount, $this->currency);
+        $money = fn (float|int $amount): string => MoneyFormatter::screenCurrency((float) $amount, $this->currency);
 
         $stats = [
             Stat::make(__('Available to withdraw'), $money($this->balances['available']))

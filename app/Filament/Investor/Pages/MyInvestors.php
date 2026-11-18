@@ -64,7 +64,7 @@ class MyInvestors extends Page implements HasTable
                 TextColumn::make('name')
                     ->label(__('Investor'))
                     ->state(fn (Investor $record): string => $record->reportName()),
-                TextColumn::make('capital_at_work')->label(__('Capital at work'))->formatStateUsing(fn ($state): string => MoneyFormatter::currency($state, $currency))->placeholder('-'),
+                TextColumn::make('capital_at_work')->label(__('Capital at work'))->formatStateUsing(fn ($state): string => MoneyFormatter::screenCurrency($state, $currency))->placeholder('-'),
                 TextColumn::make('joined_on')->label(__('Joined'))->date('d M Y')->placeholder('-')->visibleFrom('sm'),
             ])
             ->emptyStateHeading(__('No investors yet.'))

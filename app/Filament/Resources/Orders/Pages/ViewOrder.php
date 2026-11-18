@@ -368,7 +368,7 @@ class ViewOrder extends ViewRecord
                         // info-tip:keep (live value: what was ordered)
                         ->helperText(__('Ordered :quantity at :price each', [
                             'quantity' => $item->quantity,
-                            'price' => MoneyFormatter::currency((float) $item->unit_price, $this->record->company?->currency ?: 'BDT'),
+                            'price' => MoneyFormatter::screenCurrency((float) $item->unit_price, $this->record->company?->currency ?: 'BDT'),
                         ]))
                         ->numeric()
                         ->integer()
@@ -386,7 +386,7 @@ class ViewOrder extends ViewRecord
                         ->content(function (Get $get) use ($service): HtmlString {
                             $preview = $service()->preview($this->record, (array) ($get('sent') ?? []));
                             $currency = $this->record->company?->currency ?: 'BDT';
-                            $money = fn (float $amount): string => e(MoneyFormatter::currency($amount, $currency));
+                            $money = fn (float $amount): string => e(MoneyFormatter::screenCurrency($amount, $currency));
 
                             if ($preview['missing_pieces'] === 0) {
                                 return new HtmlString('<span>'.e(__('Every piece is marked as sent, so nothing changes.')).'</span>');
@@ -395,8 +395,8 @@ class ViewOrder extends ViewRecord
                             return new HtmlString(
                                 '<div><strong>'.$money($preview['new_cod']).'</strong> '
                                 .e(__('(now :current, minus :missing for :pieces piece(s) left out)', [
-                                    'current' => MoneyFormatter::currency($preview['current_cod'], $currency),
-                                    'missing' => MoneyFormatter::currency($preview['missing_value'], $currency),
+                                    'current' => MoneyFormatter::screenCurrency($preview['current_cod'], $currency),
+                                    'missing' => MoneyFormatter::screenCurrency($preview['missing_value'], $currency),
                                     'pieces' => $preview['missing_pieces'],
                                 ])).'</div>'
                             );
@@ -430,9 +430,9 @@ class ViewOrder extends ViewRecord
                     ->body($live
                         ? __('Tell the courier (tracking :tracking) to collect :amount, then press "Courier amount updated".', [
                             'tracking' => $booking->tracking_id ?: '—',
-                            'amount' => MoneyFormatter::currency($applied['new_cod'], $currency),
+                            'amount' => MoneyFormatter::screenCurrency($applied['new_cod'], $currency),
                         ])
-                        : __('The amount to collect is now :amount.', ['amount' => MoneyFormatter::currency($applied['new_cod'], $currency)]))
+                        : __('The amount to collect is now :amount.', ['amount' => MoneyFormatter::screenCurrency($applied['new_cod'], $currency)]))
                     ->persistent($live)
                     ->send();
             });
@@ -577,7 +577,7 @@ class ViewOrder extends ViewRecord
                     $payment = $pendingPayment();
 
                     return $payment ? __(':amount to :method from :sender, transaction :transaction.', [
-                        'amount' => number_format((float) $payment->amount, 2),
+                        'amount' => \App\Support\BanglaDigits::numberFormat((float) $payment->amount, 2),
                         'method' => $payment->paymentMethod?->name ?? __('Manual'),
                         'sender' => $payment->payment_method,
                         'transaction' => $payment->transaction_id,
@@ -623,9 +623,9 @@ class ViewOrder extends ViewRecord
                     $need = $service->unpaidAmount($this->record);
 
                     return __('Takes :need (products and delivery charge) from the reseller\'s deposit first, then from their earnings, and makes a voucher the reseller sees and can download in their portal. Deposit :deposit, earnings :earnings. A payment the reseller sent that is still waiting is closed.', [
-                        'need' => number_format($need, 2),
-                        'deposit' => number_format($reseller ? $service->spendableDeposit($reseller) : 0, 2),
-                        'earnings' => number_format($reseller ? max(0.0, app(ResellerCommissionService::class)->balances($reseller)['available']) : 0, 2),
+                        'need' => \App\Support\BanglaDigits::numberFormat($need, 2),
+                        'deposit' => \App\Support\BanglaDigits::numberFormat($reseller ? $service->spendableDeposit($reseller) : 0, 2),
+                        'earnings' => \App\Support\BanglaDigits::numberFormat($reseller ? max(0.0, app(ResellerCommissionService::class)->balances($reseller)['available']) : 0, 2),
                     ]);
                 })
                 ->action(function (Action $action): void {
@@ -662,11 +662,11 @@ class ViewOrder extends ViewRecord
                     $cost = $service->storeCost($this->record);
 
                     return __('Takes :total (the reseller\'s price of the products :products plus the delivery charge :delivery) from the reseller\'s deposit first, then from their earnings, and makes a voucher. The order stays cash on delivery. The amount is given back when the order is delivered (the reseller\'s margin is paid as usual), cancelled or returned. Deposit :deposit, earnings :earnings.', [
-                        'total' => number_format($cost['total'], 2),
-                        'products' => number_format($cost['products'], 2),
-                        'delivery' => number_format($cost['delivery'], 2),
-                        'deposit' => number_format($reseller ? $service->spendableDeposit($reseller) : 0, 2),
-                        'earnings' => number_format($reseller ? max(0.0, app(ResellerCommissionService::class)->balances($reseller)['available']) : 0, 2),
+                        'total' => \App\Support\BanglaDigits::numberFormat($cost['total'], 2),
+                        'products' => \App\Support\BanglaDigits::numberFormat($cost['products'], 2),
+                        'delivery' => \App\Support\BanglaDigits::numberFormat($cost['delivery'], 2),
+                        'deposit' => \App\Support\BanglaDigits::numberFormat($reseller ? $service->spendableDeposit($reseller) : 0, 2),
+                        'earnings' => \App\Support\BanglaDigits::numberFormat($reseller ? max(0.0, app(ResellerCommissionService::class)->balances($reseller)['available']) : 0, 2),
                     ]);
                 })
                 ->action(function (Action $action): void {

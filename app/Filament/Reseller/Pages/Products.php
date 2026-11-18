@@ -310,7 +310,7 @@ class Products extends Page
         $pick = $this->picks[$record->getKey()] ?? null;
         $inStore = (bool) ($pick['is_active'] ?? false);
         $base = ResellerPricing::basePrice($record, $costPerUnit);
-        $money = fn (float $amount): string => MoneyFormatter::currency($amount, $currency);
+        $money = fn (float $amount): string => MoneyFormatter::screenCurrency($amount, $currency);
 
         if ($record->has_variants) {
             $rows = $this->variationRows($record);
@@ -325,7 +325,7 @@ class Products extends Page
                 ? '—'
                 : (min($commissions) === max($commissions)
                     ? $money(min($commissions))
-                    : MoneyFormatter::number(min($commissions)).' – '.$money(max($commissions)));
+                    : MoneyFormatter::screenNumber(min($commissions)).' – '.$money(max($commissions)));
             $price = null;
             $profit = null;
             $hasRate = $costs !== [];
@@ -607,12 +607,12 @@ class Products extends Page
                 ->prefix($currency)
                 ->minValue($row['cost'])
                 ->disabled($row['cost'] === null)
-                ->placeholder($row['suggested'] === null ? null : MoneyFormatter::number($row['suggested']))
+                ->placeholder($row['suggested'] === null ? null : MoneyFormatter::screenNumber($row['suggested']))
                 // info-tip:keep (live values: what the reseller pays and the suggested price)
                 ->helperText(match (true) {
                     $row['cost'] === null => __('This variation has no price yet, so it cannot be sold.'),
-                    $row['suggested'] === null => __('You pay :cost. There is no suggested price, so set yours to sell it.', ['cost' => MoneyFormatter::currency($row['cost'], $currency)]),
-                    default => __('You pay :cost. Suggested price :suggested.', ['cost' => MoneyFormatter::currency($row['cost'], $currency), 'suggested' => MoneyFormatter::currency($row['suggested'], $currency)]),
+                    $row['suggested'] === null => __('You pay :cost. There is no suggested price, so set yours to sell it.', ['cost' => MoneyFormatter::screenCurrency($row['cost'], $currency)]),
+                    default => __('You pay :cost. Suggested price :suggested.', ['cost' => MoneyFormatter::screenCurrency($row['cost'], $currency), 'suggested' => MoneyFormatter::screenCurrency($row['suggested'], $currency)]),
                 }))
             ->all();
     }
@@ -661,7 +661,7 @@ class Products extends Page
 
             if ($price < $cost) {
                 Notification::make()
-                    ->title(__('Your price for :variation must be at least :amount.', ['variation' => $variant->label(), 'amount' => MoneyFormatter::number($cost)]))
+                    ->title(__('Your price for :variation must be at least :amount.', ['variation' => $variant->label(), 'amount' => MoneyFormatter::screenNumber($cost)]))
                     ->danger()
                     ->send();
 
@@ -771,7 +771,7 @@ class Products extends Page
 
         if ($base !== null && $price !== null && $price < $base) {
             Notification::make()
-                ->title(__('Your price must be at least :amount.', ['amount' => MoneyFormatter::number($base)]))
+                ->title(__('Your price must be at least :amount.', ['amount' => MoneyFormatter::screenNumber($base)]))
                 ->danger()
                 ->send();
 

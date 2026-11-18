@@ -114,7 +114,7 @@ class ViewPurchase extends ViewRecord
                         ->filter(fn (int $quantity): bool => $quantity > 0);
 
                     return __('This is the last step: stock goes up by :quantity pcs across :products products in :warehouse.', [
-                        'quantity' => number_format($sellable->sum()),
+                        'quantity' => \App\Support\BanglaDigits::numberFormat($sellable->sum()),
                         'products' => $sellable->count(),
                         'warehouse' => $this->getRecord()->warehouse?->name ?? __('the default warehouse'),
                     ]);

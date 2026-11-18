@@ -133,7 +133,7 @@ class InvestmentProjectResource extends Resource
                     Callout::make(fn (Get $get): string => static::hasValidProfitSplit($get)
                         ? __('Profit split is valid')
                         : __('Profit split needs correction'))
-                        ->description(fn (Get $get): string => __('Current total: :total%. Investor, channel partner, and company shares must total exactly 100.00%.', ['total' => \App\Support\BanglaDigits::localize(MoneyFormatter::number(static::profitSplitTotal($get)))]))
+                        ->description(fn (Get $get): string => __('Current total: :total%. Investor, channel partner, and company shares must total exactly 100.00%.', ['total' => \App\Support\BanglaDigits::localize(MoneyFormatter::screenNumber(static::profitSplitTotal($get)))]))
                         ->status(fn (Get $get): string => static::hasValidProfitSplit($get) ? 'success' : 'danger')
                         ->columnSpanFull(),
                 ])->columns(3),
@@ -247,7 +247,7 @@ class InvestmentProjectResource extends Resource
                 ->color(fn (?float $state): string => static::fundingProgressColor($state))
                 ->icon(Heroicon::OutlinedChartBar)
                 ->description(fn (InvestmentProject $record): ?string => (float) $record->target_amount > 0
-                    ? MoneyFormatter::currency((float) ($record->investments_sum_amount ?? 0)).' of '.MoneyFormatter::currency((float) $record->target_amount)
+                    ? MoneyFormatter::screenCurrency((float) ($record->investments_sum_amount ?? 0)).' of '.MoneyFormatter::screenCurrency((float) $record->target_amount)
                     : null)
                 ->placeholder(__('No target')),
             TextColumn::make('status')->badge()->sortable(),

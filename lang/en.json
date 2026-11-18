@@ -8998,5 +8998,7 @@
     "Created :created and updated :updated suppliers.": "Created :created and updated :updated suppliers.",
     "Lead converted to customer: :name": "Lead converted to customer: :name",
     "Order :number created from quotation.": "Order :number created from quotation.",
-    "Trade Owner": "Trade Owner"
+    "Trade Owner": "Trade Owner",
+    "1 customer has :total due.": "1 customer has :total due.",
+    ":count customers have :total due.": ":count customers have :total due."
 }

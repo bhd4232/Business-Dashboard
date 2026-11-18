@@ -19,7 +19,7 @@
     $order = $livewire->getRecord();
     $order->loadMissing(['customer', 'reseller', 'items.product', 'items.productVariant', 'latestCourierBooking.provider', 'latestFraudCheck']);
 
-    $money = fn ($amount): string => MoneyFormatter::currency($amount, 'BDT');
+    $money = fn ($amount): string => MoneyFormatter::screenCurrency($amount, 'BDT');
     $actions = $livewire->mobileActions();
     $customer = $order->customer;
     $customerUrl = OrderInfolist::customerUrl($order);
@@ -243,7 +243,7 @@
         <details class="zz-ov-card zz-ov-fold">
             <summary><span>{{ __('Weight, costs and profit') }}</span><x-filament::icon icon="heroicon-o-chevron-down" class="zz-ov-i zz-ov-sm" /></summary>
             <div class="zz-ov-kv">
-                <div><span>{{ __('Total Weight') }}</span><b>{{ number_format($weight, 3) }} kg</b></div>
+                <div><span>{{ __('Total Weight') }}</span><b>{{ \App\Support\BanglaDigits::numberFormat($weight, 3) }} kg</b></div>
                 <div><span>{{ __('Associated Costs') }}</span><b>{{ $money($order->totalCost()) }}</b></div>
                 <div><span>{{ __('Profit') }}</span><b class="{{ $profit >= 0 ? 'zz-ov-good' : 'zz-ov-badtext' }}">{{ $money($profit) }}</b></div>
             </div>

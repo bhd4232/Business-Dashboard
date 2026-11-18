@@ -58,20 +58,20 @@ class CustomerPurchaseSummaryWidget extends StatsOverviewWidget
                 ->description($orderDates)
                 ->icon(Heroicon::OutlinedShoppingBag)
                 ->color('primary'),
-            Stat::make(__('Total purchased'), MoneyFormatter::currency($summary['purchased']))
+            Stat::make(__('Total purchased'), MoneyFormatter::screenCurrency($summary['purchased']))
                 ->description(__('Value of the goods taken, cancelled and returned orders left out'))
                 ->icon(Heroicon::OutlinedShoppingCart)
                 ->color('info'),
-            Stat::make(__('Total paid'), MoneyFormatter::currency($summary['paid']))
+            Stat::make(__('Total paid'), MoneyFormatter::screenCurrency($summary['paid']))
                 ->description(__('On orders :orders, later payments :later', [
-                    'orders' => MoneyFormatter::currency($summary['paid_on_orders']),
-                    'later' => MoneyFormatter::currency($summary['paid_later']),
+                    'orders' => MoneyFormatter::screenCurrency($summary['paid_on_orders']),
+                    'later' => MoneyFormatter::screenCurrency($summary['paid_later']),
                 ]))
                 ->icon(Heroicon::OutlinedBanknotes)
                 ->color('success'),
-            Stat::make(__('Current due'), MoneyFormatter::currency($summary['due']))
+            Stat::make(__('Current due'), MoneyFormatter::screenCurrency($summary['due']))
                 ->description($summary['opening_balance'] != 0
-                    ? __('Includes an opening balance of :amount', ['amount' => MoneyFormatter::currency($summary['opening_balance'])])
+                    ? __('Includes an opening balance of :amount', ['amount' => MoneyFormatter::screenCurrency($summary['opening_balance'])])
                     : __('Still to be paid'))
                 ->icon(Heroicon::OutlinedExclamationCircle)
                 ->color($summary['due'] > 0 ? 'danger' : 'success'),

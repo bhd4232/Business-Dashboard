@@ -58,7 +58,7 @@ class ExpenseCategorySummaryWidget extends StatsOverviewWidget implements HasAct
             ->withSum('expenses', 'amount')
             ->orderBy('name')
             ->get()
-            ->map(fn (ExpenseCategory $category): Stat => Stat::make($category->name, MoneyFormatter::currency($category->expenses_sum_amount ?? 0))
+            ->map(fn (ExpenseCategory $category): Stat => Stat::make($category->name, MoneyFormatter::screenCurrency($category->expenses_sum_amount ?? 0))
                 ->icon(Heroicon::OutlinedReceiptPercent)
                 ->color('danger')
                 ->extraAttributes([
@@ -96,7 +96,7 @@ class ExpenseCategorySummaryWidget extends StatsOverviewWidget implements HasAct
                             'Date' => fn (Expense $expense): string => $expense->expense_date?->localFormat('d M Y') ?? '—',
                             'Account' => fn (Expense $expense): string => $expense->account?->name ?? '—',
                             'Note' => fn (Expense $expense): string => $expense->note ?? '—',
-                            'Amount' => fn (Expense $expense): string => MoneyFormatter::currency((float) $expense->amount),
+                            'Amount' => fn (Expense $expense): string => MoneyFormatter::screenCurrency((float) $expense->amount),
                         ],
                         emptyMessage: 'No expenses recorded in this category yet.',
                         seeAllUrl: ExpenseCategoryResource::getUrl('view', ['record' => $category]),

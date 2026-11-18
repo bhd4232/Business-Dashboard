@@ -54,11 +54,11 @@
                         </div>
                         <div class="fi-wi-stats-overview-stat-value !text-[20px]">
                             @if ($stat['isCurrency'] ?? false)
-                                {{ \App\Support\MoneyFormatter::currency($stat['value'], $account?->currency ?? 'USD') }}
+                                {{ \App\Support\MoneyFormatter::screenCurrency($stat['value'], $account?->currency ?? 'USD') }}
                             @elseif ($stat['isPercent'] ?? false)
-                                {{ \App\Support\MoneyFormatter::number($stat['value']) }}%
+                                {{ \App\Support\MoneyFormatter::screenNumber($stat['value']) }}%
                             @else
-                                {{ number_format($stat['value']) }}
+                                {{ \App\Support\BanglaDigits::numberFormat($stat['value']) }}
                             @endif
                         </div>
                     </div>

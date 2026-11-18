@@ -89,7 +89,7 @@ class InvestorRequestResource extends Resource
     public static function table(Table $table): Table
     {
         $portal = app(InvestorPortalService::class);
-        $money = fn ($state): string => $state === null ? '-' : MoneyFormatter::currency($state);
+        $money = fn ($state): string => $state === null ? '-' : MoneyFormatter::screenCurrency($state);
 
         return $table
             ->modifyQueryUsing(fn ($query) => $query->with(['investor', 'project', 'group', 'payout.settlement.project']))
@@ -192,9 +192,9 @@ class InvestorRequestResource extends Resource
     protected static function details(InvestorRequest $record, InvestorPortalService $portal): string
     {
         return match ($record->type) {
-            InvestorRequest::TYPE_TOP_UP => trim(static::targetLabel($record, $portal).' · '.MoneyFormatter::currency($record->amount).' · '.(Lang::map(Investment::PAYMENT_METHODS)[$record->payload['payment_method'] ?? ''] ?? '').(filled($record->payload['payment_reference'] ?? null) ? ' · '.$record->payload['payment_reference'] : '')),
+            InvestorRequest::TYPE_TOP_UP => trim(static::targetLabel($record, $portal).' · '.MoneyFormatter::screenCurrency($record->amount).' · '.(Lang::map(Investment::PAYMENT_METHODS)[$record->payload['payment_method'] ?? ''] ?? '').(filled($record->payload['payment_reference'] ?? null) ? ' · '.$record->payload['payment_reference'] : '')),
             InvestorRequest::TYPE_WITHDRAWAL => static::targetLabel($record, $portal),
-            InvestorRequest::TYPE_REINVEST => trim($portal->projectLabel($record->payout?->settlement?->project).' · '.__(Lang::map(InvestorCycleElection::ELECTIONS)[$record->payload['election'] ?? ''] ?? '').(($record->project || $record->group) ? ' → '.static::targetLabel($record, $portal) : '').($record->amount !== null ? ' · '.MoneyFormatter::currency($record->amount) : '')),
+            InvestorRequest::TYPE_REINVEST => trim($portal->projectLabel($record->payout?->settlement?->project).' · '.__(Lang::map(InvestorCycleElection::ELECTIONS)[$record->payload['election'] ?? ''] ?? '').(($record->project || $record->group) ? ' → '.static::targetLabel($record, $portal) : '').($record->amount !== null ? ' · '.MoneyFormatter::screenCurrency($record->amount) : '')),
             default => '-',
         };
     }

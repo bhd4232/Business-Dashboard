@@ -53,7 +53,7 @@ class Payouts extends Page implements HasTable
 
     public function table(Table $table): Table
     {
-        $money = fn (string $key): \Closure => fn (array $record): string => MoneyFormatter::currency($record[$key], $record['currency']);
+        $money = fn (string $key): \Closure => fn (array $record): string => MoneyFormatter::screenCurrency($record[$key], $record['currency']);
 
         // Every company's payouts in one list (18_IMS_ALL_COMPANIES_PLAN.md §4, phase E).
         return $table
@@ -71,7 +71,7 @@ class Payouts extends Page implements HasTable
                 TextColumn::make('investment_amount')->label(__('Capital'))->state($money('investment_amount'))->visibleFrom('md'),
                 TextColumn::make('principal_returned')
                     ->label(__('Capital returned'))
-                    ->state(fn (array $record): string => $record['stays_invested'] ? __('Stays invested') : MoneyFormatter::currency($record['principal_returned'], $record['currency']))
+                    ->state(fn (array $record): string => $record['stays_invested'] ? __('Stays invested') : MoneyFormatter::screenCurrency($record['principal_returned'], $record['currency']))
                     ->visibleFrom('lg'),
                 TextColumn::make('profit_share_amount')->label(__('Profit share'))->state($money('profit_share_amount'))->visibleFrom('md'),
                 TextColumn::make('total_payout')->label(__('Total'))->state($money('total_payout'))->weight('bold'),

@@ -61,9 +61,9 @@ class OrderInfolist
     {
         return $record->resellerAdvancePayments
             ->map(fn (StorefrontPayment $payment): string => match (true) {
-                $payment->gateway === ResellerOwnCourierService::GATEWAY_DEPOSIT => __(':amount from the reseller\'s deposit', ['amount' => number_format((float) $payment->amount, 2)]),
+                $payment->gateway === ResellerOwnCourierService::GATEWAY_DEPOSIT => __(':amount from the reseller\'s deposit', ['amount' => \App\Support\BanglaDigits::numberFormat((float) $payment->amount, 2)]),
                 app(ResellerOwnCourierService::class)->isOnline($payment) => __(':amount paid online with :gateway (:status)', [
-                    'amount' => number_format((float) $payment->amount, 2),
+                    'amount' => \App\Support\BanglaDigits::numberFormat((float) $payment->amount, 2),
                     'gateway' => Lang::map(ResellerOwnCourierService::ONLINE_GATEWAYS)[$payment->gateway],
                     'status' => match ($payment->status) {
                         StorefrontPayment::STATUS_PENDING => __('Waiting for the online payment'),
@@ -73,7 +73,7 @@ class OrderInfolist
                     },
                 ]),
                 default => __(':amount from :sender, transaction :transaction (:status)', [
-                    'amount' => number_format((float) $payment->amount, 2),
+                    'amount' => \App\Support\BanglaDigits::numberFormat((float) $payment->amount, 2),
                     'sender' => $payment->payment_method,
                     'transaction' => $payment->transaction_id,
                     'status' => match ($payment->status) {
@@ -102,9 +102,9 @@ class OrderInfolist
         return __(':courier (tracking :tracking) will collect :booked, but this order now needs :needed (:difference). :action', [
             'courier' => $booking->provider?->name ?: __('The courier'),
             'tracking' => $booking->tracking_id ?: '—',
-            'booked' => MoneyFormatter::currency($mismatch['booked'], $currency),
-            'needed' => MoneyFormatter::currency($mismatch['needed'], $currency),
-            'difference' => ($mismatch['difference'] > 0 ? '+' : '−').MoneyFormatter::currency(abs($mismatch['difference']), $currency),
+            'booked' => MoneyFormatter::screenCurrency($mismatch['booked'], $currency),
+            'needed' => MoneyFormatter::screenCurrency($mismatch['needed'], $currency),
+            'difference' => ($mismatch['difference'] > 0 ? '+' : '−').MoneyFormatter::screenCurrency(abs($mismatch['difference']), $currency),
             'action' => $mismatch['automatic']
                 ? __('Press "Update courier amount" at the top to change it.')
                 : __('Tell the courier the new amount, then press "Courier amount updated" at the top.'),
@@ -319,7 +319,7 @@ class OrderInfolist
                             ->moneyWithoutTrailingZeroes('BDT'),
                         TextEntry::make('total_weight')
                             ->label(__('Total Weight'))
-                            ->state(fn (Order $record): string => number_format(
+                            ->state(fn (Order $record): string => \App\Support\BanglaDigits::numberFormat(
                                 $record->items->sum(fn (OrderItem $item): float => (int) $item->quantity * ($item->unitWeightKg() ?? 0.0)),
                                 3
                             ).' kg'),

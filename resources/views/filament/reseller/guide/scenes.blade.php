@@ -7,7 +7,7 @@
     $currency = the store's currency code.
 --}}
 @php
-    $m = fn (float|int $amount): string => \App\Support\MoneyFormatter::currency($amount, $currency);
+    $m = fn (float|int $amount): string => \App\Support\MoneyFormatter::screenCurrency($amount, $currency);
     // scene => the tab lit in the bar
     $scenes = [
         'dash' => 'dashboard', 'store' => 'dashboard', 'products' => 'products', 'products-bulk' => 'products',

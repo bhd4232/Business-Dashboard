@@ -185,7 +185,7 @@
                                 </div>
 
                                 <div class="flex shrink-0 flex-col items-end gap-1">
-                                    <span class="text-sm font-semibold">{{ MoneyFormatter::currency($order->buyerTotal(), $currency) }}</span>
+                                    <span class="text-sm font-semibold">{{ MoneyFormatter::screenCurrency($order->buyerTotal(), $currency) }}</span>
                                     <x-filament::badge :color="$stageColor" size="sm">
                                         {{ __(Order::WORKFLOW_STAGES[$stage] ?? Order::STATUSES[$order->status] ?? $order->status) }}
                                     </x-filament::badge>

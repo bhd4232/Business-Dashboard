@@ -406,6 +406,6 @@ class BusinessOverview extends StatsOverviewWidget implements HasActions
 
     protected function money(float|int|string $amount): string
     {
-        return MoneyFormatter::currency($amount);
+        return MoneyFormatter::screenCurrency($amount);
     }
 }

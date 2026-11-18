@@ -55,7 +55,7 @@ class OffersTable
                     ->sortable(),
                 TextColumn::make('final_price')
                     ->label(__('Price'))
-                    ->state(fn (Offer $record): string => $record->isCollection() ? '-' : MoneyFormatter::currency(app(OfferPricingService::class)->finalPrice($record))),
+                    ->state(fn (Offer $record): string => $record->isCollection() ? '-' : MoneyFormatter::screenCurrency(app(OfferPricingService::class)->finalPrice($record))),
                 TextColumn::make('items_count')
                     ->label(__('Products'))
                     ->counts('items')

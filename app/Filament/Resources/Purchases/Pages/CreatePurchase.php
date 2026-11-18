@@ -111,7 +111,7 @@ class CreatePurchase extends CreateRecord
             ->requiresConfirmation(fn (): bool => $this->isCreatingAsReceived())
             ->modalHeading(__('Create this purchase as received?'))
             ->modalDescription(fn (): string => __(':count pcs will be added to stock now. Cancelling the purchase later takes them out again.', [
-                'count' => number_format($this->formSummary()['pieces']),
+                'count' => \App\Support\BanglaDigits::numberFormat($this->formSummary()['pieces']),
             ]))
             ->modalSubmitActionLabel(__('Create and receive'));
     }
@@ -124,7 +124,7 @@ class CreatePurchase extends CreateRecord
             ->requiresConfirmation(fn (): bool => $this->isCreatingAsReceived())
             ->modalHeading(__('Create this purchase as received?'))
             ->modalDescription(fn (): string => __(':count pcs will be added to stock now. Cancelling the purchase later takes them out again.', [
-                'count' => number_format($this->formSummary()['pieces']),
+                'count' => \App\Support\BanglaDigits::numberFormat($this->formSummary()['pieces']),
             ]))
             ->modalSubmitActionLabel(__('Create and receive'));
     }

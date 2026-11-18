@@ -111,7 +111,7 @@ class ExchangeRateResource extends Resource
                     ->formatStateUsing(fn (string $state): string => ExchangeRate::labelFor($state))
                     ->badge()->sortable(),
                 TextColumn::make('rate')->label(__('Rate (BDT for 1 unit)'))
-                    ->formatStateUsing(fn (string $state): string => rtrim(rtrim(number_format((float) $state, 6), '0'), '.')),
+                    ->formatStateUsing(fn (string $state): string => rtrim(rtrim(\App\Support\BanglaDigits::numberFormat((float) $state, 6), '0'), '.')),
                 TextColumn::make('note')->label(__('Note'))->placeholder('-')->limit(40),
                 TextColumn::make('creator.name')->label(__('Entered by'))->placeholder('-')->toggleable(isToggledHiddenByDefault: true),
             ])

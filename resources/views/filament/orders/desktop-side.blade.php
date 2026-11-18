@@ -14,7 +14,7 @@
     $order = $livewire->getRecord();
     $order->loadMissing(['customer', 'items.product', 'latestCourierBooking.provider', 'latestFraudCheck', 'latestRiskReview']);
 
-    $money = fn ($amount): string => MoneyFormatter::currency($amount, 'BDT');
+    $money = fn ($amount): string => MoneyFormatter::screenCurrency($amount, 'BDT');
     $actions = $livewire->mobileActions();
     $customer = $order->customer;
     $customerUrl = OrderInfolist::customerUrl($order);
@@ -148,9 +148,9 @@
     </details>
 
     <details class="zz-od-card zz-od-fold">
-        <summary><span>{{ __('Weight, costs and profit') }}</span><b>{{ number_format($weight, 3) }} kg · {{ $money($profit) }}</b></summary>
+        <summary><span>{{ __('Weight, costs and profit') }}</span><b>{{ \App\Support\BanglaDigits::numberFormat($weight, 3) }} kg · {{ $money($profit) }}</b></summary>
         <div class="zz-od-kv">
-            <div><span>{{ __('Total Weight') }}</span><b>{{ number_format($weight, 3) }} kg</b></div>
+            <div><span>{{ __('Total Weight') }}</span><b>{{ \App\Support\BanglaDigits::numberFormat($weight, 3) }} kg</b></div>
             <div><span>{{ __('Associated Costs') }}</span><b>{{ $money($order->totalCost()) }}</b></div>
             <div><span>{{ __('Profit') }}</span><b class="{{ $profit >= 0 ? 'zz-od-good' : 'zz-od-badtext' }}">{{ $money($profit) }}</b></div>
         </div>

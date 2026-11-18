@@ -217,10 +217,10 @@ class OfferForm
                         ->live(onBlur: true),
                     Placeholder::make('components_subtotal_preview')
                         ->label(__('Components subtotal'))
-                        ->content(fn (Get $get): string => MoneyFormatter::currency(static::previewComponentsSubtotal($get))),
+                        ->content(fn (Get $get): string => MoneyFormatter::screenCurrency(static::previewComponentsSubtotal($get))),
                     Placeholder::make('final_price_preview')
                         ->label(__('Final selling price (preview)'))
-                        ->content(fn (Get $get): string => MoneyFormatter::currency(static::previewFinalPrice($get))),
+                        ->content(fn (Get $get): string => MoneyFormatter::screenCurrency(static::previewFinalPrice($get))),
                 ])
                 ->columns(2),
 

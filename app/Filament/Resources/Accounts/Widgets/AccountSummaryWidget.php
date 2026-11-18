@@ -61,7 +61,7 @@ class AccountSummaryWidget extends StatsOverviewWidget implements HasActions
             ->map(function (Account $account): Stat {
                 $balance = $account->balance();
 
-                return Stat::make($account->name, MoneyFormatter::currency($balance))
+                return Stat::make($account->name, MoneyFormatter::screenCurrency($balance))
                     ->icon(Heroicon::OutlinedWallet)
                     ->color($balance < 0 ? 'danger' : 'success')
                     ->extraAttributes([
@@ -101,7 +101,7 @@ class AccountSummaryWidget extends StatsOverviewWidget implements HasActions
                             'Date' => fn (TransactionLedger $ledger): string => $ledger->transaction_date?->localFormat('d M Y') ?? '—',
                             'Type' => fn (TransactionLedger $ledger): string => Lang::map(TransactionLedger::TYPES)[$ledger->type] ?? $ledger->type,
                             'Note' => fn (TransactionLedger $ledger): string => $ledger->note ?? '—',
-                            'Amount' => fn (TransactionLedger $ledger): string => ($ledger->direction === 'out' ? '-' : '+').MoneyFormatter::currency((float) $ledger->amount),
+                            'Amount' => fn (TransactionLedger $ledger): string => ($ledger->direction === 'out' ? '-' : '+').MoneyFormatter::screenCurrency((float) $ledger->amount),
                         ],
                         emptyMessage: 'No transactions recorded for this account yet.',
                         seeAllUrl: AccountResource::getUrl('view', ['record' => $account]),

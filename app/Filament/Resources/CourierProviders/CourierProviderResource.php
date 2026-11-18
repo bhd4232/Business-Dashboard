@@ -461,7 +461,7 @@ class CourierProviderResource extends Resource
 
                             Notification::make()
                                 ->title(__('Steadfast balance'))
-                                ->body('Current balance: '.MoneyFormatter::currency((float) $balance))
+                                ->body('Current balance: '.MoneyFormatter::screenCurrency((float) $balance))
                                 ->success()
                                 ->send();
                         } catch (\Throwable $exception) {

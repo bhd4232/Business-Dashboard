@@ -361,7 +361,7 @@ class R2Backups extends Page
 
         foreach (['B', 'KB', 'MB', 'GB', 'TB'] as $i => $unit) {
             if ($bytes < 1000 || $unit === 'TB') {
-                return ($i === 0 ? number_format($bytes) : rtrim(rtrim(number_format($bytes, 2), '0'), '.')).' '.$unit;
+                return ($i === 0 ? \App\Support\BanglaDigits::numberFormat($bytes) : rtrim(rtrim(\App\Support\BanglaDigits::numberFormat($bytes, 2), '0'), '.')).' '.$unit;
             }
 
             $bytes /= 1000;
@@ -374,16 +374,16 @@ class R2Backups extends Page
     public function usd(float $amount): string
     {
         if ($amount >= 1 || abs($amount * 100 - round($amount * 100)) < 1e-9) {
-            return '$'.number_format($amount, 2);
+            return '$'.\App\Support\BanglaDigits::numberFormat($amount, 2);
         }
 
-        return '$'.rtrim(number_format($amount, 4), '0');
+        return '$'.rtrim(\App\Support\BanglaDigits::numberFormat($amount, 4), '0');
     }
 
     public function taka(?float $amount): ?string
     {
-        // Two decimals on purpose: MoneyFormatter::number() with none would strip the zeros of 180.
-        return $amount === null ? null : MoneyFormatter::currency(round($amount), 'BDT', 2);
+        // Two decimals on purpose: MoneyFormatter::screenNumber() with none would strip the zeros of 180.
+        return $amount === null ? null : MoneyFormatter::screenCurrency(round($amount), 'BDT', 2);
     }
 
     public function ago(mixed $time): string

@@ -152,7 +152,7 @@ class ExpenseScanForm
     /** @param  array<string, mixed>  $state */
     public static function lineLabel(array $state): string
     {
-        $amount = is_numeric($state['amount'] ?? null) ? '৳'.number_format((float) $state['amount'], 2) : '৳ ?';
+        $amount = is_numeric($state['amount'] ?? null) ? '৳'.\App\Support\BanglaDigits::numberFormat((float) $state['amount'], 2) : '৳ ?';
         $description = Str::limit((string) ($state['description'] ?? ''), 50);
 
         return trim($amount.' — '.($description !== '' ? $description : 'Expense line'));

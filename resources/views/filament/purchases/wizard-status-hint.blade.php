@@ -5,7 +5,7 @@
 
 <p class="zz-pw-hint">
     @if ($d['status'] === 'received')
-        <b>{{ __('Received') }}</b> {{ __('adds :count pcs to stock when you create the purchase.', ['count' => number_format($d['pieces'])]) }}
+        <b>{{ __('Received') }}</b> {{ __('adds :count pcs to stock when you create the purchase.', ['count' => \App\Support\BanglaDigits::numberFormat($d['pieces'])]) }}
     @else
         <b>{{ __('Draft') }}</b> {{ __('keeps stock as it is. You can mark it as received later.') }}
     @endif

@@ -76,7 +76,7 @@ class MediaResource extends Resource
                     ->tooltip(fn (Media $record): ?string => $record->original_filename),
                 TextColumn::make('size')
                     ->label(__('Size'))
-                    ->formatStateUsing(fn (?int $state): string => $state === null ? '—' : number_format($state / 1024, 1).' KB'),
+                    ->formatStateUsing(fn (?int $state): string => $state === null ? '—' : \App\Support\BanglaDigits::numberFormat($state / 1024, 1).' KB'),
                 TextColumn::make('company.name')
                     ->label(__('Company'))
                     ->visible(fn (): bool => app(CompanyContext::class)->isAllCompanies()),

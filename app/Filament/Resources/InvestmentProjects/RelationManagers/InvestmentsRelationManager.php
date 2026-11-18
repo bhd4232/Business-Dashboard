@@ -92,7 +92,7 @@ class InvestmentsRelationManager extends RelationManager
     {
         return $table->modifyQueryUsing(fn ($query) => $this->trashQuery($query)->withCount('securityInstruments')->with('securityInstruments'))
             // An investment has no name: the Delete confirmation asks for the investor and the amount.
-            ->recordTitle(fn (Investment $record): string => ($record->investor?->name ?? __('Investment')).' · '.number_format((float) $record->amount, 0))->columns([
+            ->recordTitle(fn (Investment $record): string => ($record->investor?->name ?? __('Investment')).' · '.\App\Support\BanglaDigits::numberFormat((float) $record->amount, 0))->columns([
                 TextColumn::make('investor.name')->searchable(),
                 TextColumn::make('investor.channelPartner.name')->label(__('Channel Partner'))->placeholder(__('Direct')),
                 TextColumn::make('amount')->moneyWithoutTrailingZeroes('BDT')->summarize(Sum::make()->moneyWithoutTrailingZeroes('BDT')),

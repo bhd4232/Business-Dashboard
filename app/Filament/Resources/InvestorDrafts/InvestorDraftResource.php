@@ -350,7 +350,7 @@ class InvestorDraftResource extends Resource
             return __('Investor :name added to the investor list', ['name' => $name]);
         }
 
-        $amount = number_format((float) $draft->investment_amount);
+        $amount = \App\Support\BanglaDigits::numberFormat((float) $draft->investment_amount);
 
         return $draft->existing_investor_id
             ? __('New investment of :amount added for :name', ['amount' => $amount, 'name' => $name])

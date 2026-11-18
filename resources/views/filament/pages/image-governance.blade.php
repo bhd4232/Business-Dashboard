@@ -20,11 +20,11 @@
             <div class="grid grid-cols-2 gap-4 sm:max-w-md">
                 <div class="rounded-lg border border-gray-200 p-3 dark:border-white/10">
                     <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('Images generated') }}</p>
-                    <p class="text-2xl font-semibold text-gray-950 dark:text-white">{{ number_format($usage['images']) }}</p>
+                    <p class="text-2xl font-semibold text-gray-950 dark:text-white">{{ \App\Support\BanglaDigits::numberFormat($usage['images']) }}</p>
                 </div>
                 <div class="rounded-lg border border-gray-200 p-3 dark:border-white/10">
                     <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('Estimated spend') }}</p>
-                    <p class="text-2xl font-semibold text-gray-950 dark:text-white">{{ number_format($usage['cost'], 2) }}</p>
+                    <p class="text-2xl font-semibold text-gray-950 dark:text-white">{{ \App\Support\BanglaDigits::numberFormat($usage['cost'], 2) }}</p>
                 </div>
             </div>
 
@@ -42,8 +42,8 @@
                                 @foreach ($usage['by_user'] as $row)
                                     <tr class="border-t border-gray-100 dark:border-white/5">
                                         <td class="py-1.5">{{ $row['name'] }}</td>
-                                        <td class="py-1.5 text-right">{{ number_format($row['images']) }}</td>
-                                        <td class="py-1.5 text-right">{{ number_format($row['cost'], 2) }}</td>
+                                        <td class="py-1.5 text-right">{{ \App\Support\BanglaDigits::numberFormat($row['images']) }}</td>
+                                        <td class="py-1.5 text-right">{{ \App\Support\BanglaDigits::numberFormat($row['cost'], 2) }}</td>
                                     </tr>
                                 @endforeach
                             </tbody>
@@ -64,8 +64,8 @@
                                 @foreach ($usage['by_provider'] as $row)
                                     <tr class="border-t border-gray-100 dark:border-white/5">
                                         <td class="py-1.5">{{ $row['label'] }}</td>
-                                        <td class="py-1.5 text-right">{{ number_format($row['images']) }}</td>
-                                        <td class="py-1.5 text-right">{{ number_format($row['cost'], 2) }}</td>
+                                        <td class="py-1.5 text-right">{{ \App\Support\BanglaDigits::numberFormat($row['images']) }}</td>
+                                        <td class="py-1.5 text-right">{{ \App\Support\BanglaDigits::numberFormat($row['cost'], 2) }}</td>
                                     </tr>
                                 @endforeach
                             </tbody>

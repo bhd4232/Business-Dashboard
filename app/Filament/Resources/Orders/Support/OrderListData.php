@@ -30,7 +30,7 @@ class OrderListData
      */
     public static function cards(): array
     {
-        $money = fn ($amount): string => MoneyFormatter::currency($amount, 'BDT');
+        $money = fn ($amount): string => MoneyFormatter::screenCurrency($amount, 'BDT');
         $notBooked = self::notBookedCount();
 
         $inTransit = Order::query()
@@ -129,7 +129,7 @@ class OrderListData
         }
 
         if ((float) $order->due_amount > 0) {
-            return ['text' => __('Due :amount', ['amount' => MoneyFormatter::currency($order->due_amount, 'BDT')]), 'tone' => 'bad'];
+            return ['text' => __('Due :amount', ['amount' => MoneyFormatter::screenCurrency($order->due_amount, 'BDT')]), 'tone' => 'bad'];
         }
 
         return ['text' => __('Paid in full'), 'tone' => 'ok'];

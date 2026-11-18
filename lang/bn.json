@@ -8998,5 +8998,7 @@
     "Created :created and updated :updated suppliers.": ":created জন সরবরাহকারী তৈরি ও :updated জন হালনাগাদ হয়েছে।",
     "Lead converted to customer: :name": "লিড গ্রাহকে রূপান্তরিত হয়েছে: :name",
     "Order :number created from quotation.": "কোটেশন থেকে অর্ডার :number তৈরি হয়েছে।",
-    "Trade Owner": "ট্রেড মালিক"
+    "Trade Owner": "ট্রেড মালিক",
+    "1 customer has :total due.": "১ জন কাস্টমারের :total বাকি আছে।",
+    ":count customers have :total due.": ":count জন কাস্টমারের :total বাকি আছে।"
 }

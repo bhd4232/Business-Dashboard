@@ -40,7 +40,7 @@ class StorefrontRecoveryOverview extends StatsOverviewWidget
                 ->description(__(':rate% recovery rate', ['rate' => \App\Support\BanglaDigits::localize((string) $rate)]))
                 ->icon(Heroicon::OutlinedArrowPath)
                 ->color('success'),
-            Stat::make(__('Recovered revenue'), MoneyFormatter::currency($revenue))
+            Stat::make(__('Recovered revenue'), MoneyFormatter::screenCurrency($revenue))
                 ->icon(Heroicon::OutlinedBanknotes)
                 ->color('success'),
         ];

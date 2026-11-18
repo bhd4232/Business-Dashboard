@@ -36,7 +36,7 @@
                                     {{ __('This courier doesn\'t expose a balance check.') }}
                                 </p>
                             @elseif ($row['amount'] !== null)
-                                <p class="mt-1 text-3xl font-semibold tracking-tight">{{ \App\Support\MoneyFormatter::currency($row['amount']) }}</p>
+                                <p class="mt-1 text-3xl font-semibold tracking-tight">{{ \App\Support\MoneyFormatter::screenCurrency($row['amount']) }}</p>
                             @else
                                 <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
                                     {{ $row['error'] ?? 'Balance unavailable.' }}
@@ -79,7 +79,7 @@
                         <div class="grid grid-cols-3 gap-4 text-sm">
                             <div>
                                 <p class="text-gray-500 dark:text-gray-400">{{ __('Total Bookings') }}</p>
-                                <p class="font-semibold text-base">{{ number_format($row->total) }}</p>
+                                <p class="font-semibold text-base">{{ \App\Support\BanglaDigits::numberFormat($row->total) }}</p>
                             </div>
                             <div>
                                 <p class="text-gray-500 dark:text-gray-400">{{ __('Success Rate') }}</p>
@@ -91,13 +91,13 @@
                             </div>
                             <div>
                                 <p class="text-gray-500 dark:text-gray-400">{{ __('Delivered COD') }}</p>
-                                <p class="font-semibold text-base">{{ \App\Support\MoneyFormatter::currency($row['amount']) }}</p>
+                                <p class="font-semibold text-base">{{ \App\Support\MoneyFormatter::screenCurrency($row['amount']) }}</p>
                             </div>
                             <div>
                                 <p class="text-gray-500 dark:text-gray-400">{{ __('Margin') }}</p>
                                 <p class="font-semibold text-base">
                                     @if ($row->total_margin !== null)
-                                        {{ \App\Support\MoneyFormatter::currency($row['amount']) }}
+                                        {{ \App\Support\MoneyFormatter::screenCurrency($row['amount']) }}
                                     @else
                                         &mdash;
                                     @endif
@@ -143,7 +143,7 @@
                                 <x-filament::icon :icon="$statusDefinition['icon']" class="h-5 w-5 shrink-0" />
                                 <span class="fi-wi-stats-overview-stat-label">{{ $statusDefinition['label'] }}</span>
                             </div>
-                            <div class="fi-wi-stats-overview-stat-value">{{ number_format($statusCounts[$statusKey] ?? 0) }}</div>
+                            <div class="fi-wi-stats-overview-stat-value">{{ \App\Support\BanglaDigits::numberFormat($statusCounts[$statusKey] ?? 0) }}</div>
                         </div>
                     </button>
                 @endforeach

@@ -10,7 +10,7 @@
     @if ($d['itemCount'] === 0)
         <span class="zz-pw-strip-empty">{{ __('No products yet. Search above to add the first one.') }}</span>
     @else
-        <span>{{ __(':count items', ['count' => $d['itemCount']]) }} &middot; {{ __(':count pcs', ['count' => number_format($d['pieces'])]) }}</span>
+        <span>{{ __(':count items', ['count' => $d['itemCount']]) }} &middot; {{ __(':count pcs', ['count' => \App\Support\BanglaDigits::numberFormat($d['pieces'])]) }}</span>
         <span class="zz-pw-strip-total">{{ __('Items so far') }} <b>{{ $d['subtotal'] }}</b></span>
     @endif
 </div>

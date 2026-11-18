@@ -99,7 +99,7 @@ class PayoutBatchResource extends Resource
                 TextEntry::make('status')->label(__('Status'))->badge()
                     ->formatStateUsing(fn (string $state): string => PayoutBatch::statusLabel($state))
                     ->color(fn (string $state): string => PayoutBatch::statusColor($state)),
-                TextEntry::make('total_amount')->label(__('Total'))->formatStateUsing(fn ($state): string => MoneyFormatter::currency((float) $state)),
+                TextEntry::make('total_amount')->label(__('Total'))->formatStateUsing(fn ($state): string => MoneyFormatter::screenCurrency((float) $state)),
                 TextEntry::make('item_count')->label(__('Payouts')),
                 TextEntry::make('payout_date')->label(__('Payout date'))->date()->placeholder('-'),
                 TextEntry::make('fundSource.name')->label(__('Fund source'))->placeholder(__('None — no voucher is booked')),
@@ -130,7 +130,7 @@ class PayoutBatchResource extends Resource
                     ->formatStateUsing(fn (string $state): string => PayoutBatch::statusLabel($state))
                     ->color(fn (string $state): string => PayoutBatch::statusColor($state)),
                 TextColumn::make('item_count')->label(__('Payouts')),
-                TextColumn::make('total_amount')->label(__('Total'))->formatStateUsing(fn ($state): string => MoneyFormatter::currency((float) $state)),
+                TextColumn::make('total_amount')->label(__('Total'))->formatStateUsing(fn ($state): string => MoneyFormatter::screenCurrency((float) $state)),
                 TextColumn::make('payout_date')->label(__('Payout date'))->date()->placeholder('-')->visibleFrom('md'),
                 TextColumn::make('creator.name')->label(__('Made by'))->placeholder('-')->visibleFrom('md'),
                 TextColumn::make('approver.name')->label(__('Approved by'))->placeholder('-')->visibleFrom('lg'),

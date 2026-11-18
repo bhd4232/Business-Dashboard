@@ -15,7 +15,7 @@
         </div>
         @if ((float) $record->delivery_charge > 0)
             <div class="shrink-0 text-right">
-                <div class="text-sm font-bold tabular-nums text-gray-950 dark:text-white">{{ MoneyFormatter::currency($record->delivery_charge, 'BDT') }}</div>
+                <div class="text-sm font-bold tabular-nums text-gray-950 dark:text-white">{{ MoneyFormatter::screenCurrency($record->delivery_charge, 'BDT') }}</div>
                 <div class="text-xs text-gray-500 dark:text-gray-400">{{ $paidBy }}</div>
             </div>
         @endif

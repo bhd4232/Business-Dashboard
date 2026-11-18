@@ -37,31 +37,31 @@
             @if ($summary)
                 <x-filament::section :heading="__('Order summary')">
                     <dl class="space-y-2.5 text-sm">
-                        <div class="flex justify-between gap-3"><dt class="text-gray-500 dark:text-gray-400">{{ $prepaid ? __('Store price') : __('Products') }}</dt><dd class="tabular-nums">{{ MoneyFormatter::currency($summary['subtotal'], $currency) }}</dd></div>
+                        <div class="flex justify-between gap-3"><dt class="text-gray-500 dark:text-gray-400">{{ $prepaid ? __('Store price') : __('Products') }}</dt><dd class="tabular-nums">{{ MoneyFormatter::screenCurrency($summary['subtotal'], $currency) }}</dd></div>
                         @if ($summary['shipping_fee'] > 0)
-                            <div class="flex justify-between gap-3"><dt class="text-gray-500 dark:text-gray-400">{{ __('Delivery charge') }}</dt><dd class="tabular-nums">{{ MoneyFormatter::currency($summary['shipping_fee'], $currency) }}</dd></div>
+                            <div class="flex justify-between gap-3"><dt class="text-gray-500 dark:text-gray-400">{{ __('Delivery charge') }}</dt><dd class="tabular-nums">{{ MoneyFormatter::screenCurrency($summary['shipping_fee'], $currency) }}</dd></div>
                         @endif
                         @if ($summary['packaging_fee'] > 0)
-                            <div class="flex justify-between gap-3"><dt class="text-gray-500 dark:text-gray-400">{{ __('Packaging charge') }}</dt><dd class="tabular-nums">{{ MoneyFormatter::currency($summary['packaging_fee'], $currency) }}</dd></div>
+                            <div class="flex justify-between gap-3"><dt class="text-gray-500 dark:text-gray-400">{{ __('Packaging charge') }}</dt><dd class="tabular-nums">{{ MoneyFormatter::screenCurrency($summary['packaging_fee'], $currency) }}</dd></div>
                         @endif
                         @if ($summary['vat'] > 0)
-                            <div class="flex justify-between gap-3"><dt class="text-gray-500 dark:text-gray-400">{{ __('VAT') }}</dt><dd class="tabular-nums">{{ MoneyFormatter::currency($summary['vat'], $currency) }}</dd></div>
+                            <div class="flex justify-between gap-3"><dt class="text-gray-500 dark:text-gray-400">{{ __('VAT') }}</dt><dd class="tabular-nums">{{ MoneyFormatter::screenCurrency($summary['vat'], $currency) }}</dd></div>
                         @endif
                         @if ($prepaid)
-                            <div class="flex justify-between gap-3 border-t border-dashed border-gray-300 pt-2.5 text-base font-bold dark:border-white/20"><dt>{{ __('You pay the store') }}</dt><dd class="tabular-nums">{{ MoneyFormatter::currency($summary['total'], $currency) }}</dd></div>
-                            <div class="flex justify-between gap-3"><dt class="text-gray-500 dark:text-gray-400">{{ __('Already sent') }}</dt><dd class="tabular-nums">{{ MoneyFormatter::currency($sent, $currency) }}</dd></div>
+                            <div class="flex justify-between gap-3 border-t border-dashed border-gray-300 pt-2.5 text-base font-bold dark:border-white/20"><dt>{{ __('You pay the store') }}</dt><dd class="tabular-nums">{{ MoneyFormatter::screenCurrency($summary['total'], $currency) }}</dd></div>
+                            <div class="flex justify-between gap-3"><dt class="text-gray-500 dark:text-gray-400">{{ __('Already sent') }}</dt><dd class="tabular-nums">{{ MoneyFormatter::screenCurrency($sent, $currency) }}</dd></div>
                             @if ($summary['deposit_used'] > 0)
-                                <div class="flex justify-between gap-3"><dt class="text-gray-500 dark:text-gray-400">{{ __('From your deposit') }}</dt><dd class="tabular-nums">{{ MoneyFormatter::currency(-$summary['deposit_used'], $currency) }}</dd></div>
+                                <div class="flex justify-between gap-3"><dt class="text-gray-500 dark:text-gray-400">{{ __('From your deposit') }}</dt><dd class="tabular-nums">{{ MoneyFormatter::screenCurrency(-$summary['deposit_used'], $currency) }}</dd></div>
                             @endif
                             @if ($summary['credit_now'] > 0)
-                                <div class="flex justify-between gap-3"><dt class="text-gray-500 dark:text-gray-400">{{ __('Back to your deposit') }}</dt><dd class="tabular-nums text-success-700 dark:text-success-400">{{ MoneyFormatter::currency($summary['credit_now'], $currency) }}</dd></div>
+                                <div class="flex justify-between gap-3"><dt class="text-gray-500 dark:text-gray-400">{{ __('Back to your deposit') }}</dt><dd class="tabular-nums text-success-700 dark:text-success-400">{{ MoneyFormatter::screenCurrency($summary['credit_now'], $currency) }}</dd></div>
                             @endif
-                            <div class="flex justify-between gap-3 font-semibold"><dt>{{ __('Send now') }}</dt><dd class="tabular-nums text-warning-700 dark:text-warning-400">{{ MoneyFormatter::currency($summary['to_send'], $currency) }}</dd></div>
+                            <div class="flex justify-between gap-3 font-semibold"><dt>{{ __('Send now') }}</dt><dd class="tabular-nums text-warning-700 dark:text-warning-400">{{ MoneyFormatter::screenCurrency($summary['to_send'], $currency) }}</dd></div>
                             <hr class="border-gray-100 dark:border-white/10">
-                            <div class="flex justify-between gap-3"><dt class="text-gray-500 dark:text-gray-400">{{ __('Your customer\'s price (on their invoice)') }}</dt><dd class="tabular-nums">{{ MoneyFormatter::currency($summary['customer_total'], $currency) }}</dd></div>
+                            <div class="flex justify-between gap-3"><dt class="text-gray-500 dark:text-gray-400">{{ __('Your customer\'s price (on their invoice)') }}</dt><dd class="tabular-nums">{{ MoneyFormatter::screenCurrency($summary['customer_total'], $currency) }}</dd></div>
                         @else
-                            <div class="flex justify-between gap-3 border-t border-dashed border-gray-300 pt-2.5 text-base font-bold dark:border-white/20"><dt>{{ __('Customer pays on delivery') }}</dt><dd class="tabular-nums">{{ MoneyFormatter::currency($summary['total'], $currency) }}</dd></div>
-                            <div class="flex justify-between gap-3"><dt class="text-gray-500 dark:text-gray-400">{{ __('Your profit') }}</dt><dd class="tabular-nums text-success-700 dark:text-success-400">{{ MoneyFormatter::currency($summary['commission'], $currency) }}</dd></div>
+                            <div class="flex justify-between gap-3 border-t border-dashed border-gray-300 pt-2.5 text-base font-bold dark:border-white/20"><dt>{{ __('Customer pays on delivery') }}</dt><dd class="tabular-nums">{{ MoneyFormatter::screenCurrency($summary['total'], $currency) }}</dd></div>
+                            <div class="flex justify-between gap-3"><dt class="text-gray-500 dark:text-gray-400">{{ __('Your profit') }}</dt><dd class="tabular-nums text-success-700 dark:text-success-400">{{ MoneyFormatter::screenCurrency($summary['commission'], $currency) }}</dd></div>
                         @endif
                     </dl>
                 </x-filament::section>

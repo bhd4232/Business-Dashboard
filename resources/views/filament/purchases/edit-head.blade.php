@@ -18,7 +18,7 @@
         <p class="zz-pe-head-sub">
             {{ $d['supplier'] ?: __('No supplier chosen yet') }}
             @if ($d['date']) &middot; {{ $d['date'] }} @endif
-            &middot; {{ __(':count items', ['count' => $d['itemCount']]) }} &middot; {{ __(':count pcs', ['count' => number_format($d['pieces'])]) }}
+            &middot; {{ __(':count items', ['count' => $d['itemCount']]) }} &middot; {{ __(':count pcs', ['count' => \App\Support\BanglaDigits::numberFormat($d['pieces'])]) }}
         </p>
     </div>
 

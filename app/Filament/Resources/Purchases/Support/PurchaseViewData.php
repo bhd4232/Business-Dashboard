@@ -27,7 +27,7 @@ class PurchaseViewData
     {
         $purchase->loadMissing(['supplier', 'warehouse', 'items.product', 'lcFile', 'statusTransitions.changedBy']);
 
-        $money = fn ($amount): string => MoneyFormatter::currency($amount, 'BDT');
+        $money = fn ($amount): string => MoneyFormatter::screenCurrency($amount, 'BDT');
         $status = (string) $purchase->status;
         $isDraft = $status === 'draft';
         $flowIndex = array_search($status, Purchase::FLOW, true);
@@ -104,8 +104,8 @@ class PurchaseViewData
             __('Port of loading') => $purchase->port_of_loading,
             __('Port of discharge') => $purchase->port_of_discharge,
             __('Payment method') => $purchase->payment_method_summary,
-            __('Freight (USD)') => filled($purchase->freight_usd) && (float) $purchase->freight_usd > 0 ? '$'.MoneyFormatter::number($purchase->freight_usd) : null,
-            __('Exchange rate') => filled($purchase->exchange_rate) && (float) $purchase->exchange_rate > 0 ? MoneyFormatter::number($purchase->exchange_rate, 4).' BDT / USD' : null,
+            __('Freight (USD)') => filled($purchase->freight_usd) && (float) $purchase->freight_usd > 0 ? '$'.MoneyFormatter::screenNumber($purchase->freight_usd) : null,
+            __('Exchange rate') => filled($purchase->exchange_rate) && (float) $purchase->exchange_rate > 0 ? MoneyFormatter::screenNumber($purchase->exchange_rate, 4).' BDT / USD' : null,
         ], fn ($value): bool => filled($value));
         $trade[__('Update product cost price')] = $purchase->update_cost_price ? __('Yes') : __('No');
 

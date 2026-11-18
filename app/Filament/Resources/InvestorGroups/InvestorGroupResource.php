@@ -167,7 +167,7 @@ class InvestorGroupResource extends Resource
                 TextEntry::make('members_count')->label(__('Active members'))
                     ->state(fn (InvestorGroup $record): int => $record->activeMembers()->count()),
                 TextEntry::make('total_deposits')->label(__('Active deposits'))
-                    ->state(fn (InvestorGroup $record): string => MoneyFormatter::currency($record->totalActiveDeposits())),
+                    ->state(fn (InvestorGroup $record): string => MoneyFormatter::screenCurrency($record->totalActiveDeposits())),
                 TextEntry::make('profit_split')->label(__('Investor / Channel / Company'))
                     ->state(fn (InvestorGroup $record): string => "{$record->investor_share_percent}% / {$record->channel_partner_share_percent}% / {$record->company_share_percent}%"),
                 TextEntry::make('receivingFundSource.name')->label(__('Receiving Fund Source'))->placeholder(__('Not configured — no voucher created')),
@@ -218,7 +218,7 @@ class InvestorGroupResource extends Resource
                     ->formatStateUsing(fn (string $state): string => static::statusLabel($state))
                     ->color(fn (string $state): string => static::statusColor($state)),
                 TextColumn::make('active_members_count')->label(__('Members')),
-                TextColumn::make('active_deposits_sum')->label(__('Active deposits'))->formatStateUsing(fn ($state): string => MoneyFormatter::currency((float) $state)),
+                TextColumn::make('active_deposits_sum')->label(__('Active deposits'))->formatStateUsing(fn ($state): string => MoneyFormatter::screenCurrency((float) $state)),
                 TextColumn::make('projects_count')->label(__('Projects')),
                 TextColumn::make('running_since')->label(__('Running since'))->date()->placeholder('-')->visibleFrom('md'),
                 IconColumn::make('auto_cycle')->label(__('Automatic cycles'))->boolean()->visibleFrom('lg'),

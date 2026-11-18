@@ -299,7 +299,7 @@ class Orders extends Page implements HasTable
                     ->label(__('Sale amount'))
                     ->alignEnd()
                     // Own courier: the reseller's own sale (their retail prices), not what they pay the store.
-                    ->state(fn (Order $record): string => MoneyFormatter::currency($record->buyerTotal(), $currency)),
+                    ->state(fn (Order $record): string => MoneyFormatter::screenCurrency($record->buyerTotal(), $currency)),
 
                 ViewColumn::make('workflow_stage')
                     ->visibleFrom('md')
@@ -364,7 +364,7 @@ class Orders extends Page implements HasTable
                         && in_array(app(ResellerOwnCourierService::class)->paymentState($record), ['rejected', 'short', 'paying'], true)
                         && $record->status !== Order::STATUS_CANCELLED)
                     ->modalDescription(fn (Order $record): string => __('Send :amount and enter the payment details, or pay online.', [
-                        'amount' => MoneyFormatter::currency(app(ResellerOwnCourierService::class)->outstandingAmount($record), $currency),
+                        'amount' => MoneyFormatter::screenCurrency(app(ResellerOwnCourierService::class)->outstandingAmount($record), $currency),
                     ]))
                     ->schema(fn (Order $record): array => [
                         Select::make('payment_method_id')
