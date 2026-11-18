@@ -222,3 +222,10 @@ The AI & Marketing Tools module provides a suite of generative AI and digital ad
 - `ToolMenu` adds the page class/title/nav and translated card labels/descriptions; `AiTools` supplies the translated cluster label and breadcrumb.
 - `resources/views/filament/pages/tool-menu.blade.php` renders available and coming-soon cards with scoped CSS under `zz-ai-tools-page`.
 - Permissions, cluster redirect, governance links and provider pages are unchanged.
+
+
+## Image Generation pilot (2026-11-18)
+
+- `ImageGeneration` adds the page class/title/nav, translated form options/file-upload prompt and scoped page card/footer CSS.
+- `resources/views/filament/pages/image-generation.blade.php` keeps the same form, generation history, review badges and actions while adding the compact form/history cards and phone Generate footer.
+- Provider resolution, generation jobs, caps, review gating, attach/regenerate/remove-background actions and permissions are unchanged.
