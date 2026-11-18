@@ -42,12 +42,12 @@ trait SelectableFromMediaHub
     protected static function selectFromMediaHubAction(?Closure $companyResolver = null): Action
     {
         return Action::make('selectFromMediaHub')
-            ->label('Select From Media')
+            ->label(__('Select From Media'))
             ->icon(Heroicon::OutlinedPhoto)
             ->color('gray')
-            ->modalHeading('Select From Media')
-            ->modalDescription('Pick a previously uploaded image for this company. New images can also be added from the Media Hub page.')
-            ->modalSubmitActionLabel('Use This Image')
+            ->modalHeading(__('Select From Media'))
+            ->modalDescription(__('Pick a previously uploaded image for this company. New images can also be added from the Media Hub page.'))
+            ->modalSubmitActionLabel(__('Use This Image'))
             ->disabled(fn (Get $get, mixed $record): bool => ! static::resolveMediaHubCompany($companyResolver, $get, $record))
             ->schema(function (Get $get, mixed $record) use ($companyResolver): array {
                 $company = static::resolveMediaHubCompany($companyResolver, $get, $record);

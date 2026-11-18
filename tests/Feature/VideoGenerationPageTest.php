@@ -81,7 +81,9 @@ class VideoGenerationPageTest extends TestCase
         $this->actingAs($this->user($company, 'manager'))
             ->withSession(['current_company_id' => $company->getKey()])
             ->get($this->url)
-            ->assertOk();
+            ->assertOk()
+            ->assertSee('zz-video-gen-page')
+            ->assertSee('zz-video-gen-workspace');
 
         $this->actingAs($this->user($company, 'sales_staff'))
             ->withSession(['current_company_id' => $company->getKey()])

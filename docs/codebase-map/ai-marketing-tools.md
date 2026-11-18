@@ -229,3 +229,10 @@ The AI & Marketing Tools module provides a suite of generative AI and digital ad
 - `ImageGeneration` adds page title/subheading/classes/nav, translated form options and compact reference-preview behaviour; `resources/views/filament/pages/image-generation.blade.php` uses the approved Option A workspace.
 - The form/card styling, FilePond reference-preview row and result thumbnail/icon-action styling live under `zz-image-gen-page` in the shared theme. The header actions remain available to Filament/tests but are hidden in favour of the Generate button in the composer.
 - Provider resolution, generation jobs, caps, review gating, attach/regenerate/remove-background actions and permissions are unchanged.
+
+
+## Video Generation pilot (2026-11-18)
+
+- `VideoGeneration` adds page title/subheading/classes/nav, translated form labels/options and compact starting-image preview styling.
+- `resources/views/filament/pages/video-generation.blade.php` uses the compact composer/history workspace with poster-style result rows and icon actions; CSS is scoped to `zz-video-gen-page`.
+- Shared `SelectFromMediaHub` labels are translated. Provider resolution, async generation/polling, caps, review gating, attachment, Drive actions and permissions are unchanged.

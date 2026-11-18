@@ -1,5 +1,21 @@
 # Update Notes
 
+## 2026-11-18 — Video Generation pilot
+
+What changed:
+- New video form is a compact composer card with a small selected starting-image preview.
+- Recent generations use compact poster rows with play/duration, download/attach icon actions, review state and favourite/Drive controls.
+- Form labels/options, result metadata and actions are translated; Select From Media labels are translated too.
+- No provider, async generation/polling, cap, review or permission logic changed.
+
+Verification:
+- `VideoGenerationPageTest` 15 passed; translation/info-tip passed.
+- Browser checks at 1440px and 390px, English and Bangla; captures in `docs/design/video-generation-pilot/` (demo provider/videos).
+- `npm run build` passed; width checks at 320/360/390/768/1440 found no overflow.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-18 — Image Generation pilot
 
 What changed:
