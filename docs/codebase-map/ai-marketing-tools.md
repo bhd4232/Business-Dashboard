@@ -208,3 +208,10 @@ The AI & Marketing Tools module provides a suite of generative AI and digital ad
 
 - `app/Filament/Pages/CreateMetaAdCampaign.php` adds page title/classes, translated labels and section card classes; `resources/views/filament/pages/create-meta-ad-campaign.blade.php` adds the AI prefill note and phone footer.
 - Phone footer CSS is scoped to `zz-mac-page`; desktop retains the header action. Account/product eligibility, validation, PAUSED Meta writes, proposal handoff and permissions are unchanged.
+
+
+## Ads landing pilot (2026-11-18)
+
+- `app/Filament/Clusters/Ads.php` now renders a real `/admin/ads` view (no-op mount, translated title/breadcrumb, empty subnavigation, page class).
+- `resources/views/filament/clusters/ads.blade.php` is a permission-gated card launcher for Dashboard, Ad Accounts, AI Assistant, Events Manager and New Campaign; CSS is scoped to `zz-ads-landing-page`.
+- Destinations, URLs, permissions, data and sync behaviour are unchanged; the page adds no counts or KPIs.

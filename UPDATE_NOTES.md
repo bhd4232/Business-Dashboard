@@ -1,5 +1,21 @@
 # Update Notes
 
+## 2026-11-18 — Ads landing page pilot
+
+What changed:
+- `/admin/ads` now renders a module launcher instead of redirecting to the dashboard.
+- Featured Meta Ads Dashboard card plus Ad Accounts, AI Assistant, Events Manager and New Campaign cards.
+- Phone stacks the cards; the old blank cluster submenu is gone.
+- Cards are permission-gated; no fake counts, KPIs or sync calls.
+
+Verification:
+- `AdsLandingPageTest` passed (route 200, all cards, dashboard URL).
+- Browser checks at 1440px and 390px, English and Bangla; captures in `docs/design/ads-landing-pilot/`.
+- `npm run build` passed.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-18 — Create Meta Ad Campaign pilot
 
 What changed:

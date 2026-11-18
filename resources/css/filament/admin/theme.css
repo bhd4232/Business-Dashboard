@@ -12402,3 +12402,136 @@ body:has(.zz-ov-dock) .fi-main-ctn {
         padding: 0.75rem;
     }
 }
+
+/* Ads cluster landing: the module launcher behind /admin/ads. */
+.zz-ads-landing-page {
+    --ol-surface: #fff;
+    --ol-ink: #1c1917;
+    --ol-ink2: #3a362f;
+    --ol-muted: #6b665e;
+    --ol-line: #e4e2dc;
+    --ol-line2: #eceae5;
+    --ol-chip: #eeede9;
+    --ol-chipink: #4a463f;
+    --ol-accent: var(--company-color, var(--primary-600));
+}
+
+.dark .zz-ads-landing-page {
+    --ol-surface: var(--gray-900);
+    --ol-ink: var(--gray-50);
+    --ol-ink2: var(--gray-200);
+    --ol-muted: var(--gray-400);
+    --ol-line: rgb(255 255 255 / 0.12);
+    --ol-line2: rgb(255 255 255 / 0.09);
+    --ol-chip: rgb(255 255 255 / 0.09);
+    --ol-chipink: var(--gray-200);
+    --ol-accent: var(--company-color, var(--primary-500));
+}
+
+.zz-ads-landing {
+    width: 100%;
+    max-width: 64rem;
+}
+
+.zz-ads-landing-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+}
+
+.zz-ads-landing-card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.875rem;
+    min-width: 0;
+    padding: 1rem;
+    border: 1px solid var(--ol-line);
+    border-radius: 0.875rem;
+    background: var(--ol-surface);
+    color: var(--ol-ink);
+    text-decoration: none;
+    transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+.zz-ads-landing-card:hover {
+    border-color: var(--ol-accent);
+    background: var(--ol-hover, #f3f2ee);
+}
+
+.dark .zz-ads-landing-card:hover {
+    background: rgb(255 255 255 / 0.07);
+}
+
+.zz-ads-landing-icon {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    flex: none;
+    border-radius: 0.75rem;
+    background: var(--ol-chip);
+    color: var(--ol-chipink);
+}
+
+.zz-ads-landing-icon svg {
+    width: 1.25rem;
+    height: 1.25rem;
+}
+
+.zz-ads-landing-card-primary {
+    border-color: color-mix(in oklab, var(--ol-accent) 40%, var(--ol-line));
+}
+
+.zz-ads-landing-card-primary .zz-ads-landing-icon {
+    background: color-mix(in oklab, var(--ol-accent) 14%, var(--ol-chip));
+    color: var(--ol-accent);
+}
+
+.zz-ads-landing-copy {
+    display: grid;
+    min-width: 0;
+    gap: 0.2rem;
+}
+
+.zz-ads-landing-copy b {
+    color: var(--ol-ink);
+    font-size: 0.9375rem;
+    font-weight: 750;
+    overflow-wrap: anywhere;
+}
+
+.zz-ads-landing-copy span {
+    color: var(--ol-muted);
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.zz-ads-landing-chevron {
+    width: 1.125rem;
+    height: 1.125rem;
+    color: var(--ol-muted);
+}
+
+@media (min-width: 768px) {
+    .zz-ads-landing-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .zz-ads-landing-card-primary {
+        grid-column: 1 / -1;
+        padding: 1.125rem 1.25rem;
+    }
+
+    .zz-ads-landing-card-primary .zz-ads-landing-icon {
+        width: 3rem;
+        height: 3rem;
+    }
+}
+
+@media (max-width: 47.9375rem) {
+    .zz-ads-landing-card {
+        padding: 0.875rem;
+    }
+}
