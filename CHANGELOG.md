@@ -6,6 +6,8 @@
 
 ### Fixed
 
+- **ZamZam Mail fills the whole screen between its header and bottom bar.** Seen on a real phone 2026-11-16 (after the header and bar came back): the mailbox card stopped about 7rem above the bottom bar and left empty screen. The height had been worked out from `100dvh`, which did not match that phone's real screen. The mailbox is now pinned to the screen's own top (under the header) and bottom edges, so it fits any phone size.
+
 - **ZamZam Mail keeps its header and bottom bar in the inbox.** Owner report 2026-11-16: opening the inbox in the phone app hid the top header and the bottom bar, because the ERP's full-screen Email mode (made so the ERP could give the mailbox the whole screen) also applied inside ZamZam Mail, which is email only. Now, in ZamZam Mail the header and the bottom bar (Inbox / Search / Compose / Settings / Company) stay on screen, the mailbox height leaves room for both, and the "Back to ERP" button is gone. The ERP app is unchanged.
 
 - **Taps on the ZamZam Mail bottom bar now work.** Seen on a phone 2026-11-16: the new Company button (and, by the same cause, the bar's Inbox / Search / Compose / Settings tabs) did nothing when tapped. The shared bar style `.zz-bottom-nav` ignores taps (`pointer-events: none`) and relies on the ZamZam Dashboard bar's inner dock to turn them back on; the mail bar has no dock, so every tap fell through to the page. The mail bar now takes taps itself. The ZamZam Dashboard bar is unchanged.

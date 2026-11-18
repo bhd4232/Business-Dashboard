@@ -222,6 +222,8 @@ class MailAppModeTest extends TestCase
         $this->assertStringContainsString('body:has(.zz-mail-page):not(:has([data-mail-bottom-nav])) .zz-bottom-nav-root', $css);
         $this->assertDoesNotMatchRegularExpression('/^\s*body:has\(\.zz-mail-page\) \.(fi-topbar|zz-bottom-nav-root)/m', $css);
         $this->assertMatchesRegularExpression('/body:has\(\[data-mail-bottom-nav\]\) \.zz-mail-exit\s*\{\s*display:\s*none/', $css);
+        // Fits any screen: pinned to the real edges, not a 100dvh sum (that left a gap on a real phone).
+        $this->assertMatchesRegularExpression('/body:has\(\[data-mail-bottom-nav\]\) \.zz-mail-page \.zz-mail\s*\{[^}]*position:\s*fixed[^}]*bottom:\s*0/', $css);
     }
 
     public function test_the_compose_and_search_tabs_open_the_inbox_ready_to_type(): void
