@@ -24,13 +24,13 @@ Verification:
 - Targeted tests passed: `HasTranslationsTest`, `ContentTranslationServiceTest`, `StorefrontApiTranslationTest`, `TranslateStorefrontDraftsCommandTest`, `BanglaAdminFormsTest` (the admin autofill on blur, no overwrite, no key, and a product save that keeps the Bangla version), `StorefrontApiTest`, `CategoryMediaTest`, `NextjsSiteSettingsTest` (34 translation tests passed after the last service change).
 - `php artisan test --filter=InfoTip`: 109 passed. `TranslationParityTest` and `InfoTipGuardTest`: passed.
 - `vendor/bin/pint --test` on every changed PHP file: passed.
-- Full suite `php artisan test`: still running when this was committed, with 461 passed and no failures so far. Its final result is recorded in a docs-only follow-up commit when the run ends.
+- Full suite `php artisan test` (plain, no `--env`) on this code: `Tests: 2 skipped, 4712 passed (56488 assertions)`, no failures, exit code 0, 958.84 s. Nothing under app, tests, config, database, routes, lang or resources changed while it ran. The 2 skips are existing Imagick tests (they run only when Imagick is missing; it is installed here).
 - Website (`zamzamint-new-website-theme`): `npm run typecheck` and `npm run build` passed. Checked locally with a throwaway ERP database (SQLite in the session scratchpad, migrated and seeded for this check only, not committed) and headless Chromium: the header's বাংলা button switches the product list, the product page and the homepage to Bangla (product name, description, category, hero text, Flash Sale title). A product without a Bangla version shows its English name. English switches back, the cookie follows, and no page errors.
 - Not checked here: the Google Cloud Translation call itself (no key in this environment) and the live zamzamint.com server.
 
 Needs Bangla review: "Bangla version", "Translate again", "Website text in Bangla", "Translation API key", the field hint texts, the auto-fill warning, and the website keys `error.shop_title` / `error.shop_hint` (new Bangla wording: "দোকানটি এখন লোড করা যাচ্ছে না", "কিছুক্ষণ পর আবার চেষ্টা করুন।").
 
-Commit status: committed on branch `ccr-842c0724-ddqvqb` with this note and pushed to origin (new branch). The website change is committed and pushed on the same branch name in `zamzamint-new-website-theme`. Not merged to `main`: that needs the owner's approval (Coolify deploys `main` on push).
+Commit status: the code is committed as `638f53c` on branch `ccr-842c0724-ddqvqb` and pushed to origin (new branch). The full-suite result above is recorded in a docs-only follow-up commit on that branch. The website change is committed and pushed on the same branch name in `zamzamint-new-website-theme` (`4971218`). Not merged to `main`: that needs the owner's approval (Coolify deploys `main` on push).
 
 ## 2026-11-16 (late) — ZamZam Mail: header and bottom bar stay in the inbox
 
