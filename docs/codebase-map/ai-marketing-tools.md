@@ -236,3 +236,10 @@ The AI & Marketing Tools module provides a suite of generative AI and digital ad
 - `VideoGeneration` adds page title/subheading/classes/nav, translated form labels/options and compact starting-image preview styling.
 - `resources/views/filament/pages/video-generation.blade.php` uses the compact composer/history workspace with poster-style result rows and icon actions; CSS is scoped to `zz-video-gen-page`.
 - Shared `SelectFromMediaHub` labels are translated. Provider resolution, async generation/polling, caps, review gating, attachment, Drive actions and permissions are unchanged.
+
+
+## Video Library gallery pilot (2026-11-18)
+
+- `VideoLibrary` adds custom search/status/context/filter query state and a `library_card` ViewColumn; the existing table still provides records, pagination, filters and actions.
+- `filament.pages.video-library` renders the compact toolbar; `filament/video-library/card.blade.php` renders poster cards and invokes Play/Reuse/favourite/Drive/review table actions. Table chrome is hidden by scoped CSS.
+- Filters, Play, Reuse, Download, Google Drive, reviewer actions and permissions are unchanged.

@@ -59,9 +59,7 @@
                 @php($remaining = $this->remainingMonthlyAllowance())
                 @if (! is_null($remaining))
                     <div class="zz-video-gen-allowance">
-                        <span>{{ __('Monthly allowance') }}</span>
-                        <b>{{ $remaining }}</b>
-                        <span>{{ $remaining === 1 ? __('video left this month') : __('videos left this month') }}</span>
+                        <span>{{ __('Monthly allowance: :count video(s) left this month.', ['count' => $remaining]) }}</span>
                     </div>
                 @endif
             </div>

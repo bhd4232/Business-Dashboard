@@ -1,5 +1,21 @@
 # Update Notes
 
+## 2026-11-18 — Video Library gallery pilot
+
+What changed:
+- The dense table is now a 4-column desktop / 2-column phone poster grid.
+- Search, status chips, context picker and a filter panel sit above the grid.
+- Cards show status, duration, favourite, Play, Reuse and an action menu; reviewer and Drive actions remain available from the menu.
+- The underlying searchable table, filters and all workflow rules are unchanged.
+
+Verification:
+- `VideoLibraryTest` 11 passed; `VideoGovernancePageTest`/translation/info-tip passed (21 total).
+- Browser checks at 1440px and 390px, English and Bangla; captures in `docs/design/video-library-pilot/`.
+- `npm run build` passed; 320/360/390/768/1440 width check found no overflow.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-18 — Video Generation pilot
 
 What changed:
