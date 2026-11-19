@@ -187,6 +187,12 @@ class AppServiceProvider extends ServiceProvider
             'storefront-auth:'.sha1((string) $request->bearerToken()).':'.($request->input('client_ip') ?: $request->ip())
         ));
 
+        // Quotation requests from the Next.js site's quote form: counted per VISITOR (client_ip),
+        // like sign-in, so one visitor cannot flood the sales team and use up the website's key.
+        RateLimiter::for('storefront-lead', fn (Request $request): Limit => Limit::perMinute(10)->by(
+            'storefront-lead:'.sha1((string) $request->bearerToken()).':'.($request->input('client_ip') ?: $request->ip())
+        ));
+
         // ->infoTip('text') on fields, entries and sections: instruction text in
         // an ⓘ icon (CLAUDE.md "Instruction text goes in an ⓘ icon").
         InfoTip::register();

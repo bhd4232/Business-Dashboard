@@ -7013,5 +7013,14 @@
     "Public Link": "Public Link",
     "Order :number created from quotation.": "Order :number created from quotation.",
     ":count days left": ":count days left",
-    "Deleted": "Deleted"
+    "Deleted": "Deleted",
+    "Website request": "Website request",
+    "Requested quantity": "Requested quantity",
+    "Page it was sent from": "Page it was sent from",
+    "Campaign source": "Campaign source",
+    "Campaign medium": "Campaign medium",
+    "Campaign name": "Campaign name",
+    "Requested items": "Requested items",
+    "Model": "Model",
+    "Unit note": "Unit note"
 }

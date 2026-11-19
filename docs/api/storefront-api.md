@@ -388,6 +388,34 @@ website has no translation for.
 Passing `X-Customer-Token` on `POST /checkout` (or the payment finalize call) also records "Order placed" in the
 customer's account activity; a missing or expired token never affects the order.
 
+## 6.0 Quotation requests (the website's quote form)
+
+`POST /quote-requests` — a buyer asks for a quotation. It lands on the CRM as a **Lead** (source
+`website`, status `new`) with the products they listed, so the sales team answers it where they answer every
+other enquiry: it joins **Needs attention**, and a Quotation is priced from it. The ERP answers with the
+buyer's reference (`Q-<year>-<serial>`, for example `Q-2026-000123`; the serial restarts every year and counts
+per company, and a request in Trash still holds its number).
+
+Body (only `name` and `phone` are required):
+
+| Field | Meaning |
+|---|---|
+| `name`, `phone`, `email?` | Who. The phone is stored in the local `01XXXXXXXXX` form. |
+| `company?`, `location?`, `quantity?` | The buyer's company, place and quantity in their own words (`"2 containers"`). |
+| `message?` | Free text (max 4000). Becomes the lead's note. |
+| `items?` | Up to 50 lines: `{ "product_slug"?, "name"?, "model"?, "quantity"?, "unit_note"? }`. A line needs a `product_slug` or a `name`. |
+| `source_page?`, `utm_source?`, `utm_medium?`, `utm_campaign?` | Where on the site it was sent from and the campaign that brought the buyer. |
+| `external_reference?` | Any unique string the website makes per form submit. Sending it again returns the request already received (`200`, not a second lead). |
+| `client_ip` | The visitor's address. The limiter (`storefront-lead`, 10 a minute) counts per visitor, not per website server. |
+
+A line whose `product_slug` is one of the company's products is stored under the **product's own name** and linked
+to it; any other line keeps the name the buyer typed. A line with a slug that matches no product and no typed
+name is left out (the request is still saved). Another company's products are never matched.
+
+Answers: `201 {data:{reference, external_reference, status, items_count, created_at}}` (`200` with the same
+shape for a repeated `external_reference`), `422` with `errors` for field mistakes, `429` when one visitor sends
+too many. Staff see the request on the lead's page, under **Website request**.
+
 ## 6.1 Support chat (the website chat button)
 
 The company switches it on in **CRM → Support chat → Website**. Until then every call below answers `404`. `GET /site` carries `support_chat.enabled` so the site knows whether to draw the button. The bot answers from the company's FAQs, knowledge documents and product prices, hands a visitor who asks for a person the phone / WhatsApp numbers set for the website, and (when the company AI is on and live) uses the company AI. It never answers from any dashboard's guide or chats.

@@ -1,5 +1,17 @@
 ## [Unreleased]
 
+### Added
+
+- **A quotation request sent from the Next.js website now lands in the CRM.** The website's quote form can send the buyer's name, phone, company, place, quantity, message, the page it was sent from, the campaign that brought them, and the products they listed. It becomes a Lead (source Website, status New) on Needs attention, and the buyer gets a reference such as `Q-2026-000123` (the serial restarts every year and counts per company; a request in Trash still holds its number). Sending the same request twice returns the first one instead of making a second. One visitor can send at most 10 requests a minute, counted per visitor and not per website server. This is the first step of moving the Noor Solar website's own backend into the ERP.
+- **The lead page shows a "Website request" section** for leads that came from a website: reference, company, place, requested quantity, the page and campaign, and the list of products the buyer asked for (item, model, quantity, unit note). Leads from anywhere else do not show it. Bangla and English.
+
+### Technical Notes
+
+- New endpoint `POST /api/v1/storefront/quote-requests` (`Api\V1\StorefrontQuoteRequestController`, limiter `storefront-lead`); contract in `docs/api/storefront-api.md` §6.0. A line whose `product_slug` is one of the company's products is stored under the product's own name and linked to it; another company's products are never matched.
+- Migration `2026_11_19_090000_add_website_request_details_to_leads_and_create_lead_items`: nullable `leads.reference` (unique per company), `company_name`, `location`, `quantity_note`, `source_page`, `utm_source`, `utm_medium`, `utm_campaign`, and the company-owned table `lead_items` (`LeadItem`, added to `MultiCompanyIsolationTest`). Nothing changes for leads that came from chat, the phone or the older `POST /api/v1/leads` (they simply carry none of it; a lead from that API with source `website` now also gets a reference).
+- `Lead` uses `GeneratesSequentialNumber` for `reference` (`Lead::nextReference()`).
+- Tests: `StorefrontApiQuoteRequestTest`, `LeadWebsiteRequestViewTest`.
+
 ## [2.152.2] - 2026-11-16
 
 **Release type:** Patch/Fix Update

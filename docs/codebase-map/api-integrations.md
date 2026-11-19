@@ -1,5 +1,5 @@
 # API & Integrations
-> Last checked: 2026-11-12 (Amazon source plus catalog-only imports on the purchase-import API; before it, 2026-11-11: browser-side media upload fallback; before it, 2026-11-10: pairing/capture API and token middleware; before it, 2026-10-20, commit 0e5316d)
+> Last checked: 2026-11-19, branch `claude/funny-lamport-a3a61v` (`POST v1/storefront/quote-requests`, `StorefrontQuoteRequestController`, limiter `storefront-lead`); before it: 2026-11-12 (Amazon source plus catalog-only imports on the purchase-import API; before it, 2026-11-11: browser-side media upload fallback; before it, 2026-11-10: pairing/capture API and token middleware; before it, 2026-10-20, commit 0e5316d)
 
 ## What it does
 The API & Integrations module manages machine-to-machine integrations, headless commerce endpoints, external e-commerce synchronizations, and inbound carrier/payment webhooks. It serves the `/api/v1/storefront/*` headless REST API powering the decoupled Next.js web application, providing cart quotations, server-side checkout, order tracking, and customer account portals. It exposes the `/api/v1/*` website API for external corporate sites to sync catalog SKUs, submit sales leads, and push orders using tenant Bearer API keys. Additionally, it handles bidirectional WooCommerce catalog imports and order status synchronization, Nuport order imports, outbound website change webhooks, and CSRF-exempt webhook endpoints for logistics couriers and online payment gateways.
@@ -40,6 +40,7 @@ The API & Integrations module manages machine-to-machine integrations, headless 
 | `app/Http/Controllers/Api/V1/StorefrontController.php` | Next.js API: serves site metadata, categories, products, slides, collections, and pages. |
 | `app/Http/Controllers/Api/V1/StorefrontCheckoutController.php` | Next.js API: calculates checkout price quotes, places orders, and finalizes payments. |
 | `app/Http/Controllers/Api/V1/StorefrontOrderTrackingController.php` | Next.js API: tracks parcel status using order number and phone or secure token. |
+| `app/Http/Controllers/Api/V1/StorefrontQuoteRequestController.php` | Next.js API: a quotation request from the site's quote form becomes a website `Lead` (reference `Q-<year>-<serial>`) with `LeadItem` lines; a repeated `external_reference` returns the first request. |
 | `app/Http/Controllers/Api/V1/StorefrontAccountAuthController.php` | Next.js API: customer registration, login, OTP verification, and password resets. |
 | `app/Http/Controllers/Api/V1/StorefrontAccountController.php` | Next.js API: customer profile management, past orders, reviews, and reorder requests. |
 | `app/Http/Controllers/Api/V1/SupplierImportPairController.php` | Exchanges the ERP’s one-time six-digit extension code for a long token (hashes only). |
@@ -132,6 +133,7 @@ The API & Integrations module manages machine-to-machine integrations, headless 
   - `POST api/v1/storefront/checkout` -> `App\Http\Controllers\Api\V1\StorefrontCheckoutController@place`
   - `POST api/v1/storefront/checkout/payments/{payment}/finalize` -> `App\Http\Controllers\Api\V1\StorefrontCheckoutController@finalizePayment`
   - `GET|HEAD api/v1/storefront/orders/{order_number}` -> `App\Http\Controllers\Api\V1\StorefrontCheckoutController@order`
+  - `POST api/v1/storefront/quote-requests` -> `App\Http\Controllers\Api\V1\StorefrontQuoteRequestController@store` (limiter `storefront-lead`, 10 a minute per visitor `client_ip`)
   - `POST api/v1/storefront/orders/track` -> `App\Http\Controllers\Api\V1\StorefrontOrderTrackingController@track`
   - `GET|HEAD api/v1/storefront/orders/{order_number}/tracking` -> `App\Http\Controllers\Api\V1\StorefrontOrderTrackingController@byToken`
   - `POST api/v1/storefront/account/register` -> `App\Http\Controllers\Api\V1\StorefrontAccountAuthController@register`

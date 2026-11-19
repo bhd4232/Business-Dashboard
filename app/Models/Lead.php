@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToCompany;
+use App\Models\Concerns\GeneratesSequentialNumber;
 use App\Services\Crm\AttentionQueueService;
 use App\Services\WebsiteWebhookDispatcher;
 use Illuminate\Database\Eloquent\Model;
@@ -12,7 +13,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Lead extends Model
 {
-    use BelongsToCompany, SoftDeletes;
+    use BelongsToCompany, GeneratesSequentialNumber, SoftDeletes;
 
     public const SOURCES = [
         'facebook' => 'Facebook',
@@ -34,7 +35,8 @@ class Lead extends Model
     ];
 
     protected $fillable = [
-        'company_id', 'name', 'phone', 'email', 'source', 'external_reference', 'status',
+        'company_id', 'name', 'phone', 'email', 'source', 'external_reference', 'reference', 'status',
+        'company_name', 'location', 'quantity_note', 'source_page', 'utm_source', 'utm_medium', 'utm_campaign',
         'interest', 'estimated_value', 'assigned_to', 'next_follow_up_at',
         'follow_up_reminded_at', 'opted_out_at', 'converted_customer_id', 'converted_order_id',
         'note', 'created_by',
@@ -54,6 +56,14 @@ class Lead extends Model
 
     protected static function booted(): void
     {
+        // A request that came from a website gets the number its buyer sees ("Q-2026-000123").
+        // BelongsToCompany's own creating hook has already set company_id by now.
+        static::creating(function (Lead $lead): void {
+            if ($lead->source === 'website' && blank($lead->reference)) {
+                $lead->reference = static::nextReference($lead->company_id);
+            }
+        });
+
         static::updating(function (Lead $lead): void {
             // Moving the follow-up date means "remind me again" -- never let
             // a stale reminded_at from the old date suppress the new one.
@@ -77,6 +87,39 @@ class Lead extends Model
                 app(AttentionQueueService::class)->leadWorked($lead, auth()->user());
             }
         });
+    }
+
+    protected function sequentialNumberColumn(): string
+    {
+        return 'reference';
+    }
+
+    /**
+     * The next "Q-<year>-<serial>" number of a company; the serial restarts every year (the same
+     * format the Noor Solar website used, so numbers carry over). Trash counts: a lead in Trash
+     * still holds its number.
+     */
+    public static function nextReference(?int $companyId = null): string
+    {
+        $prefix = 'Q-'.now()->format('Y').'-';
+
+        $last = self::query()
+            ->withoutGlobalScopes()
+            ->when($companyId, fn ($query) => $query->where('company_id', $companyId))
+            ->where('reference', 'like', $prefix.'%')
+            // Length first keeps the order numeric once the serial grows a digit.
+            ->orderByRaw('LENGTH(reference) desc')
+            ->orderByDesc('reference')
+            ->value('reference');
+
+        $serial = $last ? ((int) substr($last, strlen($prefix))) + 1 : 1;
+
+        return $prefix.str_pad((string) $serial, 6, '0', STR_PAD_LEFT);
+    }
+
+    public function items(): HasMany
+    {
+        return $this->hasMany(LeadItem::class)->orderBy('sort_order')->orderBy('id');
     }
 
     public function assignedUser(): BelongsTo

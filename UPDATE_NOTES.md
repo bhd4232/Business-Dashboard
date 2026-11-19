@@ -1,5 +1,24 @@
 # Update Notes
 
+## 2026-11-19 — Quotation requests from the Next.js website land in the CRM (Noor Solar move, step 4a)
+
+Owner decision (2026-11-17..19): the Noor Solar website (noorsolaren.com, a separate company in the ERP) stops having its own backend (its own database and `/admin`) and uses this ERP like the ZamZam Next.js site does; the frontend stays Next.js so the design does not change. Agreed order of work: (1) Bangla/English fields for admin content (the owner does this in another session, not here), (2) a Website Settings page with every setting the site has today, (3) product extensions, (4) quotation requests, guest reviews and customer accounts, (5) new content types (stats, certifications, partners, testimonials, FAQ, projects, blog), (6) data import command, (7) the website's data layer switched to the API, (8) side-by-side screenshot check, (9) cut-over. This note is **step 4a: quotation requests**. Owner answers: customer sign-in stays whatever the ERP offers (it accepts e-mail or phone as the identifier); the affiliate form is dropped; Bangla/English storage is not built here.
+
+What changed:
+- `POST /api/v1/storefront/quote-requests` (`StorefrontQuoteRequestController`): creates a website Lead and its `LeadItem` lines, opens it on Needs attention, answers `201 {reference, status, items_count, …}`. `external_reference` makes a retry return the first request. New limiter `storefront-lead` (10 a minute per visitor `client_ip`).
+- Migration `2026_11_19_090000_…`: `leads.reference` (unique per company, `Q-<year>-<serial>`, same format as the website's own numbers so history can carry over), `company_name`, `location`, `quantity_note`, `source_page`, `utm_*`; new table `lead_items`.
+- `Lead` (`GeneratesSequentialNumber`, `nextReference()`, `items()`), new `LeadItem`, `LeadInfolist` "Website request" section, 9 new keys in `lang/en.json` and `lang/bn.json`, `docs/api/storefront-api.md` §6.0, `PROJECT_GUIDE.md`, the CRM and API codebase maps.
+
+Not in this step (next, same area): attachments (the website lets a buyer attach a BOQ file up to 10 MB), the customer's "my quote requests" list, guest product reviews, and the e-mail-or-phone sign-up rule (the ERP requires a phone to register; the website's accounts may have none). Also **needs the owner's answer before it is built:** how the website's statuses map to the ERP's (the ERP has new / contacted / quoted / won / lost; the website also has CLOSED and SPAM), and whether the "first response within N hours" measure the website keeps is wanted in the ERP.
+
+Verification: `StorefrontApiQuoteRequestTest` (10) and `LeadWebsiteRequestViewTest` (3) pass; with `MultiCompanyIsolationTest`, `TranslationParityTest`, `MigrationIdentifierLengthTest`, the ⓘ tests, `WebsiteApiLeadTest`, `CrmTrashTest`, `FinanceTrashTest` and every `StorefrontApi*` test the run was 282 passed. Full suite: see the commit status below.
+
+Needs Bangla review: "Unit note" (ইউনিটের নোট), "Campaign medium" (ক্যাম্পেইন মাধ্যম).
+
+Commit status:
+
+- Committed on `claude/funny-lamport-a3a61v` (the branch this session was given). Not on `main`, and `main` is not touched without the owner's approval.
+
 ## 2026-11-16 (later) — ZamZam Mail APK goes to staff through Firebase App Distribution
 
 Owner asked for a store-like way to get the APK to staff straight from the AWS runner (GitHub artifacts are over quota and staff have no GitHub login). Chosen: Firebase App Distribution (free on the Spark plan, same Firebase project, no store review). Google Play internal testing stays the later option.

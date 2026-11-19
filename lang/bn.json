@@ -7013,5 +7013,14 @@
     "Public Link": "পাবলিক লিংক",
     "Order :number created from quotation.": "কোটেশন থেকে অর্ডার :number তৈরি হয়েছে।",
     ":count days left": ":count দিন বাকি",
-    "Deleted": "মুছে ফেলা হয়েছে"
+    "Deleted": "মুছে ফেলা হয়েছে",
+    "Website request": "ওয়েবসাইট থেকে অনুরোধ",
+    "Requested quantity": "চাওয়া পরিমাণ",
+    "Page it was sent from": "যে পেজ থেকে পাঠানো হয়েছে",
+    "Campaign source": "ক্যাম্পেইন সোর্স",
+    "Campaign medium": "ক্যাম্পেইন মাধ্যম",
+    "Campaign name": "ক্যাম্পেইনের নাম",
+    "Requested items": "চাওয়া পণ্য",
+    "Model": "মডেল",
+    "Unit note": "ইউনিটের নোট"
 }

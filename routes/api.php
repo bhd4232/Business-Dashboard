@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V1\StorefrontAccountController;
 use App\Http\Controllers\Api\V1\StorefrontCheckoutController;
 use App\Http\Controllers\Api\V1\StorefrontController;
 use App\Http\Controllers\Api\V1\StorefrontOrderTrackingController;
+use App\Http\Controllers\Api\V1\StorefrontQuoteRequestController;
 use App\Http\Controllers\Api\V1\SupplierImportController;
 use App\Http\Controllers\Api\V1\SupplierImportMediaController;
 use App\Http\Controllers\Api\V1\SupplierImportPairController;
@@ -113,6 +114,9 @@ Route::prefix('v1/storefront')
         Route::post('checkout', [StorefrontCheckoutController::class, 'place']);
         Route::post('checkout/payments/{payment}/finalize', [StorefrontCheckoutController::class, 'finalizePayment']);
         Route::get('orders/{order_number}', [StorefrontCheckoutController::class, 'order']);
+
+        // Quotation requests from the site's quote form: a CRM Lead with the products the buyer listed.
+        Route::post('quote-requests', [StorefrontQuoteRequestController::class, 'store'])->middleware('throttle:storefront-lead');
 
         // Order tracking for visitors who are not signed in (Phase 3).
         Route::post('orders/track', [StorefrontOrderTrackingController::class, 'track']);
