@@ -58,7 +58,7 @@ class StorefrontPageResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->columns(1)->components([
-            Section::make('Page')
+            Section::make(__('Page'))
                 ->columnSpanFull()
                 ->infoTip(__('Create public storefront pages such as About, Return Policy, Privacy Policy, and Terms.'))
                 ->schema([
@@ -81,7 +81,7 @@ class StorefrontPageResource extends Resource
                         ->placeholder(__('All sites'))
                         ->infoTip(__('Leave on "All sites" to show it on both the Blade storefront and the Next.js site, or pick one site to keep it off the other.')),
                     Toggle::make('is_published')
-                        ->label('Published')
+                        ->label(__('Published'))
                         ->default(false)
                         ->infoTip(__('Unpublished pages return a 404 publicly.')),
                     ...BanglaCompanion::pair(
@@ -106,7 +106,7 @@ class StorefrontPageResource extends Resource
                         'excerpt',
                     ),
                     FileUpload::make('cover_image')
-                        ->label('Cover image (optional)')
+                        ->label(__('Cover image (optional)'))
                         ->infoTip(__('Wide banner shown at the top of the page. Automatically compressed to WebP on upload.'))
                         ->image()
                         ->maxSize(2048)
@@ -133,7 +133,7 @@ class StorefrontPageResource extends Resource
                 ])
                 ->columns(2),
 
-            Section::make('SEO')
+            Section::make(__('SEO'))
                 ->columnSpanFull()
                 ->schema([
                     ...BanglaCompanion::pair(
@@ -164,7 +164,7 @@ class StorefrontPageResource extends Resource
                     ->badge()
                     ->searchable(),
                 TextColumn::make('company.name')
-                    ->label('Company')
+                    ->label(__('Company'))
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('show_on')
@@ -177,7 +177,7 @@ class StorefrontPageResource extends Resource
                         default => 'info',
                     }),
                 IconColumn::make('is_published')
-                    ->label('Published')
+                    ->label(__('Published'))
                     ->boolean()
                     ->sortable(),
                 TextColumn::make('sort_order')

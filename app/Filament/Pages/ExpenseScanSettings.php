@@ -90,7 +90,7 @@ class ExpenseScanSettings extends Page
         return $schema
             ->statePath('data')
             ->components([
-                Section::make('Vision model')
+                Section::make(__('Vision model'))
                     ->infoTip(__('Reads photos of handwritten or printed expense notes (Bangla and English) into draft expense lines. The model must support image input. Drafts are never published until someone reviews them.'))
                     ->columns(2)
                     ->schema([
@@ -98,7 +98,7 @@ class ExpenseScanSettings extends Page
                             ->label(__('Enable Smart Scan for this company'))
                             ->columnSpanFull(),
                         Select::make('api_format')
-                            ->label('API format')
+                            ->label(__('API format'))
                             ->options([
                                 'anthropic' => 'Anthropic (Claude Messages API)',
                                 'openai' => 'OpenAI-compatible (Chat Completions)',
@@ -106,22 +106,22 @@ class ExpenseScanSettings extends Page
                             ->required()
                             ->native(false),
                         TextInput::make('provider')
-                            ->label('Provider name (label only)')
+                            ->label(__('Provider name (label only)'))
                             ->maxLength(100)
-                            ->placeholder('e.g. Anthropic, OpenAI'),
+                            ->placeholder(__('e.g. Anthropic, OpenAI')),
                         TextInput::make('base_url')
-                            ->label('Base URL (optional)')
+                            ->label(__('Base URL (optional)'))
                             ->url()
                             ->maxLength(500)
-                            ->placeholder("Leave blank for the API format's default endpoint")
+                            ->placeholder(__('Leave blank for the API format\'s default endpoint'))
                             ->columnSpanFull(),
                         TextInput::make('model')
-                            ->label('Model')
+                            ->label(__('Model'))
                             ->required()
                             ->maxLength(120)
-                            ->placeholder('claude-opus-5'),
+                            ->placeholder(__('claude-opus-5')),
                         TextInput::make('api_key')
-                            ->label('API key')
+                            ->label(__('API key'))
                             ->password()
                             ->revealable()
                             ->maxLength(500)
@@ -137,7 +137,7 @@ class ExpenseScanSettings extends Page
     {
         return [
             Action::make('save')
-                ->label('Save changes')
+                ->label(__('Save changes'))
                 ->icon(Heroicon::OutlinedCheck)
                 ->keyBindings(['mod+s'])
                 ->visible(fn (): bool => $this->hasSelectedCompany())
@@ -148,7 +148,7 @@ class ExpenseScanSettings extends Page
     public function save(): void
     {
         if (! $this->hasSelectedCompany()) {
-            Notification::make()->title('Select a single company first')->warning()->send();
+            Notification::make()->title(__('Select a single company first'))->warning()->send();
 
             return;
         }

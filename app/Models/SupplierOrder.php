@@ -8,6 +8,7 @@ use App\Services\SupplierOrderService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -18,7 +19,14 @@ use Illuminate\Support\Str;
  */
 class SupplierOrder extends Model
 {
+    // Delete = Trash (owner request 2026-11-01, plan T9). Moving an order to Trash gives its pieces back to
+    // stock and takes it out of the supplier account, as deleting it always did. The lines stay, hidden
+    // while the order is in Trash (global scope on SupplierOrderItem); Restore takes the pieces out again,
+    // in one transaction, and says why when it cannot.
     use BelongsToCompany, GeneratesSequentialNumber;
+    use SoftDeletes {
+        restore as private restoreFromTrash;
+    }
 
     public const STATUS_OPEN = 'open';
 
@@ -90,9 +98,15 @@ class SupplierOrder extends Model
             }
         });
 
-        // Remove the lines one by one so each one gives its stock back.
+        // Give the stock of the lines back one by one. An order that is already in Trash has no visible lines
+        // left (their stock was given back when it went there; the foreign key removes the rows with it).
         static::deleting(function (SupplierOrder $order): void {
-            $order->items()->get()->each->delete();
+            $order->items()->get()->each(fn (SupplierOrderItem $item) => app(SupplierOrderService::class)->releaseItem($item));
+        });
+
+        // Coming back from Trash takes the pieces out of stock again (when the order is taken and books stock).
+        static::restored(function (SupplierOrder $order): void {
+            app(SupplierOrderService::class)->syncOrder($order);
         });
     }
 
@@ -117,6 +131,12 @@ class SupplierOrder extends Model
         return DB::transaction(fn () => parent::delete());
     }
 
+    /** Restored as one unit: a stock change that is refused leaves the order in Trash. */
+    public function restore()
+    {
+        return DB::transaction(fn () => $this->restoreFromTrash());
+    }
+
     protected function sequentialNumberColumn(): string
     {
         return 'order_number';
@@ -130,7 +150,7 @@ class SupplierOrder extends Model
 
         do {
             $number = $prefix.'-SUP-'.now()->format('Ymd').'-'.Str::upper(Str::random(5));
-        } while (self::query()
+        } while (self::query()->withTrashed()
             ->when($company, fn ($query) => $query->where('company_id', $company->getKey()))
             ->where('order_number', $number)
             ->exists());

@@ -71,7 +71,7 @@ class PurchaseWizardData
             ->values()
             ->all();
 
-        $money = fn ($amount): string => MoneyFormatter::currency($amount, 'BDT');
+        $money = fn ($amount): string => MoneyFormatter::screenCurrency($amount, 'BDT');
 
         return [
             'number' => (string) ($state['purchase_number'] ?? ''),
@@ -205,7 +205,7 @@ class PurchaseWizardData
         }
 
         try {
-            return Carbon::parse($value)->format('d M Y');
+            return Carbon::parse($value)->localFormat('d M Y');
         } catch (Throwable) {
             return (string) $value;
         }

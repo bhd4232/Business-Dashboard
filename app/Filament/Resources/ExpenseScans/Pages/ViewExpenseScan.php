@@ -12,7 +12,7 @@ class ViewExpenseScan extends ViewRecord
 
     protected function getHeaderActions(): array
     {
-        return [EditAction::make()->label('Review')];
+        return [EditAction::make()->label(__('Review'))];
     }
 
     /** Polled by the photo panel while the AI is still reading. */

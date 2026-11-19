@@ -20,6 +20,7 @@ use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use App\Support\Lang;
 
 /**
  * Chats the AI handed to the team, with how long each waited for a person
@@ -92,7 +93,7 @@ class NeedsAttention extends Page implements HasTable
                         ->whereHas('conversation', fn (Builder $q): Builder => $q->where('contact_name', 'like', "%{$search}%"))
                         ->orWhereHas('lead', fn (Builder $q): Builder => $q->where('name', 'like', "%{$search}%")))),
                 TextColumn::make('reason')->label(__('Reason'))
-                    ->formatStateUsing(fn (?string $state): string => $state ? __(Conversation::HANDOVER_REASONS[$state] ?? $state) : '')
+                    ->formatStateUsing(fn (?string $state): string => $state ? __(Lang::map(Conversation::HANDOVER_REASONS)[$state] ?? $state) : '')
                     ->description(fn (AttentionItem $record): ?string => $record->note),
                 TextColumn::make('waiting')->label(__('Waited'))
                     ->state(fn (AttentionItem $record): string => __(':minutes min', ['minutes' => $record->waitMinutes()]))
@@ -107,7 +108,7 @@ class NeedsAttention extends Page implements HasTable
                     ->description(fn (AttentionItem $record): ?string => $record->firstResponder?->name),
                 TextColumn::make('conversation.assignedUser.name')->label(__('Handled by'))->placeholder('—'),
                 TextColumn::make('outcome')->label(__('Outcome'))->badge()->placeholder(__('Still open'))
-                    ->formatStateUsing(fn (?string $state): string => $state ? __(AttentionItem::OUTCOMES[$state] ?? $state) : '')
+                    ->formatStateUsing(fn (?string $state): string => $state ? __(Lang::map(AttentionItem::OUTCOMES)[$state] ?? $state) : '')
                     ->color(fn (?string $state): string => match ($state) {
                         'answered' => 'success',
                         'never_answered' => 'danger',

@@ -18,7 +18,7 @@ class ListUserRoles extends ListRecords
     {
         return [
             Action::make('backToUsers')
-                ->label('Back to Users')
+                ->label(__('Back to Users'))
                 ->icon(Heroicon::OutlinedUserGroup)
                 ->color('gray')
                 ->url(fn (): string => UserResource::getUrl('index')),

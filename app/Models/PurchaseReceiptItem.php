@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\BelongsToCompany;
 use App\Services\PurchaseReceiptService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\DB;
@@ -36,6 +37,15 @@ class PurchaseReceiptItem extends Model
 
     protected static function booted(): void
     {
+        // The lines of a receipt in Trash are hidden with it (their stock was released); Restore shows them
+        // again. See PurchaseReceipt and plan T9.
+        static::addGlobalScope('receiptNotInTrash', function (Builder $query): void {
+            $query->whereIn(
+                $query->getModel()->qualifyColumn('purchase_receipt_id'),
+                PurchaseReceipt::withoutGlobalScopes()->withoutTrashed()->select('id'),
+            );
+        });
+
         static::creating(function (PurchaseReceiptItem $item): void {
             $item->company_id ??= $item->receipt?->company_id;
         });

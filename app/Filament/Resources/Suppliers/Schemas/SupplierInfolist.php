@@ -15,18 +15,18 @@ class SupplierInfolist
         return $schema
             ->columns(1)
             ->components([
-                Section::make('Supplier')
+                Section::make(__('Supplier'))
                     ->columnSpanFull()
                     ->schema([
                         TextEntry::make('name'),
-                        TextEntry::make('company_name')->label('Company'),
+                        TextEntry::make('company_name')->label(__('Company')),
                         TextEntry::make('phone'),
                         TextEntry::make('email'),
                         IconEntry::make('is_active')->boolean(),
                     ])
                     ->columns(2),
 
-                Section::make('Balance')
+                Section::make(__('Balance'))
                     ->columnSpanFull()
                     ->schema([
                         TextEntry::make('opening_balance')->moneyWithoutTrailingZeroes('BDT'),

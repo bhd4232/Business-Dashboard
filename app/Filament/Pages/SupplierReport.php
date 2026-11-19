@@ -109,12 +109,12 @@ class SupplierReport extends Page
 
     public function money(float|int|string|null $amount): string
     {
-        return MoneyFormatter::currency($amount);
+        return MoneyFormatter::screenCurrency($amount);
     }
 
     public function number(float|int|string|null $amount): string
     {
-        return MoneyFormatter::number($amount);
+        return MoneyFormatter::screenNumber($amount);
     }
 
     private function supplier(): ?Supplier

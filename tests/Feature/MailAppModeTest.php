@@ -190,6 +190,30 @@ class MailAppModeTest extends TestCase
         $this->assertStringContainsString(route('admin.company.switch'), $html);
     }
 
+    public function test_the_mail_app_bar_of_staff_without_settings_access_has_four_equal_tabs_and_no_settings(): void
+    {
+        // Sales staff may reply (crm.manage) but not manage settings. With two companies the bar is Inbox, Search, Compose
+        // and Company: four tabs of the same width, no Settings tab, and the Settings page is closed to them.
+        $second = $this->makeCompany('Second Mail Co', 'second-mail-co');
+        $staff = User::factory()->create(['role' => 'sales_staff', 'is_active' => true]);
+        $staff->companies()->sync([
+            $this->company->getKey() => ['role' => 'sales_staff', 'is_default' => true],
+            $second->getKey() => ['role' => 'sales_staff', 'is_default' => false],
+        ]);
+        $this->actingAs($staff);
+        app(CompanyContext::class)->set($this->company);
+
+        $html = Livewire::withHeaders(['User-Agent' => self::MAIL_APP])->test(AdminBottomNavigation::class)->html();
+
+        foreach (['inbox', 'search', 'compose', 'company'] as $tab) {
+            $this->assertStringContainsString('data-bottom-nav="'.$tab.'"', $html);
+        }
+        $this->assertStringNotContainsString('data-bottom-nav="settings"', $html);
+        // Every tab sits in a cell that takes an equal share of the bar, so nothing is left as a gap.
+        $this->assertSame(4, substr_count($html, '<li class="flex flex-1 justify-center">'));
+        $this->asMailApp()->get(EmailInboxSettings::getUrl())->assertForbidden();
+    }
+
     public function test_the_mail_app_bar_has_no_company_switch_for_staff_with_one_company(): void
     {
         $staff = User::factory()->create(['role' => 'viewer', 'is_active' => true]);
@@ -222,6 +246,18 @@ class MailAppModeTest extends TestCase
         $this->assertStringContainsString('body:has(.zz-mail-page):not(:has([data-mail-bottom-nav])) .zz-bottom-nav-root', $css);
         $this->assertDoesNotMatchRegularExpression('/^\s*body:has\(\.zz-mail-page\) \.(fi-topbar|zz-bottom-nav-root)/m', $css);
         $this->assertMatchesRegularExpression('/body:has\(\[data-mail-bottom-nav\]\) \.zz-mail-exit\s*\{\s*display:\s*none/', $css);
+        // Fits any screen: pinned to the real edges, not a 100dvh sum (that left a gap on a real phone).
+        $this->assertMatchesRegularExpression('/body:has\(\[data-mail-bottom-nav\]\) \.zz-mail-page \.zz-mail\s*\{[^}]*position:\s*fixed[^}]*bottom:\s*0/', $css);
+    }
+
+    public function test_the_mail_app_compose_window_stays_between_the_header_and_the_bottom_bar(): void
+    {
+        // The compose window is fixed inside the (fixed) mailbox, so it paints under the header and the bar: left at
+        // inset: 0 its title row and its Send / attach / discard row were hidden (2026-11-18 phone screenshot).
+        $css = (string) file_get_contents(resource_path('css/filament/admin/theme.css'));
+
+        $this->assertMatchesRegularExpression('/body:has\(\[data-mail-bottom-nav\]\) \.zz-mail-composer,\s*body:has\(\[data-mail-bottom-nav\]\) \.zz-mail-cust\.is-open\s*\{[^}]*top:\s*calc\(4rem \+ 1px\)[^}]*bottom:\s*0[^}]*padding-bottom:\s*calc\(3\.4rem \+ env\(safe-area-inset-bottom/', $css);
+        $this->assertMatchesRegularExpression('/body:has\(\[data-mail-bottom-nav\]\) \.zz-mail-qr-pop\s*\{[^}]*bottom:\s*calc\(3\.4rem/', $css);
     }
 
     public function test_the_compose_and_search_tabs_open_the_inbox_ready_to_type(): void

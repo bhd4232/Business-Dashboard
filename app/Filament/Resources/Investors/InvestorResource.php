@@ -62,13 +62,13 @@ class InvestorResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->columns(1)->components([
-            Section::make('Investor Identity')->schema([
+            Section::make(__('Investor Identity'))->schema([
                 TextInput::make('name')->required(),
                 TextInput::make('display_name')
-                    ->label('Display / Pseudonym')
+                    ->label(__('Display / Pseudonym'))
                     ->infoTip(__('If the investor should be shown under a pseudonym in shared reports, as clause 3 of the agreement allows. If left empty, the real name is used.')),
-                TextInput::make('guardian_name')->label('Father / Spouse Name'),
-                DatePicker::make('date_of_birth')->label('Date of Birth')->maxDate(now()),
+                TextInput::make('guardian_name')->label(__('Father / Spouse Name')),
+                DatePicker::make('date_of_birth')->label(__('Date of Birth'))->maxDate(now()),
                 TextInput::make('phone')->tel()->required()->unique(ignoreRecord: true, modifyRuleUsing: CompanyScopedUnique::rule()),
                 TextInput::make('email')->email(),
                 TextInput::make('nid_number')
@@ -83,34 +83,34 @@ class InvestorResource extends Resource
                         }
                     }),
                 Select::make('channel_partner_id')
-                    ->label('Channel Partner')
+                    ->label(__('Channel Partner'))
                     ->relationship('channelPartner', 'name')
                     ->searchable()->preload()
                     ->disabled(fn (?Investor $record): bool => filled($record?->getOriginal('channel_partner_id')) && ! (auth()->user()?->hasPermission('investments.manage_channel_partner') ?? false))
                     ->dehydrated(),
-                Textarea::make('channel_partner_change_reason')->label('Channel Partner Change Reason')
+                Textarea::make('channel_partner_change_reason')->label(__('Channel Partner Change Reason'))
                     ->infoTip(__('Needed only when changing an existing channel partner — not needed for the first assignment.'))
                     ->required(fn (?Investor $record): bool => filled($record?->getOriginal('channel_partner_id')) && (auth()->user()?->hasPermission('investments.manage_channel_partner') ?? false))
                     ->visible(fn (?Investor $record): bool => filled($record?->getOriginal('channel_partner_id')) && (auth()->user()?->hasPermission('investments.manage_channel_partner') ?? false))
                     ->columnSpanFull(),
                 Textarea::make('address')->columnSpanFull(),
             ])->columns(2),
-            Section::make('Nominee')
+            Section::make(__('Nominee'))
                 ->infoTip(__('Under clause 10 of the agreement every investor names one nominee.'))
                 ->schema([
                     TextInput::make('nominee_name'),
-                    TextInput::make('nominee_nid_or_passport')->label('Nominee NID / Passport'),
+                    TextInput::make('nominee_nid_or_passport')->label(__('Nominee NID / Passport')),
                     TextInput::make('nominee_phone')->tel(),
-                    TextInput::make('nominee_relation')->label('Relation to Investor')->placeholder(__('Wife / son / brother ...')),
+                    TextInput::make('nominee_relation')->label(__('Relation to Investor'))->placeholder(__('Wife / son / brother ...')),
                     Textarea::make('nominee_address')->columnSpanFull(),
                 ])->columns(2)->collapsible(),
-            Section::make('Security Documents')
+            Section::make(__('Security Documents'))
                 ->infoTip(__('Number of the Tk 100 stamp of the deed paper and of the security cheque.'))
                 ->schema([
                     TextInput::make('stamp_number')
-                        ->label('Stamp No.')
+                        ->label(__('Stamp No.'))
                         ->infoTip(__('Serial number of the Tk 100 stamp — separate them with commas if there are several.')),
-                    TextInput::make('cheque_number')->label('Cheque No.'),
+                    TextInput::make('cheque_number')->label(__('Cheque No.')),
                 ])->columns(2)->collapsible(),
             Section::make(__('Paper copies'))
                 ->infoTip(__('Scanned copies are kept in private storage and only users who can manage investments can see them. Files uploaded here are added to the Documents tab; nothing already there is replaced.'))
@@ -184,29 +184,29 @@ class InvestorResource extends Resource
     public static function infolist(Schema $schema): Schema
     {
         return $schema->columns(1)->components([
-            Section::make('Investor Summary')->schema([
+            Section::make(__('Investor Summary'))->schema([
                 TextEntry::make('name'),
-                TextEntry::make('display_name')->label('Display / Pseudonym')->placeholder('-'),
+                TextEntry::make('display_name')->label(__('Display / Pseudonym'))->placeholder('-'),
                 TextEntry::make('guardian_name')->placeholder('-'),
                 TextEntry::make('date_of_birth')->date()->placeholder('-'),
                 TextEntry::make('phone'),
                 TextEntry::make('email')->placeholder('-'),
                 TextEntry::make('nid_number')->label(__('NID / Passport (Investor ID)'))->formatStateUsing(fn (?string $state): string => InvestorIdentity::normalize($state) ?? '-')->placeholder('-'),
-                TextEntry::make('channelPartner.name')->label('Channel Partner')->placeholder('Direct investor'),
+                TextEntry::make('channelPartner.name')->label(__('Channel Partner'))->placeholder(__('Direct investor')),
                 TextEntry::make('lifetime_invested')->state(fn (Investor $record): float => $record->totalInvestedLifetime())->moneyWithoutTrailingZeroes('BDT'),
                 TextEntry::make('lifetime_profit')->state(fn (Investor $record): float => $record->totalProfitReceivedLifetime())->moneyWithoutTrailingZeroes('BDT'),
                 TextEntry::make('address')->columnSpanFull()->placeholder('-'),
             ])->columns(2),
-            Section::make('Nominee')->schema([
+            Section::make(__('Nominee'))->schema([
                 TextEntry::make('nominee_name')->placeholder('-'),
-                TextEntry::make('nominee_nid_or_passport')->label('Nominee NID / Passport')->placeholder('-'),
+                TextEntry::make('nominee_nid_or_passport')->label(__('Nominee NID / Passport'))->placeholder('-'),
                 TextEntry::make('nominee_phone')->placeholder('-'),
-                TextEntry::make('nominee_relation')->label('Relation')->placeholder('-'),
+                TextEntry::make('nominee_relation')->label(__('Relation'))->placeholder('-'),
                 TextEntry::make('nominee_address')->columnSpanFull()->placeholder('-'),
             ])->columns(2),
-            Section::make('Security Documents')->schema([
-                TextEntry::make('stamp_number')->label('Stamp No.')->placeholder('-'),
-                TextEntry::make('cheque_number')->label('Cheque No.')->placeholder('-'),
+            Section::make(__('Security Documents'))->schema([
+                TextEntry::make('stamp_number')->label(__('Stamp No.'))->placeholder('-'),
+                TextEntry::make('cheque_number')->label(__('Cheque No.'))->placeholder('-'),
             ])->columns(2),
             Section::make(__('Paper copies'))
                 ->infoTip(__('Upload them on the investor\'s edit page or in the Documents tab below.'))
@@ -237,7 +237,7 @@ class InvestorResource extends Resource
                     ->formatStateUsing(fn (?string $state): ?string => InvestorIdentity::normalize($state))
                     ->placeholder(__('NID missing'))
                     ->searchable(query: fn (Builder $query, string $search): Builder => $query->where('nid_hash', InvestorIdentity::hash($search) ?? '-')),
-                TextColumn::make('channelPartner.name')->label('Channel Partner')->placeholder('Direct'),
+                TextColumn::make('channelPartner.name')->label(__('Channel Partner'))->placeholder(__('Direct')),
                 TextColumn::make('investment_projects')
                     ->label(__('Projects'))
                     ->badge()
@@ -245,7 +245,7 @@ class InvestorResource extends Resource
                         ->map(fn ($investment): ?string => $investment->project?->project_code ?: $investment->project?->name)
                         ->filter()->unique()->values()->all())
                     ->placeholder('-'),
-                TextColumn::make('investments_sum_amount')->label('Lifetime Invested')->moneyWithoutTrailingZeroes('BDT'),
+                TextColumn::make('investments_sum_amount')->label(__('Lifetime Invested'))->moneyWithoutTrailingZeroes('BDT'),
                 TextColumn::make('investment_status')
                     ->label(__('Status'))
                     ->badge()
@@ -297,7 +297,7 @@ class InvestorResource extends Resource
                         default => $query,
                     }),
                 SelectFilter::make('channel_partner_id')
-                    ->label('Channel Partner')
+                    ->label(__('Channel Partner'))
                     ->relationship('channelPartner', 'name')
                     ->searchable()->preload(),
                 Filter::make('nid_missing')->label(__('NID missing'))->query(fn (Builder $query): Builder => $query->whereNull('nid_hash')),
@@ -315,7 +315,7 @@ class InvestorResource extends Resource
                         ->modalDescription(__('Sets the channel partner of the selected investors who do not have one yet. Investors who already have a channel partner are left unchanged; change those one by one from their edit page.'))
                         ->schema([
                             Select::make('channel_partner_id')
-                                ->label('Channel Partner')
+                                ->label(__('Channel Partner'))
                                 ->options(fn (): array => ChannelPartner::query()->where('is_active', true)->orderBy('name')->pluck('name', 'id')->all())
                                 ->searchable()
                                 ->required(),

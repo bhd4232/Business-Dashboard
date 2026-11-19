@@ -8,6 +8,7 @@ use App\Services\Crm\AiInboxReportService;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
+use App\Support\Lang;
 
 /**
  * How much the AI handles and how fast the team answers what it hands over
@@ -62,7 +63,7 @@ class AiInboxReport extends Page
 
     public function reasonLabel(string $reason): string
     {
-        return __(Conversation::HANDOVER_REASONS[$reason] ?? $reason);
+        return __(Lang::map(Conversation::HANDOVER_REASONS)[$reason] ?? $reason);
     }
 
     public function minutes(?int $minutes): string

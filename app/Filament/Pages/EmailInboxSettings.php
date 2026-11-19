@@ -157,7 +157,7 @@ class EmailInboxSettings extends Page
                 ->modalDescription(__('A mailbox is an email address this company reads in CRM → Email.'))
                 ->modalSubmitActionLabel(__('Add mailbox'))
                 ->schema(fn (): array => [
-                    TextInput::make('name')->label(__('Name'))->required()->maxLength(120)->placeholder('ZamZam Gadget'),
+                    TextInput::make('name')->label(__('Name'))->required()->maxLength(120)->placeholder(__('ZamZam Gadget')),
                     TextInput::make('address')->label(__('Email address'))->email()->required()->maxLength(190)
                         ->rule(fn (): \Closure => $this->addressIsFree())
                         ->validationMessages(['unique' => __('This company already has a mailbox with that address.')]),

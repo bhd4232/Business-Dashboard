@@ -30,11 +30,11 @@ class CustomerRiskEventResource extends Resource
         return $table
             ->defaultSort('created_at', 'desc')
             ->columns([
-                TextColumn::make('customer.name')->label('Customer')->searchable()->placeholder('-'),
-                TextColumn::make('order.order_number')->label('Order')->searchable()->placeholder('-'),
+                TextColumn::make('customer.name')->label(__('Customer'))->searchable()->placeholder('-'),
+                TextColumn::make('order.order_number')->label(__('Order'))->searchable()->placeholder('-'),
                 TextColumn::make('event_type')->badge()->searchable(),
                 TextColumn::make('score_change')->placeholder('0')->sortable(),
-                TextColumn::make('metadata')->label('Metadata')->formatStateUsing(fn ($state): string => is_array($state) ? json_encode($state) : (string) $state)->limit(60),
+                TextColumn::make('metadata')->label(__('Metadata'))->formatStateUsing(fn ($state): string => is_array($state) ? json_encode($state) : (string) $state)->limit(60),
                 TextColumn::make('created_at')->dateTime()->sortable(),
             ]);
     }

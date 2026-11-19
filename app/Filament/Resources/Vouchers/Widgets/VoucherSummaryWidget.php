@@ -15,6 +15,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 use Illuminate\Support\Collection;
+use App\Support\Lang;
 
 /**
  * Dashboard-style summary cards at the top of the Vouchers page: one card
@@ -96,29 +97,29 @@ class VoucherSummaryWidget extends StatsOverviewWidget implements HasActions
 
             $icon = $type === Voucher::TYPE_CREDIT ? Heroicon::OutlinedDocumentPlus : Heroicon::OutlinedDocumentMinus;
 
-            $stats[] = Stat::make("{$label} - Requested", $requested)
+            $stats[] = Stat::make(__("{$label} - Requested"), $requested)
                 ->icon($icon)
                 ->color('warning')
                 ->extraAttributes(['wire:click' => "mountAction('viewVoucherGroup', { type: '{$type}', bucket: 'requested' })"], merge: true);
-            $stats[] = Stat::make("{$label} - Approved", $approved)
+            $stats[] = Stat::make(__("{$label} - Approved"), $approved)
                 ->icon($icon)
                 ->color('success')
                 ->extraAttributes(['wire:click' => "mountAction('viewVoucherGroup', { type: '{$type}', bucket: 'approved' })"], merge: true);
-            $stats[] = Stat::make("{$label} - Rejected", $rejected)
+            $stats[] = Stat::make(__("{$label} - Rejected"), $rejected)
                 ->icon($icon)
                 ->color('danger')
                 ->extraAttributes(['wire:click' => "mountAction('viewVoucherGroup', { type: '{$type}', bucket: 'rejected' })"], merge: true);
         }
 
-        $stats[] = Stat::make('Fund Transfer - Requested', (int) $fundTransferCounts->get(FundTransfer::STATUS_PENDING, 0))
+        $stats[] = Stat::make(__('Fund Transfer - Requested'), (int) $fundTransferCounts->get(FundTransfer::STATUS_PENDING, 0))
             ->icon(Heroicon::OutlinedArrowsRightLeft)
             ->color('warning')
             ->extraAttributes(['wire:click' => "mountAction('viewFundTransferGroup', { status: '".FundTransfer::STATUS_PENDING."' })"], merge: true);
-        $stats[] = Stat::make('Fund Transfer - Approved', (int) $fundTransferCounts->get(FundTransfer::STATUS_APPROVED, 0))
+        $stats[] = Stat::make(__('Fund Transfer - Approved'), (int) $fundTransferCounts->get(FundTransfer::STATUS_APPROVED, 0))
             ->icon(Heroicon::OutlinedArrowsRightLeft)
             ->color('success')
             ->extraAttributes(['wire:click' => "mountAction('viewFundTransferGroup', { status: '".FundTransfer::STATUS_APPROVED."' })"], merge: true);
-        $stats[] = Stat::make('Fund Transfer - Rejected', (int) $fundTransferCounts->get(FundTransfer::STATUS_REJECTED, 0))
+        $stats[] = Stat::make(__('Fund Transfer - Rejected'), (int) $fundTransferCounts->get(FundTransfer::STATUS_REJECTED, 0))
             ->icon(Heroicon::OutlinedArrowsRightLeft)
             ->color('danger')
             ->extraAttributes(['wire:click' => "mountAction('viewFundTransferGroup', { status: '".FundTransfer::STATUS_REJECTED."' })"], merge: true);
@@ -139,7 +140,7 @@ class VoucherSummaryWidget extends StatsOverviewWidget implements HasActions
     {
         return $this->drilldownModal(
             Action::make('viewVoucherGroup')
-                ->modalHeading(fn (array $arguments): string => (Voucher::TYPES[$arguments['type'] ?? ''] ?? 'Voucher').' - '.$this->bucketLabel($arguments['bucket'] ?? ''))
+                ->modalHeading(fn (array $arguments): string => (Lang::map(Voucher::TYPES)[$arguments['type'] ?? ''] ?? 'Voucher').' - '.$this->bucketLabel($arguments['bucket'] ?? ''))
                 ->modalContent(function (array $arguments) {
                     $type = $arguments['type'] ?? '';
                     $statuses = $this->bucketStatuses($arguments['bucket'] ?? '');
@@ -153,7 +154,7 @@ class VoucherSummaryWidget extends StatsOverviewWidget implements HasActions
                             'Voucher #' => fn (Voucher $voucher): string => $voucher->voucher_number ?? '—',
                             'Account' => fn (Voucher $voucher): string => $voucher->account?->name ?? '—',
                             'Purpose' => fn (Voucher $voucher): string => $voucher->purpose ?: ($voucher->remarks ?: '—'),
-                            'Amount' => fn (Voucher $voucher): string => MoneyFormatter::currency((float) $voucher->amount),
+                            'Amount' => fn (Voucher $voucher): string => MoneyFormatter::screenCurrency((float) $voucher->amount),
                         ],
                         emptyMessage: 'No matching vouchers.',
                         seeAllUrl: $this->voucherUrl($type, $statuses),
@@ -167,7 +168,7 @@ class VoucherSummaryWidget extends StatsOverviewWidget implements HasActions
     {
         return $this->drilldownModal(
             Action::make('viewFundTransferGroup')
-                ->modalHeading(fn (array $arguments): string => 'Fund Transfer - '.(FundTransfer::STATUSES[$arguments['status'] ?? ''] ?? 'Requested'))
+                ->modalHeading(fn (array $arguments): string => 'Fund Transfer - '.(Lang::map(FundTransfer::STATUSES)[$arguments['status'] ?? ''] ?? 'Requested'))
                 ->modalContent(function (array $arguments) {
                     $status = $arguments['status'] ?? FundTransfer::STATUS_PENDING;
                     $query = fn () => FundTransfer::query()->where('status', $status);
@@ -179,7 +180,7 @@ class VoucherSummaryWidget extends StatsOverviewWidget implements HasActions
                             'Transfer #' => fn (FundTransfer $transfer): string => $transfer->transfer_number ?? '—',
                             'From' => fn (FundTransfer $transfer): string => $transfer->fromAccount?->name ?? '—',
                             'To' => fn (FundTransfer $transfer): string => $transfer->toAccount?->name ?? '—',
-                            'Amount' => fn (FundTransfer $transfer): string => MoneyFormatter::currency((float) $transfer->amount),
+                            'Amount' => fn (FundTransfer $transfer): string => MoneyFormatter::screenCurrency((float) $transfer->amount),
                         ],
                         emptyMessage: 'No matching fund transfers.',
                         seeAllUrl: $this->fundTransferUrl($status),

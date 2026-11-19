@@ -99,7 +99,7 @@ class Withdrawals extends Page implements HasTable
             ->modalSubmitActionLabel(__('Request withdrawal'))
             ->disabled($available < $minimum)
             ->tooltip($available < $minimum
-                ? __('Your available balance is below the minimum withdrawal of :amount.', ['amount' => MoneyFormatter::currency($minimum, $currency)])
+                ? __('Your available balance is below the minimum withdrawal of :amount.', ['amount' => MoneyFormatter::screenCurrency($minimum, $currency)])
                 : null)
             ->fillForm(function (): array {
                 $default = $this->reseller()->resellerPayoutAccounts()->where('is_default', true)->first();
@@ -115,8 +115,8 @@ class Withdrawals extends Page implements HasTable
                 Html::make(fn (): HtmlString => new HtmlString(
                     '<div class="flex items-center justify-between gap-3 rounded-2xl bg-gradient-to-b from-primary-50 to-white p-3.5 ring-1 ring-gray-950/5 dark:from-primary-500/10 dark:to-transparent dark:ring-white/10" data-withdraw-balance>'
                     .'<div><div class="text-xs text-gray-500 dark:text-gray-400">'.e(__('Available to withdraw')).'</div>'
-                    .'<div class="text-xl font-bold tabular-nums text-success-700 dark:text-success-400">'.e(MoneyFormatter::currency($available, $currency)).'</div></div>'
-                    .'<span class="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-700 dark:bg-white/10 dark:text-gray-200">'.e(__('Minimum :amount', ['amount' => MoneyFormatter::currency($minimum, $currency)])).'</span>'
+                    .'<div class="text-xl font-bold tabular-nums text-success-700 dark:text-success-400">'.e(MoneyFormatter::screenCurrency($available, $currency)).'</div></div>'
+                    .'<span class="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-700 dark:bg-white/10 dark:text-gray-200">'.e(__('Minimum :amount', ['amount' => MoneyFormatter::screenCurrency($minimum, $currency)])).'</span>'
                     .'</div>'
                 )),
 
@@ -136,7 +136,7 @@ class Withdrawals extends Page implements HasTable
                                 ->action(fn (Set $set) => $set('amount', $available))
                         )
                         ->validationMessages([
-                            'min' => __('The minimum withdrawal is :amount.', ['amount' => MoneyFormatter::number($minimum)]),
+                            'min' => __('The minimum withdrawal is :amount.', ['amount' => MoneyFormatter::screenNumber($minimum)]),
                             'max' => __('The amount is more than your available balance.'),
                         ]),
 
@@ -245,7 +245,7 @@ class Withdrawals extends Page implements HasTable
                 TextColumn::make('amount')
                     ->visibleFrom('md')
                     ->label(__('Amount'))
-                    ->state(fn (ResellerPayoutRequest $record): string => MoneyFormatter::currency($record->amount, $currency))
+                    ->state(fn (ResellerPayoutRequest $record): string => MoneyFormatter::screenCurrency($record->amount, $currency))
                     ->sortable(),
 
                 TextColumn::make('method')

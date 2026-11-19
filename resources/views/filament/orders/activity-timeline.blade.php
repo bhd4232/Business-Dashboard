@@ -12,7 +12,7 @@
 
         $date = \Illuminate\Support\Carbon::parse($day);
 
-        return $date->isToday() ? __('Today') : ($date->isYesterday() ? __('Yesterday') : $date->format('d M Y'));
+        return $date->isToday() ? __('Today') : ($date->isYesterday() ? __('Yesterday') : $date->localFormat('d M Y'));
     };
 @endphp
 <div class="zz-tl">

@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Concerns\BelongsToCompany;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -14,7 +15,9 @@ use Illuminate\Validation\ValidationException;
  */
 class SupplierAccountAdjustment extends Model
 {
-    use BelongsToCompany;
+    // Delete = Trash (owner request 2026-11-01, plan T9). An entry in Trash is out of the supplier account
+    // (every query that reads the entries skips it); Restore puts it back.
+    use BelongsToCompany, SoftDeletes;
 
     public const TYPE_CASH = 'cash';
 

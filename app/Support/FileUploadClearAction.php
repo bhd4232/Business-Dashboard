@@ -34,10 +34,10 @@ class FileUploadClearAction
     public static function make(): Action
     {
         return Action::make(self::NAME)
-            ->label('Remove')
+            ->label(__('Remove'))
             ->icon(Heroicon::OutlinedXMark)
             ->color('danger')
-            ->tooltip('Clear this field, even while the preview is still loading')
+            ->tooltip(__('Clear this field, even while the preview is still loading'))
             ->visible(fn (BaseFileUpload $component): bool => ! $component->isDisabled() && filled($component->getRawState()))
             ->action(function (BaseFileUpload $component): void {
                 $component->state(null);

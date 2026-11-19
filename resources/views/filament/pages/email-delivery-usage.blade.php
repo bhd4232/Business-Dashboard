@@ -69,25 +69,25 @@
 
             @if ($free['limit'] === null)
                 <p class="text-sm">{{ __('Type how many emails :provider lets you send free each month (in Cost settings, below) to see how many are left.', ['provider' => $name]) }}</p>
-                <p class="zz-use-bignum mt-3">{{ number_format($totals['sent']) }} <span>{{ __('sent in :month', ['month' => $usage['month']['label']]) }}</span></p>
+                <p class="zz-use-bignum mt-3">{{ \App\Support\BanglaDigits::numberFormat($totals['sent']) }} <span>{{ __('sent in :month', ['month' => $usage['month']['label']]) }}</span></p>
                 <a href="#email-cost-settings" class="zz-use-link text-primary-600 dark:text-primary-400">{{ __('Open Cost settings') }}</a>
             @else
                 <div class="zz-use-gauge">
-                    <div class="zz-use-ring zz-use-ring--{{ $free['state'] }}" role="img" aria-label="{{ __(':used of :limit free emails used (:percent). :left left.', ['used' => number_format($totals['sent']), 'limit' => number_format($free['limit']), 'percent' => number_format((float) $free['percent'], 1).'%', 'left' => number_format($free['left'])]) }}">
+                    <div class="zz-use-ring zz-use-ring--{{ $free['state'] }}" role="img" aria-label="{{ __(':used of :limit free emails used (:percent). :left left.', ['used' => \App\Support\BanglaDigits::numberFormat($totals['sent']), 'limit' => \App\Support\BanglaDigits::numberFormat($free['limit']), 'percent' => \App\Support\BanglaDigits::numberFormat((float) $free['percent'], 1).'%', 'left' => \App\Support\BanglaDigits::numberFormat($free['left'])]) }}">
                         <svg viewBox="0 0 220 220" aria-hidden="true">
                             <circle class="zz-use-ring-track" cx="110" cy="110" r="88"></circle>
                             <circle class="zz-use-ring-fill" cx="110" cy="110" r="88" stroke-dasharray="{{ $ringDash }} {{ round($circumference - $ringDash, 1) }}" transform="rotate(-90 110 110)"></circle>
                         </svg>
                         <div class="zz-use-ring-mid">
-                            <b>{{ number_format($free['state'] === 'over' ? $free['over_by'] : $free['left']) }}</b>
+                            <b>{{ \App\Support\BanglaDigits::numberFormat($free['state'] === 'over' ? $free['over_by'] : $free['left']) }}</b>
                             <span>{{ $free['state'] === 'over' ? __('emails over') : __('emails left') }}</span>
-                            <span>{{ __('of :count free', ['count' => number_format($free['limit'])]) }}</span>
+                            <span>{{ __('of :count free', ['count' => \App\Support\BanglaDigits::numberFormat($free['limit'])]) }}</span>
                         </div>
                     </div>
                     <dl class="zz-use-facts">
                         <div>
                             <dt>{{ __('Used so far') }}</dt>
-                            <dd>{{ number_format($totals['sent']) }} · {{ number_format((float) $free['percent'], 1) }}%</dd>
+                            <dd>{{ \App\Support\BanglaDigits::numberFormat($totals['sent']) }} · {{ \App\Support\BanglaDigits::numberFormat((float) $free['percent'], 1) }}%</dd>
                         </div>
                         @if ($isCurrent && $free['resets_on'])
                             <div>
@@ -98,7 +98,7 @@
                         @if ($free['projected'] !== null)
                             <div>
                                 <dt>{{ __('At this pace') }}</dt>
-                                <dd>{{ $free['projected_over'] ? __('about :count by month end, over the limit', ['count' => number_format($free['projected'])]) : __('about :count by month end, inside the limit', ['count' => number_format($free['projected'])]) }}</dd>
+                                <dd>{{ $free['projected_over'] ? __('about :count by month end, over the limit', ['count' => \App\Support\BanglaDigits::numberFormat($free['projected'])]) : __('about :count by month end, inside the limit', ['count' => \App\Support\BanglaDigits::numberFormat($free['projected'])]) }}</dd>
                             </div>
                         @endif
                     </dl>
@@ -108,16 +108,16 @@
 
         <div class="zz-use-tiles">
             <x-filament::section compact :heading="__('Sent')" icon="heroicon-o-paper-airplane">
-                <p class="zz-use-bignum">{{ number_format($totals['sent']) }}</p>
-                <p class="zz-use-note">{{ $isCurrent ? __(':count in the last 24 hours', ['count' => number_format($usage['last_24h'])]) : $usage['month']['label'] }}</p>
+                <p class="zz-use-bignum">{{ \App\Support\BanglaDigits::numberFormat($totals['sent']) }}</p>
+                <p class="zz-use-note">{{ $isCurrent ? __(':count in the last 24 hours', ['count' => \App\Support\BanglaDigits::numberFormat($usage['last_24h'])]) : $usage['month']['label'] }}</p>
             </x-filament::section>
             <x-filament::section compact :heading="__('Delivered')" icon="heroicon-o-envelope">
-                <p class="zz-use-bignum">{{ $trackingOn ? number_format($totals['delivered']) : '—' }}</p>
+                <p class="zz-use-bignum">{{ $trackingOn ? \App\Support\BanglaDigits::numberFormat($totals['delivered']) : '—' }}</p>
                 <p class="zz-use-note">{{ $trackingOn ? __(':percent reached the recipient', ['percent' => $share($totals['delivered'], $totals['sent'])]) : ($provider->reportsBack ? __('Turn tracking on to see this.') : __('This service does not report it.')) }}</p>
             </x-filament::section>
             <x-filament::section compact :heading="__('Problems')" icon="heroicon-o-exclamation-triangle">
-                <p class="zz-use-bignum">{{ number_format($totals['problems'] + $totals['failed']) }}</p>
-                <p class="zz-use-note">{{ __(':count bounced or spam · :failed failed to send', ['count' => number_format($totals['problems']), 'failed' => number_format($totals['failed'])]) }}</p>
+                <p class="zz-use-bignum">{{ \App\Support\BanglaDigits::numberFormat($totals['problems'] + $totals['failed']) }}</p>
+                <p class="zz-use-note">{{ __(':count bounced or spam · :failed failed to send', ['count' => \App\Support\BanglaDigits::numberFormat($totals['problems']), 'failed' => \App\Support\BanglaDigits::numberFormat($totals['failed'])]) }}</p>
             </x-filament::section>
             <x-filament::section compact :heading="$isCurrent ? __('Cost so far') : __('Cost')" icon="heroicon-o-currency-dollar">
                 <p class="zz-use-bignum">{{ $money($cost['amount']) }}</p>
@@ -153,21 +153,21 @@
                 @foreach ($usage['kinds'] as $kind)
                     <div class="zz-use-tr" role="row">
                         <span role="cell" class="zz-use-kind">{{ $kind['name'] }}</span>
-                        <span role="cell" class="zz-use-sent"><span class="zz-use-desk">{{ number_format($kind['sent']) }}</span><span class="zz-use-phone">{{ __(':count sent', ['count' => number_format($kind['sent'])]) }}</span></span>
-                        <span role="cell" class="zz-use-n" data-label="{{ __('Delivered') }}">{{ $trackingOn ? number_format($kind['delivered']) : '—' }}</span>
-                        <span role="cell" class="zz-use-n" data-label="{{ __('Waiting') }}">{{ number_format($kind['waiting']) }}</span>
-                        <span role="cell" class="zz-use-n" data-label="{{ __('Bounced or spam') }}">{{ $trackingOn ? number_format($kind['problems']) : '—' }}</span>
-                        <span role="cell" class="zz-use-n" data-label="{{ __('Failed') }}">{{ number_format($kind['failed']) }}</span>
+                        <span role="cell" class="zz-use-sent"><span class="zz-use-desk">{{ \App\Support\BanglaDigits::numberFormat($kind['sent']) }}</span><span class="zz-use-phone">{{ __(':count sent', ['count' => \App\Support\BanglaDigits::numberFormat($kind['sent'])]) }}</span></span>
+                        <span role="cell" class="zz-use-n" data-label="{{ __('Delivered') }}">{{ $trackingOn ? \App\Support\BanglaDigits::numberFormat($kind['delivered']) : '—' }}</span>
+                        <span role="cell" class="zz-use-n" data-label="{{ __('Waiting') }}">{{ \App\Support\BanglaDigits::numberFormat($kind['waiting']) }}</span>
+                        <span role="cell" class="zz-use-n" data-label="{{ __('Bounced or spam') }}">{{ $trackingOn ? \App\Support\BanglaDigits::numberFormat($kind['problems']) : '—' }}</span>
+                        <span role="cell" class="zz-use-n" data-label="{{ __('Failed') }}">{{ \App\Support\BanglaDigits::numberFormat($kind['failed']) }}</span>
                         <span role="cell" class="zz-use-share"><span class="zz-use-track"><i style="width: {{ $css($kind['share']) }}%"></i></span><b>{{ $kind['share'] > 0 && $kind['share'] < 1 ? '<1%' : round($kind['share']).'%' }}</b></span>
                     </div>
                 @endforeach
                 <div class="zz-use-tr zz-use-total" role="row">
                     <span role="cell" class="zz-use-kind">{{ __('All emails') }}</span>
-                    <span role="cell" class="zz-use-sent"><span class="zz-use-desk">{{ number_format($totals['sent']) }}</span><span class="zz-use-phone">{{ __(':count sent', ['count' => number_format($totals['sent'])]) }}</span></span>
-                    <span role="cell" class="zz-use-n" data-label="{{ __('Delivered') }}">{{ $trackingOn ? number_format($totals['delivered']) : '—' }}</span>
-                    <span role="cell" class="zz-use-n" data-label="{{ __('Waiting') }}">{{ number_format($totals['waiting']) }}</span>
-                    <span role="cell" class="zz-use-n" data-label="{{ __('Bounced or spam') }}">{{ $trackingOn ? number_format($totals['problems']) : '—' }}</span>
-                    <span role="cell" class="zz-use-n" data-label="{{ __('Failed') }}">{{ number_format($totals['failed']) }}</span>
+                    <span role="cell" class="zz-use-sent"><span class="zz-use-desk">{{ \App\Support\BanglaDigits::numberFormat($totals['sent']) }}</span><span class="zz-use-phone">{{ __(':count sent', ['count' => \App\Support\BanglaDigits::numberFormat($totals['sent'])]) }}</span></span>
+                    <span role="cell" class="zz-use-n" data-label="{{ __('Delivered') }}">{{ $trackingOn ? \App\Support\BanglaDigits::numberFormat($totals['delivered']) : '—' }}</span>
+                    <span role="cell" class="zz-use-n" data-label="{{ __('Waiting') }}">{{ \App\Support\BanglaDigits::numberFormat($totals['waiting']) }}</span>
+                    <span role="cell" class="zz-use-n" data-label="{{ __('Bounced or spam') }}">{{ $trackingOn ? \App\Support\BanglaDigits::numberFormat($totals['problems']) : '—' }}</span>
+                    <span role="cell" class="zz-use-n" data-label="{{ __('Failed') }}">{{ \App\Support\BanglaDigits::numberFormat($totals['failed']) }}</span>
                     <span role="cell" class="zz-use-share"></span>
                 </div>
             </div>
@@ -175,7 +175,7 @@
     </x-filament::section>
 
     {{-- Month by month --}}
-    <x-filament::section :heading="__('Month by month')" :description="$free['limit'] === null ? __('The free limit is not set yet.') : __('Free limit: :count emails a month', ['count' => number_format($free['limit'])])">
+    <x-filament::section :heading="__('Month by month')" :description="$free['limit'] === null ? __('The free limit is not set yet.') : __('Free limit: :count emails a month', ['count' => \App\Support\BanglaDigits::numberFormat($free['limit'])])">
         <div class="zz-use-table zz-use-months" role="table" aria-label="{{ __('Month by month') }}">
             <div class="zz-use-tr zz-use-th" role="row">
                 <span role="columnheader">{{ __('Month') }}</span>
@@ -187,8 +187,8 @@
             @foreach ($usage['months'] as $month)
                 <div class="zz-use-tr" role="row" @if ($month['selected']) aria-current="true" @endif>
                     <span role="cell" class="zz-use-kind">{{ $month['label'] }}@if ($month['is_current']) <span class="zz-use-soft">({{ __('so far') }})</span>@endif</span>
-                    <span role="cell" class="zz-use-n" data-label="{{ __('Sent') }}">{{ number_format($month['sent']) }}</span>
-                    <span role="cell" class="zz-use-n" data-label="{{ __('Failed') }}">{{ number_format($month['failed']) }}</span>
+                    <span role="cell" class="zz-use-n" data-label="{{ __('Sent') }}">{{ \App\Support\BanglaDigits::numberFormat($month['sent']) }}</span>
+                    <span role="cell" class="zz-use-n" data-label="{{ __('Failed') }}">{{ \App\Support\BanglaDigits::numberFormat($month['failed']) }}</span>
                     <span role="cell" class="zz-use-used">
                         @if ($month['percent'] === null)
                             <span class="zz-use-soft">—</span>
@@ -197,7 +197,7 @@
                             <span class="zz-use-usedtext">
                                 @if ($month['over_by'] > 0)
                                     <x-filament::icon icon="heroicon-m-exclamation-triangle" aria-hidden="true" class="zz-use-warn" />
-                                    {{ __(':count over', ['count' => number_format($month['over_by'])]) }}
+                                    {{ __(':count over', ['count' => \App\Support\BanglaDigits::numberFormat($month['over_by'])]) }}
                                 @else
                                     {{ round($month['percent']) }}%
                                 @endif
@@ -225,8 +225,8 @@
                 </div>
                 <div class="zz-use-wk">
                     <div class="zz-use-yax" aria-hidden="true">
-                        <span style="bottom: 100%">{{ number_format($weeks['top']) }}</span>
-                        <span style="bottom: 50%">{{ number_format($weeks['top'] / 2) }}</span>
+                        <span style="bottom: 100%">{{ \App\Support\BanglaDigits::numberFormat($weeks['top']) }}</span>
+                        <span style="bottom: 50%">{{ \App\Support\BanglaDigits::numberFormat($weeks['top'] / 2) }}</span>
                         <span style="bottom: 0">0</span>
                     </div>
                     <div class="zz-use-wk-area">
@@ -238,8 +238,8 @@
                                 @foreach ($weeks['rows'] as $week)
                                     @php
                                         $weekLabel = $trackingOn
-                                            ? __(':range: :sent sent, :delivered delivered', ['range' => $week['range'], 'sent' => number_format($week['sent']), 'delivered' => number_format($week['delivered'])])
-                                            : __(':range: :sent sent', ['range' => $week['range'], 'sent' => number_format($week['sent'])]);
+                                            ? __(':range: :sent sent, :delivered delivered', ['range' => $week['range'], 'sent' => \App\Support\BanglaDigits::numberFormat($week['sent']), 'delivered' => \App\Support\BanglaDigits::numberFormat($week['delivered'])])
+                                            : __(':range: :sent sent', ['range' => $week['range'], 'sent' => \App\Support\BanglaDigits::numberFormat($week['sent'])]);
                                     @endphp
                                     <div class="zz-use-grp" role="img" aria-label="{{ $weekLabel }}" title="{{ $weekLabel }}">
                                         <span class="zz-use-sentbar" style="height: {{ $css($week['sent'] / $weeks['top'] * 100) }}%"></span>
@@ -254,9 +254,9 @@
                             @foreach ($weeks['rows'] as $week)
                                 <div class="zz-use-cap">
                                     <b>{{ $week['range'] }}</b>
-                                    <span class="zz-use-capline"><i style="background: var(--zz-soft)"></i><span class="zz-use-desk">{{ __(':count sent', ['count' => number_format($week['sent'])]) }}</span><span class="zz-use-phone">{{ number_format($week['sent']) }}</span></span>
+                                    <span class="zz-use-capline"><i style="background: var(--zz-soft)"></i><span class="zz-use-desk">{{ __(':count sent', ['count' => \App\Support\BanglaDigits::numberFormat($week['sent'])]) }}</span><span class="zz-use-phone">{{ \App\Support\BanglaDigits::numberFormat($week['sent']) }}</span></span>
                                     @if ($trackingOn)
-                                        <span class="zz-use-capline"><i style="background: var(--zz-deep)"></i><span class="zz-use-desk">{{ __(':count delivered', ['count' => number_format($week['delivered'])]) }}</span><span class="zz-use-phone">{{ number_format($week['delivered']) }}</span></span>
+                                        <span class="zz-use-capline"><i style="background: var(--zz-deep)"></i><span class="zz-use-desk">{{ __(':count delivered', ['count' => \App\Support\BanglaDigits::numberFormat($week['delivered'])]) }}</span><span class="zz-use-phone">{{ \App\Support\BanglaDigits::numberFormat($week['delivered']) }}</span></span>
                                     @endif
                                 </div>
                             @endforeach
@@ -278,7 +278,7 @@
             {{-- info-tip:keep (empty state) --}}
             <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('No email went through :provider in this month.', ['provider' => $name]) }}</p>
         @else
-            <div class="zz-use-stack" role="img" aria-label="{{ __('Of :total emails: :delivered delivered, :waiting waiting for a report, :problems bounced or spam, :failed failed to send', ['total' => number_format($attempts), 'delivered' => number_format($totals['delivered']), 'waiting' => number_format($totals['waiting']), 'problems' => number_format($totals['problems']), 'failed' => number_format($totals['failed'])]) }}">
+            <div class="zz-use-stack" role="img" aria-label="{{ __('Of :total emails: :delivered delivered, :waiting waiting for a report, :problems bounced or spam, :failed failed to send', ['total' => \App\Support\BanglaDigits::numberFormat($attempts), 'delivered' => \App\Support\BanglaDigits::numberFormat($totals['delivered']), 'waiting' => \App\Support\BanglaDigits::numberFormat($totals['waiting']), 'problems' => \App\Support\BanglaDigits::numberFormat($totals['problems']), 'failed' => \App\Support\BanglaDigits::numberFormat($totals['failed'])]) }}">
                 @foreach ($stack as [$label, $count, $color])
                     @if ($count > 0)
                         <span style="flex: {{ $count }} 0 0; background: {{ $color }}"></span>
@@ -289,7 +289,7 @@
                 @foreach ($stack as [$label, $count, $color, $icon, $iconColor])
                     <div class="zz-use-chip">
                         <x-filament::icon :icon="$icon" aria-hidden="true" style="color: {{ $iconColor }}" />
-                        <div><b>{{ number_format($count) }}</b><span>{{ $label }} · {{ $share($count, $attempts) }}</span></div>
+                        <div><b>{{ \App\Support\BanglaDigits::numberFormat($count) }}</b><span>{{ $label }} · {{ $share($count, $attempts) }}</span></div>
                     </div>
                 @endforeach
             </div>

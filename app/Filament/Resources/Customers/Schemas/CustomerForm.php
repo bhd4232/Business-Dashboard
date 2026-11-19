@@ -37,7 +37,7 @@ class CustomerForm
                         CustomerSourceSelect::make(),
 
                         Toggle::make('is_active')
-                            ->label('Active')
+                            ->label(__('Active'))
                             ->default(true),
                     ])
                     ->columns(2),

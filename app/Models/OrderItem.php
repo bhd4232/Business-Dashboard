@@ -4,6 +4,8 @@ namespace App\Models;
 
 use App\Models\Concerns\BelongsToCompany;
 use App\Services\ResellerCommissionService;
+use App\Services\ResellerOrderPlacementService;
+use App\Services\ResellerPricing;
 use App\Support\CompanyMedia;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -11,6 +13,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class OrderItem extends Model
 {
     use BelongsToCompany;
+
+    /** resellerSetRate() worked out once per loaded line (false = not yet). */
+    protected float|false|null $resellerSetRateMemo = false;
 
     protected $fillable = [
         'company_id',
@@ -44,6 +49,18 @@ class OrderItem extends Model
     {
         static::creating(function (OrderItem $item): void {
             $item->company_id ??= $item->order?->company_id;
+
+            // A line added to a store-delivered reseller order after it was placed (staff, in the ERP) keeps the
+            // store's rate too, so the reseller's cost and profit cover it (owner request 2026-11-18).
+            if ($item->reseller_base_price === null && ($rate = $item->storeRate()) !== null) {
+                $item->reseller_base_price = $rate;
+            }
+
+            // A line added to a prepaid reseller order outside the portal (staff, in the ERP) keeps the
+            // reseller's own rate too, so the customer's invoice never falls back to the store's rate.
+            if ($item->reseller_retail_price === null && ($rate = $item->resellerSetRate()) !== null) {
+                $item->reseller_retail_price = $rate;
+            }
         });
 
         static::saving(function (OrderItem $item): void {
@@ -77,7 +94,58 @@ class OrderItem extends Model
      */
     public function buyerUnitPrice(): float
     {
-        return (float) ($this->reseller_retail_price ?? $this->unit_price);
+        if ($this->reseller_retail_price !== null) {
+            return (float) $this->reseller_retail_price;
+        }
+
+        return $this->resellerSetRate() ?? (float) $this->unit_price;
+    }
+
+    /**
+     * What the store charges the reseller for this line's product (the cost frozen on the line), or null when the
+     * order is not a store-delivered reseller order or the product has no wholesale rate.
+     */
+    public function storeRate(): ?float
+    {
+        $order = $this->order;
+
+        if (! $order?->reseller_customer_id || $order->isResellerPrepaid() || ! $this->product) {
+            return null;
+        }
+
+        return ResellerPricing::storeRateFor(
+            $this->product,
+            $this->productVariant,
+            (float) ($order->company?->storefrontSetting?->reseller_cost_per_unit ?? 0),
+        );
+    }
+
+    /**
+     * Owner rule (2026-11-16): the reseller's customer never sees what the
+     * store charged the reseller. A line of a prepaid reseller order (zero
+     * condition / own courier) that kept no sale rate -- an old order, or a
+     * line staff added in the ERP -- is priced at the rate the reseller set
+     * for the product in their store (else the suggested selling price),
+     * never below the store's rate. Null for any other line.
+     */
+    public function resellerSetRate(): ?float
+    {
+        if ($this->resellerSetRateMemo !== false) {
+            return $this->resellerSetRateMemo;
+        }
+
+        $order = $this->order;
+        $rate = null;
+
+        if ($order?->isResellerPrepaid() && $order->reseller_customer_id && $this->product) {
+            $reseller = $order->reseller()->withoutGlobalScopes()->first();
+            $set = $reseller
+                ? app(ResellerOrderPlacementService::class)->defaultPrice($reseller, $this->product, $this->productVariant)
+                : null;
+            $rate = $set !== null ? round(max($set, (float) $this->unit_price), 2) : null;
+        }
+
+        return $this->resellerSetRateMemo = $rate;
     }
 
     public function buyerSubtotal(): float

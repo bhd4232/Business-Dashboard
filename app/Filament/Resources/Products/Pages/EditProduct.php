@@ -30,7 +30,7 @@ class EditProduct extends EditRecord
             $this->getStickySaveFormAction(),
             BanglaCompanion::translateAllAction(),
             DeleteAction::make()
-                ->label('Move to trash')
+                ->label(__('Move to trash'))
                 ->schema(fn (Action $action): array => [
                     ...TypeToConfirmDelete::nameFields($action),
                     ...ProductsTable::trashReasonFields(),

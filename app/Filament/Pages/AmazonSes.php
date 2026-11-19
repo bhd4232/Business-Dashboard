@@ -123,7 +123,7 @@ class AmazonSes extends Page
                     ->columnSpanFull(),
                 TextInput::make('ses_api_key_id')
                     ->label(__('AWS access key ID'))
-                    ->placeholder('AKIA…')
+                    ->placeholder(__('AKIA…'))
                     ->maxLength(128)
                     ->autocomplete(false)
                     ->infoTip(__('Of an AWS user that may manage Amazon SES (see the permissions below). This is not the SMTP user name the emails are sent with.')),
@@ -138,7 +138,7 @@ class AmazonSes extends Page
                         : __('Shown only once when the key is created in AWS. Stored encrypted.')),
                 TextInput::make('ses_api_region')
                     ->label(__('AWS region'))
-                    ->placeholder('ap-southeast-1')
+                    ->placeholder(__('ap-southeast-1'))
                     ->maxLength(30)
                     ->regex('/^[a-z]{2}(-[a-z]+)+-\d$/i')
                     ->autocomplete(false)

@@ -13,14 +13,14 @@
             <span class="zz-ov-chip zz-ov-chip-ok">{{ $reason }}</span>
         </div>
         @if ((float) $record->delivery_charge > 0)
-            <span class="zz-ov-ledger-amount">{{ MoneyFormatter::currency($record->delivery_charge, 'BDT') }}</span>
+            <span class="zz-ov-ledger-amount">{{ MoneyFormatter::screenCurrency($record->delivery_charge, 'BDT') }}</span>
         @endif
     </div>
 
     <div class="zz-ov-ledger-meta">
         {{ $record->itemsText() }}
         @if ($record->sent_on)
-            · {{ $record->sent_on->format('d M Y') }}
+            · {{ $record->sent_on->localFormat('d M Y') }}
         @endif
         @if ((float) $record->delivery_charge > 0)
             · {{ $paidBy }}

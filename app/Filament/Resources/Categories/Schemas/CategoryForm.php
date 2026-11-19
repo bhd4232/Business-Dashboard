@@ -61,7 +61,7 @@ class CategoryForm
     public static function imageField(): FileUpload
     {
         return FileUpload::make('image')
-            ->label('Category image')
+            ->label(__('Category image'))
             ->infoTip(__('Recommended: square, at least 400×400px. The image is automatically compressed to WebP and takes priority over the selected icon.'))
             ->image()
             ->maxSize(1024)
@@ -84,7 +84,7 @@ class CategoryForm
     public static function iconField(): CategoryIconPicker
     {
         return CategoryIconPicker::make('icon')
-            ->label('Category icon')
+            ->label(__('Category icon'))
             ->live()
             ->dehydrateStateUsing(fn (?string $state): ?string => StorefrontCategoryIcons::normalize($state))
             ->infoTip(__('Used when no category image is uploaded. Leave empty to show the first letter of the category name.'))

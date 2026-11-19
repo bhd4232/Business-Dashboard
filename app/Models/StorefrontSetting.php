@@ -527,6 +527,8 @@ class StorefrontSetting extends Model
         'reseller_message_approved',
         'reseller_message_profit_payable',
         'reseller_message_payout_paid',
+        'reseller_message_balance_taken',
+        'reseller_message_balance_returned',
         'social_links',
         'is_published',
         'nextjs_site_enabled',

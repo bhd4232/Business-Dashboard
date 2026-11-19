@@ -17,19 +17,19 @@ class CategoryInfolist
         return $schema
             ->components([
                 ImageEntry::make('image')
-                    ->label('Category image')
+                    ->label(__('Category image'))
                     ->state(fn (Category $record): ?string => CompanyMedia::filamentPublicUrl($record->image, $record))
                     ->height(120)
                     ->square(),
                 TextEntry::make('name'),
                 TextEntry::make('slug'),
                 IconEntry::make('icon')
-                    ->label('Icon fallback')
+                    ->label(__('Icon fallback'))
                     ->icon(fn (?string $state): string => StorefrontCategoryIcons::normalize($state) ?? 'heroicon-o-tag')
                     ->color(fn (?string $state): string => StorefrontCategoryIcons::normalize($state) ? 'primary' : 'gray')
                     ->tooltip(fn (?string $state): string => StorefrontCategoryIcons::label($state) ?? 'Category initial'),
                 TextEntry::make('description')
-                    ->placeholder('No description')
+                    ->placeholder(__('No description'))
                     ->columnSpanFull(),
                 IconEntry::make('is_active')
                     ->boolean(),

@@ -8,24 +8,25 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use App\Support\Lang;
 
 class AccountForm
 {
     public static function configure(Schema $schema): Schema
     {
         return $schema->columns(1)->components([
-            Section::make('Account')
+            Section::make(__('Account'))
                 ->columnSpanFull()
                 ->schema([
                     TextInput::make('name')->required()->maxLength(255),
-                    Select::make('type')->options(Account::MANUAL_TYPES)->default('cash')->required(),
-                    Toggle::make('is_active')->label('Active')->default(true),
+                    Select::make('type')->options(Lang::map(Account::MANUAL_TYPES))->default('cash')->required(),
+                    Toggle::make('is_active')->label(__('Active'))->default(true),
                 ])->columns(2),
-            Section::make('Balance')
+            Section::make(__('Balance'))
                 ->columnSpanFull()
                 ->schema([
                     TextInput::make('current_balance')
-                        ->label('Balance')
+                        ->label(__('Balance'))
                         ->numeric()
                         ->prefix('৳')
                         ->disabled()

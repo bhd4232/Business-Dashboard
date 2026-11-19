@@ -189,11 +189,11 @@ class AdminBottomNavigation extends Component implements HasActions, HasSchemas
         $generalIndex = 0;
 
         foreach (filament()->getNavigation() as $groupIndex => $group) {
-            $groupLabel = trim(strip_tags((string) ($group->getLabel() ?: '')));
+            $groupLabel = $this->translated(trim(strip_tags((string) ($group->getLabel() ?: ''))));
             $groupItems = [];
 
             foreach ($group->getItems() as $item) {
-                $itemLabel = trim(strip_tags((string) $item->getLabel()));
+                $itemLabel = $this->translated(trim(strip_tags((string) $item->getLabel())));
                 $children = $this->navigationItemChildren($item);
 
                 // Filament returns one ungrouped navigation list for the admin
@@ -249,6 +249,12 @@ class AdminBottomNavigation extends Component implements HasActions, HasSchemas
      * @param  array<int, array<string, mixed>>  $items
      * @return array<string, mixed>
      */
+    /** A menu name that the sidebar translates on screen (the sidebar view does it per item) reads the same here. */
+    protected function translated(string $label): string
+    {
+        return $label === '' ? $label : __($label);
+    }
+
     protected function moreGroupData(string $key, string $label, string $icon, bool $active, array $items): array
     {
         return [
@@ -311,7 +317,7 @@ class AdminBottomNavigation extends Component implements HasActions, HasSchemas
             return null;
         }
 
-        $label = trim(strip_tags((string) $item->getLabel()));
+        $label = $this->translated(trim(strip_tags((string) $item->getLabel())));
         $badge = $item->getBadge();
 
         return [

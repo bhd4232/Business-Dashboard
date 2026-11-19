@@ -20,6 +20,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema as SchemaFacade;
+use App\Support\Lang;
 
 class StorefrontComplaintResource extends Resource
 {
@@ -38,21 +39,21 @@ class StorefrontComplaintResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->columns(1)->components([
-            Section::make('Customer complaint')
+            Section::make(__('Customer complaint'))
                 ->schema([
                     TextInput::make('complaint_number')->disabled()->dehydrated(false),
-                    TextInput::make('order_reference')->label('Submitted order / invoice / phone')->disabled()->dehydrated(false),
-                    TextInput::make('order.order_number')->label('Matched order')->disabled()->dehydrated(false),
+                    TextInput::make('order_reference')->label(__('Submitted order / invoice / phone'))->disabled()->dehydrated(false),
+                    TextInput::make('order.order_number')->label(__('Matched order'))->disabled()->dehydrated(false),
                     TextInput::make('customer_name')->disabled()->dehydrated(false),
                     TextInput::make('phone')->disabled()->dehydrated(false),
-                    Select::make('issue_type')->options(StorefrontComplaint::ISSUE_TYPES)->disabled()->dehydrated(false),
+                    Select::make('issue_type')->options(Lang::map(StorefrontComplaint::ISSUE_TYPES))->disabled()->dehydrated(false),
                     Textarea::make('details')->rows(6)->disabled()->dehydrated(false)->columnSpanFull(),
                 ])
                 ->columns(2),
-            Section::make('Resolution')
+            Section::make(__('Resolution'))
                 ->schema([
-                    Select::make('status')->options(StorefrontComplaint::STATUSES)->required(),
-                    TextInput::make('telegram_status')->label('Telegram delivery')->disabled()->dehydrated(false),
+                    Select::make('status')->options(Lang::map(StorefrontComplaint::STATUSES))->required(),
+                    TextInput::make('telegram_status')->label(__('Telegram delivery'))->disabled()->dehydrated(false),
                     Textarea::make('internal_note')->rows(4)->maxLength(3000)->columnSpanFull(),
                 ])
                 ->columns(2),
@@ -63,18 +64,18 @@ class StorefrontComplaintResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('complaint_number')->label('Complaint')->searchable()->sortable(),
-                TextColumn::make('order.order_number')->label('Order')->placeholder('Not matched')->searchable(),
-                TextColumn::make('customer_name')->label('Customer')->searchable()->placeholder('Not provided'),
-                TextColumn::make('phone')->searchable()->placeholder('Not provided'),
-                TextColumn::make('issue_type')->badge()->formatStateUsing(fn (string $state): string => StorefrontComplaint::ISSUE_TYPES[$state] ?? $state),
+                TextColumn::make('complaint_number')->label(__('Complaint'))->searchable()->sortable(),
+                TextColumn::make('order.order_number')->label(__('Order'))->placeholder(__('Not matched'))->searchable(),
+                TextColumn::make('customer_name')->label(__('Customer'))->searchable()->placeholder(__('Not provided')),
+                TextColumn::make('phone')->searchable()->placeholder(__('Not provided')),
+                TextColumn::make('issue_type')->badge()->formatStateUsing(fn (string $state): string => Lang::map(StorefrontComplaint::ISSUE_TYPES)[$state] ?? $state),
                 TextColumn::make('status')->badge()->color(fn (string $state): string => match ($state) {
                     StorefrontComplaint::STATUS_RESOLVED => 'success',
                     StorefrontComplaint::STATUS_CLOSED => 'gray',
                     StorefrontComplaint::STATUS_REVIEWING => 'warning',
                     default => 'danger',
                 }),
-                TextColumn::make('telegram_status')->label('Telegram')->badge()->color(fn (string $state): string => match ($state) {
+                TextColumn::make('telegram_status')->label(__('Telegram'))->badge()->color(fn (string $state): string => match ($state) {
                     'sent' => 'success',
                     'failed' => 'danger',
                     'disabled' => 'gray',
@@ -83,13 +84,13 @@ class StorefrontComplaintResource extends Resource
                 TextColumn::make('created_at')->dateTime()->sortable(),
             ])
             ->filters([
-                SelectFilter::make('status')->options(StorefrontComplaint::STATUSES),
-                SelectFilter::make('issue_type')->options(StorefrontComplaint::ISSUE_TYPES),
+                SelectFilter::make('status')->options(Lang::map(StorefrontComplaint::STATUSES)),
+                SelectFilter::make('issue_type')->options(Lang::map(StorefrontComplaint::ISSUE_TYPES)),
                 SelectFilter::make('telegram_status')->options([
-                    'pending' => 'Pending',
-                    'sent' => 'Sent',
-                    'failed' => 'Failed',
-                    'disabled' => 'Disabled',
+                    'pending' => __('Pending'),
+                    'sent' => __('Sent'),
+                    'failed' => __('Failed'),
+                    'disabled' => __('Disabled'),
                 ]),
             ])
             ->defaultSort('created_at', 'desc')

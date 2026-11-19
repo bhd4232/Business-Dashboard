@@ -12,7 +12,7 @@ class CustomerTypeSelect
     public static function make(string $field = 'customer_type'): Select
     {
         return Select::make($field)
-            ->label('Customer Type')
+            ->label(__('Customer Type'))
             ->options(fn (): array => Customer::typeOptions())
             ->getOptionLabelUsing(fn (?string $value): ?string => Customer::typeLabel($value))
             ->default('regular')
@@ -21,15 +21,15 @@ class CustomerTypeSelect
             ->preload()
             ->createOptionForm([
                 TextInput::make('name')
-                    ->label('Type Name')
-                    ->placeholder('Example: Corporate, Dealer, Reseller')
+                    ->label(__('Type Name'))
+                    ->placeholder(__('Example: Corporate, Dealer, Reseller'))
                     ->required()
                     ->maxLength(50),
             ])
             ->createOptionUsing(fn (array $data): string => Customer::typeKey($data['name']))
             ->createOptionAction(fn (Action $action): Action => $action
-                ->label('Add type')
-                ->modalHeading('Add customer type')
-                ->modalSubmitActionLabel('Add type'));
+                ->label(__('Add type'))
+                ->modalHeading(__('Add customer type'))
+                ->modalSubmitActionLabel(__('Add type')));
     }
 }

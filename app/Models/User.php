@@ -480,8 +480,10 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
 
     public static function roleOptions(): array
     {
+        $builtIn = \App\Support\Lang::map(self::ROLES);
+
         if (! self::userRolesTableExists()) {
-            return self::ROLES;
+            return $builtIn;
         }
 
         $customRoles = UserRole::query()
@@ -490,7 +492,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
             ->pluck('name', 'slug')
             ->all();
 
-        return array_merge(self::ROLES, $customRoles);
+        return array_merge($builtIn, $customRoles);
     }
 
     public static function defaultRole(): ?string

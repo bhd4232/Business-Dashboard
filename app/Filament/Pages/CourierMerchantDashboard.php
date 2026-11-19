@@ -29,6 +29,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Livewire\Attributes\Url;
 use Throwable;
+use App\Support\Lang;
 
 /**
  * Single-screen "merchant dashboard" so staff never need to open any
@@ -85,7 +86,7 @@ class CourierMerchantDashboard extends Page implements HasTable
         return $schema
             ->components([
                 Select::make('providerFilter')
-                    ->label('Courier')
+                    ->label(__('Courier'))
                     ->options(fn (): array => $this->courierProviderOptions())
                     ->native(false)
                     ->live()
@@ -105,7 +106,7 @@ class CourierMerchantDashboard extends Page implements HasTable
     {
         return ['all' => 'All Couriers'] + $this->providers()
             ->mapWithKeys(fn (CourierProvider $provider): array => [
-                $provider->getKey() => $provider->name.' ('.(CourierProvider::DRIVERS[$provider->driver] ?? $provider->driver).')',
+                $provider->getKey() => $provider->name.' ('.__(CourierProvider::DRIVERS[$provider->driver] ?? $provider->driver).')',
             ])
             ->all();
     }
@@ -224,18 +225,18 @@ class CourierMerchantDashboard extends Page implements HasTable
     public function table(Table $table): Table
     {
         return $table
-            ->heading('Recent Consignments')
+            ->heading(__('Recent Consignments'))
             ->query(CourierBooking::query()->when($this->selectedProviderId(), fn ($query, int $providerId) => $query->where('courier_provider_id', $providerId)))
             ->modifyQueryUsing(fn ($query) => $query->with(['order.customer', 'provider'])->latest('booked_at'))
             ->columns([
                 TextColumn::make('tracking_id')->searchable(),
-                TextColumn::make('provider.name')->label('Courier')->badge()->color('gray'),
-                TextColumn::make('order.order_number')->label('Invoice')->searchable(),
+                TextColumn::make('provider.name')->label(__('Courier'))->badge()->color('gray'),
+                TextColumn::make('order.order_number')->label(__('Invoice'))->searchable(),
                 TextColumn::make('recipient_name')->searchable(),
                 TextColumn::make('cod_amount')->moneyWithoutTrailingZeroes('BDT'),
                 TextColumn::make('status')
                     ->badge()
-                    ->formatStateUsing(fn (?string $state): string => CourierBooking::STATUSES[$state ?? ''] ?? str($state)->headline()->toString())
+                    ->formatStateUsing(fn (?string $state): string => Lang::map(CourierBooking::STATUSES)[$state ?? ''] ?? str($state)->headline()->toString())
                     ->color(fn (?string $state): string => match ($state) {
                         CourierBooking::STATUS_DELIVERED => 'success',
                         CourierBooking::STATUS_RETURNED, CourierBooking::STATUS_CANCELLED, CourierBooking::STATUS_FAILED => 'danger',
@@ -249,13 +250,13 @@ class CourierMerchantDashboard extends Page implements HasTable
             ->defaultPaginationPageOption(5)
             ->headerActions([
                 Action::make('viewAllBookings')
-                    ->label('View all bookings')
+                    ->label(__('View all bookings'))
                     ->icon(Heroicon::ArrowTopRightOnSquare)
                     ->color('gray')
                     ->url(CourierBookingResource::getUrl()),
             ])
-            ->emptyStateHeading('No consignments yet')
-            ->emptyStateDescription('Courier bookings created from Orders will show up here.');
+            ->emptyStateHeading(__('No consignments yet'))
+            ->emptyStateDescription(__('Courier bookings created from Orders will show up here.'));
     }
 
     /**
@@ -265,53 +266,53 @@ class CourierMerchantDashboard extends Page implements HasTable
     {
         return [
             'all' => [
-                'label' => 'All Bookings',
+                'label' => __('All Bookings'),
                 'icon' => Heroicon::OutlinedArchiveBox,
                 'color' => 'primary',
                 'statuses' => null,
-                'description' => 'Every consignment booked from ZamZam',
+                'description' => __('Every consignment booked from ZamZam'),
             ],
             'in_progress' => [
-                'label' => 'In Progress',
+                'label' => __('In Progress'),
                 'icon' => Heroicon::OutlinedTruck,
                 'color' => 'info',
                 'statuses' => CourierBooking::ACTIVE_STATUSES,
-                'description' => 'Pending, booked, picked up, or in transit',
+                'description' => __('Pending, booked, picked up, or in transit'),
             ],
             'delivered' => [
-                'label' => 'Delivered',
+                'label' => __('Delivered'),
                 'icon' => Heroicon::OutlinedCheckCircle,
                 'color' => 'success',
                 'statuses' => [CourierBooking::STATUS_DELIVERED],
-                'description' => 'Successfully delivered',
+                'description' => __('Successfully delivered'),
             ],
             'partial_delivered' => [
-                'label' => 'Partial Delivered',
+                'label' => __('Partial Delivered'),
                 'icon' => Heroicon::OutlinedExclamationCircle,
                 'color' => 'warning',
                 'statuses' => [CourierBooking::STATUS_PARTIAL_DELIVERED],
-                'description' => 'Delivered with a reduced amount',
+                'description' => __('Delivered with a reduced amount'),
             ],
             'returned' => [
-                'label' => 'Returned',
+                'label' => __('Returned'),
                 'icon' => Heroicon::OutlinedArrowUturnLeft,
                 'color' => 'gray',
                 'statuses' => [CourierBooking::STATUS_RETURNED],
-                'description' => 'Sent back to ZamZam',
+                'description' => __('Sent back to ZamZam'),
             ],
             'cancelled' => [
-                'label' => 'Cancelled',
+                'label' => __('Cancelled'),
                 'icon' => Heroicon::OutlinedXCircle,
                 'color' => 'danger',
                 'statuses' => [CourierBooking::STATUS_CANCELLED],
-                'description' => 'Cancelled before or during delivery',
+                'description' => __('Cancelled before or during delivery'),
             ],
             'failed' => [
-                'label' => 'Failed',
+                'label' => __('Failed'),
                 'icon' => Heroicon::OutlinedNoSymbol,
                 'color' => 'danger',
                 'statuses' => [CourierBooking::STATUS_FAILED],
-                'description' => 'Delivery attempt failed',
+                'description' => __('Delivery attempt failed'),
             ],
         ];
     }
@@ -374,7 +375,7 @@ class CourierMerchantDashboard extends Page implements HasTable
             ->modalHeading(fn (array $arguments): string => $this->statusCardDefinitions()[$arguments['key'] ?? 'all']['label'] ?? 'Bookings')
             ->modalWidth(Width::TwoExtraLarge)
             ->modalSubmitAction(false)
-            ->modalCancelActionLabel('Close')
+            ->modalCancelActionLabel(__('Close'))
             ->schema(fn (array $arguments): array => $this->bookingStatusEntries($arguments['key'] ?? 'all'));
     }
 
@@ -412,23 +413,23 @@ class CourierMerchantDashboard extends Page implements HasTable
                 ])->all())
                 ->contained(true)
                 ->schema([
-                    TextEntry::make('tracking_id')->label('Tracking ID')->badge()->color('primary')->placeholder('—'),
-                    TextEntry::make('courier')->label('Courier')->badge()->color('gray')->placeholder('—'),
-                    TextEntry::make('invoice')->label('Invoice')->placeholder('—'),
+                    TextEntry::make('tracking_id')->label(__('Tracking ID'))->badge()->color('primary')->placeholder('—'),
+                    TextEntry::make('courier')->label(__('Courier'))->badge()->color('gray')->placeholder('—'),
+                    TextEntry::make('invoice')->label(__('Invoice'))->placeholder('—'),
                     TextEntry::make('status')
-                        ->label('Status')
+                        ->label(__('Status'))
                         ->badge()
-                        ->formatStateUsing(fn (?string $state): string => CourierBooking::STATUSES[$state ?? ''] ?? str($state)->headline()->toString())
+                        ->formatStateUsing(fn (?string $state): string => Lang::map(CourierBooking::STATUSES)[$state ?? ''] ?? str($state)->headline()->toString())
                         ->color(fn (?string $state): string => match ($state) {
                             CourierBooking::STATUS_DELIVERED => 'success',
                             CourierBooking::STATUS_RETURNED, CourierBooking::STATUS_CANCELLED, CourierBooking::STATUS_FAILED => 'danger',
                             CourierBooking::STATUS_BOOKED, CourierBooking::STATUS_PICKED_UP, CourierBooking::STATUS_IN_TRANSIT => 'warning',
                             default => 'gray',
                         }),
-                    TextEntry::make('cod_amount')->label('COD Amount')->moneyWithoutTrailingZeroes('BDT')->placeholder('—'),
-                    TextEntry::make('recipient_name')->label('Recipient')->placeholder('—'),
-                    TextEntry::make('recipient_phone')->label('Phone')->placeholder('—'),
-                    TextEntry::make('booked_at')->label('Booked At')->dateTime()->placeholder('—'),
+                    TextEntry::make('cod_amount')->label(__('COD Amount'))->moneyWithoutTrailingZeroes('BDT')->placeholder('—'),
+                    TextEntry::make('recipient_name')->label(__('Recipient'))->placeholder('—'),
+                    TextEntry::make('recipient_phone')->label(__('Phone'))->placeholder('—'),
+                    TextEntry::make('booked_at')->label(__('Booked At'))->dateTime()->placeholder('—'),
                 ])
                 ->columns(3),
         ];

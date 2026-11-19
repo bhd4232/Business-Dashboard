@@ -22,7 +22,7 @@
                     @if ($key !== 'commission_due' || $sum['commission_due'] > 0)
                         <div>
                             <dt class="text-xs text-gray-500">{{ $label }}</dt>
-                            <dd class="text-lg font-semibold">{{ MoneyFormatter::currency($sum[$key], $currency) }}</dd>
+                            <dd class="text-lg font-semibold">{{ MoneyFormatter::screenCurrency($sum[$key], $currency) }}</dd>
                         </div>
                     @endif
                 @endforeach
@@ -46,7 +46,7 @@
                         @if ($shown($row, $key))
                             <div>
                                 <dt class="text-xs text-gray-500">{{ $label }}</dt>
-                                <dd class="font-semibold">{{ MoneyFormatter::currency($row[$key], $row['currency']) }}</dd>
+                                <dd class="font-semibold">{{ MoneyFormatter::screenCurrency($row[$key], $row['currency']) }}</dd>
                             </div>
                         @endif
                     @endforeach

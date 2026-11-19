@@ -39,6 +39,24 @@ class OrderPayment extends Model
     // consistent across both payment surfaces.
     public const METHODS = CustomerPayment::METHODS;
 
+    /**
+     * Money taken from a reseller's deposit or earnings to pay an order (owner request 2026-11-18: the Payments
+     * History said "Other"). Kept out of METHODS so staff cannot pick it when they record a payment by hand.
+     */
+    public const METHOD_RESELLER_BALANCE = 'reseller_balance';
+
+    /** The name shown for a payment's method (the balance method has a name of its own). */
+    public static function methodLabel(?string $method): string
+    {
+        $method = (string) $method;
+
+        return match (true) {
+            $method === self::METHOD_RESELLER_BALANCE => __('Reseller balance'),
+            array_key_exists($method, self::METHODS) => self::METHODS[$method],
+            default => str($method)->headline()->toString(),
+        };
+    }
+
     protected $fillable = [
         'company_id',
         'order_id',

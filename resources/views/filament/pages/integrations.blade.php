@@ -5,7 +5,7 @@
         </form>
 
         <div class="mt-8">
-            <h2 class="text-base font-semibold mb-3">Multi-provider integrations <x-info-tip :text="__('Courier Providers and Meta Ads each manage many providers/ad accounts of their own, so they keep their full dedicated pages — this just shows whether at least one is connected.')" /></h2>
+            <h2 class="text-base font-semibold mb-3">{{ __('Multi-provider integrations') }} <x-info-tip :text="__('Courier Providers and Meta Ads each manage many providers/ad accounts of their own, so they keep their full dedicated pages — this just shows whether at least one is connected.')" /></h2>
             @livewire(\App\Filament\Pages\IntegrationWidgets\IntegrationStatusWidget::class)
         </div>
 

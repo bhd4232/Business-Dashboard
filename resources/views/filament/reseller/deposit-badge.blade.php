@@ -6,5 +6,5 @@
     data-reseller-deposit
 >
     <x-filament::icon icon="heroicon-o-wallet" class="h-4 w-4" />
-    <span>{{ \App\Support\MoneyFormatter::currency($balance, $currency) }}</span>
+    <span>{{ \App\Support\MoneyFormatter::screenCurrency($balance, $currency) }}</span>
 </div>

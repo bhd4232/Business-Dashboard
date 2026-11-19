@@ -19,7 +19,7 @@ class StockMovementForm
         return $schema
             ->columns(1)
             ->components([
-                Section::make('Movement Details')
+                Section::make(__('Movement Details'))
                     ->columnSpanFull()
                     ->schema([
                         Select::make('warehouse_id')
@@ -32,19 +32,19 @@ class StockMovementForm
                             ->infoTip(__('The physical place where this stock sits. A sale or damage takes the pieces from this warehouse only.')),
 
                         Select::make('product_id')
-                            ->label('Product')
+                            ->label(__('Product'))
                             ->relationship('product', 'name')
                             ->searchable()
                             ->required(),
 
                         Select::make('type')
-                            ->label('Type')
+                            ->label(__('Type'))
                             ->options(StockMovement::userSelectableTypes())
                             ->live()
                             ->required(),
 
                         TextInput::make('quantity')
-                            ->label('Quantity')
+                            ->label(__('Quantity'))
                             ->integer()
                             ->required()
                             ->minValue(fn (Get $get): ?int => $get('type') === 'adjustment' ? null : 1)
@@ -55,7 +55,7 @@ class StockMovementForm
                             }),
 
                         TextInput::make('reason')
-                            ->label('Reason')
+                            ->label(__('Reason'))
                             ->maxLength(255)
                             ->required(fn (Get $get): bool => in_array($get('type'), ['adjustment', 'damage'], true))
                             ->infoTip(fn (Get $get): string => match ($get('type')) {
@@ -73,16 +73,16 @@ class StockMovementForm
                             ->infoTip(__('Pick "Customer return damage" for pieces a customer sent back damaged and "Shipment damage" for pieces found damaged when a shipment was opened.')),
 
                         TextInput::make('reference_type')
-                            ->label('Reference Type')
+                            ->label(__('Reference Type'))
                             ->maxLength(255),
 
                         TextInput::make('reference_id')
-                            ->label('Reference ID')
+                            ->label(__('Reference ID'))
                             ->numeric()
                             ->minValue(1),
 
                         Textarea::make('note')
-                            ->label('Note')
+                            ->label(__('Note'))
                             ->rows(3)
                             ->columnSpanFull(),
                     ])

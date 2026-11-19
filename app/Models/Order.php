@@ -437,6 +437,8 @@ class Order extends Model
             if ($order->isResellerPrepaid() && $order->wasChanged('status') && $order->status === self::STATUS_CANCELLED) {
                 app(ResellerOwnCourierService::class)->refundDeposit($order);
                 app(ResellerOwnCourierService::class)->refundEarnings($order);
+                // The reseller is told when what staff took from their balance for this order came back.
+                app(ResellerOwnCourierService::class)->notifyCancelRefund($order);
             }
             // A returned zero-condition order gives the products' money back as credit (not the delivery charge).
             if ($order->reseller_zero_condition && $order->wasChanged('status') && $order->status === self::STATUS_RETURNED) {
@@ -884,6 +886,18 @@ class Order extends Model
     }
 
     /** "Courier", "Instant delivery · Pathao Parcel" or "Office pickup". */
+    /**
+     * The labels of one of the constant maps above (STATUSES, DELIVERY_STATUSES, WORKFLOW_STAGES, SOURCES, ...),
+     * translated for the language of the screen, for a Select / filter / tab that lists them.
+     *
+     * @param  array<string, string>  $labels
+     * @return array<string, string>
+     */
+    public static function translated(array $labels): array
+    {
+        return array_map(fn (string $label): string => __($label), $labels);
+    }
+
     public function deliveryMethodLabel(): string
     {
         $method = $this->delivery_method ?? self::DELIVERY_COURIER;

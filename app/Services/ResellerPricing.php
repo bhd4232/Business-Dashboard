@@ -197,6 +197,16 @@ class ResellerPricing
         return $this->priceFor($product) === null ? null : self::basePrice($product, $this->costPerUnit);
     }
 
+    /**
+     * What the store charges the reseller for one unit of $product (or its $variant): the variation's own rate,
+     * else the product's wholesale rate, each plus the reseller cost per unit. Null when there is no such rate.
+     * The one rule behind the cost frozen on an order line (a line added after the order was placed uses it too).
+     */
+    public static function storeRateFor(Product $product, ?ProductVariant $variant, float $costPerUnit): ?float
+    {
+        return $variant ? $variant->resellerCost($costPerUnit) : self::basePrice($product, $costPerUnit);
+    }
+
     /** Lowest wholesale tier price + reseller cost per unit; null when the product has no tiers or has variants. */
     public static function basePrice(Product $product, float $costPerUnit): ?float
     {

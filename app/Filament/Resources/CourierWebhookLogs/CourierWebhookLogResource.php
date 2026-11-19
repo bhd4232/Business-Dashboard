@@ -34,8 +34,8 @@ class CourierWebhookLogResource extends Resource
     public static function table(Table $table): Table
     {
         return $table->defaultSort('created_at', 'desc')->columns([
-            TextColumn::make('provider.name')->label('Provider'),
-            TextColumn::make('delivery_id')->label('Event ID')->searchable()->limit(28),
+            TextColumn::make('provider.name')->label(__('Provider')),
+            TextColumn::make('delivery_id')->label(__('Event ID'))->searchable()->limit(28),
             TextColumn::make('event')->searchable(),
             TextColumn::make('status')->badge()->color(fn (string $state): string => match ($state) {
                 'processed' => 'success', 'failed', 'rejected' => 'danger', 'ignored' => 'gray', default => 'warning'
@@ -44,7 +44,7 @@ class CourierWebhookLogResource extends Resource
             TextColumn::make('error')->limit(60)->placeholder('-'),
             TextColumn::make('processed_at')->dateTime()->placeholder('-'),
             TextColumn::make('created_at')->dateTime()->sortable(),
-        ])->filters([SelectFilter::make('status')->options(['pending' => 'Pending', 'processed' => 'Processed', 'ignored' => __('Ignored'), 'failed' => 'Failed', 'rejected' => __('Rejected')])])
+        ])->filters([SelectFilter::make('status')->options(['pending' => __('Pending'), 'processed' => __('Processed'), 'ignored' => __('Ignored'), 'failed' => __('Failed'), 'rejected' => __('Rejected')])])
             ->recordActions([self::processNowAction()]);
     }
 

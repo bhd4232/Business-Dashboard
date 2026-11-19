@@ -63,19 +63,19 @@ class StockPoolResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->columns(1)->components([
-            Section::make('Shared Stock')
+            Section::make(__('Shared Stock'))
                 ->columnSpanFull()
                 ->infoTip(__('Link products across companies that physically share one warehouse\'s stock. Selling in any linked company updates the same live quantity everywhere — no company ever shows a stale or double-counted number.'))
                 ->schema([
                     Select::make('source_product_id')
-                        ->label('Source product (holds the real stock)')
+                        ->label(__('Source product (holds the real stock)'))
                         ->options(fn (?StockPool $record): array => self::productOptions(currentPoolId: $record?->getKey()))
                         ->searchable()
                         ->required()
                         ->live()
                         ->infoTip(__('The product whose opening/purchase history represents the real physical inventory — usually the main/wholesale company\'s product. Its own stock movement log carries the true history; every other linked product below is a pass-through.')),
                     Select::make('member_product_ids')
-                        ->label('Other linked products (pass-through)')
+                        ->label(__('Other linked products (pass-through)'))
                         ->options(fn (Get $get, ?StockPool $record): array => self::productOptions(
                             excludeId: $get('source_product_id') ? (int) $get('source_product_id') : null,
                             currentPoolId: $record?->getKey(),
@@ -95,17 +95,17 @@ class StockPoolResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('sourceProduct.name')
-                    ->label('Source product')
+                    ->label(__('Source product'))
                     ->state(fn (StockPool $record): string => $record->sourceProduct?->name ?? '—')
                     ->description(fn (StockPool $record): ?string => $record->sourceProduct?->sku)
                     ->searchable(),
                 TextColumn::make('source_company')
-                    ->label('Source company')
+                    ->label(__('Source company'))
                     ->badge()
                     ->color('primary')
                     ->state(fn (StockPool $record): string => $record->sourceProduct?->company?->name ?? '—'),
                 TextColumn::make('linked_companies')
-                    ->label('Pools into')
+                    ->label(__('Pools into'))
                     ->badge()
                     ->color('info')
                     ->state(fn (StockPool $record): array => self::memberProducts($record)
@@ -117,13 +117,13 @@ class StockPoolResource extends Resource
                         ->values()
                         ->all() ?: ['—']),
                 TextColumn::make('linked_products_count')
-                    ->label('Linked products')
+                    ->label(__('Linked products'))
                     ->badge()
                     ->state(fn (StockPool $record): int => self::memberProducts($record)
                         ->reject(fn (Product $p): bool => (int) $p->getKey() === (int) $record->source_product_id)
                         ->count()),
                 TextColumn::make('shared_stock')
-                    ->label('Live shared stock')
+                    ->label(__('Live shared stock'))
                     ->state(fn (StockPool $record): int => (int) $record->sourceProduct?->stock)
                     ->badge()
                     ->color('success'),

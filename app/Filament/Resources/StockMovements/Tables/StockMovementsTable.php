@@ -9,6 +9,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use App\Support\Lang;
 
 class StockMovementsTable
 {
@@ -23,14 +24,14 @@ class StockMovementsTable
                     ->sortable(),
 
                 TextColumn::make('product.name')
-                    ->label('Product')
+                    ->label(__('Product'))
                     ->searchable()
                     ->sortable(),
 
                 TextColumn::make('type')
-                    ->label('Type')
+                    ->label(__('Type'))
                     ->badge()
-                    ->formatStateUsing(fn (string $state): string => StockMovement::TYPES[$state] ?? ucfirst($state))
+                    ->formatStateUsing(fn (string $state): string => Lang::map(StockMovement::TYPES)[$state] ?? ucfirst($state))
                     ->color(fn (string $state): string => match ($state) {
                         'sale', 'damage' => 'danger',
                         'adjustment' => 'warning',
@@ -38,11 +39,11 @@ class StockMovementsTable
                     }),
 
                 TextColumn::make('quantity')
-                    ->label('Quantity')
+                    ->label(__('Quantity'))
                     ->sortable(),
 
                 TextColumn::make('signed_quantity')
-                    ->label('Stock Impact')
+                    ->label(__('Stock Impact'))
                     ->badge()
                     ->color(fn (int $state): string => $state < 0 ? 'danger' : 'success'),
 
@@ -55,22 +56,22 @@ class StockMovementsTable
                     ->toggleable(),
 
                 TextColumn::make('reason')
-                    ->label('Reason')
+                    ->label(__('Reason'))
                     ->limit(40)
                     ->placeholder('-')
                     ->searchable()
                     ->toggleable(),
 
                 TextColumn::make('reference_type')
-                    ->label('Reference')
+                    ->label(__('Reference'))
                     ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('reference_id')
-                    ->label('Reference ID')
+                    ->label(__('Reference ID'))
                     ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('created_at')
-                    ->label('Created')
+                    ->label(__('Created'))
                     ->dateTime()
                     ->sortable(),
             ])
@@ -81,13 +82,13 @@ class StockMovementsTable
                     ->searchable(),
 
                 SelectFilter::make('product_id')
-                    ->label('Product')
+                    ->label(__('Product'))
                     ->relationship('product', 'name')
                     ->searchable(),
 
                 SelectFilter::make('type')
-                    ->label('Type')
-                    ->options(StockMovement::TYPES),
+                    ->label(__('Type'))
+                    ->options(Lang::map(StockMovement::TYPES)),
 
                 SelectFilter::make('damage_source')
                     ->label(__('Damage source'))

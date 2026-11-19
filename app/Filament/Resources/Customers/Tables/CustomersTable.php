@@ -16,6 +16,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use App\Support\Lang;
 
 class CustomersTable
 {
@@ -39,7 +40,7 @@ class CustomersTable
                     ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('address')
-                    ->label('Customer Address')
+                    ->label(__('Customer Address'))
                     ->searchable()
                     ->wrap()
                     ->lineClamp(3)
@@ -51,7 +52,7 @@ class CustomersTable
                     ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('customer_type')
-                    ->label('Type')
+                    ->label(__('Type'))
                     ->badge()
                     ->formatStateUsing(fn (?string $state): ?string => Customer::typeLabel($state))
                     ->description(fn (Customer $record): ?string => Customer::sourceLabel($record->customer_source))
@@ -63,22 +64,22 @@ class CustomersTable
                     ->sortable(),
 
                 TextColumn::make('riskProfile.risk_level')
-                    ->label('Risk')
+                    ->label(__('Risk'))
                     ->badge()
-                    ->placeholder('Not checked')
-                    ->formatStateUsing(fn (?string $state): string => CustomerRiskProfile::LEVELS[$state ?? ''] ?? 'Not checked')
+                    ->placeholder(__('Not checked'))
+                    ->formatStateUsing(fn (?string $state): string => Lang::map(CustomerRiskProfile::LEVELS)[$state ?? ''] ?? 'Not checked')
                     ->color(fn (?string $state): string => match ($state) {
                         'low' => 'success', 'medium' => 'warning', 'high', 'blacklisted' => 'danger', default => 'gray',
                     }),
 
                 TextColumn::make('riskProfile.risk_score')
-                    ->label('Score')
+                    ->label(__('Score'))
                     ->placeholder('-')
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('is_active')
-                    ->label('Status')
+                    ->label(__('Status'))
                     ->badge()
                     ->formatStateUsing(fn (bool $state): string => $state ? __('Active') : __('Inactive'))
                     ->color(fn (bool $state): string => $state ? 'success' : 'gray'),
@@ -95,20 +96,20 @@ class CustomersTable
             ])
             ->filters([
                 SelectFilter::make('customer_type')
-                    ->label('Customer type')
+                    ->label(__('Customer type'))
                     ->options(fn (): array => Customer::typeOptions()),
 
                 SelectFilter::make('customer_source')
-                    ->label('Customer source')
+                    ->label(__('Customer source'))
                     ->options(fn (): array => Customer::sourceOptions()),
 
                 TernaryFilter::make('is_active')
-                    ->label('Active status')
-                    ->trueLabel('Active customers')
-                    ->falseLabel('Inactive customers'),
+                    ->label(__('Active status'))
+                    ->trueLabel(__('Active customers'))
+                    ->falseLabel(__('Inactive customers')),
 
                 Filter::make('has_due')
-                    ->label('Has due')
+                    ->label(__('Has due'))
                     ->query(fn (Builder $query): Builder => $query->where('current_balance', '>', 0))
                     ->toggle(),
             ])
