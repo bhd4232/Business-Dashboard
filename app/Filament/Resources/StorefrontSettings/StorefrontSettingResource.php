@@ -18,6 +18,9 @@ use App\Models\StorefrontPage;
 use App\Models\StorefrontSetting;
 use App\Models\StorefrontSlide;
 use App\Services\CompanyContext;
+use App\Services\ContentTranslationService;
+use App\Services\Translation\TranslationEngine;
+use App\Services\Translation\TranslationSettings;
 use App\Support\CompanyMedia;
 use App\Support\InfoTip;
 use App\Support\StorefrontSiteDesign;
@@ -36,6 +39,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
@@ -50,8 +54,10 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema as SchemaFacade;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Unique;
+use Throwable;
 
 class StorefrontSettingResource extends Resource
 {
@@ -604,17 +610,79 @@ class StorefrontSettingResource extends Resource
 
             Section::make(__('Website text in Bangla'))
                 ->columnSpanFull()
-                ->infoTip(__('Bangla and English for the Next.js website text. Each English field fills in its Bangla field by itself, using the Translation API key below (Google Cloud Translation). Check the Bangla text, correct it if needed and save. Without the key, type the Bangla by hand.'))
+                ->infoTip(__('Choose the engine that writes the Bangla text: Google Cloud Translation, Microsoft Azure Translator, or an AI model. The AI model can be any OpenAI-compatible API (DeepSeek, OpenAI, OpenRouter and others) or Anthropic Claude. To switch the model, change its name below. Nothing is translated on its own: the AI icon inside a Bangla field, or the "Translate all to Bangla" button at the top of a page, does it, using the saved settings, so save first. "Test the engine" tries the settings typed here.'))
                 ->visible(fn (Get $get): bool => ($get('site_type') ?: StorefrontSetting::SITE_BLADE) === StorefrontSetting::SITE_NEXTJS)
                 ->schema([
+                    Select::make('translation_engine')
+                        ->label(__('Translation engine'))
+                        ->options(TranslationEngine::options())
+                        ->default(TranslationEngine::Google->value)
+                        ->required()
+                        ->native(false)
+                        ->live()
+                        ->infoTip(__('Which service writes the Bangla text. Google and Azure are translation services. The AI options use a language model, so another model can be used later by changing its name.')),
                     TextInput::make('translation_credentials.api_key')
                         ->label(__('Translation API key'))
                         ->password()
                         ->revealable()
                         ->maxLength(255)
-                        ->infoTip(__('Google Cloud Translation API key (the Cloud Translation API must be enabled). Used only to fill in the Bangla text. Stored encrypted.'))
+                        ->hintAction(
+                            Action::make('testTranslationEngine')
+                                ->label(__('Test the engine'))
+                                ->icon('heroicon-o-beaker')
+                                ->color('gray')
+                                ->action(function (Get $get): void {
+                                    $settings = TranslationSettings::fromValues([
+                                        'translation_engine' => $get('translation_engine'),
+                                        'translation_model' => $get('translation_model'),
+                                        'translation_base_url' => $get('translation_base_url'),
+                                        'translation_credentials' => [
+                                            'api_key' => $get('translation_credentials.api_key'),
+                                            'region' => $get('translation_credentials.region'),
+                                        ],
+                                    ]);
+
+                                    try {
+                                        $answer = (new ContentTranslationService($settings))->testTranslation();
+                                    } catch (Throwable $exception) {
+                                        Notification::make()
+                                            ->danger()
+                                            ->title(__('The engine did not answer'))
+                                            ->body(Str::limit($exception->getMessage(), 300))
+                                            ->persistent()
+                                            ->send();
+
+                                        return;
+                                    }
+
+                                    Notification::make()
+                                        ->success()
+                                        ->title(__('The engine works. "Good morning" in Bangla: :answer', ['answer' => $answer]))
+                                        ->send();
+                                }),
+                        )
+                        ->infoTip(__('The key of the chosen engine: Google Cloud, Azure Translator or your AI provider. Stored encrypted. Used only when a translate button is clicked. Google needs the Cloud Translation API enabled.'))
                         ->columnSpanFull(),
+                    TextInput::make('translation_credentials.region')
+                        ->label(__('Azure region'))
+                        ->maxLength(60)
+                        ->visible(fn (Get $get): bool => $get('translation_engine') === TranslationEngine::Azure->value)
+                        ->infoTip(__('Azure only, optional: the region of the Translator resource, for example eastus. Needed when the resource is regional.')),
+                    TextInput::make('translation_base_url')
+                        ->label(__('AI service address'))
+                        ->url()
+                        ->maxLength(255)
+                        ->placeholder('https://api.deepseek.com')
+                        ->visible(fn (Get $get): bool => $get('translation_engine') === TranslationEngine::OpenAi->value)
+                        ->infoTip(__('The address of an OpenAI-compatible API, for example https://api.deepseek.com or https://api.openai.com/v1. It must start with https://.')),
+                    TextInput::make('translation_model')
+                        ->label(__('AI model name'))
+                        ->maxLength(120)
+                        ->placeholder(fn (Get $get): string => $get('translation_engine') === TranslationEngine::Anthropic->value ? 'claude-haiku-5-5' : 'deepseek-flash')
+                        ->visible(fn (Get $get): bool => in_array($get('translation_engine'), [TranslationEngine::OpenAi->value, TranslationEngine::Anthropic->value], true))
+                        ->infoTip(__('The exact model name the provider lists, for example deepseek-flash (DeepSeek) or claude-haiku-5-5 (Claude). Change it here to switch the model.')),
                 ])
+                ->columns(2)
                 ->collapsible(),
 
             Section::make('Homepage Content')

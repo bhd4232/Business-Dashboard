@@ -1,5 +1,31 @@
 # Update Notes
 
+## 2026-11-19 — Translation engine choice; Bangla text only on request (replaces the blur auto-fill)
+
+Owner (2026-11-19): add AI so the translation model can be changed, and the model must not fill fields on its own. The AI icon inside a Bangla field translates the English field into it when clicked. A master "Translate all to Bangla" button fills every Bangla field of the page in one click. A Bangla field is filled only when its English field has text.
+
+What changed:
+- Engine choice in Storefront Settings → Next.js row → "Website text in Bangla": `translation_engine` (Google Cloud Translation, Microsoft Azure Translator, or an AI model), `translation_credentials.api_key` (encrypted, as before), `translation_credentials.region` (Azure only, optional), `translation_base_url` (OpenAI-compatible AI only; must start with `https://`) and `translation_model` (AI only). Switching the model is a settings change, not a code change.
+- `App\Services\Translation\*`: one provider per engine. Google (v2) and Azure (Text translation 3.0) are translation services. `OpenAiCompatibleTranslationProvider` calls `{address}/chat/completions` (DeepSeek, OpenAI, OpenRouter and others). `AnthropicTranslationProvider` calls the Messages API. `TranslationPrompt` gives the AI models the rules: keep HTML tags, numbers, codes and brand names; answer with the Bangla only.
+- `BanglaCompanion`: English fields no longer call the service on blur. The AI icon (a suffix on text fields, a hint on text areas and rich-text fields) translates its English field into its Bangla field. "Translate all to Bangla" is a header action on the Create and Edit pages of products, categories, collections, storefront pages, slides and the Next.js settings. It fills every Bangla field whose English field has text; an empty English field leaves its Bangla field alone. A rich-text English value is turned into HTML before it is translated.
+- "Test the engine" is a hint action on the API key field. It sends one sentence with the settings typed on the form (not the saved ones) and shows the answer, or the error.
+- Empty Bangla versions are dropped on save (`HasTranslations`). An empty rich-text box had been saved as `<p></p>` for the Bangla description, which would hide the English text on the site.
+- `storefront:translate-drafts` is unchanged: a manual command, now using the chosen engine.
+- Lang: 5 keys removed, 31 added, in both files (`TranslationParityTest`).
+- The website repository is not changed by this commit.
+
+Important files: `app/Services/Translation/*.php`, `app/Services/ContentTranslationService.php`, `app/Filament/Forms/BanglaCompanion.php`, `app/Filament/Resources/StorefrontSettings/StorefrontSettingResource.php`, the twelve Create/Edit pages with the header action (Products, Categories, Offers, StorefrontPages, StorefrontSlides, StorefrontSettings), `app/Filament/Resources/Offers/Schemas/OfferForm.php`, `app/Models/Concerns/HasTranslations.php`, `app/Models/StorefrontSetting.php`, migration `database/migrations/2026_11_19_100000_add_translation_engine_to_storefront_settings.php`, `lang/en.json`, `lang/bn.json`, `tests/Unit/ContentTranslationServiceTest.php`, `tests/Feature/BanglaAdminFormsTest.php`.
+
+Verification:
+- Targeted tests `ContentTranslationServiceTest`, `BanglaAdminFormsTest`, `TranslateStorefrontDraftsCommandTest`, `StorefrontApiTranslationTest`, `CategoryMediaTest`, `TranslationParityTest` and `HasTranslationsTest`: 54 passed after the last code change. Guard and storefront run (`InfoTip`, `MigrationIdentifierLengthTest`, `NextjsSiteSettingsTest`, `StorefrontApiTest` and the translation tests): 266 passed.
+- `vendor/bin/pint --test` on every changed PHP file: passed.
+- Full suite `php artisan test`: still running when this was committed, with no result yet. Its final result is recorded in a docs-only follow-up commit when the run ends.
+- Not checked here: live calls to Google, Azure, DeepSeek or Anthropic (no keys in this environment), and how the AI icon and the header button look in a browser.
+
+Needs Bangla review: every Bangla value added for this change is a first draft: "Translate to Bangla", "Translate all to Bangla", "Write the English text first.", the notification lines (with `:count`), "Translation engine", "AI model name", "AI service address", "Azure region", "Test the engine", "The engine did not answer", the setup and https messages, and the help texts of the Next.js settings section.
+
+Commit status: committed on branch `ccr-842c0724-ddqvqb` on top of `64e0cbb` and pushed to origin. Not merged to `main`: that needs the owner's approval (Coolify deploys `main` on push). The website repository is not changed. The full-suite result is recorded in a follow-up docs-only commit.
+
 ## 2026-11-18 — Bangla versions of the storefront text (Next.js site, Phase 4 first slice)
 
 Owner: the language switch on zamzamint.com changed only the interface labels; the admin's content (products, categories, pages, banners, hero text) stayed in the language it was typed in. Owner answers (2026-11-18): scope A (catalog, pages, slides, collections, the Next.js site's hero/campaign/offer/SEO text); product name and description both translated; a missing Bangla version shows the entered text; visitor default language unchanged; Bangla product search later; the admin types English and the Bangla field fills in automatically, the admin checks and saves; existing content gets Bangla drafts through a command.

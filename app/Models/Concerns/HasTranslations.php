@@ -3,6 +3,7 @@
 namespace App\Models\Concerns;
 
 use App\Support\Locale\ContentLocale;
+use Illuminate\Database\Eloquent\Model;
 
 /**
  * Bangla and English versions of admin-entered text.
@@ -51,6 +52,40 @@ trait HasTranslations
 
         // Nothing is written in either language: the base value as stored (possibly empty), as before.
         return is_string($base) ? $base : null;
+    }
+
+    /**
+     * A Bangla version with no text is dropped before the record is saved. A rich-text box that is left empty is saved
+     * as an empty paragraph ("<p></p>"), which is not an empty version: it would hide the base text on the site.
+     */
+    protected static function bootHasTranslations(): void
+    {
+        static::saving(function (Model $model): void {
+            $model->translations = self::withoutBlankVersions($model->translations);
+        });
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $translations
+     * @return array<string, array<string, string>>|null
+     */
+    private static function withoutBlankVersions(?array $translations): ?array
+    {
+        $kept = [];
+
+        foreach ($translations ?? [] as $field => $versions) {
+            if (! is_array($versions)) {
+                continue;
+            }
+
+            foreach ($versions as $locale => $value) {
+                if (is_string($value) && trim(strip_tags($value)) !== '') {
+                    $kept[$field][$locale] = $value;
+                }
+            }
+        }
+
+        return $kept === [] ? null : $kept;
     }
 
     /** Writes (or, for an empty value, removes) the version in $locale. The caller saves the model. */

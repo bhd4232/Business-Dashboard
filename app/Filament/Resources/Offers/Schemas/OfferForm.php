@@ -67,8 +67,6 @@ class OfferForm
                             if (! $get('slug')) {
                                 $set('slug', Offer::normalizeSlug($state));
                             }
-
-                            BanglaCompanion::autoFill('title')($state, $get, $set);
                         })
                         ->maxLength(255),
                     BanglaCompanion::text('title'),

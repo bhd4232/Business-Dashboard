@@ -1,5 +1,5 @@
 # API & Integrations
-> Last checked: 2026-11-18 (Bangla versions of storefront text: `HasTranslations`, `ContentLocale`, `ContentTranslationService`, `storefront:translate-drafts`); before it: 2026-11-12 (Amazon source plus catalog-only imports on the purchase-import API; before it, 2026-11-11: browser-side media upload fallback; before it, 2026-11-10: pairing/capture API and token middleware; before it, 2026-10-20, commit 0e5316d)
+> Last checked: 2026-11-19 (Bangla text is written only on request, through `App\Services\Translation\*`); before it, 2026-11-18 (Bangla versions of storefront text: `HasTranslations`, `ContentLocale`, `ContentTranslationService`, `storefront:translate-drafts`); before it: 2026-11-12 (Amazon source plus catalog-only imports on the purchase-import API; before it, 2026-11-11: browser-side media upload fallback; before it, 2026-11-10: pairing/capture API and token middleware; before it, 2026-10-20, commit 0e5316d)
 
 ## What it does
 The API & Integrations module manages machine-to-machine integrations, headless commerce endpoints, external e-commerce synchronizations, and inbound carrier/payment webhooks. It serves the `/api/v1/storefront/*` headless REST API powering the decoupled Next.js web application, providing cart quotations, server-side checkout, order tracking, and customer account portals. It exposes the `/api/v1/*` website API for external corporate sites to sync catalog SKUs, submit sales leads, and push orders using tenant Bearer API keys. Additionally, it handles bidirectional WooCommerce catalog imports and order status synchronization, Nuport order imports, outbound website change webhooks, and CSRF-exempt webhook endpoints for logistics couriers and online payment gateways.
@@ -62,7 +62,8 @@ The API & Integrations module manages machine-to-machine integrations, headless 
 | Path | What it does |
 | --- | --- |
 | `app/Services/WebsiteWebhookDispatcher.php` | Prepares and queues signed outbound webhook events to external consumer systems. |
-| `app/Services/ContentTranslationService.php` | Writes the Bangla version of English admin text through Google Cloud Translation (company's encrypted key); fills only empty Bangla versions. |
+| `app/Services/ContentTranslationService.php` | Writes the Bangla version of English admin text on request only (the AI icon, the page's translate-all button, the command) through the engine the company chose; fills only empty Bangla versions in the command. |
+| `app/Services/Translation/` | The translation engines behind it: `TranslationEngine` (Google, Azure, OpenAI-compatible, Anthropic), `TranslationSettings` (the company's settings and their setup check), one provider per engine, `TranslationPrompt` (the rules for the AI models). |
 | `app/Services/WooCommerceImportService.php` | Fetches products, variants, images, and categories from WooCommerce via REST. |
 | `app/Services/WooCommerceOrderSyncService.php` | Pushes updated ERP delivery statuses back to remote WooCommerce instances. |
 | `app/Services/NuportOrderImportService.php` | Imports sales orders and customer records from Nuport export formats. |
