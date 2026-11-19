@@ -19,12 +19,12 @@ Important files: `app/Services/Translation/*.php`, `app/Services/ContentTranslat
 Verification:
 - Targeted tests `ContentTranslationServiceTest`, `BanglaAdminFormsTest`, `TranslateStorefrontDraftsCommandTest`, `StorefrontApiTranslationTest`, `CategoryMediaTest`, `TranslationParityTest` and `HasTranslationsTest`: 54 passed after the last code change. Guard and storefront run (`InfoTip`, `MigrationIdentifierLengthTest`, `NextjsSiteSettingsTest`, `StorefrontApiTest` and the translation tests): 266 passed.
 - `vendor/bin/pint --test` on every changed PHP file: passed.
-- Full suite `php artisan test`, first run on `bcd290a`: `Tests: 2 failed, 2 skipped, 4724 passed (56629 assertions)`. The 2 failures were `PhaseFourAdminPagesTest` (storefront settings create and edit pages): they asserted that the page's header actions are only `saveChanges`. The settings pages now also have the intended "Translate all to Bangla" action, so those assertions are updated in the follow-up commit; the file passes (6 tests). The 2 skips are the existing Imagick tests. A second full run is recorded in a further docs-only commit when it ends.
+- Full suite `php artisan test`, on `dd6e723`: `Tests: 2 skipped, 4726 passed (56664 assertions)`, no failures, exit code 0, 725.77 s. The 2 skips are the existing Imagick tests. An earlier run on `bcd290a` had 2 failures in `PhaseFourAdminPagesTest` (the storefront settings pages' header actions did not yet list the new "Translate all to Bangla" action); `dd6e723` updates those assertions, and this run passes.
 - Not checked here: live calls to Google, Azure, DeepSeek or Anthropic (no keys in this environment), and how the AI icon and the header button look in a browser.
 
 Needs Bangla review: every Bangla value added for this change is a first draft: "Translate to Bangla", "Translate all to Bangla", "Write the English text first.", the notification lines (with `:count`), "Translation engine", "AI model name", "AI service address", "Azure region", "Test the engine", "The engine did not answer", the setup and https messages, and the help texts of the Next.js settings section.
 
-Commit status: the change is committed as `bcd290a` on branch `ccr-842c0724-ddqvqb` and pushed to origin. A follow-up commit fixes the settings-page header assertions that the first full run found. Not merged to `main`: that needs the owner's approval (Coolify deploys `main` on push). The website repository is not changed.
+Commit status: committed as `bcd290a`, with the header-assertion fix as `dd6e723`; both are pushed to `ccr-842c0724-ddqvqb`. This note and its full-suite record are the docs-only commit after `dd6e723`. Not merged to `main`: that needs the owner's approval (Coolify deploys `main` on push). The website repository is not changed.
 
 ## 2026-11-18 — Bangla versions of the storefront text (Next.js site, Phase 4 first slice)
 
