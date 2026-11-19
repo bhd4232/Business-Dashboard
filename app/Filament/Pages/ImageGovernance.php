@@ -14,6 +14,7 @@ use Filament\Pages\Page;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\Auth;
 
 /**
@@ -57,6 +58,26 @@ class ImageGovernance extends Page
         return Auth::user()?->isSuperAdmin() ?? false;
     }
 
+    public function getTitle(): string|Htmlable
+    {
+        return __('Image Governance');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Image Governance');
+    }
+
+    public function getSubheading(): ?string
+    {
+        return __('Set monthly image limits and choose which roles need approval before attaching.');
+    }
+
+    public function getPageClasses(): array
+    {
+        return [...parent::getPageClasses(), 'zz-image-governance-page'];
+    }
+
     public function hasSelectedCompany(): bool
     {
         $context = app(CompanyContext::class);
@@ -90,21 +111,25 @@ class ImageGovernance extends Page
         return $schema
             ->statePath('data')
             ->components([
-                Section::make('Monthly image cap per role')
+                Section::make(__('Monthly image cap per role'))
+                    ->icon('heroicon-o-calculator')
+                    ->extraAttributes(['class' => 'zz-ig-card'])
                     ->infoTip(__('The most images a user in each role may generate per calendar month for this company. 0 means unlimited. Super admins are always unlimited. Failed generations do not count.'))
                     ->columns(2)
                     ->schema(collect($roles)->map(fn (string $label, string $role): TextInput => TextInput::make($this->capField($role))
-                        ->label($label)
+                        ->label(__($label))
                         ->numeric()
                         ->minValue(0)
                         ->step(1)
                         ->default(0))->values()->all()),
-                Section::make('Approval before attaching')
+                Section::make(__('Approval before attaching'))
+                    ->icon('heroicon-o-shield-check')
+                    ->extraAttributes(['class' => 'zz-ig-card'])
                     ->infoTip(__('Generations made by these roles land as “pending review”. The image is still generated, but it cannot be set as a product or offer image until someone with the “approve others’ images” permission approves it on the Image Library.'))
                     ->schema([
                         CheckboxList::make('review_roles')
                             ->hiddenLabel()
-                            ->options($roles)
+                            ->options(collect($roles)->map(fn (string $label): string => __($label))->all())
                             ->columns(2),
                     ]),
             ]);
@@ -119,7 +144,7 @@ class ImageGovernance extends Page
     {
         return [
             Action::make('save')
-                ->label('Save')
+                ->label(__('Save'))
                 ->icon(Heroicon::OutlinedCheck)
                 ->visible(fn (): bool => $this->hasSelectedCompany())
                 ->action('save'),
@@ -129,7 +154,7 @@ class ImageGovernance extends Page
     public function save(): void
     {
         if (! $this->hasSelectedCompany()) {
-            Notification::make()->title('Select a company first')->warning()->send();
+            Notification::make()->title(__('Select a company first'))->warning()->send();
 
             return;
         }
@@ -148,7 +173,7 @@ class ImageGovernance extends Page
 
         $this->mount();
 
-        Notification::make()->title('Governance settings saved')->success()->send();
+        Notification::make()->title(__('Governance settings saved'))->success()->send();
     }
 
     /**

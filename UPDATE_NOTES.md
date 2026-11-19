@@ -16,6 +16,22 @@ Verification:
 Commit status:
 - Feature branch only; `main` untouched until the owner approves.
 
+## 2026-11-18 — Image Governance pilot
+
+What changed:
+- Monthly image caps and approval roles are compact cards on the left.
+- This month's image count, estimated spend and by-person/by-provider usage sit in a compact summary panel.
+- Desktop keeps Save in the header; phones get a Save footer above the app bar.
+- Super-admin access, caps, review roles and usage calculations are unchanged.
+
+Verification:
+- `ImageGovernancePageTest` 3 passed; translation/info-tip passed.
+- Browser checks at 1440px and 390px, English and Bangla; captures in `docs/design/image-governance-pilot/`.
+- `npm run build` passed; 320/360/390/768/1440 width check found no overflow.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-18 — Video Governance pilot
 
 What changed:

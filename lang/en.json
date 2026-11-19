@@ -7538,5 +7538,11 @@
     "Reuse prompt": "Reuse prompt",
     "Select a single company from the switcher above to browse its image library.": "Select a single company from the switcher above to browse its image library.",
     "Video ref": "Video ref",
-    "Video references": "Video references"
+    "Video references": "Video references",
+    "Images": "Images",
+    "Images generated": "Images generated",
+    "Monthly image cap per role": "Monthly image cap per role",
+    "No generations yet this month.": "No generations yet this month.",
+    "Select a single company from the switcher above to manage its Image Generation governance.": "Select a single company from the switcher above to manage its Image Generation governance.",
+    "Set monthly image limits and choose which roles need approval before attaching.": "Set monthly image limits and choose which roles need approval before attaching."
 }
