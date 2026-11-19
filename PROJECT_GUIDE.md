@@ -1351,6 +1351,7 @@ The company-scoped Mudarabah module lives under **Investments** in the Filament 
 - Investors list/view/create/edit now use the compact card language; the project picker, portal actions, paper copies, channel-partner bulk action and permissions are unchanged.
 - Investor Groups list/view/create/edit now use the compact card language; start/close/cycle actions, member deposits, projects and permissions are unchanged.
 - Channel Partners list/view/create/edit now use the compact card language; partner ID/NID uniqueness, portal invite/open actions, documents, payment accounts, commission figures and permissions are unchanged.
+- Investor Drafts list/review/Trash now use the compact card language; import parsing, blocking issues, confirmation, reject/discard, portal documents and permissions are unchanged.
 - Project Settlements list/view now use the compact card language; settlement confirmation/void, payout completion and permissions are unchanged.
 - Customer Payments list/view/create/edit/Trash now use the compact card language; account/customer balance updates, test-payment Trash rules, filters and permissions are unchanged.
 - Supplier Payments list/view/create/edit/Trash now use the compact card language; account/supplier balance updates, supplier-account advances, test-payment Trash rules, filters and permissions are unchanged.
