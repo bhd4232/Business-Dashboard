@@ -16916,3 +16916,160 @@ a.zz-ai-tool-card:hover {
         min-height: 13rem;
     }
 }
+/* Channel Partners pilot: compact desktop rows, phone partner cards. */
+.zz-partner-media {
+    align-content: center;
+    justify-content: center;
+    background: var(--pv-soft);
+    color: var(--pv-softink);
+}
+
+.zz-pd-fact.is-due b {
+    color: var(--pv-warnink);
+}
+
+.fi-resource-channel-partners.zz-list-page .zz-partner-card-cell,
+.fi-resource-channel-partners.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-channel-partners.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+@media (max-width: 767px) {
+    .fi-resource-channel-partners.zz-list-page .fi-ta-table {
+        width: 100%;
+        min-width: 0;
+        table-layout: fixed;
+    }
+
+    .fi-resource-channel-partners.zz-list-page .fi-ta-table tbody {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .fi-resource-channel-partners.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-channel-partners.zz-list-page .fi-ta-row {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-channel-partners.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-channel-partners.zz-list-page .fi-ta-row > .zz-partner-card-cell,
+    .fi-resource-channel-partners.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+
+    .fi-resource-channel-partners.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-channel-partners.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+}
+
+.zz-partner-card {
+    display: grid;
+    gap: 0.5rem;
+    min-width: 0;
+}
+
+.zz-partner-card-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+}
+
+.zz-partner-card-identity {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    gap: 0.125rem;
+}
+
+.zz-partner-card-identity b {
+    color: var(--ol-ink);
+    font-size: 0.9375rem;
+    font-weight: 750;
+    overflow-wrap: anywhere;
+}
+
+.zz-partner-card-identity span {
+    color: var(--ol-muted);
+    font-size: 0.75rem;
+    overflow-wrap: anywhere;
+}
+
+.zz-partner-card-status {
+    flex: none;
+    padding: 0.1875rem 0.5rem;
+    border-radius: 999px;
+    background: var(--ol-chip);
+    color: var(--ol-chipink);
+    font-size: 0.6875rem;
+    font-weight: 650;
+    white-space: nowrap;
+}
+
+.zz-partner-card-status-ok { background: var(--ol-okbg); color: var(--ol-okink); }
+.zz-partner-card-status-plain { background: var(--ol-chip); color: var(--ol-chipink); }
+
+.zz-partner-card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+}
+
+.zz-partner-card-chip {
+    padding: 0.1875rem 0.5rem;
+    border-radius: 999px;
+    background: var(--ol-chip);
+    color: var(--ol-chipink);
+    font-size: 0.6875rem;
+    font-weight: 600;
+}
+
+.zz-partner-card-chip.is-warn { background: var(--ol-warnbg); color: var(--ol-warnink); }
+
+.zz-partner-card-metrics {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+    padding-top: 0.125rem;
+}
+
+.zz-partner-card-metrics > div {
+    display: grid;
+    gap: 0.0625rem;
+    min-width: 0;
+}
+
+.zz-partner-card-metrics span {
+    color: var(--ol-muted);
+    font-size: 0.625rem;
+    font-weight: 650;
+    letter-spacing: 0.035em;
+    text-transform: uppercase;
+}
+
+.zz-partner-card-metrics b {
+    color: var(--ol-ink);
+    font-size: 0.875rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+.zz-partner-card-metrics b.is-due { color: var(--ol-warnink); }

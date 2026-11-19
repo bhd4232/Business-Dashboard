@@ -1,5 +1,21 @@
 # Update Notes
 
+## 2026-11-19 — Channel Partners pilot
+
+What changed:
+- Channel Partners list uses compact name/phone rows and phone cards with partner ID, investor count, commission earned/due and active status.
+- View uses an identity header, active-capital/earned/paid/due facts, Partner Details, Payment Account and Notes cards.
+- Investors brought in and Commission become compact phone cards.
+- Create/edit use Channel Partner, Payment Account and Notes open cards; Save stays in the desktop header, and the shared phone save bar appears when the form changes.
+
+Verification:
+- `ChannelPartnerTest` 5 passed (design assertion added); translation/info-tip passed.
+- Browser checks at 1440px and 390px, English and Bangla; captures in `docs/design/channel-partners-pilot/`.
+- Dark-mode phone check for list and view; `npm run build` passed; 320/360/390/768/1440 width check found no overflow.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-18 — Image Library gallery pilot
 
 What changed:

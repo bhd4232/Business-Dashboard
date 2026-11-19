@@ -9,6 +9,7 @@ use Filament\Actions\ViewAction;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -41,7 +42,12 @@ class ReferredInvestorsRelationManager extends RelationManager
                 TextColumn::make('name')->label(__('Name'))->searchable(),
                 TextColumn::make('phone')->label(__('Phone')),
                 TextColumn::make('active_capital')->label(__('Active capital'))->moneyWithoutTrailingZeroes('BDT')->placeholder('-'),
+                ViewColumn::make('phone_card')
+                    ->view('filament.channel-partners.relation-investor-card')
+                    ->label('')
+                    ->hiddenFrom('md'),
             ])
+            ->extraAttributes(['class' => 'zz-project-relation'])
             ->recordActions([
                 ViewAction::make()->url(fn (Investor $record): string => InvestorResource::getUrl('view', ['record' => $record])),
             ]);
