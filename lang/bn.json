@@ -7538,5 +7538,11 @@
     "Reuse prompt": "প্রম্পট পুনরায় ব্যবহার",
     "Select a single company from the switcher above to browse its image library.": "ইমেজ লাইব্রেরি দেখতে উপরের সুইচার থেকে একটি কোম্পানি নির্বাচন করুন।",
     "Video ref": "ভিডিও রেফ",
-    "Video references": "ভিডিও রেফারেন্স"
+    "Video references": "ভিডিও রেফারেন্স",
+    "Images": "ছবি",
+    "Images generated": "তৈরি ছবি",
+    "Monthly image cap per role": "ভূমিকা অনুযায়ী মাসিক ইমেজ সীমা",
+    "No generations yet this month.": "এই মাসে এখনো কোনো ছবি তৈরি হয়নি।",
+    "Select a single company from the switcher above to manage its Image Generation governance.": "ইমেজ জেনারেশন গভর্ন্যান্স ম্যানেজ করতে উপরের সুইচার থেকে একটি কোম্পানি নির্বাচন করুন।",
+    "Set monthly image limits and choose which roles need approval before attaching.": "মাসিক ইমেজ সীমা নির্ধারণ করুন এবং কোন ভূমিকার জন্য সংযুক্ত করার আগে অনুমোদন লাগবে তা বেছে নিন।"
 }

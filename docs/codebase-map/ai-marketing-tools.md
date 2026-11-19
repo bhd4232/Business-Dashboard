@@ -256,3 +256,9 @@ The AI & Marketing Tools module provides a suite of generative AI and digital ad
 - `ImageLibrary` adds custom search/status/context/kind/favourites/video-reference/review/attached/user query state and a `library_card` ViewColumn; the existing table still supplies records, filters and actions.
 - `filament.pages.image-library` renders the compact toolbar and `filament/image-library/card.blade.php` renders image cards that invoke existing Reuse/favourite/video-reference/review actions.
 - Generation/review rules, storage and permissions are unchanged.
+
+
+## Image Governance pilot (2026-11-18)
+
+- `ImageGovernance` adds page title/subheading/classes, translated role labels and compact cap/approval cards; `image-governance.blade.php` adds the usage summary and phone Save footer.
+- Scoped `zz-image-governance-page` CSS mirrors the Video Governance layout. Cap/review saves, usage calculations and super-admin access are unchanged.
