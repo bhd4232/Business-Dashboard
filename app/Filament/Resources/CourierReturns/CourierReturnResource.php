@@ -12,6 +12,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\Auth;
+use App\Support\Lang;
 
 class CourierReturnResource extends Resource
 {
@@ -34,20 +35,20 @@ class CourierReturnResource extends Resource
             ->defaultSort('created_at', 'desc')
             ->columns([
                 TextColumn::make('booking.tracking_id')
-                    ->label('Tracking ID')
+                    ->label(__('Tracking ID'))
                     ->searchable(),
                 TextColumn::make('booking.order.order_number')
-                    ->label('Invoice')
+                    ->label(__('Invoice'))
                     ->searchable(),
                 TextColumn::make('provider.name')
-                    ->label('Provider'),
+                    ->label(__('Provider')),
                 TextColumn::make('provider_reference')
-                    ->label('Return Reference')
+                    ->label(__('Return Reference'))
                     ->placeholder('-')
                     ->searchable(),
                 TextColumn::make('status')
                     ->badge()
-                    ->formatStateUsing(fn (?string $state): string => CourierReturn::STATUSES[$state ?? ''] ?? str($state)->headline()->toString()),
+                    ->formatStateUsing(fn (?string $state): string => Lang::map(CourierReturn::STATUSES)[$state ?? ''] ?? str($state)->headline()->toString()),
                 TextColumn::make('reason')
                     ->limit(60)
                     ->placeholder('-'),
@@ -57,7 +58,7 @@ class CourierReturnResource extends Resource
             ])
             ->filters([
                 SelectFilter::make('status')
-                    ->options(CourierReturn::STATUSES),
+                    ->options(Lang::map(CourierReturn::STATUSES)),
             ]);
     }
 

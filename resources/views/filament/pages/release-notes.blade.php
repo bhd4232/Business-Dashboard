@@ -12,13 +12,13 @@
             >
                 <x-slot name="afterHeader">
                     <x-filament::badge color="warning" icon="heroicon-m-bell-alert">
-                        Awaiting your approval
+                        {{ __('Awaiting your approval') }}
                     </x-filament::badge>
                 </x-slot>
 
                 {{-- info-tip:keep (warning before upgrading) --}}
                 <p class="text-sm text-gray-600 dark:text-gray-400">
-                    Your installed release remains identified separately below. Save unfinished work before upgrading.
+                    {{ __('Your installed release remains identified separately below. Save unfinished work before upgrading.') }}
                 </p>
 
                 <x-slot name="footer">
@@ -28,7 +28,7 @@
                         icon="heroicon-o-arrow-up-circle"
                         x-on:click="$dispatch('open-modal', { id: 'app-upgrade-confirmation' })"
                     >
-                        Upgrade App
+                        {{ __('Upgrade App') }}
                     </x-filament::button>
                 </x-slot>
             </x-filament::section>
@@ -56,7 +56,7 @@
                     color="gray"
                     icon="heroicon-m-arrow-top-right-on-square"
                 >
-                    Open Version Endpoint
+                    {{ __('Open Version Endpoint') }}
                 </x-filament::button>
             </x-slot>
         </x-filament::section>
@@ -153,10 +153,10 @@
                 :heading="\App\Support\InfoTip::heading('Production Update Rules', __('Follow these safeguards for every live deployment.'))"
             >
                 <ul class="list-disc space-y-2 ps-5 text-sm text-gray-700 dark:text-gray-300">
-                    <li>Create a database backup before every live update.</li>
-                    <li>Use <code>php artisan migrate --force</code> for production migrations.</li>
-                    <li>Never run <code>migrate:fresh</code>, <code>migrate:refresh</code>, <code>migrate:reset</code>, or <code>db:wipe</code> against the live database.</li>
-                    <li>Update <code>CHANGELOG.md</code>, the GitHub release notes, and the app version for every release.</li>
+                    <li>{{ __('Create a database backup before every live update.') }}</li>
+                    <li>{{ __('Use') }} <code>{{ __('php artisan migrate --force') }}</code> {{ __('for production migrations.') }}</li>
+                    <li>{{ __('Never run') }} <code>{{ __('migrate:fresh') }}</code>, <code>{{ __('migrate:refresh') }}</code>, <code>{{ __('migrate:reset') }}</code>{{ __(', or') }} <code>{{ __('db:wipe') }}</code> {{ __('against the live database.') }}</li>
+                    <li>{{ __('Update') }} <code>{{ __('CHANGELOG.md') }}</code>{{ __(', the GitHub release notes, and the app version for every release.') }}</li>
                 </ul>
             </x-filament::section>
         @endif

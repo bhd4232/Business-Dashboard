@@ -12,6 +12,7 @@ use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Illuminate\Validation\Rules\Unique;
+use App\Support\Lang;
 
 class ResellerForm
 {
@@ -20,7 +21,7 @@ class ResellerForm
         return $schema
             ->columns(1)
             ->components([
-                Section::make('Applicant')
+                Section::make(__('Applicant'))
                     ->columnSpanFull()
                     ->schema([
                         TextInput::make('name')
@@ -33,20 +34,20 @@ class ResellerForm
                             ->email()
                             ->maxLength(255),
                         Toggle::make('is_active')
-                            ->label('Active')
+                            ->label(__('Active'))
                             ->default(true),
                     ])
                     ->columns(2),
 
-                Section::make('Reseller')
+                Section::make(__('Reseller'))
                     ->columnSpanFull()
                     ->schema([
                         Select::make('reseller_status')
-                            ->label('Status')
-                            ->options(Customer::RESELLER_STATUSES)
+                            ->label(__('Status'))
+                            ->options(Lang::map(Customer::RESELLER_STATUSES))
                             ->required(),
                         TextInput::make('business_name')
-                            ->label('Business / shop name')
+                            ->label(__('Business / shop name'))
                             ->maxLength(255),
                         // Only this reseller's own company's levels can be picked (owner decision 2026-10-16).
                         Select::make('reseller_level_id')
@@ -62,7 +63,7 @@ class ResellerForm
                             ->placeholder(__('No level'))
                             ->native(false),
                         TextInput::make('reseller_slug')
-                            ->label('Store URL slug')
+                            ->label(__('Store URL slug'))
                             ->infoTip(__('The public store is reachable at {your-domain}/store/{slug}. Unique per company. Leave blank to auto-generate on approval.'))
                             ->maxLength(255)
                             ->rule('alpha_dash')
@@ -75,7 +76,7 @@ class ResellerForm
                                 },
                             ),
                         Textarea::make('reseller_note')
-                            ->label('Application / rejection note')
+                            ->label(__('Application / rejection note'))
                             ->rows(3)
                             ->columnSpanFull(),
                     ])

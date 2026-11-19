@@ -92,7 +92,7 @@
                             @endif
                             @if (! empty($entry['tokens']))
                                 <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                                    {{ __(':count tokens', ['count' => number_format($entry['tokens'])]) }}@if (! empty($entry['cost'])) · ${{ number_format($entry['cost'], 4) }}@endif
+                                    {{ __(':count tokens', ['count' => \App\Support\BanglaDigits::numberFormat($entry['tokens'])]) }}@if (! empty($entry['cost'])) · ${{ \App\Support\BanglaDigits::numberFormat($entry['cost'], 4) }}@endif
                                 </p>
                             @endif
                         </div>
@@ -135,8 +135,8 @@
                                 @endif
                             </p>
                             <p class="text-xs text-gray-500 dark:text-gray-400">
-                                {{ $version->published_at?->format('d M Y, H:i') }}
-                                · {{ __(\App\Models\AiInstructionVersion::SOURCES[$version->source] ?? $version->source) }}
+                                {{ $version->published_at?->localFormat('d M Y, H:i') }}
+                                · {{ __(\App\Support\Lang::map(\App\Models\AiInstructionVersion::SOURCES)[$version->source] ?? $version->source) }}
                                 @if ($version->publisher) · {{ $version->publisher->name }} @endif
                                 @if ($version->change_note) · {{ $version->change_note }} @endif
                             </p>

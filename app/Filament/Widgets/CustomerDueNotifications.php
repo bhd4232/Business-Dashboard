@@ -32,7 +32,7 @@ class CustomerDueNotifications extends TableWidget
     public function table(Table $table): Table
     {
         return $table
-            ->heading('Customer Due Notifications')
+            ->heading(__('Customer Due Notifications'))
             // info-tip:keep (a live alert message)
             ->description(fn (): string => app(CustomerDueAlertService::class)->message())
             ->query(fn (): Builder => app(CustomerDueAlertService::class)
@@ -41,24 +41,24 @@ class CustomerDueNotifications extends TableWidget
                 ->orderBy('name'))
             ->columns([
                 TextColumn::make('name')
-                    ->label('Customer')
+                    ->label(__('Customer'))
                     ->searchable()
                     ->sortable(),
 
                 TextColumn::make('phone')
-                    ->label('Phone')
+                    ->label(__('Phone'))
                     ->placeholder('-')
                     ->searchable(),
 
                 TextColumn::make('customer_type')
-                    ->label('Type')
+                    ->label(__('Type'))
                     ->badge()
                     ->formatStateUsing(fn (?string $state): ?string => Customer::typeLabel($state))
                     ->placeholder('-')
                     ->sortable(),
 
                 TextColumn::make('current_balance')
-                    ->label('Due Amount')
+                    ->label(__('Due Amount'))
                     ->moneyWithoutTrailingZeroes('BDT')
                     ->badge()
                     ->color('warning')
@@ -66,12 +66,12 @@ class CustomerDueNotifications extends TableWidget
             ])
             ->recordActions([
                 Action::make('viewCustomer')
-                    ->label('View')
+                    ->label(__('View'))
                     ->icon(Heroicon::OutlinedEye)
                     ->url(fn (Customer $record): string => CustomerResource::getUrl('view', ['record' => $record])),
 
                 Action::make('editCustomer')
-                    ->label('Edit')
+                    ->label(__('Edit'))
                     ->icon(Heroicon::OutlinedPencilSquare)
                     ->url(fn (Customer $record): string => CustomerResource::getUrl('edit', ['record' => $record]))
                     ->visible(fn (): bool => Auth::user()?->canPerformModelAbility('update', Customer::class) ?? false),

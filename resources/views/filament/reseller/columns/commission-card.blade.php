@@ -26,15 +26,15 @@
         <div class="grid grid-cols-3 gap-2 text-sm">
             <div>
                 <div class="text-xs text-gray-500 dark:text-gray-400">{{ __('Sale amount') }}</div>
-                <div class="font-semibold tabular-nums">{{ MoneyFormatter::currency($record->sales_amount, $currency) }}</div>
+                <div class="font-semibold tabular-nums">{{ MoneyFormatter::screenCurrency($record->sales_amount, $currency) }}</div>
             </div>
             <div>
                 <div class="text-xs text-gray-500 dark:text-gray-400">{{ __('Your cost') }}</div>
-                <div class="font-semibold tabular-nums">{{ MoneyFormatter::currency($record->base_amount, $currency) }}</div>
+                <div class="font-semibold tabular-nums">{{ MoneyFormatter::screenCurrency($record->base_amount, $currency) }}</div>
             </div>
             <div>
                 <div class="text-xs text-gray-500 dark:text-gray-400">{{ __('My profit') }}</div>
-                <div class="font-semibold tabular-nums text-success-700 dark:text-success-400">{{ MoneyFormatter::currency($record->amount, $currency) }}</div>
+                <div class="font-semibold tabular-nums text-success-700 dark:text-success-400">{{ MoneyFormatter::screenCurrency($record->amount, $currency) }}</div>
             </div>
         </div>
         <div class="text-xs text-gray-500 dark:text-gray-400">

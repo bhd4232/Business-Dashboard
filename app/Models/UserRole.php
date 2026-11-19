@@ -2,13 +2,30 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\TranslatesSystemName;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Validation\ValidationException;
 
 class UserRole extends Model
 {
-    use SoftDeletes;
+    use SoftDeletes, TranslatesSystemName;
+
+    /** The roles the system ships with; an admin's own roles keep their typed names. */
+    protected function systemMarkerAttribute(): string
+    {
+        return 'slug';
+    }
+
+    protected function systemDefaultNames(): array
+    {
+        return [...array_values(User::ROLES), 'Trade Owner'];
+    }
+
+    protected function isSystemNamedRecord(): bool
+    {
+        return in_array($this->attributes['slug'] ?? null, [...array_keys(User::ROLES), 'trade_owner'], true);
+    }
 
     protected static function booted(): void
     {

@@ -71,8 +71,8 @@ class AppUpgradeController extends Controller
             )
         ) {
             Notification::make()
-                ->title('Upgrade is not ready yet')
-                ->body('The deployment changed while you were upgrading. Your current app was kept; please try again shortly.')
+                ->title(__('Upgrade is not ready yet'))
+                ->body(__('The deployment changed while you were upgrading. Your current app was kept; please try again shortly.'))
                 ->warning()
                 ->send();
 
@@ -81,7 +81,7 @@ class AppUpgradeController extends Controller
 
         if (! $appUpdates->isAvailable($user->fresh())) {
             Notification::make()
-                ->title('App is already up to date')
+                ->title(__('App is already up to date'))
                 ->info()
                 ->send();
 
@@ -92,8 +92,8 @@ class AppUpgradeController extends Controller
         $appUpdates->acknowledge($user);
 
         Notification::make()
-            ->title('App upgraded')
-            ->body('The latest app files are now loaded.')
+            ->title(__('App upgraded'))
+            ->body(__('The latest app files are now loaded.'))
             ->success()
             ->send();
 

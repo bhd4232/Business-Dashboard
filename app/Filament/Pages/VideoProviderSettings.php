@@ -22,6 +22,7 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\Auth;
+use App\Support\Lang;
 
 /**
  * 12_AI_TOOL_MENU_VIDEO_GENERATION_PLAN.md §6.1 / §7.3 — where a super admin
@@ -89,8 +90,8 @@ class VideoProviderSettings extends Page
             ->statePath('data')
             ->components([
                 Repeater::make('video_provider_profiles')
-                    ->label('Video providers')
-                    ->addActionLabel('Add video provider')
+                    ->label(__('Video providers'))
+                    ->addActionLabel(__('Add video provider'))
                     ->reorderable(false)
                     ->collapsible()
                     ->collapsed()
@@ -104,7 +105,7 @@ class VideoProviderSettings extends Page
                         TextInput::make('drive_folder_id')
                             ->label(__('Google Drive folder ID or link'))
                             ->maxLength(500)
-                            ->placeholder('https://drive.google.com/drive/folders/…')
+                            ->placeholder(__('https://drive.google.com/drive/folders/…'))
                             ->infoTip(fn (): string => $this->driveHelperText()),
                     ])
                     ->columnSpanFull(),
@@ -136,26 +137,26 @@ class VideoProviderSettings extends Page
             Hidden::make('id'),
             Hidden::make('has_api_key'),
             TextInput::make('label')
-                ->label('Display name')
+                ->label(__('Display name'))
                 ->required()
                 ->maxLength(100)
-                ->placeholder('e.g. Stability — image to video'),
+                ->placeholder(__('e.g. Stability — image to video')),
             Select::make('api_format')
-                ->label('Provider type')
-                ->options(VideoProviderSettingsService::API_FORMATS)
+                ->label(__('Provider type'))
+                ->options(Lang::map(VideoProviderSettingsService::API_FORMATS))
                 ->default('stability')
                 ->required()
                 ->native(false)
                 ->live(),
             TextInput::make('model')
-                ->label('Model')
+                ->label(__('Model'))
                 ->maxLength(120)
                 ->infoTip(fn (Get $get): string => $get('api_format') === 'stability'
                     ? __("Not used — Stability's image-to-video endpoint has no model choice.")
                     : __('Optional. Forwarded to the endpoint if it accepts one.'))
                 ->visible(fn (Get $get): bool => $get('api_format') !== 'stability'),
             TextInput::make('cost_per_video')
-                ->label('Approx. cost per video')
+                ->label(__('Approx. cost per video'))
                 ->numeric()
                 ->minValue(0)
                 ->step('0.0001')
@@ -166,18 +167,18 @@ class VideoProviderSettings extends Page
                 ->url()
                 ->maxLength(500)
                 ->required(fn (Get $get): bool => $get('api_format') === 'custom')
-                ->placeholder("Leave blank for the provider's default endpoint")
+                ->placeholder(__('Leave blank for the provider\'s default endpoint'))
                 ->columnSpanFull(),
             TextInput::make('poll_url_template')
-                ->label('Poll URL template')
+                ->label(__('Poll URL template'))
                 ->maxLength(500)
                 ->required(fn (Get $get): bool => $get('api_format') === 'custom')
                 ->visible(fn (Get $get): bool => $get('api_format') === 'custom')
-                ->placeholder('https://your-host/jobs/{job_id}')
+                ->placeholder(__('https://your-host/jobs/{job_id}'))
                 ->infoTip(__('The status-check URL for a submitted job. {job_id} is replaced with the provider\'s own job id.'))
                 ->columnSpanFull(),
             TextInput::make('api_key')
-                ->label('API key')
+                ->label(__('API key'))
                 ->password()
                 ->revealable()
                 ->maxLength(500)
@@ -186,7 +187,7 @@ class VideoProviderSettings extends Page
                     ? __('Saved and encrypted — leave blank to keep it.')
                     : __('Stored encrypted per company.')),
             Toggle::make('is_default')
-                ->label("Use as this company's default provider")
+                ->label(__('Use as this company\'s default provider'))
                 ->columnSpanFull(),
         ];
     }
@@ -195,7 +196,7 @@ class VideoProviderSettings extends Page
     {
         return [
             Action::make('save')
-                ->label('Save changes')
+                ->label(__('Save changes'))
                 ->icon(Heroicon::OutlinedCheck)
                 ->keyBindings(['mod+s'])
                 ->visible(fn (): bool => $this->hasSelectedCompany())
@@ -206,7 +207,7 @@ class VideoProviderSettings extends Page
     public function save(): void
     {
         if (! $this->hasSelectedCompany()) {
-            Notification::make()->title('Select a single company first')->warning()->send();
+            Notification::make()->title(__('Select a single company first'))->warning()->send();
 
             return;
         }
@@ -223,6 +224,6 @@ class VideoProviderSettings extends Page
 
         $this->mount();
 
-        Notification::make()->title('Video providers saved')->success()->send();
+        Notification::make()->title(__('Video providers saved'))->success()->send();
     }
 }

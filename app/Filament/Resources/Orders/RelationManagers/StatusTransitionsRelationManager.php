@@ -4,12 +4,19 @@ namespace App\Filament\Resources\Orders\RelationManagers;
 
 use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
+use App\Support\Lang;
 
 class StatusTransitionsRelationManager extends OrderLedgerRelationManager
 {
     protected static string $relationship = 'statusTransitions';
 
     protected static ?string $title = 'Status History';
+
+    public static function getTitle(Model $ownerRecord, string $pageClass): string
+    {
+        return __('Status History');
+    }
 
     public function ledgerCount(): int
     {

@@ -25,6 +25,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Validation\ValidationException;
+use App\Support\Lang;
 
 /**
  * The queue of requests investors send from the portal
@@ -88,7 +89,7 @@ class InvestorRequestResource extends Resource
     public static function table(Table $table): Table
     {
         $portal = app(InvestorPortalService::class);
-        $money = fn ($state): string => $state === null ? '-' : MoneyFormatter::currency($state);
+        $money = fn ($state): string => $state === null ? '-' : MoneyFormatter::screenCurrency($state);
 
         return $table
             ->modifyQueryUsing(fn ($query) => $query->with(['investor', 'project', 'group', 'payout.settlement.project']))
@@ -142,7 +143,7 @@ class InvestorRequestResource extends Resource
                             ->infoTip(__('The group the investor asked for. If it has started since, pick another open group.')) : null,
                         $record->type === InvestorRequest::TYPE_TOP_UP ? TextInput::make('amount')->label(__('Amount received'))->numeric()->minValue(0.01)->required() : null,
                         $record->type === InvestorRequest::TYPE_TOP_UP ? DatePicker::make('invested_at')->label(__('Received on'))->required() : null,
-                        $record->type === InvestorRequest::TYPE_TOP_UP ? Select::make('payment_method')->label(__('Payment method'))->options(Investment::PAYMENT_METHODS)->required() : null,
+                        $record->type === InvestorRequest::TYPE_TOP_UP ? Select::make('payment_method')->label(__('Payment method'))->options(Lang::map(Investment::PAYMENT_METHODS))->required() : null,
                         $record->type === InvestorRequest::TYPE_TOP_UP ? TextInput::make('payment_reference')->label(__('Reference'))->maxLength(255) : null,
                         $record->type === InvestorRequest::TYPE_TOP_UP && $record->project?->investment_closes_at && ! $record->project->isWithinInvestmentWindow()
                             ? Textarea::make('override_reason')->label(__('Reason for adding after the window closed'))->required() : null,
@@ -191,9 +192,9 @@ class InvestorRequestResource extends Resource
     protected static function details(InvestorRequest $record, InvestorPortalService $portal): string
     {
         return match ($record->type) {
-            InvestorRequest::TYPE_TOP_UP => trim(static::targetLabel($record, $portal).' · '.MoneyFormatter::currency($record->amount).' · '.(Investment::PAYMENT_METHODS[$record->payload['payment_method'] ?? ''] ?? '').(filled($record->payload['payment_reference'] ?? null) ? ' · '.$record->payload['payment_reference'] : '')),
+            InvestorRequest::TYPE_TOP_UP => trim(static::targetLabel($record, $portal).' · '.MoneyFormatter::screenCurrency($record->amount).' · '.(Lang::map(Investment::PAYMENT_METHODS)[$record->payload['payment_method'] ?? ''] ?? '').(filled($record->payload['payment_reference'] ?? null) ? ' · '.$record->payload['payment_reference'] : '')),
             InvestorRequest::TYPE_WITHDRAWAL => static::targetLabel($record, $portal),
-            InvestorRequest::TYPE_REINVEST => trim($portal->projectLabel($record->payout?->settlement?->project).' · '.__(InvestorCycleElection::ELECTIONS[$record->payload['election'] ?? ''] ?? '').(($record->project || $record->group) ? ' → '.static::targetLabel($record, $portal) : '').($record->amount !== null ? ' · '.MoneyFormatter::currency($record->amount) : '')),
+            InvestorRequest::TYPE_REINVEST => trim($portal->projectLabel($record->payout?->settlement?->project).' · '.__(Lang::map(InvestorCycleElection::ELECTIONS)[$record->payload['election'] ?? ''] ?? '').(($record->project || $record->group) ? ' → '.static::targetLabel($record, $portal) : '').($record->amount !== null ? ' · '.MoneyFormatter::screenCurrency($record->amount) : '')),
             default => '-',
         };
     }

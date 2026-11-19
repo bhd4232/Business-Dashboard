@@ -113,6 +113,18 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->singleton(CompanyContext::class);
         $this->app->alias(CompanyContext::class, 'company.context');
+
+        // Bangla digits for dates, times and Filament's counts (owner request 2026-11-16); identifiers stay Latin.
+        $this->app->bind(\Filament\Tables\Columns\TextColumn::class, \App\Filament\Tables\Columns\LocalizedTextColumn::class);
+        $this->app->bind(\Filament\Infolists\Components\TextEntry::class, \App\Filament\Infolists\Components\LocalizedTextEntry::class);
+        $this->app->bind(\Filament\Widgets\StatsOverviewWidget\Stat::class, \App\Filament\Widgets\Support\LocalizedStat::class);
+        $this->app->bind(\Filament\Schemas\Components\Tabs\Tab::class, \App\Filament\Schemas\LocalizedTab::class);
+        $this->app->extend('translator', function ($translator) {
+            $counting = new \App\Support\BanglaCountTranslator($translator->getLoader(), $translator->getLocale());
+            $counting->setFallback($translator->getFallback());
+
+            return $counting;
+        });
         $this->app->singleton(StorageSettingsService::class);
         $this->app->singleton(CompanyStorageService::class);
         $this->app->scoped(ResellerPricing::class);
@@ -215,7 +227,7 @@ class AppServiceProvider extends ServiceProvider
                     $state /= $resolvedDivideBy;
                 }
 
-                return MoneyFormatter::currency($state, (string) $resolvedCurrency, $resolvedDecimals);
+                return MoneyFormatter::screenCurrency($state, (string) $resolvedCurrency, $resolvedDecimals);
             });
 
             return $this;
@@ -242,7 +254,7 @@ class AppServiceProvider extends ServiceProvider
                     $state /= $resolvedDivideBy;
                 }
 
-                return MoneyFormatter::currency($state, (string) $resolvedCurrency, $resolvedDecimals);
+                return MoneyFormatter::screenCurrency($state, (string) $resolvedCurrency, $resolvedDecimals);
             });
 
             return $this;
@@ -269,7 +281,7 @@ class AppServiceProvider extends ServiceProvider
                     $state /= $divideBy;
                 }
 
-                return MoneyFormatter::currency($state, (string) $resolvedCurrency, $resolvedDecimals);
+                return MoneyFormatter::screenCurrency($state, (string) $resolvedCurrency, $resolvedDecimals);
             });
 
             return $this;
@@ -289,6 +301,39 @@ class AppServiceProvider extends ServiceProvider
             // Trade Portal is phone first too.
             $table->stackedOnMobile(fn (): bool => in_array(Filament::getCurrentPanel()?->getId(), ['office', 'investor', 'trade'], true));
         });
+
+        // A date the screens print by hand: Carbon's format() is always English, localFormat() follows the admin's
+        // language (month names, and Bangla digits in Bangla). Identifiers are never printed through it.
+        foreach ([\Carbon\Carbon::class, \Carbon\CarbonImmutable::class] as $carbonClass) {
+            $carbonClass::macro('localFormat', function (string $format): string {
+                /** @var \Carbon\CarbonInterface $this */
+                return \App\Support\BanglaDigits::formatDate($this, $format);
+            });
+        }
+
+        // Filament's default date, date-time and time formats: month names in Bangla, "16 November 2026".
+        $bangla = fn (): bool => app()->getLocale() === 'bn';
+        Table::configureUsing(function (Table $table) use ($bangla): void {
+            $table->defaultDateDisplayFormat(fn (): string => $bangla() ? 'j F Y' : 'M j, Y')
+                ->defaultDateTimeDisplayFormat(fn (): string => $bangla() ? 'j F Y, H:i' : 'M j, Y H:i:s')
+                ->defaultTimeDisplayFormat(fn (): string => $bangla() ? 'H:i' : 'H:i:s');
+        });
+        \Filament\Schemas\Schema::configureUsing(function (\Filament\Schemas\Schema $schema) use ($bangla): void {
+            $schema->defaultDateDisplayFormat(fn (): string => $bangla() ? 'j F Y' : 'M j, Y')
+                ->defaultDateTimeDisplayFormat(fn (): string => $bangla() ? 'j F Y, H:i' : 'M j, Y H:i:s')
+                ->defaultTimeDisplayFormat(fn (): string => $bangla() ? 'H:i' : 'H:i:s');
+        });
+
+        // Bangla admin (owner request 2026-11-16): a label Filament builds itself from a field or column name
+        // ("Tracking id", "Cod amount") is translated like a hand-written one. A name with no key in
+        // lang/bn.json stays English, so this never hides a label. AdminSidebarBanglaTest-style key checks
+        // are in AutoLabelTranslationTest.
+        \Filament\Forms\Components\Field::configureUsing(fn (\Filament\Forms\Components\Field $field) => $field->translateLabel());
+        \Filament\Infolists\Components\Entry::configureUsing(fn (\Filament\Infolists\Components\Entry $entry) => $entry->translateLabel());
+        \Filament\Tables\Columns\Column::configureUsing(fn (\Filament\Tables\Columns\Column $column) => $column->translateLabel());
+        \Filament\Tables\Filters\BaseFilter::configureUsing(fn (\Filament\Tables\Filters\BaseFilter $filter) => $filter->translateLabel());
+        // An action's label built from its name ("Generate woocommerce webhook secret") is translated the same way.
+        \Filament\Actions\Action::configureUsing(fn (\Filament\Actions\Action $action) => $action->translateLabel());
 
         // Every FileUpload gets a label-row "Remove" action so an image whose
         // preview is stuck loading (slow/failing media URL, offline webview)

@@ -20,6 +20,7 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\Auth;
+use App\Support\Lang;
 
 /**
  * 11_AI_TOOL_MENU_IMAGE_GENERATION_PLAN.md §6.1 / §7 — where a super admin
@@ -85,8 +86,8 @@ class ImageProviderSettings extends Page
             ->statePath('data')
             ->components([
                 Repeater::make('image_provider_profiles')
-                    ->label('Image providers')
-                    ->addActionLabel('Add image provider')
+                    ->label(__('Image providers'))
+                    ->addActionLabel(__('Add image provider'))
                     ->reorderable(false)
                     ->collapsible()
                     ->collapsed()
@@ -111,19 +112,19 @@ class ImageProviderSettings extends Page
             Hidden::make('id'),
             Hidden::make('has_api_key'),
             TextInput::make('label')
-                ->label('Display name')
+                ->label(__('Display name'))
                 ->required()
                 ->maxLength(100)
-                ->placeholder('e.g. OpenAI — high quality'),
+                ->placeholder(__('e.g. OpenAI — high quality')),
             Select::make('api_format')
-                ->label('Provider type')
-                ->options(ImageProviderSettingsService::API_FORMATS)
+                ->label(__('Provider type'))
+                ->options(Lang::map(ImageProviderSettingsService::API_FORMATS))
                 ->default('openai')
                 ->required()
                 ->native(false)
                 ->live(),
             TextInput::make('model')
-                ->label('Model')
+                ->label(__('Model'))
                 ->required()
                 ->maxLength(120)
                 ->placeholder(fn (Get $get): string => match ($get('api_format')) {
@@ -133,12 +134,12 @@ class ImageProviderSettings extends Page
                     default => 'gpt-image-1',
                 }),
             TextInput::make('default_size')
-                ->label('Default size')
+                ->label(__('Default size'))
                 ->maxLength(20)
                 ->placeholder(ImageProviderSettingsService::DEFAULT_SIZE)
                 ->infoTip(__('Used by providers that take a pixel size (OpenAI). Ratio-based providers use the aspect ratio picked at generation time.')),
             TextInput::make('cost_per_image')
-                ->label('Approx. cost per image')
+                ->label(__('Approx. cost per image'))
                 ->numeric()
                 ->minValue(0)
                 ->step('0.0001')
@@ -149,10 +150,10 @@ class ImageProviderSettings extends Page
                 ->url()
                 ->maxLength(500)
                 ->required(fn (Get $get): bool => $get('api_format') === 'custom')
-                ->placeholder("Leave blank for the provider's default endpoint")
+                ->placeholder(__('Leave blank for the provider\'s default endpoint'))
                 ->columnSpanFull(),
             TextInput::make('api_key')
-                ->label('API key')
+                ->label(__('API key'))
                 ->password()
                 ->revealable()
                 ->maxLength(500)
@@ -161,7 +162,7 @@ class ImageProviderSettings extends Page
                     ? __('Saved and encrypted — leave blank to keep it.')
                     : __('Stored encrypted per company.')),
             Toggle::make('is_default')
-                ->label("Use as this company's default provider")
+                ->label(__('Use as this company\'s default provider'))
                 ->columnSpanFull(),
         ];
     }
@@ -170,7 +171,7 @@ class ImageProviderSettings extends Page
     {
         return [
             Action::make('save')
-                ->label('Save changes')
+                ->label(__('Save changes'))
                 ->icon(Heroicon::OutlinedCheck)
                 ->keyBindings(['mod+s'])
                 ->visible(fn (): bool => $this->hasSelectedCompany())
@@ -181,7 +182,7 @@ class ImageProviderSettings extends Page
     public function save(): void
     {
         if (! $this->hasSelectedCompany()) {
-            Notification::make()->title('Select a single company first')->warning()->send();
+            Notification::make()->title(__('Select a single company first'))->warning()->send();
 
             return;
         }
@@ -195,6 +196,6 @@ class ImageProviderSettings extends Page
 
         $this->mount();
 
-        Notification::make()->title('Image providers saved')->success()->send();
+        Notification::make()->title(__('Image providers saved'))->success()->send();
     }
 }

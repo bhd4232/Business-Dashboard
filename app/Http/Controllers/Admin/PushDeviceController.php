@@ -27,6 +27,7 @@ class PushDeviceController extends Controller
             'device_id' => ['nullable', 'string', 'max:191'],
             'platform' => ['required', Rule::in(['android', 'ios', 'web'])],
             'app_version' => ['nullable', 'string', 'max:64'],
+            'app_version_code' => ['nullable', 'integer', 'min:0', 'max:2000000000'],
         ]);
         $token = trim($data['token']);
         $tokenHash = hash('sha256', $token);
@@ -83,6 +84,7 @@ class PushDeviceController extends Controller
                 'platform' => $data['platform'],
                 'app' => $app,
                 'app_version' => $data['app_version'] ?? null,
+                'app_version_code' => $data['app_version_code'] ?? $this->versionCodeFrom($data['app_version'] ?? null),
                 'is_active' => true,
                 'last_seen_at' => now(),
                 'disabled_at' => null,
@@ -171,5 +173,13 @@ class PushDeviceController extends Controller
                 ? trim($request->input('device_id'))
                 : $request->input('device_id'),
         ]);
+    }
+
+    /** The app registers its version as "name+versionCode" (Capacitor's version and build); the code is what is compared. */
+    private function versionCodeFrom(?string $appVersion): ?int
+    {
+        return $appVersion !== null && preg_match('/\+(\d{1,10})$/', trim($appVersion), $match) === 1
+            ? (int) $match[1]
+            : null;
     }
 }

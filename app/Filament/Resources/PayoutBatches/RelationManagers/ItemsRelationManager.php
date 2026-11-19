@@ -47,7 +47,7 @@ class ItemsRelationManager extends RelationManager
                 TextColumn::make('account')->label(__('Paid to'))->state(fn (PayoutBatchItem $record): string => $record->accountDisplay())
                     ->description(fn (PayoutBatchItem $record): ?string => $record->routing_number ? __('Routing :number', ['number' => $record->routing_number]) : null)
                     ->wrap(),
-                TextColumn::make('amount')->label(__('Amount'))->formatStateUsing(fn ($state): string => MoneyFormatter::currency((float) $state)),
+                TextColumn::make('amount')->label(__('Amount'))->formatStateUsing(fn ($state): string => MoneyFormatter::screenCurrency((float) $state)),
                 TextColumn::make('status')->label(__('Status'))->badge()
                     ->formatStateUsing(fn (string $state): string => PayoutBatchItem::statusLabel($state))
                     ->color(fn (string $state): string => match ($state) {

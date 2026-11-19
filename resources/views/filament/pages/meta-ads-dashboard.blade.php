@@ -8,11 +8,11 @@
     @if ($this->accounts()->isEmpty())
         <x-filament::section icon="heroicon-o-exclamation-triangle" icon-color="warning">
             <p class="text-sm">
-                No Meta Ads accounts configured yet. Add one on
+                {{ __('No Meta Ads accounts configured yet. Add one on') }}
                 <a href="{{ \App\Filament\Resources\MetaAdAccounts\MetaAdAccountResource::getUrl() }}" class="underline font-medium">
-                    Ads &rarr; Ad Accounts
+                    {{ __('Ads → Ad Accounts') }}
                 </a>
-                to get started.
+                {{ __('to get started.') }}
             </p>
         </x-filament::section>
     @else
@@ -25,7 +25,7 @@
         @if ($campaign || $adSet)
             <nav class="flex items-center gap-1.5 text-sm text-gray-500 dark:text-gray-400">
                 <button type="button" wire:click="drillBackToCampaigns" class="underline hover:text-primary-600 dark:hover:text-primary-400">
-                    Campaigns
+                    {{ __('Campaigns') }}
                 </button>
                 @if ($campaign)
                     <span>/</span>
@@ -54,11 +54,11 @@
                         </div>
                         <div class="fi-wi-stats-overview-stat-value !text-[20px]">
                             @if ($stat['isCurrency'] ?? false)
-                                {{ \App\Support\MoneyFormatter::currency($stat['value'], $account?->currency ?? 'USD') }}
+                                {{ \App\Support\MoneyFormatter::screenCurrency($stat['value'], $account?->currency ?? 'USD') }}
                             @elseif ($stat['isPercent'] ?? false)
-                                {{ \App\Support\MoneyFormatter::number($stat['value']) }}%
+                                {{ \App\Support\MoneyFormatter::screenNumber($stat['value']) }}%
                             @else
-                                {{ number_format($stat['value']) }}
+                                {{ \App\Support\BanglaDigits::numberFormat($stat['value']) }}
                             @endif
                         </div>
                     </div>

@@ -11,10 +11,10 @@ class SupplierPaymentInfolist
     public static function configure(Schema $schema): Schema
     {
         return $schema->columns(1)->components([
-            Section::make('Payment')->columnSpanFull()->schema([
-                TextEntry::make('payment_number')->label('Payment Number'),
-                TextEntry::make('supplier.name')->label('Supplier'),
-                TextEntry::make('account.name')->label('Account'),
+            Section::make(__('Payment'))->columnSpanFull()->schema([
+                TextEntry::make('payment_number')->label(__('Payment Number')),
+                TextEntry::make('supplier.name')->label(__('Supplier')),
+                TextEntry::make('account.name')->label(__('Account')),
                 TextEntry::make('payment_date')->date(),
                 TextEntry::make('amount')->moneyWithoutTrailingZeroes('BDT'),
                 TextEntry::make('method')->badge(),

@@ -57,7 +57,7 @@
                     @forelse ($d['items'] as $item)
                         <tr>
                             <td><b>{{ $item['name'] }}</b>@if ($item['sku'])<div class="zz-pv-muted zz-pv-small">{{ $item['sku'] }}</div>@endif</td>
-                            <td class="zz-pv-n"><span class="zz-pv-qty">{{ number_format($item['quantity']) }}</span></td>
+                            <td class="zz-pv-n"><span class="zz-pv-qty">{{ \App\Support\BanglaDigits::numberFormat($item['quantity']) }}</span></td>
                             <td class="zz-pv-n">{{ $item['short'] ?: '—' }}</td>
                             <td class="zz-pv-n">{{ $item['damaged'] ?: '—' }}</td>
                             <td class="zz-pv-n">{{ $item['unit'] }}</td>
@@ -77,7 +77,7 @@
             @forelse ($d['items'] as $item)
                 <div class="zz-pv-item">
                     <div class="zz-pv-row2"><b>{{ $item['name'] }}</b><b class="zz-pv-num">{{ $item['subtotal'] }}</b></div>
-                    <div class="zz-pv-muted zz-pv-small">{{ __(':quantity pcs × :unit', ['quantity' => number_format($item['quantity']), 'unit' => $item['unit']]) }} &middot; {{ __('landed') }} <b class="zz-pv-landed-ink">{{ $item['landed'] }}</b></div>
+                    <div class="zz-pv-muted zz-pv-small">{{ __(':quantity pcs × :unit', ['quantity' => \App\Support\BanglaDigits::numberFormat($item['quantity']), 'unit' => $item['unit']]) }} &middot; {{ __('landed') }} <b class="zz-pv-landed-ink">{{ $item['landed'] }}</b></div>
                     @if ($item['short'] || $item['damaged'])
                         <div class="zz-pv-tags">
                             @if ($item['short'])<span class="zz-pv-chip zz-pv-chip-warn">{{ __(':count short', ['count' => $item['short']]) }}</span>@endif

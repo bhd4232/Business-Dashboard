@@ -20,6 +20,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
+use App\Support\Lang;
 
 class FundSourceResource extends Resource
 {
@@ -38,12 +39,12 @@ class FundSourceResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->columns(1)->components([
-            Section::make('Fund Source')->columnSpanFull()->schema([
+            Section::make(__('Fund Source'))->columnSpanFull()->schema([
                 TextInput::make('name')->required()->maxLength(255),
-                Select::make('type')->options(FundSource::TYPES)->required()->live()->default('cash'),
+                Select::make('type')->options(Lang::map(FundSource::TYPES))->required()->live()->default('cash'),
                 Select::make('account_id')
                     ->relationship('account', 'name', fn ($query) => $query->manual())
-                    ->label('Linked Account')
+                    ->label(__('Linked Account'))
                     ->infoTip(__('Required for cash/bank/mobile banking/wallet/petty cash types — balance is always read from this account.'))
                     ->visible(fn (Get $get) => in_array($get('type'), FundSource::ACCOUNT_LINKED_TYPES, true))
                     ->required(fn (Get $get) => in_array($get('type'), FundSource::ACCOUNT_LINKED_TYPES, true)),
@@ -61,12 +62,12 @@ class FundSourceResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('name')->searchable()->sortable(),
-                TextColumn::make('type')->badge()->formatStateUsing(fn (string $state) => FundSource::TYPES[$state] ?? $state),
-                TextColumn::make('account.name')->label('Linked Account')->placeholder('—'),
-                TextColumn::make('balance')->label('Balance')->state(fn (FundSource $record) => $record->balance())->moneyWithoutTrailingZeroes('BDT'),
-                IconColumn::make('is_active')->label('Active')->boolean(),
+                TextColumn::make('type')->badge()->formatStateUsing(fn (string $state) => Lang::map(FundSource::TYPES)[$state] ?? $state),
+                TextColumn::make('account.name')->label(__('Linked Account'))->placeholder('—'),
+                TextColumn::make('balance')->label(__('Balance'))->state(fn (FundSource $record) => $record->balance())->moneyWithoutTrailingZeroes('BDT'),
+                IconColumn::make('is_active')->label(__('Active'))->boolean(),
             ])
-            ->filters([SelectFilter::make('type')->options(FundSource::TYPES)])
+            ->filters([SelectFilter::make('type')->options(Lang::map(FundSource::TYPES))])
             ->recordActions([EditAction::make()]);
     }
 

@@ -23,6 +23,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
+use App\Support\Lang;
 
 class PayoutsRelationManager extends RelationManager
 {
@@ -53,7 +54,7 @@ class PayoutsRelationManager extends RelationManager
             TextInput::make('recipient_bank_name'),
             TextInput::make('recipient_branch'),
             TextInput::make('recipient_account_number'),
-            Select::make('payment_method')->options(['cash' => 'Cash', 'bkash' => 'bKash', 'bank' => 'Bank', 'other' => 'Other']),
+            Select::make('payment_method')->options(['cash' => __('Cash'), 'bkash' => 'bKash', 'bank' => __('Bank'), 'other' => __('Other')]),
             TextInput::make('payment_reference'),
         ]);
     }
@@ -74,38 +75,38 @@ class PayoutsRelationManager extends RelationManager
             TextColumn::make('payment_status')->badge(),
             TextColumn::make('paid_at')->date()->placeholder('-'),
             TextColumn::make('cycleElection.election')
-                ->label('Election')
+                ->label(__('Election'))
                 ->badge()
-                ->formatStateUsing(fn (?string $state): string => $state ? InvestorCycleElection::ELECTIONS[$state] : '-')
+                ->formatStateUsing(fn (?string $state): string => $state ? Lang::map(InvestorCycleElection::ELECTIONS)[$state] : '-')
                 ->color(fn (?string $state): string => $state ? 'success' : 'gray'),
             TextColumn::make('voucher.status')
-                ->label('Voucher')
+                ->label(__('Voucher'))
                 ->badge()
                 ->placeholder('-')
                 ->url(fn (SettlementPayout $record): ?string => $record->voucher_id ? ImsPanelLinks::voucher($record->voucher_id) : null),
             PayoutProofAction::column(),
         ])->recordActions([
-            Action::make('report')->label('Report')->icon('heroicon-o-document-text')
+            Action::make('report')->label(__('Report'))->icon('heroicon-o-document-text')
                 ->url(fn ($record): string => ImsPanelLinks::route('investments.reports.investor-payout', $record))
                 ->openUrlInNewTab(),
             EditAction::make()->visible(fn ($record): bool => $this->payoutsUnlocked() && $record->payment_status === 'pending' && (auth()->user()?->hasPermission('investments.settle') ?? false)),
             Action::make('election')
-                ->label('Record Election')
+                ->label(__('Record Election'))
                 ->icon('heroicon-o-arrow-path-rounded-square')
                 ->color('gray')
                 ->visible(fn (SettlementPayout $record): bool => ! $record->cycleElection && (auth()->user()?->hasPermission('investments.settle') ?? false))
                 ->schema([
                     Select::make('election')
-                        ->options(InvestorCycleElection::ELECTIONS)
+                        ->options(Lang::map(InvestorCycleElection::ELECTIONS))
                         ->required()
                         ->live(),
                     TextInput::make('reinvest_amount')
-                        ->label('Reinvest Amount')
+                        ->label(__('Reinvest Amount'))
                         ->numeric()->prefix('৳')->minValue(0.01)
                         ->required(fn (Get $get): bool => $get('election') === 'partial_reinvest')
                         ->visible(fn (Get $get): bool => $get('election') === 'partial_reinvest')
                         // info-tip:keep (live value: the investor total payout)
-                        ->helperText(fn (SettlementPayout $record): string => 'Total payout: '.MoneyFormatter::currency((float) $record->total_payout)),
+                        ->helperText(fn (SettlementPayout $record): string => 'Total payout: '.MoneyFormatter::screenCurrency((float) $record->total_payout)),
                     Select::make('next_target')
                         ->label(__('Reinvest into (open group)'))
                         ->options(fn (): array => app(InvestmentTargets::class)->options())
@@ -126,28 +127,28 @@ class PayoutsRelationManager extends RelationManager
                             (int) auth()->id(),
                         );
                     } catch (RuntimeException $exception) {
-                        Notification::make()->danger()->title('Could not record the election')->body($exception->getMessage())->send();
+                        Notification::make()->danger()->title(__('Could not record the election'))->body($exception->getMessage())->send();
 
                         return;
                     }
 
-                    Notification::make()->success()->title('Election recorded')->send();
+                    Notification::make()->success()->title(__('Election recorded'))->send();
                 }),
             Action::make('deleteElection')
-                ->label('Undo Election')
+                ->label(__('Undo Election'))
                 ->icon('heroicon-o-x-circle')
                 ->color('danger')
                 ->visible(fn (SettlementPayout $record): bool => $record->cycleElection !== null && $record->payment_status === 'pending' && (auth()->user()?->hasPermission('investments.settle') ?? false))
                 ->requiresConfirmation()
-                ->modalDescription('This removes the recorded election. The reinvestment Investment row (if one was created) is kept — void it separately if it was a mistake.')
+                ->modalDescription(__('This removes the recorded election. The reinvestment Investment row (if one was created) is kept — void it separately if it was a mistake.'))
                 ->action(function (SettlementPayout $record): void {
                     $record->cycleElection?->delete();
-                    Notification::make()->success()->title('Election removed')->send();
+                    Notification::make()->success()->title(__('Election removed'))->send();
                 }),
-            Action::make('markPaid')->label('Mark as Paid')->icon('heroicon-o-check-circle')->color('success')
+            Action::make('markPaid')->label(__('Mark as Paid'))->icon('heroicon-o-check-circle')->color('success')
                 ->visible(fn ($record): bool => $this->payoutsUnlocked() && $record->payment_status === 'pending' && (auth()->user()?->hasPermission('investments.settle') ?? false))
                 ->requiresConfirmation()
-                ->modalDescription('Confirm the payout has actually been sent to the investor.')
+                ->modalDescription(__('Confirm the payout has actually been sent to the investor.'))
                 ->schema([PayoutProofAction::field(fn () => CompanyMedia::require($this->getOwnerRecord()))])
                 ->action(function (SettlementPayout $record, array $data): void {
                     try {
@@ -161,7 +162,7 @@ class PayoutsRelationManager extends RelationManager
 
                     PayoutProofAction::attach($record->fresh(), $data['payment_proof'] ?? null);
 
-                    Notification::make()->success()->title('Investor payout marked paid')->send();
+                    Notification::make()->success()->title(__('Investor payout marked paid'))->send();
                 }),
             PayoutProofAction::uploadAction(fn () => CompanyMedia::require($this->getOwnerRecord())),
         ]);

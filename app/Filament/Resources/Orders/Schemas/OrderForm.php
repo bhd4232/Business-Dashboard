@@ -129,7 +129,7 @@ class OrderForm
                 ->extraAttributes(['class' => 'zz-pv zz-pf-card zz-pf-customer'])
                 ->schema([
                     Select::make('customer_id')
-                        ->label('Customer')
+                        ->label(__('Customer'))
                         ->relationship('customer', 'name', fn ($query) => $query->where('is_active', true))
                         ->searchable(['name', 'phone'])
                         ->getOptionLabelFromRecordUsing(fn (Customer $record): string => $record->phone
@@ -137,7 +137,7 @@ class OrderForm
                             : $record->name)
                         ->createOptionForm([
                             TextInput::make('name')
-                                ->label('Customer Name')
+                                ->label(__('Customer Name'))
                                 ->required()
                                 ->maxLength(255),
 
@@ -150,7 +150,7 @@ class OrderForm
                             EmailInput::make(),
 
                             Textarea::make('address')
-                                ->label('Address')
+                                ->label(__('Address'))
                                 ->rows(3)
                                 ->columnSpanFull(),
                         ])
@@ -241,7 +241,7 @@ class OrderForm
                 ])
                 ->columns(1),
 
-            Section::make('Items')
+            Section::make(__('Items'))
                 ->icon('heroicon-o-cube')
                 ->extraAttributes(['class' => 'zz-pv zz-pf-card zz-pf-items'])
                 ->infoTip(fn (?Order $record): ?string => $record?->reseller_own_courier
@@ -249,6 +249,7 @@ class OrderForm
                     : null)
                 ->schema([
                     Repeater::make('items')
+                        ->label(__('Items'))
                         ->relationship()
                         ->hiddenLabel()
                         // Owner rule (2026-10-06): staff never add or change
@@ -257,7 +258,7 @@ class OrderForm
                         ->disabled(fn (?Order $record): bool => (bool) $record?->reseller_own_courier)
                         ->schema([
                             Select::make('product_id')
-                                ->label('Product')
+                                ->label(__('Product'))
                                 // Active products only, except the one this line already
                                 // has: an old order's product may have been switched off
                                 // (a Nuport import creates its missing products inactive),
@@ -294,7 +295,7 @@ class OrderForm
                                 }),
 
                             Select::make('product_variant_id')
-                                ->label('Variation')
+                                ->label(__('Variation'))
                                 ->options(function (Get $get): array {
                                     $product = Product::query()->with('activeVariants')->find($get('product_id'));
 
@@ -329,7 +330,7 @@ class OrderForm
 
                             Hidden::make('variant_label'),
 
-                            TextInput::make('quantity')
+                            TextInput::make('quantity')->label(__('Quantity'))
                                 ->integer()
                                 ->minValue(1)
                                 ->default(1)
@@ -340,7 +341,7 @@ class OrderForm
                                     self::setOrderTotalsFromRepeater($get, $set);
                                 }),
 
-                            TextInput::make('unit_price')
+                            TextInput::make('unit_price')->label(__('Unit price'))
                                 ->numeric()
                                 ->prefix('৳')
                                 ->minValue(0)
@@ -351,7 +352,7 @@ class OrderForm
                                     self::setOrderTotalsFromRepeater($get, $set);
                                 }),
 
-                            TextInput::make('subtotal')
+                            TextInput::make('subtotal')->label(__('Subtotal'))
                                 ->columnSpan(['default' => 2, 'sm' => 1])
                                 ->numeric()
                                 ->prefix('৳')
@@ -367,7 +368,7 @@ class OrderForm
                         ->mutateRelationshipDataBeforeCreateUsing(fn (array $data, string $operation): array => $operation === 'edit'
                             ? [...$data, 'is_upsell' => true]
                             : $data)
-                        ->addActionLabel('Add item')
+                        ->addActionLabel(__('Add item'))
                         ->reorderable(false)
                         ->live()
                         ->afterStateUpdated(fn (Get $get, Set $set) => self::setOrderTotals($get, $set))
@@ -378,19 +379,19 @@ class OrderForm
                 ])
                 ->columns(1),
 
-            Section::make('Invoice Details')
+            Section::make(__('Invoice Details'))
                 ->extraAttributes(['class' => 'zz-pv zz-pf-card zz-pf-invoice'])
                 ->icon('heroicon-o-document-text')
                 ->schema([
                     TextInput::make('order_number')
-                        ->label('Invoice Number')
+                        ->label(__('Invoice Number'))
                         ->default(fn (): string => Order::nextOrderNumber())
                         ->required()
                         ->unique(ignoreRecord: true)
                         ->maxLength(255),
 
                     DatePicker::make('order_date')
-                        ->label('Sale Date')
+                        ->label(__('Sale Date'))
                         ->default(now())
                         ->required(),
 
@@ -445,8 +446,8 @@ class OrderForm
                         }),
 
                     Select::make('status')
-                        ->label('Order Status')
-                        ->options(Order::STATUSES)
+                        ->label(__('Order Status'))
+                        ->options(Order::translated(Order::STATUSES))
                         ->default('draft')
                         ->required()
                         ->live()
@@ -500,8 +501,8 @@ class OrderForm
 
                     Select::make('delivery_status')
                         ->visible(fn (Get $get): bool => ($get('delivery_method') ?? Order::DELIVERY_COURIER) === Order::DELIVERY_COURIER)
-                        ->label('Delivery Status')
-                        ->options(Order::DELIVERY_STATUSES)
+                        ->label(__('Delivery Status'))
+                        ->options(Order::translated(Order::DELIVERY_STATUSES))
                         ->default('not_booked')
                         ->required()
                         ->disabled(fn (?Order $record): bool => (bool) $record?->exists)
@@ -511,7 +512,7 @@ class OrderForm
 
                     Select::make('courier_provider_id')
                         ->visible(fn (Get $get): bool => ($get('delivery_method') ?? Order::DELIVERY_COURIER) === Order::DELIVERY_COURIER)
-                        ->label('Courier')
+                        ->label(__('Courier'))
                         // The order's own courier stays listed when it is switched off
                         // (such as the courier an imported Nuport parcel was made with),
                         // or saving the order would fail on "The selected courier is invalid".
@@ -525,7 +526,7 @@ class OrderForm
                                 $provider->getKey() => $provider->name.($provider->is_default ? ' (Default)' : ''),
                             ])
                             ->all())
-                        ->placeholder('None')
+                        ->placeholder(__('None'))
                         ->native(false)
                         ->infoTip(__('Pre-selects which courier "Book courier" defaults to. Pre-filled from the default courier on new orders; change it anytime before booking.')),
                 ])
@@ -535,11 +536,12 @@ class OrderForm
 
             self::courierParcelSection(),
 
-            Section::make('Note')
+            Section::make(__('Note'))
                 ->extraAttributes(['class' => 'zz-pv zz-pf-card zz-pf-note'])
                 ->icon('heroicon-o-pencil-square')
                 ->schema([
                     Textarea::make('note')
+                        ->label(__('Note'))
                         ->hiddenLabel()
                         ->rows(3)
                         ->columnSpanFull(),
@@ -601,7 +603,7 @@ class OrderForm
     protected static function sideSections(): array
     {
         return [
-            Section::make('Totals')
+            Section::make(__('Totals'))
                 ->icon('heroicon-o-calculator')
                 ->extraAttributes(['class' => 'zz-pv zz-pf-card zz-pf-totals'])
                 ->schema([
@@ -610,7 +612,7 @@ class OrderForm
                     Hidden::make('subtotal'),
                     Hidden::make('total_amount'),
 
-                    TextInput::make('discount')
+                    TextInput::make('discount')->label(__('Discount'))
                         ->numeric()
                         ->prefix('৳')
                         ->default(0)
@@ -620,19 +622,19 @@ class OrderForm
                         ->infoTip(function (Get $get, ?Order $record): ?string {
                             $max = app(ResellerOrderAssignmentService::class)->maxDiscount($record, $get('reseller_customer_id') ?? $record?->reseller_customer_id, (array) ($get('items') ?? []));
 
-                            return $max === null ? null : __('This is a reseller\'s order, so the discount comes out of the reseller\'s profit, never from the store: at most ৳:max.', ['max' => MoneyFormatter::number($max)]);
+                            return $max === null ? null : __('This is a reseller\'s order, so the discount comes out of the reseller\'s profit, never from the store: at most ৳:max.', ['max' => MoneyFormatter::screenNumber($max)]);
                         })
                         ->rules([fn (Get $get, ?Order $record): \Closure => function (string $attribute, mixed $value, \Closure $fail) use ($get, $record): void {
                             $max = app(ResellerOrderAssignmentService::class)->maxDiscount($record, $get('reseller_customer_id') ?? $record?->reseller_customer_id, (array) ($get('items') ?? []));
 
                             if ($max !== null && (float) $value > $max + 0.004) {
-                                $fail(__('The discount cannot be more than the reseller\'s profit on this order (৳:max): it comes out of the reseller\'s profit, never from the store.', ['max' => MoneyFormatter::number($max)]));
+                                $fail(__('The discount cannot be more than the reseller\'s profit on this order (৳:max): it comes out of the reseller\'s profit, never from the store.', ['max' => MoneyFormatter::screenNumber($max)]));
                             }
                         }])
                         ->live(debounce: self::TOTALS_DEBOUNCE_MS)
                         ->afterStateUpdated(fn (Get $get, Set $set) => self::setOrderTotals($get, $set)),
 
-                    TextInput::make('vat')
+                    TextInput::make('vat')->label(__('VAT'))
                         ->numeric()
                         ->prefix('৳')
                         ->default(0)
@@ -644,7 +646,7 @@ class OrderForm
                     Hidden::make('shipping_zone'),
 
                     TextInput::make('shipping_fee')
-                        ->label('Shipping Fee')
+                        ->label(__('Shipping Fee'))
                         ->columnSpanFull()
                         ->numeric()
                         ->prefix('৳')
@@ -657,8 +659,8 @@ class OrderForm
                         // info-tip:keep (a detected value)
                         ->helperText(fn (Get $get): ?string => match (true) {
                             ($get('delivery_method') ?? Order::DELIVERY_COURIER) !== Order::DELIVERY_COURIER => __('No shipping fee: the customer pays the rider directly, or collects from the office.'),
-                            (bool) $get('shipping_zone') => 'Auto-detected zone: '.ucfirst($get('shipping_zone')).'. Adjust if needed.',
-                            default => 'Could not detect a zone from the customer address — set manually if needed.',
+                            (bool) $get('shipping_zone') => __('Auto-detected zone: :zone. Adjust if needed.', ['zone' => ucfirst($get('shipping_zone'))]),
+                            default => __('Could not detect a zone from the customer address — set manually if needed.'),
                         })
                         ->afterStateUpdated(fn (Get $get, Set $set) => self::setOrderTotals($get, $set)),
 

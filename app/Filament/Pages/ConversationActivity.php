@@ -19,6 +19,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use App\Support\Lang;
 
 /**
  * Every switch of a chat between the AI and the team, from every source —
@@ -80,9 +81,9 @@ class ConversationActivity extends Page implements HasTable
                 TextColumn::make('change')->label(__('Change'))
                     ->state(fn (ConversationModeEvent $record): string => self::modeLabel($record->from_mode).' → '.self::modeLabel($record->to_mode)),
                 TextColumn::make('source')->label(__('Source'))->badge()
-                    ->formatStateUsing(fn (string $state): string => __(ConversationModeEvent::SOURCES[$state] ?? $state)),
+                    ->formatStateUsing(fn (string $state): string => __(Lang::map(ConversationModeEvent::SOURCES)[$state] ?? $state)),
                 TextColumn::make('reason')->label(__('Reason'))
-                    ->formatStateUsing(fn (?string $state): string => $state ? __(Conversation::HANDOVER_REASONS[$state] ?? $state) : ''),
+                    ->formatStateUsing(fn (?string $state): string => $state ? __(Lang::map(Conversation::HANDOVER_REASONS)[$state] ?? $state) : ''),
                 TextColumn::make('revert_at')->label(__('Back to AI at'))->dateTime()->placeholder('—'),
                 TextColumn::make('user.name')->label(__('By'))->placeholder('—'),
                 TextColumn::make('note')->label(__('Note'))->wrap()->limit(120),
@@ -127,8 +128,8 @@ class ConversationActivity extends Page implements HasTable
                         $event->conversation?->profileDisplayName(),
                         self::modeLabel($event->from_mode),
                         self::modeLabel($event->to_mode),
-                        __(ConversationModeEvent::SOURCES[$event->source] ?? $event->source),
-                        $event->reason ? __(Conversation::HANDOVER_REASONS[$event->reason] ?? $event->reason) : '',
+                        __(Lang::map(ConversationModeEvent::SOURCES)[$event->source] ?? $event->source),
+                        $event->reason ? __(Lang::map(Conversation::HANDOVER_REASONS)[$event->reason] ?? $event->reason) : '',
                         $event->revert_at?->toDateTimeString(),
                         $event->user?->name,
                         $event->note,

@@ -53,29 +53,29 @@ class AuditLogResource extends Resource
         return $schema
             ->columns(1)
             ->components([
-                Section::make('Audit Information')
+                Section::make(__('Audit Information'))
                     ->columnSpanFull()
                     ->schema([
-                        TextEntry::make('created_at')->label('Date')->dateTime(),
-                        TextEntry::make('actor_label')->label('User')->state(fn (AuditLog $record): ?string => $record->actorLabel())->placeholder('System'),
+                        TextEntry::make('created_at')->label(__('Date'))->dateTime(),
+                        TextEntry::make('actor_label')->label(__('User'))->state(fn (AuditLog $record): ?string => $record->actorLabel())->placeholder(__('System')),
                         TextEntry::make('action')->badge(),
                         TextEntry::make('auditable_type')
-                            ->label('Model')
+                            ->label(__('Model'))
                             ->formatStateUsing(fn (string $state): string => class_basename($state)),
-                        TextEntry::make('auditable_id')->label('Record ID'),
-                        TextEntry::make('ip_address')->label('IP Address')->placeholder('-'),
+                        TextEntry::make('auditable_id')->label(__('Record ID')),
+                        TextEntry::make('ip_address')->label(__('IP Address'))->placeholder('-'),
                     ])
                     ->columns(3),
 
-                Section::make('Changed Values')
+                Section::make(__('Changed Values'))
                     ->columnSpanFull()
                     ->schema([
                         KeyValueEntry::make('old_values')
-                            ->label('Before')
-                            ->placeholder('No previous values'),
+                            ->label(__('Before'))
+                            ->placeholder(__('No previous values')),
                         KeyValueEntry::make('new_values')
-                            ->label('After')
-                            ->placeholder('No new values'),
+                            ->label(__('After'))
+                            ->placeholder(__('No new values')),
                     ])
                     ->columns(2),
             ]);
@@ -86,14 +86,14 @@ class AuditLogResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('created_at')
-                    ->label('Date')
+                    ->label(__('Date'))
                     ->dateTime()
                     ->sortable(),
 
                 TextColumn::make('user.name')
-                    ->label('User')
+                    ->label(__('User'))
                     ->state(fn (AuditLog $record): ?string => $record->actorLabel())
-                    ->placeholder('System')
+                    ->placeholder(__('System'))
                     ->searchable(),
 
                 TextColumn::make('action')
@@ -101,12 +101,12 @@ class AuditLogResource extends Resource
                     ->sortable(),
 
                 TextColumn::make('auditable_type')
-                    ->label('Model')
+                    ->label(__('Model'))
                     ->formatStateUsing(fn (string $state): string => class_basename($state))
                     ->sortable(),
 
                 TextColumn::make('auditable_id')
-                    ->label('Record ID')
+                    ->label(__('Record ID'))
                     ->sortable(),
 
                 TextColumn::make('ip_address')
@@ -115,9 +115,9 @@ class AuditLogResource extends Resource
             ->filters([
                 SelectFilter::make('action')
                     ->options([
-                        'created' => 'Created',
-                        'updated' => 'Updated',
-                        'deleted' => 'Deleted',
+                        'created' => __('Created'),
+                        'updated' => __('Updated'),
+                        'deleted' => __('Deleted'),
                     ]),
             ])
             ->recordActions([

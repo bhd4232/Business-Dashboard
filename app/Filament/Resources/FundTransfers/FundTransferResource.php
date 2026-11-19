@@ -18,6 +18,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\Auth;
+use App\Support\Lang;
 
 class FundTransferResource extends Resource
 {
@@ -36,11 +37,11 @@ class FundTransferResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->columns(1)->components([
-            Section::make('Fund Transfer')->columnSpanFull()->schema([
-                Select::make('from_account_id')->relationship('fromAccount', 'name', fn ($query) => $query->manual())->label('From Account')->required(),
-                Select::make('to_account_id')->relationship('toAccount', 'name', fn ($query) => $query->manual())->label('To Account')->required(),
+            Section::make(__('Fund Transfer'))->columnSpanFull()->schema([
+                Select::make('from_account_id')->relationship('fromAccount', 'name', fn ($query) => $query->manual())->label(__('From Account'))->required(),
+                Select::make('to_account_id')->relationship('toAccount', 'name', fn ($query) => $query->manual())->label(__('To Account'))->required(),
                 TextInput::make('amount')->numeric()->prefix('৳')->required(),
-                TextInput::make('transaction_cost')->label('Transaction Cost')->numeric()->prefix('৳')->default(0)->minValue(0)->required(),
+                TextInput::make('transaction_cost')->label(__('Transaction Cost'))->numeric()->prefix('৳')->default(0)->minValue(0)->required(),
             ])->columns(2),
         ]);
     }
@@ -49,40 +50,40 @@ class FundTransferResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('transfer_number')->label('Transfer #')->searchable()->sortable(),
-                TextColumn::make('fromAccount.name')->label('From'),
-                TextColumn::make('toAccount.name')->label('To'),
+                TextColumn::make('transfer_number')->label(__('Transfer #'))->searchable()->sortable(),
+                TextColumn::make('fromAccount.name')->label(__('From')),
+                TextColumn::make('toAccount.name')->label(__('To')),
                 TextColumn::make('amount')->moneyWithoutTrailingZeroes('BDT')->sortable(),
-                TextColumn::make('transaction_cost')->label('Transaction Cost')->moneyWithoutTrailingZeroes('BDT')->sortable(),
+                TextColumn::make('transaction_cost')->label(__('Transaction Cost'))->moneyWithoutTrailingZeroes('BDT')->sortable(),
                 TextColumn::make('status')->badge()->color(fn (string $state) => match ($state) {
                     'approved' => 'success',
                     'rejected' => 'danger',
                     default => 'warning',
                 }),
-                TextColumn::make('requester.name')->label('Requested By'),
+                TextColumn::make('requester.name')->label(__('Requested By')),
                 TextColumn::make('created_at')->dateTime()->sortable(),
             ])
-            ->filters([SelectFilter::make('status')->options(FundTransfer::STATUSES)])
+            ->filters([SelectFilter::make('status')->options(Lang::map(FundTransfer::STATUSES))])
             ->recordActions([
                 Action::make('approve')
-                    ->label('Approve')
+                    ->label(__('Approve'))
                     ->color('success')
                     ->icon(Heroicon::OutlinedCheck)
                     ->visible(fn (FundTransfer $record): bool => $record->status === FundTransfer::STATUS_PENDING && (Auth::user()?->canApproveFundTransfer() ?? false))
                     ->requiresConfirmation()
                     ->action(function (FundTransfer $record): void {
                         app(FundTransferService::class)->approve($record, Auth::user());
-                        Notification::make()->title('Fund transfer approved.')->success()->send();
+                        Notification::make()->title(__('Fund transfer approved.'))->success()->send();
                     }),
                 Action::make('reject')
-                    ->label('Reject')
+                    ->label(__('Reject'))
                     ->color('danger')
                     ->icon(Heroicon::OutlinedXMark)
                     ->visible(fn (FundTransfer $record): bool => $record->status === FundTransfer::STATUS_PENDING && (Auth::user()?->canApproveFundTransfer() ?? false))
                     ->requiresConfirmation()
                     ->action(function (FundTransfer $record): void {
                         app(FundTransferService::class)->reject($record, Auth::user());
-                        Notification::make()->title('Fund transfer rejected.')->warning()->send();
+                        Notification::make()->title(__('Fund transfer rejected.'))->warning()->send();
                     }),
             ]);
     }

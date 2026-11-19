@@ -25,7 +25,7 @@ class SupplierForm
         return $schema
             ->columns(1)
             ->components([
-                Section::make('Supplier Information')
+                Section::make(__('Supplier Information'))
                     ->columnSpanFull()
                     ->schema([
                         TextInput::make('name')
@@ -33,7 +33,7 @@ class SupplierForm
                             ->maxLength(255),
 
                         TextInput::make('company_name')
-                            ->label('Company Name')
+                            ->label(__('Company Name'))
                             ->maxLength(255),
 
                         PhoneInput::make(),
@@ -41,12 +41,12 @@ class SupplierForm
                         EmailInput::make(),
 
                         Toggle::make('is_active')
-                            ->label('Active')
+                            ->label(__('Active'))
                             ->default(true),
                     ])
                     ->columns(2),
 
-                Section::make('Balance')
+                Section::make(__('Balance'))
                     ->columnSpanFull()
                     ->schema([
                         TextInput::make('opening_balance')
@@ -65,7 +65,7 @@ class SupplierForm
                     ])
                     ->columns(2),
 
-                Section::make('Address')
+                Section::make(__('Address'))
                     ->columnSpanFull()
                     ->schema([
                         Textarea::make('address')

@@ -59,7 +59,7 @@ class Commissions extends Page implements HasTable
                     ->state(fn (ChannelPartnerPayout $record): string => $this->portal()->projectLabel($record->settlement?->project))
                     ->wrap(),
                 TextColumn::make('settlement.settled_at')->label(__('Settled on'))->date('d M Y')->visibleFrom('md'),
-                TextColumn::make('amount')->label(__('Commission'))->formatStateUsing(fn ($state): string => MoneyFormatter::currency($state, $currency))->weight('bold'),
+                TextColumn::make('amount')->label(__('Commission'))->formatStateUsing(fn ($state): string => MoneyFormatter::screenCurrency($state, $currency))->weight('bold'),
                 TextColumn::make('payment_status')
                     ->label(__('Status'))
                     ->badge()

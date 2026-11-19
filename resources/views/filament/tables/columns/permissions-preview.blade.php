@@ -1,5 +1,5 @@
 @php
-    $permissionLabels = \App\Models\User::CUSTOM_PERMISSION_OPTIONS;
+    $permissionLabels = \App\Support\Lang::map(\App\Models\User::CUSTOM_PERMISSION_OPTIONS);
     $permissions = collect($record->permissions ?? [])
         ->filter()
         ->map(fn (string $permission): string => $permissionLabels[$permission] ?? str($permission)->replace('.', ': ')->headline()->toString())
@@ -165,7 +165,7 @@
                 role="button"
                 tabindex="0"
                 class="zz-permission-more-trigger"
-                aria-label="Show remaining permissions"
+                aria-label="{{ __('Show remaining permissions') }}"
                 x-on:mouseenter="show()"
                 x-on:mouseleave="hide()"
                 x-on:focus="show()"
@@ -185,7 +185,7 @@
                     x-on:mouseenter="open = true"
                     x-on:mouseleave="hide()"
                 >
-                    <span class="zz-permission-popover-title">More permissions</span>
+                    <span class="zz-permission-popover-title">{{ __('More permissions') }}</span>
                     <span class="zz-permission-popover-list">
                         @foreach ($hiddenPermissions as $permission)
                             <span class="zz-permission-popover-badge">

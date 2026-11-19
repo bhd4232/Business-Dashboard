@@ -44,6 +44,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\HtmlString;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\On;
+use App\Support\Lang;
 
 class ViewOrder extends ViewRecord
 {
@@ -190,14 +191,14 @@ class ViewOrder extends ViewRecord
     {
         return [
             Action::make('previousOrder')
-                ->label('Previous')
+                ->label(__('Previous'))
                 ->icon('heroicon-o-chevron-left')
                 ->iconButton()
                 ->color('gray')
                 ->visible(fn (): bool => $this->previousOrderId() !== null)
                 ->url(fn (): string => OrderResource::getUrl('view', ['record' => $this->previousOrderId()])),
             Action::make('nextOrder')
-                ->label('Next')
+                ->label(__('Next'))
                 ->icon('heroicon-o-chevron-right')
                 ->iconButton()
                 ->color('gray')
@@ -209,7 +210,7 @@ class ViewOrder extends ViewRecord
             PutReturnedGoodsBackInStockAction::make(),
             ...$this->resellerOwnCourierActions(),
             Action::make('bookCourier')
-                ->label('Book courier')
+                ->label(__('Book courier'))
                 ->icon('heroicon-o-truck')
                 ->visible(fn (): bool => $this->canBookCourier())
                 ->schema($this->courierBookingForm())
@@ -219,7 +220,7 @@ class ViewOrder extends ViewRecord
                     $this->record->refresh();
                 }),
             Action::make('bookSteadfast')
-                ->label('Book Steadfast')
+                ->label(__('Book Steadfast'))
                 ->icon('heroicon-o-truck')
                 ->color('warning')
                 ->visible(fn (): bool => $this->canBookCourier() && CourierProvider::query()
@@ -367,7 +368,7 @@ class ViewOrder extends ViewRecord
                         // info-tip:keep (live value: what was ordered)
                         ->helperText(__('Ordered :quantity at :price each', [
                             'quantity' => $item->quantity,
-                            'price' => MoneyFormatter::currency((float) $item->unit_price, $this->record->company?->currency ?: 'BDT'),
+                            'price' => MoneyFormatter::screenCurrency((float) $item->unit_price, $this->record->company?->currency ?: 'BDT'),
                         ]))
                         ->numeric()
                         ->integer()
@@ -385,7 +386,7 @@ class ViewOrder extends ViewRecord
                         ->content(function (Get $get) use ($service): HtmlString {
                             $preview = $service()->preview($this->record, (array) ($get('sent') ?? []));
                             $currency = $this->record->company?->currency ?: 'BDT';
-                            $money = fn (float $amount): string => e(MoneyFormatter::currency($amount, $currency));
+                            $money = fn (float $amount): string => e(MoneyFormatter::screenCurrency($amount, $currency));
 
                             if ($preview['missing_pieces'] === 0) {
                                 return new HtmlString('<span>'.e(__('Every piece is marked as sent, so nothing changes.')).'</span>');
@@ -394,8 +395,8 @@ class ViewOrder extends ViewRecord
                             return new HtmlString(
                                 '<div><strong>'.$money($preview['new_cod']).'</strong> '
                                 .e(__('(now :current, minus :missing for :pieces piece(s) left out)', [
-                                    'current' => MoneyFormatter::currency($preview['current_cod'], $currency),
-                                    'missing' => MoneyFormatter::currency($preview['missing_value'], $currency),
+                                    'current' => MoneyFormatter::screenCurrency($preview['current_cod'], $currency),
+                                    'missing' => MoneyFormatter::screenCurrency($preview['missing_value'], $currency),
                                     'pieces' => $preview['missing_pieces'],
                                 ])).'</div>'
                             );
@@ -429,9 +430,9 @@ class ViewOrder extends ViewRecord
                     ->body($live
                         ? __('Tell the courier (tracking :tracking) to collect :amount, then press "Courier amount updated".', [
                             'tracking' => $booking->tracking_id ?: '—',
-                            'amount' => MoneyFormatter::currency($applied['new_cod'], $currency),
+                            'amount' => MoneyFormatter::screenCurrency($applied['new_cod'], $currency),
                         ])
-                        : __('The amount to collect is now :amount.', ['amount' => MoneyFormatter::currency($applied['new_cod'], $currency)]))
+                        : __('The amount to collect is now :amount.', ['amount' => MoneyFormatter::screenCurrency($applied['new_cod'], $currency)]))
                     ->persistent($live)
                     ->send();
             });
@@ -455,14 +456,14 @@ class ViewOrder extends ViewRecord
 
         $schema = [
             Placeholder::make('risk_notice')
-                ->label('Customer Risk Check')
+                ->label(__('Customer Risk Check'))
                 ->content(function (): string {
                     $profile = app(CustomerRiskService::class)->evaluateCustomer($this->record->customer, $this->record);
 
-                    return "{$profile->risk_score}/100 — ".(CustomerRiskProfile::LEVELS[$profile->risk_level] ?? $profile->risk_level);
+                    return "{$profile->risk_score}/100 — ".(Lang::map(CustomerRiskProfile::LEVELS)[$profile->risk_level] ?? $profile->risk_level);
                 }),
             TextInput::make('tracking_id')
-                ->label('Tracking ID')
+                ->label(__('Tracking ID'))
                 ->infoTip(__('Leave blank to auto-generate a manual tracking ID.'))
                 ->maxLength(255),
             TextInput::make('parcel_id')
@@ -475,21 +476,21 @@ class ViewOrder extends ViewRecord
             // Prefilled by the action's ->fillForm() from
             // CourierService::bookingFormDefaults() — the single source of
             // truth for recipient + COD defaults.
-            TextInput::make('recipient_name')
+            TextInput::make('recipient_name')->label(__('Recipient name'))
                 ->required()
                 ->maxLength(255),
-            TextInput::make('recipient_phone')
+            TextInput::make('recipient_phone')->label(__('Recipient phone'))
                 ->tel()
                 ->maxLength(255),
-            Textarea::make('recipient_address')
+            Textarea::make('recipient_address')->label(__('Recipient address'))
                 ->rows(3),
-            TextInput::make('cod_amount')
+            TextInput::make('cod_amount')->label(__('COD amount'))
                 ->numeric()
                 ->prefix('৳')
                 ->minValue(0)
                 // info-tip:keep (a computed amount)
                 ->helperText(fn (): string => app(CourierService::class)->codHelperText($this->record)),
-            Textarea::make('note')
+            Textarea::make('note')->label(__('Note'))
                 ->rows(2),
         ];
 
@@ -499,14 +500,14 @@ class ViewOrder extends ViewRecord
 
         return [
             Select::make('courier_provider_id')
-                ->label('Custom Provider')
+                ->label(__('Custom Provider'))
                 ->options(fn (): array => CourierProvider::query()
                     ->where('driver', CourierProvider::DRIVER_MANUAL)
                     ->where('is_active', true)
                     ->orderBy('name')
                     ->pluck('name', 'id')
                     ->all())
-                ->placeholder('Default Custom')
+                ->placeholder(__('Default Custom'))
                 ->native(false),
             ...$schema,
         ];
@@ -516,7 +517,7 @@ class ViewOrder extends ViewRecord
     {
         return [
             Select::make('courier_provider_id')
-                ->label('Steadfast Provider')
+                ->label(__('Steadfast Provider'))
                 ->options(fn (): array => CourierProvider::query()
                     ->where('driver', CourierProvider::DRIVER_STEADFAST)
                     ->where('is_active', true)
@@ -526,20 +527,20 @@ class ViewOrder extends ViewRecord
                 ->required()
                 ->native(false),
             ...$this->courierBookingForm(includeProvider: false),
-            TextInput::make('alternative_phone')
+            TextInput::make('alternative_phone')->label(__('Alternative phone'))
                 ->tel()
                 ->maxLength(255),
             // recipient_email + delivery_type are prefilled by the action's
             // ->fillForm() (CourierService::bookingFormDefaults()).
-            TextInput::make('recipient_email')
+            TextInput::make('recipient_email')->label(__('Recipient email'))
                 ->email()
                 ->maxLength(255),
-            TextInput::make('item_description')
+            TextInput::make('item_description')->label(__('Item description'))
                 ->maxLength(255),
-            TextInput::make('total_lot')
+            TextInput::make('total_lot')->label(__('Total lot'))
                 ->numeric()
                 ->minValue(1),
-            Select::make('delivery_type')
+            Select::make('delivery_type')->label(__('Delivery type'))
                 ->options([
                     0 => 'Home Delivery',
                     1 => 'Point Delivery / Hub Pickup',
@@ -576,7 +577,7 @@ class ViewOrder extends ViewRecord
                     $payment = $pendingPayment();
 
                     return $payment ? __(':amount to :method from :sender, transaction :transaction.', [
-                        'amount' => number_format((float) $payment->amount, 2),
+                        'amount' => \App\Support\BanglaDigits::numberFormat((float) $payment->amount, 2),
                         'method' => $payment->paymentMethod?->name ?? __('Manual'),
                         'sender' => $payment->payment_method,
                         'transaction' => $payment->transaction_id,
@@ -622,9 +623,9 @@ class ViewOrder extends ViewRecord
                     $need = $service->unpaidAmount($this->record);
 
                     return __('Takes :need (products and delivery charge) from the reseller\'s deposit first, then from their earnings, and makes a voucher the reseller sees and can download in their portal. Deposit :deposit, earnings :earnings. A payment the reseller sent that is still waiting is closed.', [
-                        'need' => number_format($need, 2),
-                        'deposit' => number_format($reseller ? $service->spendableDeposit($reseller) : 0, 2),
-                        'earnings' => number_format($reseller ? max(0.0, app(ResellerCommissionService::class)->balances($reseller)['available']) : 0, 2),
+                        'need' => \App\Support\BanglaDigits::numberFormat($need, 2),
+                        'deposit' => \App\Support\BanglaDigits::numberFormat($reseller ? $service->spendableDeposit($reseller) : 0, 2),
+                        'earnings' => \App\Support\BanglaDigits::numberFormat($reseller ? max(0.0, app(ResellerCommissionService::class)->balances($reseller)['available']) : 0, 2),
                     ]);
                 })
                 ->action(function (Action $action): void {
@@ -661,11 +662,11 @@ class ViewOrder extends ViewRecord
                     $cost = $service->storeCost($this->record);
 
                     return __('Takes :total (the reseller\'s price of the products :products plus the delivery charge :delivery) from the reseller\'s deposit first, then from their earnings, and makes a voucher. The order stays cash on delivery. The amount is given back when the order is delivered (the reseller\'s margin is paid as usual), cancelled or returned. Deposit :deposit, earnings :earnings.', [
-                        'total' => number_format($cost['total'], 2),
-                        'products' => number_format($cost['products'], 2),
-                        'delivery' => number_format($cost['delivery'], 2),
-                        'deposit' => number_format($reseller ? $service->spendableDeposit($reseller) : 0, 2),
-                        'earnings' => number_format($reseller ? max(0.0, app(ResellerCommissionService::class)->balances($reseller)['available']) : 0, 2),
+                        'total' => \App\Support\BanglaDigits::numberFormat($cost['total'], 2),
+                        'products' => \App\Support\BanglaDigits::numberFormat($cost['products'], 2),
+                        'delivery' => \App\Support\BanglaDigits::numberFormat($cost['delivery'], 2),
+                        'deposit' => \App\Support\BanglaDigits::numberFormat($reseller ? $service->spendableDeposit($reseller) : 0, 2),
+                        'earnings' => \App\Support\BanglaDigits::numberFormat($reseller ? max(0.0, app(ResellerCommissionService::class)->balances($reseller)['available']) : 0, 2),
                     ]);
                 })
                 ->action(function (Action $action): void {

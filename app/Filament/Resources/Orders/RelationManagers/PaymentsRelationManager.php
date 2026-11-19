@@ -15,7 +15,9 @@ use Filament\Schemas\Schema;
 use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Livewire\Attributes\On;
+use App\Support\Lang;
 
 /**
  * Order-level "Payments History" ledger (OrderPayment) — every add/edit/
@@ -42,6 +44,11 @@ class PaymentsRelationManager extends OrderLedgerRelationManager
 
     protected static ?string $title = 'Payments History';
 
+    public static function getTitle(Model $ownerRecord, string $pageClass): string
+    {
+        return __('Payments History');
+    }
+
     /**
      * The edit page changes the ledger when staff type a new Advance / paid amount (OrderPaidAmountService); having a
      * listener makes this table draw itself again so the rows shown are the rows saved.
@@ -52,8 +59,8 @@ class PaymentsRelationManager extends OrderLedgerRelationManager
     public function form(Schema $schema): Schema
     {
         return $schema->components([
-            Select::make('type')
-                ->options(OrderPayment::TYPES)
+            Select::make('type')->label(__('Type'))
+                ->options(Lang::map(OrderPayment::TYPES))
                 ->default(OrderPayment::TYPE_ADVANCE)
                 ->native(false)
                 ->required(),
@@ -70,22 +77,22 @@ class PaymentsRelationManager extends OrderLedgerRelationManager
                 ->visible(fn (): bool => OrderPayment::accountOptions() !== [])
                 ->required(fn (): bool => OrderPayment::accountOptions() !== [])
                 ->infoTip(__('The account the payment was received into. Its balance updates automatically.')),
-            Select::make('method')
-                ->options(OrderPayment::METHODS)
+            Select::make('method')->label(__('Method'))
+                ->options(Lang::map(OrderPayment::METHODS))
                 ->default('cash')
                 ->native(false)
                 ->visible(fn (): bool => OrderPayment::accountOptions() === [])
                 ->required(fn (): bool => OrderPayment::accountOptions() === []),
-            TextInput::make('amount')
+            TextInput::make('amount')->label(__('Amount'))
                 ->numeric()
                 ->prefix('৳')
                 ->minValue(0.01)
                 ->required(),
-            DatePicker::make('paid_at')
+            DatePicker::make('paid_at')->label(__('Paid at'))
                 ->default(now())
                 ->native(false)
                 ->required(),
-            Textarea::make('note')
+            Textarea::make('note')->label(__('Note'))
                 ->rows(2)
                 ->columnSpanFull(),
         ]);

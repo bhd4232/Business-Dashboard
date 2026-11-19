@@ -3,7 +3,7 @@
     use App\Services\ResellerBalanceStatementService as Statement;
     use App\Support\MoneyFormatter;
 
-    $money = fn (float $amount): string => MoneyFormatter::currency($amount, $currency);
+    $money = fn (float $amount): string => MoneyFormatter::screenCurrency($amount, $currency);
     $signed = fn (float $amount): string => ($amount < 0 ? '− ' : '+ ').$money(abs($amount));
     $rows = $statement['rows']->take($limit ?? PHP_INT_MAX);
 @endphp

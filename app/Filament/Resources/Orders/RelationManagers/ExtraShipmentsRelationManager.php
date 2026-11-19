@@ -23,6 +23,7 @@ use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Table;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Model;
+use App\Support\Lang;
 
 /**
  * Things sent to the customer after the order -- a missing item, a bag, a gift -- with the delivery charge, who paid
@@ -71,9 +72,9 @@ class ExtraShipmentsRelationManager extends OrderLedgerRelationManager
             Select::make('charge_paid_by')
                 ->label(__('Delivery charge'))
                 ->options([
-                    OrderExtraShipment::PAID_BY_NONE => __(OrderExtraShipment::PAID_BY['none']),
-                    OrderExtraShipment::PAID_BY_CUSTOMER => __(OrderExtraShipment::PAID_BY['customer']),
-                    OrderExtraShipment::PAID_BY_SHOP => __(OrderExtraShipment::PAID_BY['shop']),
+                    OrderExtraShipment::PAID_BY_NONE => __(Lang::map(OrderExtraShipment::PAID_BY)['none']),
+                    OrderExtraShipment::PAID_BY_CUSTOMER => __(Lang::map(OrderExtraShipment::PAID_BY)['customer']),
+                    OrderExtraShipment::PAID_BY_SHOP => __(Lang::map(OrderExtraShipment::PAID_BY)['shop']),
                 ])
                 ->default(OrderExtraShipment::PAID_BY_NONE)
                 ->required()

@@ -1,18 +1,18 @@
 <x-filament-panels::page>
     @if (! $this->isConfigured())
-        <x-filament::section heading="Not connected to Coolify yet">
+        <x-filament::section heading="{{ __('Not connected to Coolify yet') }}">
             <p style="font-size: .875rem; color: rgb(113 113 122);">
-                Fill in and save the Coolify instance URL, API token, and Application UUID on the
-                <a href="{{ \App\Filament\Pages\CoolifyDeploymentSettings::getUrl() }}" style="text-decoration: underline; font-weight: 600;">Deployment Settings</a>
-                page first, then use its "Test Connection" button to confirm it works. Recent deployments will then show up here.
+                {{ __('Fill in and save the Coolify instance URL, API token, and Application UUID on the') }}
+                <a href="{{ \App\Filament\Pages\CoolifyDeploymentSettings::getUrl() }}" style="text-decoration: underline; font-weight: 600;">{{ __('Deployment Settings') }}</a>
+                {{ __('page first, then use its "Test Connection" button to confirm it works. Recent deployments will then show up here.') }}
             </p>
         </x-filament::section>
     @elseif ($loadError)
         <x-filament::section heading="Could not load recent deployments">
             <p style="font-size: .875rem; color: rgb(220 38 38);">{{ $loadError }}</p>
             <p style="font-size: .8rem; color: rgb(113 113 122); margin-top: .5rem;">
-                Double-check the credentials on
-                <a href="{{ \App\Filament\Pages\CoolifyDeploymentSettings::getUrl() }}" style="text-decoration: underline; font-weight: 600;">Deployment Settings</a>.
+                {{ __('Double-check the credentials on') }}
+                <a href="{{ \App\Filament\Pages\CoolifyDeploymentSettings::getUrl() }}" style="text-decoration: underline; font-weight: 600;">{{ __('Deployment Settings') }}</a>.
             </p>
         </x-filament::section>
     @else
@@ -22,7 +22,7 @@
             :heading="\App\Support\InfoTip::heading('Roll back to a previous version', __('These are the last few deployments that finished successfully, newest first — the currently-live version is not shown, since rolling back to it would do nothing. Rolling back only changes the app\'s code; it never touches the database.'))">
 
             @if (empty($candidates))
-                <p style="font-size: .875rem; color: rgb(113 113 122);">No earlier finished deployment was found to roll back to yet.</p>
+                <p style="font-size: .875rem; color: rgb(113 113 122);">{{ __('No earlier finished deployment was found to roll back to yet.') }}</p>
             @else
                 <div style="display: grid; gap: .75rem;">
                     @foreach ($candidates as $deployment)
@@ -47,7 +47,7 @@
                                 icon="heroicon-m-arrow-uturn-left"
                                 wire:click="mountAction('rollback', { commit: '{{ $deployment['commit'] }}' })"
                             >
-                                Rollback to this version
+                                {{ __('Rollback to this version') }}
                             </x-filament::button>
                         </div>
                     @endforeach

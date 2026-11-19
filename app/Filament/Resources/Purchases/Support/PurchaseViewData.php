@@ -8,6 +8,7 @@ use App\Models\Purchase;
 use App\Models\PurchaseItem;
 use App\Support\MoneyFormatter;
 use App\Support\PhoneLinks;
+use App\Support\Lang;
 
 /**
  * Everything the redesigned Purchase page draws (owner request 2026-11-05), worked out once so the phone and
@@ -26,7 +27,7 @@ class PurchaseViewData
     {
         $purchase->loadMissing(['supplier', 'warehouse', 'items.product', 'lcFile', 'statusTransitions.changedBy']);
 
-        $money = fn ($amount): string => MoneyFormatter::currency($amount, 'BDT');
+        $money = fn ($amount): string => MoneyFormatter::screenCurrency($amount, 'BDT');
         $status = (string) $purchase->status;
         $isDraft = $status === 'draft';
         $flowIndex = array_search($status, Purchase::FLOW, true);
@@ -40,7 +41,7 @@ class PurchaseViewData
 
             return [
                 'status' => $step,
-                'label' => __(Purchase::STATUSES[$step] ?? str($step)->headline()->toString()),
+                'label' => __(Lang::map(Purchase::STATUSES)[$step] ?? str($step)->headline()->toString()),
                 'state' => $state,
             ];
         })->values()->all();
@@ -93,7 +94,7 @@ class PurchaseViewData
                 'label' => $label,
                 'set' => filled($number),
                 'number' => filled($number) ? (string) $number : null,
-                'date' => $date?->format('d M Y'),
+                'date' => $date?->localFormat('d M Y'),
             ];
         }
 
@@ -103,8 +104,8 @@ class PurchaseViewData
             __('Port of loading') => $purchase->port_of_loading,
             __('Port of discharge') => $purchase->port_of_discharge,
             __('Payment method') => $purchase->payment_method_summary,
-            __('Freight (USD)') => filled($purchase->freight_usd) && (float) $purchase->freight_usd > 0 ? '$'.MoneyFormatter::number($purchase->freight_usd) : null,
-            __('Exchange rate') => filled($purchase->exchange_rate) && (float) $purchase->exchange_rate > 0 ? MoneyFormatter::number($purchase->exchange_rate, 4).' BDT / USD' : null,
+            __('Freight (USD)') => filled($purchase->freight_usd) && (float) $purchase->freight_usd > 0 ? '$'.MoneyFormatter::screenNumber($purchase->freight_usd) : null,
+            __('Exchange rate') => filled($purchase->exchange_rate) && (float) $purchase->exchange_rate > 0 ? MoneyFormatter::screenNumber($purchase->exchange_rate, 4).' BDT / USD' : null,
         ], fn ($value): bool => filled($value));
         $trade[__('Update product cost price')] = $purchase->update_cost_price ? __('Yes') : __('No');
 
@@ -121,9 +122,9 @@ class PurchaseViewData
 
         return [
             'number' => $purchase->purchase_number,
-            'date' => $purchase->purchase_date?->format('M j, Y'),
+            'date' => $purchase->purchase_date?->localFormat('M j, Y'),
             'status' => $status,
-            'statusLabel' => __(Purchase::STATUSES[$status] ?? str($status)->headline()->toString()),
+            'statusLabel' => __(Lang::map(Purchase::STATUSES)[$status] ?? str($status)->headline()->toString()),
             'statusTone' => match ($status) {
                 'received' => 'ok',
                 'cancelled' => 'bad',
@@ -132,15 +133,15 @@ class PurchaseViewData
             'isDraft' => $isDraft,
             'flow' => $flow,
             'nextStatus' => $nextStatus,
-            'nextStatusLabel' => $nextStatus ? __(Purchase::STATUSES[$nextStatus] ?? str($nextStatus)->headline()->toString()) : null,
+            'nextStatusLabel' => $nextStatus ? __(Lang::map(Purchase::STATUSES)[$nextStatus] ?? str($nextStatus)->headline()->toString()) : null,
             'canAdvance' => $nextStatus !== null,
             'warehouse' => $purchase->warehouse?->name,
             'history' => $purchase->statusTransitions
                 ->sortBy('created_at')
                 ->map(fn ($transition): array => [
-                    'from' => $transition->from_status ? __(Purchase::STATUSES[$transition->from_status] ?? $transition->from_status) : null,
-                    'to' => __(Purchase::STATUSES[$transition->to_status] ?? $transition->to_status),
-                    'when' => $transition->created_at?->format('d M Y, H:i'),
+                    'from' => $transition->from_status ? __(Lang::map(Purchase::STATUSES)[$transition->from_status] ?? $transition->from_status) : null,
+                    'to' => __(Lang::map(Purchase::STATUSES)[$transition->to_status] ?? $transition->to_status),
+                    'when' => $transition->created_at?->localFormat('d M Y, H:i'),
                     'by' => $transition->changedBy?->name,
                     'note' => $transition->note,
                 ])->values()->all(),

@@ -63,7 +63,7 @@ class ListResellerDeposits extends ListRecords
                     ->required()
                     // info-tip:keep (live value: the reseller's deposit balance)
                     ->helperText(fn ($get): ?string => $get('customer_id') && ($reseller = Customer::query()->find($get('customer_id')))
-                        ? __('Deposit now: :balance', ['balance' => MoneyFormatter::number(app(ResellerOwnCourierService::class)->depositBalance($reseller))])
+                        ? __('Deposit now: :balance', ['balance' => MoneyFormatter::screenNumber(app(ResellerOwnCourierService::class)->depositBalance($reseller))])
                         : null),
                 Textarea::make('reason')
                     ->label(__('Reason'))
@@ -83,7 +83,7 @@ class ListResellerDeposits extends ListRecords
                 }
 
                 Notification::make()
-                    ->title(__('Deposit updated. It now holds :balance.', ['balance' => MoneyFormatter::number(app(ResellerOwnCourierService::class)->depositBalance($reseller))]))
+                    ->title(__('Deposit updated. It now holds :balance.', ['balance' => MoneyFormatter::screenNumber(app(ResellerOwnCourierService::class)->depositBalance($reseller))]))
                     ->success()
                     ->send();
             });

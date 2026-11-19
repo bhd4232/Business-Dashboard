@@ -20,7 +20,7 @@
         <i style="width: {{ $d['paidPercent'] }}%"></i>
     </div>
     <div class="zz-pw-paid-text">
-        <span>{{ __(':percent% paid', ['percent' => $d['paidPercent']]) }} &middot; {{ __('Paid') }} {{ $d['paid'] }}</span>
+        <span>{{ __(':percent% paid', ['percent' => \App\Support\BanglaDigits::localize((string) $d['paidPercent'])]) }} &middot; {{ __('Paid') }} {{ $d['paid'] }}</span>
         <span>{{ __('Due') }} <b>{{ $d['due'] }}</b></span>
     </div>
     <p class="zz-pw-landed">{{ __('Landed cost total') }} {{ $d['landed'] }}</p>

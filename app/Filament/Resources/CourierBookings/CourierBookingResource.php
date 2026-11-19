@@ -29,6 +29,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema as SchemaFacade;
 use Illuminate\Validation\ValidationException;
+use App\Support\Lang;
 
 class CourierBookingResource extends Resource
 {
@@ -55,32 +56,32 @@ class CourierBookingResource extends Resource
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('provider_reference')
-                    ->label('Consignment ID')
+                    ->label(__('Consignment ID'))
                     ->searchable()
                     ->toggleable(),
                 TextColumn::make('order.order_number')
-                    ->label('Invoice')
+                    ->label(__('Invoice'))
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('recipient_name')
                     ->searchable(),
                 TextColumn::make('provider.name')
-                    ->label('Provider'),
+                    ->label(__('Provider')),
                 TextColumn::make('cod_amount')
                     ->moneyWithoutTrailingZeroes('BDT')
                     ->sortable(),
                 TextColumn::make('delivery_fee_charged')
-                    ->label('Delivery Fee')
+                    ->label(__('Delivery Fee'))
                     ->moneyWithoutTrailingZeroes('BDT')
                     ->placeholder('-')
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('delivery_cost')
-                    ->label('Courier Cost')
+                    ->label(__('Courier Cost'))
                     ->moneyWithoutTrailingZeroes('BDT')
                     ->placeholder('-')
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('cod_charge_amount')
-                    ->label('COD Charge')
+                    ->label(__('COD Charge'))
                     ->moneyWithoutTrailingZeroes('BDT')
                     ->placeholder('-')
                     ->toggleable(isToggledHiddenByDefault: true),
@@ -91,7 +92,7 @@ class CourierBookingResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('status')
                     ->badge()
-                    ->formatStateUsing(fn (?string $state): string => CourierBooking::STATUSES[$state ?? ''] ?? str($state)->headline()->toString())
+                    ->formatStateUsing(fn (?string $state): string => Lang::map(CourierBooking::STATUSES)[$state ?? ''] ?? str($state)->headline()->toString())
                     ->color(fn (?string $state): string => self::statusColor($state))
                     ->sortable(),
                 TextColumn::make('booked_at')
@@ -100,10 +101,10 @@ class CourierBookingResource extends Resource
             ])
             ->filters([
                 SelectFilter::make('status')
-                    ->options(CourierBooking::STATUSES)
+                    ->options(Lang::map(CourierBooking::STATUSES))
                     ->multiple(),
                 SelectFilter::make('courier_provider_id')
-                    ->label('Provider')
+                    ->label(__('Provider'))
                     ->relationship('provider', 'name'),
             ])
             ->recordActions([
@@ -120,16 +121,16 @@ class CourierBookingResource extends Resource
     public static function infolist(Schema $schema): Schema
     {
         return $schema->columns(1)->components([
-            Section::make('Booking')
+            Section::make(__('Booking'))
                 ->columnSpanFull()
                 ->schema([
                     TextEntry::make('tracking_id'),
-                    TextEntry::make('provider_reference')->label('Consignment ID'),
-                    TextEntry::make('provider.name')->label('Provider'),
-                    TextEntry::make('order.order_number')->label('Invoice'),
+                    TextEntry::make('provider_reference')->label(__('Consignment ID')),
+                    TextEntry::make('provider.name')->label(__('Provider')),
+                    TextEntry::make('order.order_number')->label(__('Invoice')),
                     TextEntry::make('status')
                         ->badge()
-                        ->formatStateUsing(fn (?string $state): string => CourierBooking::STATUSES[$state ?? ''] ?? str($state)->headline()->toString()),
+                        ->formatStateUsing(fn (?string $state): string => Lang::map(CourierBooking::STATUSES)[$state ?? ''] ?? str($state)->headline()->toString()),
                     TextEntry::make('recipient_name'),
                     TextEntry::make('recipient_phone'),
                     TextEntry::make('recipient_address'),
@@ -137,21 +138,21 @@ class CourierBookingResource extends Resource
                 ])
                 ->columns(2),
 
-            Section::make('Delivery Economics')
+            Section::make(__('Delivery Economics'))
                 ->columnSpanFull()
                 ->schema([
-                    TextEntry::make('delivery_fee_charged')->label('Delivery Fee')->moneyWithoutTrailingZeroes('BDT')->placeholder('Not configured'),
-                    TextEntry::make('delivery_cost')->label('Courier Cost')->moneyWithoutTrailingZeroes('BDT')->placeholder('Not configured'),
-                    TextEntry::make('cod_charge_amount')->label('COD Charge')->moneyWithoutTrailingZeroes('BDT')->placeholder('Not configured'),
+                    TextEntry::make('delivery_fee_charged')->label(__('Delivery Fee'))->moneyWithoutTrailingZeroes('BDT')->placeholder(__('Not configured')),
+                    TextEntry::make('delivery_cost')->label(__('Courier Cost'))->moneyWithoutTrailingZeroes('BDT')->placeholder(__('Not configured')),
+                    TextEntry::make('cod_charge_amount')->label(__('COD Charge'))->moneyWithoutTrailingZeroes('BDT')->placeholder(__('Not configured')),
                     TextEntry::make('margin')
                         ->moneyWithoutTrailingZeroes('BDT')
-                        ->placeholder('Not configured')
+                        ->placeholder(__('Not configured'))
                         ->color(fn (?string $state): ?string => $state === null ? null : ((float) $state >= 0 ? 'success' : 'danger')),
                 ])
                 ->columns(4)
                 ->collapsible(),
 
-            Section::make('Status Logs')
+            Section::make(__('Status Logs'))
                 ->columnSpanFull()
                 ->schema([
                     RepeatableEntry::make('statusLogs')
@@ -159,11 +160,11 @@ class CourierBookingResource extends Resource
                         ->schema([
                             TextEntry::make('created_at')->dateTime(),
                             TextEntry::make('from_status')
-                                ->placeholder('New')
-                                ->formatStateUsing(fn (?string $state): string => CourierBooking::STATUSES[$state ?? ''] ?? str($state)->headline()->toString()),
+                                ->placeholder(__('New'))
+                                ->formatStateUsing(fn (?string $state): string => Lang::map(CourierBooking::STATUSES)[$state ?? ''] ?? str($state)->headline()->toString()),
                             TextEntry::make('to_status')
                                 ->badge()
-                                ->formatStateUsing(fn (?string $state): string => CourierBooking::STATUSES[$state ?? ''] ?? str($state)->headline()->toString()),
+                                ->formatStateUsing(fn (?string $state): string => Lang::map(CourierBooking::STATUSES)[$state ?? ''] ?? str($state)->headline()->toString()),
                             TextEntry::make('note')->placeholder('-'),
                         ])
                         ->columns(4)
@@ -193,11 +194,11 @@ class CourierBookingResource extends Resource
     public static function statusAction(): Action
     {
         return Action::make('updateStatus')
-            ->label('Update status')
+            ->label(__('Update status'))
             ->icon('heroicon-o-arrow-path')
             ->schema([
                 Select::make('status')
-                    ->options(CourierBooking::STATUSES)
+                    ->options(Lang::map(CourierBooking::STATUSES))
                     ->required()
                     ->native(false),
                 Textarea::make('note')
@@ -211,7 +212,7 @@ class CourierBookingResource extends Resource
     public static function syncSteadfastAction(): Action
     {
         return Action::make('syncSteadfast')
-            ->label('Sync courier status')
+            ->label(__('Sync courier status'))
             ->icon('heroicon-o-arrow-path')
             ->visible(fn (CourierBooking $record): bool => in_array($record->provider?->driver, CourierProvider::API_DRIVERS, true))
             ->action(function (Action $action, CourierBooking $record): void {
@@ -222,7 +223,7 @@ class CourierBookingResource extends Resource
     public static function requestReturnAction(): Action
     {
         return Action::make('requestReturn')
-            ->label('Request return')
+            ->label(__('Request return'))
             ->icon('heroicon-o-arrow-uturn-left')
             ->color('warning')
             ->schema([
@@ -237,12 +238,12 @@ class CourierBookingResource extends Resource
                     app(CourierService::class)->requestReturn($record, $data);
 
                     Notification::make()
-                        ->title('Return requested')
+                        ->title(__('Return requested'))
                         ->success()
                         ->send();
                 } catch (\Throwable $exception) {
                     Notification::make()
-                        ->title('Return request failed')
+                        ->title(__('Return request failed'))
                         ->body($exception instanceof ValidationException
                             ? collect($exception->errors())->flatten()->implode(' ')
                             : $exception->getMessage())
@@ -255,7 +256,7 @@ class CourierBookingResource extends Resource
     public static function cancelAction(): Action
     {
         return Action::make('cancelBooking')
-            ->label('Cancel booking')
+            ->label(__('Cancel booking'))
             ->icon('heroicon-o-x-circle')
             ->color('danger')
             ->requiresConfirmation()
@@ -279,7 +280,7 @@ class CourierBookingResource extends Resource
     public static function labelAction(): Action
     {
         return Action::make('printLabel')
-            ->label('Print label')
+            ->label(__('Print label'))
             ->icon('heroicon-o-printer')
             ->url(fn (CourierBooking $record): ?string => app(CourierManager::class)->adapter($record->provider)->labelUrl($record))
             ->openUrlInNewTab()

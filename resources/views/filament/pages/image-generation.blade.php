@@ -3,7 +3,7 @@
         <x-filament::section>
             {{-- info-tip:keep (prompt: the only content of this section) --}}
             <p class="text-sm text-gray-500 dark:text-gray-400">
-                Select a single company from the switcher above to use Image Generation.
+                {{ __('Select a single company from the switcher above to use Image Generation.') }}
             </p>
         </x-filament::section>
     @else
@@ -18,7 +18,7 @@
             @php($remaining = $this->remainingMonthlyAllowance())
             @if (! is_null($remaining))
                 <p class="mt-4 text-xs {{ $remaining === 0 ? 'text-danger-600 dark:text-danger-400' : 'text-gray-500 dark:text-gray-400' }}">
-                    Monthly allowance: <span class="font-medium">{{ $remaining }}</span> {{ \Illuminate\Support\Str::plural('image', $remaining) }} left this month.
+                    {{ __('Monthly allowance:') }} <span class="font-medium">{{ $remaining }}</span> {{ \Illuminate\Support\Str::plural('image', $remaining) }} left this month.
                 </p>
             @endif
         </x-filament::section>
@@ -27,7 +27,7 @@
             class="space-y-4"
             @if ($this->hasPendingGenerations()) wire:poll.5s @endif
         >
-            <h3 class="text-base font-semibold text-gray-950 dark:text-white">Your recent generations</h3>
+            <h3 class="text-base font-semibold text-gray-950 dark:text-white">{{ __('Your recent generations') }}</h3>
 
             @forelse ($this->recentGenerations() as $generation)
                 <x-filament::section>
@@ -80,7 +80,7 @@
                                                 download
                                                 class="absolute bottom-1 right-1 rounded-md bg-gray-950/70 px-2 py-1 text-xs font-medium text-white opacity-0 transition group-hover:opacity-100"
                                             >
-                                                Download
+                                                {{ __('Download') }}
                                             </a>
                                         </div>
                                         <div class="flex flex-wrap gap-1">
@@ -90,7 +90,7 @@
                                                 icon="heroicon-o-shopping-bag"
                                                 wire:click="mountAction('attachToProduct', { generation: {{ $generation->id }}, image: {{ $index }} })"
                                             >
-                                                Product
+                                                {{ __('Product') }}
                                             </x-filament::button>
                                             <x-filament::button
                                                 size="xs"
@@ -98,7 +98,7 @@
                                                 icon="heroicon-o-rectangle-group"
                                                 wire:click="mountAction('attachToOffer', { generation: {{ $generation->id }}, image: {{ $index }} })"
                                             >
-                                                Offer banner
+                                                {{ __('Offer banner') }}
                                             </x-filament::button>
                                             @if ($this->canRegenerateFromImage())
                                                 <x-filament::button
@@ -107,7 +107,7 @@
                                                     icon="heroicon-o-arrow-path"
                                                     wire:click="mountAction('regenerateFromImage', { generation: {{ $generation->id }}, image: {{ $index }} })"
                                                 >
-                                                    Regenerate
+                                                    {{ __('Regenerate') }}
                                                 </x-filament::button>
                                             @endif
                                             @if ($this->canRemoveBackground())
@@ -117,7 +117,7 @@
                                                     icon="heroicon-o-scissors"
                                                     wire:click="mountAction('removeBackground', { generation: {{ $generation->id }}, image: {{ $index }} })"
                                                 >
-                                                    Remove bg
+                                                    {{ __('Remove bg') }}
                                                 </x-filament::button>
                                             @endif
                                         </div>
@@ -151,7 +151,7 @@
                                     </x-filament::button>
 
                                     @if ($generation->is_video_reference)
-                                        <x-filament::badge color="info" icon="heroicon-o-film">Video reference</x-filament::badge>
+                                        <x-filament::badge color="info" icon="heroicon-o-film">{{ __('Video reference') }}</x-filament::badge>
                                     @else
                                         <x-filament::button
                                             size="xs"
@@ -159,7 +159,7 @@
                                             icon="heroicon-o-film"
                                             wire:click="mountAction('useAsVideoReference', { generation: {{ $generation->id }} })"
                                         >
-                                            Mark as video reference
+                                            {{ __('Mark as video reference') }}
                                         </x-filament::button>
                                     @endif
                                 </div>
@@ -171,7 +171,7 @@
                 <x-filament::section>
                     {{-- info-tip:keep (empty state) --}}
                     <p class="text-sm text-gray-500 dark:text-gray-400">
-                        No generations yet. Fill in a prompt above and press Generate.
+                        {{ __('No generations yet. Fill in a prompt above and press Generate.') }}
                     </p>
                 </x-filament::section>
             @endforelse

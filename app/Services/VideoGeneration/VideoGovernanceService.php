@@ -42,6 +42,7 @@ class VideoGovernanceService
     {
         return collect(User::ROLES)
             ->reject(fn (string $label, string $key): bool => $key === 'super_admin')
+            ->map(fn (string $label): string => __($label))
             ->all();
     }
 

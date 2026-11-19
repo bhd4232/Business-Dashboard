@@ -31,12 +31,18 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rules\Unique;
+use App\Support\Lang;
 
 class StorefrontPaymentMethodResource extends Resource
 {
     use TrashFollowsDelete;
 
     protected static ?string $model = StorefrontPaymentMethod::class;
+
+    public static function getModelLabel(): string
+    {
+        return __('Payment Method');
+    }
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCreditCard;
 
@@ -46,14 +52,12 @@ class StorefrontPaymentMethodResource extends Resource
 
     protected static ?string $navigationLabel = 'Payment Methods';
 
-    protected static ?string $modelLabel = 'Payment Method';
-
     protected static ?string $recordTitleAttribute = 'name';
 
     public static function form(Schema $schema): Schema
     {
         return $schema->columns(1)->components([
-            Section::make('Payment Method')
+            Section::make(__('Payment Method'))
                 ->columnSpanFull()
                 ->infoTip(__('Only active methods below appear on the storefront checkout page, in this order.'))
                 ->schema([
@@ -66,7 +70,7 @@ class StorefrontPaymentMethodResource extends Resource
                         ->preload()
                         ->live(),
                     Select::make('type')
-                        ->options(StorefrontPaymentMethod::TYPES)
+                        ->options(Lang::map(StorefrontPaymentMethod::TYPES))
                         ->default(StorefrontPaymentMethod::TYPE_MANUAL)
                         ->required()
                         ->live()
@@ -98,22 +102,22 @@ class StorefrontPaymentMethodResource extends Resource
                         ->maxLength(255)
                         ->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule, ?Model $record): Unique => CompanyScopedUnique::rule()($rule, $record)->where('reseller_only', 0))
                         ->validationMessages(['unique' => __('This is already used, possibly by an item in Trash. Use another one, or restore or permanently delete the one in Trash.')])
-                        ->placeholder('e.g. Rocket (Send Money), Bank Transfer')
+                        ->placeholder(__('e.g. Rocket (Send Money), Bank Transfer'))
                         ->infoTip(__('Shown to the customer as the option label at checkout.')),
                     TextInput::make('account_number')
-                        ->label('Send-money / account number')
+                        ->label(__('Send-money / account number'))
                         ->maxLength(255)
                         ->visible(fn (Get $get): bool => $get('type') === StorefrontPaymentMethod::TYPE_MANUAL)
                         ->required(fn (Get $get): bool => $get('type') === StorefrontPaymentMethod::TYPE_MANUAL)
-                        ->placeholder('01XXXXXXXXX or bank account number'),
+                        ->placeholder(__('01XXXXXXXXX or bank account number')),
                     Textarea::make('instructions')
                         ->rows(2)
                         ->maxLength(500)
                         ->visible(fn (Get $get): bool => $get('type') === StorefrontPaymentMethod::TYPE_MANUAL)
-                        ->placeholder('Send Money to this number, then enter the Transaction ID below.')
+                        ->placeholder(__('Send Money to this number, then enter the Transaction ID below.'))
                         ->columnSpanFull(),
                     Toggle::make('is_active')
-                        ->label('Active (show at checkout)')
+                        ->label(__('Active (show at checkout)'))
                         ->default(true)
                         ->infoTip(fn (Get $get): ?string => $get('type') === StorefrontPaymentMethod::TYPE_ONLINE_GATEWAY
                             ? __('Also requires a configured, active gateway under Storefront Settings → Online Payments — this only controls whether it is offered as a normal checkout choice.')
@@ -130,13 +134,13 @@ class StorefrontPaymentMethodResource extends Resource
                 TextColumn::make('name')->searchable()->limit(40),
                 TextColumn::make('type')
                     ->badge()
-                    ->formatStateUsing(fn (string $state): string => StorefrontPaymentMethod::TYPES[$state] ?? $state),
+                    ->formatStateUsing(fn (string $state): string => Lang::map(StorefrontPaymentMethod::TYPES)[$state] ?? $state),
                 TextColumn::make('company.name')
-                    ->label('Company')
+                    ->label(__('Company'))
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('account_number')->placeholder('-'),
-                IconColumn::make('is_active')->label('Active')->boolean()->sortable(),
+                IconColumn::make('is_active')->label(__('Active'))->boolean()->sortable(),
                 TextColumn::make('sort_order')->sortable(),
             ])
             ->defaultSort('sort_order')

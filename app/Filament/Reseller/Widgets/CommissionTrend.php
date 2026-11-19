@@ -51,7 +51,7 @@ class CommissionTrend extends ChartWidget
         for ($i = 0; $i < $months; $i++) {
             $month = $start->copy()->addMonths($i);
             $key = $month->format('Y-m');
-            $labels[] = $month->format('M Y');
+            $labels[] = $month->localFormat('M Y');
             $data[] = (float) ($totals[$key] ?? 0);
         }
 

@@ -9,6 +9,7 @@ use App\Support\MoneyFormatter;
 use Carbon\Carbon;
 use Filament\Schemas\Schema;
 use Throwable;
+use App\Support\Lang;
 
 /**
  * What the new-order and edit-order pages draw about the form so far (owner request 2026-11-05, redesign): the top
@@ -40,7 +41,7 @@ class OrderFormData
         $total = max($subtotal - $discount + $vat + $shipping + $packaging, 0);
         $due = max($total - $paid, 0);
 
-        $money = fn ($amount): string => MoneyFormatter::currency($amount, 'BDT');
+        $money = fn ($amount): string => MoneyFormatter::screenCurrency($amount, 'BDT');
 
         return [
             'number' => (string) ($state['order_number'] ?? ''),
@@ -107,7 +108,7 @@ class OrderFormData
             default => 'warn',
         };
 
-        return [__(Order::STATUSES[$status] ?? ucfirst(str_replace('_', ' ', $status))), $tone];
+        return [__(Lang::map(Order::STATUSES)[$status] ?? ucfirst(str_replace('_', ' ', $status))), $tone];
     }
 
     private static function customerName(mixed $customerId): ?string
@@ -126,7 +127,7 @@ class OrderFormData
         }
 
         try {
-            return Carbon::parse($value)->format('d M Y');
+            return Carbon::parse($value)->localFormat('d M Y');
         } catch (Throwable) {
             return (string) $value;
         }

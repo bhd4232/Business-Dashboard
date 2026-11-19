@@ -15,6 +15,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use UnitEnum;
+use App\Support\Lang;
 
 class ShipmentResource extends Resource
 {
@@ -32,15 +33,15 @@ class ShipmentResource extends Resource
             TextInput::make('tracking_number')->required()->maxLength(100), TextInput::make('carrier')->maxLength(255),
             Select::make('container_id')->relationship('container', 'container_number')->searchable()->preload(),
             Select::make('purchase_id')->relationship('purchase', 'purchase_number')->searchable()->preload(),
-            Select::make('transport_mode')->options(['sea' => 'Sea', 'air' => 'Air', 'road' => 'Road', 'rail' => 'Rail'])->required(),
-            Select::make('status')->options(Shipment::STATUSES)->required(), DatePicker::make('shipped_at'), DatePicker::make('estimated_arrival'), DatePicker::make('received_at'), Textarea::make('notes')->columnSpanFull(),
+            Select::make('transport_mode')->options(['sea' => __('Sea'), 'air' => __('Air'), 'road' => __('Road'), 'rail' => __('Rail')])->required(),
+            Select::make('status')->options(Lang::map(Shipment::STATUSES))->required(), DatePicker::make('shipped_at'), DatePicker::make('estimated_arrival'), DatePicker::make('received_at'), Textarea::make('notes')->columnSpanFull(),
         ])->columns(2);
     }
 
     public static function table(Table $table): Table
     {
         return $table->columns([
-            TextColumn::make('tracking_number')->searchable()->sortable(), TextColumn::make('purchase.purchase_number')->label('Purchase')->searchable(), TextColumn::make('container.container_number')->label('Container')->searchable(), TextColumn::make('carrier'), TextColumn::make('transport_mode')->badge(), TextColumn::make('status')->badge(), TextColumn::make('estimated_arrival')->date()->sortable(),
+            TextColumn::make('tracking_number')->searchable()->sortable(), TextColumn::make('purchase.purchase_number')->label(__('Purchase'))->searchable(), TextColumn::make('container.container_number')->label(__('Container'))->searchable(), TextColumn::make('carrier'), TextColumn::make('transport_mode')->badge(), TextColumn::make('status')->badge(), TextColumn::make('estimated_arrival')->date()->sortable(),
         ])->recordActions([EditAction::make()]);
     }
 

@@ -42,34 +42,34 @@ class OrderTrashTable extends Component implements HasActions, HasSchemas, HasTa
             ->query(fn (): Builder => $this->trashedOrdersQuery()->with('customer'))
             ->columns([
                 TextColumn::make('order_number')
-                    ->label('Invoice Number')
+                    ->label(__('Invoice Number'))
                     ->weight('bold')
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('customer_name')
-                    ->label('Customer')
+                    ->label(__('Customer'))
                     ->getStateUsing(fn (Order $record): ?string => $record->customer?->name ?? $record->customer_name)
                     ->placeholder('-')
                     ->searchable(),
                 TextColumn::make('total_amount')
-                    ->label('Total Amount')
+                    ->label(__('Total Amount'))
                     ->moneyWithoutTrailingZeroes('BDT')
                     ->sortable(),
                 TextColumn::make('deleted_at')
-                    ->label('Moved to Trash')
+                    ->label(__('Moved to Trash'))
                     ->dateTime('d M Y, h:i A')
                     ->sortable(),
             ])
             ->recordActions([
                 Action::make('restore')
-                    ->label('Restore')
+                    ->label(__('Restore'))
                     ->icon('heroicon-o-arrow-uturn-left')
                     ->color('success')
                     ->authorize(fn (Order $record): bool => $this->canRestore($record))
                     ->requiresConfirmation()
-                    ->modalHeading('Restore order?')
-                    ->modalDescription('This order will return to the active Orders list. Its stock and customer balance effects will also be restored.')
-                    ->modalSubmitActionLabel('Restore order')
+                    ->modalHeading(__('Restore order?'))
+                    ->modalDescription(__('This order will return to the active Orders list. Its stock and customer balance effects will also be restored.'))
+                    ->modalSubmitActionLabel(__('Restore order'))
                     ->action(fn (Order $record): bool => $this->restoreOrder($record)),
                 // Owner request 2026-11-01: from Trash an order is restored or deleted for good, and the
                 // permanent delete asks for the invoice number first.
@@ -85,21 +85,21 @@ class OrderTrashTable extends Component implements HasActions, HasSchemas, HasTa
             ->toolbarActions([
                 BulkActionGroup::make([
                     BulkAction::make('restoreSelected')
-                        ->label('Restore selected')
+                        ->label(__('Restore selected'))
                         ->icon('heroicon-o-arrow-uturn-left')
                         ->color('success')
                         ->authorize(fn (): bool => $this->canManageTrash())
                         ->authorizeIndividualRecords(fn (Order $record): bool => $this->canRestore($record))
                         ->requiresConfirmation()
-                        ->modalHeading('Restore selected orders?')
-                        ->modalDescription('The selected orders will return to the active Orders list, including their stock and customer balance effects.')
-                        ->modalSubmitActionLabel('Restore selected')
+                        ->modalHeading(__('Restore selected orders?'))
+                        ->modalDescription(__('The selected orders will return to the active Orders list, including their stock and customer balance effects.'))
+                        ->modalSubmitActionLabel(__('Restore selected'))
                         ->action(fn (Collection $records): int => $this->restoreSelectedOrders($records))
                         ->deselectRecordsAfterCompletion(),
                 ]),
             ])
-            ->emptyStateHeading('No orders in trash')
-            ->emptyStateDescription('Orders moved to trash will appear here.')
+            ->emptyStateHeading(__('No orders in trash'))
+            ->emptyStateDescription(__('Orders moved to trash will appear here.'))
             ->emptyStateIcon('heroicon-o-trash')
             ->defaultSort('deleted_at', 'desc')
             ->paginated([5, 10, 25, 'all'])
@@ -146,8 +146,8 @@ class OrderTrashTable extends Component implements HasActions, HasSchemas, HasTa
         Notification::make()
             ->title($restored > 0
                 ? "{$restored} of {$selected} selected order(s) restored"
-                : 'Selected orders could not be restored')
-            ->body(collect($failures)->filter()->first() ?? 'Please review the selected orders and stock availability, then try again.')
+                : __('Selected orders could not be restored'))
+            ->body(collect($failures)->filter()->first() ?? __('Please review the selected orders and stock availability, then try again.'))
             ->warning()
             ->send();
 
@@ -157,11 +157,11 @@ class OrderTrashTable extends Component implements HasActions, HasSchemas, HasTa
     protected function restoreOrder(Order $order, bool $notify = true, ?string &$failureMessage = null): bool
     {
         if (! $this->canRestore($order)) {
-            $failureMessage = 'The order is no longer available in this company trash.';
+            $failureMessage = __('The order is no longer available in this company trash.');
 
             if ($notify) {
                 Notification::make()
-                    ->title('Order is no longer in trash')
+                    ->title(__('Order is no longer in trash'))
                     ->warning()
                     ->send();
             }
@@ -173,7 +173,7 @@ class OrderTrashTable extends Component implements HasActions, HasSchemas, HasTa
             DB::transaction(fn (): bool => $order->restore());
         } catch (ValidationException $exception) {
             $failureMessage = collect($exception->errors())->flatten()->first()
-                ?? 'Please review the order and stock availability, then try again.';
+                ?? __('Please review the order and stock availability, then try again.');
 
             if ($notify) {
                 Notification::make()
@@ -189,7 +189,7 @@ class OrderTrashTable extends Component implements HasActions, HasSchemas, HasTa
         if ($notify) {
             Notification::make()
                 ->title("{$order->order_number} restored")
-                ->body('The order is available in the active Orders list again.')
+                ->body(__('The order is available in the active Orders list again.'))
                 ->success()
                 ->send();
         }

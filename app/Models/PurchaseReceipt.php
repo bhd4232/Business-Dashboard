@@ -8,6 +8,7 @@ use App\Services\PurchaseReceiptService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -19,7 +20,14 @@ use Illuminate\Support\Str;
  */
 class PurchaseReceipt extends Model
 {
+    // Delete = Trash (owner request 2026-11-01, plan T9). Moving a receipt to Trash does what deleting it
+    // always did: each line releases the stock it booked, and the supplier account is worked out without
+    // it. The lines stay, hidden while the receipt is in Trash (global scope on PurchaseReceiptItem);
+    // Restore books the stock of every line again, in one transaction, and says why when it cannot.
     use BelongsToCompany, GeneratesSequentialNumber;
+    use SoftDeletes {
+        restore as private restoreFromTrash;
+    }
 
     protected $fillable = [
         'company_id',
@@ -60,9 +68,15 @@ class PurchaseReceipt extends Model
             }
         });
 
-        // Remove the items one by one so each one releases the stock it booked.
+        // Release the stock of the lines one by one. A receipt that is already in Trash has no visible lines
+        // left (their stock was released when it went there; the foreign key removes the rows with it).
         static::deleting(function (PurchaseReceipt $receipt): void {
-            $receipt->items()->get()->each->delete();
+            $receipt->items()->get()->each(fn (PurchaseReceiptItem $item) => app(PurchaseReceiptService::class)->releaseStock($item));
+        });
+
+        // Coming back from Trash puts the stock of every line back.
+        static::restored(function (PurchaseReceipt $receipt): void {
+            $receipt->items()->get()->each(fn (PurchaseReceiptItem $item) => app(PurchaseReceiptService::class)->syncStock($item));
         });
     }
 
@@ -87,6 +101,12 @@ class PurchaseReceipt extends Model
         return DB::transaction(fn () => parent::delete());
     }
 
+    /** Restored as one unit: a stock change that is refused leaves the receipt in Trash. */
+    public function restore()
+    {
+        return DB::transaction(fn () => $this->restoreFromTrash());
+    }
+
     protected function sequentialNumberColumn(): string
     {
         return 'receipt_number';
@@ -100,7 +120,7 @@ class PurchaseReceipt extends Model
 
         do {
             $number = $prefix.'-GRN-'.now()->format('Ymd').'-'.Str::upper(Str::random(5));
-        } while (self::query()
+        } while (self::query()->withTrashed()
             ->when($company, fn ($query) => $query->where('company_id', $company->getKey()))
             ->where('receipt_number', $number)
             ->exists());

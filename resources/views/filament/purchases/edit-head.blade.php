@@ -6,7 +6,7 @@
 @php
     $d = \App\Filament\Resources\Purchases\Support\PurchaseWizardData::forForm($getLivewire(), $getContainer());
     $tone = ['received' => 'ok', 'cancelled' => 'bad'][$d['status']] ?? 'warn';
-    $statusLabel = __(\App\Models\Purchase::STATUSES[$d['status']] ?? ucfirst($d['status']));
+    $statusLabel = __(\App\Support\Lang::map(\App\Models\Purchase::STATUSES)[$d['status']] ?? ucfirst($d['status']));
 @endphp
 
 <div class="zz-pv zz-pe-head">
@@ -18,7 +18,7 @@
         <p class="zz-pe-head-sub">
             {{ $d['supplier'] ?: __('No supplier chosen yet') }}
             @if ($d['date']) &middot; {{ $d['date'] }} @endif
-            &middot; {{ __(':count items', ['count' => $d['itemCount']]) }} &middot; {{ __(':count pcs', ['count' => number_format($d['pieces'])]) }}
+            &middot; {{ __(':count items', ['count' => $d['itemCount']]) }} &middot; {{ __(':count pcs', ['count' => \App\Support\BanglaDigits::numberFormat($d['pieces'])]) }}
         </p>
     </div>
 

@@ -29,6 +29,7 @@ use Filament\Schemas\Components\Utilities\Set;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
+use App\Support\Lang;
 
 /**
  * The "Website Design" tab of the Next.js row in Site → Storefront Settings:
@@ -195,7 +196,7 @@ final class NextjsDesignSections
                 TextInput::make('site_design.floating_help.url')
                     ->label(__('Link'))
                     ->maxLength(500)
-                    ->placeholder('https://wa.me/8801XXXXXXXXX')
+                    ->placeholder(__('https://wa.me/8801XXXXXXXXX'))
                     ->infoTip(__('Leave blank to open a WhatsApp chat with the WhatsApp number from Publishing. With no link and no number the button is hidden.')),
             ])
             ->columns(2)
@@ -393,7 +394,7 @@ final class NextjsDesignSections
     {
         return Block::make($type)
             ->label(function (?array $state) use ($type, $titleKey): string {
-                $label = __(StorefrontSiteDesign::HOME_SECTION_TYPES[$type]);
+                $label = __(Lang::map(StorefrontSiteDesign::HOME_SECTION_TYPES)[$type]);
                 $data = $state['data'] ?? $state ?? [];
                 $title = $titleKey ? ($data[$titleKey] ?? null) : null;
                 $off = array_key_exists('enabled', (array) $data) && ! $data['enabled'] ? ' ('.__('hidden').')' : '';
@@ -498,7 +499,7 @@ final class NextjsDesignSections
             TextInput::make('link_url')
                 ->label(__('Link'))
                 ->maxLength(500)
-                ->placeholder('/products')
+                ->placeholder(__('/products'))
                 ->infoTip(__('Leave blank to open the product list.')),
             ColorPicker::make('color_from')->label(__('Gradient start'))->infoTip(__('Leave blank to use the brand colour.')),
             ColorPicker::make('color_to')->label(__('Gradient end')),
@@ -597,7 +598,7 @@ final class NextjsDesignSections
                 ->schema([
                     StorefrontSettingResource::designImageUpload('image', __('Image'))->required(),
                     TextInput::make('alt')->label(__('Description of the image'))->maxLength(120),
-                    TextInput::make('url')->label(__('Link'))->maxLength(500)->placeholder('/category/audio'),
+                    TextInput::make('url')->label(__('Link'))->maxLength(500)->placeholder(__('/category/audio')),
                     Toggle::make('new_tab')->label(__('Open in a new tab'))->default(false)->inline(false),
                 ])
                 ->columns(2),
@@ -728,7 +729,7 @@ final class NextjsDesignSections
                     ->visible(fn (Get $get): bool => $get('type') === 'custom')
                     ->required(fn (Get $get): bool => $get('type') === 'custom')
                     ->maxLength(500)
-                    ->placeholder('https://example.com or /some-path'),
+                    ->placeholder(__('https://example.com or /some-path')),
                 Select::make('icon')
                     ->label(__('Small icon'))
                     ->options(self::translated(StorefrontSiteDesign::LINK_ICONS))

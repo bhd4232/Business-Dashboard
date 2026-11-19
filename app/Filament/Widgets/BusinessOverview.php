@@ -26,6 +26,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 use Illuminate\Support\Collection;
+use App\Support\Lang;
 
 /**
  * Every stat card except Account Balance opens a modal listing the records
@@ -94,7 +95,7 @@ class BusinessOverview extends StatsOverviewWidget implements HasActions
                 ->icon(Heroicon::OutlinedReceiptPercent)
                 ->color('danger')
                 ->extraAttributes(['wire:click' => "mountAction('viewTodayExpenses')"], merge: true),
-            Stat::make('Customer Due', $this->money($summary['customer_due']))
+            Stat::make(__('Customer Due'), $this->money($summary['customer_due']))
                 ->icon(Heroicon::OutlinedUserGroup)
                 ->color('warning')
                 ->extraAttributes(['wire:click' => "mountAction('viewCustomerDue')"], merge: true),
@@ -136,7 +137,7 @@ class BusinessOverview extends StatsOverviewWidget implements HasActions
             columns: [
                 'Invoice' => fn (Order $order): string => $order->order_number ?? '—',
                 'Customer' => fn (Order $order): string => $order->customer?->name ?? '—',
-                'Status' => fn (Order $order): string => Order::STATUSES[$order->status] ?? $order->status,
+                'Status' => fn (Order $order): string => Lang::map(Order::STATUSES)[$order->status] ?? $order->status,
                 'Amount' => fn (Order $order): string => $this->money($order->total_amount),
             ],
             emptyMessage: 'No sales recorded today yet.',
@@ -155,7 +156,7 @@ class BusinessOverview extends StatsOverviewWidget implements HasActions
             columns: [
                 'Invoice' => fn (Order $order): string => $order->order_number ?? '—',
                 'Customer' => fn (Order $order): string => $order->customer?->name ?? '—',
-                'Source' => fn (Order $order): string => Order::SOURCES[$order->source] ?? $order->source,
+                'Source' => fn (Order $order): string => Lang::map(Order::SOURCES)[$order->source] ?? $order->source,
                 'Amount' => fn (Order $order): string => $this->money($order->total_amount),
             ],
             emptyMessage: 'No pending storefront/offer orders.',
@@ -179,7 +180,7 @@ class BusinessOverview extends StatsOverviewWidget implements HasActions
             columns: [
                 'Purchase #' => fn (Purchase $purchase): string => $purchase->purchase_number ?? '—',
                 'Supplier' => fn (Purchase $purchase): string => $purchase->supplier?->name ?? '—',
-                'Status' => fn (Purchase $purchase): string => Purchase::STATUSES[$purchase->status] ?? $purchase->status,
+                'Status' => fn (Purchase $purchase): string => Lang::map(Purchase::STATUSES)[$purchase->status] ?? $purchase->status,
                 'Warehouse' => fn (Purchase $purchase): string => $purchase->warehouse?->name ?? '—',
                 'Amount' => fn (Purchase $purchase): string => $this->money($purchase->total_amount),
             ],
@@ -202,7 +203,7 @@ class BusinessOverview extends StatsOverviewWidget implements HasActions
             columns: [
                 'Purchase #' => fn (Purchase $purchase): string => $purchase->purchase_number ?? '—',
                 'Supplier' => fn (Purchase $purchase): string => $purchase->supplier?->name ?? '—',
-                'Status' => fn (Purchase $purchase): string => Purchase::STATUSES[$purchase->status] ?? $purchase->status,
+                'Status' => fn (Purchase $purchase): string => Lang::map(Purchase::STATUSES)[$purchase->status] ?? $purchase->status,
                 'Warehouse' => fn (Purchase $purchase): string => $purchase->warehouse?->name ?? '—',
                 'Amount' => fn (Purchase $purchase): string => $this->money($purchase->total_amount),
             ],
@@ -400,11 +401,11 @@ class BusinessOverview extends StatsOverviewWidget implements HasActions
             ]))
             ->modalWidth('2xl')
             ->modalSubmitAction(false)
-            ->modalCancelActionLabel('Close');
+            ->modalCancelActionLabel(__('Close'));
     }
 
     protected function money(float|int|string $amount): string
     {
-        return MoneyFormatter::currency($amount);
+        return MoneyFormatter::screenCurrency($amount);
     }
 }

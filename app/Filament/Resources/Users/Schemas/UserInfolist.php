@@ -14,7 +14,7 @@ class UserInfolist
         return $schema
             ->columns(1)
             ->components([
-                Section::make('User')
+                Section::make(__('User'))
                     ->columnSpanFull()
                     ->schema([
                         TextEntry::make('name'),
@@ -23,16 +23,16 @@ class UserInfolist
                             ->badge()
                             ->formatStateUsing(fn (?string $state): string => str($state ?? '')->headline()->toString()),
                         TextEntry::make('companies.name')
-                            ->label('Companies')
+                            ->label(__('Companies'))
                             ->badge()
                             ->separator(','),
                         IconEntry::make('is_active')
-                            ->label('Active')
+                            ->label(__('Active'))
                             ->boolean(),
                     ])
                     ->columns(2),
 
-                Section::make('Timestamps')
+                Section::make(__('Timestamps'))
                     ->columnSpanFull()
                     ->schema([
                         TextEntry::make('created_at')->dateTime(),

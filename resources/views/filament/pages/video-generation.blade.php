@@ -3,7 +3,7 @@
         <x-filament::section>
             {{-- info-tip:keep (prompt: the only content of this section) --}}
             <p class="text-sm text-gray-500 dark:text-gray-400">
-                Select a single company from the switcher above to use Video Generation.
+                {{ __('Select a single company from the switcher above to use Video Generation.') }}
             </p>
         </x-filament::section>
     @else
@@ -27,7 +27,7 @@
             class="space-y-4"
             @if ($this->hasPendingGenerations()) wire:poll.5s @endif
         >
-            <h3 class="text-base font-semibold text-gray-950 dark:text-white">Your recent generations</h3>
+            <h3 class="text-base font-semibold text-gray-950 dark:text-white">{{ __('Your recent generations') }}</h3>
 
             @forelse ($this->recentGenerations() as $generation)
                 <x-filament::section>
@@ -90,7 +90,7 @@
                                     color="gray"
                                     icon="heroicon-o-arrow-down-tray"
                                 >
-                                    Download
+                                    {{ __('Download') }}
                                 </x-filament::button>
                                 @if ($generation->isAttachable())
                                     <x-filament::button
@@ -151,7 +151,7 @@
                 <x-filament::section>
                     {{-- info-tip:keep (empty state) --}}
                     <p class="text-sm text-gray-500 dark:text-gray-400">
-                        No generations yet. Pick a starting image, describe the motion, and press Generate.
+                        {{ __('No generations yet. Pick a starting image, describe the motion, and press Generate.') }}
                     </p>
                 </x-filament::section>
             @endforelse

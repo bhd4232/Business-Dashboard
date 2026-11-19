@@ -13,15 +13,19 @@ use Throwable;
  */
 final class ReportFormatter
 {
-    public static function screen(ReportColumn $column, mixed $value): string
+    /**
+     * @param  bool  $onScreen  true only for the admin's report table: money and numbers get Bangla digits in Bangla.
+     *                          Print and PDF pass false and keep Latin digits.
+     */
+    public static function screen(ReportColumn $column, mixed $value, bool $onScreen = false): string
     {
         if ($value === null || $value === '') {
             return '';
         }
 
         return match ($column->type) {
-            ReportColumn::MONEY => MoneyFormatter::currency($value),
-            ReportColumn::NUMBER => MoneyFormatter::number($value),
+            ReportColumn::MONEY => $onScreen ? MoneyFormatter::screenCurrency($value) : MoneyFormatter::currency($value),
+            ReportColumn::NUMBER => $onScreen ? MoneyFormatter::screenNumber($value) : MoneyFormatter::number($value),
             ReportColumn::DATE => self::date($value, 'd M Y'),
             ReportColumn::BADGE => (string) str((string) $value)->headline(),
             default => (string) $value,

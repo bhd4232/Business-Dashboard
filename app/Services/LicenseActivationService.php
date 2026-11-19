@@ -59,7 +59,7 @@ class LicenseActivationService
     protected function mask(string $key): string
     {
         if ($key === '') {
-            return 'Not activated';
+            return __('Not activated');
         }
 
         return Str::of($key)->mask('*', 10, max(strlen($key) - 14, 0))->toString();

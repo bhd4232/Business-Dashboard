@@ -71,7 +71,7 @@ class ConnectWhatsAppBusinessApp extends Page
         $this->settings['app_secret'] = '';
         $this->settings['ready'] = $service->isConfigured($company->fresh());
 
-        Notification::make()->title('Embedded Signup settings saved')->success()->send();
+        Notification::make()->title(__('Embedded Signup settings saved'))->success()->send();
     }
 
     /**
@@ -103,14 +103,14 @@ class ConnectWhatsAppBusinessApp extends Page
         try {
             $channel = app(EmbeddedSignupService::class)->complete($company, $code, $wabaId, $phoneNumberId, $businessName);
         } catch (MetaGraphException $exception) {
-            Notification::make()->title('Could not complete the connection')->danger()->body($exception->getMessage())->send();
+            Notification::make()->title(__('Could not complete the connection'))->danger()->body($exception->getMessage())->send();
 
             return;
         }
 
         Notification::make()
-            ->title('WhatsApp Business App connected')
-            ->body("Number linked ({$channel->external_id}). Contacts and up to 180 days of chat history will sync in over the next few minutes.")
+            ->title(__('WhatsApp Business App connected'))
+            ->body(__('Number linked (:id). Contacts and up to 180 days of chat history will sync in over the next few minutes.', ['id' => $channel->external_id]))
             ->success()
             ->send();
     }

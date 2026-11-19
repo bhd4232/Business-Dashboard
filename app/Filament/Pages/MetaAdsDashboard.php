@@ -115,7 +115,7 @@ class MetaAdsDashboard extends Page implements HasTable
     {
         return $schema->components([
             Select::make('accountId')
-                ->label('Ad Account')
+                ->label(__('Ad Account'))
                 ->options(fn (): array => $this->accounts()->pluck('name', 'id')->all())
                 ->native(false)
                 ->live()
@@ -128,7 +128,7 @@ class MetaAdsDashboard extends Page implements HasTable
                     $this->resetTable();
                 }),
             Select::make('datePreset')
-                ->label('Sync Window')
+                ->label(__('Sync Window'))
                 ->options(self::DATE_PRESETS)
                 ->native(false)
                 ->live()
@@ -142,12 +142,12 @@ class MetaAdsDashboard extends Page implements HasTable
     {
         return [
             Action::make('newCampaign')
-                ->label('New Campaign')
+                ->label(__('New Campaign'))
                 ->icon(Heroicon::OutlinedPlusCircle)
                 ->url(fn (): string => CreateMetaAdCampaign::getUrl())
                 ->visible(fn (): bool => Auth::user()?->hasPermission('marketing.create') ?? false),
             Action::make('syncData')
-                ->label('Sync Data')
+                ->label(__('Sync Data'))
                 ->icon(Heroicon::OutlinedArrowPath)
                 ->visible(fn (): bool => $this->selectedAccount() !== null)
                 ->action(function (MetaAdsSyncService $syncService): void {
@@ -162,7 +162,7 @@ class MetaAdsDashboard extends Page implements HasTable
 
                     if ($account->last_sync_error) {
                         Notification::make()
-                            ->title('Sync failed')
+                            ->title(__('Sync failed'))
                             ->body($account->last_sync_error)
                             ->danger()
                             ->send();
@@ -171,7 +171,7 @@ class MetaAdsDashboard extends Page implements HasTable
                     }
 
                     Notification::make()
-                        ->title('Synced')
+                        ->title(__('Synced'))
                         ->body("{$result['campaigns']} campaigns, {$result['ad_sets']} ad sets, {$result['ads']} ads.")
                         ->success()
                         ->send();
@@ -188,9 +188,9 @@ class MetaAdsDashboard extends Page implements HasTable
         $isAdLevel = $this->adSetId !== null;
 
         $dailyBudgetColumn = $isAdLevel
-            ? TextColumn::make('daily_budget')->label('Daily Budget')->moneyWithoutTrailingZeroes('USD')->placeholder('-')->toggleable()
+            ? TextColumn::make('daily_budget')->label(__('Daily Budget'))->moneyWithoutTrailingZeroes('USD')->placeholder('-')->toggleable()
             : TextInputColumn::make('daily_budget')
-                ->label('Daily Budget')
+                ->label(__('Daily Budget'))
                 ->type('number')
                 ->rules(['nullable', 'numeric', 'min:0'])
                 ->getStateUsing(fn (Model $record): ?float => $record->daily_budget !== null ? (float) $record->daily_budget : null)
@@ -210,13 +210,13 @@ class MetaAdsDashboard extends Page implements HasTable
                     })
                     ->placeholder('-'),
                 $dailyBudgetColumn,
-                TextColumn::make('lifetime_budget')->label('Lifetime Budget')->moneyWithoutTrailingZeroes('USD')->placeholder('-')->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('lifetime_budget')->label(__('Lifetime Budget'))->moneyWithoutTrailingZeroes('USD')->placeholder('-')->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('spend')->moneyWithoutTrailingZeroes('USD')->sortable(),
                 TextColumn::make('impressions')->numeric()->sortable()->toggleable(),
                 TextColumn::make('clicks')->numeric()->sortable(),
-                TextColumn::make('ctr')->label('CTR')->suffix('%')->numeric(2)->sortable(),
-                TextColumn::make('cpc')->label('CPC')->moneyWithoutTrailingZeroes('USD', decimalPlaces: 4)->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('insights_synced_at')->label('Synced')->since()->placeholder('never')->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('ctr')->label(__('CTR'))->suffix('%')->numeric(2)->sortable(),
+                TextColumn::make('cpc')->label(__('CPC'))->moneyWithoutTrailingZeroes('USD', decimalPlaces: 4)->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('insights_synced_at')->label(__('Synced'))->since()->placeholder(__('never'))->toggleable(isToggledHiddenByDefault: true),
             ])
             ->recordActions([
                 Action::make('toggleStatus')
@@ -232,7 +232,7 @@ class MetaAdsDashboard extends Page implements HasTable
                     ->visible(fn (): bool => $this->adSetId === null)
                     ->action(fn ($record) => $this->drillInto((int) $record->getKey())),
             ])
-            ->searchPlaceholder('Search by name...')
+            ->searchPlaceholder(__('Search by name...'))
             ->defaultSort('spend', 'desc')
             ->emptyStateHeading($this->selectedAccount() ? 'No data synced yet' : 'No ad account selected')
             ->emptyStateDescription($this->selectedAccount()
@@ -263,7 +263,7 @@ class MetaAdsDashboard extends Page implements HasTable
             app(MetaMarketingApiClient::class)->updateBudget($account, $record->meta_id, ['daily_budget' => $newBudget]);
         } catch (Throwable $exception) {
             Notification::make()
-                ->title('Budget update failed')
+                ->title(__('Budget update failed'))
                 ->body($this->exceptionMessage($exception))
                 ->danger()
                 ->send();
@@ -274,7 +274,7 @@ class MetaAdsDashboard extends Page implements HasTable
         $record->forceFill(['daily_budget' => $newBudget])->save();
 
         Notification::make()
-            ->title('Budget updated')
+            ->title(__('Budget updated'))
             ->success()
             ->send();
 
@@ -297,7 +297,7 @@ class MetaAdsDashboard extends Page implements HasTable
             $client->updateStatus($account, $record->meta_id, $newStatus);
         } catch (Throwable $exception) {
             Notification::make()
-                ->title('Status update failed')
+                ->title(__('Status update failed'))
                 ->body($this->exceptionMessage($exception))
                 ->danger()
                 ->send();

@@ -13,6 +13,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Validation\ValidationException;
+use App\Support\Lang;
 
 class BroadcastsTable
 {
@@ -25,10 +26,10 @@ class BroadcastsTable
                     ->badge()
                     ->formatStateUsing(fn (?string $state): string => $state === Broadcast::MESSENGER_AUDIENCE
                         ? __('Recent Messenger chats')
-                        : (Broadcast::AUDIENCE_TYPES[$state] ?? (string) $state)),
+                        : (Lang::map(Broadcast::AUDIENCE_TYPES)[$state] ?? (string) $state)),
                 TextColumn::make('channel')
                     ->badge()
-                    ->formatStateUsing(fn (?string $state): string => Broadcast::CHANNELS[$state] ?? (string) $state),
+                    ->formatStateUsing(fn (?string $state): string => Lang::map(Broadcast::CHANNELS)[$state] ?? (string) $state),
                 TextColumn::make('status')
                     ->badge()
                     ->color(fn (string $state): string => match ($state) {
@@ -39,27 +40,27 @@ class BroadcastsTable
                         'cancelled' => 'gray',
                         default => 'gray',
                     })
-                    ->formatStateUsing(fn (?string $state): string => Broadcast::STATUSES[$state] ?? (string) $state),
-                TextColumn::make('recipients_count')->label('Recipients')->sortable(),
-                TextColumn::make('sent_count')->label('Sent')->sortable(),
-                TextColumn::make('failed_count')->label('Failed')->sortable(),
-                TextColumn::make('creator.name')->label('Created By')->placeholder('-'),
+                    ->formatStateUsing(fn (?string $state): string => Lang::map(Broadcast::STATUSES)[$state] ?? (string) $state),
+                TextColumn::make('recipients_count')->label(__('Recipients'))->sortable(),
+                TextColumn::make('sent_count')->label(__('Sent'))->sortable(),
+                TextColumn::make('failed_count')->label(__('Failed'))->sortable(),
+                TextColumn::make('creator.name')->label(__('Created By'))->placeholder('-'),
                 TextColumn::make('created_at')->dateTime()->sortable()->toggleable(isToggledHiddenByDefault: true),
             ])
             ->defaultSort('created_at', 'desc')
             ->filters([
-                SelectFilter::make('status')->options(Broadcast::STATUSES),
-                SelectFilter::make('channel')->options(Broadcast::CHANNELS),
+                SelectFilter::make('status')->options(Lang::map(Broadcast::STATUSES)),
+                SelectFilter::make('channel')->options(Lang::map(Broadcast::CHANNELS)),
             ])
             ->recordActions([
                 Action::make('buildRecipients')
-                    ->label('Build recipient list')
+                    ->label(__('Build recipient list'))
                     ->icon('heroicon-o-users')
                     ->visible(fn (Broadcast $record): bool => $record->isEditable())
                     ->action(function (Broadcast $record): void {
                         $count = app(BroadcastService::class)->buildRecipients($record);
                         Notification::make()
-                            ->title("Recipient list built: {$count} recipient(s).")
+                            ->title(__('Recipient list built: :count recipient(s).', ['count' => \App\Support\BanglaDigits::localize((string) $count)]))
                             ->success()
                             ->send();
                     }),
@@ -99,7 +100,7 @@ class BroadcastsTable
                         Notification::make()->title(__('Test sent. You can send the broadcast now.'))->success()->send();
                     }),
                 Action::make('send')
-                    ->label('Send')
+                    ->label(__('Send'))
                     ->icon('heroicon-o-paper-airplane')
                     ->color('success')
                     ->requiresConfirmation()
@@ -116,7 +117,7 @@ class BroadcastsTable
                             return;
                         }
                         Notification::make()
-                            ->title('Broadcast queued for sending.')
+                            ->title(__('Broadcast queued for sending.'))
                             ->success()
                             ->send();
                     }),

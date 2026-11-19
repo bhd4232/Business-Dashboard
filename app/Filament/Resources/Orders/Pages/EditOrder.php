@@ -186,8 +186,8 @@ class EditOrder extends EditRecord
             Notification::make()
                 ->success()
                 ->title($change > 0
-                    ? __('Payment of :amount added to Payments History', ['amount' => number_format($change, 2)])
-                    : __('Payments History lowered by :amount', ['amount' => number_format(abs($change), 2)]))
+                    ? __('Payment of :amount added to Payments History', ['amount' => \App\Support\BanglaDigits::numberFormat($change, 2)])
+                    : __('Payments History lowered by :amount', ['amount' => \App\Support\BanglaDigits::numberFormat(abs($change), 2)]))
                 ->send();
         }
     }

@@ -31,6 +31,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rules\Unique;
+use App\Support\Lang;
 
 class ConversationChannelResource extends Resource
 {
@@ -38,26 +39,29 @@ class ConversationChannelResource extends Resource
 
     protected static ?string $model = ConversationChannel::class;
 
+    public static function getModelLabel(): string
+    {
+        return __('Chat Channel');
+    }
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedSignal;
 
     protected static ?string $cluster = Crm::class;
 
     protected static ?int $navigationSort = 3;
 
-    protected static ?string $modelLabel = 'Chat Channel';
-
     protected static ?string $recordTitleAttribute = 'display_name';
 
     public static function form(Schema $schema): Schema
     {
         return $schema->columns(1)->components([
-            Section::make('Channel')->columnSpanFull()->schema([
+            Section::make(__('Channel'))->columnSpanFull()->schema([
                 // In "All Companies" mode there is no active company for the
                 // BelongsToCompany hook to assign, so the record would silently
                 // fall back to the default company and "disappear" from the
                 // owner's real company — make the target company explicit.
                 Select::make('company_id')
-                    ->label('Company')
+                    ->label(__('Company'))
                     ->options(fn (): array => Company::query()
                         ->where('is_active', true)
                         ->orderBy('name')
@@ -73,13 +77,13 @@ class ConversationChannelResource extends Resource
                         ? __('The owning company cannot be changed after creation because conversations and credentials are tenant-bound.')
                         : __('Select the company that will own this chat channel.')),
                 Select::make('provider')
-                    ->options(ConversationChannel::PROVIDERS)
+                    ->options(Lang::map(ConversationChannel::PROVIDERS))
                     ->required()
                     ->live()
                     ->native(false),
                 TextInput::make('display_name')
-                    ->label('Display Name')
-                    ->placeholder('ZamZam Main Page')
+                    ->label(__('Display Name'))
+                    ->placeholder(__('ZamZam Main Page'))
                     ->required()
                     ->maxLength(255),
                 TextInput::make('external_id')
@@ -100,46 +104,46 @@ class ConversationChannelResource extends Resource
                         'unique' => __('A chat channel with this Phone Number ID / Page ID already exists (possibly under another company, or in Trash).'),
                     ]),
                 TextInput::make('waba_id')
-                    ->label('WhatsApp Business Account ID (WABA ID)')
+                    ->label(__('WhatsApp Business Account ID (WABA ID)'))
                     ->infoTip(__('Find this separately in WhatsApp Manager. It is required to subscribe the app to messages webhooks.'))
                     ->required(fn (Get $get): bool => (bool) $get('is_active') && $get('provider') === 'whatsapp')
                     ->visible(fn (Get $get): bool => $get('provider') === 'whatsapp')
                     ->maxLength(255),
                 Toggle::make('auto_create_leads')
-                    ->label('Auto-create leads for unknown contacts')
+                    ->label(__('Auto-create leads for unknown contacts'))
                     ->default(true),
                 Toggle::make('is_active')
-                    ->label('Active')
+                    ->label(__('Active'))
                     ->live()
                     ->default(true),
             ])->columns(2),
 
-            Section::make('Credentials & Webhook Setup')
+            Section::make(__('Credentials & Webhook Setup'))
                 ->infoTip(__('1. Use a permanent system-user token. 2. Copy the callback URL and verify token into Meta. 3. Subscribe the WhatsApp app to the messages field. 4. Save, then run Test & Subscribe from the channel list.'))
                 ->columnSpanFull()->schema([
                     TextInput::make('access_token')
-                        ->label('Access Token')
+                        ->label(__('Access Token'))
                         ->password()
                         ->revealable()
                         ->required(fn (Get $get, ?ConversationChannel $record): bool => (bool) $get('is_active') && blank($record?->access_token))
-                        ->placeholder('Leave blank to keep the saved token…')
+                        ->placeholder(__('Leave blank to keep the saved token…'))
                         ->infoTip(__('Stored encrypted. WhatsApp: use a permanent system-user token with messaging and management permissions. Messenger: use a Page access token.')),
                     TextInput::make('app_secret')
-                        ->label('Meta App Secret')
+                        ->label(__('Meta App Secret'))
                         ->password()
                         ->revealable()
                         ->required(fn (Get $get, ?ConversationChannel $record): bool => (bool) $get('is_active') && blank($record?->app_secret))
-                        ->placeholder('Leave blank to keep the saved secret…')
+                        ->placeholder(__('Leave blank to keep the saved secret…'))
                         ->infoTip(__('Stored encrypted. Used to verify webhook signatures (X-Hub-Signature-256).')),
                     TextInput::make('verify_token')
-                        ->label('Webhook Verify Token')
+                        ->label(__('Webhook Verify Token'))
                         ->password()
                         ->revealable()
                         ->required(fn (Get $get, ?ConversationChannel $record): bool => (bool) $get('is_active') && blank($record?->verify_token))
-                        ->placeholder('Leave blank to keep the saved verify token…')
+                        ->placeholder(__('Leave blank to keep the saved verify token…'))
                         ->infoTip(__('Any private random string; paste the same value in the Meta webhook subscription form.')),
                     TextInput::make('webhook_url')
-                        ->label('Webhook URL')
+                        ->label(__('Webhook URL'))
                         ->default(fn (): string => route('webhooks.meta.handle'))
                         ->readOnly()
                         ->dehydrated(false)
@@ -152,19 +156,19 @@ class ConversationChannelResource extends Resource
     {
         return $table->columns([
             TextColumn::make('company.name')
-                ->label('Company')
+                ->label(__('Company'))
                 ->visible(fn (): bool => app(CompanyContext::class)->isAllCompanies()),
-            TextColumn::make('display_name')->label('Name')->searchable(),
+            TextColumn::make('display_name')->label(__('Name'))->searchable(),
             TextColumn::make('provider')
                 ->badge()
-                ->formatStateUsing(fn (?string $state): string => ConversationChannel::PROVIDERS[$state] ?? (string) $state),
-            TextColumn::make('external_id')->label('External ID'),
+                ->formatStateUsing(fn (?string $state): string => Lang::map(ConversationChannel::PROVIDERS)[$state] ?? (string) $state),
+            TextColumn::make('external_id')->label(__('External ID')),
             TextColumn::make('waba_id')
-                ->label('WABA ID')
-                ->placeholder('Not set')
+                ->label(__('WABA ID'))
+                ->placeholder(__('Not set'))
                 ->toggleable(isToggledHiddenByDefault: true),
             TextColumn::make('diagnostic_status')
-                ->label('Connection')
+                ->label(__('Connection'))
                 ->getStateUsing(fn (ConversationChannel $record): string => $record->diagnosticStatus())
                 ->badge()
                 ->color(fn (string $state): string => match ($state) {
@@ -173,55 +177,55 @@ class ConversationChannelResource extends Resource
                     'Configured', 'Verify callback', 'Subscribe app', 'Callback verified' => 'warning',
                     default => 'gray',
                 }),
-            IconColumn::make('is_active')->label('Active')->boolean(),
-            TextColumn::make('conversations_count')->counts('conversations')->label('Conversations'),
+            IconColumn::make('is_active')->label(__('Active'))->boolean(),
+            TextColumn::make('conversations_count')->counts('conversations')->label(__('Conversations')),
             TextColumn::make('last_webhook_at')
-                ->label('Last Webhook')
+                ->label(__('Last Webhook'))
                 ->since()
                 ->dateTimeTooltip()
-                ->placeholder('Never')
+                ->placeholder(__('Never'))
                 ->toggleable(),
             TextColumn::make('last_inbound_at')
-                ->label('Last Inbound')
+                ->label(__('Last Inbound'))
                 ->since()
                 ->dateTimeTooltip()
-                ->placeholder('Never')
+                ->placeholder(__('Never'))
                 ->toggleable(),
             TextColumn::make('last_outbound_at')
-                ->label('Last Outbound')
+                ->label(__('Last Outbound'))
                 ->since()
                 ->dateTimeTooltip()
-                ->placeholder('Never')
+                ->placeholder(__('Never'))
                 ->toggleable(),
             TextColumn::make('last_health_at')
-                ->label('Last Connection Test')
+                ->label(__('Last Connection Test'))
                 ->since()
                 ->dateTimeTooltip()
-                ->placeholder('Never')
+                ->placeholder(__('Never'))
                 ->toggleable(isToggledHiddenByDefault: true),
             TextColumn::make('webhook_verified_at')
-                ->label('Webhook Verified')
+                ->label(__('Webhook Verified'))
                 ->since()
                 ->dateTimeTooltip()
-                ->placeholder('Never')
+                ->placeholder(__('Never'))
                 ->toggleable(isToggledHiddenByDefault: true),
             TextColumn::make('webhook_subscribed_at')
-                ->label('App Subscribed')
+                ->label(__('App Subscribed'))
                 ->since()
                 ->dateTimeTooltip()
-                ->placeholder('Never')
+                ->placeholder(__('Never'))
                 ->toggleable(isToggledHiddenByDefault: true),
             TextColumn::make('last_error_at')
-                ->label('Last Error At')
+                ->label(__('Last Error At'))
                 ->since()
                 ->dateTimeTooltip()
-                ->placeholder('Never')
+                ->placeholder(__('Never'))
                 ->toggleable(isToggledHiddenByDefault: true),
             TextColumn::make('last_error')
-                ->label('Last Error')
+                ->label(__('Last Error'))
                 ->limit(45)
                 ->tooltip(fn (ConversationChannel $record): ?string => $record->last_error)
-                ->placeholder('None')
+                ->placeholder(__('None'))
                 ->color('danger')
                 ->toggleable(isToggledHiddenByDefault: true),
         ])->recordActions([
@@ -251,7 +255,7 @@ class ConversationChannelResource extends Resource
                             $record->recordDiagnosticError('Connection test failed on the server. Check the application log.', 'connection');
                         }
                         Notification::make()
-                            ->title('Meta connection needs attention')
+                            ->title(__('Meta connection needs attention'))
                             ->body($record->fresh()->last_error ?: 'Check the channel IDs and credentials, then retry.')
                             ->danger()
                             ->send();
