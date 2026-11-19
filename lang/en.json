@@ -7544,5 +7544,6 @@
     "Monthly image cap per role": "Monthly image cap per role",
     "No generations yet this month.": "No generations yet this month.",
     "Select a single company from the switcher above to manage its Image Generation governance.": "Select a single company from the switcher above to manage its Image Generation governance.",
-    "Set monthly image limits and choose which roles need approval before attaching.": "Set monthly image limits and choose which roles need approval before attaching."
+    "Set monthly image limits and choose which roles need approval before attaching.": "Set monthly image limits and choose which roles need approval before attaching.",
+    "Partner details": "Partner details"
 }
