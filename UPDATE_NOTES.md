@@ -19,12 +19,12 @@ Important files: `app/Services/Translation/*.php`, `app/Services/ContentTranslat
 Verification:
 - Targeted tests `ContentTranslationServiceTest`, `BanglaAdminFormsTest`, `TranslateStorefrontDraftsCommandTest`, `StorefrontApiTranslationTest`, `CategoryMediaTest`, `TranslationParityTest` and `HasTranslationsTest`: 54 passed after the last code change. Guard and storefront run (`InfoTip`, `MigrationIdentifierLengthTest`, `NextjsSiteSettingsTest`, `StorefrontApiTest` and the translation tests): 266 passed.
 - `vendor/bin/pint --test` on every changed PHP file: passed.
-- Full suite `php artisan test`: still running when this was committed, with no result yet. Its final result is recorded in a docs-only follow-up commit when the run ends.
+- Full suite `php artisan test`, first run on `bcd290a`: `Tests: 2 failed, 2 skipped, 4724 passed (56629 assertions)`. The 2 failures were `PhaseFourAdminPagesTest` (storefront settings create and edit pages): they asserted that the page's header actions are only `saveChanges`. The settings pages now also have the intended "Translate all to Bangla" action, so those assertions are updated in the follow-up commit; the file passes (6 tests). The 2 skips are the existing Imagick tests. A second full run is recorded in a further docs-only commit when it ends.
 - Not checked here: live calls to Google, Azure, DeepSeek or Anthropic (no keys in this environment), and how the AI icon and the header button look in a browser.
 
 Needs Bangla review: every Bangla value added for this change is a first draft: "Translate to Bangla", "Translate all to Bangla", "Write the English text first.", the notification lines (with `:count`), "Translation engine", "AI model name", "AI service address", "Azure region", "Test the engine", "The engine did not answer", the setup and https messages, and the help texts of the Next.js settings section.
 
-Commit status: committed on branch `ccr-842c0724-ddqvqb` on top of `64e0cbb` and pushed to origin. Not merged to `main`: that needs the owner's approval (Coolify deploys `main` on push). The website repository is not changed. The full-suite result is recorded in a follow-up docs-only commit.
+Commit status: the change is committed as `bcd290a` on branch `ccr-842c0724-ddqvqb` and pushed to origin. A follow-up commit fixes the settings-page header assertions that the first full run found. Not merged to `main`: that needs the owner's approval (Coolify deploys `main` on push). The website repository is not changed.
 
 ## 2026-11-18 — Bangla versions of the storefront text (Next.js site, Phase 4 first slice)
 
