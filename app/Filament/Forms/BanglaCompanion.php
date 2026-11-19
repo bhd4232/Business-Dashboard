@@ -108,12 +108,26 @@ final class BanglaCompanion
             });
     }
 
-    /** Fills the Bangla fields of the page's form from their English fields, in the form state only. */
+    /**
+     * Fills the Bangla fields of the page's form from their English fields, in the form state only. An AI model can need
+     * several requests, so the time limit is raised for this action and put back afterwards: a raised limit must not
+     * carry over into the rest of the process (the test run, a queue worker).
+     */
     private static function translatePage(object $livewire): void
     {
-        // One request per text: a long page can take a while with an AI model.
+        $previousLimit = (int) ini_get('max_execution_time');
         set_time_limit(300);
 
+        try {
+            self::fillPageFields($livewire);
+        } finally {
+            set_time_limit($previousLimit);
+        }
+    }
+
+    /** The page's Bangla fields filled in from their English fields (see translatePage). */
+    private static function fillPageFields(object $livewire): void
+    {
         // The state names of every field on the page, hidden ones included (for example "name" and "translations.name.bn").
         $names = [];
 
