@@ -1,5 +1,22 @@
 # Update Notes
 
+## 2026-11-19 — Investor Drafts pilot
+
+What changed:
+- The review queue uses compact name/phone rows and phone cards with review status, existing/new investor, project or group, amount, source and imported date.
+- Review is the primary action; Confirm, Reject and Discard sit under `⋯`. Import Excel / CSV is pinned on a phone, with Paste text beside it and Sample CSV / Investor list / Trash under More.
+- The review page groups issues/source, investment, investor identity, nominee and security documents into open cards. Save draft and Save & confirm sit in the desktop header; a phone gets the same actions in a sticky footer above the app bar.
+- Import dialogs use the same card language and fold the optional project/channel-partner sections.
+- The Trash page uses the shared list layer, Restore as the primary action and the moved-to-trash time on phone cards.
+
+Verification:
+- `InvestorDraftsPilotTest` 4 passed; `InvestorImportTest` and `ImsTrashTest` together total 34 passed (249 assertions); translation/info-tip passed.
+- Browser checks at 1440px and 390px, English and Bangla; captures in `docs/design/investor-drafts-pilot/`.
+- Dark-mode phone checks for list, review and Trash; import dialog checked; `npm run build` passed; 320/360/390/768/1440 width check found no overflow and the phone footer sits above the app bar.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-19 — Channel Partners pilot
 
 What changed:
