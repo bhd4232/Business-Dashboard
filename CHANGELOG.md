@@ -1,5 +1,13 @@
 ## [Unreleased]
 
+### Changed
+
+- **A reseller's withdrawal request now makes a payout voucher.** Owner request 2026-11-20. Until now a voucher only appeared once staff pressed "Mark paid". Now the moment a reseller asks to withdraw, a pending debit voucher (business expense, the amount asked, the reseller and the account to send to in its notes, the payment method) is made for the person who pays the resellers. They pay the reseller and approve the voucher; the reseller's request then becomes **paid** by itself, with the voucher's transaction ID as the payment reference, the reseller gets the "your withdrawal was paid" SMS and sees the payment in the portal. The voucher cannot be approved until it holds the account and category the money leaves, the transaction ID and the amount that was asked. A voucher that is rejected, cancelled or moved to Trash before it is paid turns the request down (the reseller sees the reason and the amount is available to them again); brought back from Trash, the request waits again. In **Reseller Settings → Who pays the withdrawals** the owner names that person (only people who can approve vouchers are listed); with nobody chosen the voucher goes to the first super admin. The account and category start as those of the last paid payout. The request list's **Mark paid** and **Reject** now work through the voucher (Mark paid needs the voucher approval right); requests made before this change still get their voucher when marked paid, as before. If no payer can be found the request is still saved, without a voucher.
+
+### Technical Notes
+
+- Migration `2026_11_20_100000_add_reseller_payout_user_to_storefront_settings` (`reseller_payout_user_id`, nullable, user FK `nullOnDelete`). `ResellerPayoutService::payer()` / `openVoucher()` / `payWithVoucher()`; `VoucherLinkedPayoutsService::assertReadyToPay()` / `voucherApproved()` plus the new reseller branches of `voucherVoided()` / `voucherRestored()`; `VoucherService::approve()` calls the guard and the hook.
+
 ## [2.155.0] - 2026-11-18
 
 **Release type:** Minor Feature Update

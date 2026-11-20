@@ -9,6 +9,7 @@ use App\Models\Company;
 use App\Models\StorefrontPayment;
 use App\Models\StorefrontPaymentMethod;
 use App\Models\StorefrontSetting;
+use App\Models\User;
 use App\Services\CompanyContext;
 use App\Services\ResellerNotificationService;
 use App\Services\ResellerOwnCourierService;
@@ -19,6 +20,7 @@ use Filament\Actions\Action;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -99,6 +101,7 @@ class ResellerSettings extends Page
             'reseller_packaging_cost_per_unit' => (float) ($setting?->reseller_packaging_cost_per_unit ?? 0),
             'reseller_return_charge' => (float) ($setting?->reseller_return_charge ?? 50),
             'reseller_min_withdrawal' => (float) ($setting?->reseller_min_withdrawal ?? 0),
+            'reseller_payout_user_id' => $setting?->reseller_payout_user_id,
             'reseller_program_enabled' => (bool) ($setting?->reseller_program_enabled ?? true),
             'reseller_guide_enabled' => (bool) ($setting?->reseller_guide_enabled ?? true),
             'reseller_guide_intro' => $setting?->reseller_guide_intro,
@@ -235,6 +238,12 @@ class ResellerSettings extends Page
                             ->required()
                             ->prefix($currency)
                             ->infoTip(__('The smallest amount a reseller can request to withdraw from their delivered-order profit.')),
+                        Select::make('reseller_payout_user_id')
+                            ->label(__('Who pays the withdrawals'))
+                            ->options(fn (): array => $this->payoutUserOptions())
+                            ->searchable()
+                            ->placeholder(__('Nobody chosen'))
+                            ->infoTip(__('When a reseller asks to withdraw, a payout voucher is made for this person. They pay the reseller and approve the voucher, and the reseller\'s request then shows as paid. Only people who can approve vouchers are listed. If nobody is chosen, the voucher goes to the first super admin.')),
                     ])
                     ->columns(2),
 
@@ -388,6 +397,17 @@ class ResellerSettings extends Page
                 ->visible(fn (): bool => filled($this->company()?->domain))
                 ->action(fn () => $this->testSubdomainSetup()),
         ];
+    }
+
+    /** The staff who may pay a reseller's withdrawal: active, with access to this company and the right to approve vouchers. */
+    protected function payoutUserOptions(): array
+    {
+        $companyId = (int) $this->company()?->getKey();
+
+        return User::query()->where('is_active', true)->orderBy('name')->get()
+            ->filter(fn (User $user): bool => $user->canApproveVoucher() && $user->canAccessCompany($companyId))
+            ->mapWithKeys(fn (User $user): array => [$user->getKey() => $user->name])
+            ->all();
     }
 
     /** The label of one SMS message box. */
@@ -570,6 +590,7 @@ class ResellerSettings extends Page
             'reseller_packaging_cost_per_unit' => round((float) $data['reseller_packaging_cost_per_unit'], 2),
             'reseller_return_charge' => round((float) $data['reseller_return_charge'], 2),
             'reseller_min_withdrawal' => round((float) $data['reseller_min_withdrawal'], 2),
+            'reseller_payout_user_id' => filled($data['reseller_payout_user_id'] ?? null) ? (int) $data['reseller_payout_user_id'] : null,
             'reseller_program_enabled' => (bool) $data['reseller_program_enabled'],
             'reseller_guide_enabled' => (bool) $data['reseller_guide_enabled'],
             'reseller_guide_intro' => filled($data['reseller_guide_intro'] ?? null) ? trim($data['reseller_guide_intro']) : null,

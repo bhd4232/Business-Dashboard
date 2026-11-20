@@ -1,0 +1,260 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Filament\Pages\ResellerSettings;
+use App\Filament\Resources\ResellerPayoutRequests\Pages\ListResellerPayoutRequests;
+use App\Models\Account;
+use App\Models\Company;
+use App\Models\Customer;
+use App\Models\ExpenseCategory;
+use App\Models\FundSource;
+use App\Models\Order;
+use App\Models\ResellerCommission;
+use App\Models\ResellerPayoutRequest;
+use App\Models\StorefrontSetting;
+use App\Models\User;
+use App\Models\Voucher;
+use App\Services\CompanyContext;
+use App\Services\ResellerCommissionService;
+use App\Services\VoucherService;
+use App\Services\VoucherTrashService;
+use Filament\Facades\Filament;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+/**
+ * Owner request (2026-11-20): a reseller's withdrawal request makes a payout voucher for the person who pays the
+ * resellers; when they write "paid" on it (approve it), the request is paid and the reseller sees it.
+ */
+class ResellerPayoutVoucherTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected Company $company;
+
+    protected Customer $reseller;
+
+    protected User $payer;
+
+    protected User $admin;
+
+    protected FundSource $fundSource;
+
+    protected ExpenseCategory $category;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->company = Company::query()->create([
+            'name' => 'Payout Co', 'slug' => 'payout-co', 'domain' => 'payout-co.example.test', 'domain_verified' => true,
+            'invoice_prefix' => 'PAY', 'currency' => 'BDT', 'timezone' => 'Asia/Dhaka', 'is_active' => true, 'reseller_module_enabled' => true,
+        ])->fresh();
+        StorefrontSetting::query()->create(['company_id' => $this->company->getKey(), 'is_published' => true, 'theme_color' => '#0F766E']);
+        app(CompanyContext::class)->set($this->company);
+
+        $this->admin = User::factory()->create(['role' => 'super_admin', 'is_active' => true, 'name' => 'Owner']);
+        $this->payer = User::factory()->create(['role' => 'super_admin', 'is_active' => true, 'name' => 'Payer']);
+        $account = Account::query()->create(['name' => 'bKash Merchant', 'type' => 'bank', 'opening_balance' => 100000]);
+        $this->fundSource = FundSource::query()->create(['name' => 'Reseller Payouts', 'type' => 'owner_investment', 'account_id' => $account->id]);
+        $this->category = ExpenseCategory::query()->create(['name' => 'Reseller commission', 'slug' => 'reseller-commission', 'is_active' => true]);
+
+        $customer = new Customer(['name' => 'Rima', 'business_name' => 'Rima Fashion', 'phone' => '01712345678', 'reseller_status' => 'approved', 'is_active' => true]);
+        $customer->company_id = $this->company->getKey();
+        $customer->save();
+        $this->reseller = $customer;
+
+        $order = Order::withoutEvents(fn () => Order::query()->create([
+            'company_id' => $this->company->getKey(), 'order_number' => 'P-1', 'customer_id' => $customer->getKey(), 'reseller_customer_id' => $customer->getKey(),
+            'customer_name' => 'Buyer', 'order_date' => now()->toDateString(), 'subtotal' => 0, 'discount' => 0, 'vat' => 0, 'shipping_fee' => 0,
+            'total_amount' => 0, 'paid_amount' => 0, 'due_amount' => 0, 'status' => 'completed', 'source' => Order::SOURCE_STOREFRONT,
+        ]));
+        ResellerCommission::query()->create([
+            'company_id' => $this->company->getKey(), 'customer_id' => $customer->getKey(), 'order_id' => $order->getKey(),
+            'sales_amount' => 10000, 'base_amount' => 0, 'amount' => 10000, 'status' => 'payable', 'payable_at' => now(),
+        ]);
+    }
+
+    public function test_a_withdrawal_request_makes_a_pending_voucher_for_the_payer_and_holds_the_balance(): void
+    {
+        StorefrontSetting::query()->update(['reseller_payout_user_id' => $this->payer->getKey()]);
+
+        $request = $this->request(4600);
+        $voucher = $request->voucher;
+
+        $this->assertNotNull($voucher);
+        $this->assertSame(Voucher::STATUS_PENDING, $voucher->status);
+        $this->assertSame(Voucher::TYPE_DEBIT, $voucher->type);
+        $this->assertSame('business_expense', $voucher->transaction_type);
+        $this->assertSame('4600.00', $voucher->amount);
+        $this->assertSame($this->payer->getKey(), $voucher->submitted_by);
+        $this->assertSame($this->company->getKey(), $voucher->company_id);
+        $this->assertSame('bkash', $voucher->payment_method);
+        $this->assertStringContainsString('Rima Fashion', (string) $voucher->purpose);
+        $this->assertStringContainsString('01712345678', (string) $voucher->purpose);
+        $this->assertStringContainsString('request #'.$request->getKey(), (string) $voucher->purpose);
+        // The money is held for the reseller from the moment of the request, as before.
+        $this->assertSame(5400.0, app(ResellerCommissionService::class)->balances($this->reseller)['available']);
+    }
+
+    public function test_without_a_chosen_payer_the_voucher_goes_to_the_first_super_admin_and_a_missing_payer_never_loses_the_request(): void
+    {
+        $request = $this->request(1000);
+        $this->assertSame($this->admin->getKey(), $request->voucher->submitted_by);
+
+        User::query()->update(['is_active' => false]);
+        $second = $this->request(500);
+
+        $this->assertSame(ResellerPayoutRequest::STATUS_REQUESTED, $second->status);
+        $this->assertNull($second->voucher_id);
+    }
+
+    public function test_the_voucher_starts_from_the_account_and_category_of_the_last_paid_payout(): void
+    {
+        $first = $this->request(1000);
+        $this->actingAs($this->payer);
+        $first->voucher->update(['fund_source_id' => $this->fundSource->id, 'account_id' => $this->fundSource->account_id, 'expense_category_id' => $this->category->id, 'transaction_id' => 'TX1']);
+        app(VoucherService::class)->approve($first->voucher, $this->payer);
+
+        $next = $this->request(700)->voucher;
+
+        $this->assertSame($this->fundSource->id, $next->fund_source_id);
+        $this->assertSame($this->fundSource->account_id, $next->account_id);
+        $this->assertSame($this->category->id, $next->expense_category_id);
+    }
+
+    public function test_approving_the_voucher_marks_the_request_paid_with_the_transaction_id_and_the_reseller_sees_it(): void
+    {
+        $request = $this->request(4600);
+        $voucher = $request->voucher;
+
+        // Not before the payer has filled in what Finance and the reseller need.
+        $none = ['account_id' => null, 'expense_category_id' => null, 'transaction_id' => null];
+        foreach ([[], ['account_id' => $this->fundSource->account_id, 'expense_category_id' => $this->category->id], ['transaction_id' => 'TX9']] as $partial) {
+            $voucher->update([...$none, ...$partial]);
+            try {
+                app(VoucherService::class)->approve($voucher->fresh(), $this->payer);
+                $this->fail('The voucher must not be approved while it lacks the account, category or transaction ID.');
+            } catch (ValidationException) {
+            }
+        }
+        $this->assertSame(ResellerPayoutRequest::STATUS_REQUESTED, $request->fresh()->status);
+
+        // The amount must stay what the reseller asked for.
+        $voucher->update(['account_id' => $this->fundSource->account_id, 'expense_category_id' => $this->category->id, 'transaction_id' => 'TX9', 'amount' => 4000]);
+        try {
+            app(VoucherService::class)->approve($voucher->fresh(), $this->payer);
+            $this->fail('A changed amount must be refused.');
+        } catch (ValidationException) {
+        }
+
+        $voucher->update(['amount' => 4600]);
+        app(VoucherService::class)->approve($voucher->fresh(), $this->payer);
+
+        $request->refresh();
+        $this->assertSame(ResellerPayoutRequest::STATUS_PAID, $request->status);
+        $this->assertSame('TX9', $request->payment_reference);
+        $this->assertNotNull($request->paid_at);
+        $this->assertSame($this->payer->getKey(), $request->processed_by);
+        $this->assertSame(Voucher::STATUS_APPROVED, $voucher->fresh()->status);
+        $balances = app(ResellerCommissionService::class)->balances($this->reseller);
+        $this->assertSame(4600.0, $balances['withdrawn']);
+        $this->assertSame(5400.0, $balances['available']);
+    }
+
+    public function test_a_rejected_cancelled_or_removed_voucher_turns_the_request_down_and_frees_the_balance(): void
+    {
+        $this->actingAs($this->admin);
+
+        $rejected = $this->request(1000);
+        app(VoucherService::class)->reject($rejected->voucher, 'Wrong account number', $this->admin);
+        $this->assertSame(ResellerPayoutRequest::STATUS_REJECTED, $rejected->fresh()->status);
+        $this->assertSame('Wrong account number', $rejected->fresh()->admin_note);
+
+        $cancelled = $this->request(500);
+        app(VoucherService::class)->cancel($cancelled->voucher);
+        $this->assertSame(ResellerPayoutRequest::STATUS_REJECTED, $cancelled->fresh()->status);
+        $this->assertSame(__('The payout voucher was cancelled.'), $cancelled->fresh()->admin_note);
+
+        $removed = $this->request(300);
+        app(VoucherTrashService::class)->trash($removed->voucher, $this->admin);
+        $this->assertSame(ResellerPayoutRequest::STATUS_REJECTED, $removed->fresh()->status);
+        $this->assertSame(10000.0, app(ResellerCommissionService::class)->balances($this->reseller)['available'] + 0.0);
+
+        // Brought back from Trash while it still waits to be paid: the request waits again.
+        app(VoucherTrashService::class)->restore($removed->voucher()->withTrashed()->first(), $this->admin);
+        $this->assertSame(ResellerPayoutRequest::STATUS_REQUESTED, $removed->fresh()->status);
+        $this->assertNull($removed->fresh()->admin_note);
+    }
+
+    public function test_staff_pay_or_reject_from_the_request_list_through_the_voucher(): void
+    {
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        $this->actingAs($this->admin)->withSession(['current_company_id' => $this->company->getKey()]);
+        $pay = $this->request(1200);
+        $turn = $this->request(800);
+
+        Livewire::test(ListResellerPayoutRequests::class)
+            ->callTableAction('markPaid', $pay, data: ['payment_reference' => 'TRX55', 'fund_source_id' => $this->fundSource->id, 'expense_category_id' => $this->category->id])
+            ->assertHasNoTableActionErrors()
+            ->callTableAction('reject', $turn, data: ['admin_note' => 'Number is not a bKash number']);
+
+        $pay->refresh();
+        $this->assertSame(ResellerPayoutRequest::STATUS_PAID, $pay->status);
+        $this->assertSame('TRX55', $pay->payment_reference);
+        $this->assertSame(Voucher::STATUS_APPROVED, $pay->voucher->status);
+        $this->assertSame($this->fundSource->account_id, $pay->voucher->account_id);
+        $turn->refresh();
+        $this->assertSame(ResellerPayoutRequest::STATUS_REJECTED, $turn->status);
+        $this->assertSame('Number is not a bKash number', $turn->admin_note);
+        $this->assertSame(Voucher::STATUS_REJECTED, $turn->voucher->status);
+    }
+
+    public function test_a_request_made_before_this_change_still_gets_its_voucher_when_staff_mark_it_paid(): void
+    {
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        $this->actingAs($this->admin)->withSession(['current_company_id' => $this->company->getKey()]);
+        $old = ResellerPayoutRequest::query()->create(['customer_id' => $this->reseller->getKey(), 'amount' => 900, 'method' => 'nagad', 'account_details' => '01811000000']);
+        $this->assertNull($old->voucher_id);
+
+        Livewire::test(ListResellerPayoutRequests::class)
+            ->callTableAction('markPaid', $old, data: ['payment_reference' => 'OLD1', 'fund_source_id' => $this->fundSource->id, 'expense_category_id' => $this->category->id])
+            ->assertHasNoTableActionErrors();
+
+        $old->refresh();
+        $this->assertSame(ResellerPayoutRequest::STATUS_PAID, $old->status);
+        $this->assertSame(Voucher::STATUS_PENDING, $old->voucher->status);
+    }
+
+    public function test_the_payer_is_chosen_in_reseller_settings_among_people_who_can_approve_vouchers(): void
+    {
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        $this->actingAs($this->admin)->withSession(['current_company_id' => $this->company->getKey()]);
+        app(CompanyContext::class)->set($this->company);
+        $clerk = User::factory()->create(['role' => 'staff', 'is_active' => true, 'name' => 'Clerk']);
+        $this->company->users()->syncWithoutDetaching([$clerk->getKey() => ['role' => 'staff']]);
+
+        $component = Livewire::test(ResellerSettings::class)
+            ->assertFormFieldExists('reseller_payout_user_id', function ($field) use ($clerk): bool {
+                $options = $field->getOptions();
+
+                return array_key_exists($this->payer->getKey(), $options) && ! array_key_exists($clerk->getKey(), $options);
+            });
+
+        $component->fillForm(['reseller_payout_user_id' => $this->payer->getKey()])->call('save')->assertHasNoFormErrors();
+        $this->assertSame($this->payer->getKey(), StorefrontSetting::query()->where('company_id', $this->company->getKey())->value('reseller_payout_user_id'));
+    }
+
+    protected function request(float $amount): ResellerPayoutRequest
+    {
+        app(CompanyContext::class)->set($this->company);
+        $request = app(ResellerCommissionService::class)->requestPayout($this->reseller, $amount, 'bkash', '01712 345678');
+        $this->assertNotNull($request);
+
+        return $request->fresh();
+    }
+}

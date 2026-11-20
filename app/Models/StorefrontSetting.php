@@ -488,6 +488,7 @@ class StorefrontSetting extends Model
         'reseller_packaging_cost_per_unit',
         'reseller_return_charge',
         'reseller_min_withdrawal',
+        'reseller_payout_user_id',
         'reseller_subdomain_setup_minutes',
         'reseller_guide_enabled',
         'reseller_guide_intro',

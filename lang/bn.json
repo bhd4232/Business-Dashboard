@@ -9189,5 +9189,16 @@
     "Reseller balance": "রিসেলার ব্যালেন্স",
     "The reseller's balance does not cover this change": "রিসেলারের ব্যালেন্সে এই পরিবর্তনের টাকা কুলোচ্ছে না",
     "The store cost of this order is held from the reseller's balance. This change costs :need more, but the balance has only :have (deposit and earnings together). Lower the change or ask the reseller to add to their deposit.": "এই অর্ডারের স্টোর খরচ রিসেলারের ব্যালেন্স থেকে ধরে রাখা আছে। এই পরিবর্তনে আরও :need খরচ হবে, কিন্তু ব্যালেন্সে আছে মাত্র :have (ডিপোজিট ও আয় মিলিয়ে)। পরিবর্তন কমান অথবা রিসেলারকে ডিপোজিট বাড়াতে বলুন।",
-    "The order was changed, so the store cost held from the reseller's balance changed too (voucher :voucher: deposit :deposit, earnings :earnings).": "অর্ডার বদলানো হয়েছে, তাই রিসেলারের ব্যালেন্স থেকে ধরে রাখা স্টোর খরচও বদলেছে (ভাউচার :voucher: ডিপোজিট :deposit, আয় :earnings)।"
+    "The order was changed, so the store cost held from the reseller's balance changed too (voucher :voucher: deposit :deposit, earnings :earnings).": "অর্ডার বদলানো হয়েছে, তাই রিসেলারের ব্যালেন্স থেকে ধরে রাখা স্টোর খরচও বদলেছে (ভাউচার :voucher: ডিপোজিট :deposit, আয় :earnings)।",
+    "Who pays the withdrawals": "কে উত্তোলনের টাকা পরিশোধ করবেন",
+    "Nobody chosen": "কাউকে বাছা হয়নি",
+    "When a reseller asks to withdraw, a payout voucher is made for this person. They pay the reseller and approve the voucher, and the reseller's request then shows as paid. Only people who can approve vouchers are listed. If nobody is chosen, the voucher goes to the first super admin.": "রিসেলার উত্তোলনের অনুরোধ করলে এই ব্যক্তির জন্য একটা পেআউট ভাউচার তৈরি হয়। তিনি রিসেলারকে টাকা পাঠিয়ে ভাউচার অনুমোদন করলে রিসেলারের অনুরোধ পরিশোধিত দেখায়। শুধু যারা ভাউচার অনুমোদন করতে পারেন তাদের তালিকা আসে। কাউকে না বাছলে ভাউচার প্রথম সুপার অ্যাডমিনের কাছে যায়।",
+    "Choose the account the money is paid from and the expense category on this voucher before approving it.": "অনুমোদনের আগে এই ভাউচারে কোন অ্যাকাউন্ট থেকে টাকা যাবে আর খরচের ক্যাটাগরি কী, সেটা বাছুন।",
+    "Enter the transaction ID of the payment before approving this voucher: the reseller sees it as the payment reference.": "এই ভাউচার অনুমোদনের আগে পেমেন্টের ট্রানজেকশন আইডি লিখুন: রিসেলার এটাকে পেমেন্ট রেফারেন্স হিসেবে দেখবেন।",
+    "This voucher is for the reseller's withdrawal of :amount, so its amount must be the same.": "এই ভাউচার রিসেলারের :amount উত্তোলনের জন্য, তাই এর টাকার অঙ্ক একই হতে হবে।",
+    "The payout voucher was cancelled.": "পেআউট ভাউচার বাতিল করা হয়েছে।",
+    "The payout voucher was removed.": "পেআউট ভাউচার সরিয়ে ফেলা হয়েছে।",
+    "This withdrawal request has no voucher waiting to be paid.": "এই উত্তোলনের অনুরোধের কোনো পরিশোধের অপেক্ষায় থাকা ভাউচার নেই।",
+    "The payout voucher of this request is approved with these details: the amount leaves the account you choose, and the reseller sees the request as paid with this transaction ID.": "এই অনুরোধের পেআউট ভাউচার এই তথ্য দিয়ে অনুমোদন হবে: আপনার বাছা অ্যাকাউন্ট থেকে টাকা যাবে, আর রিসেলার অনুরোধটা এই ট্রানজেকশন আইডিসহ পরিশোধিত দেখবেন।",
+    "Paid. Voucher :number is approved and the reseller sees the request as paid.": "পরিশোধ হয়েছে। ভাউচার :number অনুমোদিত, রিসেলার অনুরোধটা পরিশোধিত দেখছেন।"
 }

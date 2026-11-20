@@ -9189,5 +9189,16 @@
     "Reseller balance": "Reseller balance",
     "The reseller's balance does not cover this change": "The reseller's balance does not cover this change",
     "The store cost of this order is held from the reseller's balance. This change costs :need more, but the balance has only :have (deposit and earnings together). Lower the change or ask the reseller to add to their deposit.": "The store cost of this order is held from the reseller's balance. This change costs :need more, but the balance has only :have (deposit and earnings together). Lower the change or ask the reseller to add to their deposit.",
-    "The order was changed, so the store cost held from the reseller's balance changed too (voucher :voucher: deposit :deposit, earnings :earnings).": "The order was changed, so the store cost held from the reseller's balance changed too (voucher :voucher: deposit :deposit, earnings :earnings)."
+    "The order was changed, so the store cost held from the reseller's balance changed too (voucher :voucher: deposit :deposit, earnings :earnings).": "The order was changed, so the store cost held from the reseller's balance changed too (voucher :voucher: deposit :deposit, earnings :earnings).",
+    "Who pays the withdrawals": "Who pays the withdrawals",
+    "Nobody chosen": "Nobody chosen",
+    "When a reseller asks to withdraw, a payout voucher is made for this person. They pay the reseller and approve the voucher, and the reseller's request then shows as paid. Only people who can approve vouchers are listed. If nobody is chosen, the voucher goes to the first super admin.": "When a reseller asks to withdraw, a payout voucher is made for this person. They pay the reseller and approve the voucher, and the reseller's request then shows as paid. Only people who can approve vouchers are listed. If nobody is chosen, the voucher goes to the first super admin.",
+    "Choose the account the money is paid from and the expense category on this voucher before approving it.": "Choose the account the money is paid from and the expense category on this voucher before approving it.",
+    "Enter the transaction ID of the payment before approving this voucher: the reseller sees it as the payment reference.": "Enter the transaction ID of the payment before approving this voucher: the reseller sees it as the payment reference.",
+    "This voucher is for the reseller's withdrawal of :amount, so its amount must be the same.": "This voucher is for the reseller's withdrawal of :amount, so its amount must be the same.",
+    "The payout voucher was cancelled.": "The payout voucher was cancelled.",
+    "The payout voucher was removed.": "The payout voucher was removed.",
+    "This withdrawal request has no voucher waiting to be paid.": "This withdrawal request has no voucher waiting to be paid.",
+    "The payout voucher of this request is approved with these details: the amount leaves the account you choose, and the reseller sees the request as paid with this transaction ID.": "The payout voucher of this request is approved with these details: the amount leaves the account you choose, and the reseller sees the request as paid with this transaction ID.",
+    "Paid. Voucher :number is approved and the reseller sees the request as paid.": "Paid. Voucher :number is approved and the reseller sees the request as paid."
 }
