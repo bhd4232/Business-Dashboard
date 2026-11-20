@@ -17,6 +17,7 @@ use App\Models\VoucherAttachment;
 use App\Services\CompanyContext;
 use App\Services\CompanyStorageService;
 use App\Services\VoucherService;
+use App\Services\VoucherShareService;
 use App\Services\VoucherTrashService;
 use App\Support\TypeToConfirmDelete;
 use BackedEnum;
@@ -358,6 +359,7 @@ class VoucherResource extends Resource
                             app(VoucherService::class)->cancel($record);
                             Notification::make()->title(__('Voucher cancelled.'))->send();
                         }),
+                    static::shareAction(),
                     static::moveToTrashAction(),
                     Action::make('receipt')
                         ->label(__('Print Receipt'))
@@ -548,6 +550,29 @@ class VoucherResource extends Resource
     {
         return $record instanceof Voucher
             && ((int) $record->submitted_by === (int) Auth::id() || (Auth::user()?->canViewAllVouchers() ?? false));
+    }
+
+    /**
+     * Share a debit voucher that still waits to be paid (owner request 2026-11-20): a signed link to its PDF with a
+     * ready message, for WhatsApp or the phone's share sheet. The link stops working once the voucher is paid.
+     */
+    public static function shareAction(): Action
+    {
+        return Action::make('share')
+            ->label(__('Share'))
+            ->icon('heroicon-o-share')
+            ->color('gray')
+            ->visible(fn (Voucher $record): bool => app(VoucherShareService::class)->isShareable($record))
+            ->modalHeading(fn (Voucher $record): string => __('Share :voucher', ['voucher' => $record->voucher_number]))
+            ->modalWidth('lg')
+            ->modalSubmitAction(false)
+            ->modalCancelActionLabel(__('Close'))
+            ->modalContent(function (Voucher $record) {
+                $shares = app(VoucherShareService::class);
+                $url = $shares->url($record);
+
+                return view('filament.vouchers.share', ['url' => $url, 'message' => $shares->message($record, $url)]);
+            });
     }
 
     public static function canEdit($record): bool

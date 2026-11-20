@@ -9200,5 +9200,18 @@
     "The payout voucher was removed.": "The payout voucher was removed.",
     "This withdrawal request has no voucher waiting to be paid.": "This withdrawal request has no voucher waiting to be paid.",
     "The payout voucher of this request is approved with these details: the amount leaves the account you choose, and the reseller sees the request as paid with this transaction ID.": "The payout voucher of this request is approved with these details: the amount leaves the account you choose, and the reseller sees the request as paid with this transaction ID.",
-    "Paid. Voucher :number is approved and the reseller sees the request as paid.": "Paid. Voucher :number is approved and the reseller sees the request as paid."
+    "Paid. Voucher :number is approved and the reseller sees the request as paid.": "Paid. Voucher :number is approved and the reseller sees the request as paid.",
+    "Open the PDF": "Open the PDF",
+    "Waiting for payment": "Waiting for payment",
+    "Pay to": "Pay to",
+    "Prepared by": "Prepared by",
+    "Share :voucher": "Share :voucher",
+    "This voucher needs a payment: :voucher, :amount:to. Details: :link": "This voucher needs a payment: :voucher, :amount:to. Details: :link",
+    "The link opens the voucher as a PDF without signing in, and works only while the voucher is waiting to be paid. Once it is paid, rejected or cancelled it only says that it is closed.": "The link opens the voucher as a PDF without signing in, and works only while the voucher is waiting to be paid. Once it is paid, rejected or cancelled it only says that it is closed.",
+    "After paying, write the transaction ID on the voucher in the ERP and approve it. This link then stops working.": "After paying, write the transaction ID on the voucher in the ERP and approve it. This link then stops working.",
+    "This voucher has been paid": "This voucher has been paid",
+    "This voucher was rejected": "This voucher was rejected",
+    "This voucher was cancelled": "This voucher was cancelled",
+    "This voucher was removed": "This voucher was removed",
+    "This link only works while the voucher is waiting to be paid, so there is nothing to pay here now.": "This link only works while the voucher is waiting to be paid, so there is nothing to pay here now."
 }

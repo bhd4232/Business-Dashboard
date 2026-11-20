@@ -2,6 +2,7 @@
 
 ### Added
 
+- **A debit voucher can be shared with whoever pays it.** Owner request 2026-11-20. A **Share** button on every debit voucher that still waits to be paid (the voucher page and the row menu of the voucher list) opens a window with a ready message ("This voucher needs a payment: DV-…, ৳ 4,600 → bKash 01712 345678 (Rima Fashion)") and the link, with **WhatsApp**, the phone's own share sheet (Messenger, Telegram and the rest, where the browser has one), **Copy link** and **Open the PDF**. The link is a signed URL: it opens the voucher as a PDF (in the sharer's language) without signing in, and the account number is shown in full. It works only while the voucher waits to be paid: once the voucher is approved (paid), rejected, cancelled or moved to Trash, the link only says that it is closed. For a reseller's withdrawal the PDF shows the reseller and the account they asked for; for other debit vouchers the supplier or customer named on it, the account the money leaves, the category and the notes.
 - **When staff change the items of a reseller order whose cost is held, the held amount follows.** Owner request 2026-11-18. Staff changing items or the delivery charge in the ERP of a cash-on-delivery reseller order whose store cost was taken from the reseller's balance left the held amount at the old figure. The same voucher is now corrected after the save (the extra is taken from the deposit, then the earnings; less is given back), and a change the balance cannot carry is refused before it is saved, with a message to staff. (Already on `main` since 2026-11-19; the release note was missing.)
 - **The reseller is told by SMS when a cancelled order gives back what was taken from their balance.** Owner request 2026-11-18. It covers the zero-condition order paid from the balance (the cash-on-delivery case was already covered). The voucher now also shows the deposit part as given back. (Already on `main`.)
 
@@ -15,6 +16,7 @@
 
 ### Technical Notes
 
+- `App\Services\VoucherShareService` (rules, signed URL, who to pay, message), `Admin\VoucherShareController` (`GET vouchers/{voucher}/share`, name `vouchers.share`, signed, numeric id; 410 + `vouchers/share-closed` when closed), `vouchers/share-pdf.blade.php`, `filament/vouchers/share.blade.php`, `VoucherResource::shareAction()`. `App\Support\BanglaPdf` is the mPDF + Anek Bangla builder now shared with the reseller's balance voucher PDF.
 - Migration `2026_11_20_100000_add_reseller_payout_user_to_storefront_settings` (`reseller_payout_user_id`, nullable, user FK `nullOnDelete`). `ResellerPayoutService::payer()` / `openVoucher()` / `payWithVoucher()`; `VoucherLinkedPayoutsService::assertReadyToPay()` / `voucherApproved()` plus the new reseller branches of `voucherVoided()` / `voucherRestored()`; `VoucherService::approve()` calls the guard and the hook.
 
 ## [2.155.0] - 2026-11-18

@@ -1,5 +1,23 @@
 # Update Notes
 
+## 2026-11-20 (later) — Share a debit voucher (signed link, closed once paid)
+
+Owner request: a way to share a voucher ("this voucher's payment is needed") with the person who pays. Decisions from the owner: the link expires when the payout is paid; the payment number is shown in full; it applies to all debit vouchers. (Checked first: there was no share for vouchers; only "Print Receipt" for approved credit vouchers.)
+
+What changed:
+- `VoucherShareService`: shareable = debit, not in Trash, pending or verified; `url()` = `URL::signedRoute('vouchers.share', [voucher id, lang])`; `payTo()` = the reseller and the account of the linked withdrawal request, else the supplier / customer; `message()`.
+- `Admin\VoucherShareController` + route `vouchers.share` (signed, no login): PDF inline while shareable, else a 410 "closed" page (paid / rejected / cancelled / removed). The link carries the sharer's language (`lang=en|bn`) so the recipient sees the same.
+- `VoucherResource::shareAction()` (list row menu and `ViewVoucher` header), modal `filament/vouchers/share.blade.php` (message, WhatsApp, system share sheet, Copy link, Open the PDF).
+- `App\Support\BanglaPdf` extracted from the reseller's balance voucher PDF controller and reused.
+- 11 new lang keys (en + bn).
+
+Known limits: the link is not time-limited, only state-limited (anyone who has it can open it while the voucher waits to be paid; the account number is in it); no Messenger-specific button (the phone's share sheet covers it where available); the Android app may not offer the share sheet, then Copy link and WhatsApp are used; the PDF is for the payer, it does not carry the reseller's other details.
+
+Needs Bangla review: the 11 new keys.
+
+Verification: new `VoucherShareTest` (6 tests); `ResellerBalanceVoucherTest` (the refactored PDF) passes; full suite — see commit status.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main`.
+
 ## 2026-11-20 (latest) — A reseller's withdrawal request makes a payout voucher
 
 Owner request: "a voucher must be made when a reseller asks to withdraw, the person who pays gets it, pays from it, and when they write paid on it the reseller's request is paid and shows on their dashboard." (Checked first: until now no voucher was made on request, on Approve or on Reject; one was made only on Mark paid.)

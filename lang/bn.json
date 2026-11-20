@@ -9200,5 +9200,18 @@
     "The payout voucher was removed.": "পেআউট ভাউচার সরিয়ে ফেলা হয়েছে।",
     "This withdrawal request has no voucher waiting to be paid.": "এই উত্তোলনের অনুরোধের কোনো পরিশোধের অপেক্ষায় থাকা ভাউচার নেই।",
     "The payout voucher of this request is approved with these details: the amount leaves the account you choose, and the reseller sees the request as paid with this transaction ID.": "এই অনুরোধের পেআউট ভাউচার এই তথ্য দিয়ে অনুমোদন হবে: আপনার বাছা অ্যাকাউন্ট থেকে টাকা যাবে, আর রিসেলার অনুরোধটা এই ট্রানজেকশন আইডিসহ পরিশোধিত দেখবেন।",
-    "Paid. Voucher :number is approved and the reseller sees the request as paid.": "পরিশোধ হয়েছে। ভাউচার :number অনুমোদিত, রিসেলার অনুরোধটা পরিশোধিত দেখছেন।"
+    "Paid. Voucher :number is approved and the reseller sees the request as paid.": "পরিশোধ হয়েছে। ভাউচার :number অনুমোদিত, রিসেলার অনুরোধটা পরিশোধিত দেখছেন।",
+    "Open the PDF": "পিডিএফ খুলুন",
+    "Waiting for payment": "পেমেন্টের অপেক্ষায়",
+    "Pay to": "যাকে পাঠাতে হবে",
+    "Prepared by": "তৈরি করেছেন",
+    "Share :voucher": ":voucher শেয়ার করুন",
+    "This voucher needs a payment: :voucher, :amount:to. Details: :link": "এই ভাউচারের টাকা পাঠাতে হবে: :voucher, :amount:to। বিস্তারিত: :link",
+    "The link opens the voucher as a PDF without signing in, and works only while the voucher is waiting to be paid. Once it is paid, rejected or cancelled it only says that it is closed.": "লিংকটা লগইন ছাড়াই ভাউচারটা পিডিএফ হিসেবে খোলে, আর শুধু ভাউচার পরিশোধের অপেক্ষায় থাকা পর্যন্ত কাজ করে। পরিশোধ, প্রত্যাখ্যান বা বাতিল হলে শুধু জানায় যে এটা বন্ধ।",
+    "After paying, write the transaction ID on the voucher in the ERP and approve it. This link then stops working.": "টাকা পাঠানোর পর ERP-তে ভাউচারে ট্রানজেকশন আইডি লিখে ভাউচারটা অনুমোদন করুন। তখন এই লিংক আর কাজ করবে না।",
+    "This voucher has been paid": "এই ভাউচার পরিশোধ হয়ে গেছে",
+    "This voucher was rejected": "এই ভাউচার প্রত্যাখ্যান করা হয়েছে",
+    "This voucher was cancelled": "এই ভাউচার বাতিল করা হয়েছে",
+    "This voucher was removed": "এই ভাউচার সরিয়ে ফেলা হয়েছে",
+    "This link only works while the voucher is waiting to be paid, so there is nothing to pay here now.": "এই লিংক শুধু ভাউচার পরিশোধের অপেক্ষায় থাকা পর্যন্ত কাজ করে, তাই এখন এখানে পাঠানোর মতো কিছু নেই।"
 }
