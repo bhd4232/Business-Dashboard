@@ -14,14 +14,17 @@ use App\Services\InvestorRequestService;
 use App\Support\MoneyFormatter;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Section;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Validation\ValidationException;
@@ -88,14 +91,16 @@ class InvestorRequestResource extends Resource
     public static function table(Table $table): Table
     {
         $portal = app(InvestorPortalService::class);
-        $money = fn ($state): string => $state === null ? '-' : MoneyFormatter::currency($state);
 
         return $table
             ->modifyQueryUsing(fn ($query) => $query->with(['investor', 'project', 'group', 'payout.settlement.project']))
             ->defaultSort('id', 'desc')
             ->columns([
                 TextColumn::make('created_at')->label(__('Sent'))->dateTime()->sortable(),
-                TextColumn::make('investor.name')->label(__('Investor'))->searchable(),
+                TextColumn::make('investor.name')
+                    ->label(__('Investor'))
+                    ->searchable()
+                    ->description(fn (InvestorRequest $record): string => $record->investor?->phone ?: '—'),
                 TextColumn::make('type')->label(__('Request'))->formatStateUsing(fn (string $state): string => InvestorRequest::typeLabel($state))->badge(),
                 TextColumn::make('details')
                     ->label(__('Details'))
@@ -113,6 +118,10 @@ class InvestorRequestResource extends Resource
                         default => 'warning',
                     })
                     ->description(fn (InvestorRequest $record): ?string => $record->admin_note),
+                ViewColumn::make('phone_card')
+                    ->view('filament.investor-requests.list-card')
+                    ->label('')
+                    ->hiddenFrom('md'),
             ])
             ->filters([
                 SelectFilter::make('status')->label(__('Status'))->options(collect(InvestorRequest::STATUSES)->map(fn (string $label): string => __($label))->all())->default(InvestorRequest::STATUS_PENDING),
@@ -123,6 +132,7 @@ class InvestorRequestResource extends Resource
                     ->label(fn (InvestorRequest $record): string => $record->type === InvestorRequest::TYPE_SUPPORT ? __('Answer') : __('Approve'))
                     ->icon(Heroicon::OutlinedCheckCircle)
                     ->color('success')
+                    ->button()
                     ->visible(fn (InvestorRequest $record): bool => static::canDecide($record))
                     ->modalDescription(fn (InvestorRequest $record): string => match ($record->type) {
                         InvestorRequest::TYPE_TOP_UP => __('Approve only after the money has arrived. This adds the investor to the group as a new member, with the pending capital voucher. New money cannot join a group that has already started.'),
@@ -130,6 +140,7 @@ class InvestorRequestResource extends Resource
                         InvestorRequest::TYPE_REINVEST => __('This records the investor\'s choice on the payout; a reinvest also adds the new investment now.'),
                         default => __('Your answer is shown to the investor in the portal.'),
                     })
+                    ->modalSubmitActionLabel(fn (InvestorRequest $record): string => $record->type === InvestorRequest::TYPE_SUPPORT ? __('Answer') : __('Approve'))
                     ->fillForm(fn (InvestorRequest $record): array => [
                         'target' => static::requestedTargetKey($record),
                         'amount' => $record->amount,
@@ -137,20 +148,37 @@ class InvestorRequestResource extends Resource
                         'payment_reference' => $record->payload['payment_reference'] ?? null,
                         'invested_at' => $record->payload['sent_on'] ?? now()->toDateString(),
                     ])
-                    ->schema(fn (InvestorRequest $record): array => array_values(array_filter([
-                        $record->type === InvestorRequest::TYPE_TOP_UP ? Select::make('target')->label(__('Add to group'))->options(fn (): array => app(InvestmentTargets::class)->options())->required()
-                            ->infoTip(__('The group the investor asked for. If it has started since, pick another open group.')) : null,
-                        $record->type === InvestorRequest::TYPE_TOP_UP ? TextInput::make('amount')->label(__('Amount received'))->numeric()->minValue(0.01)->required() : null,
-                        $record->type === InvestorRequest::TYPE_TOP_UP ? DatePicker::make('invested_at')->label(__('Received on'))->required() : null,
-                        $record->type === InvestorRequest::TYPE_TOP_UP ? Select::make('payment_method')->label(__('Payment method'))->options(Investment::PAYMENT_METHODS)->required() : null,
-                        $record->type === InvestorRequest::TYPE_TOP_UP ? TextInput::make('payment_reference')->label(__('Reference'))->maxLength(255) : null,
-                        $record->type === InvestorRequest::TYPE_TOP_UP && $record->project?->investment_closes_at && ! $record->project->isWithinInvestmentWindow()
-                            ? Textarea::make('override_reason')->label(__('Reason for adding after the window closed'))->required() : null,
-                        Textarea::make('admin_note')
-                            ->label(__('Note to the investor'))
-                            ->required($record->type === InvestorRequest::TYPE_SUPPORT)
-                            ->maxLength(2000),
-                    ])))
+                    ->schema(function (InvestorRequest $record): array {
+                        $moneyFields = $record->type === InvestorRequest::TYPE_TOP_UP
+                            ? array_values(array_filter([
+                                Select::make('target')->label(__('Add to group'))->options(fn (): array => app(InvestmentTargets::class)->options())->required()
+                                    ->infoTip(__('The group the investor asked for. If it has started since, pick another open group.')),
+                                TextInput::make('amount')->label(__('Amount received'))->numeric()->minValue(0.01)->required(),
+                                DatePicker::make('invested_at')->label(__('Received on'))->required(),
+                                Select::make('payment_method')->label(__('Payment method'))->options(Investment::PAYMENT_METHODS)->required(),
+                                TextInput::make('payment_reference')->label(__('Reference'))->maxLength(255),
+                                $record->project?->investment_closes_at && ! $record->project->isWithinInvestmentWindow()
+                                    ? Textarea::make('override_reason')->label(__('Reason for adding after the window closed'))->required() : null,
+                            ]))
+                            : [];
+
+                        return array_values(array_filter([
+                            $moneyFields === [] ? null : Section::make(__('Money received'))
+                                ->icon('heroicon-o-banknotes')
+                                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
+                                ->schema($moneyFields)
+                                ->columns(['default' => 1, 'md' => 2]),
+                            Section::make(__('Message'))
+                                ->icon('heroicon-o-chat-bubble-left-right')
+                                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
+                                ->schema([
+                                    Textarea::make('admin_note')
+                                        ->label(__('Note to the investor'))
+                                        ->required($record->type === InvestorRequest::TYPE_SUPPORT)
+                                        ->maxLength(2000),
+                                ]),
+                        ]));
+                    })
                     ->action(function (InvestorRequest $record, array $data): void {
                         try {
                             app(InvestorRequestService::class)->approve($record, auth()->user(), $data);
@@ -162,16 +190,31 @@ class InvestorRequestResource extends Resource
 
                         Notification::make()->success()->title(__('Request approved'))->send();
                     }),
-                Action::make('reject')
-                    ->label(__('Reject'))
-                    ->icon(Heroicon::OutlinedXCircle)
-                    ->color('danger')
-                    ->visible(fn (InvestorRequest $record): bool => static::canDecide($record))
-                    ->schema([Textarea::make('admin_note')->label(__('Reason (the investor sees this)'))->required()->maxLength(2000)])
-                    ->action(function (InvestorRequest $record, array $data): void {
-                        app(InvestorRequestService::class)->reject($record, auth()->user(), (string) $data['admin_note']);
-                        Notification::make()->success()->title(__('Request rejected'))->send();
-                    }),
+                ActionGroup::make([
+                    Action::make('reject')
+                        ->label(__('Reject'))
+                        ->icon(Heroicon::OutlinedXCircle)
+                        ->color('danger')
+                        ->visible(fn (InvestorRequest $record): bool => static::canDecide($record))
+                        ->modalWidth('lg')
+                        ->modalSubmitActionLabel(__('Reject'))
+                        ->schema([
+                            Section::make(__('Reason'))
+                                ->icon('heroicon-o-chat-bubble-left-right')
+                                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
+                                ->schema([
+                                    Textarea::make('admin_note')->label(__('Reason (the investor sees this)'))->required()->maxLength(2000),
+                                ]),
+                        ])
+                        ->action(function (InvestorRequest $record, array $data): void {
+                            app(InvestorRequestService::class)->reject($record, auth()->user(), (string) $data['admin_note']);
+                            Notification::make()->success()->title(__('Request rejected'))->send();
+                        }),
+                ])
+                    ->icon('heroicon-o-ellipsis-horizontal')
+                    ->color('gray')
+                    ->iconButton()
+                    ->visible(fn (InvestorRequest $record): bool => static::canDecide($record)),
             ]);
     }
 
@@ -188,8 +231,10 @@ class InvestorRequestResource extends Resource
         return $record->group ? app(InvestmentTargets::class)->label($record->group) : $portal->projectLabel($record->project);
     }
 
-    protected static function details(InvestorRequest $record, InvestorPortalService $portal): string
+    public static function details(InvestorRequest $record, ?InvestorPortalService $portal = null): string
     {
+        $portal ??= app(InvestorPortalService::class);
+
         return match ($record->type) {
             InvestorRequest::TYPE_TOP_UP => trim(static::targetLabel($record, $portal).' · '.MoneyFormatter::currency($record->amount).' · '.(Investment::PAYMENT_METHODS[$record->payload['payment_method'] ?? ''] ?? '').(filled($record->payload['payment_reference'] ?? null) ? ' · '.$record->payload['payment_reference'] : '')),
             InvestorRequest::TYPE_WITHDRAWAL => static::targetLabel($record, $portal),
