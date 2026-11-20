@@ -17689,3 +17689,38 @@ a.zz-ai-tool-card:hover {
 }
 
 .dark .zz-batch-item-failure { color: var(--danger-300); }
+
+/* Investor Portal Settings: desktop Save stays in the header; phones get a sticky footer. */
+@media (min-width: 1024px) {
+    .zz-investor-portal-settings-page .zz-investor-portal-settings-footer {
+        display: none;
+    }
+}
+
+@media (max-width: 1023px) {
+    .zz-investor-portal-settings-page .fi-header-actions-ctn {
+        display: none;
+    }
+
+    .zz-investor-portal-settings-page .zz-investor-portal-settings-footer {
+        position: sticky;
+        bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+        z-index: 20;
+        display: flex;
+        justify-content: flex-end;
+        margin-inline: -1rem;
+        margin-top: 0.25rem;
+        padding: 0.75rem 1rem;
+        border-top: 1px solid rgb(9 9 11 / 0.1);
+        background: var(--color-white, #fff);
+    }
+
+    .dark .zz-investor-portal-settings-page .zz-investor-portal-settings-footer {
+        border-top-color: rgb(255 255 255 / 0.1);
+        background: var(--gray-900);
+    }
+
+    .zz-investor-portal-settings-footer .fi-btn {
+        min-height: 2.75rem;
+    }
+}

@@ -1,17 +1,19 @@
 <x-filament-panels::page>
     @if ($this->company())
-        <form wire:submit="save" class="space-y-6">
+        <form id="investor-portal-settings-form" wire:submit="save">
             {{ $this->form }}
 
-            <div>
-                <x-filament::button type="submit">
+            <div class="zz-investor-portal-settings-footer">
+                <x-filament::button type="submit" icon="heroicon-o-check">
                     {{ __('Save changes') }}
                 </x-filament::button>
             </div>
         </form>
     @else
-        <x-filament::section>
-            <p class="text-sm">{{ __('Choose a company first: investor portal settings belong to one company.') }}</p>
-        </x-filament::section>
+        <x-filament::empty-state
+            heading="{{ __('Select a company first') }}"
+            description="{{ __('Choose a company first: investor portal settings belong to one company.') }}"
+            icon="heroicon-o-building-office-2"
+        />
     @endif
 </x-filament-panels::page>
