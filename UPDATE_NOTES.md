@@ -15,7 +15,7 @@ Known limits: the link is not time-limited, only state-limited (anyone who has i
 
 Needs Bangla review: the 11 new keys.
 
-Verification: new `VoucherShareTest` (6 tests); `ResellerBalanceVoucherTest` (the refactored PDF) passes; full suite — see commit status.
+Verification: new `VoucherShareTest` (6 tests); `ResellerBalanceVoucherTest` (the refactored PDF) passes; full `php artisan test`: 4789 passed, 2 skipped, 0 failed.
 Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main`.
 
 ## 2026-11-20 (latest) — A reseller's withdrawal request makes a payout voucher
