@@ -1,5 +1,16 @@
 # Update Notes
 
+## 2026-11-20 (last) — Command: payout vouchers for the withdrawal requests made before
+
+Owner question: the withdrawal requests made before the voucher change also need vouchers; is there a command? (There was none.)
+
+What changed: `app/Console/Commands/OpenResellerPayoutVouchers.php` (`reseller:open-payout-vouchers {--company=} {--apply}`). Per company it takes the requests in status requested or approved with no `voucher_id`, shows them (request, reseller, amount, where to send, status, who will get the voucher), and with `--apply` calls `ResellerPayoutService::openVoucher()` for each. Dry run by default. A company with waiting requests but no payer gets a warning and nothing is made; the exit code is failure if any voucher could not be made.
+
+Known limits: the voucher's account and category start from the last paid payout (as for a new request), so the payer may have to choose them; no notification is sent to the payer.
+
+Verification: two new tests in `ResellerPayoutVoucherTest` (dry run changes nothing; apply makes two vouchers and leaves paid, rejected and already-served requests alone; a second run does nothing; the new voucher can be approved and pays the request; no payer is reported); full suite — see commit status.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not yet on `main`.
+
 ## 2026-11-20 (later) — Share a debit voucher (signed link, closed once paid)
 
 Owner request: a way to share a voucher ("this voucher's payment is needed") with the person who pays. Decisions from the owner: the link expires when the payout is paid; the payment number is shown in full; it applies to all debit vouchers. (Checked first: there was no share for vouchers; only "Print Receipt" for approved credit vouchers.)

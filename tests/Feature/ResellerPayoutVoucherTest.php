@@ -249,6 +249,55 @@ class ResellerPayoutVoucherTest extends TestCase
         $this->assertSame($this->payer->getKey(), StorefrontSetting::query()->where('company_id', $this->company->getKey())->value('reseller_payout_user_id'));
     }
 
+    public function test_the_command_makes_the_missing_vouchers_of_waiting_requests_only_with_apply(): void
+    {
+        StorefrontSetting::query()->update(['reseller_payout_user_id' => $this->payer->getKey()]);
+        $waiting = ResellerPayoutRequest::query()->create(['customer_id' => $this->reseller->getKey(), 'amount' => 700, 'method' => 'nagad', 'account_details' => '01811000000']);
+        $approved = ResellerPayoutRequest::query()->create(['customer_id' => $this->reseller->getKey(), 'amount' => 300, 'method' => 'bkash', 'account_details' => '01712345678', 'status' => ResellerPayoutRequest::STATUS_APPROVED]);
+        $paid = ResellerPayoutRequest::query()->create(['customer_id' => $this->reseller->getKey(), 'amount' => 200, 'method' => 'bkash', 'account_details' => '01712345678', 'status' => ResellerPayoutRequest::STATUS_PAID]);
+        $rejected = ResellerPayoutRequest::query()->create(['customer_id' => $this->reseller->getKey(), 'amount' => 100, 'method' => 'bkash', 'account_details' => '01712345678', 'status' => ResellerPayoutRequest::STATUS_REJECTED]);
+        $withVoucher = $this->request(400);
+        $before = Voucher::withoutGlobalScopes()->count();
+
+        $this->artisan('reseller:open-payout-vouchers')->assertSuccessful()->expectsOutputToContain('Nothing was changed');
+        $this->assertSame($before, Voucher::withoutGlobalScopes()->count());
+        $this->assertNull($waiting->fresh()->voucher_id);
+
+        $this->artisan('reseller:open-payout-vouchers', ['--apply' => true])->assertSuccessful();
+
+        // The waiting and the approved request got a pending voucher for the payer; the others were left alone.
+        $this->assertSame($before + 2, Voucher::withoutGlobalScopes()->count());
+        foreach ([$waiting, $approved] as $request) {
+            $voucher = $request->fresh()->voucher;
+            $this->assertNotNull($voucher);
+            $this->assertSame(Voucher::STATUS_PENDING, $voucher->status);
+            $this->assertSame($this->payer->getKey(), $voucher->submitted_by);
+            $this->assertSame((float) $request->amount, (float) $voucher->amount);
+        }
+        $this->assertNull($paid->fresh()->voucher_id);
+        $this->assertNull($rejected->fresh()->voucher_id);
+        $this->assertSame($withVoucher->voucher_id, $withVoucher->fresh()->voucher_id);
+
+        // Run again: nothing is left to make.
+        $this->artisan('reseller:open-payout-vouchers', ['--apply' => true])->assertSuccessful()->expectsOutputToContain('already has its voucher');
+        $this->assertSame($before + 2, Voucher::withoutGlobalScopes()->count());
+
+        // The new voucher works like any other: the payer fills it in and approves it, and the request is paid.
+        $voucher = $waiting->fresh()->voucher;
+        $voucher->update(['account_id' => $this->fundSource->account_id, 'expense_category_id' => $this->category->id, 'transaction_id' => 'OLD7']);
+        app(VoucherService::class)->approve($voucher->fresh(), $this->payer);
+        $this->assertSame(ResellerPayoutRequest::STATUS_PAID, $waiting->fresh()->status);
+    }
+
+    public function test_the_command_says_so_when_nobody_can_pay_the_waiting_requests(): void
+    {
+        $request = ResellerPayoutRequest::query()->create(['customer_id' => $this->reseller->getKey(), 'amount' => 700, 'method' => 'nagad', 'account_details' => '01811000000']);
+        User::query()->update(['is_active' => false]);
+
+        $this->artisan('reseller:open-payout-vouchers', ['--apply' => true])->assertFailed()->expectsOutputToContain('nobody can pay them');
+        $this->assertNull($request->fresh()->voucher_id);
+    }
+
     protected function request(float $amount): ResellerPayoutRequest
     {
         app(CompanyContext::class)->set($this->company);
