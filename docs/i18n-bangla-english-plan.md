@@ -119,6 +119,15 @@ Each phase lists **Do**, **Files**, **Tests**, and **Done when**. Do them in ord
 **Tests:** unit tests for the formatter in both digit styles; checkout accepts `০১৭০০১১১৩৩৩`.
 
 ### Phase 4 — Admin-managed content in two languages
+
+**Status (2026-11-18): first slice built.** Owner answers that set the scope: product name and description are both translated; a missing Bangla version shows the text as entered; the visitor's default language is unchanged (browser language, else English); search by a Bangla product name comes later; the Bangla version is written only when the admin asks for it (the AI icon, or "Translate all to Bangla"; nothing is automatic, decided 2026-11-19), through the translation engine the company chooses, and checked by the admin before saving; existing content is filled by `php artisan storefront:translate-drafts`.
+
+**Decisions recorded (4.1):**
+- Storage: a nullable `translations` JSON column (`{"name": {"bn": "…"}}`) on `products`, `categories`, `offers` (collections), `storefront_pages`, `storefront_slides` and `storefront_settings`. The base column keeps the main (English) text, so invoices, the ERP, WooCommerce and reports are unchanged. Model trait `App\Models\Concerns\HasTranslations`.
+- Built now: product name and description; category name, description and tagline; collection title and short description; page title, excerpt, content and meta texts; slide texts; the Next.js site's hero, utility bar, campaign, business callout, offer and SEO texts.
+- Not built yet: menus and footer links, footer blocks, the homepage section builder's texts, trust items, bulk-pricing rows, variation labels, product search by a Bangla name.
+- Writing the Bangla version (decided 2026-11-19): nothing is automatic. The admin clicks the AI icon inside a Bangla field, or "Translate all to Bangla" at the top of a page. The engine is chosen in Storefront Settings, Next.js row: Google Cloud Translation (v2; it translates into Bangla, DeepL does not), Microsoft Azure Translator (Text translation 3.0), or an AI model (any OpenAI-compatible API such as DeepSeek or OpenAI, or Anthropic Claude). The key is the company's encrypted "Translation API key"; the AI model name and address are plain settings. Neither is an environment variable. Without a complete setup nothing is sent. "Test the engine" checks the typed settings with one sentence.
+- Existing content: `php artisan storefront:translate-drafts [--company=] [--dry-run]` fills only empty Bangla versions and never changes the English text. A main text that is already Bangla is copied to the Bangla version; its English version still has to be entered in the main field.
 Storefront content the owner types (hero slides, trust strip, campaign text, footer blocks, menus, pages, offers, product name/description, category names, payment-method instructions, SEO title/description).
 **Do**
 4.1 Decide storage per model (record the decision in this file):

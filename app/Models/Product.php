@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToCompany;
+use App\Models\Concerns\HasTranslations;
 use App\Services\ProductTrashService;
 use App\Services\ResellerPricing;
 use App\Services\WebsiteWebhookDispatcher;
@@ -15,7 +16,10 @@ use Illuminate\Support\Str;
 
 class Product extends Model
 {
-    use BelongsToCompany, SoftDeletes;
+    use BelongsToCompany, HasTranslations, SoftDeletes;
+
+    /** Text with a Bangla version (HasTranslations). */
+    protected array $translatable = ['name', 'description'];
 
     /**
      * Set by the website API's PATCH /products/{sku} controller right
@@ -73,6 +77,7 @@ class Product extends Model
         'category_id',
         'trash_reason',
         'trash_note',
+        'translations',
     ];
 
     protected $casts = [
@@ -93,6 +98,7 @@ class Product extends Model
         'variant_attributes' => 'array',
         'has_variants' => 'boolean',
         'trash_cascade' => 'array',
+        'translations' => 'json:unicode',
     ];
 
     protected static function booted(): void

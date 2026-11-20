@@ -5,6 +5,7 @@ namespace App\Filament\Resources\StorefrontSettings;
 use App\Filament\Clusters\Storefront;
 use App\Filament\Concerns\OptimizesUploadedImages;
 use App\Filament\Concerns\SelectableFromMediaHub;
+use App\Filament\Forms\BanglaCompanion;
 use App\Filament\Resources\StorefrontSettings\Pages\CreateStorefrontSetting;
 use App\Filament\Resources\StorefrontSettings\Pages\EditStorefrontSetting;
 use App\Filament\Resources\StorefrontSettings\Pages\ListStorefrontSettings;
@@ -17,8 +18,12 @@ use App\Models\StorefrontPage;
 use App\Models\StorefrontSetting;
 use App\Models\StorefrontSlide;
 use App\Services\CompanyContext;
+use App\Services\ContentTranslationService;
+use App\Services\Translation\TranslationEngine;
+use App\Services\Translation\TranslationSettings;
 use App\Support\CompanyMedia;
 use App\Support\InfoTip;
+use App\Support\Lang;
 use App\Support\StorefrontSiteDesign;
 use App\Support\StorefrontThemeRegistry;
 use BackedEnum;
@@ -35,6 +40,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
@@ -49,9 +55,10 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema as SchemaFacade;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Unique;
-use App\Support\Lang;
+use Throwable;
 
 class StorefrontSettingResource extends Resource
 {
@@ -236,34 +243,50 @@ class StorefrontSettingResource extends Resource
                 ->infoTip(__('Theme-specific campaign copy. The hero shows your Hero Slides banner; the campaign text below is used only when no hero slide exists. Empty fields are hidden on the storefront — nothing is filled in automatically.'))
                 ->visible(fn (Get $get): bool => $get('storefront_theme') === StorefrontThemeRegistry::MARKETPLACE_PRO)
                 ->schema([
-                    TextInput::make('marketplace_campaign_badge')
-                        ->label(__('Campaign badge'))
-                        ->maxLength(60)
-                        ->placeholder(__('WHOLESALE OFFERS')),
-                    TextInput::make('marketplace_campaign_heading')
-                        ->label(__('Campaign heading'))
-                        ->maxLength(140)
-                        ->placeholder(__('Up to 25% off on bulk orders'))
-                        ->columnSpanFull(),
-                    Textarea::make('marketplace_campaign_subheading')
-                        ->label(__('Campaign description'))
-                        ->rows(2)
-                        ->maxLength(280)
-                        ->placeholder(__('Factory-direct pricing and dependable nationwide support for every business order.'))
-                        ->columnSpanFull(),
-                    TextInput::make('marketplace_campaign_cta_label')
-                        ->label(__('Campaign action label'))
-                        ->maxLength(40)
-                        ->placeholder(__('Shop wholesale')),
+                    ...BanglaCompanion::pair(
+                        TextInput::make('marketplace_campaign_badge')
+                            ->label(__('Campaign badge'))
+                            ->maxLength(60)
+                            ->placeholder(__('WHOLESALE OFFERS')),
+                        'marketplace_campaign_badge',
+                    ),
+                    ...BanglaCompanion::pair(
+                        TextInput::make('marketplace_campaign_heading')
+                            ->label(__('Campaign heading'))
+                            ->maxLength(140)
+                            ->placeholder(__('Up to 25% off on bulk orders'))
+                            ->columnSpanFull(),
+                        'marketplace_campaign_heading',
+                    ),
+                    ...BanglaCompanion::pair(
+                        Textarea::make('marketplace_campaign_subheading')
+                            ->label(__('Campaign description'))
+                            ->rows(2)
+                            ->maxLength(280)
+                            ->placeholder(__('Factory-direct pricing and dependable nationwide support for every business order.'))
+                            ->columnSpanFull(),
+                        'marketplace_campaign_subheading',
+                    ),
+                    ...BanglaCompanion::pair(
+                        TextInput::make('marketplace_campaign_cta_label')
+                            ->label(__('Campaign action label'))
+                            ->maxLength(40)
+                            ->placeholder(__('Shop wholesale')),
+                        'marketplace_campaign_cta_label',
+                    ),
                     Toggle::make('marketplace_utility_bar_enabled')
                         ->label(__('Show top utility bar message'))
                         ->default(false)
                         ->live(),
-                    TextInput::make('marketplace_utility_bar_text')
-                        ->label(__('Utility bar message'))
-                        ->maxLength(160)
-                        ->visible(fn (Get $get): bool => (bool) $get('marketplace_utility_bar_enabled'))
-                        ->required(fn (Get $get): bool => (bool) $get('marketplace_utility_bar_enabled')),
+                    ...BanglaCompanion::pair(
+                        TextInput::make('marketplace_utility_bar_text')
+                            ->label(__('Utility bar message'))
+                            ->maxLength(160)
+                            ->visible(fn (Get $get): bool => (bool) $get('marketplace_utility_bar_enabled'))
+                            ->required(fn (Get $get): bool => (bool) $get('marketplace_utility_bar_enabled')),
+                        'marketplace_utility_bar_text',
+                        fn (Get $get): bool => (bool) $get('marketplace_utility_bar_enabled'),
+                    ),
                     TextInput::make('marketplace_helpline')
                         ->label(__('Helpline number (header & checkout)'))
                         ->tel()
@@ -300,15 +323,21 @@ class StorefrontSettingResource extends Resource
                         ->reorderable()
                         ->defaultItems(0)
                         ->columnSpanFull(),
-                    TextInput::make('marketplace_business_heading')
-                        ->label(__('Business account callout heading'))
-                        ->maxLength(140)
-                        ->placeholder(__('Open a business account')),
-                    Textarea::make('marketplace_business_text')
-                        ->label(__('Business account callout text'))
-                        ->rows(2)
-                        ->maxLength(280)
-                        ->columnSpanFull(),
+                    ...BanglaCompanion::pair(
+                        TextInput::make('marketplace_business_heading')
+                            ->label(__('Business account callout heading'))
+                            ->maxLength(140)
+                            ->placeholder(__('Open a business account')),
+                        'marketplace_business_heading',
+                    ),
+                    ...BanglaCompanion::pair(
+                        Textarea::make('marketplace_business_text')
+                            ->label(__('Business account callout text'))
+                            ->rows(2)
+                            ->maxLength(280)
+                            ->columnSpanFull(),
+                        'marketplace_business_text',
+                    ),
                 ])
                 ->columns(2)
                 ->collapsible(),
@@ -580,25 +609,111 @@ class StorefrontSettingResource extends Resource
                 ->columns(3)
                 ->collapsible(),
 
+            Section::make(__('Website text in Bangla'))
+                ->columnSpanFull()
+                ->infoTip(__('Choose the engine that writes the Bangla text: Google Cloud Translation, Microsoft Azure Translator, or an AI model. The AI model can be any OpenAI-compatible API (DeepSeek, OpenAI, OpenRouter and others) or Anthropic Claude. To switch the model, change its name below. Nothing is translated on its own: the AI icon inside a Bangla field, or the "Translate all to Bangla" button at the top of a page, does it, using the saved settings, so save first. "Test the engine" tries the settings typed here.'))
+                ->visible(fn (Get $get): bool => ($get('site_type') ?: StorefrontSetting::SITE_BLADE) === StorefrontSetting::SITE_NEXTJS)
+                ->schema([
+                    Select::make('translation_engine')
+                        ->label(__('Translation engine'))
+                        ->options(TranslationEngine::options())
+                        ->default(TranslationEngine::Google->value)
+                        ->required()
+                        ->native(false)
+                        ->live()
+                        ->infoTip(__('Which service writes the Bangla text. Google and Azure are translation services. The AI options use a language model, so another model can be used later by changing its name.')),
+                    TextInput::make('translation_credentials.api_key')
+                        ->label(__('Translation API key'))
+                        ->password()
+                        ->revealable()
+                        ->maxLength(255)
+                        ->hintAction(
+                            Action::make('testTranslationEngine')
+                                ->label(__('Test the engine'))
+                                ->icon('heroicon-o-beaker')
+                                ->color('gray')
+                                ->action(function (Get $get): void {
+                                    $settings = TranslationSettings::fromValues([
+                                        'translation_engine' => $get('translation_engine'),
+                                        'translation_model' => $get('translation_model'),
+                                        'translation_base_url' => $get('translation_base_url'),
+                                        'translation_credentials' => [
+                                            'api_key' => $get('translation_credentials.api_key'),
+                                            'region' => $get('translation_credentials.region'),
+                                        ],
+                                    ]);
+
+                                    try {
+                                        $answer = (new ContentTranslationService($settings))->testTranslation();
+                                    } catch (Throwable $exception) {
+                                        Notification::make()
+                                            ->danger()
+                                            ->title(__('The engine did not answer'))
+                                            ->body(Str::limit($exception->getMessage(), 300))
+                                            ->persistent()
+                                            ->send();
+
+                                        return;
+                                    }
+
+                                    Notification::make()
+                                        ->success()
+                                        ->title(__('The engine works. "Good morning" in Bangla: :answer', ['answer' => $answer]))
+                                        ->send();
+                                }),
+                        )
+                        ->infoTip(__('The key of the chosen engine: Google Cloud, Azure Translator or your AI provider. Stored encrypted. Used only when a translate button is clicked. Google needs the Cloud Translation API enabled.'))
+                        ->columnSpanFull(),
+                    TextInput::make('translation_credentials.region')
+                        ->label(__('Azure region'))
+                        ->maxLength(60)
+                        ->visible(fn (Get $get): bool => $get('translation_engine') === TranslationEngine::Azure->value)
+                        ->infoTip(__('Azure only, optional: the region of the Translator resource, for example eastus. Needed when the resource is regional.')),
+                    TextInput::make('translation_base_url')
+                        ->label(__('AI service address'))
+                        ->url()
+                        ->maxLength(255)
+                        ->placeholder('https://api.deepseek.com')
+                        ->visible(fn (Get $get): bool => $get('translation_engine') === TranslationEngine::OpenAi->value)
+                        ->infoTip(__('The address of an OpenAI-compatible API, for example https://api.deepseek.com or https://api.openai.com/v1. It must start with https://.')),
+                    TextInput::make('translation_model')
+                        ->label(__('AI model name'))
+                        ->maxLength(120)
+                        ->placeholder(fn (Get $get): string => $get('translation_engine') === TranslationEngine::Anthropic->value ? 'claude-haiku-5-5' : 'deepseek-flash')
+                        ->visible(fn (Get $get): bool => in_array($get('translation_engine'), [TranslationEngine::OpenAi->value, TranslationEngine::Anthropic->value], true))
+                        ->infoTip(__('The exact model name the provider lists, for example deepseek-flash (DeepSeek) or claude-haiku-5-5 (Claude). Change it here to switch the model.')),
+                ])
+                ->columns(2)
+                ->collapsible(),
+
             Section::make(__('Homepage Content'))
                 ->columnSpanFull()
                 ->infoTip(__('Override the default homepage hero copy. Leave blank to use the automatic default.'))
                 ->schema([
-                    TextInput::make('hero_heading')
-                        ->label(__('Hero heading'))
-                        ->maxLength(120)
-                        ->placeholder(__('Shop the latest from {company name}.'))
-                        ->columnSpanFull(),
-                    Textarea::make('hero_subheading')
-                        ->label(__('Hero subheading'))
-                        ->rows(2)
-                        ->maxLength(240)
-                        ->placeholder(__('Browse current products, order directly, and track purchases from one clean storefront.'))
-                        ->columnSpanFull(),
-                    TextInput::make('hero_cta_label')
-                        ->label(__('Hero call-to-action label'))
-                        ->maxLength(40)
-                        ->placeholder(__('Start shopping')),
+                    ...BanglaCompanion::pair(
+                        TextInput::make('hero_heading')
+                            ->label(__('Hero heading'))
+                            ->maxLength(120)
+                            ->placeholder(__('Shop the latest from {company name}.'))
+                            ->columnSpanFull(),
+                        'hero_heading',
+                    ),
+                    ...BanglaCompanion::pair(
+                        Textarea::make('hero_subheading')
+                            ->label(__('Hero subheading'))
+                            ->rows(2)
+                            ->maxLength(240)
+                            ->placeholder(__('Browse current products, order directly, and track purchases from one clean storefront.'))
+                            ->columnSpanFull(),
+                        'hero_subheading',
+                    ),
+                    ...BanglaCompanion::pair(
+                        TextInput::make('hero_cta_label')
+                            ->label(__('Hero call-to-action label'))
+                            ->maxLength(40)
+                            ->placeholder(__('Start shopping')),
+                        'hero_cta_label',
+                    ),
                 ])
                 ->columns(2)
                 ->visible(fn (Get $get): bool => in_array(
@@ -633,10 +748,13 @@ class StorefrontSettingResource extends Resource
                 ->columnSpanFull()
                 ->infoTip(__('An optional sitewide flash-sale banner with a countdown, shown on the homepage until it ends. Leave the title blank to hide it.'))
                 ->schema([
-                    TextInput::make('offer_title')
-                        ->label(__('Offer title'))
-                        ->maxLength(120)
-                        ->placeholder(__('Flash Sale')),
+                    ...BanglaCompanion::pair(
+                        TextInput::make('offer_title')
+                            ->label(__('Offer title'))
+                            ->maxLength(120)
+                            ->placeholder(__('Flash Sale')),
+                        'offer_title',
+                    ),
                     TextInput::make('offer_discount_percent')
                         ->label(__('Discount %'))
                         ->numeric()
@@ -1333,12 +1451,18 @@ class StorefrontSettingResource extends Resource
             Section::make(__('SEO'))
                 ->columnSpanFull()
                 ->schema([
-                    TextInput::make('meta_title')
-                        ->maxLength(70),
-                    Textarea::make('meta_description')
-                        ->rows(3)
-                        ->maxLength(160)
-                        ->columnSpanFull(),
+                    ...BanglaCompanion::pair(
+                        TextInput::make('meta_title')
+                            ->maxLength(70),
+                        'meta_title',
+                    ),
+                    ...BanglaCompanion::pair(
+                        Textarea::make('meta_description')
+                            ->rows(3)
+                            ->maxLength(160)
+                            ->columnSpanFull(),
+                        'meta_description',
+                    ),
                 ])
                 ->columns(2)
                 ->collapsible(),
@@ -1387,6 +1511,7 @@ class StorefrontSettingResource extends Resource
             'design',
             'design',
             'design',
+            'nextjs_site',
             'homepage',
             'homepage',
             'homepage',

@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Products\Pages;
 
 use App\Filament\Concerns\HasStickyHeaderFormActions;
 use App\Filament\Concerns\PersistsProductFormData;
+use App\Filament\Forms\BanglaCompanion;
 use App\Filament\Resources\Products\ProductResource;
 use App\Filament\Resources\Products\Tables\ProductsTable;
 use App\Models\Product;
@@ -27,6 +28,7 @@ class EditProduct extends EditRecord
     {
         return [
             $this->getStickySaveFormAction(),
+            BanglaCompanion::translateAllAction(),
             DeleteAction::make()
                 ->label(__('Move to trash'))
                 ->schema(fn (Action $action): array => [

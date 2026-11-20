@@ -6,6 +6,7 @@ use App\Filament\Clusters\Storefront;
 use App\Filament\Concerns\OptimizesUploadedImages;
 use App\Filament\Concerns\SelectableFromMediaHub;
 use App\Filament\Concerns\TrashFollowsDelete;
+use App\Filament\Forms\BanglaCompanion;
 use App\Filament\Resources\StorefrontPages\Pages\CreateStorefrontPage;
 use App\Filament\Resources\StorefrontPages\Pages\EditStorefrontPage;
 use App\Filament\Resources\StorefrontPages\Pages\ListStorefrontPages;
@@ -83,9 +84,12 @@ class StorefrontPageResource extends Resource
                         ->label(__('Published'))
                         ->default(false)
                         ->infoTip(__('Unpublished pages return a 404 publicly.')),
-                    TextInput::make('title')
-                        ->required()
-                        ->maxLength(255),
+                    ...BanglaCompanion::pair(
+                        TextInput::make('title')
+                            ->required()
+                            ->maxLength(255),
+                        'title',
+                    ),
                     TextInput::make('slug')
                         ->required()
                         ->maxLength(120)
@@ -93,11 +97,14 @@ class StorefrontPageResource extends Resource
                         ->unique(table: 'storefront_pages', column: 'slug', ignoreRecord: true, modifyRuleUsing: fn ($rule, $get) => $rule->where('company_id', $get('company_id')))
                         ->validationMessages(['unique' => __('This is already used, possibly by an item in Trash. Use another one, or restore or permanently delete the one in Trash.')])
                         ->infoTip(__('Used in the public URL: /pages/your-slug')),
-                    Textarea::make('excerpt')
-                        ->rows(2)
-                        ->maxLength(500)
-                        ->infoTip(__('Short subtitle shown under the page title.'))
-                        ->columnSpanFull(),
+                    ...BanglaCompanion::pair(
+                        Textarea::make('excerpt')
+                            ->rows(2)
+                            ->maxLength(500)
+                            ->infoTip(__('Short subtitle shown under the page title.'))
+                            ->columnSpanFull(),
+                        'excerpt',
+                    ),
                     FileUpload::make('cover_image')
                         ->label(__('Cover image (optional)'))
                         ->infoTip(__('Wide banner shown at the top of the page. Automatically compressed to WebP on upload.'))
@@ -113,9 +120,12 @@ class StorefrontPageResource extends Resource
                         ->saveUploadedFileUsing(static::optimizeImageUpload())
                         ->hintAction(static::selectFromMediaHubAction())
                         ->columnSpanFull(),
-                    RichEditor::make('content')
-                        ->required()
-                        ->columnSpanFull(),
+                    ...BanglaCompanion::pair(
+                        RichEditor::make('content')
+                            ->required()
+                            ->columnSpanFull(),
+                        'content',
+                    ),
                     TextInput::make('sort_order')
                         ->numeric()
                         ->default(0)
@@ -126,12 +136,18 @@ class StorefrontPageResource extends Resource
             Section::make(__('SEO'))
                 ->columnSpanFull()
                 ->schema([
-                    TextInput::make('meta_title')
-                        ->maxLength(70),
-                    Textarea::make('meta_description')
-                        ->rows(3)
-                        ->maxLength(160)
-                        ->columnSpanFull(),
+                    ...BanglaCompanion::pair(
+                        TextInput::make('meta_title')
+                            ->maxLength(70),
+                        'meta_title',
+                    ),
+                    ...BanglaCompanion::pair(
+                        Textarea::make('meta_description')
+                            ->rows(3)
+                            ->maxLength(160)
+                            ->columnSpanFull(),
+                        'meta_description',
+                    ),
                 ])
                 ->columns(2),
         ]);

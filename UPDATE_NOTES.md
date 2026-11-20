@@ -52,6 +52,69 @@ Known limits: edits through other screens than the ERP order edit page do not mo
 
 Verification: three new tests in `ResellerBalanceVoucherTest` (each fails without its fix); full suite 4692 passed, 2 skipped, 0 failed; on `main` as `7c697725` after merging `origin/main` (4775 passed).
 
+## 2026-11-19 — Translation engine choice; Bangla text only on request (replaces the blur auto-fill)
+
+Owner (2026-11-19): add AI so the translation model can be changed, and the model must not fill fields on its own. The AI icon inside a Bangla field translates the English field into it when clicked. A master "Translate all to Bangla" button fills every Bangla field of the page in one click. A Bangla field is filled only when its English field has text.
+
+What changed:
+- Engine choice in Storefront Settings → Next.js row → "Website text in Bangla": `translation_engine` (Google Cloud Translation, Microsoft Azure Translator, or an AI model), `translation_credentials.api_key` (encrypted, as before), `translation_credentials.region` (Azure only, optional), `translation_base_url` (OpenAI-compatible AI only; must start with `https://`) and `translation_model` (AI only). Switching the model is a settings change, not a code change.
+- `App\Services\Translation\*`: one provider per engine. Google (v2) and Azure (Text translation 3.0) are translation services. `OpenAiCompatibleTranslationProvider` calls `{address}/chat/completions` (DeepSeek, OpenAI, OpenRouter and others). `AnthropicTranslationProvider` calls the Messages API. `TranslationPrompt` gives the AI models the rules: keep HTML tags, numbers, codes and brand names; answer with the Bangla only.
+- `BanglaCompanion`: English fields no longer call the service on blur. The AI icon (a suffix on text fields, a hint on text areas and rich-text fields) translates its English field into its Bangla field. "Translate all to Bangla" is a header action on the Create and Edit pages of products, categories, collections, storefront pages, slides and the Next.js settings. It fills every Bangla field whose English field has text; an empty English field leaves its Bangla field alone. A rich-text English value is turned into HTML before it is translated.
+- "Test the engine" is a hint action on the API key field. It sends one sentence with the settings typed on the form (not the saved ones) and shows the answer, or the error.
+- Empty Bangla versions are dropped on save (`HasTranslations`). An empty rich-text box had been saved as `<p></p>` for the Bangla description, which would hide the English text on the site.
+- `storefront:translate-drafts` is unchanged: a manual command, now using the chosen engine.
+- Lang: 5 keys removed, 31 added, in both files (`TranslationParityTest`).
+- The website repository is not changed by this commit.
+
+Important files: `app/Services/Translation/*.php`, `app/Services/ContentTranslationService.php`, `app/Filament/Forms/BanglaCompanion.php`, `app/Filament/Resources/StorefrontSettings/StorefrontSettingResource.php`, the twelve Create/Edit pages with the header action (Products, Categories, Offers, StorefrontPages, StorefrontSlides, StorefrontSettings), `app/Filament/Resources/Offers/Schemas/OfferForm.php`, `app/Models/Concerns/HasTranslations.php`, `app/Models/StorefrontSetting.php`, migration `database/migrations/2026_11_19_100000_add_translation_engine_to_storefront_settings.php`, `lang/en.json`, `lang/bn.json`, `tests/Unit/ContentTranslationServiceTest.php`, `tests/Feature/BanglaAdminFormsTest.php`.
+
+Verification:
+- Merged `origin/main` (`7c69772`, 41 commits from other sessions, release v2.155.0 among them) into this branch. Eight files conflicted and were resolved by hand, keeping both sides: `ProductForm.php` and `StorefrontSettingResource.php` keep the Bangla pairs with main's `__()` labels; `CHANGELOG.md` puts this work under Unreleased, above release 2.155.0; `UPDATE_NOTES.md`, `lang/en.json` and `lang/bn.json` (9,225 keys each), and the two codebase-map files keep both sides' entries. Files only main changed were restored to main's exact content (a Pint run had reformatted them).
+- `npm run build` passes. Its first run was needed: `public/build` was older than main's `resources/js/android-app-update.js`, so the view failed until the build was refreshed.
+- Targeted tests after the merge (`BanglaAdminFormsTest`, `PhaseFourAdminPagesTest`, `ContentTranslationServiceTest`, `TranslationParityTest`, `HasTranslationsTest`, `CategoryMediaTest`, the InfoTip guards, the command and API translation tests, `MigrationIdentifierLengthTest`): 170 passed.
+- Full suite after the merge, first run: it stopped at 300 seconds with "Maximum execution time of 300 seconds exceeded". The translate-all action raised the PHP time limit (`BanglaCompanion::translatePage`) and never put it back, so the limit ended the test process mid-run. The limit is now restored after the action (commit `5547480`).
+- Full suite on the fixed merged code (`5547480`): `Tests: 2 skipped, 4823 passed (66092 assertions)`, no failures, exit code 0, 1037.65 s. The 2 skips are the existing Imagick tests.
+- Targeted tests `ContentTranslationServiceTest`, `BanglaAdminFormsTest`, `TranslateStorefrontDraftsCommandTest`, `StorefrontApiTranslationTest`, `CategoryMediaTest`, `TranslationParityTest` and `HasTranslationsTest`: 54 passed after the last code change. Guard and storefront run (`InfoTip`, `MigrationIdentifierLengthTest`, `NextjsSiteSettingsTest`, `StorefrontApiTest` and the translation tests): 266 passed.
+- `vendor/bin/pint --test` on every changed PHP file: passed.
+- Full suite `php artisan test`, on `dd6e723`: `Tests: 2 skipped, 4726 passed (56664 assertions)`, no failures, exit code 0, 725.77 s. The 2 skips are the existing Imagick tests. An earlier run on `bcd290a` had 2 failures in `PhaseFourAdminPagesTest` (the storefront settings pages' header actions did not yet list the new "Translate all to Bangla" action); `dd6e723` updates those assertions, and this run passes.
+- Not checked here: live calls to Google, Azure, DeepSeek or Anthropic (no keys in this environment), and how the AI icon and the header button look in a browser.
+
+Needs Bangla review: every Bangla value added for this change is a first draft: "Translate to Bangla", "Translate all to Bangla", "Write the English text first.", the notification lines (with `:count`), "Translation engine", "AI model name", "AI service address", "Azure region", "Test the engine", "The engine did not answer", the setup and https messages, and the help texts of the Next.js settings section.
+
+Commit status: merged with `origin/main` and committed on `ccr-842c0724-ddqvqb`, pushed to origin. The push to `main` waits for the full-suite result after the merge; the owner approved the push to `main` on 2026-11-19. The website change (`4971218`) goes to `main` as a fast-forward on the same approval.
+
+## 2026-11-18 — Bangla versions of the storefront text (Next.js site, Phase 4 first slice)
+
+Owner: the language switch on zamzamint.com changed only the interface labels; the admin's content (products, categories, pages, banners, hero text) stayed in the language it was typed in. Owner answers (2026-11-18): scope A (catalog, pages, slides, collections, the Next.js site's hero/campaign/offer/SEO text); product name and description both translated; a missing Bangla version shows the entered text; visitor default language unchanged; Bangla product search later; the admin types English and the Bangla field fills in automatically, the admin checks and saves; existing content gets Bangla drafts through a command.
+
+What changed:
+- ERP: `translations` JSON on products, categories, offers (collections), storefront pages, storefront slides and storefront settings; `translation_credentials` (encrypted) on storefront settings. Migration `2026_11_18_110000_add_bangla_translations_to_storefront_content`.
+- `HasTranslations` trait: `translated($field)` returns the text in the requested language, else the entered text, else the other language. `ContentLocale::current()` reads the locale the storefront API middleware set (`?lang=` / `X-Locale`).
+- `StorefrontCatalogService`, `StorefrontSiteConfigService`, `Api\V1\StorefrontController`: the translated fields (table in `docs/api/storefront-api.md` §2.1).
+- `ContentTranslationService`: Google Cloud Translation v2, en → bn, HTML kept as HTML, plain-text answers decoded (the service returns `&#39;` for an apostrophe), texts over 25,000 characters left alone, failures reported through `ModuleGuard`. Without a key nothing is sent.
+- Admin: `App\Filament\Forms\BanglaCompanion` adds a "Bangla version" field under each English field (product form and its Quick Edit, category form and the create-category option, collection form, storefront page, slide, and the Next.js settings tabs). Leaving the English field fills an empty Bangla field; "Translate again" fills it again. A new section "Website text in Bangla" on the Next.js settings tab holds the encrypted Translation API key.
+- Command `php artisan storefront:translate-drafts [--company=] [--dry-run]`: fills only empty Bangla versions; never changes the English text or a written Bangla version.
+- Website (`zamzamint-new-website-theme`): `erpGet()` sends `lang`; `global-error.tsx` picks one language; README updated.
+- Docs: `docs/api/storefront-api.md` §2.1 and §8, `docs/i18n-bangla-english-plan.md` (Phase 4 status and decisions), `docs/rules/nextjs-storefront.md`, `CHANGELOG.md`, `PROJECT_GUIDE.md`, `docs/codebase-map/api-integrations.md`, `docs/codebase-map/catalog-inventory.md`.
+
+Not in this slice (stated in the docs): menus and footer links, footer blocks, homepage section builder texts, trust items, bulk-pricing rows, variation labels, product search by a Bangla name. The site is therefore not fully Bangla yet: the content above switches, the rest does not.
+
+Important before the owner runs anything on the server:
+- Google Cloud Translation key: enter it in Storefront Settings → the Next.js row → "Website text in Bangla". Without it the auto-fill does nothing and the Bangla is typed by hand.
+- Existing content: run `php artisan storefront:translate-drafts --dry-run` first, then `php artisan storefront:translate-drafts`. It is safe to run again. Products whose main name is already Bangla are reported: the English name still has to be entered in the main field (invoices use the main name).
+
+Verification:
+- Targeted tests passed: `HasTranslationsTest`, `ContentTranslationServiceTest`, `StorefrontApiTranslationTest`, `TranslateStorefrontDraftsCommandTest`, `BanglaAdminFormsTest` (the admin autofill on blur, no overwrite, no key, and a product save that keeps the Bangla version), `StorefrontApiTest`, `CategoryMediaTest`, `NextjsSiteSettingsTest` (34 translation tests passed after the last service change).
+- `php artisan test --filter=InfoTip`: 109 passed. `TranslationParityTest` and `InfoTipGuardTest`: passed.
+- `vendor/bin/pint --test` on every changed PHP file: passed.
+- Full suite `php artisan test` (plain, no `--env`) on this code: `Tests: 2 skipped, 4712 passed (56488 assertions)`, no failures, exit code 0, 958.84 s. Nothing under app, tests, config, database, routes, lang or resources changed while it ran. The 2 skips are existing Imagick tests (they run only when Imagick is missing; it is installed here).
+- Website (`zamzamint-new-website-theme`): `npm run typecheck` and `npm run build` passed. Checked locally with a throwaway ERP database (SQLite in the session scratchpad, migrated and seeded for this check only, not committed) and headless Chromium: the header's বাংলা button switches the product list, the product page and the homepage to Bangla (product name, description, category, hero text, Flash Sale title). A product without a Bangla version shows its English name. English switches back, the cookie follows, and no page errors.
+- Not checked here: the Google Cloud Translation call itself (no key in this environment) and the live zamzamint.com server.
+
+Needs Bangla review: "Bangla version", "Translate again", "Website text in Bangla", "Translation API key", the field hint texts, the auto-fill warning, and the website keys `error.shop_title` / `error.shop_hint` (new Bangla wording: "দোকানটি এখন লোড করা যাচ্ছে না", "কিছুক্ষণ পর আবার চেষ্টা করুন।").
+
+Commit status: the code is committed as `638f53c` on branch `ccr-842c0724-ddqvqb` and pushed to origin (new branch). The full-suite result above is recorded in a docs-only follow-up commit on that branch. The website change is committed and pushed on the same branch name in `zamzamint-new-website-theme` (`4971218`). Not merged to `main`: that needs the owner's approval (Coolify deploys `main` on push).
+
 ## 2026-11-18 — The signing-key step accepts a pasted secret with spaces or quotes
 
 First CI run on `main` with the secret `ERP_KEYSTORE_BASE64` set (run #426, commit 5d2fa0c1): `tests` and the release cut passed, `build-android` failed at "Prepare the app signing key" with `base64: invalid input`. So the secret exists (the log shows it, masked) but its text is not plain base64. I cannot read the value. Tried on the real step script: a value with a trailing line break, wrapped lines, quotes, a leading space or CRLF now passes; one with a text prefix ("base64: …") or cut off fails with an error that names the problem (not valid base64 / not a keystore it can open). Before the change a quote or a leading space already failed. `docs/deployment.md` says what the value must be.
@@ -199,6 +262,7 @@ Needs Bangla review: none.
 Commit status:
 
 - Committed on `feature/mail-app-distribution` and put on `main` on the owner's explicit approval (2026-11-18). `MailAppModeTest`: 15 passed (66 assertions); Pint passed. Measured in a desktop browser at 412x915, 360x640 and 412x1000 with the ZamZamMail User-Agent: card bottom within 1px of the bar top, list and open conversation. Not on the owner's phone.
+
 
 ## 2026-11-16 (late) — ZamZam Mail: header and bottom bar stay in the inbox
 

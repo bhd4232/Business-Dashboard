@@ -6,6 +6,7 @@ use App\Filament\Clusters\Storefront;
 use App\Filament\Concerns\OptimizesUploadedImages;
 use App\Filament\Concerns\SelectableFromMediaHub;
 use App\Filament\Concerns\TrashFollowsDelete;
+use App\Filament\Forms\BanglaCompanion;
 use App\Filament\Resources\StorefrontSlides\Pages\CreateStorefrontSlide;
 use App\Filament\Resources\StorefrontSlides\Pages\EditStorefrontSlide;
 use App\Filament\Resources\StorefrontSlides\Pages\ListStorefrontSlides;
@@ -143,20 +144,32 @@ class StorefrontSlideResource extends Resource
                         ->label(__('Fit to frame (never crop the image)'))
                         ->infoTip(__('On: the whole banner image is always shown, with a small strip of the banner background above/below if it is not the exact ratio — nothing is ever cut off. Off (default): the image fills the banner edge to edge and is cropped to fit.'))
                         ->default(false),
-                    TextInput::make('eyebrow')
-                        ->label(__('Small label above the heading'))
-                        ->maxLength(60)
-                        ->infoTip(__('Optional text shown over the banner image (Next.js site). Leave all four text fields empty for a clean image banner.')),
-                    TextInput::make('heading')
-                        ->label(__('Heading'))
-                        ->maxLength(255),
-                    TextInput::make('subheading')
-                        ->label(__('Sub-heading'))
-                        ->maxLength(255),
-                    TextInput::make('cta_label')
-                        ->label(__('Button label'))
-                        ->maxLength(255)
-                        ->infoTip(__('The button opens the banner link below (or the linked product).')),
+                    ...BanglaCompanion::pair(
+                        TextInput::make('eyebrow')
+                            ->label(__('Small label above the heading'))
+                            ->maxLength(60)
+                            ->infoTip(__('Optional text shown over the banner image (Next.js site). Leave all four text fields empty for a clean image banner.')),
+                        'eyebrow',
+                    ),
+                    ...BanglaCompanion::pair(
+                        TextInput::make('heading')
+                            ->label(__('Heading'))
+                            ->maxLength(255),
+                        'heading',
+                    ),
+                    ...BanglaCompanion::pair(
+                        TextInput::make('subheading')
+                            ->label(__('Sub-heading'))
+                            ->maxLength(255),
+                        'subheading',
+                    ),
+                    ...BanglaCompanion::pair(
+                        TextInput::make('cta_label')
+                            ->label(__('Button label'))
+                            ->maxLength(255)
+                            ->infoTip(__('The button opens the banner link below (or the linked product).')),
+                        'cta_label',
+                    ),
                     TextInput::make('cta_url')
                         ->label(__('Banner link (optional)'))
                         ->url()
