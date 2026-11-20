@@ -130,6 +130,9 @@ class VoucherService
                 ]);
             }
 
+            // A reseller's withdrawal voucher needs the payment shown (transaction ID or screenshot) to be verified.
+            app(VoucherLinkedPayoutsService::class)->assertReadyToVerify($lockedVoucher);
+
             $lockedVoucher->update([
                 'status' => Voucher::STATUS_VERIFIED,
                 'verified_by' => $user->getKey(),

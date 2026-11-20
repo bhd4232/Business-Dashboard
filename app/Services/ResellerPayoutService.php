@@ -27,14 +27,14 @@ class ResellerPayoutService
 
     /**
      * The person who pays the resellers (owner request 2026-11-20): the user named in Reseller Settings, if they can
-     * still approve vouchers here; else the first active super admin. Null when there is nobody.
+     * still verify and approve vouchers here; else the first active super admin. Null when there is nobody.
      */
     public function payer(int $companyId): ?User
     {
         $chosen = StorefrontSetting::withoutGlobalScopes()->where('company_id', $companyId)->value('reseller_payout_user_id');
         $user = $chosen ? User::query()->find($chosen) : null;
 
-        if ($user && $user->is_active !== false && $user->canApproveVoucher() && $user->canAccessCompany($companyId)) {
+        if ($user && $user->is_active !== false && $user->canVerifyVoucher() && $user->canApproveVoucher() && $user->canAccessCompany($companyId)) {
             return $user;
         }
 
@@ -96,42 +96,81 @@ class ResellerPayoutService
     }
 
     /**
-     * Staff pay a request that has its voucher from the request list: the voucher gets the details they entered and
-     * is approved, so the money leaves the chosen account and the request becomes paid and shows paid to the reseller.
-     *
-     * @param  array{payment_reference: string, fund_source_id: int|string, expense_category_id: int|string, admin_note?: string|null}  $data
+     * The payer shows the payment on the request's voucher (owner request 2026-11-21): the transaction ID, a
+     * screenshot, or both, and the voucher is verified. $screenshotPath is the stored path of the uploaded file.
      */
-    public function payWithVoucher(ResellerPayoutRequest $request, array $data, User $user): Voucher
+    public function verifyWithEvidence(ResellerPayoutRequest $request, ?string $transactionId, ?string $screenshotPath, User $user): Voucher
     {
         $voucher = $request->voucher;
 
-        if (! $voucher || ! $voucher->isPending() && $voucher->status !== Voucher::STATUS_VERIFIED) {
-            throw ValidationException::withMessages(['status' => __('This withdrawal request has no voucher waiting to be paid.')]);
+        if (! $voucher || ! $voucher->isPending()) {
+            throw ValidationException::withMessages(['status' => __('This withdrawal request has no voucher waiting to be verified.')]);
         }
 
-        $fundSource = FundSource::query()->findOrFail($data['fund_source_id']);
-
-        if (! $fundSource->account_id) {
-            throw ValidationException::withMessages(['fund_source_id' => __('This fund source has no linked account.')]);
+        if (filled(trim((string) $transactionId))) {
+            $voucher->update(['transaction_id' => trim((string) $transactionId)]);
         }
 
-        $voucher->update([
-            'fund_source_id' => $fundSource->getKey(),
-            'account_id' => $fundSource->account_id,
-            'expense_category_id' => $data['expense_category_id'],
-            'transaction_id' => $data['payment_reference'],
-            'remarks' => $data['admin_note'] ?? $voucher->remarks,
-        ]);
-
-        if (filled($data['admin_note'] ?? null)) {
-            $request->update(['admin_note' => $data['admin_note']]);
+        if (filled($screenshotPath)) {
+            $voucher->attachments()->create(['file_path' => $screenshotPath, 'label' => 'Payment Screenshot']);
         }
 
-        $this->vouchers->approve($voucher, $user);
+        $this->vouchers->verify($voucher->refresh(), $user);
+
+        return $voucher;
+    }
+
+    /**
+     * The payer approves the verified voucher: if it does not yet say which account the money leaves and which
+     * category it is, they choose them now ($data fund_source_id / expense_category_id); the request is then paid.
+     *
+     * @param  array{fund_source_id?: int|string|null, expense_category_id?: int|string|null}  $data
+     */
+    public function approveWithDetails(ResellerPayoutRequest $request, array $data, User $user): Voucher
+    {
+        $voucher = $request->voucher;
+
+        if (! $voucher || ! in_array($voucher->status, [Voucher::STATUS_PENDING, Voucher::STATUS_VERIFIED], true)) {
+            throw ValidationException::withMessages(['status' => __('This withdrawal request has no voucher waiting to be approved.')]);
+        }
+
+        $this->completeApprovalDetails($voucher, $data);
+        $this->vouchers->approve($voucher->refresh(), $user);
 
         $request->refresh();
 
         return $voucher;
+    }
+
+    /** Writes the account (from the fund source) and category the payer chose onto a voucher that lacks them. */
+    public function completeApprovalDetails(Voucher $voucher, array $data): void
+    {
+        $update = [];
+
+        if (blank($voucher->account_id) && filled($data['fund_source_id'] ?? null)) {
+            $fundSource = FundSource::query()->findOrFail($data['fund_source_id']);
+
+            if (! $fundSource->account_id) {
+                throw ValidationException::withMessages(['fund_source_id' => __('This fund source has no linked account.')]);
+            }
+
+            $update['fund_source_id'] = $fundSource->getKey();
+            $update['account_id'] = $fundSource->account_id;
+        }
+
+        if (blank($voucher->expense_category_id) && filled($data['expense_category_id'] ?? null)) {
+            $update['expense_category_id'] = $data['expense_category_id'];
+        }
+
+        if ($update !== []) {
+            $voucher->update($update);
+        }
+    }
+
+    /** Whether the voucher still needs the account or the category chosen before it can be approved. */
+    public function needsApprovalDetails(Voucher $voucher): bool
+    {
+        return blank($voucher->account_id) || blank($voucher->expense_category_id);
     }
 
     /**

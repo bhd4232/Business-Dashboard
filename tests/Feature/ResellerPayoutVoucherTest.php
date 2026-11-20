@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Filament\Pages\ResellerSettings;
+use App\Filament\Resources\Vouchers\Pages\ListVouchers;
 use App\Filament\Resources\ResellerPayoutRequests\Pages\ListResellerPayoutRequests;
 use App\Models\Account;
 use App\Models\Company;
@@ -17,6 +18,7 @@ use App\Models\User;
 use App\Models\Voucher;
 use App\Services\CompanyContext;
 use App\Services\ResellerCommissionService;
+use App\Services\ResellerPayoutService;
 use App\Services\VoucherService;
 use App\Services\VoucherTrashService;
 use Filament\Facades\Filament;
@@ -191,27 +193,89 @@ class ResellerPayoutVoucherTest extends TestCase
         $this->assertNull($removed->fresh()->admin_note);
     }
 
-    public function test_staff_pay_or_reject_from_the_request_list_through_the_voucher(): void
+    public function test_staff_verify_then_approve_from_the_request_list_and_the_account_is_chosen_in_the_approve_window(): void
     {
         Filament::setCurrentPanel(Filament::getPanel('admin'));
         $this->actingAs($this->admin)->withSession(['current_company_id' => $this->company->getKey()]);
         $pay = $this->request(1200);
         $turn = $this->request(800);
+        $this->assertNull($pay->voucher->account_id);
+
+        // Waiting: Verify is there, Approve is not yet, and the old status-only buttons are gone for a request with a voucher.
+        Livewire::test(ListResellerPayoutRequests::class)
+            ->assertTableActionVisible('verifyVoucher', $pay)
+            ->assertTableActionHidden('approveVoucher', $pay)
+            ->assertTableActionHidden('markPaid', $pay)
+            ->assertTableActionHidden('approve', $pay)
+            // The payment must be shown: neither a transaction ID nor a screenshot is refused.
+            ->callTableAction('verifyVoucher', $pay, data: ['transaction_id' => '', 'screenshot' => null])
+            ->assertHasTableActionErrors();
+        $this->assertSame(Voucher::STATUS_PENDING, $pay->fresh()->voucher->status);
 
         Livewire::test(ListResellerPayoutRequests::class)
-            ->callTableAction('markPaid', $pay, data: ['payment_reference' => 'TRX55', 'fund_source_id' => $this->fundSource->id, 'expense_category_id' => $this->category->id])
-            ->assertHasNoTableActionErrors()
-            ->callTableAction('reject', $turn, data: ['admin_note' => 'Number is not a bKash number']);
+            ->callTableAction('verifyVoucher', $pay, data: ['transaction_id' => 'TRX55'])
+            ->assertHasNoTableActionErrors();
+
+        $pay->refresh();
+        $this->assertSame(Voucher::STATUS_VERIFIED, $pay->voucher->status);
+        $this->assertSame('TRX55', $pay->voucher->transaction_id);
+        $this->assertSame(ResellerPayoutRequest::STATUS_REQUESTED, $pay->status);
+
+        // Verified: Approve shows, and its window asks for the account and the category the voucher lacks.
+        $component = Livewire::test(ListResellerPayoutRequests::class)
+            ->assertTableActionHidden('verifyVoucher', $pay)
+            ->assertTableActionVisible('approveVoucher', $pay)
+            ->mountTableAction('approveVoucher', $pay)
+            ->assertMountedActionModalSee('does not say which account');
+        // Pressing Approve without choosing an account is refused (the window's fields are required) ...
+        $component->callMountedTableAction()->assertHasErrors(['mountedActions.0.data.fund_source_id', 'mountedActions.0.data.expense_category_id']);
+        // ... and with the account and the category chosen it goes through.
+        $component->setTableActionData(['fund_source_id' => $this->fundSource->id, 'expense_category_id' => $this->category->id])->callMountedTableAction()->assertHasNoTableActionErrors();
 
         $pay->refresh();
         $this->assertSame(ResellerPayoutRequest::STATUS_PAID, $pay->status);
         $this->assertSame('TRX55', $pay->payment_reference);
         $this->assertSame(Voucher::STATUS_APPROVED, $pay->voucher->status);
         $this->assertSame($this->fundSource->account_id, $pay->voucher->account_id);
+
+        // Reject works from the same list, through the voucher.
+        Livewire::test(ListResellerPayoutRequests::class)->callTableAction('reject', $turn, data: ['admin_note' => 'Number is not a bKash number']);
         $turn->refresh();
         $this->assertSame(ResellerPayoutRequest::STATUS_REJECTED, $turn->status);
         $this->assertSame('Number is not a bKash number', $turn->admin_note);
         $this->assertSame(Voucher::STATUS_REJECTED, $turn->voucher->status);
+    }
+
+    public function test_a_screenshot_can_stand_in_for_the_transaction_id_and_the_vouchers_own_approve_asks_for_the_account_too(): void
+    {
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        $this->actingAs($this->admin)->withSession(['current_company_id' => $this->company->getKey()]);
+        $request = $this->request(2200);
+        $path = $this->company->storageRoot().'/private/voucher-attachments/proof.png';
+
+        // Without a transaction ID or a screenshot the voucher cannot even be verified.
+        try {
+            app(VoucherService::class)->verify($request->voucher, $this->admin);
+            $this->fail('A withdrawal voucher without evidence must not be verified.');
+        } catch (ValidationException) {
+        }
+
+        app(ResellerPayoutService::class)->verifyWithEvidence($request->fresh(), null, $path, $this->admin);
+
+        $voucher = $request->fresh()->voucher;
+        $this->assertSame(Voucher::STATUS_VERIFIED, $voucher->status);
+        $this->assertSame(1, $voucher->attachments()->count());
+        $this->assertNull($voucher->transaction_id);
+
+        // The Vouchers list's own Approve opens the same account window for a withdrawal voucher.
+        Livewire::test(ListVouchers::class)
+            ->callTableAction('approve', $voucher, data: ['fund_source_id' => $this->fundSource->id, 'expense_category_id' => $this->category->id])
+            ->assertHasNoTableActionErrors();
+
+        $request->refresh();
+        $this->assertSame(ResellerPayoutRequest::STATUS_PAID, $request->status);
+        // Only a screenshot was given, so the reseller sees no transaction ID.
+        $this->assertNull($request->payment_reference);
     }
 
     public function test_a_request_made_before_this_change_still_gets_its_voucher_when_staff_mark_it_paid(): void

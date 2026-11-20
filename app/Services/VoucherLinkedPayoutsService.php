@@ -27,8 +27,7 @@ class VoucherLinkedPayoutsService
      */
     public function assertReadyToPay(Voucher $voucher): void
     {
-        $request = ResellerPayoutRequest::withoutGlobalScopes()->where('voucher_id', $voucher->getKey())
-            ->whereIn('status', [ResellerPayoutRequest::STATUS_REQUESTED, ResellerPayoutRequest::STATUS_APPROVED])->first();
+        $request = $this->waitingRequest($voucher);
 
         if (! $request) {
             return;
@@ -38,13 +37,35 @@ class VoucherLinkedPayoutsService
             throw ValidationException::withMessages(['status' => __('Choose the account the money is paid from and the expense category on this voucher before approving it.')]);
         }
 
-        if (blank(trim((string) $voucher->transaction_id))) {
-            throw ValidationException::withMessages(['status' => __('Enter the transaction ID of the payment before approving this voucher: the reseller sees it as the payment reference.')]);
+        if (! $this->hasEvidence($voucher)) {
+            throw ValidationException::withMessages(['status' => __('Enter the transaction ID or add a screenshot of the payment before approving this voucher.')]);
         }
 
         if (abs((float) $voucher->amount - (float) $request->amount) >= 0.005) {
             throw ValidationException::withMessages(['status' => __('This voucher is for the reseller\'s withdrawal of :amount, so its amount must be the same.', ['amount' => MoneyFormatter::number((float) $request->amount)])]);
         }
+    }
+
+    /** A reseller's withdrawal voucher is verified once the payment is shown: its transaction ID or a screenshot. */
+    public function assertReadyToVerify(Voucher $voucher): void
+    {
+        if ($this->waitingRequest($voucher) && ! $this->hasEvidence($voucher)) {
+            throw ValidationException::withMessages(['status' => __('Enter the transaction ID or add a screenshot of the payment before verifying this voucher.')]);
+        }
+    }
+
+    /** The unpaid withdrawal request this voucher is the voucher of, if any. */
+    public function waitingRequest(Voucher $voucher): ?ResellerPayoutRequest
+    {
+        return ResellerPayoutRequest::withoutGlobalScopes()->where('voucher_id', $voucher->getKey())
+            ->whereIn('status', [ResellerPayoutRequest::STATUS_REQUESTED, ResellerPayoutRequest::STATUS_APPROVED])->first();
+    }
+
+    /** The payment is shown: a transaction ID or at least one attachment (a screenshot). */
+    public function hasEvidence(Voucher $voucher): bool
+    {
+        return filled(trim((string) $voucher->transaction_id))
+            || $voucher->attachments()->withoutGlobalScopes()->exists();
     }
 
     /**
@@ -57,7 +78,7 @@ class VoucherLinkedPayoutsService
             ->whereIn('status', [ResellerPayoutRequest::STATUS_REQUESTED, ResellerPayoutRequest::STATUS_APPROVED])->get()
             ->each(fn (ResellerPayoutRequest $request) => $request->update([
                 'status' => ResellerPayoutRequest::STATUS_PAID,
-                'payment_reference' => $voucher->transaction_id,
+                'payment_reference' => filled(trim((string) $voucher->transaction_id)) ? trim((string) $voucher->transaction_id) : null,
                 'approved_at' => $request->approved_at ?? now(),
                 'paid_at' => now(),
                 'processed_by' => $voucher->approved_by,

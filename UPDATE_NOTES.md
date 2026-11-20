@@ -1,5 +1,25 @@
 # Update Notes
 
+## 2026-11-21 (latest) — Withdrawal voucher handled from the request list: Verify (ID or screenshot), Approve (account window)
+
+Owner report: after Verify, Approve warned about the missing account; Edit on the voucher gave a white screen. Owner request: the voucher shows and is handled in the withdrawal request list; Verify opens a window (transaction ID or screenshot); Approve opens a window to choose the account when none is set.
+
+Cause of the white screen (reproduced): a verified voucher cannot be edited (`VoucherResource::canEdit()` allows only pending), so its Edit URL answers 403, and the default 403 page was unreadable on the phone. A pending voucher's Edit page opens fine.
+
+What changed:
+- `ResellerPayoutRequestResource`: voucher status under the voucher number; actions `verifyVoucher` (TextInput + FileUpload `requiredWithout` each other; uses `VoucherResource::storeVoucherAttachment()`, now public), `approveVoucher` (visible once verified; `approvalDetailFields()` asks for fund source and category only when the voucher lacks them), `reject` through the voucher. The old `approve` and `markPaid` stay only for requests without a voucher. `payWithVoucher()` was removed.
+- `ResellerPayoutService::verifyWithEvidence()`, `approveWithDetails()`, `completeApprovalDetails()`, `needsApprovalDetails()`; the payer needs both `voucher.verify` and `voucher.approve` (service and Reseller Settings list).
+- `VoucherLinkedPayoutsService`: evidence = transaction ID or any attachment (`hasEvidence()`), `assertReadyToVerify()` (called from `VoucherService::verify()`), `assertReadyToPay()` now accepts a screenshot; `voucherApproved()` stores the transaction ID as the reference only when there is one.
+- `VoucherResource` list Approve: opens the same account window for a withdrawal voucher.
+- 10 new lang keys, 4 unused ones removed (en + bn).
+
+Known limits: the default 403 page is still hard to read on that phone (not touched); a screenshot-only payment leaves the reseller without a reference; a payer who can approve but not verify is not offered in Reseller Settings.
+
+Needs Bangla review: the 10 new keys.
+
+Verification: `ResellerPayoutVoucherTest` (11 tests: verify refused without evidence, verified, Approve hidden until then and asks for the account, screenshot-only path, Vouchers-list Approve, reject); full suite — see commit status.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not yet on `main`.
+
 ## 2026-11-20 (last) — Command: payout vouchers for the withdrawal requests made before
 
 Owner question: the withdrawal requests made before the voucher change also need vouchers; is there a command? (There was none.)

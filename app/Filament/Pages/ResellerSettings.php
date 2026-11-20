@@ -243,7 +243,7 @@ class ResellerSettings extends Page
                             ->options(fn (): array => $this->payoutUserOptions())
                             ->searchable()
                             ->placeholder(__('Nobody chosen'))
-                            ->infoTip(__('When a reseller asks to withdraw, a payout voucher is made for this person. They pay the reseller and approve the voucher, and the reseller\'s request then shows as paid. Only people who can approve vouchers are listed. If nobody is chosen, the voucher goes to the first super admin.')),
+                            ->infoTip(__('When a reseller asks to withdraw, a payout voucher is made for this person. They pay the reseller and approve the voucher, and the reseller\'s request then shows as paid. Only people who can verify and approve vouchers are listed. If nobody is chosen, the voucher goes to the first super admin.')),
                     ])
                     ->columns(2),
 
@@ -399,13 +399,13 @@ class ResellerSettings extends Page
         ];
     }
 
-    /** The staff who may pay a reseller's withdrawal: active, with access to this company and the right to approve vouchers. */
+    /** The staff who may pay a reseller's withdrawal: active, with access to this company and the right to verify and approve vouchers. */
     protected function payoutUserOptions(): array
     {
         $companyId = (int) $this->company()?->getKey();
 
         return User::query()->where('is_active', true)->orderBy('name')->get()
-            ->filter(fn (User $user): bool => $user->canApproveVoucher() && $user->canAccessCompany($companyId))
+            ->filter(fn (User $user): bool => $user->canVerifyVoucher() && $user->canApproveVoucher() && $user->canAccessCompany($companyId))
             ->mapWithKeys(fn (User $user): array => [$user->getKey() => $user->name])
             ->all();
     }
