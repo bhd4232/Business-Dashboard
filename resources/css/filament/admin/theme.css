@@ -17430,3 +17430,262 @@ a.zz-ai-tool-card:hover {
 .zz-draft-card,
 .zz-request-card,
 .zz-pr-card { white-space: normal; }
+
+/* Payout Batches pilot: compact desktop rows, phone batch cards and item cards. */
+.zz-batch-media {
+    align-content: center;
+    justify-content: center;
+    background: var(--pv-soft);
+    color: var(--pv-softink);
+}
+
+.zz-pd-chip-info { background: var(--info-100); color: var(--info-800); }
+.dark .zz-pd-chip-info { background: color-mix(in oklab, var(--info-500) 16%, transparent); color: var(--info-300); }
+
+.fi-resource-payout-batches.zz-list-page .zz-batch-card-cell,
+.fi-resource-payout-batches.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-payout-batches.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+@media (max-width: 767px) {
+    .fi-resource-payout-batches.zz-list-page .fi-ta-table {
+        width: 100%;
+        min-width: 0;
+        table-layout: fixed;
+    }
+
+    .fi-resource-payout-batches.zz-list-page .fi-ta-table tbody {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .fi-resource-payout-batches.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-payout-batches.zz-list-page .fi-ta-row {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-payout-batches.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-payout-batches.zz-list-page .fi-ta-row > .zz-batch-card-cell,
+    .fi-resource-payout-batches.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+
+    .fi-resource-payout-batches.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-payout-batches.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+}
+
+.zz-batch-card {
+    display: grid;
+    gap: 0.5rem;
+    min-width: 0;
+    white-space: normal;
+}
+
+.zz-batch-card-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+}
+
+.zz-batch-card-identity {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    gap: 0.125rem;
+}
+
+.zz-batch-card-identity b {
+    color: var(--ol-ink);
+    font-size: 0.9375rem;
+    font-weight: 750;
+    overflow-wrap: anywhere;
+}
+
+.zz-batch-card-identity span {
+    color: var(--ol-muted);
+    font-size: 0.75rem;
+    overflow-wrap: anywhere;
+}
+
+.zz-batch-card-status {
+    flex: none;
+    padding: 0.1875rem 0.5rem;
+    border-radius: 999px;
+    background: var(--ol-chip);
+    color: var(--ol-chipink);
+    font-size: 0.6875rem;
+    font-weight: 650;
+    white-space: nowrap;
+}
+
+.zz-batch-card-status-ok { background: var(--ol-okbg); color: var(--ol-okink); }
+.zz-batch-card-status-warn { background: var(--ol-warnbg); color: var(--ol-warnink); }
+.zz-batch-card-status-info { background: var(--ol-infobg); color: var(--ol-infoink); }
+.zz-batch-card-status-plain { background: var(--ol-chip); color: var(--ol-chipink); }
+
+.zz-batch-card-metrics {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+}
+
+.zz-batch-card-metrics > div {
+    display: grid;
+    gap: 0.0625rem;
+    min-width: 0;
+}
+
+.zz-batch-card-metrics span {
+    color: var(--ol-muted);
+    font-size: 0.625rem;
+    font-weight: 650;
+    letter-spacing: 0.035em;
+    text-transform: uppercase;
+}
+
+.zz-batch-card-metrics b {
+    color: var(--ol-ink);
+    font-size: 0.875rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+.zz-batch-card-meta {
+    margin: 0;
+    color: var(--ol-muted);
+    font-size: 0.6875rem;
+    overflow-wrap: anywhere;
+}
+
+/* Payout batch items on a phone. */
+.zz-batch-items .fi-ta-table {
+    width: 100%;
+    min-width: 0;
+    table-layout: fixed;
+}
+
+@media (max-width: 767px) {
+    .zz-batch-items .fi-ta-table tbody { grid-template-columns: minmax(0, 1fr); }
+    .zz-batch-items .fi-ta-table thead { display: none; }
+    .zz-batch-items .fi-ta-row { display: block; width: 100%; max-width: 100%; padding: 0.75rem; border-bottom: 1px solid var(--gray-200); }
+    .dark .zz-batch-items .fi-ta-row { border-bottom-color: rgb(255 255 255 / 0.09); }
+    .zz-batch-items .fi-ta-row > td { display: none; }
+    .zz-batch-items .fi-ta-row > .fi-ta-cell-phone-card { display: block; padding: 0; }
+    .zz-batch-items .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) { display: block; padding-top: 0.625rem; border-top: 1px solid var(--gray-200); }
+    .dark .zz-batch-items .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) { border-top-color: rgb(255 255 255 / 0.09); }
+    .zz-batch-items .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions { justify-content: flex-end; flex-wrap: wrap; gap: 0.375rem; }
+}
+
+.zz-batch-item-card {
+    display: grid;
+    gap: 0.375rem;
+    min-width: 0;
+    white-space: normal;
+}
+
+.zz-batch-item-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+}
+
+.zz-batch-item-identity {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    gap: 0.125rem;
+}
+
+.zz-batch-item-identity b {
+    color: var(--gray-950);
+    font-size: 0.9375rem;
+    font-weight: 750;
+    overflow-wrap: anywhere;
+}
+
+.dark .zz-batch-item-identity b { color: var(--gray-50); }
+
+.zz-batch-item-identity span,
+.zz-batch-item-account,
+.zz-batch-item-meta {
+    color: var(--gray-500);
+    font-size: 0.75rem;
+    overflow-wrap: anywhere;
+}
+
+.dark .zz-batch-item-identity span,
+.dark .zz-batch-item-account,
+.dark .zz-batch-item-meta { color: var(--gray-400); }
+
+.zz-batch-item-amount {
+    flex: none;
+    color: var(--gray-950);
+    font-size: 0.875rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.dark .zz-batch-item-amount { color: var(--gray-50); }
+
+.zz-batch-item-account {
+    padding: 0.375rem 0.5rem;
+    border-radius: 0.5rem;
+    background: var(--gray-100);
+    color: var(--gray-700);
+}
+
+.dark .zz-batch-item-account { background: var(--gray-800); color: var(--gray-200); }
+
+.zz-batch-item-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+}
+
+.zz-batch-item-status {
+    padding: 0.1875rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.6875rem;
+    font-weight: 650;
+}
+
+.zz-batch-item-status-ok { background: var(--success-100); color: var(--success-800); }
+.zz-batch-item-status-warn { background: var(--warning-100); color: var(--warning-800); }
+.zz-batch-item-status-bad { background: var(--danger-100); color: var(--danger-800); }
+
+.dark .zz-batch-item-status-ok { background: color-mix(in oklab, var(--success-500) 16%, transparent); color: var(--success-300); }
+.dark .zz-batch-item-status-warn { background: color-mix(in oklab, var(--warning-500) 16%, transparent); color: var(--warning-300); }
+.dark .zz-batch-item-status-bad { background: color-mix(in oklab, var(--danger-500) 16%, transparent); color: var(--danger-300); }
+
+.zz-batch-item-failure {
+    margin: 0;
+    color: var(--danger-700);
+    font-size: 0.6875rem;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.dark .zz-batch-item-failure { color: var(--danger-300); }

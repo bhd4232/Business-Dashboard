@@ -7,17 +7,16 @@ use App\Filament\Concerns\HasGuardedNavigationBadge;
 use App\Filament\Resources\PayoutBatches\Pages\ListPayoutBatches;
 use App\Filament\Resources\PayoutBatches\Pages\ViewPayoutBatch;
 use App\Filament\Resources\PayoutBatches\RelationManagers\ItemsRelationManager;
+use App\Filament\Resources\PayoutBatches\Schemas\PayoutBatchInfolist;
 use App\Models\PayoutBatch;
-use App\Support\ImsPanelLinks;
 use App\Support\MoneyFormatter;
 use BackedEnum;
 use Filament\Actions\ViewAction;
-use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
-use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 
@@ -93,30 +92,7 @@ class PayoutBatchResource extends Resource
 
     public static function infolist(Schema $schema): Schema
     {
-        return $schema->columns(1)->components([
-            Section::make(__('Batch'))->schema([
-                TextEntry::make('batch_number')->label(__('Batch'))->formatStateUsing(fn (PayoutBatch $record): string => $record->label()),
-                TextEntry::make('status')->label(__('Status'))->badge()
-                    ->formatStateUsing(fn (string $state): string => PayoutBatch::statusLabel($state))
-                    ->color(fn (string $state): string => PayoutBatch::statusColor($state)),
-                TextEntry::make('total_amount')->label(__('Total'))->formatStateUsing(fn ($state): string => MoneyFormatter::currency((float) $state)),
-                TextEntry::make('item_count')->label(__('Payouts')),
-                TextEntry::make('payout_date')->label(__('Payout date'))->date()->placeholder('-'),
-                TextEntry::make('fundSource.name')->label(__('Fund source'))->placeholder(__('None — no voucher is booked')),
-                TextEntry::make('creator.name')->label(__('Made by'))->placeholder('-'),
-                TextEntry::make('created_at')->label(__('Made on'))->dateTime(),
-                TextEntry::make('approver.name')->label(__('Approved by'))->placeholder('-'),
-                TextEntry::make('approved_at')->label(__('Approved on'))->dateTime()->placeholder('-'),
-                TextEntry::make('exported_at')->label(__('Payment list made on'))->dateTime()->placeholder('-'),
-                TextEntry::make('export_sha256')->label(__('File SHA-256'))->placeholder('-')->copyable()->extraAttributes(['class' => 'break-all']),
-                TextEntry::make('bank_reference')->label(__('Bank reference'))->placeholder('-'),
-                TextEntry::make('completer.name')->label(__('Recorded paid by'))->placeholder('-'),
-                TextEntry::make('voucher.voucher_number')->label(__('Voucher'))->placeholder('-')
-                    ->url(fn (PayoutBatch $record): ?string => $record->voucher_id ? ImsPanelLinks::voucher($record->voucher_id) : null),
-                TextEntry::make('cancel_reason')->label(__('Cancelled because'))->visible(fn (PayoutBatch $record): bool => $record->status === PayoutBatch::STATUS_CANCELLED),
-                TextEntry::make('notes')->label(__('Notes'))->placeholder('-')->columnSpanFull(),
-            ])->columns(2),
-        ]);
+        return PayoutBatchInfolist::configure($schema);
     }
 
     public static function table(Table $table): Table
@@ -125,7 +101,7 @@ class PayoutBatchResource extends Resource
             ->modifyQueryUsing(fn ($query) => $query->with(['creator', 'approver']))
             ->defaultSort('batch_number', 'desc')
             ->columns([
-                TextColumn::make('batch_number')->label(__('Batch'))->formatStateUsing(fn (PayoutBatch $record): string => $record->label())->sortable(),
+                TextColumn::make('batch_number')->label(__('Batch'))->formatStateUsing(fn (PayoutBatch $record): string => $record->label())->searchable()->sortable(),
                 TextColumn::make('status')->label(__('Status'))->badge()
                     ->formatStateUsing(fn (string $state): string => PayoutBatch::statusLabel($state))
                     ->color(fn (string $state): string => PayoutBatch::statusColor($state)),
@@ -135,11 +111,15 @@ class PayoutBatchResource extends Resource
                 TextColumn::make('creator.name')->label(__('Made by'))->placeholder('-')->visibleFrom('md'),
                 TextColumn::make('approver.name')->label(__('Approved by'))->placeholder('-')->visibleFrom('lg'),
                 TextColumn::make('created_at')->label(__('Made on'))->dateTime()->sortable()->visibleFrom('lg'),
+                ViewColumn::make('phone_card')
+                    ->view('filament.payout-batches.list-card')
+                    ->label('')
+                    ->hiddenFrom('md'),
             ])
             ->filters([
                 SelectFilter::make('status')->label(__('Status'))->options(collect(PayoutBatch::STATUSES)->map(fn (string $label): string => __($label))->all()),
             ])
-            ->recordActions([ViewAction::make()]);
+            ->recordActions([ViewAction::make()->button()->color('primary')]);
     }
 
     public static function getRelations(): array

@@ -1,5 +1,22 @@
 # Update Notes
 
+## 2026-11-20 — Payout Batches pilot
+
+What changed:
+- The batch list uses compact rows and phone cards with status, payouts, total, payout date, maker and approver; View is the only row action.
+- The view page has an identity header, total/payouts/date/approver facts, and Batch Details, Payment and Notes cards.
+- The Payouts relation becomes phone item cards with payee, project, account, amount, status and failure reason; its Take out / Mark failed actions sit under `⋯`.
+- Approve or Record as paid is the pinned phone action; the payment list and Cancel batch sit in the header menu.
+- The new-batch dialog groups Payouts, Batch Details and Left Out into cards.
+
+Verification:
+- `PayoutBatchesPilotTest`, `PayoutBatchTest` and `PayoutPaymentProofTest` combined 27 passed (166 assertions); translation/info-tip passed.
+- Browser checks at 1440px and 390px, English and Bangla; captures in `docs/design/payout-batches-pilot/`.
+- Dark-mode phone checks for list and view; new-batch dialog checked; `npm run build` passed; 320/360/390/768/1440 list/view widths and 320px dialog width show no overflow.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-20 — Investor Requests pilot
 
 What changed:
