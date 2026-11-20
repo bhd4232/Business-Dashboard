@@ -98,6 +98,9 @@ class UserTrashService
         'audit_logs.user_id',
         'company_user.user_id',
         'push_devices.user_id',
+        // The person Reseller Settings names to pay withdrawals (owner request 2026-11-20): a setting, not something the user did.
+        // A user in Trash or without the right is skipped and the voucher goes to the first super admin.
+        'storefront_settings.reseller_payout_user_id',
     ];
 
     /**
