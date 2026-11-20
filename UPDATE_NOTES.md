@@ -8,7 +8,7 @@ What changed: `app/Console/Commands/OpenResellerPayoutVouchers.php` (`reseller:o
 
 Known limits: the voucher's account and category start from the last paid payout (as for a new request), so the payer may have to choose them; no notification is sent to the payer.
 
-Verification: two new tests in `ResellerPayoutVoucherTest` (dry run changes nothing; apply makes two vouchers and leaves paid, rejected and already-served requests alone; a second run does nothing; the new voucher can be approved and pays the request; no payer is reported); full suite — see commit status.
+Verification: two new tests in `ResellerPayoutVoucherTest` (dry run changes nothing; apply makes two vouchers and leaves paid, rejected and already-served requests alone; a second run does nothing; the new voucher can be approved and pays the request; no payer is reported); full `php artisan test`: 4839 passed, 2 skipped, 0 failed.
 Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not yet on `main`.
 
 ## 2026-11-20 (later) — Share a debit voucher (signed link, closed once paid)
