@@ -1,5 +1,39 @@
 # Update Notes
 
+## 2026-11-20 (latest) — A reseller's withdrawal request makes a payout voucher
+
+Owner request: "a voucher must be made when a reseller asks to withdraw, the person who pays gets it, pays from it, and when they write paid on it the reseller's request is paid and shows on their dashboard." (Checked first: until now no voucher was made on request, on Approve or on Reject; one was made only on Mark paid.)
+
+What changed:
+- `ResellerCommissionService::requestPayout()` calls `ResellerPayoutService::openVoucher()` (pending debit, business expense, `submitted_by` = the payer, account / category from the last paid payout, destination in the notes). It never throws: no payer or an error means the request is kept without a voucher (`report()`ed).
+- `ResellerPayoutService::payer()`: `storefront_settings.reseller_payout_user_id` (new, Reseller Settings → Who pays the withdrawals) if that user can still approve vouchers and reach the company, else the first active super admin. The column is in `UserTrashService::NOT_RECORDS` (a setting, not something the user did).
+- `VoucherService::approve()`: `VoucherLinkedPayoutsService::assertReadyToPay()` (account, category, transaction ID, same amount) before, `voucherApproved()` after (request paid, reference = transaction ID, SMS from the request hook). `voucherVoided()` turns an unpaid request down with the voucher's reason (cancelled / removed texts), `voucherRestored()` puts it back to requested. A legacy request that was already paid with a voucher keeps the old rule (paid -> approved).
+- `ResellerPayoutRequestResource`: Mark paid -> `payWithVoucher()` (updates and approves the voucher; visible only with the voucher approval right when a voucher exists); Reject rejects the voucher; the Voucher column links to it. No voucher (old request) = the previous behaviour.
+- Migration `2026_11_20_100000_add_reseller_payout_user_to_storefront_settings`; 10 new lang keys (en + bn).
+
+Decisions I made without asking: the payer is one user chosen in settings (fallback first super admin); "paid" on the voucher is the existing Approve, so the payer, not Finance, approves the voucher.
+
+Known limits: no notification is sent to the payer (the voucher is in their Vouchers list as pending); requests already waiting have no voucher until marked paid; the Approve (status only) button of the request list still exists.
+
+Needs Bangla review: the 10 new keys.
+
+Verification: new `ResellerPayoutVoucherTest` (8 tests; fail without the fix); `ResellerCommissionTest`, `VoucherTrashTest`, portal, notification, translation and info-tip tests pass. The first full run had one failure, `UserTrashTest` (the new user column had to be sorted in `UserTrashService`); after that fix the full `php artisan test`: 4783 passed, 2 skipped, 0 failed.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main`.
+
+## 2026-11-18 (last) — Three reseller-balance follow-ups: staff edits, cancel SMS, "Reseller balance" payments
+
+(This note was missing from the commit that put the work on `main` on 2026-11-19; written afterwards.)
+
+Owner request: fix the three items left after the balance work.
+1. Staff edit with a held cost: `app/Filament/Resources/Orders/Pages/EditOrder.php` — `beforeSave()` refuses a change the balance cannot carry (`ResellerOrderAssignmentService::projectedStoreCost()` + `ResellerOwnCourierService::heldCostShortfall()`), `afterSave()` calls `resettleHeldCost()` (same voucher corrected; audit action `reseller_order_cost_changed_with_order`, sentence neutral about who changed the order). The form-line costing is shared with the discount ceiling (`formLines()`).
+2. Cancel SMS: the `Order` saved-hook calls `ResellerOwnCourierService::notifyCancelRefund()` after `refundDeposit()` / `refundEarnings()`; `refundDeposit()` now marks the voucher's deposit part as returned (`deposit_returned`), so the SMS amount (deposit + earnings) is right. Once per voucher.
+3. `OrderPayment::METHOD_RESELLER_BALANCE` / `methodLabel()`; `applyDeposit()` and `payFromBalance()` use it; the Payments History card shows "Reseller balance"; migration `2026_11_18_120000` relabels old rows (only rows with the two exact notes). Not in `OrderPayment::METHODS`, so not selectable by hand.
+- 3 new lang keys (en + bn).
+
+Known limits: edits through other screens than the ERP order edit page do not move the held amount; no SMS for the staff-edit correction; an order cancelled after its cost was already given back sends nothing.
+
+Verification: three new tests in `ResellerBalanceVoucherTest` (each fails without its fix); full suite 4692 passed, 2 skipped, 0 failed; on `main` as `7c697725` after merging `origin/main` (4775 passed).
+
 ## 2026-11-18 — The signing-key step accepts a pasted secret with spaces or quotes
 
 First CI run on `main` with the secret `ERP_KEYSTORE_BASE64` set (run #426, commit 5d2fa0c1): `tests` and the release cut passed, `build-android` failed at "Prepare the app signing key" with `base64: invalid input`. So the secret exists (the log shows it, masked) but its text is not plain base64. I cannot read the value. Tried on the real step script: a value with a trailing line break, wrapped lines, quotes, a leading space or CRLF now passes; one with a text prefix ("base64: …") or cut off fails with an error that names the problem (not valid base64 / not a keystore it can open). Before the change a quote or a leading space already failed. `docs/deployment.md` says what the value must be.

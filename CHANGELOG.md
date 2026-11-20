@@ -1,5 +1,14 @@
 ## [Unreleased]
 
+### Added
+
+- **When staff change the items of a reseller order whose cost is held, the held amount follows.** Owner request 2026-11-18. Staff changing items or the delivery charge in the ERP of a cash-on-delivery reseller order whose store cost was taken from the reseller's balance left the held amount at the old figure. The same voucher is now corrected after the save (the extra is taken from the deposit, then the earnings; less is given back), and a change the balance cannot carry is refused before it is saved, with a message to staff. (Already on `main` since 2026-11-19; the release note was missing.)
+- **The reseller is told by SMS when a cancelled order gives back what was taken from their balance.** Owner request 2026-11-18. It covers the zero-condition order paid from the balance (the cash-on-delivery case was already covered). The voucher now also shows the deposit part as given back. (Already on `main`.)
+
+### Fixed
+
+- **The Payments History said "Other" for an order paid from a reseller's balance.** Owner request 2026-11-18. Such payments are now named **Reseller balance** (a method staff cannot pick by hand). A migration (`2026_11_18_120000_label_reseller_balance_order_payments`) renames the ones already recorded; only the name changes, never an amount or an account. (Already on `main`.)
+
 ### Changed
 
 - **A reseller's withdrawal request now makes a payout voucher.** Owner request 2026-11-20. Until now a voucher only appeared once staff pressed "Mark paid". Now the moment a reseller asks to withdraw, a pending debit voucher (business expense, the amount asked, the reseller and the account to send to in its notes, the payment method) is made for the person who pays the resellers. They pay the reseller and approve the voucher; the reseller's request then becomes **paid** by itself, with the voucher's transaction ID as the payment reference, the reseller gets the "your withdrawal was paid" SMS and sees the payment in the portal. The voucher cannot be approved until it holds the account and category the money leaves, the transaction ID and the amount that was asked. A voucher that is rejected, cancelled or moved to Trash before it is paid turns the request down (the reseller sees the reason and the amount is available to them again); brought back from Trash, the request waits again. In **Reseller Settings → Who pays the withdrawals** the owner names that person (only people who can approve vouchers are listed); with nobody chosen the voucher goes to the first super admin. The account and category start as those of the last paid payout. The request list's **Mark paid** and **Reject** now work through the voucher (Mark paid needs the voucher approval right); requests made before this change still get their voucher when marked paid, as before. If no payer can be found the request is still saved, without a voucher.
