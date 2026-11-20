@@ -9,6 +9,7 @@ use App\Models\InvestorPortalAccount;
 use App\Services\AuditLogService;
 use App\Services\CompanyContext;
 use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
@@ -54,6 +55,24 @@ class InvestorPortalSettings extends Page
         return Auth::user()?->hasPermission('investments.portal_manage') ?? false;
     }
 
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('saveChanges')
+                ->label(__('Save changes'))
+                ->icon(Heroicon::OutlinedCheck)
+                ->action(fn () => $this->save())
+                ->keyBindings(['mod+s'])
+                ->visible(fn (): bool => $this->company() !== null),
+        ];
+    }
+
+    /** @return array<int, string> */
+    public function getPageClasses(): array
+    {
+        return [...parent::getPageClasses(), 'zz-investor-portal-settings-page'];
+    }
+
     public function company(): ?Company
     {
         $context = app(CompanyContext::class);
@@ -89,6 +108,8 @@ class InvestorPortalSettings extends Page
             ->statePath('data')
             ->components([
                 Section::make(__('Investor portal'))
+                    ->icon('heroicon-o-globe-alt')
+                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                     ->infoTip(__('Investors and channel partners sign in with their phone to see their own investments, statement, payouts, documents and commissions. Nobody can sign in until you invite them from their page.'))
                     ->schema([
                         Toggle::make('investor_portal_enabled')
@@ -98,9 +119,11 @@ class InvestorPortalSettings extends Page
                             ->infoTip(__('Leave blank to use "investor." + this company\'s own domain. Super Admin only.'))
                             ->maxLength(255)
                             ->disabled(fn (): bool => ! static::isSuperAdmin()),
-                        Text::make(fn (): HtmlString|string => $this->portalAddress()),
-                    ]),
+                        Text::make(fn (): HtmlString|string => $this->portalAddress())->columnSpanFull(),
+                    ])->columns(['default' => 1, 'md' => 2]),
                 Section::make(__('IMS v2 on its own domain'))
+                    ->icon('heroicon-o-server-stack')
+                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                     ->infoTip(__('IMS v2 opens on a separate main domain you bought (not a subdomain): the investor portal at the domain itself, the IMS office at /office. Point the domain and its www to the server first (Cloudflare and Coolify, see IMS-V2/ARCHITECTURE.md). Super Admin only.'))
                     ->schema([
                         Toggle::make('ims_enabled')
@@ -112,9 +135,11 @@ class InvestorPortalSettings extends Page
                             ->infoTip(__('The main domain only, for example example.com. www.example.com opens it too.'))
                             ->maxLength(255)
                             ->disabled(fn (): bool => ! (Auth::user()?->hasPermission('ims.domain.manage') ?? false)),
-                        Text::make(fn (): HtmlString|string => $this->imsAddress()),
-                    ]),
+                        Text::make(fn (): HtmlString|string => $this->imsAddress())->columnSpanFull(),
+                    ])->columns(['default' => 1, 'md' => 2]),
                 Section::make(__('One sign-in for all businesses'))
+                    ->icon('heroicon-o-arrows-right-left')
+                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                     ->infoTip(__('An investor who has an account with the same phone number in several businesses signs in once at this address and moves between the businesses from the top bar. It is the same for every company. Each business\'s own address keeps working. Point the domain to the server first (Cloudflare and Coolify). Super Admin only.'))
                     ->schema([
                         TextInput::make('ims_central_domain')
@@ -123,14 +148,19 @@ class InvestorPortalSettings extends Page
                             ->infoTip(__('Leave blank to turn it off.'))
                             ->maxLength(255)
                             ->disabled(fn (): bool => ! (Auth::user()?->hasPermission('ims.domain.manage') ?? false)),
-                        Text::make(fn (): HtmlString|string => $this->centralAddress()),
-                    ]),
+                        Text::make(fn (): HtmlString|string => $this->centralAddress())->columnSpanFull(),
+                    ])->columns(['default' => 1, 'md' => 2]),
                 Section::make(__('Messages'))
+                    ->icon('heroicon-o-chat-bubble-left-right')
+                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                     ->schema([
                         // info-tip:keep (the whole content of the Messages section: a pointer to the Integrations page)
                         Text::make(__('The SMS investors get (sign-in and password-reset codes, project started, completed and profit settled) are written on Settings → Integrations → SMS Gateway, under Message templates, next to the SMS gateway settings.')),
                     ]),
+
                 Section::make(__('Accounts'))
+                    ->icon('heroicon-o-users')
+                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                     ->schema([
                         Text::make(fn (): string => __('Active: :active · Invited, password not set yet: :invited · Disabled: :disabled', $this->accountCounts())),
                     ]),

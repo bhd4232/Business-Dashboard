@@ -1,5 +1,20 @@
 # Update Notes
 
+## 2026-11-20 — Investor Portal Settings pilot
+
+What changed:
+- Investor Portal, IMS v2, central sign-in, Messages and Accounts are grouped into compact cards with section icons and responsive fields.
+- Save changes remains in the desktop header; phones get a sticky Save footer above the app bar.
+- The all-companies empty state uses a Filament empty state.
+
+Verification:
+- `InvestorPortalSettingsPilotTest` plus `InvestorPortalTest` 29 passed (180 assertions); translation/info-tip passed.
+- Browser checks at 1440px and 390px, English and Bangla; captures in `docs/design/investor-portal-settings-pilot/`.
+- Dark-mode phone check; `npm run build` passed; 320/360/390/768/1440 width check found no overflow; phone footer sits above the app bar.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-20 — Payout Batches pilot
 
 What changed:
