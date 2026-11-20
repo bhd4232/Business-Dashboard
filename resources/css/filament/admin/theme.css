@@ -17264,3 +17264,169 @@ a.zz-ai-tool-card:hover {
         bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
     }
 }
+
+/* Investor Requests pilot: compact request queue and phone cards. */
+.fi-resource-investor-requests.zz-list-page .zz-request-card-cell,
+.fi-resource-investor-requests.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-investor-requests.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+@media (max-width: 767px) {
+    .fi-resource-investor-requests.zz-list-page .fi-ta-table {
+        width: 100%;
+        min-width: 0;
+        table-layout: fixed;
+    }
+
+    .fi-resource-investor-requests.zz-list-page .fi-ta-table tbody {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .fi-resource-investor-requests.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-investor-requests.zz-list-page .fi-ta-row {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-investor-requests.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-investor-requests.zz-list-page .fi-ta-row > .zz-request-card-cell,
+    .fi-resource-investor-requests.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+
+    .fi-resource-investor-requests.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-investor-requests.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+}
+
+.zz-request-card {
+    display: grid;
+    gap: 0.5rem;
+    min-width: 0;
+    white-space: normal;
+}
+
+.zz-request-card-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+}
+
+.zz-request-card-identity {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    gap: 0.125rem;
+}
+
+.zz-request-card-identity b {
+    color: var(--ol-ink);
+    font-size: 0.9375rem;
+    font-weight: 750;
+    overflow-wrap: anywhere;
+}
+
+.zz-request-card-identity span {
+    color: var(--ol-muted);
+    font-size: 0.75rem;
+    overflow-wrap: anywhere;
+}
+
+.zz-request-card-status {
+    flex: none;
+    padding: 0.1875rem 0.5rem;
+    border-radius: 999px;
+    background: var(--ol-chip);
+    color: var(--ol-chipink);
+    font-size: 0.6875rem;
+    font-weight: 650;
+    white-space: nowrap;
+}
+
+.zz-request-card-status-ok { background: var(--ol-okbg); color: var(--ol-okink); }
+.zz-request-card-status-warn { background: var(--ol-warnbg); color: var(--ol-warnink); }
+.zz-request-card-status-bad { background: var(--ol-badbg); color: var(--ol-badink); }
+.zz-request-card-status-plain { background: var(--ol-chip); color: var(--ol-chipink); }
+
+.zz-request-card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+}
+
+.zz-request-card-chip {
+    max-width: 100%;
+    padding: 0.1875rem 0.5rem;
+    border-radius: 999px;
+    background: var(--ol-chip);
+    color: var(--ol-chipink);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.zz-request-card-date {
+    color: var(--ol-muted);
+    font-size: 0.6875rem;
+    white-space: nowrap;
+}
+
+.zz-request-card-details {
+    padding: 0.375rem 0.5rem;
+    border-radius: 0.5rem;
+    background: var(--ol-page);
+    color: var(--ol-ink2);
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+.zz-request-card-note {
+    margin: 0;
+    color: var(--ol-ink2);
+    font-size: 0.75rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+.zz-request-card-decision {
+    margin: 0;
+    padding-top: 0.375rem;
+    border-top: 1px solid var(--ol-line2);
+    color: var(--ol-muted);
+    font-size: 0.6875rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+.zz-request-card-decision span {
+    color: var(--ol-ink2);
+    font-weight: 650;
+}
+
+/* Table cells default to nowrap; cards must wrap their own content. */
+.zz-partner-card,
+.zz-draft-card,
+.zz-request-card,
+.zz-pr-card { white-space: normal; }

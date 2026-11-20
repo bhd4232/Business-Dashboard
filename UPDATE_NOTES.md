@@ -1,5 +1,21 @@
 # Update Notes
 
+## 2026-11-20 — Investor Requests pilot
+
+What changed:
+- The request queue uses compact investor/phone rows and phone cards with request type, sent time, details, investor note and status.
+- Approve/Answer is primary; Reject sits under `⋯`.
+- Approve/Answer groups the top-up fields into a Money Received card and the note into a Message card; the reject reason is a compact card.
+- Phone cards wrap full messages instead of clipping them, and card text is explicitly normal-wrapped inside table cells.
+
+Verification:
+- `InvestorRequestsPilotTest` 3 passed; `InvestorGroupMoneyFlowsTest` 18 passed (21 total, 119 assertions); translation/info-tip passed.
+- Browser checks at 1440px and 390px, English and Bangla; captures in `docs/design/investor-requests-pilot/`.
+- Dark-mode phone check; approve and reject dialogs checked; `npm run build` passed; 320/360/390/768/1440 list width and 320px modal width show no overflow.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-19 — Investor Drafts pilot
 
 What changed:
