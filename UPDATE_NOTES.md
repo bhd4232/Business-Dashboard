@@ -17,7 +17,7 @@ Known limits: the default 403 page is still hard to read on that phone (not touc
 
 Needs Bangla review: the 10 new keys.
 
-Verification: `ResellerPayoutVoucherTest` (11 tests: verify refused without evidence, verified, Approve hidden until then and asks for the account, screenshot-only path, Vouchers-list Approve, reject); full suite — see commit status.
+Verification: `ResellerPayoutVoucherTest` (11 tests: verify refused without evidence, verified, Approve hidden until then and asks for the account, screenshot-only path, Vouchers-list Approve, reject). The first full run had one failure unrelated to this work: `InvestorPortalStaffEntryTest` (a random staff name with an apostrophe, escaped by the page but expected raw; the test now escapes the expected text; proven with a name that has an apostrophe, old assertion fails, new one passes). Full `php artisan test` re-run — see commit status.
 Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not yet on `main`.
 
 ## 2026-11-20 (last) — Command: payout vouchers for the withdrawal requests made before
