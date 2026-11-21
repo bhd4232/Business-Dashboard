@@ -1,5 +1,25 @@
 # Update Notes
 
+## 2026-11-21 — Inventory Stock Movements pilot
+
+What changed:
+- The ledger has pinned Add movement, search and the existing warehouse/product/type/damage-source filters; phones use compact movement cards with product/variation, type, warehouse/date, signed impact, quantity and reason.
+- View is primary and Edit is under the menu only when the movement may be edited; desktop rows use product/SKU, warehouse, type, impact, reason and created time.
+- The view page uses an identity/facts/details card; create/edit and the Transfer stock dialog use the shared card style.
+- Edit page title now includes the movement ID; Add movement is the create page title.
+
+Verification:
+- `StockMovementsPilotTest` 5 passed (31 assertions); `StockMovementTest` + `WarehouseStockTest` 20 passed (60); existing create/no-bulk UI checks 2 passed (15); translation/info-tip 4 passed (30,480).
+- Browser checks at 1440px, 768px, 390px, 360px and 320px in English and Bangla; captures in `docs/design/stock-movements-pilot/`.
+- Dark-mode list/view check; `npm run build` passed; no page overflow at 320/360/390/768/1366/1440.
+
+Unchanged:
+- The stock ledger is immutable: no bulk delete and no row Delete action; corrections are another movement.
+- Stock validation, damage source, warehouse-transfer validation, type rules, permissions and company scope.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-21 — Inventory Warehouses pilot
 
 What changed:
