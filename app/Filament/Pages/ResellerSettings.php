@@ -67,6 +67,12 @@ class ResellerSettings extends Page
         return __('Reseller Settings');
     }
 
+    /** @return array<int, string> */
+    public function getPageClasses(): array
+    {
+        return [...parent::getPageClasses(), 'zz-reseller-settings-page'];
+    }
+
     public static function canAccess(): bool
     {
         return SchemaFacade::hasTable('storefront_settings') && (Auth::user()?->canManageSettings() ?? false);
@@ -177,6 +183,8 @@ class ResellerSettings extends Page
             ->statePath('data')
             ->components([
                 Section::make(__('Reseller module'))
+                    ->icon('heroicon-o-cog-6-tooth')
+                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                     ->infoTip(__('Turns the reseller program on for this company and sets where resellers sign in and how their stores are reached. Super Admin only.'))
                     ->schema([
                         Toggle::make('reseller_module_enabled')
@@ -200,11 +208,12 @@ class ResellerSettings extends Page
                             ->label(__('Reseller portal domain'))
                             ->infoTip(__('Leave blank to use "reseller." + this company\'s own domain. Set this only for a fully separate domain (e.g. a dedicated reseller-only website).'))
                             ->maxLength(255),
-                    ])
-                    ->columns(2)
+                    ])->columns(['default' => 1, 'md' => 2])
                     ->disabled(fn (): bool => ! static::isSuperAdmin()),
 
                 Section::make(__('Money rules'))
+                    ->icon('heroicon-o-banknotes')
+                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                     ->infoTip(__('What resellers pay and can withdraw. Nothing here is shown on the public storefront.'))
                     ->schema([
                         TextInput::make('reseller_cost_per_unit')
@@ -235,10 +244,11 @@ class ResellerSettings extends Page
                             ->required()
                             ->prefix($currency)
                             ->infoTip(__('The smallest amount a reseller can request to withdraw from their delivered-order profit.')),
-                    ])
-                    ->columns(2),
+                    ])->columns(['default' => 1, 'md' => 2]),
 
                 Section::make(__('Storefront'))
+                    ->icon('heroicon-o-shopping-bag')
+                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                     ->schema([
                         Toggle::make('reseller_program_enabled')
                             ->label(__('Show reseller program'))
@@ -248,6 +258,8 @@ class ResellerSettings extends Page
                     ]),
 
                 Section::make(__('Reseller guide page'))
+                    ->icon('heroicon-o-book-open')
+                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                     // info-tip:keep (live link to the guide page address)
                     ->description(fn (): HtmlString => $this->guideDescription())
                     ->schema([
@@ -281,10 +293,11 @@ class ResellerSettings extends Page
                                     ->maxLength(2000),
                             ])
                             ->columnSpanFull(),
-                    ])
-                    ->columns(2),
+                    ])->columns(['default' => 1, 'md' => 2]),
 
                 Section::make(__('Portal announcement'))
+                    ->icon('heroicon-o-megaphone')
+                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                     ->infoTip(__('A notice every approved reseller sees at the top of their dashboard, for example a holiday closing or a price change. Turn it off to hide it without losing the text.'))
                     ->schema([
                         Toggle::make('reseller_announcement_enabled')
@@ -299,6 +312,8 @@ class ResellerSettings extends Page
                     ]),
 
                 Section::make(__('SMS to resellers'))
+                    ->icon('heroicon-o-chat-bubble-left-right')
+                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                     ->infoTip(__('Write the text of each SMS a reseller gets, or leave a box empty to send the built-in text shown in grey. SMS goes through the SMS gateway in Settings → Integrations, and numbers that opted out are skipped. You can use the words shown under each box; they are replaced with the reseller\'s own details. The messages about a reseller\'s orders (placed, confirmed, shipped, delivered...) are written in Integrations → SMS Gateway → Message templates → Resellers.'))
                     ->schema(collect(ResellerNotificationService::COLUMNS)
                         ->map(fn (string $column, string $event): Textarea => Textarea::make($column)
@@ -313,6 +328,8 @@ class ResellerSettings extends Page
                         ->all()),
 
                 Section::make(__('Own-courier advance payments'))
+                    ->icon('heroicon-o-truck')
+                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                     ->infoTip(__('Resellers pay the advance of their own-courier orders into these channels. Tick the store\'s payment methods they may use, and add channels that exist only for resellers. The store\'s checkout never shows the reseller-only channels.'))
                     ->schema([
                         CheckboxList::make('reseller_payment_method_ids')
@@ -322,7 +339,7 @@ class ResellerSettings extends Page
                                     $method->getKey() => trim($method->name.($method->account_number ? ' — '.$method->account_number : '')),
                                 ])
                                 ->all())
-                            ->columns(2)
+                            ->columns(['default' => 1, 'sm' => 2])
                             ->infoTip(__('Only active manual (send-money / bank) methods from the store\'s Payment Methods list. A method you add there later stays hidden from resellers until you tick it here.'))
                             ->columnSpanFull(),
                         Repeater::make('reseller_only_payment_methods')
@@ -353,7 +370,7 @@ class ResellerSettings extends Page
                                     ->label(__('Active'))
                                     ->default(true),
                             ])
-                            ->columns(2)
+                            ->columns(['default' => 1, 'sm' => 2])
                             ->columnSpanFull(),
                         Text::make(fn (): HtmlString => $this->paymentMethodsSummary()),
                     ]),
@@ -387,6 +404,12 @@ class ResellerSettings extends Page
                 ->color('gray')
                 ->visible(fn (): bool => filled($this->company()?->domain))
                 ->action(fn () => $this->testSubdomainSetup()),
+            Action::make('saveChanges')
+                ->label(__('Save changes'))
+                ->icon(Heroicon::OutlinedCheck)
+                ->action(fn () => $this->save())
+                ->keyBindings(['mod+s'])
+                ->visible(fn (): bool => $this->company() !== null),
         ];
     }
 

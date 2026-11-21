@@ -1,5 +1,23 @@
 # Update Notes
 
+## 2026-11-21 — Reseller Settings pilot
+
+What changed:
+- Every section is now a compact card with its existing InfoTip; desktop fields use two columns and phones one field per row.
+- Desktop gets Save changes in the page header; phones get a sticky Save changes bar above the app navigation.
+- The no-company state uses the shared empty state.
+
+Verification:
+- `ResellerSettingsPageTest` 6 passed (61 assertions); translation/info-tip passed.
+- Browser checks at 1440px and 390px, English and Bangla; full-page and top captures in `docs/design/reseller-settings-pilot/`.
+- Dark-mode phone and desktop checks; `npm run build` passed; 320/360/390/768/1024/1440 width check found no overflow.
+
+Unchanged:
+- Every field, section order, validation, Super Admin module lock, settings permission, portal-domain uniqueness, suggested SMS action, subdomain test, SMS placeholders and payment-method rules.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-21 — Reseller Sales Report pilot
 
 What changed:
