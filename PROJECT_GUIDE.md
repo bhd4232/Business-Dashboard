@@ -1356,6 +1356,7 @@ The company-scoped Mudarabah module lives under **Investments** in the Filament 
 - Payout Batches list/view/new-batch now use the compact card language; approval by a different user, exports, item failures, paid recording, vouchers and permissions are unchanged.
 - Investor Portal Settings now uses compact cards with desktop header Save and a sticky phone Save footer; portal domain, IMS domain, validation, audit logging and permissions are unchanged.
 - Exchange Rates list/forms/Trash now use compact cards; timestamp uniqueness, allowed currencies, newest-rate lookup, permissions and Trash behaviour are unchanged.
+- Portal Agreements list/forms/Trash now use compact cards; published versions stay immutable, new versions keep their number, and publishing/acceptance/permissions are unchanged.
 - Project Settlements list/view now use the compact card language; settlement confirmation/void, payout completion and permissions are unchanged.
 - Customer Payments list/view/create/edit/Trash now use the compact card language; account/customer balance updates, test-payment Trash rules, filters and permissions are unchanged.
 - Supplier Payments list/view/create/edit/Trash now use the compact card language; account/supplier balance updates, supplier-account advances, test-payment Trash rules, filters and permissions are unchanged.
