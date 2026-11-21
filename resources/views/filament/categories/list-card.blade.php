@@ -1,0 +1,48 @@
+@php
+    use App\Support\CompanyMedia;
+    use App\Support\StorefrontCategoryIcons;
+    use Illuminate\Support\Str;
+
+    $category = $record;
+    $imageUrl = CompanyMedia::filamentPublicUrl($category->image, $category);
+    $icon = StorefrontCategoryIcons::normalize($category->icon);
+    $iconLabel = StorefrontCategoryIcons::label($category->icon);
+    $description = $category->description ? Str::limit($category->description, 110) : null;
+@endphp
+
+<div class="zz-category-card">
+    <div class="zz-category-card-top">
+        <div class="zz-category-card-media">
+            @if ($imageUrl)
+                <img src="{{ $imageUrl }}" alt="{{ $category->name }}">
+            @elseif ($icon)
+                <x-filament::icon :icon="$icon" class="h-5 w-5" />
+            @else
+                <span>{{ Str::upper(Str::substr($category->name, 0, 1)) }}</span>
+            @endif
+        </div>
+        <div class="zz-category-card-identity">
+            <b>{{ $category->name }}</b>
+            <span>{{ __('Slug') }}: {{ $category->slug }}</span>
+            @if ($category->tagline)
+                <span>{{ $category->tagline }}</span>
+            @endif
+        </div>
+        <span class="zz-category-card-status {{ $category->is_active ? 'zz-category-card-status-ok' : '' }}">{{ $category->is_active ? __('Active') : __('Inactive') }}</span>
+    </div>
+
+    <div class="zz-category-card-meta">
+        <span class="zz-category-card-chip">{{ __('Products') }} {{ $category->products_count }}</span>
+        @if ($iconLabel)
+            <span class="zz-category-card-chip">{{ $iconLabel }}</span>
+        @endif
+    </div>
+
+    @if ($description)
+        <p class="zz-category-card-description">{{ $description }}</p>
+    @endif
+
+    @if ($category->trashed())
+        <div class="zz-category-card-trash">{{ __('Moved to trash at') }} {{ $category->deleted_at?->format('d M Y H:i') }}</div>
+    @endif
+</div>

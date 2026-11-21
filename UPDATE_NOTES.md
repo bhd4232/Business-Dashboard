@@ -1,5 +1,26 @@
 # Update Notes
 
+## 2026-11-21 — Inventory Categories pilot
+
+What changed:
+- The list now has pinned New category, search, an Active filter, name/slug ordering and compact phone cards with image/icon/initial media, slug/tagline, product count, status, description and View/Edit actions.
+- The desktop table reduces to product category, product count, icon fallback and status; View is primary and Edit stays under the menu.
+- Create/edit use Product category, Description and Category media cards; the view page uses an identity card, status/products/icon/updated facts and category details.
+- Trash uses the shared list layer with Restore primary and permanent delete under the menu.
+- The resource record title is now the category name, so View/Delete/Trash labels name the category instead of showing a placeholder.
+
+Verification:
+- `CategoriesPilotTest` + `CategoryMediaTest` + `CatalogTrashTest` 31 passed (212 assertions); `AdminNavigationClustersTest` 15 passed (192); translation/info-tip 4 passed (30,388).
+- Browser checks at 1440px, 768px, 390px, 360px and 320px in English and Bangla; captures in `docs/design/categories-pilot/`.
+- Dark-mode list/view check; `npm run build` passed; no page overflow at 320/360/390/768/1366/1440.
+
+Unchanged:
+- Category image/icon/tagline/description, storefront image → icon → initial fallback, slug uniqueness including Trash, product links, Delete → Trash, Restore/permanent delete, company scope and permissions.
+- The existing save flow (dirty-only header/floating save) and the category create/edit field set.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-21 — Investment record / Security Instruments pilot
 
 What changed:

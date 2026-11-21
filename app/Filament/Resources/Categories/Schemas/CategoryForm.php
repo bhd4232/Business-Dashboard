@@ -12,6 +12,7 @@ use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 
 class CategoryForm
@@ -21,26 +22,48 @@ class CategoryForm
 
     public static function configure(Schema $schema): Schema
     {
-        return $schema
-            ->components([
-                TextInput::make('name')
-                    ->required(),
-                TextInput::make('slug')
-                    ->required()
-                    // A category in Trash still holds its slug, so Restore never collides.
-                    ->unique(ignoreRecord: true, modifyRuleUsing: CompanyScopedUnique::rule())
-                    ->validationMessages(['unique' => __('This is already used, possibly by an item in Trash. Use another one, or restore or permanently delete the one in Trash.')]),
-                Textarea::make('description')
-                    ->columnSpanFull(),
-                TextInput::make('tagline')
-                    ->label(__('Tagline'))
-                    ->maxLength(80)
-                    ->infoTip(__('A short line (for example "Earbuds · TWS · Headsets") shown under the category name on the Next.js website\'s category cards.'))
-                    ->columnSpanFull(),
-                ...self::mediaFields(),
-                Toggle::make('is_active')
-                    ->required(),
-            ]);
+        return $schema->columns(1)->components([
+            Section::make(__('Product category'))
+                ->icon('heroicon-o-tag')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
+                ->columnSpanFull()
+                ->schema([
+                    TextInput::make('name')
+                        ->label(__('Name'))
+                        ->required(),
+                    TextInput::make('slug')
+                        ->label(__('Slug'))
+                        ->required()
+                        // A category in Trash still holds its slug, so Restore never collides.
+                        ->unique(ignoreRecord: true, modifyRuleUsing: CompanyScopedUnique::rule())
+                        ->validationMessages(['unique' => __('This is already used, possibly by an item in Trash. Use another one, or restore or permanently delete the one in Trash.')]),
+                    TextInput::make('tagline')
+                        ->label(__('Tagline'))
+                        ->maxLength(80)
+                        ->infoTip(__('A short line (for example "Earbuds · TWS · Headsets") shown under the category name on the Next.js website\'s category cards.'))
+                        ->columnSpanFull(),
+                    Toggle::make('is_active')
+                        ->label(__('Active'))
+                        ->required(),
+                ])->columns(['default' => 1, 'md' => 2]),
+
+            Section::make(__('Description'))
+                ->icon('heroicon-o-document-text')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
+                ->columnSpanFull()
+                ->schema([
+                    Textarea::make('description')
+                        ->label(__('Description'))
+                        ->rows(4)
+                        ->columnSpanFull(),
+                ]),
+
+            Section::make(__('Category media'))
+                ->icon('heroicon-o-photo')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
+                ->columnSpanFull()
+                ->schema(self::mediaFields()),
+        ]);
     }
 
     public static function mediaFields(): array
@@ -51,7 +74,7 @@ class CategoryForm
     public static function imageField(): FileUpload
     {
         return FileUpload::make('image')
-            ->label('Category image')
+            ->label(__('Category image'))
             ->infoTip(__('Recommended: square, at least 400×400px. The image is automatically compressed to WebP and takes priority over the selected icon.'))
             ->image()
             ->maxSize(1024)
@@ -74,7 +97,7 @@ class CategoryForm
     public static function iconField(): CategoryIconPicker
     {
         return CategoryIconPicker::make('icon')
-            ->label('Category icon')
+            ->label(__('Category icon'))
             ->live()
             ->dehydrateStateUsing(fn (?string $state): ?string => StorefrontCategoryIcons::normalize($state))
             ->infoTip(__('Used when no category image is uploaded. Leave empty to show the first letter of the category name.'))

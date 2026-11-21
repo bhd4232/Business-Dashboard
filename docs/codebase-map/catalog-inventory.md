@@ -1,4 +1,5 @@
 # Catalog & Inventory
+> Last checked: 2026-11-21, branch `feature/erp-pages-pilot` (Categories list/view/form/Trash use compact cards and phone cards; no model, storefront fallback, product-link or Trash rule changed)
 > Last checked: 2026-11-16, branch `feature/erp-pages-pilot` (Suppliers pilot: compact list/phone cards, identity/facts view, open-card form, Restore-first Trash; Tier B keeps its plain header)
 > Last checked: 2026-11-16, branch `feature/erp-pages-pilot` (Purchases list pilot: KPI/tabs, compact rows/phone cards, View primary + `⋯`, Restore-first Trash; existing purchase view/wizard/edit unchanged)
 > Last checked: 2026-11-15, branch `feature/erp-pages-pilot` (Products view page now uses the card/fold design: identity/fact cards, details, wholesale, variations, media, description, and stacked Stock Movement History/Videos folds; list/form pilot from 2026-11-14 is unchanged)
@@ -246,3 +247,11 @@ The Catalog & Inventory module manages products, variants, categories, digital m
 - `07_OFFERS_COMBO_LANDING_PAGE_PLAN.md` — Specifications for product bundle pricing and promotional reviews.
 
 - **Out-of-stock rule (2026-11-05):** `Product::scopeAvailableToBuy()` (`stock > 0` or `is_preorder`) hides sold-out products from the Blade storefront, the Next.js feed (`StorefrontCatalogService::visibleProducts()`), reseller stores and the reseller portal. `StorefrontListingCache::forgetCompanyIfAvailabilityChanged()` runs from `StockMovementService::syncProductStock()` and `ProductVariant::syncProductStock()` when stock crosses zero.
+
+## Categories pilot (2026-11-21)
+
+- `CategoryResource`, `ListCategories`, `TrashedCategories` — shared list layer, pinned New category, Active filter, compact rows and phone cards; Restore primary and permanent delete under the menu in Trash.
+- `CategoriesTable` — product category + slug/tagline, product count, icon fallback and status, View primary / Edit under the menu; no change to Delete → Trash or permissions.
+- `CategoryForm` — Product category / Description / Category media cards around the same image, icon, tagline and active fields.
+- `CategoryInfolist` and `resources/views/filament/categories/view-{head,facts,details}.blade.php` — image/icon/initial identity, status/products/icon/updated facts and description.
+- `resources/views/filament/categories/list-card.blade.php` and `zz-category-*` CSS — phone cards and table layer. No model, service, route, storefront fallback, product-link or Trash rule change.
