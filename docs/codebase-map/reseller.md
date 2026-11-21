@@ -1,4 +1,5 @@
 # Reseller Program & Portal
+> Last checked: 2026-11-21 (Reseller product selling prices use editable phone cards while the desktop quick table remains; no pricing rule changed)
 > Last checked: 2026-11-21 (Reseller levels use compact list/phone cards and a card-styled create/edit modal; no level or money rule changed)
 > Last checked: 2026-11-21 (Reseller withdrawal requests use the compact queue and card-styled Mark paid/Reject dialogs; no status, balance or voucher rule changed)
 > Last checked: 2026-11-21 (Reseller deposits use the compact read-only ledger cards and card-styled Add/Deduct dialogs; no balance or adjustment rule changed)
