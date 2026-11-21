@@ -1,5 +1,21 @@
 # Update Notes
 
+## 2026-11-21 — Exchange Rates pilot
+
+What changed:
+- The list uses compact date/currency/rate/note rows and phone cards; Edit is primary, Delete sits under `⋯`, and Create is pinned on a phone.
+- Create/edit use one Exchange Rate card; Save stays in the desktop header and the shared save bar appears on a phone when the form changes.
+- Trash uses the shared list layer with Restore primary, permanent delete under `⋯` and the moved-to-trash time.
+- The edit page title is now “Edit exchange rate”.
+
+Verification:
+- `ExchangeRatesPilotTest`, `ExchangeRateTest` and `ExchangeRateTrashTest` combined 19 passed (97 assertions); translation/info-tip passed.
+- Browser checks at 1440px and 390px, English and Bangla; captures in `docs/design/exchange-rates-pilot/`.
+- Dark-mode phone checks for list and edit; `npm run build` passed; 320/360/390/768/1440 list/trash/create/edit widths show no overflow.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-20 — Investor Portal Settings pilot
 
 What changed:
