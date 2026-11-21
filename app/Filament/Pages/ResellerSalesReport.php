@@ -14,6 +14,7 @@ use Filament\Forms\Components\DatePicker;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Filters\Filter;
@@ -149,14 +150,18 @@ class ResellerSalesReport extends Page implements HasTable
                     ->sortable()
                     ->url(fn (array $record): string => ResellerResource::getUrl('view', ['record' => $record['id']])),
                 TextColumn::make('orders')->label(__('Orders'))->numeric()->alignEnd()->sortable(),
-                TextColumn::make('cancelled')->label(__('Cancelled'))->numeric()->alignEnd()->sortable()->toggleable(),
-                TextColumn::make('returned')->label(__('Returned'))->numeric()->alignEnd()->sortable()->toggleable(),
+                TextColumn::make('cancelled')->label(__('Cancelled'))->numeric()->alignEnd()->sortable()->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('returned')->label(__('Returned'))->numeric()->alignEnd()->sortable()->toggleable(isToggledHiddenByDefault: true),
                 $this->moneyColumn('sales', __('Sales')),
-                $this->moneyColumn('cost', __('Reseller cost'))->toggleable(),
+                $this->moneyColumn('cost', __('Reseller cost'))->toggleable(isToggledHiddenByDefault: true),
                 $this->moneyColumn('profit', __('Reseller profit')),
-                $this->moneyColumn('payable', __('Payable'))->toggleable(),
-                $this->moneyColumn('pending', __('Pending delivery'))->toggleable(),
-                $this->moneyColumn('paid_out', __('Paid out'))->toggleable(),
+                $this->moneyColumn('payable', __('Payable')),
+                $this->moneyColumn('pending', __('Pending delivery'))->toggleable(isToggledHiddenByDefault: true),
+                $this->moneyColumn('paid_out', __('Paid out')),
+                ViewColumn::make('phone_card')
+                    ->view('filament.reseller-sales-report.row-card')
+                    ->label('')
+                    ->hiddenFrom('md'),
             ])
             ->filters([
                 SelectFilter::make('period')
@@ -178,6 +183,12 @@ class ResellerSalesReport extends Page implements HasTable
             ->emptyStateIcon(Heroicon::OutlinedChartBar)
             ->paginated(false)
             ->striped();
+    }
+
+    /** @return array<int, string> */
+    public function getPageClasses(): array
+    {
+        return [...parent::getPageClasses(), 'zz-list-page', 'zz-reseller-sales-report-page'];
     }
 
     private function moneyColumn(string $name, string $label): TextColumn
