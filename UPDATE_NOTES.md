@@ -1,5 +1,21 @@
 # Update Notes
 
+## 2026-11-21 — Portal Agreements pilot
+
+What changed:
+- The list uses compact title/kind rows and phone cards with version, Draft/Published state, accepted count and published date.
+- Drafts use Edit as primary with Publish under `⋯`; published versions use New version as primary.
+- Create/edit use one Agreement card; Save stays in the desktop header and the shared save bar appears on a phone when the form changes. Delete is under `⋯` on edit.
+- Trash uses the shared list layer with Restore primary, permanent delete under `⋯` and the moved-to-trash time.
+
+Verification:
+- `AgreementTemplatesPilotTest`, `SystemContentTrashTest` and `InvestorPortalOnboardingTest` combined 31 passed (243 assertions); translation/info-tip passed.
+- Browser checks at 1440px and 390px, English and Bangla; captures in `docs/design/agreement-templates-pilot/`.
+- Dark-mode phone checks for list and edit; `npm run build` passed; 320/360/390/768/1440 list/trash/create/edit widths show no overflow.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-21 — Exchange Rates pilot
 
 What changed:
