@@ -12,6 +12,7 @@ use App\Filament\Resources\InvestmentProjects\RelationManagers\InvestmentsRelati
 use App\Filament\Resources\InvestmentRecords\InvestmentRecordResource;
 use App\Filament\Resources\InvestmentRecords\Pages\ViewInvestmentRecord;
 use App\Filament\Resources\InvestmentRecords\RelationManagers\SecurityInstrumentsRelationManager;
+use App\Filament\Resources\InvestmentRecords\RelationManagers\WitnessesRelationManager;
 use App\Filament\Resources\Investors\InvestorResource;
 use App\Filament\Resources\Investors\Pages\EditInvestor;
 use App\Filament\Resources\Investors\RelationManagers\WithdrawalNoticesRelationManager;
@@ -27,6 +28,7 @@ use App\Models\FundSource;
 use App\Models\Investment;
 use App\Models\InvestmentProject;
 use App\Models\InvestmentWithdrawalNotice;
+use App\Models\InvestmentWitness;
 use App\Models\Investor;
 use App\Models\InvestorCycleElection;
 use App\Models\InvestorSecurityInstrument;
@@ -869,12 +871,53 @@ class InvestmentSettlementTest extends TestCase
             ->assertSee('Profit split is valid');
         $this->get("/admin/investments/investment-projects/{$project->id}")
             ->assertOk()
-            ->assertSee('Total Landed Cost')
-            ->assertSee('Total Local Expense');
+            ->assertSee(__('Total landed cost'))
+            ->assertSee(__('Total local expense'));
         $this->get(InvestmentRecordResource::getUrl('view', ['record' => $investment]))
             ->assertOk()
-            ->assertSee('View Investment')
+            ->assertSee(__('Investment record'))
             ->assertSee('Page Investor');
+    }
+
+    public function test_investment_record_view_uses_compact_security_and_witness_cards(): void
+    {
+        $project = $this->project(['status' => 'open']);
+        $investor = $this->investor('Record View Investor', '01890000040');
+        $investment = $this->investment($project, $investor, 50000);
+        InvestorSecurityInstrument::query()->create([
+            'investment_id' => $investment->id,
+            'contract_reference' => '03/2026-INV-03',
+            'cheque_number' => 'SBL-9001',
+            'cheque_bank_name' => 'Sonali Bank',
+            'cheque_amount' => 50000,
+            'cheque_status' => 'held_by_investor',
+            'guarantor_name' => 'Record Guarantor',
+        ]);
+        InvestmentWitness::query()->create([
+            'investment_id' => $investment->id,
+            'name' => 'Record Witness',
+            'phone' => '01710000040',
+            'signed_date' => now()->toDateString(),
+        ]);
+
+        $this->actingAs($this->user)
+            ->withSession(['current_company_id' => $this->company->id])
+            ->get(InvestmentRecordResource::getUrl('view', ['record' => $investment]))
+            ->assertOk()
+            ->assertSee(__('Investment record'))
+            ->assertSee(__('Investment details'))
+            ->assertSeeHtml('zz-ir-media')
+            ->assertSeeHtml('zz-ir-kv');
+
+        Livewire::test(SecurityInstrumentsRelationManager::class, ['ownerRecord' => $investment, 'pageClass' => ViewInvestmentRecord::class])
+            ->assertSeeHtml('zz-project-relation')
+            ->assertSeeHtml('zz-security-card')
+            ->assertSee('SBL-9001')
+            ->assertSee(__('Held by investor'));
+
+        Livewire::test(WitnessesRelationManager::class, ['ownerRecord' => $investment, 'pageClass' => ViewInvestmentRecord::class])
+            ->assertSeeHtml('zz-witness-card')
+            ->assertSee('Record Witness');
     }
 
     public function test_project_relation_managers_render_cost_groups_and_investment_security_access(): void

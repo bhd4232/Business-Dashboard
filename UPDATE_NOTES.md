@@ -1,5 +1,24 @@
 # Update Notes
 
+## 2026-11-21 — Investment record / Security Instruments pilot
+
+What changed:
+- Investment record View gets an identity header, amount/payment/date/security facts, a two-column details card and a withdrawal card when withdrawn.
+- Security Instruments and Deed Witnesses get compact desktop rows and phone cards; their create/edit forms use card sections and translated labels.
+- Long relation tabs scroll horizontally on small phones; the desktop page is compact and the withdrawn view links its voucher.
+- The stale project-page test now asserts the translated sentence-case cost labels.
+
+Verification:
+- `InvestmentSettlementTest` + `InvestmentWithdrawalTest` 77 passed (323 assertions); translation/info-tip 4 passed.
+- Browser checks at 1440px, 768px, 390px, 360px and 320px in English and Bangla; captures in `docs/design/investment-record-pilot/`.
+- Dark-mode phone check; `npm run build` passed; no page overflow at 320/360/390/768/1366/1440.
+
+Unchanged:
+- Withdraw principal and the withdrawal-voucher rule, security/guarantor fields, private contract download, create/edit/delete/Trash, company scope, permissions and all money/status rules.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-21 — Reseller Settings pilot
 
 What changed:
