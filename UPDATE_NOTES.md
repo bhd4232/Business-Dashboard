@@ -1,5 +1,21 @@
 # Update Notes
 
+## 2026-11-21 — Reseller Withdrawal Requests pilot
+
+What changed:
+- The queue uses compact rows and phone cards with reseller/phone, amount, method, account details, status and requested time.
+- Requested rows show Approve primary plus Mark paid; approved rows show Mark paid; Reject sits under `⋯`.
+- The Mark paid dialog groups payment reference, fund source, expense category and note in a Payment card; money columns use the site currency format.
+- The title info icon explains the approve/pay/reject flow. Reference, paid-at and voucher columns stay available through the column manager.
+
+Verification:
+- `ResellerCommissionTest` 12 passed (124 assertions); translation/info-tip passed.
+- Browser checks at 1440px and 390px, English and Bangla; captures in `docs/design/reseller-payout-requests-pilot/`.
+- Dark-mode phone check; `npm run build` passed; 320/360/390/768/1440 page widths show no overflow.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-21 — Reseller Deposits pilot
 
 What changed:

@@ -7549,5 +7549,6 @@
     "Edit exchange rate": "Edit exchange rate",
     "These rows are created and kept in sync by orders. Change the order to change a profit; staff cannot edit the ledger by hand.": "These rows are created and kept in sync by orders. Change the order to change a profit; staff cannot edit the ledger by hand.",
     "Adjustment": "Adjustment",
-    "Every movement of a reseller deposit is kept here: overpayments, order use, returns and staff adjustments. Add or Deduct creates a new entry; rows are never edited or deleted.": "Every movement of a reseller deposit is kept here: overpayments, order use, returns and staff adjustments. Add or Deduct creates a new entry; rows are never edited or deleted."
+    "Every movement of a reseller deposit is kept here: overpayments, order use, returns and staff adjustments. Add or Deduct creates a new entry; rows are never edited or deleted.": "Every movement of a reseller deposit is kept here: overpayments, order use, returns and staff adjustments. Add or Deduct creates a new entry; rows are never edited or deleted.",
+    "A reseller requests a withdrawal; staff approve and pay it, or reject it to release the amount. Mark paid creates a pending debit voucher in Finance.": "A reseller requests a withdrawal; staff approve and pay it, or reject it to release the amount. Mark paid creates a pending debit voucher in Finance."
 }
