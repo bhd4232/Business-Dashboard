@@ -1811,3 +1811,9 @@ Do not leave business-critical behavior only in code or conversation history.
 - The Fund Transfers fold lives in `FundTransfersWidget` + `resources/views/filament/vouchers/fund-transfers.blade.php` (`zz-ft-*` CSS), with `ftStatus`, approve/reject actions and the `?type=fund_transfer` form default.
 - Voucher view (`ViewVoucher`) uses the identity/amount header, fact cards, voucher details, approval trail, notes and attachments card; `VoucherViewData` carries the recorded values, and `VoucherInfolist` draws it.
 - Tests: `VouchersPilotTest`, `FundTransfersWidgetTest`, `VoucherViewDesignTest`, plus the existing voucher workflow, trash, isolation, translation and InfoTip suites.
+
+### Scan returns and courier return webhooks (2026-11-21)
+
+- **Courier → Scan returns** (`App\Filament\Pages\ScanReturns`, view `filament/pages/scan-returns.blade.php`): scan the invoice barcode / QR (camera or USB scanner), the courier tracking code or consignment id, or type the invoice number. It shows the receipt and a count form (good / damaged pieces per item); only counted pieces go back in stock through `ReturnedGoodsService::checkIn()`, the same rule as the order page's "Put returned goods back in stock". An order the courier did not report as returned is first marked Returned with a reason; a cancelled order only gets its parcel marked received.
+- **Webhooks:** `CourierService::updateStatus()` calls `expectReturnedParcel()`, which makes one `courier_returns` row (status `expected`) per booking when the courier says Returned, Cancelled for a parcel that had left, or `partial_delivered_return_*`; the last scan that leaves nothing to count sets it to `received`. A courier-reported Cancelled (a status that carries the courier's own word, `$providerStatus`) also cancels the order; a staff click on the booking does not.
+- Verify: `php artisan test --filter=ScanReturnsTest`, plus `OrderReturnedStockTest`, `Courier*`, `TranslationParityTest`, `InfoTip`.

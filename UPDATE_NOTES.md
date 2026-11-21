@@ -1,6 +1,28 @@
 # Update Notes
 
-## 2026-11-21 (latest) — Withdrawal voucher handled from the request list: Verify (ID or screenshot), Approve (account window)
+## 2026-11-21 (newest) — Scan returns, courier return webhooks counted, courier Cancelled cancels the order
+
+Owner questions: can returned products be scanned (invoice barcode / QR / invoice number, then the receipt shown), and are the courier's returned / cancelled webhooks counted correctly; if so, add a parcel scan as the last step of a return.
+
+Findings (webhook audit): Returned already returned the order and fed the customer risk counters once per order; Cancelled only changed `delivery_status` (order stayed in its stage); webhook returns never reached `courier_returns` (only ERP-made Steadfast return requests did); a partly delivered parcel's returning pieces were not counted anywhere.
+
+Owner decisions (asked in the session): staff count and confirm the pieces (a scan never moves stock); works for any order; a courier's Cancelled cancels the order; the webhook gaps are fixed in the same change.
+
+What changed:
+- `ScanReturns` page (Courier cluster) + view: find by invoice number or courier tracking code / consignment id, receipt, count form, mark-Returned-with-reason for an order the courier did not report, mark-received for a cancelled order.
+- `ReturnedGoodsService`: the stock logic of `PutReturnedGoodsBackInStockAction`, moved without change and shared; the action also closes the order's open return records when nothing is left to check.
+- `CourierService`: `expectReturnedParcel()` (one `courier_returns` row per booking when the courier says Returned / Cancelled after pickup / partial_delivered_return_*), courier-reported Cancelled cancels the order.
+- `CourierReturn`: statuses `expected`, `received`, `OPEN_STATUSES`. 26 lang keys (en + bn).
+- Docs: `CHANGELOG.md`, `docs/codebase-map/sales-orders-couriers.md`, `PROJECT_GUIDE.md`.
+
+Known limits: a courier-cancelled parcel that was already picked up gives its stock back on the books at once (the cancelled-order rule), before the goods are physically back; Scan returns then only marks the parcel received. A partial-delivery return is counted by the staff's count (nothing says which pieces the customer kept). The customer risk counters still count only Delivered / Returned / Cancelled bookings, not the partial-delivery return.
+
+Needs Bangla review: the 26 new keys, especially "Stage", "Qty", "Price", "Scan returns", "Expected at warehouse".
+
+Verification: `ScanReturnsTest` (11), plus `OrderReturnedStockTest`, `ScanParcelsTest`, `Courier*` tests, `TranslationParityTest`, `InfoTip*`, `ModuleGuardTest`, `CustomerRiskTest` (209 tests passed together). Full suite: see the commit status line.
+Commit status: committed and pushed to `ccr-257bf3da-5cegpn`; not on `main`. The modified Filament assets under `public/` are not part of it.
+
+## 2026-11-21 — Withdrawal voucher handled from the request list: Verify (ID or screenshot), Approve (account window)
 
 Owner report: after Verify, Approve warned about the missing account; Edit on the voucher gave a white screen. Owner request: the voucher shows and is handled in the withdrawal request list; Verify opens a window (transaction ID or screenshot); Approve opens a window to choose the account when none is set.
 
