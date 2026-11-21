@@ -1,5 +1,29 @@
 # Update Notes
 
+## 2026-11-22 — Product website fields: model, availability label, lead time, show-price switch, specifications, downloads, SEO text (Noor Solar move, step 3)
+
+Owner decision (2026-11-17..19): the Noor Solar site keeps its Next.js frontend and its backend moves into this ERP, with every current setting present, Bangla and English as separate fields. The old backend's product had fields the ERP product did not (model, stock status In Stock / Incoming / On Request, lead time, show-price switch, spec table, datasheet, SEO text). This step adds them to the ERP product and to the storefront API. The translation foundation from the other session (`HasTranslations`, `BanglaCompanion`) was merged in first and is used as it is: base column = English as typed, `translations.<field>.bn` = Bangla.
+
+What changed:
+- Product form (`ProductWebsiteSections`): **Website listing** (model number, short description, lead time, availability, show the price), **Specifications** (rows of label + value, each with a Bangla version, drag to order), **Downloads** (datasheet / manual / warranty / other; PDF, Word, Excel, ZIP or a picture up to 10 MB on the public disk; link text with a Bangla version) and **Search engine text** (page title, description).
+- `availability_mode`: `auto` (default, today's rule) or the owner's own label `in_stock` / `incoming` / `on_request`. A labelled product stays on the website with no stock. It never changes stock, `orderable` or checkout.
+- `show_price` (default on). Off: the API sends no price of the product at all (price, sale price, tiers, deal, variation prices), price sort and the sale filter put/leave it out so its price cannot be guessed, and the cart drops it with the issue code `quote_only`.
+- API: product card and detail carry `model`, `short_description`, `price_visible`, `availability`, `lead_time`; the detail also `specs`, `documents` and an own `seo`. Search finds a model number. Contract in `docs/api/storefront-api.md`.
+- A change to these fields, or to a spec row or a file, sends `product.updated` so the website refreshes the product.
+
+Decisions taken here that the owner may want to change (each is one line of code):
+- A product whose price is hidden cannot be bought through the cart (`quote_only`). The old site had no cart at all, so this is the only safe reading of "price hidden"; without it a visitor could order at a price the site never showed.
+- `isFeatured`, `sortOrder`, `isDemo`, `erpProductId` and `erpSyncedAt` of the old product are **not** added: featured / trending / new products come from the Offers section (CLAUDE.md rule), `isDemo` and the ERP sync fields are meaningless once the ERP is the backend. Product order on the site is "latest first".
+- The old site's text MOQ ("10 pcs") has no new field: the ERP's own numeric MOQ stays. The import (step 6) will read the number and report what it could not read.
+- Image alt text per image is not stored: the website can use the product name.
+- The product CSV import/export and the product view page do not show the new fields yet.
+
+Verification: `StorefrontApiProductWebsiteFieldsTest` (13) and `ProductWebsiteFieldsFormTest` (8) pass; the rules were broken on purpose one by one (listing rule, price hiding, cart refusal, price sort) and the matching tests failed each time. `TranslationParityTest`, `InfoTip*`, `MultiCompanyIsolationTest` pass. Full suite (`php artisan test`, 849 s): 4909 passed, 2 skipped, 2 failed. One failure was this change (`HasTranslationsTest` pinned Product's translatable fields; the expected list was updated, the test now passes). The other, `UserTrashTest` ("every column that points at users…", `email_mailbox_user.user_id`), is **not** from this work: it fails the same way on a clean `origin/main` (the mailbox-access table added with "limit a staff member to some mailboxes" was not entered in `UserTrashService`). It was left alone: whether those rows are records or not is the owner's call.
+
+Needs a look by a person: the new form sections were checked through Livewire tests (including the AI icon inside a specification row) but not yet in a browser at phone width.
+
+- Committed on `claude/funny-lamport-a3a61v`. Not on `main`.
+
 ## 2026-11-21 — Merge of `origin/main` into the feature branch (translation foundation now available)
 
 Why: `main` had moved 64 commits ahead of this branch, among them the Bangla translation foundation built in another session (`HasTranslations`, `translations` JSON columns on products / categories / offers / pages / slides / settings, `BanglaCompanion`, `ContentTranslationService`, `?lang=` on the storefront API). The next steps of the Noor Solar move (product fields, Website Settings page, content types) build on it.

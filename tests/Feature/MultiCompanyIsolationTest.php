@@ -106,7 +106,9 @@ use App\Models\PayoutBatch;
 use App\Models\PayoutBatchItem;
 use App\Models\Product;
 use App\Models\ProductCarousel;
+use App\Models\ProductDocument;
 use App\Models\ProductReview;
+use App\Models\ProductSpec;
 use App\Models\ProductVariantWarehouseStock;
 use App\Models\ProductVideo;
 use App\Models\ProfitProposal;
@@ -196,7 +198,7 @@ class MultiCompanyIsolationTest extends TestCase
             VoucherAttachment::class, FundTransfer::class,
             StorefrontSlide::class, SmsTemplate::class, SmsLog::class, EmailLog::class, EmailTemplate::class,
             EmailMailbox::class, EmailThread::class, EmailMessage::class, EmailAttachment::class, EmailLabel::class, EmailRule::class, EmailAiRun::class, EmailImport::class,
-            Lead::class, LeadItem::class, LeadAttachment::class, Quotation::class, QuotationItem::class,
+            Lead::class, LeadItem::class, LeadAttachment::class, ProductSpec::class, ProductDocument::class, Quotation::class, QuotationItem::class,
             AiInstructionVersion::class, AttentionItem::class, Conversation::class, ConversationChannel::class, ConversationModeEvent::class,
             ChaseMark::class, ChatOrderLink::class, CompanyFaq::class, KnowledgeDocument::class, QuickReply::class,
             CompanyApiKey::class, StorefrontCustomerToken::class, SupportChatThread::class, SupportChatMessage::class,

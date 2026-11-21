@@ -414,6 +414,9 @@ class ProductForm
                     ])
                     ->collapsible()
                     ->persistCollapsed(),
+
+                // Listing facts, specification table, downloads and SEO text for the Next.js website.
+                ...ProductWebsiteSections::sections(),
             ]);
     }
 

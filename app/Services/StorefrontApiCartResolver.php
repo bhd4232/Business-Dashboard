@@ -54,6 +54,14 @@ class StorefrontApiCartResolver
                 continue;
             }
 
+            // The website never shows this product's price (the owner turned it off), so it is not sold at that price:
+            // the visitor asks for a quotation instead.
+            if (! $product->showsPriceOnWebsite()) {
+                $issues[] = $this->issue($line, 'quote_only');
+
+                continue;
+            }
+
             if ($product->has_variants) {
                 $variant = $variantId ? $product->activeVariants->firstWhere('id', $variantId) : null;
 

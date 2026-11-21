@@ -97,20 +97,32 @@ Paginated product **cards**. Query:
 | Param | Meaning |
 | --- | --- |
 | `category` | category slug (`404 category_not_found` if unknown) |
-| `q` | search in name, SKU and brand (max 100 chars) |
-| `sort` | `latest` (default), `price_asc`, `price_desc`, `discount` (biggest percentage off first, full-price products last) |
-| `on_sale` | `1` = only products whose `sale_price` is below `price` |
+| `q` | search in name, SKU, model number and brand (max 100 chars) |
+| `sort` | `latest` (default), `price_asc`, `price_desc`, `discount` (biggest percentage off first, full-price products last). A product whose price is hidden (`price_visible: false`) sorts last by price and discount, so the order never gives its price away |
+| `on_sale` | `1` = only products whose `sale_price` is below `price` (never a product whose price is hidden) |
 | `collection` | `flash-sale`, `trending`, `new-arrivals` — only products in a **live** collection of that kind |
 | `slugs` | comma list (max 50); returns those products in that order, unpaginated — use it to refresh cart/wishlist lines |
 | `page`, `per_page` | `per_page` default 24, max 48 |
 
-Card fields: `id, sku, slug, name, brand, unit, category{id,name,slug}, image_url, price,
-sale_price, selling_price, has_discount, discount_percent, deal, stock, reorder_level,
-stock_status, is_preorder, orderable, moq, tier_prices, has_variants, collection_kinds, rating{average,count},
-created_at`. `collection_kinds` lists the live Offers → Collection kinds the product is in (`flash_sale`, `trending`, `new_arrivals`) — the website's "New" badge.
+Card fields: `id, sku, slug, name, brand, model, short_description, unit, category{id,name,slug}, image_url,
+price_visible, price, sale_price, selling_price, has_discount, discount_percent, deal, stock, reorder_level,
+stock_status, availability, lead_time, is_preorder, orderable, moq, tier_prices, has_variants, collection_kinds,
+rating{average,count}, created_at`. `collection_kinds` lists the live Offers → Collection kinds the product is in (`flash_sale`, `trending`, `new_arrivals`) — the website's "New" badge.
 
 * `stock_status` is `in_stock`, `low_stock` (the ERP's own rule: stock ≤ reorder level),
   `out_of_stock` or `preorder` (zero stock but pre-order allowed).
+* **Website listing fields** (admin: product form → *Website listing*; step 3 of the Noor Solar move).
+  `model` is the maker's model / part number. `short_description` and `lead_time` are plain text in the visitor's
+  language (see §2.1). `availability` is `null` while the product follows the stock (then `stock_status` is the
+  answer) or the owner's own label `in_stock`, `incoming` or `on_request`. A labelled product **stays in every list
+  with no stock** (a quotation-only product); a product that follows the stock is hidden at zero stock and no
+  pre-order, as before. The label never changes `stock` or `orderable`: a product with no stock is not orderable
+  whatever its label says.
+* **Show the price** (admin: *Show the price on the website*, on by default). With it off, `price_visible` is
+  `false`; `price`, `sale_price` and `selling_price` are `null`, `has_discount` is `false`, `discount_percent` is
+  `0`, `deal` is `null`, `tier_prices` is `[]`, a variation's `price` is `null` and `orderable` is `false`: no price
+  of the product leaves the ERP. The cart refuses the product (`quote_only`, §5): the visitor asks for a
+  quotation instead.
 * **Wholesale:** `moq` (minimum order quantity) and `tier_prices` (`[{min_qty, price}]`,
   ascending; malformed rows dropped). Tier prices apply to the base product only, never to variations.
 * `rating` counts **approved** reviews only.
@@ -122,7 +134,14 @@ inject), `description_text`, `weight_kg`, `gallery_urls`, `video_url`, `variants
 (`id, sku, options, label, price, stock, weight_kg, image_urls` — active variations only; a variation's `weight_kg` is its own weight, else the product's),
 `min_order_quantity`, `max_order_quantity` (the bounds the Blade product page and cart enforce),
 `preorder` (`{advance_percent}` or `null`), `reviews` (latest 10 approved; no customer or order ids),
-`related` (up to 4 cards, same category) and `seo`.
+`related` (up to 4 cards, same category), `specs`, `documents` and `seo`.
+
+* `specs` — the specification table in the admin's order: `[{label, value}]`, each in the visitor's language.
+* `documents` — files a visitor can download, in the admin's order: `[{kind, title, url}]`. `kind` is `datasheet`,
+  `manual`, `warranty` or `other`; `title` is the admin's link text, else the kind's own name, in the visitor's
+  language; `url` is a public, absolute link (the files are on the company's public storage).
+* `seo` — `{title, description}`: the admin's *Search engine text* when written (in the visitor's language), else
+  the product name and the first 160 characters of the description.
 
 ### `GET /slides`
 The Hero Slides for the company's active theme/template (schedule respected):
@@ -235,7 +254,7 @@ Body: `items` and an optional `address`. Answers what the cart costs **right now
 | Field | Meaning |
 | --- | --- |
 | `lines` | Priced lines: `slug, name, variant_id, variant_label, image_url, unit, quantity, unit_price, subtotal, moq, is_preorder` |
-| `issues` | What the ERP changed or dropped: `{ slug, variant_id, code, requested, quantity? }` with `code` = `unavailable` (not sold / no such variation), `variant_required`, `out_of_stock`, `quantity_adjusted` (raised to the minimum order quantity or capped at stock — `quantity` is the accepted amount). **The quote already shows the adjusted quantity; an order is refused until the customer has seen it.** |
+| `issues` | What the ERP changed or dropped: `{ slug, variant_id, code, requested, quantity? }` with `code` = `unavailable` (not sold / no such variation), `variant_required`, `out_of_stock`, `quote_only` (the product's price is hidden, so it is not sold through the cart: the line is dropped), `quantity_adjusted` (raised to the minimum order quantity or capped at stock — `quantity` is the accepted amount). **The quote already shows the adjusted quantity; an order is refused until the customer has seen it.** |
 | `subtotal`, `vat` | `vat` = `{ active, label, inclusive, amount, included }` — exclusive VAT is added to the total, inclusive VAT is only informational |
 | `delivery` | `inside` and `outside` rows (`fee, weight, billed_weight, time`) and `area` — the area the ERP detects from `address` (`null` without one). The client can never choose the area |
 | `totals`, `total` | Order total per area; `total` is for the detected area, `null` until an address is given |
@@ -478,8 +497,8 @@ Messages look like `{id, role: "user"|"assistant", body, source, contact, at}`. 
 ## 7. Keeping the website fresh
 
 The website caches ERP responses and refreshes them when the ERP sends a signed
-`product.updated` webhook (price/sale price/stock changes — see
-[`website-integration.md`](website-integration.md) §3). Other changes (banners, menus, categories,
+`product.updated` webhook (price/sale price/stock changes, and a change to a product's website listing fields,
+specification rows or downloadable files — see [`website-integration.md`](website-integration.md) §3). Other changes (banners, menus, categories,
 descriptions, collections) show up when the website's safety-net cache expires (default 2 minutes).
 
 ## 8. Not in this API yet

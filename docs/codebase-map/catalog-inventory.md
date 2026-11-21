@@ -1,4 +1,5 @@
 # Catalog & Inventory
+> Last checked: 2026-11-22, branch `claude/funny-lamport-a3a61v` (product website fields: `ProductSpec`, `ProductDocument`, `ProductWebsiteSections`, `availability_mode`, `show_price`)
 > Last checked: 2026-11-19, branch `ccr-842c0724-ddqvqb` (Bangla versions of product and category text: `Product`, `Category` use `HasTranslations` with a `translations` JSON column; `App\Filament\Forms\BanglaCompanion` adds the Bangla field with its AI icon in the product form, its Quick Edit and the category form; the product page's "Translate all to Bangla" button fills them)
 > Last checked: 2026-11-18, branch `claude/upbeat-franklin-hy6fhr` merged with `origin/main` (T9: `SupplierOrder`, `PurchaseReceipt` and `SupplierAccountAdjustment` are soft-deleted; their lines are hidden with them; `Trashed*` pages; restore re-books stock in one transaction; Products view page uses the card/fold design: identity/fact cards, details, wholesale, variations, media, description, and stacked Stock Movement History/Videos folds; list/form pilot from 2026-11-14 is unchanged)
 > Last checked: 2026-11-15, branch `feature/erp-pages-pilot` (Products view page now uses the card/fold design: identity/fact cards, details, wholesale, variations, media, description, and stacked Stock Movement History/Videos folds; list/form pilot from 2026-11-14 is unchanged)
@@ -50,6 +51,8 @@ The Catalog & Inventory module manages products, variants, categories, digital m
 | `app/Models/Supplier.php` | Vendor records tracking balances, purchase history, and payment ledgers. Soft-deleted (T4a, Trash page): purchases and payments keep pointing at a supplier in Trash (`->withTrashed()`), its balance still re-syncs, and the supplier CSV import restores a match from Trash. |
 | `app/Models/SupplierPayment.php` | Financial payment vouchers issued to suppliers against purchases. |
 | `app/Models/ProductCarousel.php` | Curated product groupings displayed in storefront slider carousels. Soft-deleted (T3). |
+| `app/Models/ProductSpec.php` | One row of a product's specification table (`label`, `value`, Bangla versions in `translations`, `sort_order`); saving or removing one refreshes the website (`RefreshesProductOnWebsite`). |
+| `app/Models/ProductDocument.php` | A file a visitor can download from the product page (`kind` datasheet / manual / warranty / other, `title`, `path` on the public disk, Bangla title in `translations`); deleting the row deletes the file. |
 | `app/Models/ProductReview.php` | Product reviews with approval statuses and ratings: a customer's (with order) or a website visitor's (no order or customer; optional `title`, `author_role`, `company_name`; only while the site's `guest_reviews_enabled` is on). Soft-deleted (T3): a review in Trash still counts as "already reviewed" (unique customer + product + order). |
 
 ### Services
@@ -79,6 +82,7 @@ The Catalog & Inventory module manages products, variants, categories, digital m
 | `app/Filament/Clusters/Inventory.php` | Navigation cluster for products, categories, stock ledgers, and media hub. |
 | `app/Filament/Clusters/Purchasing.php` | Navigation cluster for purchases, suppliers, shipments, and containers. |
 | `app/Filament/Resources/Products/ProductResource.php` | Filament resource for catalog management, pricing, and variants. |
+| `app/Filament/Resources/Products/Schemas/ProductWebsiteSections.php` | The product form's website sections: Website listing, Specifications (relationship repeater), Downloads (relationship repeater with a public-disk file, PDF / Office / ZIP / image only, 10 MB) and Search engine text; every text through `BanglaCompanion::pair()`. |
 | `app/Filament/Resources/Products/Pages/ListProducts.php` | Product listing table with search, category filtering, and export actions. |
 | `app/Filament/Resources/Products/Pages/CreateProduct.php` | Create form for new simple or variable catalog items. |
 | `app/Filament/Resources/Products/Pages/EditProduct.php` | Edit page for product data, variant matrices, and media. |
@@ -167,6 +171,8 @@ The Catalog & Inventory module manages products, variants, categories, digital m
 | `tests/Feature/SupplierCsvTest.php` | Tests supplier CSV import and sample template downloads. |
 | `tests/Feature/SupplierReportTest.php` | Tests supplier balance aggregation and PDF statement generation. |
 | `tests/Feature/LowStockNotificationTest.php` | Tests low-stock alert triggers when inventory crosses reorder thresholds. |
+| `tests/Feature/ProductWebsiteFieldsFormTest.php` | The product form's website sections: listing facts with Bangla versions, specification rows (add / edit / remove, required fields), downloads (public disk, allowed types, file deleted with the row). |
+| `tests/Feature/StorefrontApiProductWebsiteFieldsTest.php` | The API side: new card/detail fields, availability label and listing rule, hidden prices (payload, sort order, cart), specs, downloads, SEO text, company isolation, refresh webhook. |
 | `tests/Feature/MediaHubTest.php` | Tests media uploads, deduplication, and attachment to catalog products. |
 
 ## Routes and panels
@@ -187,7 +193,9 @@ The Catalog & Inventory module manages products, variants, categories, digital m
   - `POST /api/v1/purchase-import/media` -> `App\Http\Controllers\Api\V1\SupplierImportMediaController@store` (Bearer extension token; multipart file)
 
 ## Data
-- `products`: Product catalog table. Key columns: `id`, `company_id`, `stock_pool_id`, `name`, `slug`, `sku`, `price`, `sale_price`, `reseller_wholesale_rate` (nullable; what the reseller pays before the company cost per unit, else the lowest tier), `cost_price`, `stock`, `reorder_level`, `moq`, `has_variants`, `is_active`, `category_id`, `barcode`, `unit`, `brand`, `supplier_url`, `awaiting_purchase_id`, `vat_rate`, `status`, `gallery_images` (JSON), `variant_attributes` (JSON), `tier_prices` (JSON), `is_preorder`, `preorder_advance_percent`, `weight_kg`, `video_path`, `created_at`, `updated_at`.
+- `products`: Product catalog table. Key columns: `id`, `company_id`, `stock_pool_id`, `name`, `slug`, `sku`, `price`, `sale_price`, `reseller_wholesale_rate` (nullable; what the reseller pays before the company cost per unit, else the lowest tier), `cost_price`, website fields `model_number`, `short_description`, `lead_time`, `availability_mode` (`auto` default), `show_price` (default true), `meta_title`, `meta_description`, `translations` (JSON), `stock`, `reorder_level`, `moq`, `has_variants`, `is_active`, `category_id`, `barcode`, `unit`, `brand`, `supplier_url`, `awaiting_purchase_id`, `vat_rate`, `status`, `gallery_images` (JSON), `variant_attributes` (JSON), `tier_prices` (JSON), `is_preorder`, `preorder_advance_percent`, `weight_kg`, `video_path`, `created_at`, `updated_at`.
+- `product_specs`: `id`, `company_id`, `product_id`, `label`, `value`, `translations` (JSON), `sort_order`.
+- `product_documents`: `id`, `company_id`, `product_id`, `kind`, `title`, `translations` (JSON), `path`, `sort_order`.
 - `product_variants`: Variant SKU table. Key columns: `id`, `company_id`, `product_id`, `sku`, `options` (JSON), `cost_price`, `sale_price`, `reseller_wholesale_rate` (nullable; else the variation sale price), `stock`, `images` (JSON), `is_active`, `sort_order`, `weight_kg`, `reseller_suggested_price`, `created_at`, `updated_at`.
 - `categories`: Category taxonomy. Key columns: `id`, `company_id`, `name`, `slug`, `description`, `is_active`, `image`, `icon`, `tagline`, `created_at`, `updated_at`, `deleted_at` (T3).
 - `media`: Centralized media library. Key columns: `id`, `company_id`, `path`, `original_filename`, `mime_type`, `size`, `uploaded_by`, `created_at`, `updated_at`.
@@ -237,3 +245,4 @@ The Catalog & Inventory module manages products, variants, categories, digital m
 - `07_OFFERS_COMBO_LANDING_PAGE_PLAN.md` — Specifications for product bundle pricing and promotional reviews.
 
 - **Out-of-stock rule (2026-11-05):** `Product::scopeAvailableToBuy()` (`stock > 0` or `is_preorder`) hides sold-out products from the Blade storefront, the Next.js feed (`StorefrontCatalogService::visibleProducts()`), reseller stores and the reseller portal. `StorefrontListingCache::forgetCompanyIfAvailabilityChanged()` runs from `StockMovementService::syncProductStock()` and `ProductVariant::syncProductStock()` when stock crosses zero.
+- **Website listing rule (2026-11-22):** `Product::scopeListedOnWebsite()` = `availableToBuy()` OR `availability_mode` is `in_stock` / `incoming` / `on_request`; only the Next.js API (`StorefrontCatalogService`) uses it. `show_price` off removes the product's prices from the API and the cart refuses it (`quote_only`). Neither switch touches stock or the Blade storefront.
