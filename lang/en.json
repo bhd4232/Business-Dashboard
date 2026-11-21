@@ -7547,5 +7547,7 @@
     "Set monthly image limits and choose which roles need approval before attaching.": "Set monthly image limits and choose which roles need approval before attaching.",
     "Partner details": "Partner details",
     "Edit exchange rate": "Edit exchange rate",
-    "These rows are created and kept in sync by orders. Change the order to change a profit; staff cannot edit the ledger by hand.": "These rows are created and kept in sync by orders. Change the order to change a profit; staff cannot edit the ledger by hand."
+    "These rows are created and kept in sync by orders. Change the order to change a profit; staff cannot edit the ledger by hand.": "These rows are created and kept in sync by orders. Change the order to change a profit; staff cannot edit the ledger by hand.",
+    "Adjustment": "Adjustment",
+    "Every movement of a reseller deposit is kept here: overpayments, order use, returns and staff adjustments. Add or Deduct creates a new entry; rows are never edited or deleted.": "Every movement of a reseller deposit is kept here: overpayments, order use, returns and staff adjustments. Add or Deduct creates a new entry; rows are never edited or deleted."
 }
