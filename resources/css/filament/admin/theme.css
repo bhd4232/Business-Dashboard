@@ -18106,3 +18106,132 @@ a.zz-ai-tool-card:hover {
     font-size: 0.6875rem;
     overflow-wrap: anywhere;
 }
+
+/* Reseller deposits pilot: compact ledger rows and phone cards. */
+.fi-resource-reseller-deposits.zz-list-page .zz-deposit-card-cell,
+.fi-resource-reseller-deposits.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-reseller-deposits.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+@media (max-width: 767px) {
+    .fi-resource-reseller-deposits.zz-list-page .fi-ta-table {
+        width: 100%;
+        min-width: 0;
+        table-layout: fixed;
+    }
+
+    .fi-resource-reseller-deposits.zz-list-page .fi-ta-table tbody {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .fi-resource-reseller-deposits.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-reseller-deposits.zz-list-page .fi-ta-row {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-reseller-deposits.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-reseller-deposits.zz-list-page .fi-ta-row > .zz-deposit-card-cell,
+    .fi-resource-reseller-deposits.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+}
+
+.zz-deposit-card {
+    display: grid;
+    gap: 0.5rem;
+    min-width: 0;
+    white-space: normal;
+}
+
+.zz-deposit-card-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+}
+
+.zz-deposit-card-identity {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    gap: 0.125rem;
+}
+
+.zz-deposit-card-identity b {
+    color: var(--ol-ink);
+    font-size: 0.9375rem;
+    font-weight: 750;
+    overflow-wrap: anywhere;
+}
+
+.zz-deposit-card-identity span {
+    color: var(--ol-muted);
+    font-size: 0.75rem;
+    overflow-wrap: anywhere;
+}
+
+.zz-deposit-card-amount {
+    flex: none;
+    font-size: 0.9375rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.zz-deposit-card-amount.is-positive { color: var(--ol-okink); }
+.zz-deposit-card-amount.is-negative { color: var(--ol-badink); }
+
+.zz-deposit-card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+}
+
+.zz-deposit-card-chip {
+    padding: 0.1875rem 0.5rem;
+    border-radius: 999px;
+    background: var(--ol-chip);
+    color: var(--ol-chipink);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.zz-deposit-card-date {
+    color: var(--ol-muted);
+    font-size: 0.6875rem;
+}
+
+.zz-deposit-card-order {
+    margin: 0;
+    color: var(--ol-ink2);
+    font-size: 0.75rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.zz-deposit-card-note {
+    margin: 0;
+    color: var(--ol-ink2);
+    font-size: 0.75rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+.zz-deposit-card-by {
+    margin: 0;
+    color: var(--ol-muted);
+    font-size: 0.6875rem;
+}

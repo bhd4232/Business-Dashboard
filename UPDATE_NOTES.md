@@ -1,5 +1,21 @@
 # Update Notes
 
+## 2026-11-21 — Reseller Deposits pilot
+
+What changed:
+- The deposit ledger uses compact rows and phone cards with reseller/phone, signed amount, type, order, note, date and who made the entry.
+- Add to deposit is pinned on a phone; Deduct remains in the page menu.
+- Add and Deduct dialogs group Reseller, Amount and Reason in an Adjustment card; money columns use the site currency format.
+- The title info icon explains that entries are never edited or deleted.
+
+Verification:
+- `ResellerDepositAdminTest` 13 passed (95 assertions); translation/info-tip passed.
+- Browser checks at 1440px and 390px, English and Bangla; captures in `docs/design/reseller-deposits-pilot/`.
+- Dark-mode phone check; `npm run build` passed; 320/360/390/768/1440 page and 320px Add dialog widths show no overflow.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-21 — Reseller Profits pilot
 
 What changed:

@@ -6,10 +6,12 @@ use App\Filament\Clusters\Resellers;
 use App\Filament\Resources\ResellerDeposits\Pages\ListResellerDeposits;
 use App\Filament\Resources\Resellers\ResellerResource;
 use App\Models\ResellerDepositEntry;
+use App\Support\MoneyFormatter;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\Auth;
@@ -70,12 +72,16 @@ class ResellerDepositResource extends Resource
                     }),
                 TextColumn::make('amount')
                     ->label(__('Amount'))
-                    ->numeric(2)
+                    ->formatStateUsing(fn ($state): string => MoneyFormatter::currency((float) $state))
                     ->color(fn (ResellerDepositEntry $record): string => (float) $record->amount < 0 ? 'danger' : 'success')
                     ->sortable(),
                 TextColumn::make('order.order_number')->label(__('Order'))->placeholder('-')->searchable(),
                 TextColumn::make('note')->label(__('Reason / note'))->placeholder('-')->wrap()->searchable(),
                 TextColumn::make('createdBy.name')->label(__('Done by'))->placeholder(__('Automatic')),
+                ViewColumn::make('phone_card')
+                    ->view('filament.reseller-deposits.list-card')
+                    ->label('')
+                    ->hiddenFrom('md'),
             ])
             ->filters([
                 SelectFilter::make('customer_id')
