@@ -1,4 +1,5 @@
 # Catalog & Inventory
+> Last checked: 2026-11-21, branch `feature/erp-pages-pilot` (Stock Movements list/view/create/edit and the Transfer stock dialog use compact cards; no model, stock rule, permission or no-delete change)
 > Last checked: 2026-11-21, branch `feature/erp-pages-pilot` (Warehouses list/create/edit/Trash use compact cards and phone cards; no model, guard, stock-link or Trash rule changed)
 > Last checked: 2026-11-21, branch `feature/erp-pages-pilot` (Categories list/view/form/Trash use compact cards and phone cards; no model, storefront fallback, product-link or Trash rule changed)
 > Last checked: 2026-11-16, branch `feature/erp-pages-pilot` (Suppliers pilot: compact list/phone cards, identity/facts view, open-card form, Restore-first Trash; Tier B keeps its plain header)
@@ -263,3 +264,10 @@ The Catalog & Inventory module manages products, variants, categories, digital m
 - The table uses a building icon, two-line warehouse identity (name + address), code badge, contact/phone, Default and Status badges; Edit is primary and Delete is in a guarded `⋯` menu. The default warehouse has no Delete menu.
 - `resources/views/filament/warehouses/list-card.blade.php` and `zz-warehouse-*` CSS — phone cards.
 - Create/edit keep the existing Warehouse details card, InfoTip, fields and validation; the sticky form save action is the shared one. No model, service, route, guard, stock-link or permission change.
+
+## Stock Movements pilot (2026-11-21)
+
+- `StockMovementResource`, `ListStockMovements`, `ViewStockMovement` — translated resource/page labels, shared list layer, pinned Add movement, existing Transfer stock action and compact view title.
+- `StockMovementsTable` — product/SKU or variation, warehouse, translated type, signed impact + entered quantity, reason/date, View primary and a guarded Edit menu; no Delete or bulk action.
+- `resources/views/filament/stock-movements/{list-card,view-head,view-facts,view-details}.blade.php` and scoped `zz-movement-*` CSS — phone cards and compact view.
+- Create/Edit use the shared sticky save action and Movement details card; the Transfer stock dialog groups the same fields in a card. No model, service, route, stock rule, permission or immutable-ledger change.

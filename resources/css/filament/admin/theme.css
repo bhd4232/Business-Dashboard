@@ -19323,3 +19323,214 @@ a.zz-ai-tool-card:hover {
     color: var(--ol-muted);
     font-size: 0.75rem;
 }
+
+/* Stock movement ledger pilot: compact rows, phone cards and view. */
+.fi-resource-stock-movements.zz-list-page .zz-movement-card-cell,
+.fi-resource-stock-movements.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-stock-movements.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+@media (max-width: 767px) {
+    .fi-resource-stock-movements.zz-list-page .fi-ta-table {
+        width: 100%;
+        min-width: 0;
+        table-layout: fixed;
+    }
+
+    .fi-resource-stock-movements.zz-list-page .fi-ta-table tbody {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .fi-resource-stock-movements.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-stock-movements.zz-list-page .fi-ta-row {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-stock-movements.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-stock-movements.zz-list-page .fi-ta-row > .zz-movement-card-cell,
+    .fi-resource-stock-movements.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+
+    .fi-resource-stock-movements.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-stock-movements.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+}
+
+.zz-movement-card {
+    display: grid;
+    width: 100%;
+    gap: 0.375rem;
+    min-width: 0;
+    white-space: normal;
+}
+
+.zz-movement-card-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+}
+
+.zz-movement-card-media {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border: 1px solid var(--ol-line);
+    border-radius: 0.625rem;
+    background: var(--ol-head);
+    color: var(--ol-muted);
+}
+
+.zz-movement-card-identity {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    gap: 0.125rem;
+}
+
+.zz-movement-card-identity b {
+    color: var(--ol-ink);
+    font-size: 0.9375rem;
+    font-weight: 750;
+    overflow-wrap: anywhere;
+}
+
+.zz-movement-card-identity span {
+    color: var(--ol-muted);
+    font-size: 0.75rem;
+    overflow-wrap: anywhere;
+}
+
+.zz-movement-card-type {
+    flex: none;
+    padding: 0.1875rem 0.5rem;
+    border-radius: 999px;
+    background: var(--ol-chip);
+    color: var(--ol-chipink);
+    font-size: 0.6875rem;
+    font-weight: 650;
+    white-space: nowrap;
+}
+
+.zz-movement-card-type.is-in {
+    background: var(--ol-okbg);
+    color: var(--ol-okink);
+}
+
+.zz-movement-card-type.is-out {
+    background: var(--ol-badbg);
+    color: var(--ol-badink);
+}
+
+.zz-movement-card-type.is-warn {
+    background: var(--ol-warnbg);
+    color: var(--ol-warnink);
+}
+
+.zz-movement-card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.625rem;
+    color: var(--ol-muted);
+    font-size: 0.75rem;
+    overflow-wrap: anywhere;
+}
+
+.zz-movement-card-impact-row {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    color: var(--ol-muted);
+    font-size: 0.75rem;
+}
+
+.zz-movement-card-impact {
+    font-size: 1rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+.zz-movement-card-impact.is-in,
+.zz-movement-impact.is-in {
+    color: var(--ol-okink);
+}
+
+.zz-movement-card-impact.is-out,
+.zz-movement-impact.is-out {
+    color: var(--ol-badink);
+}
+
+.zz-movement-card-reason {
+    margin: 0;
+    color: var(--ol-ink2);
+    font-size: 0.75rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+.zz-stock-movement-page .zz-movement-media {
+    align-content: center;
+    justify-content: center;
+    background: var(--pv-soft);
+    color: var(--pv-softink);
+}
+
+.zz-stock-movement-page .zz-movement-impact {
+    font-variant-numeric: tabular-nums;
+}
+
+.zz-stock-movement-page .zz-movement-impact.is-in {
+    color: var(--pv-okink);
+}
+
+.zz-stock-movement-page .zz-movement-impact.is-out {
+    color: var(--pv-badink);
+}
+
+.zz-stock-movement-page .zz-movement-kv {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 2rem;
+}
+
+.zz-stock-movement-page .zz-movement-kv > div:nth-child(2) {
+    padding-top: 0;
+    border-top: 0;
+}
+
+.zz-stock-movement-page .zz-movement-kv > .zz-movement-full {
+    grid-column: 1 / -1;
+}
+
+@media (max-width: 767px) {
+    .zz-stock-movement-page .zz-movement-kv {
+        grid-template-columns: minmax(0, 1fr);
+        column-gap: 0;
+    }
+
+    .zz-stock-movement-page .zz-movement-kv > div:nth-child(2) {
+        padding-top: 0.5rem;
+        border-top: 1px solid var(--pv-line);
+    }
+}
