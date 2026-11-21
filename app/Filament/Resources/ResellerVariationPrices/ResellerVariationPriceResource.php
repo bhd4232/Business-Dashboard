@@ -17,6 +17,7 @@ use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\TextInputColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -110,6 +111,10 @@ class ResellerVariationPriceResource extends Resource
                         $price = is_numeric($state) && (float) $state > 0 ? round((float) $state, 2) : null;
                         $record->update(['reseller_suggested_price' => $price]);
                     }),
+                ViewColumn::make('phone_card')
+                    ->view('filament.reseller-variation-prices.list-card')
+                    ->label('')
+                    ->hiddenFrom('md'),
             ])
             ->filters([
                 Filter::make('no_reseller_wholesale_rate')
@@ -208,7 +213,7 @@ class ResellerVariationPriceResource extends Resource
     }
 
     /** Prices are edited from the table itself, which needs the right to change products. */
-    protected static function canEditPrices(): bool
+    public static function canEditPrices(): bool
     {
         return Auth::user()?->canPerformModelAbility('update', Product::class) ?? false;
     }

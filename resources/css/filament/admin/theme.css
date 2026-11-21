@@ -18660,3 +18660,44 @@ a.zz-ai-tool-card:hover {
     outline: 2px solid var(--ol-accent);
     outline-offset: 1px;
 }
+
+/* Reseller variation prices pilot: editable phone cards, desktop table unchanged. */
+.fi-resource-reseller-variation-prices.zz-list-page .zz-price-card-cell,
+.fi-resource-reseller-variation-prices.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-reseller-variation-prices.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+@media (max-width: 767px) {
+    .fi-resource-reseller-variation-prices.zz-list-page .fi-ta-table {
+        width: 100%;
+        min-width: 0;
+        table-layout: fixed;
+    }
+
+    .fi-resource-reseller-variation-prices.zz-list-page .fi-ta-table tbody {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .fi-resource-reseller-variation-prices.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-reseller-variation-prices.zz-list-page .fi-ta-row {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-reseller-variation-prices.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-reseller-variation-prices.zz-list-page .fi-ta-row > .zz-price-card-cell,
+    .fi-resource-reseller-variation-prices.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+}
