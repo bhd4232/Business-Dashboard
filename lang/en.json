@@ -7546,5 +7546,6 @@
     "Select a single company from the switcher above to manage its Image Generation governance.": "Select a single company from the switcher above to manage its Image Generation governance.",
     "Set monthly image limits and choose which roles need approval before attaching.": "Set monthly image limits and choose which roles need approval before attaching.",
     "Partner details": "Partner details",
-    "Edit exchange rate": "Edit exchange rate"
+    "Edit exchange rate": "Edit exchange rate",
+    "These rows are created and kept in sync by orders. Change the order to change a profit; staff cannot edit the ledger by hand.": "These rows are created and kept in sync by orders. Change the order to change a profit; staff cannot edit the ledger by hand."
 }
