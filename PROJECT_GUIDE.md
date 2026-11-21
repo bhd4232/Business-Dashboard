@@ -947,6 +947,7 @@ Purchase behavior:
 - Broadcasts list/create/edit now use the compact card language; test-before-send and messaging rules are unchanged.
 - Accounts list/view/create/edit/Trash now use the compact card language; system-account protection, opening balances and ledger rules are unchanged.
 - Expense Categories list/view/create/edit/Trash now use the compact card language; slug uniqueness, active state, expense guard rules and permissions are unchanged.
+- Inventory Categories list/view/create/edit/Trash now use the compact card language; image/icon/tagline/description, storefront fallback, slug uniqueness, product links, Trash rules and permissions are unchanged.
 - Smart Scans list/view/create/review now use the compact card language; AI configuration, private photo storage, all-or-nothing publishing and permissions are unchanged.
 - Transaction Ledgers list/view now use the compact flat-row/phone-card language; the ledger is read-only and its amounts, references and note are unchanged.
 - Supplier Orders list/view/create/edit now use the compact card language; deleting an order still returns stock or is refused when the pieces were sold.

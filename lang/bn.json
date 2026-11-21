@@ -7583,5 +7583,14 @@
     "Investment record": "বিনিয়োগ রেকর্ড",
     "Invested at": "বিনিয়োগের তারিখ",
     "Edit security instrument": "জামানতের কাগজ সম্পাদনা",
-    "Edit witness": "সাক্ষী সম্পাদনা"
+    "Edit witness": "সাক্ষী সম্পাদনা",
+    "Category image": "ক্যাটাগরির ছবি",
+    "Category icon": "ক্যাটাগরির আইকন",
+    "Category media": "ক্যাটাগরির মিডিয়া",
+    "Icon fallback": "বিকল্প আইকন",
+    "Linked products": "সংযুক্ত পণ্য",
+    "Category details": "ক্যাটাগরির বিবরণ",
+    "Category initial": "ক্যাটাগরির প্রথম অক্ষর",
+    "Product category": "পণ্য ক্যাটাগরি",
+    "Categories trash": "ক্যাটাগরি ট্র্যাশ"
 }
