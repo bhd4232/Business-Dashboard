@@ -17724,3 +17724,130 @@ a.zz-ai-tool-card:hover {
         min-height: 2.75rem;
     }
 }
+
+/* Exchange Rates pilot: compact rows, phone rate cards and forms. */
+.fi-resource-exchange-rates.zz-list-page .zz-rate-card-cell,
+.fi-resource-exchange-rates.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-exchange-rates.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+@media (max-width: 767px) {
+    .fi-resource-exchange-rates.zz-list-page .fi-ta-table {
+        width: 100%;
+        min-width: 0;
+        table-layout: fixed;
+    }
+
+    .fi-resource-exchange-rates.zz-list-page .fi-ta-table tbody {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .fi-resource-exchange-rates.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-exchange-rates.zz-list-page .fi-ta-row {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-exchange-rates.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-exchange-rates.zz-list-page .fi-ta-row > .zz-rate-card-cell,
+    .fi-resource-exchange-rates.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+
+    .fi-resource-exchange-rates.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-exchange-rates.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+}
+
+.zz-rate-card {
+    display: grid;
+    gap: 0.5rem;
+    min-width: 0;
+    white-space: normal;
+}
+
+.zz-rate-card-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+}
+
+.zz-rate-card-identity {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    gap: 0.125rem;
+}
+
+.zz-rate-card-identity b {
+    color: var(--ol-ink);
+    font-size: 0.9375rem;
+    font-weight: 750;
+    overflow-wrap: anywhere;
+}
+
+.zz-rate-card-identity span {
+    color: var(--ol-muted);
+    font-size: 0.75rem;
+}
+
+.zz-rate-card-chip {
+    flex: none;
+    padding: 0.1875rem 0.5rem;
+    border-radius: 999px;
+    background: var(--ol-chip);
+    color: var(--ol-chipink);
+    font-size: 0.6875rem;
+    font-weight: 650;
+}
+
+.zz-rate-card-value {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-width: 0;
+    padding: 0.375rem 0.5rem;
+    border-radius: 0.5rem;
+    background: var(--ol-page);
+}
+
+.zz-rate-card-value b {
+    color: var(--ol-ink);
+    font-size: 1.125rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+.zz-rate-card-value span {
+    color: var(--ol-muted);
+    font-size: 0.6875rem;
+    text-align: end;
+}
+
+.zz-rate-card-note {
+    margin: 0;
+    color: var(--ol-muted);
+    font-size: 0.6875rem;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
