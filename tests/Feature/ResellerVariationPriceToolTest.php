@@ -144,6 +144,19 @@ class ResellerVariationPriceToolTest extends TestCase
         $this->assertSame(750.0, $this->medium->fresh()->resellerSuggestedPrice());
     }
 
+    public function test_the_phone_card_uses_compact_markup_and_updates_prices(): void
+    {
+        Livewire::test(ListResellerVariationPrices::class)
+            ->assertSeeHtml('zz-list-page')
+            ->assertSeeHtml('zz-price-card')
+            ->call('updatePhonePrice', $this->small->getKey(), 'reseller_wholesale_rate', '350.5')
+            ->call('updatePhonePrice', $this->small->getKey(), 'reseller_suggested_price', '525.5');
+
+        $this->assertSame(350.5, (float) $this->small->fresh()->reseller_wholesale_rate);
+        $this->assertSame(525.5, $this->small->fresh()->resellerSuggestedPrice());
+        $this->assertSame(400.0, $this->small->fresh()->baseSalePrice());
+    }
+
     public function test_only_staff_who_may_view_products_and_only_with_the_reseller_module_on_get_the_page(): void
     {
         $this->assertTrue(ResellerVariationPriceResource::canViewAny());

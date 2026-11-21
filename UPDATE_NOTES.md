@@ -1,5 +1,22 @@
 # Update Notes
 
+## 2026-11-21 — Reseller Variation Selling Prices pilot
+
+What changed:
+- Desktop keeps the quick inline price table.
+- Phones get compact editable cards with product, variation/SKU, wholesale price and the two price fields.
+- A card checkbox keeps the bulk Set same price / Clear actions usable on a phone.
+- The phone save path uses the same normalization and permission as the inline columns.
+- The old visible subheading moved into the title's info icon.
+
+Verification:
+- `ResellerVariationPriceToolTest` 9 passed (52 assertions); translation/info-tip passed.
+- Browser checks at 1440px and 390px, English and Bangla; captures in `docs/design/reseller-variation-prices-pilot/`.
+- Phone selection and bulk-action availability checked; dark-mode phone check; `npm run build` passed; 320/360/390/768/1440 width check found no overflow.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-21 — Reseller Product Selling Prices pilot
 
 What changed:
