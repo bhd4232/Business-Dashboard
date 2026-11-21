@@ -210,6 +210,8 @@ class ResellerCommissionTest extends TestCase
         $this->actingAs(User::factory()->create(['role' => 'super_admin', 'is_active' => true]));
 
         Livewire::test(ListResellerPayoutRequests::class)
+            ->assertSeeHtml('zz-list-page')
+            ->assertSeeHtml('zz-payout-card')
             ->assertCanSeeTableRecords([$paid, $rejected])
             ->callTableAction('markPaid', $paid, data: [
                 'payment_reference' => 'TRX123',

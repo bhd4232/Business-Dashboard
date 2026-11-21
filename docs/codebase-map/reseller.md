@@ -1,4 +1,5 @@
 # Reseller Program & Portal
+> Last checked: 2026-11-21 (Reseller withdrawal requests use the compact queue and card-styled Mark paid/Reject dialogs; no status, balance or voucher rule changed)
 > Last checked: 2026-11-21 (Reseller deposits use the compact read-only ledger cards and card-styled Add/Deduct dialogs; no balance or adjustment rule changed)
 > Last checked: 2026-11-21 (Reseller profits use the compact read-only ledger layer with phone cards; no commission or order rule changed)
 > Last checked: 2026-11-16 (admin Resellers pilot: KPI/tabs/compact list and phone cards, identity/facts view, card edit form, same Trash layer; public portal unchanged)
