@@ -405,16 +405,42 @@ Body (only `name` and `phone` are required):
 | `message?` | Free text (max 4000). Becomes the lead's note. |
 | `items?` | Up to 50 lines: `{ "product_slug"?, "name"?, "model"?, "quantity"?, "unit_note"? }`. A line needs a `product_slug` or a `name`. |
 | `source_page?`, `utm_source?`, `utm_medium?`, `utm_campaign?` | Where on the site it was sent from and the campaign that brought the buyer. |
-| `external_reference?` | Any unique string the website makes per form submit. Sending it again returns the request already received (`200`, not a second lead). |
+| `external_reference?` | Any unique string the website makes per form submit. Sending it again returns the request already received (`200`, not a second lead, and its file is not stored again). |
+| `attachment?` | One file (a BOQ, datasheet or photo), sent as `multipart/form-data` instead of JSON. PDF, `xlsx`, `xls`, `csv`, `jpg`, `jpeg`, `png` or `webp`, up to 10 MB, and the first bytes must match the type. |
 | `client_ip` | The visitor's address. The limiter (`storefront-lead`, 10 a minute) counts per visitor, not per website server. |
+| `X-Customer-Token` (header, optional) | A signed-in customer's token (§6). It ties the request to their account so it appears in `GET /account/quote-requests`. A missing, expired or wrong token never affects the request: it is just not linked. |
 
 A line whose `product_slug` is one of the company's products is stored under the **product's own name** and linked
 to it; any other line keeps the name the buyer typed. A line with a slug that matches no product and no typed
 name is left out (the request is still saved). Another company's products are never matched.
 
-Answers: `201 {data:{reference, external_reference, status, items_count, created_at}}` (`200` with the same
-shape for a repeated `external_reference`), `422` with `errors` for field mistakes, `429` when one visitor sends
-too many. Staff see the request on the lead's page, under **Website request**.
+Answers: `201 {data:{reference, external_reference, status, items_count, attachments_count, created_at}}` (`200`
+with the same shape for a repeated `external_reference`), `422` with `errors` for field mistakes, `429` when one
+visitor sends too many. A refused file is `422` with `errors.attachment[0]` set to a code the website words in
+Bangla or English itself: `type_not_allowed`, `not_a_valid_file` (the bytes do not match the type), `too_large`
+or `upload_failed`; nothing is saved then. If the file could not be stored (the ERP's storage is down) the
+request is still saved and `attachments_count` is `0`, so the website can ask the buyer to send the file another
+way. Staff see the request on the lead's page, under **Website request**, and download the file there: it is on
+the company's private storage, offered only as a download, only to staff of that company who may use CRM.
+
+### `GET /account/quote-requests` (needs `X-Customer-Token`)
+The signed-in customer's own requests, newest first, 10 a page (`?page=`): `data[{reference, status, company,
+location, quantity, message, items[{name, model, quantity, unit_note, product_slug}], attachments[{filename, size,
+mime}], created_at}]` and `meta{current_page, last_page, total}`. Only requests sent **while signed in** are listed
+(a request sent as a guest is not linked afterwards); one in the ERP's Trash is not listed. `status` is the lead's
+stable key (`new`, `contacted`, `quoted`, `won`, `lost`); staff notes, the assignee and any value are never in the
+answer, and there is no file download link for customers.
+
+### `POST /reviews` (a review without an account)
+A visitor who is not a customer reviews a product. **Off** until the owner turns on *Visitors can review
+products without an account* on the Next.js site row (`403 guest_reviews_disabled` while off). Body:
+`product_slug`, `author_name` (2-100), `rating` (1-5), `comment` (10-2000, plain text: `<` and `>` are refused),
+and optional `author_role`, `company`, `title` (max 150), `client_ip`. The product must be one the website shows
+(`404 product_not_found` otherwise). The review is stored as **pending** and is shown on the website (`reviews`
+of `GET /products/{slug}`, now with `title`, `author_role` and `company`) and counted in the rating only after
+the owner approves it under Reviews. Limit: 5 in 10 minutes per visitor (`client_ip`), wrong input counts too.
+Answers `201 {data:{status:"pending", rating}}`. A spam-trap field is the website's job. Reviews from customers
+with an order stay on `POST /account/orders/{order_number}/reviews`.
 
 ## 6.1 Support chat (the website chat button)
 

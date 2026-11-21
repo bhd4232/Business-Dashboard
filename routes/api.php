@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\V1\StorefrontCheckoutController;
 use App\Http\Controllers\Api\V1\StorefrontController;
 use App\Http\Controllers\Api\V1\StorefrontOrderTrackingController;
 use App\Http\Controllers\Api\V1\StorefrontQuoteRequestController;
+use App\Http\Controllers\Api\V1\StorefrontReviewController;
 use App\Http\Controllers\Api\V1\SupplierImportController;
 use App\Http\Controllers\Api\V1\SupplierImportMediaController;
 use App\Http\Controllers\Api\V1\SupplierImportPairController;
@@ -118,6 +119,9 @@ Route::prefix('v1/storefront')
         // Quotation requests from the site's quote form: a CRM Lead with the products the buyer listed.
         Route::post('quote-requests', [StorefrontQuoteRequestController::class, 'store'])->middleware('throttle:storefront-lead');
 
+        // A product review from a visitor with no account (off until the owner allows it; always moderated).
+        Route::post('reviews', [StorefrontReviewController::class, 'store'])->middleware('throttle:storefront-review');
+
         // Order tracking for visitors who are not signed in (Phase 3).
         Route::post('orders/track', [StorefrontOrderTrackingController::class, 'track']);
         Route::get('orders/{order_number}/tracking', [StorefrontOrderTrackingController::class, 'byToken']);
@@ -139,6 +143,7 @@ Route::prefix('v1/storefront')
                 Route::patch('profile', [StorefrontAccountController::class, 'updateProfile']);
                 Route::put('password', [StorefrontAccountController::class, 'updatePassword']);
                 Route::get('activity', [StorefrontAccountController::class, 'activity']);
+                Route::get('quote-requests', [StorefrontQuoteRequestController::class, 'index']);
                 Route::get('orders', [StorefrontAccountController::class, 'orders']);
                 Route::get('orders/{order_number}', [StorefrontAccountController::class, 'order']);
                 Route::post('orders/{order_number}/reorder', [StorefrontAccountController::class, 'reorder']);

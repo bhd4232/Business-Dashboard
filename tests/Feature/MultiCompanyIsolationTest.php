@@ -84,6 +84,7 @@ use App\Models\KnowledgeDocument;
 use App\Models\LandedCostLine;
 use App\Models\LcFile;
 use App\Models\Lead;
+use App\Models\LeadAttachment;
 use App\Models\LeadItem;
 use App\Models\MachineSerial;
 use App\Models\Media;
@@ -195,7 +196,7 @@ class MultiCompanyIsolationTest extends TestCase
             VoucherAttachment::class, FundTransfer::class,
             StorefrontSlide::class, SmsTemplate::class, SmsLog::class, EmailLog::class, EmailTemplate::class,
             EmailMailbox::class, EmailThread::class, EmailMessage::class, EmailAttachment::class, EmailLabel::class, EmailRule::class, EmailAiRun::class, EmailImport::class,
-            Lead::class, LeadItem::class, Quotation::class, QuotationItem::class,
+            Lead::class, LeadItem::class, LeadAttachment::class, Quotation::class, QuotationItem::class,
             AiInstructionVersion::class, AttentionItem::class, Conversation::class, ConversationChannel::class, ConversationModeEvent::class,
             ChaseMark::class, ChatOrderLink::class, CompanyFaq::class, KnowledgeDocument::class, QuickReply::class,
             CompanyApiKey::class, StorefrontCustomerToken::class, SupportChatThread::class, SupportChatMessage::class,

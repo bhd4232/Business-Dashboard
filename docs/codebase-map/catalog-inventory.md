@@ -47,7 +47,7 @@ The Catalog & Inventory module manages products, variants, categories, digital m
 | `app/Models/Supplier.php` | Vendor records tracking balances, purchase history, and payment ledgers. Soft-deleted (T4a, Trash page): purchases and payments keep pointing at a supplier in Trash (`->withTrashed()`), its balance still re-syncs, and the supplier CSV import restores a match from Trash. |
 | `app/Models/SupplierPayment.php` | Financial payment vouchers issued to suppliers against purchases. |
 | `app/Models/ProductCarousel.php` | Curated product groupings displayed in storefront slider carousels. Soft-deleted (T3). |
-| `app/Models/ProductReview.php` | Customer product reviews with approval statuses and ratings. Soft-deleted (T3): a review in Trash still counts as "already reviewed" (unique customer + product + order). |
+| `app/Models/ProductReview.php` | Product reviews with approval statuses and ratings: a customer's (with order) or a website visitor's (no order or customer; optional `title`, `author_role`, `company_name`; only while the site's `guest_reviews_enabled` is on). Soft-deleted (T3): a review in Trash still counts as "already reviewed" (unique customer + product + order). |
 
 ### Services
 | Path | What it does |

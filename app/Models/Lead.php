@@ -37,6 +37,7 @@ class Lead extends Model
     protected $fillable = [
         'company_id', 'name', 'phone', 'email', 'source', 'external_reference', 'reference', 'status',
         'company_name', 'location', 'quantity_note', 'source_page', 'utm_source', 'utm_medium', 'utm_campaign',
+        'submitted_by_customer_id',
         'interest', 'estimated_value', 'assigned_to', 'next_follow_up_at',
         'follow_up_reminded_at', 'opted_out_at', 'converted_customer_id', 'converted_order_id',
         'note', 'created_by',
@@ -62,6 +63,11 @@ class Lead extends Model
             if ($lead->source === 'website' && blank($lead->reference)) {
                 $lead->reference = static::nextReference($lead->company_id);
             }
+        });
+
+        // A lead removed for good takes its files with it (the database rows go by cascade, the files do not).
+        static::forceDeleting(function (Lead $lead): void {
+            $lead->attachments()->get()->each->delete();
         });
 
         static::updating(function (Lead $lead): void {
@@ -120,6 +126,17 @@ class Lead extends Model
     public function items(): HasMany
     {
         return $this->hasMany(LeadItem::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(LeadAttachment::class)->orderBy('id');
+    }
+
+    /** The signed-in website customer who sent the request, when there was one (the account's "my requests"). */
+    public function submittedBy(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class, 'submitted_by_customer_id')->withTrashed();
     }
 
     public function assignedUser(): BelongsTo

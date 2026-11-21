@@ -5,12 +5,16 @@ namespace Tests\Feature;
 use App\Models\Company;
 use App\Models\CompanyApiKey;
 use App\Models\Lead;
+use App\Models\LeadAttachment;
 use App\Models\LeadItem;
 use App\Models\Product;
 use App\Models\StorefrontSetting;
 use App\Services\CompanyContext;
+use App\Services\CompanyStorageService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
@@ -196,7 +200,236 @@ class StorefrontApiQuoteRequestTest extends TestCase
         $this->quote($this->payload(['client_ip' => '198.51.100.4']))->assertCreated();
     }
 
+    // ------------------------------------------------------------ a file
+
+    public function test_a_file_sent_with_the_request_is_kept_privately_for_staff(): void
+    {
+        Storage::fake('local');
+
+        $file = UploadedFile::fake()->createWithContent('../../my BOQ <final>.pdf', "%PDF-1.4\n1 0 obj\n<<>>\nendobj\n");
+
+        $this->quoteWithFile($this->payload(), $file)->assertCreated()->assertJsonPath('data.attachments_count', 1);
+
+        $attachment = LeadAttachment::query()->sole();
+        $this->assertSame(Lead::query()->sole()->getKey(), $attachment->lead_id);
+        $this->assertSame($this->company->getKey(), $attachment->company_id);
+        $this->assertSame('application/pdf', $attachment->mime);
+        $this->assertSame($file->getSize(), $attachment->size);
+        $this->assertStringNotContainsString('/', $attachment->filename);
+        $this->assertStringNotContainsString('<', $attachment->filename);
+        $this->assertStringEndsWith('.pdf', $attachment->filename);
+
+        // Stored under the company's private area with a random name, never the buyer's name.
+        $this->assertStringContainsString('/private/', $attachment->path);
+        $this->assertStringNotContainsString('BOQ', $attachment->path);
+        Storage::disk('local')->assertExists($attachment->path);
+    }
+
+    public function test_every_allowed_type_is_accepted_when_its_first_bytes_match(): void
+    {
+        Storage::fake('local');
+
+        $files = [
+            'a.pdf' => "%PDF-1.7\n",
+            'a.xlsx' => "PK\x03\x04rest",
+            'a.xls' => "\xD0\xCF\x11\xE0rest",
+            'a.csv' => "name,qty\nPanel,5\n",
+            'a.jpg' => "\xFF\xD8\xFFrest",
+            'a.png' => "\x89PNG\r\n\x1A\nrest",
+            'a.webp' => 'RIFF1234WEBPrest',
+        ];
+
+        foreach ($files as $name => $content) {
+            $this->quoteWithFile($this->payload(), UploadedFile::fake()->createWithContent($name, $content))
+                ->assertCreated()->assertJsonPath('data.attachments_count', 1);
+        }
+
+        $this->assertSame(count($files), LeadAttachment::query()->count());
+    }
+
+    public function test_a_file_that_is_not_allowed_is_refused_and_the_request_is_not_saved(): void
+    {
+        Storage::fake('local');
+
+        $cases = [
+            'type_not_allowed' => UploadedFile::fake()->createWithContent('run.exe', "MZ\x90\x00"),
+            'type_not_allowed ' => UploadedFile::fake()->createWithContent('page.html', '<script>alert(1)</script>'),
+            'not_a_valid_file' => UploadedFile::fake()->createWithContent('fake.pdf', '<?php echo 1;'),
+            'not_a_valid_file ' => UploadedFile::fake()->createWithContent('fake.png', "MZ\x90\x00"),
+            'not_a_valid_file  ' => UploadedFile::fake()->createWithContent('binary.csv', "a,b\x00\x01\x02"),
+            'too_large' => UploadedFile::fake()->create('huge.pdf', 10 * 1024 + 1, 'application/pdf'),
+        ];
+
+        foreach ($cases as $code => $file) {
+            $this->quoteWithFile($this->payload(), $file)
+                ->assertStatus(422)
+                ->assertJsonValidationErrors(['attachment'])
+                ->assertJsonPath('errors.attachment.0', trim($code));
+        }
+
+        $this->assertSame(0, Lead::query()->count());
+        $this->assertSame(0, LeadAttachment::query()->count());
+        $this->assertSame([], Storage::disk('local')->allFiles());
+    }
+
+    public function test_a_repeated_request_does_not_store_the_file_again(): void
+    {
+        Storage::fake('local');
+        $file = fn (): UploadedFile => UploadedFile::fake()->createWithContent('boq.pdf', "%PDF-1.4\n");
+
+        $this->quoteWithFile($this->payload(['external_reference' => 'dup-1']), $file())->assertCreated();
+        $this->quoteWithFile($this->payload(['external_reference' => 'dup-1']), $file())->assertOk();
+
+        $this->assertSame(1, LeadAttachment::query()->count());
+        $this->assertCount(1, Storage::disk('local')->allFiles());
+    }
+
+    public function test_a_failed_file_store_never_loses_the_request(): void
+    {
+        // The company storage cannot be reached: the request is still saved, without its file.
+        $this->mock(CompanyStorageService::class)
+            ->shouldReceive('putPrivate')->andThrow(new \RuntimeException('disk is full'));
+
+        $this->quoteWithFile($this->payload(), UploadedFile::fake()->createWithContent('boq.pdf', "%PDF-1.4\n"))
+            ->assertCreated()->assertJsonPath('data.attachments_count', 0);
+
+        $this->assertSame(1, Lead::query()->count());
+        $this->assertSame(0, LeadAttachment::query()->count());
+    }
+
+    public function test_removing_a_lead_for_good_removes_its_files(): void
+    {
+        Storage::fake('local');
+        $this->quoteWithFile($this->payload(), UploadedFile::fake()->createWithContent('boq.pdf', "%PDF-1.4\n"))->assertCreated();
+        $path = LeadAttachment::query()->sole()->path;
+        Storage::disk('local')->assertExists($path);
+
+        // In Trash the file stays: the lead can come back.
+        Lead::query()->sole()->delete();
+        Storage::disk('local')->assertExists($path);
+
+        Lead::query()->withTrashed()->sole()->forceDelete();
+
+        $this->assertSame(0, LeadAttachment::query()->count());
+        Storage::disk('local')->assertMissing($path);
+    }
+
+    // ------------------------------------------------- a signed-in customer
+
+    public function test_a_signed_in_customers_requests_are_listed_for_them_and_no_one_else(): void
+    {
+        Storage::fake('local');
+        $mine = $this->customerToken('Rahim', '01711111111');
+        $other = $this->customerToken('Karim', '01822222222');
+
+        $this->quoteWithFile($this->payload(['items' => [['name' => 'Jinko Panel', 'quantity' => '500 pcs']], 'company' => 'Rahim Ltd', 'location' => 'Gazipur', 'message' => 'Urgent']), UploadedFile::fake()->createWithContent('boq.pdf', "%PDF-1.4\n"), customerToken: $mine)->assertCreated();
+        $this->quote($this->payload(['name' => 'Karim']), customerToken: $other)->assertCreated();
+        $this->quote($this->payload(['name' => 'A guest']))->assertCreated();
+
+        $own = Lead::query()->where('name', 'Rahim')->sole();
+        $this->assertNotNull($own->submitted_by_customer_id);
+        $this->assertNull(Lead::query()->where('name', 'A guest')->sole()->submitted_by_customer_id);
+
+        $list = $this->listRequests($mine)->assertOk();
+        $list->assertJsonCount(1, 'data')->assertJsonPath('meta.total', 1);
+        $list->assertJsonPath('data.0.reference', $own->reference)
+            ->assertJsonPath('data.0.status', 'new')
+            ->assertJsonPath('data.0.company', 'Rahim Ltd')
+            ->assertJsonPath('data.0.location', 'Gazipur')
+            ->assertJsonPath('data.0.message', 'Urgent')
+            ->assertJsonPath('data.0.items.0.name', 'Jinko Panel')
+            ->assertJsonPath('data.0.items.0.quantity', '500 pcs')
+            ->assertJsonPath('data.0.attachments.0.filename', 'boq.pdf');
+
+        // What staff keep to themselves is not in the answer.
+        $row = $list->json('data.0');
+        foreach (['note', 'assigned_to', 'estimated_value', 'qualification', 'phone', 'email', 'id'] as $private) {
+            $this->assertArrayNotHasKey($private, $row);
+        }
+        $this->assertArrayNotHasKey('path', $row['attachments'][0]);
+
+        $this->listRequests($other)->assertJsonCount(1, 'data')->assertJsonPath('data.0.reference', Lead::query()->where('name', 'Karim')->sole()->reference);
+    }
+
+    public function test_the_list_needs_a_live_customer_login(): void
+    {
+        $this->listRequests(null)->assertStatus(401)->assertJsonPath('error', 'customer_unauthenticated');
+        $this->listRequests('not-a-real-token')->assertStatus(401)->assertJsonPath('error', 'customer_unauthenticated');
+    }
+
+    public function test_a_wrong_or_old_login_still_lets_the_request_through_unlinked(): void
+    {
+        $this->quote($this->payload(), customerToken: 'not-a-real-token')->assertCreated();
+
+        $this->assertNull(Lead::query()->sole()->submitted_by_customer_id);
+    }
+
+    public function test_a_request_in_trash_leaves_the_customers_list(): void
+    {
+        $token = $this->customerToken('Rahim', '01711111111');
+        $this->quote($this->payload(), customerToken: $token)->assertCreated();
+        $this->listRequests($token)->assertJsonCount(1, 'data');
+
+        Lead::query()->sole()->delete();
+
+        $this->listRequests($token)->assertJsonCount(0, 'data');
+    }
+
+    public function test_a_customer_in_another_company_sees_nothing_of_it(): void
+    {
+        $mine = $this->customerToken('Rahim', '01711111111');
+        $this->quote($this->payload(), customerToken: $mine)->assertCreated();
+
+        [$other, $otherKey] = $this->makeCompany('Other Co', 'other-co');
+        $response = $this->postJson('/api/v1/storefront/account/register', [
+            'name' => 'Stranger', 'phone' => '01933333333', 'password' => 'secret-pass-1', 'password_confirmation' => 'secret-pass-1',
+        ], ['Authorization' => 'Bearer '.$otherKey])->assertCreated();
+        app(CompanyContext::class)->set($this->company);
+
+        $this->listRequests($response->json('data.token'), $otherKey)->assertOk()->assertJsonCount(0, 'data');
+        // A token of one company is no login at all in another.
+        $this->listRequests($mine, $otherKey)->assertStatus(401);
+    }
+
     // ------------------------------------------------------------ helpers
+
+    protected function quoteWithFile(array $data, UploadedFile $file, ?string $apiToken = null, ?string $customerToken = null): TestResponse
+    {
+        $headers = ['Authorization' => 'Bearer '.($apiToken ?? $this->apiToken), 'Accept' => 'application/json'];
+
+        if ($customerToken !== null) {
+            $headers['X-Customer-Token'] = $customerToken;
+        }
+
+        $response = $this->post('/api/v1/storefront/quote-requests', $data + ['attachment' => $file], $headers);
+        app(CompanyContext::class)->set($this->company);
+
+        return $response;
+    }
+
+    protected function customerToken(string $name, string $phone): string
+    {
+        $response = $this->postJson('/api/v1/storefront/account/register', [
+            'name' => $name, 'phone' => $phone, 'password' => 'secret-pass-1', 'password_confirmation' => 'secret-pass-1',
+        ], ['Authorization' => 'Bearer '.$this->apiToken])->assertCreated();
+        app(CompanyContext::class)->set($this->company);
+
+        return (string) $response->json('data.token');
+    }
+
+    protected function listRequests(?string $customerToken, ?string $apiToken = null): TestResponse
+    {
+        $headers = ['Authorization' => 'Bearer '.($apiToken ?? $this->apiToken)];
+
+        if ($customerToken !== null) {
+            $headers['X-Customer-Token'] = $customerToken;
+        }
+
+        $response = $this->getJson('/api/v1/storefront/account/quote-requests', $headers);
+        app(CompanyContext::class)->set($this->company);
+
+        return $response;
+    }
 
     /** @param array<string, mixed> $overrides */
     protected function payload(array $overrides = []): array
@@ -204,9 +437,15 @@ class StorefrontApiQuoteRequestTest extends TestCase
         return array_merge(['name' => 'Rahim', 'phone' => '01712345678'], $overrides);
     }
 
-    protected function quote(array $data, ?string $apiToken = null): TestResponse
+    protected function quote(array $data, ?string $apiToken = null, ?string $customerToken = null): TestResponse
     {
-        $response = $this->postJson('/api/v1/storefront/quote-requests', $data, ['Authorization' => 'Bearer '.($apiToken ?? $this->apiToken)]);
+        $headers = ['Authorization' => 'Bearer '.($apiToken ?? $this->apiToken)];
+
+        if ($customerToken !== null) {
+            $headers['X-Customer-Token'] = $customerToken;
+        }
+
+        $response = $this->postJson('/api/v1/storefront/quote-requests', $data, $headers);
 
         // The API clears its company when the call ends; the test goes on as that company's admin.
         app(CompanyContext::class)->set($this->company);
@@ -251,6 +490,7 @@ class StorefrontApiQuoteRequestTest extends TestCase
             'site_type' => StorefrontSetting::SITE_NEXTJS,
             'is_published' => true,
             'nextjs_site_enabled' => $enabled,
+            'customer_accounts_enabled' => true,
         ]);
 
         [, $token] = CompanyApiKey::generate($company);

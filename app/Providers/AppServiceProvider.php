@@ -193,6 +193,12 @@ class AppServiceProvider extends ServiceProvider
             'storefront-lead:'.sha1((string) $request->bearerToken()).':'.($request->input('client_ip') ?: $request->ip())
         ));
 
+        // A product review from a visitor with no account: 5 in 10 minutes per VISITOR (client_ip), the limit the
+        // Noor Solar website had before it moved onto the ERP.
+        RateLimiter::for('storefront-review', fn (Request $request): Limit => Limit::perMinutes(10, 5)->by(
+            'storefront-review:'.sha1((string) $request->bearerToken()).':'.($request->input('client_ip') ?: $request->ip())
+        ));
+
         // ->infoTip('text') on fields, entries and sections: instruction text in
         // an ⓘ icon (CLAUDE.md "Instruction text goes in an ⓘ icon").
         InfoTip::register();

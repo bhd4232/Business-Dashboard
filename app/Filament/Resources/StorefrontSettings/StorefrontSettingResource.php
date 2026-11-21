@@ -122,6 +122,11 @@ class StorefrontSettingResource extends Resource
                         ->label('Enable customer login & registration')
                         ->default(true)
                         ->infoTip(__('Turn off to hide login/register and fall back to guest phone-number order lookup only.')),
+                    Toggle::make('guest_reviews_enabled')
+                        ->label(__('Visitors can review products without an account'))
+                        ->default(false)
+                        ->visible(fn (Get $get): bool => ($get('site_type') ?: StorefrontSetting::SITE_BLADE) === StorefrontSetting::SITE_NEXTJS)
+                        ->infoTip(__('Off by default. Turn on to let a visitor who is not a customer send a product review through the website. Every review still waits for your approval under Reviews before it is shown.')),
                     TextInput::make('whatsapp_number')
                         ->tel()
                         ->maxLength(40)

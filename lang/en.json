@@ -7022,5 +7022,9 @@
     "Campaign name": "Campaign name",
     "Requested items": "Requested items",
     "Model": "Model",
-    "Unit note": "Unit note"
+    "Unit note": "Unit note",
+    "Attached files": "Attached files",
+    "Visitors can review products without an account": "Visitors can review products without an account",
+    "Off by default. Turn on to let a visitor who is not a customer send a product review through the website. Every review still waits for your approval under Reviews before it is shown.": "Off by default. Turn on to let a visitor who is not a customer send a product review through the website. Every review still waits for your approval under Reviews before it is shown.",
+    "Review title": "Review title"
 }

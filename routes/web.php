@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\InvestmentDocumentDownloadController;
 use App\Http\Controllers\Admin\InvestmentReportController;
 use App\Http\Controllers\Admin\InvestorContractDownloadController;
 use App\Http\Controllers\Admin\InvestorPortalOpenController;
+use App\Http\Controllers\Admin\LeadAttachmentDownloadController;
 use App\Http\Controllers\Admin\LegacyAdminClusterRedirectController;
 use App\Http\Controllers\Admin\NotificationOpenController;
 use App\Http\Controllers\Admin\OrderPdfController;
@@ -792,6 +793,10 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/admin/email-attachments/{attachment}/download', EmailAttachmentDownloadController::class)
         ->whereNumber('attachment')
         ->name('email-attachments.download');
+
+    Route::get('/admin/lead-attachments/{attachment}/download', LeadAttachmentDownloadController::class)
+        ->whereNumber('attachment')
+        ->name('lead-attachments.download');
 
     Route::get('/admin/expense-scans/{scan}/images/{index}', ExpenseScanImageController::class)
         ->whereNumber(['scan', 'index'])

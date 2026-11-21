@@ -157,6 +157,9 @@ class StorefrontCatalogService
             'reviews' => $product->reviews()->approved()->latest()->limit(10)->get()
                 ->map(fn (ProductReview $review): array => [
                     'customer_name' => $review->customer_name,
+                    'title' => $review->title,
+                    'author_role' => $review->author_role,
+                    'company' => $review->company_name,
                     'rating' => (int) $review->rating,
                     'comment' => $review->comment,
                     'photo_url' => Media::url($review->photo, $this->company),

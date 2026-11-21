@@ -49,7 +49,13 @@ class ProductReviewResource extends Resource
                     ->sortable(),
                 TextColumn::make('customer_name')
                     ->label('Customer')
+                    ->description(fn (ProductReview $record): ?string => collect([$record->author_role, $record->company_name])->filter()->implode(', ') ?: null)
                     ->searchable(),
+                TextColumn::make('title')
+                    ->label(__('Review title'))
+                    ->limit(40)
+                    ->placeholder('-')
+                    ->toggleable(),
                 TextColumn::make('rating')
                     ->formatStateUsing(fn (int $state): string => str_repeat('★', $state).str_repeat('☆', 5 - $state))
                     ->sortable(),

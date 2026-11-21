@@ -5,10 +5,15 @@ namespace Tests\Feature;
 use App\Filament\Resources\Leads\Pages\ViewLead;
 use App\Models\Company;
 use App\Models\Lead;
+use App\Models\LeadAttachment;
 use App\Models\LeadItem;
 use App\Models\User;
 use App\Services\CompanyContext;
+use App\Services\CompanyStorageService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -87,5 +92,61 @@ class LeadWebsiteRequestViewTest extends TestCase
             ->test(ViewLead::class, ['record' => $lead->getRouteKey()])
             ->assertSee('ওয়েবসাইট থেকে অনুরোধ')
             ->assertSee('চাওয়া পণ্য');
+    }
+
+    // ------------------------------------------------------------ the buyer's file
+
+    public function test_the_lead_page_lists_the_files_with_a_staff_only_download_link(): void
+    {
+        Storage::fake('local');
+        $lead = Lead::query()->create(['name' => 'Rahim', 'phone' => '01712345678', 'source' => 'website', 'status' => 'new']);
+        $file = $this->attach($lead, 'My BOQ.pdf', '%PDF-1.4');
+
+        Livewire::actingAs($this->admin)
+            ->test(ViewLead::class, ['record' => $lead->getRouteKey()])
+            ->assertSee(__('Website request'))
+            ->assertSee(__('Attached files'))
+            ->assertSee('My BOQ.pdf')
+            ->assertSee(route('lead-attachments.download', $file));
+    }
+
+    public function test_a_file_downloads_as_an_attachment_for_crm_staff_of_the_same_company_only(): void
+    {
+        Storage::fake('local');
+        $lead = Lead::query()->create(['name' => 'Rahim', 'phone' => '01712345678', 'source' => 'website', 'status' => 'new']);
+        $file = $this->attach($lead, 'offer.html', '<script>alert(1)</script>');
+        $session = ['current_company_id' => $this->company->getKey(), 'current_company_selection_explicit' => true];
+
+        $response = $this->actingAs($this->admin)->withSession($session)->get(route('lead-attachments.download', $file));
+        $response->assertOk();
+        $this->assertStringContainsString('attachment', (string) $response->headers->get('content-disposition'));
+        $this->assertStringContainsString('offer.html', (string) $response->headers->get('content-disposition'));
+        $this->assertSame('nosniff', $response->headers->get('x-content-type-options'));
+        $this->assertStringNotContainsString('text/html', (string) $response->headers->get('content-type'), 'A file from a stranger is never served as a web page.');
+        $this->assertStringContainsString('no-store', (string) $response->headers->get('cache-control'));
+
+        // Staff without CRM access do not get it.
+        $accountant = User::factory()->create(['role' => 'accountant', 'is_active' => true]);
+        $accountant->companies()->syncWithoutDetaching([$this->company->getKey() => ['role' => 'accountant', 'is_default' => true]]);
+        $this->actingAs($accountant)->withSession($session)->get(route('lead-attachments.download', $file))->assertNotFound();
+
+        // Another company's staff do not get it, even with CRM access.
+        $foreign = Company::query()->create(['name' => 'Foreign Co', 'slug' => 'foreign-co', 'domain' => 'foreign.example.test', 'invoice_prefix' => 'FOR', 'currency' => 'BDT', 'timezone' => 'Asia/Dhaka', 'is_active' => true]);
+        $foreignUser = User::factory()->create(['role' => 'sales_staff', 'is_active' => true]);
+        $foreignUser->companies()->syncWithoutDetaching([$foreign->getKey() => ['role' => 'sales_staff', 'is_default' => true]]);
+        $this->actingAs($foreignUser)->withSession(['current_company_id' => $foreign->getKey(), 'current_company_selection_explicit' => true])
+            ->get(route('lead-attachments.download', $file))->assertNotFound();
+
+        // And a visitor who is not signed in is sent to the login, never given the file.
+        Auth::logout();
+        $this->flushSession();
+        $this->get(route('lead-attachments.download', $file))->assertRedirect();
+    }
+
+    protected function attach(Lead $lead, string $filename, string $content): LeadAttachment
+    {
+        $path = app(CompanyStorageService::class)->putPrivate($this->company, 'lead-attachments', Str::uuid()->toString().'.bin', $content);
+
+        return $lead->attachments()->create(['filename' => $filename, 'mime' => 'application/octet-stream', 'size' => strlen($content), 'path' => $path]);
     }
 }

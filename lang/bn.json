@@ -7022,5 +7022,9 @@
     "Campaign name": "ক্যাম্পেইনের নাম",
     "Requested items": "চাওয়া পণ্য",
     "Model": "মডেল",
-    "Unit note": "ইউনিটের নোট"
+    "Unit note": "ইউনিটের নোট",
+    "Attached files": "সংযুক্ত ফাইল",
+    "Visitors can review products without an account": "অ্যাকাউন্ট ছাড়া ভিজিটররা পণ্যের রিভিউ দিতে পারবে",
+    "Off by default. Turn on to let a visitor who is not a customer send a product review through the website. Every review still waits for your approval under Reviews before it is shown.": "ডিফল্টে বন্ধ থাকে। চালু করলে যে ভিজিটর গ্রাহক নন, তিনিও ওয়েবসাইট থেকে পণ্যের রিভিউ পাঠাতে পারবেন। প্রতিটি রিভিউ দেখানোর আগে রিভিউ পেজে আপনার অনুমোদনের অপেক্ষায় থাকে।",
+    "Review title": "রিভিউয়ের শিরোনাম"
 }

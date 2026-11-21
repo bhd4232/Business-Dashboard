@@ -1,5 +1,27 @@
 # Update Notes
 
+## 2026-11-21 — Files, "my quotation requests" and guest reviews for the Next.js website (Noor Solar move, step 4b)
+
+Next slice of the agreed order (see the 2026-11-19 note). The owner said "do the next task" without answering the two open questions of step 4a, so only what does not need them was built, and no business rule was invented.
+
+What changed:
+- **File with a quotation request:** `POST /api/v1/storefront/quote-requests` takes one optional multipart `attachment`. Same rules the website's own form had: pdf, xlsx, xls, csv, jpg, jpeg, png, webp, 10 MB, and the first bytes must match the type (`Support\StorefrontApi\QuoteDocument`). Stored on the company's private storage under a random name as `lead_attachments` (`LeadAttachment`); staff download it from the lead page through `lead-attachments.download` (`crm.view`, same company, always sent as a download with `nosniff`, because the file comes from a stranger). A refused file is `422 errors.attachment` with a code; a storage failure never loses the request; a repeated `external_reference` does not store the file twice; a lead removed for good removes its files.
+- **"My quotation requests":** a signed-in customer's `X-Customer-Token` on the quote request sets `leads.submitted_by_customer_id`; `GET /account/quote-requests` lists only that customer's own requests (no staff notes, assignee or value; no file download link).
+- **Guest reviews:** `POST /api/v1/storefront/reviews` (`StorefrontReviewController`): a pending `ProductReview` with no order or customer, plus `title`, `author_role`, `company_name`; limiter `storefront-review` (5 in 10 minutes per visitor, the limit the website had); off until the new site switch `guest_reviews_enabled` (Next.js row of Storefront Settings, default off) is turned on. Approved reviews now carry `title`, `author_role`, `company` in `GET /products/{slug}`.
+- Migration `2026_11_21_090000_…`, 4 new lang keys in both files, `docs/api/storefront-api.md` §6.0, `PROJECT_GUIDE.md`, three codebase maps.
+
+**Sign-up with e-mail only is NOT changed here, on purpose.** The ERP lets a customer sign in with an e-mail **or** a phone, and a customer record may have no phone, so the website's e-mail-only customers can be carried over (their bcrypt hashes verify in PHP) and keep signing in with their e-mail. But the ERP's **registration** requires a phone (verified by SMS) because orders and couriers need one, and that rule is shared with the ZamZam sites. Whether the Noor Solar site may register by e-mail only is the owner's decision; nothing was built for it.
+
+**Still waiting for the owner:** (1) the website's statuses CLOSED and SPAM have no ERP equivalent (proposal: CLOSED → lost, SPAM → Trash); (2) whether the "first response within N hours" measure is wanted in the ERP; (3) the customer "accept this quotation" button of the website's dashboard (it moves a quote from QUOTED to WON) maps to a business action on an ERP Quotation, so it is not built; (4) whether a customer should get a download link for the file they sent (not built).
+
+Verification: new `StorefrontApiGuestReviewTest` (11), extended `StorefrontApiQuoteRequestTest` (21) and `LeadWebsiteRequestViewTest` (5) pass; the file-type check and the `crm.view` check were each removed on purpose once and the matching test failed, then restored. With the guard suites (isolation, translation parity, migration names, ⓘ, trash, linked records, every `StorefrontApi*`) 432 passed. Pint is clean. Full suite: 4714 passed, 2 skipped, no failures.
+
+Needs Bangla review: "Attached files" (সংযুক্ত ফাইল), "Visitors can review products without an account" and its ⓘ text, "Review title" (রিভিউয়ের শিরোনাম).
+
+Commit status:
+
+- Committed on `claude/funny-lamport-a3a61v` (the branch this session was given). Not on `main`, and `main` is not touched without the owner's approval.
+
 ## 2026-11-19 — Quotation requests from the Next.js website land in the CRM (Noor Solar move, step 4a)
 
 Owner decision (2026-11-17..19): the Noor Solar website (noorsolaren.com, a separate company in the ERP) stops having its own backend (its own database and `/admin`) and uses this ERP like the ZamZam Next.js site does; the frontend stays Next.js so the design does not change. Agreed order of work: (1) Bangla/English fields for admin content (the owner does this in another session, not here), (2) a Website Settings page with every setting the site has today, (3) product extensions, (4) quotation requests, guest reviews and customer accounts, (5) new content types (stats, certifications, partners, testimonials, FAQ, projects, blog), (6) data import command, (7) the website's data layer switched to the API, (8) side-by-side screenshot check, (9) cut-over. This note is **step 4a: quotation requests**. Owner answers: customer sign-in stays whatever the ERP offers (it accepts e-mail or phone as the identifier); the affiliate form is dropped; Bangla/English storage is not built here.

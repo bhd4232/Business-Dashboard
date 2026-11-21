@@ -4,13 +4,20 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\Lead;
+use App\Models\LeadAttachment;
 use App\Models\Product;
+use App\Services\CompanyContext;
+use App\Services\CompanyStorageService;
 use App\Services\Crm\AttentionQueueService;
+use App\Services\StorefrontCustomerSession;
 use App\Support\StorefrontApi\Phone;
+use App\Support\StorefrontApi\QuoteDocument;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 /**
  * A quotation request from the Next.js site's quote form (POST /api/v1/storefront/quote-requests).
@@ -24,10 +31,22 @@ use Illuminate\Support\Facades\Log;
  * submit) so a retry or a double click returns the request already received instead of making
  * a second one. `client_ip` is the visitor's address: the limiter counts per visitor, not per
  * website server.
+ *
+ * One optional file (`attachment`, a BOQ or datasheet) may come with it as multipart form data; the
+ * rules are in QuoteDocument. A signed-in customer's `X-Customer-Token` ties the request to their
+ * account, and `GET /account/quote-requests` lists their own requests (and no one else's).
  */
 class StorefrontQuoteRequestController extends Controller
 {
     public const MAX_ITEMS = 50;
+
+    public const PER_PAGE = 10;
+
+    public function __construct(
+        protected CompanyContext $context,
+        protected CompanyStorageService $storage,
+        protected StorefrontCustomerSession $session,
+    ) {}
 
     public function store(Request $request): JsonResponse
     {
@@ -50,6 +69,12 @@ class StorefrontQuoteRequestController extends Controller
             'items.*.model' => ['nullable', 'string', 'max:255'],
             'items.*.quantity' => ['nullable', 'string', 'max:60'],
             'items.*.unit_note' => ['nullable', 'string', 'max:60'],
+            // The reason is the message: a short code the website words in Bangla or English itself.
+            'attachment' => ['nullable', 'file', function (string $attribute, mixed $value, \Closure $fail): void {
+                if ($value instanceof UploadedFile && ($problem = QuoteDocument::problem($value)) !== null) {
+                    $fail($problem);
+                }
+            }],
         ]);
 
         $externalReference = filled($data['external_reference'] ?? null) ? $data['external_reference'] : null;
@@ -64,8 +89,10 @@ class StorefrontQuoteRequestController extends Controller
         }
 
         $items = $this->resolveItems($data['items'] ?? []);
+        // A signed-in customer's login only ever adds the link to their account; a missing or old token changes nothing.
+        $customer = $this->session->resolve($request)['customer'] ?? null;
 
-        $lead = DB::transaction(function () use ($data, $externalReference, $items): Lead {
+        $lead = DB::transaction(function () use ($data, $externalReference, $items, $customer): Lead {
             $lead = Lead::query()->create([
                 'name' => trim($data['name']),
                 'phone' => Phone::normalize($data['phone']),
@@ -82,6 +109,7 @@ class StorefrontQuoteRequestController extends Controller
                 'utm_source' => $this->clean($data['utm_source'] ?? null),
                 'utm_medium' => $this->clean($data['utm_medium'] ?? null),
                 'utm_campaign' => $this->clean($data['utm_campaign'] ?? null),
+                'submitted_by_customer_id' => $customer?->getKey(),
             ]);
 
             foreach ($items as $index => $item) {
@@ -90,6 +118,13 @@ class StorefrontQuoteRequestController extends Controller
 
             return $lead;
         });
+
+        // The file is stored after the request is safe: a storage problem must not lose the request.
+        $file = $request->file('attachment');
+
+        if ($file instanceof UploadedFile) {
+            $this->storeAttachment($lead, $file);
+        }
 
         // A website lead is a person to answer, so it goes on the Needs attention list. A failure
         // here never loses the request.
@@ -100,6 +135,44 @@ class StorefrontQuoteRequestController extends Controller
         }
 
         return response()->json(['data' => $this->transform($lead)], 201);
+    }
+
+    /** The signed-in customer's own requests, newest first (their account's "my quotation requests"). */
+    public function index(Request $request): JsonResponse
+    {
+        $customer = $request->attributes->get('storefront_customer');
+
+        $page = Lead::query()
+            ->where('submitted_by_customer_id', $customer->getKey())
+            ->with(['items.product', 'attachments'])
+            ->latest('id')
+            ->paginate(self::PER_PAGE);
+
+        return response()->json([
+            'data' => $page->getCollection()->map(fn (Lead $lead): array => $this->detail($lead))->all(),
+            'meta' => ['current_page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'total' => $page->total()],
+        ]);
+    }
+
+    protected function storeAttachment(Lead $lead, UploadedFile $file): void
+    {
+        try {
+            $path = $this->storage->putPrivate(
+                $this->context->company(),
+                'lead-attachments',
+                Str::uuid()->toString().'.bin',
+                (string) file_get_contents($file->getRealPath()),
+            );
+
+            $lead->attachments()->create([
+                'filename' => QuoteDocument::cleanName($file),
+                'mime' => QuoteDocument::mime($file),
+                'size' => (int) $file->getSize(),
+                'path' => $path,
+            ]);
+        } catch (\Throwable $exception) {
+            Log::warning('Website quote request file could not be stored.', ['lead_id' => $lead->getKey(), 'error' => $exception->getMessage()]);
+        }
     }
 
     /**
@@ -164,6 +237,33 @@ class StorefrontQuoteRequestController extends Controller
             'external_reference' => $lead->external_reference,
             'status' => $lead->status,
             'items_count' => $lead->items()->count(),
+            'attachments_count' => $lead->attachments()->count(),
+            'created_at' => $lead->created_at?->toIso8601String(),
+        ];
+    }
+
+    /** What the buyer sent and where it stands: no staff notes, assignee or value. */
+    protected function detail(Lead $lead): array
+    {
+        return [
+            'reference' => $lead->reference,
+            'status' => $lead->status,
+            'company' => $lead->company_name,
+            'location' => $lead->location,
+            'quantity' => $lead->quantity_note,
+            'message' => $lead->note,
+            'items' => $lead->items->map(fn ($item): array => [
+                'name' => $item->name,
+                'model' => $item->model,
+                'quantity' => $item->quantity,
+                'unit_note' => $item->unit_note,
+                'product_slug' => $item->product?->slug,
+            ])->all(),
+            'attachments' => $lead->attachments->map(fn (LeadAttachment $file): array => [
+                'filename' => $file->filename,
+                'size' => $file->size,
+                'mime' => $file->mime,
+            ])->all(),
             'created_at' => $lead->created_at?->toIso8601String(),
         ];
     }
