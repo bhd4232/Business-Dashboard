@@ -6,10 +6,12 @@ use App\Filament\Clusters\Resellers;
 use App\Filament\Resources\ResellerCommissions\Pages\ListResellerCommissions;
 use App\Filament\Resources\Resellers\ResellerResource;
 use App\Models\ResellerCommission;
+use App\Support\MoneyFormatter;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\Auth;
@@ -55,9 +57,9 @@ class ResellerCommissionResource extends Resource
                     ->label(__('Reseller'))
                     ->formatStateUsing(fn ($state, ResellerCommission $record): ?string => $state ?: $record->reseller?->name)
                     ->searchable(),
-                TextColumn::make('sales_amount')->label(__('Sales'))->numeric(2)->sortable(),
-                TextColumn::make('base_amount')->label(__('Reseller cost'))->numeric(2)->toggleable(),
-                TextColumn::make('amount')->label(__('Reseller profit'))->numeric(2)->sortable(),
+                TextColumn::make('sales_amount')->label(__('Sales'))->formatStateUsing(fn ($state): string => MoneyFormatter::currency((float) $state))->sortable(),
+                TextColumn::make('base_amount')->label(__('Reseller cost'))->formatStateUsing(fn ($state): string => MoneyFormatter::currency((float) $state))->toggleable(),
+                TextColumn::make('amount')->label(__('Reseller profit'))->formatStateUsing(fn ($state): string => MoneyFormatter::currency((float) $state))->sortable(),
                 TextColumn::make('status')
                     ->label(__('Status'))
                     ->badge()
@@ -68,7 +70,11 @@ class ResellerCommissionResource extends Resource
                         default => 'gray',
                     }),
                 TextColumn::make('payable_at')->label(__('Payable since'))->dateTime()->placeholder('-')->sortable(),
-                TextColumn::make('created_at')->label(__('Created'))->since()->sortable(),
+                TextColumn::make('created_at')->label(__('Created'))->since()->sortable()->visibleFrom('lg'),
+                ViewColumn::make('phone_card')
+                    ->view('filament.reseller-commissions.list-card')
+                    ->label('')
+                    ->hiddenFrom('md'),
             ])
             ->filters([
                 SelectFilter::make('status')

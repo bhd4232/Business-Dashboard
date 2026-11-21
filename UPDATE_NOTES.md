@@ -1,5 +1,20 @@
 # Update Notes
 
+## 2026-11-21 — Reseller Profits pilot
+
+What changed:
+- The read-only ledger uses compact order/reseller rows and phone cards with status, sales/profit and payable/created context.
+- The title now carries an info icon explaining that rows are kept in sync by orders and cannot be edited by hand.
+- Reseller cost and money columns use the site currency format.
+
+Verification:
+- `ResellerCommissionTest` 12 passed (122 assertions); translation/info-tip passed.
+- Browser checks at 1440px and 390px, English and Bangla; captures in `docs/design/reseller-commissions-pilot/`.
+- Dark-mode phone check; `npm run build` passed; 320/360/390/768/1440 width check found no overflow.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-21 — Portal Agreements pilot
 
 What changed:
