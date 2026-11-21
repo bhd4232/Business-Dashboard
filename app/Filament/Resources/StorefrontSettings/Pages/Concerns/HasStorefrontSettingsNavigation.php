@@ -81,6 +81,7 @@ trait HasStorefrontSettingsNavigation
             ['key' => 'navigation_seo', 'label' => __('Navigation & SEO'), 'icon' => 'heroicon-o-bars-3-bottom-left'],
             ['key' => 'nextjs_site', 'label' => __('Next.js Site'), 'icon' => 'heroicon-o-computer-desktop'],
             ['key' => 'nextjs_design', 'label' => __('Website Design'), 'icon' => 'heroicon-o-squares-2x2'],
+            ['key' => 'nextjs_content', 'label' => __('Website Content'), 'icon' => 'heroicon-o-document-text'],
         ];
     }
 

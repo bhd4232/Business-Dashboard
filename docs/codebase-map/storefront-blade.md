@@ -1,4 +1,5 @@
 # Storefront (Blade)
+> Last checked: 2026-11-22, branch `claude/funny-lamport-a3a61v` (Next.js row: new **Website Content** tab, `NextjsContentSections`; new `storefront_settings` columns for tagline, address, phone lines, process steps, closing call to action, about, business photos, Google links, warranty statements)
 > Last checked: 2026-10-20, commit 0e5316d (MOQ is 1 in a reseller store; a reseller store has its own footer `partials/reseller-footer`, banner `partials/reseller-banner` and colour from `customers.reseller_*`, 2026-11-07) ; before it: 2026-11-01, branch `claude/upbeat-franklin-hy6fhr` (delete = Trash, phase T3: soft deletes on this module's catalog / storefront / CRM rows); before it: 2026-10-20, commit 0e5316d
 
 ## What it does
@@ -69,6 +70,10 @@ The Storefront (Blade) module powers the server-rendered customer-facing e-comme
 | `app/Support/StorefrontProductPage.php` | Prepares product specs, gallery images, and reviews for product detail views. |
 | `app/Support/StorefrontSchema.php` | Generates JSON-LD schema markup (Product, Organization, BreadcrumbList). |
 | `app/Support/StorefrontSeo.php` | Injects OpenGraph, Twitter card, and canonical meta tags into HTML heads. |
+| `app/Filament/Resources/StorefrontSettings/Schemas/NextjsContentSections.php` | The Next.js row's **Website Content** tab (company details and phone lines, How it works, Closing call to action, About us, Business photos, Google business, Warranty and support statements); every text through `BanglaCompanion::pair()`, list items keep their Bangla text inside the item. Hidden on a Blade row (`sectionAppliesToSite`). |
+| `app/Support/StorefrontApi/StorefrontWebsiteContent.php` | Shapes those settings for `GET /site` → `content` and `contact` (visitor's language, empty items dropped, photo slots limited to `StorefrontSetting::BUSINESS_PHOTO_SLOTS`, only the company's own files become links). |
+| `app/Support/StorefrontApi/PhoneDisplay.php` | A phone number as `+880 1728-714614`, as a `tel:` number and as `wa.me` digits. |
+| `app/Support/Locale/TranslatedText.php` | The text of one item of a JSON list in the visitor's language (item text, else its `translations.<field>.<locale>`, same fallback as `HasTranslations`). |
 | `app/Support/StorefrontSiteDesign.php` | Validates home page block schemas, colors, and typography settings. |
 | `app/Support/StorefrontSitemap.php` | Generates dynamic XML sitemaps for products, categories, and content pages. |
 | `app/Support/StorefrontThemeRegistry.php` | Resolves and registers available theme view namespaces. |
@@ -216,3 +221,4 @@ The Storefront (Blade) module powers the server-rendered customer-facing e-comme
 - `STOREFRONT_REDESIGN_PLAN.md` — Theme system design and layout block schemas.
 - `06_PAYSTATION_MULTI_COMPANY_GATEWAY_PLAN.md` — PayStation gateway integration architecture.
 - `docs/storefront-go-live.md` — Checklist for going live with Blade storefronts.
+- **Website Content columns (2026-11-22):** `storefront_settings` also holds `tagline`, `contact_address`, `contact_lines` (JSON), `hero_secondary_cta_label`, `process_headline`, `process_subheadline`, `process_steps` (JSON), `closing_cta_headline`, `closing_cta_subheadline`, `about_headline`, `about_body`, `business_photos` (JSON), `google_business_profile_url`, `google_review_url`, `google_maps_url`, `google_place_id`, `warranty_manufacturer_text`, `warranty_support_text`, `warranty_claim_text`; their Bangla text is in `translations`. Only the Next.js row uses them. Old-setting map: `docs/noor-solar-website-settings-map.md`.

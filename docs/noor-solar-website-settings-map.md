@@ -1,0 +1,75 @@
+# Noor Solar website: where every old setting lives in the ERP
+
+Owner decision (2026-11-17..19): the Noor Solar website (noorsolaren.com, repo `bhd4232/noorsolarweb`) keeps its Next.js frontend and its design, and stops having its own backend (its own database and `/admin`). The ERP becomes the backend, **every setting of the old backend must exist in the ERP**, and **Bangla and English are separate fields**.
+
+This file lists each old setting, where it is now, and what is still open. It is the mapping the data import (step 6) and the frontend wiring (step 7) follow. Last checked: 2026-11-22.
+
+Language rule everywhere: the English text is the base column (or the item's own field); the Bangla text is `translations.<field>.bn` (`App\Models\Concerns\HasTranslations`; inside a JSON list item the item carries its own `translations`). The website asks with `?lang=bn` or `?lang=en`; a missing Bangla text falls back to the English one, never to a blank.
+
+## 1. The old `site_config` setting (one JSON value)
+
+Admin: **Site → Storefront Settings → the Next.js site row**. API: `GET /api/v1/storefront/site`.
+
+| Old key | In the ERP | Tab / field | API (`/site`) | Status |
+| --- | --- | --- | --- | --- |
+| `companyName` | the company's name | Company | `company.name` | existed |
+| `tagline` / `taglineBn` | `tagline` (+ Bangla) | Website Content → Company details | `content.tagline` | **new (step 2)** |
+| `description` / `descriptionBn` | `meta_description` (+ Bangla) | Navigation & SEO | `seo.meta_description` | existed |
+| `phone`, `phoneDisplay` | `phone_number` | Publishing | `contact.phone_number`, `contact.phone_display` | existed; the printed form is made by `PhoneDisplay` (**step 2**) |
+| `whatsapp`, `whatsappDisplay` | `whatsapp_number` | Publishing | `contact.whatsapp_number`, `contact.whatsapp_display` | existed; printed form added (**step 2**) |
+| `email` | `contact_email` | Publishing | `contact.email` | existed |
+| `address` / `addressBn` | `contact_address` (+ Bangla) | Website Content → Company details | `contact.address` | **new (step 2)** |
+| `hours` / `hoursBn` | `contact_hours` (+ Bangla) | Publishing | `contact.hours` | existed; Bangla version added (**step 2**) |
+| `CONTACT_LINES` (in code: Sales Desk, Owner, each with a call and a WhatsApp number) | `contact_lines` (label + Bangla, call number, WhatsApp number) | Website Content → Company details → Phone lines | `contact.lines` | **new (step 2)** |
+| `heroHeadline` / `Bn` | `hero_heading` (+ Bangla) | Homepage → Homepage Content | `hero.heading` | existed |
+| `heroSubheadline` / `Bn` | `hero_subheading` (+ Bangla) | same | `hero.subheading` | existed |
+| `heroPrimaryCta` / `Bn` | `hero_cta_label` (+ Bangla) | same | `hero.cta_label` | existed |
+| `heroSecondaryCta` / `Bn` | `hero_secondary_cta_label` (+ Bangla) | same | `hero.secondary_cta_label` | **new (step 2)** |
+| `processHeadline` / `Bn`, `processSubheadline` / `Bn` | `process_headline`, `process_subheadline` (+ Bangla) | Website Content → How it works | `content.process.headline`, `.subheadline` | **new (step 2)** |
+| `processSteps[]` (`title`, `desc`, `titleBn`, `descBn`) | `process_steps` (`title`, `description`, each with its Bangla text) | same | `content.process.steps[]` `{title, description}` | **new (step 2)** |
+| `closingCtaHeadline` / `Bn`, `closingCtaSubheadline` / `Bn` | `closing_cta_headline`, `closing_cta_subheadline` (+ Bangla) | Website Content → Closing call to action | `content.closing_cta.headline`, `.subheadline` | **new (step 2)** |
+| `aboutHeadline` / `Bn`, `aboutBody` / `Bn` | `about_headline`, `about_body` (+ Bangla) | Website Content → About us | `content.about.headline`, `.body` | **new (step 2)** |
+| `businessPhotos` (9 named photos) | `business_photos` (slots in `StorefrontSetting::BUSINESS_PHOTO_SLOTS`) | Website Content → Business photos | `content.photos.<slot>` (absolute link) | **new (step 2)** |
+| `googleBusinessProfile`, `googleReviewUrl`, `googleMapsUrl`, `googlePlaceId` | `google_business_profile_url`, `google_review_url`, `google_maps_url`, `google_place_id` | Website Content → Google business | `content.google.*` | **new (step 2)** |
+| `socials` (facebook, linkedin, youtube, twitter) | `social_links` (platform + link) | Navigation & SEO | `social_links[]` | existed (X is the old `twitter`) |
+| `faq[]` (question, answer, each with its Bangla text) | a FAQ list | to build | to build | **step 5** |
+
+Photo slot names: `warehouse`, `pallet_stock`, `container_unloading`, `delivery`, `inverter_inventory`, `battery_racks`, `product_inspection`, `team`, `completed_projects` (old keys in camelCase).
+
+## 2. Other keys of the old `SiteSetting` table
+
+| Old key | In the ERP | Status |
+| --- | --- | --- |
+| `reviews.publicEnabled` | `guest_reviews_enabled` (Publishing) | done (step 4b) |
+| `quote_sla_hours` (hours before a quotation counts as late) | not built | **waiting for the owner**: is a first-response measure wanted in the CRM? |
+| affiliate keys (`/api/affiliates`) | none | dropped (owner decision) |
+
+## 3. Product page wording that was in the website's code
+
+`product-warranty.ts` printed three fixed sentences (who backs the warranty, what Noor Solar does locally, how to claim) with the company's email and WhatsApp number inside the text. They are now settings (Website Content → Warranty and support statements), `content.warranty.manufacturer`, `.support`, `.claim`. The website prints them only for a product that has warranty details.
+
+`product-identity.ts` and `product-logistics.ts` read **specification rows by label** ("Manufacturer", "Series", "Country of origin", "Units per pallet", "20ft container" …). They need no setting: the ERP's specification table (step 3) sends those rows, and the website keeps reading them by label. The old label spellings, English and Bangla, are in those two files.
+
+## 4. Products (step 3, done)
+
+| Old field | In the ERP |
+| --- | --- |
+| `model` | `model_number` |
+| `stockStatus` IN_STOCK / INCOMING / ON_REQUEST | `availability_mode` `in_stock` / `incoming` / `on_request` (`auto` follows the stock) |
+| `leadTime` / `leadTimeBn` | `lead_time` (+ Bangla) |
+| `showPrice` (default **off** in the old site, default **on** in the ERP) | `show_price` — the import must set it explicitly for every product |
+| `shortDescription`, `description`, `metaTitle`, `metaDescription` (+ Bn) | `short_description`, `description`, `meta_title`, `meta_description` (+ Bangla) |
+| `specs[]` (label, value, + Bn) | `product_specs` |
+| `datasheetUrl` (a URL, or a JSON of six document links: datasheet, warranty, certificate, manual, testReport, packingSheet) | `product_documents`, kinds `datasheet`, `warranty`, `certificate`, `manual`, `test_report`, `packing_sheet`. The old values are links (often to `/uploads/...`); the import downloads each file into the company's public storage |
+| `images[]` (url, alt, altBn) | `image` + `gallery_images` (no alt text per image: the website uses the product name) |
+| `moq` (text such as "10 pcs") | the ERP's numeric `moq`; the import reads the number and lists what it could not read |
+| `priceBdt` | `price` / `sale_price` |
+| `isFeatured`, `sortOrder`, `isDemo`, `erpProductId`, `erpSyncedAt` | not moved (see `UPDATE_NOTES.md`, 2026-11-22) |
+
+## 5. Still to build (step 5) and wire (step 7)
+
+Old tables with no ERP home yet: `Stat`, `Certification`, `Partner`, `Testimonial`, `FaqItem`, `Project`, `BlogPost`. Customer accounts (`User`, password reset, email verification) follow the ERP's own sign-in. Quotations, quotation items and files, and product reviews are done (step 4a / 4b).
+
+## 6. Left in the website on purpose
+
+Text that sits inside the website's components and was never editable in the old admin stays in the website code as interface text: for example the labels of the stock status in the logistics box, button names, and links to third parties (Trustpilot review page, the developer credit in the footer). If the owner wants any of them editable, they become settings in a later round.

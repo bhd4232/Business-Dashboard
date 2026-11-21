@@ -239,6 +239,20 @@ class StorefrontApiProductWebsiteFieldsTest extends TestCase
         $this->assertSame(__('Datasheet', [], 'bn'), $bangla[0]['title']);
     }
 
+    public function test_every_kind_of_file_the_old_site_had_is_a_kind_here_with_a_bangla_name(): void
+    {
+        foreach (['datasheet', 'warranty', 'certificate', 'manual', 'test_report', 'packing_sheet'] as $kind) {
+            $this->assertArrayHasKey($kind, ProductDocument::KINDS);
+            $this->assertNotSame(ProductDocument::KINDS[$kind], __(ProductDocument::KINDS[$kind], [], 'bn'), $kind.' has no Bangla name');
+        }
+
+        $product = $this->product('Jinko 620W Panel', 'JKM620', ['slug' => 'jinko-620w']);
+        ProductDocument::query()->create(['product_id' => $product->getKey(), 'kind' => 'test_report', 'path' => 'products/documents/report.pdf']);
+
+        $this->assertSame('test_report', $this->api('/api/v1/storefront/products/jinko-620w')->json('data.documents.0.kind'));
+        $this->assertSame('টেস্ট রিপোর্ট', $this->api('/api/v1/storefront/products/jinko-620w?lang=bn')->json('data.documents.0.title'));
+    }
+
     public function test_the_seo_text_is_the_admins_own_when_there_is_one(): void
     {
         $this->product('Plain', 'P1', ['slug' => 'plain', 'description' => '<p>A plain panel.</p>']);

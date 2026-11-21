@@ -9,6 +9,7 @@ use App\Filament\Forms\BanglaCompanion;
 use App\Filament\Resources\StorefrontSettings\Pages\CreateStorefrontSetting;
 use App\Filament\Resources\StorefrontSettings\Pages\EditStorefrontSetting;
 use App\Filament\Resources\StorefrontSettings\Pages\ListStorefrontSettings;
+use App\Filament\Resources\StorefrontSettings\Schemas\NextjsContentSections;
 use App\Filament\Resources\StorefrontSettings\Schemas\NextjsDesignSections;
 use App\Models\Category;
 use App\Models\Company;
@@ -149,11 +150,15 @@ class StorefrontSettingResource extends Resource
                         ->email()
                         ->maxLength(255)
                         ->infoTip(__('Shown on the Contact page. Leave blank to use the company\'s business email.')),
-                    TextInput::make('contact_hours')
-                        ->label(__('Support hours'))
-                        ->maxLength(120)
-                        ->placeholder(__('Saturday-Friday, 10:00 AM to 10:00 PM'))
-                        ->infoTip(__('Shown on the Contact page under the Call Us card.')),
+                    ...BanglaCompanion::pair(
+                        TextInput::make('contact_hours')
+                            ->label(__('Support hours'))
+                            ->maxLength(120)
+                            ->placeholder(__('Saturday-Friday, 10:00 AM to 10:00 PM'))
+                            ->infoTip(__('Shown on the Contact page under the Call Us card.')),
+                        'contact_hours',
+                        fn (Get $get): bool => ($get('site_type') ?: StorefrontSetting::SITE_BLADE) === StorefrontSetting::SITE_NEXTJS,
+                    ),
                 ])
                 ->columns(2)
                 ->collapsible(),
@@ -718,6 +723,14 @@ class StorefrontSettingResource extends Resource
                             ->maxLength(40)
                             ->placeholder(__('Start shopping')),
                         'hero_cta_label',
+                    ),
+                    ...BanglaCompanion::pair(
+                        TextInput::make('hero_secondary_cta_label')
+                            ->label(__('Hero second button label'))
+                            ->maxLength(60)
+                            ->infoTip(__('A second, quieter button next to the main one. Used by websites whose hero has two buttons; leave empty when it has one.')),
+                        'hero_secondary_cta_label',
+                        fn (Get $get): bool => ($get('site_type') ?: StorefrontSetting::SITE_BLADE) === StorefrontSetting::SITE_NEXTJS,
                     ),
                 ])
                 ->columns(2)
@@ -1506,6 +1519,8 @@ class StorefrontSettingResource extends Resource
                 ->collapsible(),
 
             ...NextjsDesignSections::sections(),
+
+            ...NextjsContentSections::sections(),
         ];
 
         $sectionKeys = [
@@ -1536,6 +1551,14 @@ class StorefrontSettingResource extends Resource
             'nextjs_design',
             'nextjs_design',
             'nextjs_design',
+            // NextjsContentSections::sections(): company, process, closing CTA, about, photos, google, warranty.
+            'nextjs_content',
+            'nextjs_content',
+            'nextjs_content',
+            'nextjs_content',
+            'nextjs_content',
+            'nextjs_content',
+            'nextjs_content',
         ];
 
         foreach ($components as $index => $component) {
@@ -1773,7 +1796,7 @@ class StorefrontSettingResource extends Resource
     public static function sectionAppliesToSite(string $section, string $siteType): bool
     {
         return match ($section) {
-            'nextjs_site', 'nextjs_design' => $siteType === StorefrontSetting::SITE_NEXTJS,
+            'nextjs_site', 'nextjs_design', 'nextjs_content' => $siteType === StorefrontSetting::SITE_NEXTJS,
             default => true,
         };
     }

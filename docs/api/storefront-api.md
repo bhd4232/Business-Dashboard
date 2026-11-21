@@ -86,7 +86,23 @@ is off, and `image_url`, the reseller program banner the website's footer shows 
 (the company's own picture from Reseller Settings, else the standard banner the ERP ships); it is dropped
 while the company's reseller module is off),
 `footer_blocks` (the Footer Builder, see below), `design`, `home_sections`
-(the Home Page Builder, see below) and `seo`.
+(the Home Page Builder, see below), `content` (below) and `seo`.
+
+**`contact`** is `whatsapp_number`, `phone_number`, `email`, `hours`, `helpline` (as before; `hours` is in the
+visitor's language) plus `address` (visitor's language), `phone_display` and `whatsapp_display` (the numbers printed
+the Bangladesh way, `+880 1728-714614`; another country's number is only cleaned) and `lines`: the labelled phone lines
+`[{label, phone, whatsapp, display}]` (`phone` is a `tel:` number such as `+8801728714614`, `whatsapp` the digits a
+`wa.me` link takes, `display` the printed form). A line with no number is dropped; with no WhatsApp number the call
+number is used. **`hero`** also has `secondary_cta_label`.
+
+**`content`** (admin: *Storefront Settings → Website Content*; every value is `null`, `[]` or `{}` until it is filled in,
+so the website keeps its own default): `tagline`; `about {headline, body}`; `process {headline, subheadline,
+steps: [{title, description}]}` (steps in the admin's order, a step with no title is dropped); `closing_cta {headline,
+subheadline}`; `photos` — a map of the slots that have a picture to an absolute link (`warehouse`, `pallet_stock`,
+`container_unloading`, `delivery`, `inverter_inventory`, `battery_racks`, `product_inspection`, `team`,
+`completed_projects`); `google {business_profile_url, review_url, maps_url, place_id}`; and `warranty {manufacturer,
+support, claim}`, the three sentences the product page shows under a product's warranty. Every text is in the
+visitor's language (§2.1). Where each old Noor Solar setting went: [`../noor-solar-website-settings-map.md`](../noor-solar-website-settings-map.md).
 
 ### `GET /categories`
 Active categories: `id, name, slug, description, tagline, image_url, icon, products_count` (visible products). `icon` is a Heroicon name such as `heroicon-o-speaker-wave`; `tagline` is the short line shown under the name on the category cards.
@@ -138,7 +154,7 @@ inject), `description_text`, `weight_kg`, `gallery_urls`, `video_url`, `variants
 
 * `specs` — the specification table in the admin's order: `[{label, value}]`, each in the visitor's language.
 * `documents` — files a visitor can download, in the admin's order: `[{kind, title, url}]`. `kind` is `datasheet`,
-  `manual`, `warranty` or `other`; `title` is the admin's link text, else the kind's own name, in the visitor's
+  `manual`, `warranty`, `certificate`, `test_report`, `packing_sheet` or `other`; `title` is the admin's link text, else the kind's own name, in the visitor's
   language; `url` is a public, absolute link (the files are on the company's public storage).
 * `seo` — `{title, description}`: the admin's *Search engine text* when written (in the visitor's language), else
   the product name and the first 160 characters of the description.

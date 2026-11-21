@@ -49,7 +49,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('company_id')->constrained()->cascadeOnDelete();
             $table->foreignId('product_id')->constrained()->cascadeOnDelete();
-            // datasheet | manual | warranty | other (ProductDocument::KINDS)
+            // datasheet | manual | warranty | certificate | test_report | packing_sheet | other (ProductDocument::KINDS)
             $table->string('kind', 20)->default('datasheet');
             // What the visitor sees on the download link; empty = the kind's own name.
             $table->string('title', 191)->nullable();

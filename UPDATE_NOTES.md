@@ -1,5 +1,27 @@
 # Update Notes
 
+## 2026-11-22 (later) — Website Content settings for the Next.js site (Noor Solar move, step 2)
+
+Step 2 of the move: every setting of the old Noor Solar backend must exist in the ERP, Bangla and English as separate fields. The old backend kept almost everything in one JSON setting, `site_config`. I listed its keys (and the other `SiteSetting` keys, and the wording that sat in the website's code) and compared them with what the Next.js row already had. The full result is `docs/noor-solar-website-settings-map.md`.
+
+What changed:
+- Already in the ERP and reused: company name, phone, WhatsApp, email, support hours, social links, SEO description, hero heading / subheading / first button. They were not duplicated.
+- New columns on `storefront_settings` and a new tab **Website Content** (Next.js row only): tagline, address, labelled phone lines (call + WhatsApp), the hero's second button, *How it works* (heading, text, ordered steps), closing call to action, About us, nine business photo slots, Google profile / map / review links and place ID, and the three warranty and support sentences. Each text has its Bangla version under it (AI icon on click, like the rest of the ERP). The support hours and the second hero button got a Bangla version too.
+- `GET /site` serves them as `content` and `contact.address` / `phone_display` / `whatsapp_display` / `lines` and `hero.secondary_cta_label`; the old keys did not change. The printed phone form (`+880 1728-714614`) is made from the number, so it cannot disagree with it.
+- Also fixed from step 3: the old site had **six** document links per product (datasheet, warranty, certificate, manual, test report, packing sheet); the ERP had four kinds. Now seven with `other`.
+
+Not done here, on purpose:
+- `quote_sla_hours` (hours before a quotation counts as late): waiting for the owner's answer on whether a first-response measure is wanted.
+- FAQ, stats, certifications, partners, testimonials, projects, blog: step 5.
+- Customer sign-in and customer accounts: still open from step 4.
+- Wording that is inside the website's components and was never editable in the old admin (stock labels in the logistics box, button names, the Trustpilot link, the developer credit) stays in the website code (listed in the map, section 6).
+
+Verification: `StorefrontApiSiteContentTest` (8) and `NextjsWebsiteContentFormTest` (8) pass, including the cross-company checks (another company's photo path and content never show), the Blade row not getting the tab, and the AI icon inside a list item. The storefront regression run (`--filter='Storefront|Nextjs|Bangla|InfoTip|Translation|MultiCompany|HasTranslations'`) passed, 791 tests. Full suite (`php artisan test`, 891 s): 4928 passed, 2 skipped, 1 failed. The failure is `UserTrashTest` (`email_mailbox_user.user_id`), the one that already fails on a clean `origin/main` (see the entry below); nothing from this work.
+
+Needs a look by a person: the new tab was checked through Livewire tests but not yet in a browser at phone width.
+
+- Committed on `claude/funny-lamport-a3a61v`. Not on `main`.
+
 ## 2026-11-22 — Product website fields: model, availability label, lead time, show-price switch, specifications, downloads, SEO text (Noor Solar move, step 3)
 
 Owner decision (2026-11-17..19): the Noor Solar site keeps its Next.js frontend and its backend moves into this ERP, with every current setting present, Bangla and English as separate fields. The old backend's product had fields the ERP product did not (model, stock status In Stock / Incoming / On Request, lead time, show-price switch, spec table, datasheet, SEO text). This step adds them to the ERP product and to the storefront API. The translation foundation from the other session (`HasTranslations`, `BanglaCompanion`) was merged in first and is used as it is: base column = English as typed, `translations.<field>.bn` = Bangla.

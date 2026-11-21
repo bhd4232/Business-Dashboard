@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Storage;
 use InvalidArgumentException;
 
 /**
- * A file a visitor can download from a product page: the datasheet, the manual, the warranty card. The file is on
+ * A file a visitor can download from a product page: the datasheet, the manual, the warranty card, a certificate, a test report or a packing sheet. The file is on
  * the company's public disk like a product image, because a visitor must be able to open it without signing in.
  * The link text (`title`) has a Bangla version in `translations` (HasTranslations); left empty, the website shows
  * the kind's own name.
@@ -27,12 +27,21 @@ class ProductDocument extends Model
 
     public const KIND_WARRANTY = 'warranty';
 
+    public const KIND_CERTIFICATE = 'certificate';
+
+    public const KIND_TEST_REPORT = 'test_report';
+
+    public const KIND_PACKING_SHEET = 'packing_sheet';
+
     public const KIND_OTHER = 'other';
 
     public const KINDS = [
         self::KIND_DATASHEET => 'Datasheet',
         self::KIND_MANUAL => 'Manual',
         self::KIND_WARRANTY => 'Warranty',
+        self::KIND_CERTIFICATE => 'Certificate',
+        self::KIND_TEST_REPORT => 'Test report',
+        self::KIND_PACKING_SHEET => 'Packing sheet',
         self::KIND_OTHER => 'Other',
     ];
 

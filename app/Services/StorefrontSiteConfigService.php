@@ -9,6 +9,7 @@ use App\Models\StorefrontSetting;
 use App\Services\SupportChat\SupportChatSettingsService;
 use App\Services\SupportChat\SupportSurface;
 use App\Support\StorefrontApi\Media;
+use App\Support\StorefrontApi\StorefrontWebsiteContent;
 use App\Support\StorefrontSiteDesign;
 
 /**
@@ -42,6 +43,11 @@ class StorefrontSiteConfigService
             'logo_dark_url' => Media::url($this->setting->logo_dark, $this->company),
             'favicon_url' => Media::url($this->setting->favicon, $this->company),
         ];
+    }
+
+    protected function websiteContent(): StorefrontWebsiteContent
+    {
+        return new StorefrontWebsiteContent($this->setting, $this->company);
     }
 
     /** @return array<string, mixed> */
@@ -96,9 +102,9 @@ class StorefrontSiteConfigService
                 'whatsapp_number' => $setting->whatsapp_number,
                 'phone_number' => $setting->phone_number,
                 'email' => $setting->contact_email,
-                'hours' => $setting->contact_hours,
+                'hours' => $setting->translated('contact_hours'),
                 'helpline' => $setting->marketplace_helpline,
-            ],
+            ] + $this->websiteContent()->contact(),
             'social_links' => $this->socialLinks(),
             // Whether to show the support chat button (CRM → Support chat → Website); the chat itself is /support-chat.
             'support_chat' => ['enabled' => app(SupportChatSettingsService::class)->enabled($this->company, SupportSurface::WEBSITE)],
@@ -106,7 +112,10 @@ class StorefrontSiteConfigService
                 'heading' => $setting->translated('hero_heading'),
                 'subheading' => $setting->translated('hero_subheading'),
                 'cta_label' => $setting->translated('hero_cta_label'),
+                'secondary_cta_label' => $setting->translated('hero_secondary_cta_label'),
             ],
+            // Company-wide text, photos and links (Storefront Settings → Website Content).
+            'content' => $this->websiteContent()->content(),
             'announcement' => [
                 'enabled' => (bool) $setting->marketplace_announcement_enabled,
                 'text' => $setting->translated('marketplace_announcement_text'),

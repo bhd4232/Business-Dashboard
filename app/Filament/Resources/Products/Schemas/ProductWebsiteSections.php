@@ -134,7 +134,7 @@ class ProductWebsiteSections
             ->icon('heroicon-o-arrow-down-tray')
             ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
             ->columnSpanFull()
-            ->infoTip(__('Files a visitor can download from the product page: the datasheet, the manual, the warranty card. They are public: anyone with the link can open them.'))
+            ->infoTip(__('Files a visitor can download from the product page: the datasheet, the manual, the warranty card, a certificate, a test report or a packing sheet. They are public: anyone with the link can open them.'))
             ->schema([
                 Repeater::make('documents')
                     ->hiddenLabel()
