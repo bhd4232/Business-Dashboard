@@ -1,5 +1,23 @@
 # Update Notes
 
+## 2026-11-21 — Inventory Stock by warehouse pilot
+
+What changed:
+- The read-only report uses compact desktop product rows and phone cards with SKU/category, status, selected-warehouse stock, total stock, reorder level and a Low stock chip.
+- The duplicate section heading is removed; the existing warehouse filter, search, low-stock toggle and pagination remain.
+- Product status labels use the translated "Coming soon" key for this report; the empty state is localized.
+
+Verification:
+- `WarehouseStockTest` 12 passed (47 assertions); translation/info-tip 4 passed (30,648).
+- Browser checks at 1440px, 768px, 390px, 360px and 320px in English and Bangla; captures in `docs/design/warehouse-stock-pilot/`.
+- Dark-mode phone check; `npm run build` passed; no page overflow at 320/360/390/768/1366/1440.
+
+Unchanged:
+- Warehouse filtering, low-stock SQL, simple/variant/shared-pool stock calculations, company scope, `inventory.view` permission and the read-only page set.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-21 — Inventory Shared Stock Pools pilot
 
 What changed:

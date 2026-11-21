@@ -7655,5 +7655,7 @@
     "Choose a linked product for at least one row first.": "Choose a linked product for at least one row first.",
     "Linked :count product(s)": "Linked :count product(s)",
     "No products linked": "No products linked",
-    ":count row(s) skipped (already pooled elsewhere or no longer eligible).": ":count row(s) skipped (already pooled elsewhere or no longer eligible)."
+    ":count row(s) skipped (already pooled elsewhere or no longer eligible).": ":count row(s) skipped (already pooled elsewhere or no longer eligible).",
+    "No products in this view": "No products in this view",
+    "Try another warehouse or turn off Low stock only.": "Try another warehouse or turn off Low stock only."
 }

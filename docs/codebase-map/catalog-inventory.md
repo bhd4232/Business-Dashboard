@@ -1,4 +1,5 @@
 # Catalog & Inventory
+> Last checked: 2026-11-21, branch `feature/erp-pages-pilot` (Stock by warehouse uses compact report rows and phone cards; no stock query, low-stock or permission change)
 > Last checked: 2026-11-21, branch `feature/erp-pages-pilot` (Shared Stock Pools list/create/edit/Trash and the Bulk link tool use compact pool/matching cards; no pool, stock-sync, delete/restore or permission change)
 > Last checked: 2026-11-21, branch `feature/erp-pages-pilot` (Stock Movements list/view/create/edit and the Transfer stock dialog use compact cards; no model, stock rule, permission or no-delete change)
 > Last checked: 2026-11-21, branch `feature/erp-pages-pilot` (Warehouses list/create/edit/Trash use compact cards and phone cards; no model, guard, stock-link or Trash rule changed)
@@ -280,3 +281,9 @@ The Catalog & Inventory module manages products, variants, categories, digital m
 - `resources/views/filament/stock-pools/list-card.blade.php` and `zz-pool-*` CSS — phone pool cards.
 - `BulkLinkStockPools` — companies card, shared list table layer, phone matching cards before the existing match SelectColumn, translated labels/notifications, pinned Save links; the existing suggest/save path and stock validation are unchanged.
 - `resources/views/filament/stock-pools/bulk-link-card.blade.php` and `zz-bulk-pool-*` CSS — bulk matching cards. Superadmin-only cross-company behavior is unchanged.
+
+## Stock by warehouse pilot (2026-11-21)
+
+- `WarehouseStockReport` — compact report table with product/SKU/category identity, selected-warehouse stock, total stock and status; phone `ViewColumn` card with Low stock and reorder context.
+- `resources/views/filament/pages/warehouse-stock-report.blade.php` and `resources/views/filament/warehouse-stock-report/card.blade.php` — table-only page and phone card.
+- Scoped `zz-stock-report-*` CSS; existing warehouse filter, low-stock toggle, search, pagination and read-only behavior. No model, service, route, query, low-stock predicate or permission change.

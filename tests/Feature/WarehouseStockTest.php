@@ -214,6 +214,8 @@ class WarehouseStockTest extends TestCase
             ->assertOk()
             ->assertSee('Stock by warehouse')
             ->assertSee('Report Item')
+            ->assertSee('zz-list-page', false)
+            ->assertSeeHtml('zz-stock-report-card')
             ->set('tableFilters.warehouse_id.value', $this->second->getKey())
             ->assertSet('tableFilters.warehouse_id.value', $this->second->getKey());
     }
