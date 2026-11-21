@@ -7655,5 +7655,7 @@
     "Choose a linked product for at least one row first.": "আগে অন্তত একটি সারির জন্য লিংক করা পণ্য বাছুন।",
     "Linked :count product(s)": ":countটি পণ্য লিংক করা হয়েছে",
     "No products linked": "কোনো পণ্য লিংক হয়নি",
-    ":count row(s) skipped (already pooled elsewhere or no longer eligible).": ":countটি সারি বাদ পড়েছে (অন্যত্র পুলে আছে বা আর যোগ্য নয়)।"
+    ":count row(s) skipped (already pooled elsewhere or no longer eligible).": ":countটি সারি বাদ পড়েছে (অন্যত্র পুলে আছে বা আর যোগ্য নয়)।",
+    "No products in this view": "এই ভিউতে কোনো পণ্য নেই",
+    "Try another warehouse or turn off Low stock only.": "অন্য ওয়্যারহাউস বাছুন অথবা শুধু কম স্টক বন্ধ করুন।"
 }
