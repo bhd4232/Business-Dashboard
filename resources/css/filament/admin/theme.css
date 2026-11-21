@@ -18701,3 +18701,206 @@ a.zz-ai-tool-card:hover {
         padding: 0;
     }
 }
+
+/* Reseller sales report pilot: compact KPIs, desktop rows and phone cards. */
+.zz-reseller-sales-report-page .zz-rsr-kpis {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+}
+
+@media (min-width: 1024px) {
+    .zz-reseller-sales-report-page .zz-rsr-kpis {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+.zz-reseller-sales-report-page .zz-rsr-kpi {
+    display: grid;
+    gap: 0.1875rem;
+    min-width: 0;
+    padding: 0.75rem 0.875rem;
+    border: 1px solid var(--gray-200);
+    border-radius: 0.75rem;
+    background: var(--color-white, #fff);
+}
+
+.dark .zz-reseller-sales-report-page .zz-rsr-kpi {
+    border-color: rgb(255 255 255 / 0.12);
+    background: var(--gray-900);
+}
+
+.zz-reseller-sales-report-page .zz-rsr-kpi > span {
+    color: var(--gray-500);
+    font-size: 0.625rem;
+    font-weight: 650;
+    letter-spacing: 0.045em;
+    text-transform: uppercase;
+}
+
+.dark .zz-reseller-sales-report-page .zz-rsr-kpi > span {
+    color: var(--gray-400);
+}
+
+.zz-reseller-sales-report-page .zz-rsr-kpi > b {
+    color: var(--gray-950);
+    font-size: 1.0625rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+.dark .zz-reseller-sales-report-page .zz-rsr-kpi > b {
+    color: var(--gray-50);
+}
+
+.zz-reseller-sales-report-page .zz-rsr-kpi > small {
+    color: var(--gray-500);
+    font-size: 0.6875rem;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.dark .zz-reseller-sales-report-page .zz-rsr-kpi > small {
+    color: var(--gray-400);
+}
+
+.zz-reseller-sales-report-page .fi-ta-cell-phone-card,
+.zz-reseller-sales-report-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+@media (max-width: 767px) {
+    .zz-reseller-sales-report-page .fi-ta-table {
+        width: 100%;
+        min-width: 0;
+        table-layout: fixed;
+    }
+
+    .zz-reseller-sales-report-page .fi-ta-table tbody {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .zz-reseller-sales-report-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .zz-reseller-sales-report-page .fi-ta-row {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--gray-200);
+    }
+
+    .dark .zz-reseller-sales-report-page .fi-ta-row {
+        border-bottom-color: rgb(255 255 255 / 0.09);
+    }
+
+    .zz-reseller-sales-report-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .zz-reseller-sales-report-page .fi-ta-row > .zz-rsr-card-cell,
+    .zz-reseller-sales-report-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+}
+
+.zz-rsr-card {
+    display: grid;
+    gap: 0.5rem;
+    min-width: 0;
+    white-space: normal;
+}
+
+.zz-rsr-card-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+}
+
+.zz-rsr-card-identity {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    gap: 0.125rem;
+}
+
+.zz-rsr-card-identity a {
+    color: var(--gray-950);
+    font-size: 0.9375rem;
+    font-weight: 750;
+    overflow-wrap: anywhere;
+    text-decoration: none;
+}
+
+.dark .zz-rsr-card-identity a {
+    color: var(--gray-50);
+}
+
+.zz-rsr-card-identity span {
+    color: var(--gray-500);
+    font-size: 0.75rem;
+    overflow-wrap: anywhere;
+}
+
+.dark .zz-rsr-card-identity span {
+    color: var(--gray-400);
+}
+
+.zz-rsr-card-profit {
+    flex: none;
+    color: var(--gray-950);
+    font-size: 0.9375rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.dark .zz-rsr-card-profit {
+    color: var(--gray-50);
+}
+
+.zz-rsr-card-metrics {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+}
+
+.zz-rsr-card-metrics > div {
+    display: grid;
+    gap: 0.0625rem;
+    min-width: 0;
+}
+
+.zz-rsr-card-metrics span,
+.zz-rsr-card-meta {
+    color: var(--gray-500);
+    font-size: 0.6875rem;
+    overflow-wrap: anywhere;
+}
+
+.dark .zz-rsr-card-metrics span,
+.dark .zz-rsr-card-meta {
+    color: var(--gray-400);
+}
+
+.zz-rsr-card-metrics b {
+    color: var(--gray-950);
+    font-size: 0.875rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+.dark .zz-rsr-card-metrics b {
+    color: var(--gray-50);
+}
+
+.zz-rsr-card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.625rem;
+}

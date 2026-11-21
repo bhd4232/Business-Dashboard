@@ -1,5 +1,21 @@
 # Update Notes
 
+## 2026-11-21 — Reseller Sales Report pilot
+
+What changed:
+- The four live totals sit in compact KPI cards; phones use a two-column grid.
+- Phones get one reseller card per row with orders, sales/profit and payable/paid-out context.
+- The desktop table keeps six main columns; cancelled/returned, cost and pending stay available through the column manager.
+- Period and custom-date filters are unchanged.
+
+Verification:
+- `ResellerSalesReportTest` 6 passed (35 assertions); translation/info-tip passed.
+- Browser checks at 1440px and 390px, English and Bangla; captures in `docs/design/reseller-sales-report-pilot/`.
+- Dark-mode phone check; `npm run build` passed; 320/360/390/768/1440 width check found no overflow.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-21 — Reseller Variation Selling Prices pilot
 
 What changed:
