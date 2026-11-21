@@ -153,7 +153,7 @@ class SmsLogResource extends Resource
         };
 
         return '<div class="space-y-1" style="min-width: 14rem">'
-            .'<div class="text-xs text-gray-500 dark:text-gray-400">'.e(collect([$record->created_at?->format('d M, H:i'), $record->phone, self::kindLabels()[$record->kind] ?? $record->kind])->filter()->implode(' · ')).'</div>'
+            .'<div class="text-xs text-gray-500 dark:text-gray-400">'.e(collect([$record->created_at?->localFormat('d M, H:i'), $record->phone, self::kindLabels()[$record->kind] ?? $record->kind])->filter()->implode(' · ')).'</div>'
             .'<div class="font-semibold '.$color.'">'.e(self::statusLabels()[$record->status] ?? $record->status).'</div>'
             .(filled($why = self::why($record)) ? '<div class="whitespace-normal text-sm">'.e($why).'</div>' : '')
             .'</div>';

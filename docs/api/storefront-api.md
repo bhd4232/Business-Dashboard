@@ -48,8 +48,27 @@ exactly as entered.
 | Rate limit | 600 requests/minute **per API key** (plus a 3000/minute per-IP backstop). All visitors share one Next.js server, so cache responses (Next's data cache) instead of calling per visitor |
 | Visibility | Exactly the Blade storefront's rules: a product is shown only while `is_active` **and** status *Available*; categories only while active; pages only while published |
 | Images | Always absolute URLs (the website is on another domain). A storage path that belongs to another company is never turned into a URL |
-| Text | Returned exactly as the admin entered it. There is no translation of admin content yet (planned in `docs/i18n-bangla-english-plan.md`, Phase 4) |
+| Text | Admin text comes back in the language the request asks for (`lang`, §2.1). A text without a version in that language falls back to the text as entered, then to the other language |
 | Money | Plain numbers in the company currency (`BDT`). `price` is the regular price, `sale_price` the discounted price |
+
+### 2.1 Languages
+
+The website asks for the visitor's language with `?lang=bn` or `?lang=en` (the same choice can come in the `X-Locale` header, which wins over `?lang=` when both are sent). Every call from the Next.js server carries it, and Next caches each language on its own.
+
+The admin writes a Bangla version next to each English field (`translations` in the ERP, `docs/i18n-bangla-english-plan.md` Phase 4). The API returns the text in the requested language and falls back in this order: the version in that language, then the text as entered (the main field, normally English), then the other language's version. Nothing comes back blank when any version exists.
+
+Texts with a Bangla version in this build:
+
+| Response | Fields |
+| --- | --- |
+| `GET /products`, `/products/{slug}`, `/collections` (cards) | `name`, `description_html`, `description_text`, `seo.title`, `seo.description`, `category.name` |
+| `GET /categories` | `name`, `description`, `tagline` |
+| `GET /collections` | `title`, `short_description` (and the cards above) |
+| `GET /slides` | `eyebrow`, `heading`, `subheading`, `cta_label`, `product.name` |
+| `GET /pages`, `GET /pages/{slug}` | `title`, `excerpt`, `content_html`, `meta_title`, `meta_description` |
+| `GET /site` | `hero.heading`, `hero.subheading`, `hero.cta_label`, the utility bar, the campaign block (`badge`, `heading`, `subheading`, `cta_label`), the business callout, `offer_countdown.title`, `seo.meta_title`, `seo.meta_description` |
+
+Slugs, SKUs, prices and image paths are not translated.
 
 ## 3. Endpoints
 
@@ -464,6 +483,10 @@ The website caches ERP responses and refreshes them when the ERP sends a signed
 descriptions, collections) show up when the website's safety-net cache expires (default 2 minutes).
 
 ## 8. Not in this API yet
+
+Not translated yet: the menus and footer links, the footer blocks, the homepage section texts (`home_sections`,
+`design`), the trust items and bulk-pricing rows, variation labels, and product search by a Bangla name (search
+matches the English name only).
 
 Reseller pricing, offer landing pages, Meta pixel/conversion events and a cookie-consent banner for the
 Next.js site, and review photos. These follow in later phases. The OpenAPI file

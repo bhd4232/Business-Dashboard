@@ -47,7 +47,7 @@ class ProductCarouselResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->columns(1)->components([
-            Section::make('Carousel')
+            Section::make(__('Carousel'))
                 ->columnSpanFull()
                 ->infoTip(__('Curated, titled product sections shown on the storefront homepage. Products are hand-picked; only active, available products are shown publicly.'))
                 ->schema([
@@ -60,7 +60,7 @@ class ProductCarouselResource extends Resource
                         ->preload()
                         ->live(),
                     Toggle::make('is_active')
-                        ->label('Active')
+                        ->label(__('Active'))
                         ->default(true)
                         ->infoTip(__('Inactive carousels are hidden from the storefront.')),
                     TextInput::make('title')
@@ -78,7 +78,7 @@ class ProductCarouselResource extends Resource
                 ])
                 ->columns(2),
 
-            Section::make('Products')
+            Section::make(__('Products'))
                 ->columnSpanFull()
                 ->infoTip(__('Hand-pick the products for this carousel. Only products of the selected company are listed.'))
                 ->schema([
@@ -109,14 +109,14 @@ class ProductCarouselResource extends Resource
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('company.name')
-                    ->label('Company')
+                    ->label(__('Company'))
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('products_count')
                     ->counts('products')
-                    ->label('Products'),
+                    ->label(__('Products')),
                 IconColumn::make('is_active')
-                    ->label('Active')
+                    ->label(__('Active'))
                     ->boolean()
                     ->sortable(),
                 TextColumn::make('sort_order')

@@ -288,10 +288,10 @@
                                     @else
                                         {{ __('Waiting to start') }}
                                     @endif
-                                    · {{ __(':done of :total messages', ['done' => number_format($import->processed()), 'total' => number_format($import->total)]) }}
-                                    · {{ __(':count copied', ['count' => number_format($import->imported)]) }}
-                                    @if ($import->skipped > 0) · {{ __(':count already here', ['count' => number_format($import->skipped)]) }}@endif
-                                    @if ($import->failed > 0) · {{ __(':count could not be read', ['count' => number_format($import->failed)]) }}@endif
+                                    · {{ __(':done of :total messages', ['done' => \App\Support\BanglaDigits::numberFormat($import->processed()), 'total' => \App\Support\BanglaDigits::numberFormat($import->total)]) }}
+                                    · {{ __(':count copied', ['count' => \App\Support\BanglaDigits::numberFormat($import->imported)]) }}
+                                    @if ($import->skipped > 0) · {{ __(':count already here', ['count' => \App\Support\BanglaDigits::numberFormat($import->skipped)]) }}@endif
+                                    @if ($import->failed > 0) · {{ __(':count could not be read', ['count' => \App\Support\BanglaDigits::numberFormat($import->failed)]) }}@endif
                                 </div>
                                 @if ($import->isActive() && $import->total > 0)
                                     <div class="mt-1 h-1.5 overflow-hidden rounded-full bg-gray-200 dark:bg-white/10">
@@ -324,8 +324,8 @@
                                     · {{ $run->user?->name ?? __('Deleted user') }}
                                 @endif
                                 @if ($run->model) · {{ $run->model }}@endif
-                                · {{ __(':count characters sent', ['count' => number_format($run->prompt_chars)]) }}
-                                @if ($run->input_tokens !== null || $run->output_tokens !== null) · {{ __(':in in / :out out tokens', ['in' => number_format((int) $run->input_tokens), 'out' => number_format((int) $run->output_tokens)]) }}@endif
+                                · {{ __(':count characters sent', ['count' => \App\Support\BanglaDigits::numberFormat($run->prompt_chars)]) }}
+                                @if ($run->input_tokens !== null || $run->output_tokens !== null) · {{ __(':in in / :out out tokens', ['in' => \App\Support\BanglaDigits::numberFormat((int) $run->input_tokens), 'out' => \App\Support\BanglaDigits::numberFormat((int) $run->output_tokens)]) }}@endif
                             </div>
                             @if ($run->error)
                                 <p class="mt-1 text-xs {{ $run->status === \App\Models\EmailAiRun::FAILED ? 'text-danger-600 dark:text-danger-400' : 'text-gray-600 dark:text-gray-300' }}">{{ $run->error }}</p>

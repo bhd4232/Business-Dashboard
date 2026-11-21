@@ -13,6 +13,8 @@ use App\Models\CourierProvider;
 use App\Services\CourierService;
 use App\Services\OrderPaidAmountService;
 use App\Services\ResellerOrderAssignmentService;
+use App\Services\ResellerOwnCourierService;
+use App\Support\MoneyFormatter;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\ViewAction;
 use Filament\Notifications\Notification;
@@ -74,6 +76,59 @@ class EditOrder extends EditRecord
     {
         $this->resellerBeforeSave = $this->record->reseller_customer_id;
         $this->haltWhenStockIsShort();
+        $this->haltWhenHeldCostIsNotCovered();
+    }
+
+    /**
+     * Staff change the items (or the delivery charge) of a cash-on-delivery reseller order whose store cost is held
+     * from the reseller's balance: the held amount follows the change after the save, so a change the balance cannot
+     * carry is refused here, before anything is saved (owner request 2026-11-18).
+     */
+    protected function haltWhenHeldCostIsNotCovered(): void
+    {
+        $order = $this->record;
+        $courier = app(ResellerOwnCourierService::class);
+
+        if (! $order->reseller_customer_id || $order->isResellerPrepaid() || ! $courier->hasOpenCostVoucher($order)) {
+            return;
+        }
+
+        $newCost = app(ResellerOrderAssignmentService::class)->projectedStoreCost((array) ($this->data['items'] ?? []), (float) ($this->data['shipping_fee'] ?? 0));
+        $short = $courier->heldCostShortfall($order, $newCost);
+
+        if ($short === null) {
+            return;
+        }
+
+        Notification::make()
+            ->danger()
+            ->persistent()
+            ->title(__('The reseller\'s balance does not cover this change'))
+            ->body(__('The store cost of this order is held from the reseller\'s balance. This change costs :need more, but the balance has only :have (deposit and earnings together). Lower the change or ask the reseller to add to their deposit.', [
+                'need' => MoneyFormatter::number($short['need']),
+                'have' => MoneyFormatter::number($short['have']),
+            ]))
+            ->send();
+
+        $this->halt();
+    }
+
+    /** After the save: the cost held from the reseller's balance follows the order as it is now. */
+    protected function resettleHeldCost(): void
+    {
+        $order = $this->record->refresh();
+
+        try {
+            app(ResellerOwnCourierService::class)->resettleHeldCost($order);
+        } catch (ValidationException $exception) {
+            // Checked before the save, so this is only a balance that changed in between: say so, never stay silent.
+            Notification::make()
+                ->danger()
+                ->persistent()
+                ->title(__('The reseller\'s balance does not cover this change'))
+                ->body(collect($exception->errors())->flatten()->implode(' '))
+                ->send();
+        }
     }
 
     /**
@@ -86,6 +141,7 @@ class EditOrder extends EditRecord
         $this->recordManualParcel();
         // Staff can give the order to a reseller, move it to another or take it back (owner request 2026-11-05).
         app(ResellerOrderAssignmentService::class)->applyEdit($this->record, $this->resellerBeforeSave);
+        $this->resettleHeldCost();
 
         $this->record->refresh();
         $mismatch = app(CourierService::class)->codMismatch($this->record);
@@ -130,8 +186,8 @@ class EditOrder extends EditRecord
             Notification::make()
                 ->success()
                 ->title($change > 0
-                    ? __('Payment of :amount added to Payments History', ['amount' => number_format($change, 2)])
-                    : __('Payments History lowered by :amount', ['amount' => number_format(abs($change), 2)]))
+                    ? __('Payment of :amount added to Payments History', ['amount' => \App\Support\BanglaDigits::numberFormat($change, 2)])
+                    : __('Payments History lowered by :amount', ['amount' => \App\Support\BanglaDigits::numberFormat(abs($change), 2)]))
                 ->send();
         }
     }

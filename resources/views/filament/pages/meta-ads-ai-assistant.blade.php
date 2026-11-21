@@ -2,11 +2,11 @@
     @if ($this->accounts()->isEmpty())
         <x-filament::section icon="heroicon-o-exclamation-triangle" icon-color="warning">
             <p class="text-sm">
-                No Meta Ads accounts configured yet. Add one on
+                {{ __('No Meta Ads accounts configured yet. Add one on') }}
                 <a href="{{ \App\Filament\Resources\MetaAdAccounts\MetaAdAccountResource::getUrl() }}" class="underline font-medium">
-                    Ads &rarr; Ad Accounts
+                    {{ __('Ads → Ad Accounts') }}
                 </a>
-                first.
+                {{ __('first.') }}
             </p>
         </x-filament::section>
     @else

@@ -27,7 +27,7 @@
                         @if ($stat['isCurrency'] ?? false)
                             {{ $this->formatCurrency($stat['value']) }}
                         @else
-                            {{ number_format($stat['value']) }}
+                            {{ \App\Support\BanglaDigits::numberFormat($stat['value']) }}
                         @endif
                     </div>
                 </div>

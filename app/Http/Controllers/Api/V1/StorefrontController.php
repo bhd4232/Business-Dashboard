@@ -151,7 +151,7 @@ class StorefrontController extends Controller
             ->whereIn('id', $slides->pluck('product_id')->filter()->all())
             ->where('is_active', true)
             ->where('status', Product::STATUS_AVAILABLE)
-            ->get(['id', 'slug', 'name'])
+            ->get(['id', 'slug', 'name', 'translations'])
             ->keyBy('id');
 
         return response()->json(['data' => $slides->map(fn (StorefrontSlide $slide): array => [
@@ -159,13 +159,13 @@ class StorefrontController extends Controller
             'image_url' => Media::url($slide->image, $company),
             'image_mobile_url' => Media::url($slide->image_mobile, $company),
             'fit_to_frame' => (bool) $slide->fit_to_frame,
-            'eyebrow' => $slide->eyebrow,
-            'heading' => $slide->heading,
-            'subheading' => $slide->subheading,
-            'cta_label' => $slide->cta_label,
+            'eyebrow' => $slide->translated('eyebrow'),
+            'heading' => $slide->translated('heading'),
+            'subheading' => $slide->translated('subheading'),
+            'cta_label' => $slide->translated('cta_label'),
             'cta_url' => $slide->cta_url,
             'product' => ($product = $products->get($slide->product_id))
-                ? ['slug' => $product->slug, 'name' => $product->name]
+                ? ['slug' => $product->slug, 'name' => $product->translated('name')]
                 : null,
         ])->values()->all()]);
     }
@@ -195,8 +195,8 @@ class StorefrontController extends Controller
             ->orderBy('sort_order')->orderBy('title')->get()
             ->map(fn (StorefrontPage $page): array => [
                 'slug' => $page->slug,
-                'title' => $page->title,
-                'excerpt' => $page->excerpt,
+                'title' => $page->translated('title'),
+                'excerpt' => $page->translated('excerpt'),
                 'cover_image_url' => Media::url($page->cover_image, $company),
             ])->values()->all()]);
     }
@@ -213,12 +213,12 @@ class StorefrontController extends Controller
 
         return response()->json(['data' => [
             'slug' => $page->slug,
-            'title' => $page->title,
-            'excerpt' => $page->excerpt,
+            'title' => $page->translated('title'),
+            'excerpt' => $page->translated('excerpt'),
             'cover_image_url' => Media::url($page->cover_image, $this->context->company()),
-            'content_html' => RichText::html($page->content),
-            'meta_title' => $page->meta_title,
-            'meta_description' => $page->meta_description,
+            'content_html' => RichText::html($page->translated('content')),
+            'meta_title' => $page->translated('meta_title'),
+            'meta_description' => $page->translated('meta_description'),
             'updated_at' => $page->updated_at?->toIso8601String(),
         ]]);
     }

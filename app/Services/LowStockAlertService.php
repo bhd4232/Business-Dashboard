@@ -39,7 +39,7 @@ class LowStockAlertService
         $count = $this->count();
 
         return $count === 1
-            ? '1 product is at or below its reorder level.'
-            : "{$count} products are at or below their reorder levels.";
+            ? __('1 product is at or below its reorder level.')
+            : __(':count products are at or below their reorder levels.', ['count' => \App\Support\BanglaDigits::localize((string) $count)]);
     }
 }

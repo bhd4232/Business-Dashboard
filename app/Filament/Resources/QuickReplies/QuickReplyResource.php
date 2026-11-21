@@ -27,33 +27,39 @@ class QuickReplyResource extends Resource
 
     protected static ?string $model = QuickReply::class;
 
+    public static function getModelLabel(): string
+    {
+        return __('Quick Reply');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Quick Replies');
+    }
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBookmark;
 
     protected static ?string $cluster = Crm::class;
 
     protected static ?int $navigationSort = 6;
 
-    protected static ?string $modelLabel = 'Quick Reply';
-
-    protected static ?string $pluralModelLabel = 'Quick Replies';
-
     protected static ?string $recordTitleAttribute = 'shortcut';
 
     public static function form(Schema $schema): Schema
     {
         return $schema->columns(1)->components([
-            Section::make('Quick Reply')->columnSpanFull()->schema([
+            Section::make(__('Quick Reply'))->columnSpanFull()->schema([
                 TextInput::make('shortcut')
                     ->required()
                     ->maxLength(255)
-                    ->placeholder('delivery')
+                    ->placeholder(__('delivery'))
                     ->infoTip(__('Short label shown in the Inbox insert list - not sent to the customer.')),
                 Textarea::make('body')
                     ->required()
                     ->rows(3)
                     ->infoTip(__('Inserted into the reply box exactly as written, ready to edit before sending.')),
                 Toggle::make('is_active')
-                    ->label('Active')
+                    ->label(__('Active'))
                     ->default(true),
             ]),
         ]);
@@ -64,7 +70,7 @@ class QuickReplyResource extends Resource
         return $table->columns([
             TextColumn::make('shortcut')->searchable()->limit(40),
             TextColumn::make('body')->placeholder('-')->limit(60),
-            IconColumn::make('is_active')->label('Active')->boolean(),
+            IconColumn::make('is_active')->label(__('Active'))->boolean(),
             TextColumn::make('updated_at')->dateTime()->sortable(),
         ]);
     }

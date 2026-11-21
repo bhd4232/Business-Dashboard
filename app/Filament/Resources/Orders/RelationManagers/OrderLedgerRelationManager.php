@@ -57,7 +57,7 @@ abstract class OrderLedgerRelationManager extends RelationManager
         $number = match (true) {
             $absolute >= 1_000_000 => rtrim(rtrim(number_format($absolute / 1_000_000, 2, '.', ''), '0'), '.').'m',
             $absolute >= 1_000 => rtrim(rtrim(number_format($absolute / 1_000, 1, '.', ''), '0'), '.').'k',
-            default => MoneyFormatter::number($absolute),
+            default => MoneyFormatter::screenNumber($absolute),
         };
 
         return ($amount < 0 ? '-' : '').$symbol.$number;

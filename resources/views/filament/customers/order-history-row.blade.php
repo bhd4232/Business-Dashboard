@@ -28,7 +28,7 @@
     <span class="zz-customer-order-top">
         <span class="zz-customer-order-id">
             <b>{{ $order->order_number }}</b>
-            <span>{{ $order->order_date?->format('d M Y') }}</span>
+            <span>{{ $order->order_date?->localFormat('d M Y') }}</span>
         </span>
     </span>
     <span class="zz-customer-order-status zz-customer-order-status-{{ $stageTone }}">{{ $stageLabel }}</span>
@@ -36,9 +36,9 @@
     <span class="zz-customer-order-items">{{ $items ?: '-' }}</span>
 
     <span class="zz-customer-order-money">
-        <span><small>{{ __('Total') }}</small><b>{{ MoneyFormatter::currency($order->total_amount, 'BDT') }}</b></span>
-        <span><small>{{ __('Paid') }}</small><b>{{ MoneyFormatter::currency($order->paid_amount, 'BDT') }}</b></span>
-        <span><small>{{ __('Due') }}</small><b class="{{ (float) $order->due_amount > 0 ? 'is-due' : 'is-clear' }}">{{ MoneyFormatter::currency($order->due_amount, 'BDT') }}</b></span>
+        <span><small>{{ __('Total') }}</small><b>{{ MoneyFormatter::screenCurrency($order->total_amount, 'BDT') }}</b></span>
+        <span><small>{{ __('Paid') }}</small><b>{{ MoneyFormatter::screenCurrency($order->paid_amount, 'BDT') }}</b></span>
+        <span><small>{{ __('Due') }}</small><b class="{{ (float) $order->due_amount > 0 ? 'is-due' : 'is-clear' }}">{{ MoneyFormatter::screenCurrency($order->due_amount, 'BDT') }}</b></span>
     </span>
 
     <x-filament::icon icon="heroicon-o-chevron-right" class="zz-customer-order-chevron" />

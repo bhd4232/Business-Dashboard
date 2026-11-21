@@ -1,5 +1,6 @@
 # API & Integrations
 > Last checked: 2026-11-21, branch `claude/funny-lamport-a3a61v` (quote-request file + customer list, `StorefrontReviewController`, limiter `storefront-review`); before it: 2026-11-19 (`POST v1/storefront/quote-requests`, `StorefrontQuoteRequestController`, limiter `storefront-lead`); before it: 2026-11-12 (Amazon source plus catalog-only imports on the purchase-import API; before it, 2026-11-11: browser-side media upload fallback; before it, 2026-11-10: pairing/capture API and token middleware; before it, 2026-10-20, commit 0e5316d)
+> Last checked: 2026-11-19 (Bangla text is written only on request, through `App\Services\Translation\*`); before it, 2026-11-18 (Bangla versions of storefront text: `HasTranslations`, `ContentLocale`, `ContentTranslationService`, `storefront:translate-drafts`); before it, 2026-11-18 (new route `POST /api/android-releases`, the CI upload of Android app builds, see `docs/android-app-update.md`); before that: 2026-11-12 (Amazon source plus catalog-only imports on the purchase-import API; before it, 2026-11-11: browser-side media upload fallback; before it, 2026-11-10: pairing/capture API and token middleware; before it, 2026-10-20, commit 0e5316d)
 
 ## What it does
 The API & Integrations module manages machine-to-machine integrations, headless commerce endpoints, external e-commerce synchronizations, and inbound carrier/payment webhooks. It serves the `/api/v1/storefront/*` headless REST API powering the decoupled Next.js web application, providing cart quotations, server-side checkout, order tracking, and customer account portals. It exposes the `/api/v1/*` website API for external corporate sites to sync catalog SKUs, submit sales leads, and push orders using tenant Bearer API keys. Additionally, it handles bidirectional WooCommerce catalog imports and order status synchronization, Nuport order imports, outbound website change webhooks, and CSRF-exempt webhook endpoints for logistics couriers and online payment gateways.
@@ -21,6 +22,7 @@ The API & Integrations module manages machine-to-machine integrations, headless 
 | `app/Models/CompanyApiKey.php` | Bearer API credentials with hashed secrets, permissions, and tenant company association. |
 | `app/Models/StorefrontSetting.php` | Configures whether the headless Next.js site API is enabled for a given tenant. |
 | `app/Models/Concerns/NotifiesWebsiteOfStorefrontChanges.php` | Model trait dispatching outbound webhook notifications upon catalog changes. |
+| `app/Models/Concerns/HasTranslations.php` | Bangla versions of admin text: `translated()` picks the requested language, else the entered text, else the other language. |
 
 ### Middleware
 | Path | What it does |
@@ -63,6 +65,8 @@ The API & Integrations module manages machine-to-machine integrations, headless 
 | Path | What it does |
 | --- | --- |
 | `app/Services/WebsiteWebhookDispatcher.php` | Prepares and queues signed outbound webhook events to external consumer systems. |
+| `app/Services/ContentTranslationService.php` | Writes the Bangla version of English admin text on request only (the AI icon, the page's translate-all button, the command) through the engine the company chose; fills only empty Bangla versions in the command. |
+| `app/Services/Translation/` | The translation engines behind it: `TranslationEngine` (Google, Azure, OpenAI-compatible, Anthropic), `TranslationSettings` (the company's settings and their setup check), one provider per engine, `TranslationPrompt` (the rules for the AI models). |
 | `app/Services/WooCommerceImportService.php` | Fetches products, variants, images, and categories from WooCommerce via REST. |
 | `app/Services/WooCommerceOrderSyncService.php` | Pushes updated ERP delivery statuses back to remote WooCommerce instances. |
 | `app/Services/NuportOrderImportService.php` | Imports sales orders and customer records from Nuport export formats. |
@@ -72,6 +76,7 @@ The API & Integrations module manages machine-to-machine integrations, headless 
 | --- | --- |
 | `app/Support/StorefrontApi/AccountPayload.php` | Formats customer profile and address data for JSON responses. |
 | `app/Support/StorefrontApi/Media.php` | Resolves absolute CDN URLs for product images and promotional banners. |
+| `app/Support/Locale/ContentLocale.php` | The language a storefront API request asked for (`bn` or `en`), set by `SetStorefrontApiLocale`. |
 | `app/Support/StorefrontApi/OrderSummary.php` | Serializes order summaries, payment states, and line item specs. |
 | `app/Support/StorefrontApi/Phone.php` | Normalizes customer phone numbers to standard Bangladeshi formats. |
 | `app/Support/StorefrontApi/RichText.php` | Sanitizes and renders HTML rich text content for headless CMS consumers. |
@@ -86,6 +91,7 @@ The API & Integrations module manages machine-to-machine integrations, headless 
 | `app/Jobs/PushWooCommerceOrderStatusJob.php` | Background job calling WooCommerce REST API to sync order stage changes. |
 | `app/Console/Commands/ImportWooCommerceProducts.php` | Artisan CLI command to run catalog imports from configured WooCommerce stores. |
 | `app/Console/Commands/ImportNuportOrders.php` | Artisan CLI command to ingest batch order files from Nuport. |
+| `app/Console/Commands/TranslateStorefrontDrafts.php` | `storefront:translate-drafts`: fills the missing Bangla versions of existing storefront text (`--company=`, `--dry-run`). |
 
 ### Filament Pages & Livewire Components
 | Path | What it does |

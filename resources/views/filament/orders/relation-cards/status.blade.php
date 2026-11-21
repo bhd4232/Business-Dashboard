@@ -19,7 +19,7 @@
         <div class="zz-ov-ledger-left">
             <span class="zz-ov-chip {{ $tone }}">{{ $stage }}</span>
         </div>
-        <span class="zz-ov-ledger-time">{{ $record->created_at?->format('d M, H:i') }}</span>
+        <span class="zz-ov-ledger-time">{{ $record->created_at?->localFormat('d M, H:i') }}</span>
     </div>
 
     <div class="zz-ov-ledger-meta">

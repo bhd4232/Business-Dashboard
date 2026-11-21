@@ -83,7 +83,7 @@
 
         @if (filled($heading))
             <h1 class="fi-header-heading">
-                {{ $heading }}
+                {{ is_string($heading) ? __($heading) : $heading }}
             </h1>
         @endif
 

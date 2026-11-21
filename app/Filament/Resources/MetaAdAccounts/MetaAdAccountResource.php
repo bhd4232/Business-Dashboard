@@ -61,11 +61,11 @@ class MetaAdAccountResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->columns(1)->components([
-            Section::make('Meta Ads Account')
+            Section::make(__('Meta Ads Account'))
                 ->columnSpanFull()
                 ->schema([
                     Select::make('company_id')
-                        ->label('Company')
+                        ->label(__('Company'))
                         ->options(fn (): array => Company::query()
                             ->where('is_active', true)
                             ->orderBy('name')
@@ -77,32 +77,32 @@ class MetaAdAccountResource extends Resource
                         ->visible(fn (): bool => app(CompanyContext::class)->isAllCompanies())
                         ->infoTip(__('Select the company that will own this ad account.')),
                     TextInput::make('name')
-                        ->label('Account Label')
-                        ->placeholder('e.g. Main Store')
+                        ->label(__('Account Label'))
+                        ->placeholder(__('e.g. Main Store'))
                         ->required()
                         ->maxLength(255),
                     Toggle::make('is_active')
-                        ->label('Active')
+                        ->label(__('Active'))
                         ->default(true),
                     Toggle::make('is_default')
-                        ->label('Set as default ad account')
+                        ->label(__('Set as default ad account'))
                         ->infoTip(__('The Meta Ads dashboard opens to this account when a company has more than one. Only one account per company can be default.'))
                         ->default(false),
                 ])
                 ->columns(2)
                 ->collapsible(),
 
-            Section::make('API Credentials')
+            Section::make(__('API Credentials'))
                 ->columnSpanFull()
                 ->infoTip(__('From Meta Business Settings > System Users (or an app you control) with ads_management/ads_read permission on this ad account.'))
                 ->schema([
                     TextInput::make('credentials.app_id')
-                        ->label('App ID')
+                        ->label(__('App ID'))
                         ->required()
                         ->maxLength(255)
                         ->infoTip(__('developers.facebook.com → My Apps → select your app → Settings > Basic. The "App ID" is shown at the top of that page.')),
                     TextInput::make('credentials.app_secret')
-                        ->label('App Secret')
+                        ->label(__('App Secret'))
                         ->password()
                         ->revealable()
                         ->required(fn (?MetaAdAccount $record): bool => $record === null)
@@ -111,7 +111,7 @@ class MetaAdAccountResource extends Resource
                             ? __('Same page as App ID: developers.facebook.com → My Apps → your app → Settings > Basic. Click "Show" next to "App Secret" (it may ask you to re-enter your Facebook password).').' '.__('Never shown again once saved — leave blank to keep the existing value.')
                             : __('Same page as App ID: developers.facebook.com → My Apps → your app → Settings > Basic. Click "Show" next to "App Secret" (it may ask you to re-enter your Facebook password).')),
                     TextInput::make('credentials.access_token')
-                        ->label('Access Token')
+                        ->label(__('Access Token'))
                         ->password()
                         ->revealable()
                         ->required(fn (?MetaAdAccount $record): bool => $record === null)
@@ -120,13 +120,13 @@ class MetaAdAccountResource extends Resource
                             ? __('A long-lived System User or Page access token with ads permissions. Also assign it access to your Pixel under Business Settings > Data Sources for the Ads > Events Manager page to work. Never shown again once saved — leave blank to keep the existing value.')
                             : __('A long-lived System User or Page access token with ads permissions.'))),
                     TextInput::make('credentials.ad_account_id')
-                        ->label('Ad Account ID')
-                        ->placeholder('act_123456789 or 123456789')
+                        ->label(__('Ad Account ID'))
+                        ->placeholder(__('act_123456789 or 123456789'))
                         ->required()
                         ->maxLength(64)
                         ->infoTip(__('business.facebook.com/settings → Accounts > Ad Accounts → select the ad account. The ID is shown right under its name (e.g. act_123456789 — with or without the "act_" prefix, both work here).')),
                     TextInput::make('credentials.page_id')
-                        ->label('Facebook Page ID')
+                        ->label(__('Facebook Page ID'))
                         ->placeholder('e.g. 100064012345678')
                         ->maxLength(64)
                         ->infoTip(fn (): string => __('business.facebook.com/settings → Accounts > Pages → select the Page. The Page ID is shown under its name. (Or on the Page itself: About → Page Transparency.)').' '.__('Only needed to create new ads (Meta Business Settings > Accounts > Pages). Not required for viewing/syncing/pausing existing campaigns.')),
@@ -134,17 +134,17 @@ class MetaAdAccountResource extends Resource
                 ->columns(2)
                 ->collapsible(),
 
-            Section::make('Currency')
+            Section::make(__('Currency'))
                 ->columnSpanFull()
                 ->schema([
                     TextInput::make('currency')
-                        ->label('Ad Account Currency')
-                        ->placeholder('USD')
+                        ->label(__('Ad Account Currency'))
+                        ->placeholder(__('USD'))
                         ->maxLength(8)
                         ->suffix(fn (Get $get): string => MoneyFormatter::symbol((string) ($get('currency') ?: 'USD')))
                         ->infoTip(__('Filled in automatically the first time Test Connection succeeds; you can also set it manually.')),
                     TextInput::make('exchange_rate_to_company_currency')
-                        ->label('Exchange Rate to Company Currency')
+                        ->label(__('Exchange Rate to Company Currency'))
                         ->numeric()
                         ->minValue(0)
                         ->infoTip(__('Only needed when the ad account currency differs from the company currency.')),
@@ -153,17 +153,17 @@ class MetaAdAccountResource extends Resource
                 ->collapsible()
                 ->collapsed(),
 
-            Section::make('AI Marketing Assistant Guardrails')
+            Section::make(__('AI Marketing Assistant Guardrails'))
                 ->columnSpanFull()
                 ->infoTip(__('Phase D: the AI assistant only ever proposes drafts (never spends on its own — see the Ads > AI Assistant page), but it is switched off entirely for this account until a Max Daily Budget is set here. There is no default spending ceiling.'))
                 ->schema([
                     TextInput::make('ai_daily_budget_min')
-                        ->label('Min Daily Budget')
+                        ->label(__('Min Daily Budget'))
                         ->numeric()
                         ->minValue(0)
                         ->infoTip(__('In this account\'s own currency. Leave blank for no floor.')),
                     TextInput::make('ai_daily_budget_max')
-                        ->label('Max Daily Budget')
+                        ->label(__('Max Daily Budget'))
                         ->numeric()
                         ->minValue(1)
                         // Not ->gte('ai_daily_budget_min'): Laravel's gte:field
@@ -182,7 +182,7 @@ class MetaAdAccountResource extends Resource
                         })
                         ->infoTip(__('Required for the AI assistant to generate recommendations for this account.')),
                     TextInput::make('ai_max_duration_days')
-                        ->label('Max Suggested Duration (days)')
+                        ->label(__('Max Suggested Duration (days)'))
                         ->numeric()
                         ->integer()
                         ->minValue(1)
@@ -202,15 +202,15 @@ class MetaAdAccountResource extends Resource
             ->columns([
                 TextColumn::make('name')->searchable()->sortable(),
                 TextColumn::make('currency')->placeholder('-'),
-                IconColumn::make('is_active')->label('Active')->boolean(),
-                IconColumn::make('is_default')->label('Default')->boolean(),
+                IconColumn::make('is_active')->label(__('Active'))->boolean(),
+                IconColumn::make('is_default')->label(__('Default'))->boolean(),
                 TextColumn::make('last_synced_at')
-                    ->label('Last Sync')
+                    ->label(__('Last Sync'))
                     ->dateTime()
-                    ->placeholder('Never')
+                    ->placeholder(__('Never'))
                     ->toggleable(),
                 TextColumn::make('sync_failure_count')
-                    ->label('Sync Failures')
+                    ->label(__('Sync Failures'))
                     ->badge()
                     ->color(fn (?int $state): string => ($state ?? 0) > 0 ? 'danger' : 'success')
                     ->tooltip(fn (MetaAdAccount $record): ?string => $record->last_sync_error)
@@ -222,7 +222,7 @@ class MetaAdAccountResource extends Resource
             ])
             ->recordActions([
                 Action::make('testConnection')
-                    ->label('Test Connection')
+                    ->label(__('Test Connection'))
                     ->icon(Heroicon::OutlinedSignal)
                     ->action(function (MetaAdAccount $record, MetaMarketingApiClient $client): void {
                         try {
@@ -233,13 +233,13 @@ class MetaAdAccountResource extends Resource
                             ])->save();
 
                             Notification::make()
-                                ->title('Connection successful')
+                                ->title(__('Connection successful'))
                                 ->body(($result['name'] ?? 'Ad account').' — '.($result['currency'] ?? '?').' — status '.($result['account_status'] ?? '?'))
                                 ->success()
                                 ->send();
                         } catch (Throwable $exception) {
                             Notification::make()
-                                ->title('Connection failed')
+                                ->title(__('Connection failed'))
                                 ->body($exception instanceof ValidationException
                                     ? collect($exception->errors())->flatten()->implode(' ')
                                     : $exception->getMessage())

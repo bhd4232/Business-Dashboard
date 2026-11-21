@@ -42,10 +42,10 @@ class CustomerDueAlertService
     public function message(): string
     {
         $count = $this->count();
-        $total = MoneyFormatter::currency($this->totalDue());
+        $total = MoneyFormatter::screenCurrency($this->totalDue());
 
         return $count === 1
-            ? "1 customer has {$total} due."
-            : "{$count} customers have {$total} due.";
+            ? __('1 customer has :total due.', ['total' => $total])
+            : __(':count customers have :total due.', ['count' => \App\Support\BanglaDigits::localize((string) $count), 'total' => $total]);
     }
 }

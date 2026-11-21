@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Products\Pages;
 
 use App\Filament\Concerns\HasStickyHeaderFormActions;
+use App\Filament\Forms\BanglaCompanion;
 use App\Filament\Resources\Products\ProductResource;
 use Filament\Resources\Pages\CreateRecord;
 
@@ -18,6 +19,7 @@ class CreateProduct extends CreateRecord
     {
         return [
             $this->getStickySaveFormAction(),
+            BanglaCompanion::translateAllAction(),
         ];
     }
 

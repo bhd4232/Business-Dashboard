@@ -125,8 +125,8 @@ class ToolMenu extends Page
 
                 return [
                     'key' => $key,
-                    'label' => $tool['label'],
-                    'description' => $tool['description'],
+                    'label' => __($tool['label']),
+                    'description' => __($tool['description']),
                     'icon' => $tool['icon'],
                     'available' => $available,
                     'url' => $available ? $tool['page']::getUrl() : null,

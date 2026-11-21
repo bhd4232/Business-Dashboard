@@ -39,7 +39,7 @@ class ExpenseScanForm
                     View::make('filament.expense-scans.images')
                         ->viewData(fn (?ExpenseScan $record): array => ['scan' => $record]),
                 ]),
-            Section::make('Expense lines')
+            Section::make(__('Expense lines'))
                 ->infoTip(__('Check every line against the photo. Fix anything the AI misread, fill in missing dates, then press Publish. Nothing is posted to your accounts until you publish.'))
                 ->columnSpanFull()
                 ->schema([
@@ -56,7 +56,7 @@ class ExpenseScanForm
                         ->itemLabel(fn (array $state): string => static::lineLabel($state))
                         ->collapsible()
                         ->defaultItems(0)
-                        ->addActionLabel('Add a line'),
+                        ->addActionLabel(__('Add a line')),
                 ]),
         ]);
     }
@@ -70,7 +70,7 @@ class ExpenseScanForm
                 ->columnSpanFull()
                 ->schema([
                     FileUpload::make('image_paths')
-                        ->label('Photos')
+                        ->label(__('Photos'))
                         ->multiple()
                         ->maxFiles(ExpenseScan::MAX_IMAGES)
                         ->image()
@@ -86,12 +86,12 @@ class ExpenseScanForm
                         ->label(__('Or paste expenses as text'))
                         ->rows(8)
                         ->maxLength(ExpenseScan::MAX_TEXT_LENGTH)
-                        ->placeholder(__("20/09/2026\nRickshaw fare 120\nTea and snacks 80 (bKash)\n21/09 Office rent 15000"))
+                        ->placeholder("20/09/2026\nRickshaw fare 120\nTea and snacks 80 (bKash)\n21/09 Office rent 15000")
                         ->infoTip(__('Paste several expenses at once: one per line, in any format. Dates, amounts and payment methods are read the same way as from a photo.'))
                         ->required(fn (Get $get): bool => blank($get('image_paths')))
                         ->validationMessages(['required' => __('Upload a photo or paste your expenses as text.')]),
                     Select::make('default_account_id')
-                        ->label('Pay from account (when the note does not say)')
+                        ->label(__('Pay from account (when the note does not say)'))
                         ->options(fn (): array => static::accountOptions())
                         ->searchable()
                         ->infoTip(__('Optional. Used for every line unless the note names a payment method (e.g. bKash, Cash). You can change it per line during review.')),
@@ -104,35 +104,35 @@ class ExpenseScanForm
     {
         return [
             DatePicker::make('expense_date')
-                ->label('Date')
+                ->label(__('Date'))
                 // info-tip:keep (a warning about the scanned data)
                 ->helperText(fn (Get $get): ?string => blank($get('expense_date')) ? 'No date found on the note — please set one.' : null),
             TextInput::make('amount')
-                ->label('Amount')
+                ->label(__('Amount'))
                 ->numeric()
                 ->prefix('৳')
                 ->minValue(0.01)
                 ->live(onBlur: true),
             TextInput::make('description')
-                ->label('Description')
+                ->label(__('Description'))
                 ->maxLength(255)
                 ->columnSpanFull(),
             Select::make('expense_category_id')
-                ->label('Category')
+                ->label(__('Category'))
                 ->options(fn (): array => ExpenseCategory::query()->where('is_active', true)->orderBy('name')->pluck('name', 'id')->all())
                 ->searchable()
                 ->live(),
             TextInput::make('new_category_name')
-                ->label('New category')
+                ->label(__('New category'))
                 ->maxLength(100)
                 ->infoTip(__('Suggested by the AI — created when you publish. Pick an existing category instead to skip it.'))
                 ->visible(fn (Get $get): bool => blank($get('expense_category_id'))),
             Select::make('account_id')
-                ->label('Pay from account')
+                ->label(__('Pay from account'))
                 ->options(fn (): array => static::accountOptions())
                 ->searchable(),
             TextInput::make('reference')
-                ->label('Reference')
+                ->label(__('Reference'))
                 ->maxLength(255),
             Hidden::make('confidence')->dehydrated(false),
             Placeholder::make('review_warnings')
@@ -152,7 +152,7 @@ class ExpenseScanForm
     /** @param  array<string, mixed>  $state */
     public static function lineLabel(array $state): string
     {
-        $amount = is_numeric($state['amount'] ?? null) ? '৳'.number_format((float) $state['amount'], 2) : '৳ ?';
+        $amount = is_numeric($state['amount'] ?? null) ? '৳'.\App\Support\BanglaDigits::numberFormat((float) $state['amount'], 2) : '৳ ?';
         $description = Str::limit((string) ($state['description'] ?? ''), 50);
 
         return trim($amount.' — '.($description !== '' ? $description : 'Expense line'));

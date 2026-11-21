@@ -83,7 +83,7 @@
                     </li>
                 @endforeach
             </ul>
-            <p class="zz-mail-hint">{{ __(':used of :max MB used', ['used' => number_format($total / 1048576, 1), 'max' => (int) (\App\Models\EmailAttachment::MAX_TOTAL_BYTES / 1048576)]) }}</p>
+            <p class="zz-mail-hint">{{ __(':used of :max MB used', ['used' => \App\Support\BanglaDigits::numberFormat($total / 1048576, 1), 'max' => (int) (\App\Models\EmailAttachment::MAX_TOTAL_BYTES / 1048576)]) }}</p>
         @endif
     </div>
 

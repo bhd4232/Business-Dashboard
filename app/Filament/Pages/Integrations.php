@@ -52,6 +52,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
+use App\Support\Lang;
 
 /**
  * Single, complete editable settings page for every integration this app
@@ -188,7 +189,7 @@ class Integrations extends Page
         return collect($pages)
             ->filter(fn (array $page): bool => $page[0]::canAccess())
             ->map(fn (array $page): array => [
-                'label' => $page[0]::getNavigationLabel(),
+                'label' => __($page[0]::getNavigationLabel()),
                 'description' => $page[1],
                 'icon' => $page[0]::getNavigationIcon(),
                 'url' => $page[0]::getUrl(),
@@ -483,7 +484,7 @@ class Integrations extends Page
             $fields[] = Toggle::make("{$prefix}ai_live")->label(__('AI answers real customers (live)'))
                 ->infoTip(__('Off is practice mode: the AI answers only chats marked as test chats in the Inbox. Turn this on when you are happy with the test chat. You can also go live from the Setup checklist.'));
             $fields[] = Toggle::make("{$prefix}vision_enabled")
-                ->label('Read customer images (vision)')
+                ->label(__('Read customer images (vision)'))
                 ->live()
                 ->afterStateUpdated(function (bool $state, Get $get, Set $set) use ($prefix): void {
                     if ($state && (int) $get($prefix.'max_run_tokens') < 30000) {
@@ -492,7 +493,7 @@ class Integrations extends Page
                 })
                 ->infoTip(__('Requires a vision-capable model. Enabling raises the per-run token budget to at least 30,000 for image input; review the budget before saving. The latest customer image is sent privately to your AI provider.'));
             $fields[] = Toggle::make("{$prefix}image_model_enabled")
-                ->label('Use a separate model for images')
+                ->label(__('Use a separate model for images'))
                 ->live()
                 ->visible(fn (Get $get): bool => (bool) $get("{$prefix}vision_enabled"))
                 ->infoTip(__('Off: the photo is sent straight to the model above, which must itself be vision-capable. On: a dedicated model/provider below reads the photo first and hands the agent a text description — useful when your main model has no vision support, or a different provider does a better or cheaper job just on photos.'));
@@ -501,30 +502,30 @@ class Integrations extends Page
                 $fields[] = $field->visible($imageFieldsActive);
             }
             $fields[] = Toggle::make("{$prefix}voice_enabled")
-                ->label('Transcribe voice messages')
+                ->label(__('Transcribe voice messages'))
                 ->live()
                 ->infoTip(__('Requires a Whisper-compatible transcription model (OpenAI, Groq, or a self-hosted Whisper server). The customer\'s voice note is sent privately to this provider; the transcript is saved onto the message and answered like a normal text message.'));
             $fields[] = TextInput::make("{$prefix}voice_provider")
-                ->label('Provider name (label only)')
-                ->placeholder('e.g. OpenAI, Groq')
+                ->label(__('Provider name (label only)'))
+                ->placeholder(__('e.g. OpenAI, Groq'))
                 ->infoTip(__('Just for your own reference — doesn\'t affect the request.'))
                 ->maxLength(100)
                 ->visible(fn (Get $get): bool => (bool) $get("{$prefix}voice_enabled"));
             $fields[] = TextInput::make("{$prefix}voice_base_url")
-                ->label('Base URL (optional)')
+                ->label(__('Base URL (optional)'))
                 ->url()
                 ->maxLength(500)
-                ->placeholder('Leave blank for https://api.openai.com/v1/audio/transcriptions')
+                ->placeholder(__('Leave blank for https://api.openai.com/v1/audio/transcriptions'))
                 ->infoTip(__('e.g. Groq: https://api.groq.com/openai/v1/audio/transcriptions'))
                 ->columnSpanFull()
                 ->visible(fn (Get $get): bool => (bool) $get("{$prefix}voice_enabled"));
             $fields[] = TextInput::make("{$prefix}voice_model")
-                ->label('Model')
-                ->placeholder('whisper-1')
+                ->label(__('Model'))
+                ->placeholder(__('whisper-1'))
                 ->maxLength(100)
                 ->visible(fn (Get $get): bool => (bool) $get("{$prefix}voice_enabled"));
             $fields[] = TextInput::make("{$prefix}voice_api_key")
-                ->label('API Key')
+                ->label(__('API Key'))
                 ->password()
                 ->revealable()
                 ->maxLength(500)
@@ -533,10 +534,10 @@ class Integrations extends Page
                     ? __('Already saved and encrypted — leave blank to keep it.')
                     : __('Stored encrypted per company.'))
                 ->visible(fn (Get $get): bool => (bool) $get("{$prefix}voice_enabled"));
-            $fields[] = Toggle::make("{$prefix}review_mode")->label('Draft replies for staff review')->infoTip(__('Suggestions appear in CRM → Sales Automation. No automatic reply is sent in this mode.'));
-            $fields[] = Toggle::make("{$prefix}proactive_mode_enabled")->label('Proactive follow-up questions')->infoTip(__('After fully answering, the agent may also ask one natural next-step question (size/colour, quantity, delivery area) to help move the sale forward. Off by default: it answers only what was asked.'));
-            $fields[] = Toggle::make("{$prefix}objection_handling_enabled")->label('Handle mild price objections')->infoTip(__('A mild "can you reduce it a bit?" message reaches the agent, which may restate value or ask a clarifying question — grounded in real catalog facts, never an invented discount. Off by default: any discount/bargaining language always hands off to a human.'));
-            $fields[] = Toggle::make("{$prefix}cross_sell_enabled")->label('Suggest related products (cross-sell)')->infoTip(__('Lets the agent offer one real same-category product alongside its answer. Off by default: the agent only discusses what the customer asked about.'));
+            $fields[] = Toggle::make("{$prefix}review_mode")->label(__('Draft replies for staff review'))->infoTip(__('Suggestions appear in CRM → Sales Automation. No automatic reply is sent in this mode.'));
+            $fields[] = Toggle::make("{$prefix}proactive_mode_enabled")->label(__('Proactive follow-up questions'))->infoTip(__('After fully answering, the agent may also ask one natural next-step question (size/colour, quantity, delivery area) to help move the sale forward. Off by default: it answers only what was asked.'));
+            $fields[] = Toggle::make("{$prefix}objection_handling_enabled")->label(__('Handle mild price objections'))->infoTip(__('A mild "can you reduce it a bit?" message reaches the agent, which may restate value or ask a clarifying question — grounded in real catalog facts, never an invented discount. Off by default: any discount/bargaining language always hands off to a human.'));
+            $fields[] = Toggle::make("{$prefix}cross_sell_enabled")->label(__('Suggest related products (cross-sell)'))->infoTip(__('Lets the agent offer one real same-category product alongside its answer. Off by default: the agent only discusses what the customer asked about.'));
             $fields[] = TextInput::make("{$prefix}takeover_minutes")->label(__('Team time before the chat returns to the AI (minutes)'))
                 ->numeric()->minValue(30)->maxValue(1440)->required()
                 ->infoTip(__('Used when someone takes over a chat, answers it, or the AI hands it over. When the time is up the chat goes back to the AI on its own. 360 = 6 hours.'));
@@ -558,11 +559,11 @@ class Integrations extends Page
                 ->infoTip(__('The customer sees the message marked as seen and a typing sign until the answer arrives (Messenger and WhatsApp).'));
             $fields[] = Toggle::make("{$prefix}product_cards_enabled")->label(__('Send product cards on Messenger'))
                 ->infoTip(__('After an answer that names products, Messenger customers also get a swipeable row of cards with the photo, the price and a button. Products without a photo get no card. Off: text only.'));
-            $fields[] = Toggle::make("{$prefix}personalization_enabled")->label('Personalize by purchase history')->infoTip(__('Lets the agent greet a returning customer and reference their past orders. Off by default: no purchase-history signal is shown to the agent.'));
+            $fields[] = Toggle::make("{$prefix}personalization_enabled")->label(__('Personalize by purchase history'))->infoTip(__('Lets the agent greet a returning customer and reference their past orders. Off by default: no purchase-history signal is shown to the agent.'));
             foreach (['daily_run_limit' => 'Daily run limit', 'max_run_tokens' => 'Token budget per run', 'daily_budget_usd' => 'Daily estimated budget (USD)', 'input_cost_per_million' => 'Input price per million tokens (USD)', 'output_cost_per_million' => 'Output price per million tokens (USD)'] as $key => $label) {
                 $fields[] = TextInput::make($prefix.$key)->label($label)->numeric()->minValue(0)->required();
             }
-            $fields[] = Toggle::make("{$prefix}sales_follow_ups_enabled")->label('Enable sales follow-ups')->infoTip(__('Reminders for a customer who was sent a checkout link or a quotation and has not ordered. They stop on a purchase, an opt-out, or when a person takes the chat.'));
+            $fields[] = Toggle::make("{$prefix}sales_follow_ups_enabled")->label(__('Enable sales follow-ups'))->infoTip(__('Reminders for a customer who was sent a checkout link or a quotation and has not ordered. They stop on a purchase, an opt-out, or when a person takes the chat.'));
             $fields[] = TextInput::make("{$prefix}follow_up_schedule_hours")->label(__('Reminder times (hours after the last message from the customer)'))->required()
                 ->infoTip(__('Separate the hours with commas, for example 1, 6, 24, 48. A new message from the customer starts the count again.'));
             $fields[] = TextInput::make("{$prefix}follow_up_weekly_count")->label(__('Weekly reminders after that'))
@@ -573,10 +574,10 @@ class Integrations extends Page
                 ->infoTip(__('Company time. A reminder due in these hours waits until the end hour.'));
             $fields[] = Textarea::make("{$prefix}follow_up_message")->label(__('Messenger and Instagram reminder text'))->rows(3)->maxLength(900)
                 ->infoTip(__('These channels allow a normal message only within 24 hours of the last message from the customer. Write {link} where the order link should go. Left empty, those reminders go to your team on the Needs attention page instead.'));
-            $fields[] = TextInput::make("{$prefix}follow_up_template")->label('Approved WhatsApp follow-up template')->infoTip(__('Template must accept one body parameter: customer name.'));
-            $fields[] = TextInput::make("{$prefix}follow_up_template_language")->label('Template language')->maxLength(20);
+            $fields[] = TextInput::make("{$prefix}follow_up_template")->label(__('Approved WhatsApp follow-up template'))->infoTip(__('Template must accept one body parameter: customer name.'));
+            $fields[] = TextInput::make("{$prefix}follow_up_template_language")->label(__('Template language'))->maxLength(20);
             $fields[] = TextInput::make("{$prefix}confidence_threshold")
-                ->label('Confidence threshold (0–1)')
+                ->label(__('Confidence threshold (0–1)'))
                 ->numeric()
                 ->step(0.05)
                 ->minValue(0)
@@ -584,16 +585,16 @@ class Integrations extends Page
                 ->required()
                 ->infoTip(__('Replies below this confidence are held for a human instead of being sent.'));
             $fields[] = TextInput::make("{$prefix}max_consecutive_ai_replies")
-                ->label('Max consecutive AI replies')
+                ->label(__('Max consecutive AI replies'))
                 ->numeric()
                 ->minValue(1)
                 ->maxValue(20)
                 ->required();
             $fields[] = Textarea::make("{$prefix}brand_voice")
-                ->label('Brand voice (optional)')
+                ->label(__('Brand voice (optional)'))
                 ->rows(3)
                 ->maxLength(2000)
-                ->placeholder("e.g. friendly, uses simple Bengali, addresses customers as 'আপনি'")
+                ->placeholder(__('e.g. friendly, uses simple Bengali, addresses customers as \'আপনি\''))
                 ->columnSpanFull();
         }
 
@@ -624,7 +625,7 @@ class Integrations extends Page
 
         return [
             Select::make("{$prefix}provider_preset")
-                ->label('Quick setup: pick a popular provider')
+                ->label(__('Quick setup: pick a popular provider'))
                 ->options($presetOptions)
                 ->searchable()
                 ->live()
@@ -648,7 +649,7 @@ class Integrations extends Page
                 })
                 ->columnSpanFull(),
             Select::make("{$prefix}api_format")
-                ->label('API format')
+                ->label(__('API format'))
                 ->options([
                     'anthropic' => 'Anthropic (Claude Messages API)',
                     'openai' => 'OpenAI-compatible (Chat Completions)',
@@ -658,20 +659,20 @@ class Integrations extends Page
                 ->live()
                 ->native(false),
             TextInput::make("{$prefix}provider")
-                ->label('Provider name (label only)')
-                ->placeholder('e.g. DeepSeek, Groq, OpenRouter')
+                ->label(__('Provider name (label only)'))
+                ->placeholder(__('e.g. DeepSeek, Groq, OpenRouter'))
                 ->infoTip(__('Just for your own reference — doesn\'t affect the request. Auto-filled by the quick-setup picker above.'))
                 ->required($requiredWhen)
                 ->maxLength(100),
             TextInput::make("{$prefix}base_url")
-                ->label('Base URL (optional)')
+                ->label(__('Base URL (optional)'))
                 ->url()
                 ->maxLength(500)
-                ->placeholder("Leave blank for the API format's own default endpoint")
+                ->placeholder(__('Leave blank for the API format\'s own default endpoint'))
                 ->infoTip(__('e.g. DeepSeek: https://api.deepseek.com/chat/completions'))
                 ->columnSpanFull(),
             Select::make("{$prefix}model_picker")
-                ->label('Popular models for this provider')
+                ->label(__('Popular models for this provider'))
                 ->options(fn (Get $get): array => $this->llmModelOptions($get, $prefix))
                 ->searchable()
                 ->live()
@@ -683,12 +684,12 @@ class Integrations extends Page
                 ->afterStateUpdated(fn (Set $set, ?string $state) => filled($state) ? $set("{$prefix}model", $state) : null)
                 ->columnSpanFull(),
             TextInput::make("{$prefix}model")
-                ->label('Model')
-                ->placeholder('claude-haiku-4-5-20251001')
+                ->label(__('Model'))
+                ->placeholder(__('claude-haiku-4-5-20251001'))
                 ->required($requiredWhen)
                 ->maxLength(100),
             TextInput::make("{$prefix}api_key")
-                ->label('API Key')
+                ->label(__('API Key'))
                 ->password()
                 ->revealable()
                 ->maxLength(500)
@@ -703,7 +704,7 @@ class Integrations extends Page
     {
         return [
             Action::make('saveChanges')
-                ->label('Save changes')
+                ->label(__('Save changes'))
                 ->icon(Heroicon::OutlinedCheck)
                 ->submit('save')
                 ->formId('integrations-form')
@@ -726,7 +727,7 @@ class Integrations extends Page
     protected function testWoocommerceWebhookAction(): Action
     {
         return Action::make('testWoocommerceWebhook')
-            ->label('Send test webhook')
+            ->label(__('Send test webhook'))
             ->icon(Heroicon::OutlinedPaperAirplane)
             ->color('gray')
             ->action('testWoocommerceWebhook')
@@ -742,7 +743,7 @@ class Integrations extends Page
     protected function testWebsiteWebhookAction(): Action
     {
         return Action::make('testWebsiteWebhook')
-            ->label('Send test webhook')
+            ->label(__('Send test webhook'))
             ->icon(Heroicon::OutlinedPaperAirplane)
             ->color('gray')
             ->action('testWebsiteWebhook')
@@ -760,8 +761,8 @@ class Integrations extends Page
 
         if ($url === '' || $secret === '') {
             Notification::make()
-                ->title('Webhook URL or secret not saved yet')
-                ->body('Fill in both fields below and save changes first.')
+                ->title(__('Webhook URL or secret not saved yet'))
+                ->body(__('Fill in both fields below and save changes first.'))
                 ->warning()
                 ->send();
 
@@ -774,8 +775,8 @@ class Integrations extends Page
         DispatchWebsiteWebhookJob::dispatch($url, $secret, 'ping', []);
 
         Notification::make()
-            ->title('Test webhook queued')
-            ->body('Check your website\'s webhook endpoint logs for a "ping" event.')
+            ->title(__('Test webhook queued'))
+            ->body(__('Check your website\'s webhook endpoint logs for a "ping" event.'))
             ->success()
             ->send();
     }
@@ -965,12 +966,12 @@ class Integrations extends Page
     protected function syncWooOrderAction(): Action
     {
         return Action::make('syncWooOrder')
-            ->label('Sync an order now')
+            ->label(__('Sync an order now'))
             ->icon(Heroicon::OutlinedArrowPath)
             ->color('gray')
             ->schema([
                 TextInput::make('woo_order_id')
-                    ->label('WooCommerce order ID')
+                    ->label(__('WooCommerce order ID'))
                     ->infoTip(__('The number shown on the order in WooCommerce (e.g. 38044) — not the ERP order number.'))
                     ->numeric()
                     ->required(),
@@ -997,15 +998,15 @@ class Integrations extends Page
     protected function syncWooCommerceImportAction(): Action
     {
         return Action::make('syncWooCommerceImport')
-            ->label('Sync WooCommerce')
+            ->label(__('Sync WooCommerce'))
             ->icon(Heroicon::OutlinedArrowPath)
             ->color('gray')
             ->visible(fn (): bool => $this->hasSelectedCompany() && $this->hasWooCommerceCredentials())
             ->requiresConfirmation()
-            ->modalDescription('Pulls published products from the WooCommerce site into this company\'s catalog. Products are matched by SKU/slug and updated; nothing is deleted.')
+            ->modalDescription(__('Pulls published products from the WooCommerce site into this company\'s catalog. Products are matched by SKU/slug and updated; nothing is deleted.'))
             ->schema([
                 Toggle::make('download_images')
-                    ->label('Download product images')
+                    ->label(__('Download product images'))
                     ->default(true),
             ])
             ->action(function (array $data): void {
@@ -1018,13 +1019,13 @@ class Integrations extends Page
                     );
 
                     Notification::make()
-                        ->title('WooCommerce sync complete')
-                        ->body("Created: {$result['created']}, updated: {$result['updated']}, skipped: {$result['skipped']}.")
+                        ->title(__('WooCommerce sync complete'))
+                        ->body(__('Created: :created, updated: :updated, skipped: :skipped.', ['created' => $result['created'], 'updated' => $result['updated'], 'skipped' => $result['skipped']]))
                         ->success()
                         ->send();
                 } catch (\RuntimeException $exception) {
                     Notification::make()
-                        ->title('WooCommerce sync failed')
+                        ->title(__('WooCommerce sync failed'))
                         ->body($exception->getMessage())
                         ->danger()
                         ->send();
@@ -1095,8 +1096,8 @@ class Integrations extends Page
 
         if ($secret === '') {
             Notification::make()
-                ->title('No webhook secret saved yet')
-                ->body('Generate and save one below first.')
+                ->title(__('No webhook secret saved yet'))
+                ->body(__('Generate and save one below first.'))
                 ->warning()
                 ->send();
 
@@ -1116,7 +1117,7 @@ class Integrations extends Page
                 ->post(route('woocommerce.webhook', $company));
         } catch (\Throwable $exception) {
             Notification::make()
-                ->title('Could not reach the webhook URL')
+                ->title(__('Could not reach the webhook URL'))
                 ->body($exception->getMessage())
                 ->danger()
                 ->send();
@@ -1126,8 +1127,8 @@ class Integrations extends Page
 
         if ($response->successful()) {
             Notification::make()
-                ->title('Webhook reachable, signature verified')
-                ->body('A correctly-signed test request using the saved secret was accepted (HTTP '.$response->status().'). WooCommerce should be able to deliver real orders here — if it still shows a delivery error, re-check that its Secret field exactly matches the one saved below (re-copy both sides after Generate, don\'t retype).')
+                ->title(__('Webhook reachable, signature verified'))
+                ->body(__('A correctly-signed test request using the saved secret was accepted (HTTP :status). WooCommerce should be able to deliver real orders here — if it still shows a delivery error, re-check that its Secret field exactly matches the one saved below (re-copy both sides after Generate, don\'t retype).', ['status' => $response->status()]))
                 ->success()
                 ->send();
 
@@ -1135,7 +1136,7 @@ class Integrations extends Page
         }
 
         Notification::make()
-            ->title('Webhook test failed: HTTP '.$response->status())
+            ->title(__('Webhook test failed: HTTP :status', ['status' => $response->status()]))
             ->body($response->status() === 403
                 ? 'The server rejected this request\'s signature even though it was computed from the secret saved below — the saved value itself may be stale (try Generate, Save, then test again).'
                 : $response->body())
@@ -1167,8 +1168,8 @@ class Integrations extends Page
 
         if ($baseUrl === '' || $key === '' || $secret === '') {
             Notification::make()
-                ->title('WooCommerce site URL or API key/secret is not saved yet')
-                ->body('Fill in and save those below first.')
+                ->title(__('WooCommerce site URL or API key/secret is not saved yet'))
+                ->body(__('Fill in and save those below first.'))
                 ->warning()
                 ->send();
 
@@ -1181,7 +1182,7 @@ class Integrations extends Page
                 ->get("{$baseUrl}/wp-json/wc/v3/orders/{$wooOrderId}");
         } catch (\Throwable $exception) {
             Notification::make()
-                ->title('Could not reach the WooCommerce site')
+                ->title(__('Could not reach the WooCommerce site'))
                 ->body($exception->getMessage())
                 ->danger()
                 ->send();
@@ -1191,7 +1192,7 @@ class Integrations extends Page
 
         if ($response->failed()) {
             Notification::make()
-                ->title('WooCommerce rejected the request: HTTP '.$response->status())
+                ->title(__('WooCommerce rejected the request: HTTP :status', ['status' => $response->status()]))
                 ->body($response->body())
                 ->danger()
                 ->send();
@@ -1205,7 +1206,7 @@ class Integrations extends Page
             report($exception);
 
             Notification::make()
-                ->title('Sync failed: '.$exception->getMessage())
+                ->title(__('Sync failed: :reason', ['reason' => $exception->getMessage()]))
                 ->body($exception::class)
                 ->danger()
                 ->persistent()
@@ -1220,7 +1221,7 @@ class Integrations extends Page
             ->first();
 
         Notification::make()
-            ->title('Order synced')
+            ->title(__('Order synced'))
             ->body($order ? "WooCommerce order #{$wooOrderId} is now {$order->order_number} in ZamZam ERP." : "WooCommerce order #{$wooOrderId} was processed.")
             ->success()
             ->send();
@@ -1247,7 +1248,7 @@ class Integrations extends Page
                 Tabs::make('integrations')
                     ->columnSpanFull()
                     ->tabs([
-                        Tab::make('AI Integration')
+                        Tab::make(__('AI Integration'))
                             ->icon(Heroicon::OutlinedSparkles)
                             ->visible(fn (): bool => $this->canManageAi())
                             ->schema([
@@ -1255,15 +1256,15 @@ class Integrations extends Page
                                 Tabs::make('ai_tools')
                                     ->columnSpanFull()
                                     ->tabs([
-                                        Tab::make('Auto Messaging')
+                                        Tab::make(__('Auto Messaging'))
                                             ->icon(Heroicon::OutlinedChatBubbleLeftRight)
                                             ->schema($this->aiToolFields('ai_messaging_', 'Enable AI auto-reply for this company', true))
                                             ->columns(2),
-                                        Tab::make('Ad Assistant')
+                                        Tab::make(__('Ad Assistant'))
                                             ->icon(Heroicon::OutlinedMegaphone)
                                             ->schema($this->aiToolFields('ai_ad_assistant_', 'Enable AI for Meta Ads recommendations', false))
                                             ->columns(2),
-                                        Tab::make('Landing Page Builder')
+                                        Tab::make(__('Landing Page Builder'))
                                             ->icon(Heroicon::OutlinedRectangleStack)
                                             ->schema($this->aiToolFields('ai_landing_page_', 'Enable AI for offer landing page generation', false))
                                             ->columns(2),
@@ -1284,30 +1285,30 @@ class Integrations extends Page
                                     ]),
                             ]),
 
-                        Tab::make('WooCommerce')
+                        Tab::make(__('WooCommerce'))
                             ->icon(Heroicon::OutlinedShoppingBag)
                             ->visible(fn (): bool => $this->editingPrimarySite())
                             ->schema([
                                 TextInput::make('woocommerce_base_url')
-                                    ->label('WooCommerce site URL')
+                                    ->label(__('WooCommerce site URL'))
                                     ->url()
                                     ->maxLength(255)
-                                    ->placeholder('https://zamzamgadgetbd.com')
+                                    ->placeholder(__('https://zamzamgadgetbd.com'))
                                     ->infoTip(__('Root URL of the WooCommerce site. Do not include /wp-json.'))
                                     ->columnSpanFull(),
                                 TextInput::make('woocommerce_credentials.consumer_key')
-                                    ->label('Consumer key')
+                                    ->label(__('Consumer key'))
                                     ->password()
                                     ->revealable()
                                     ->maxLength(255),
                                 TextInput::make('woocommerce_credentials.consumer_secret')
-                                    ->label('Consumer secret')
+                                    ->label(__('Consumer secret'))
                                     ->password()
                                     ->revealable()
                                     ->maxLength(255),
                                 InfoTip::note(__('Save credentials here, then use "Sync WooCommerce" below to pull products.')),
                                 TextInput::make('woocommerce_credentials.webhook_secret')
-                                    ->label('Order webhook secret')
+                                    ->label(__('Order webhook secret'))
                                     ->password()
                                     ->revealable()
                                     ->maxLength(255)
@@ -1319,7 +1320,7 @@ class Integrations extends Page
                                     ->infoTip(__('Must match exactly what you paste as the Secret when creating the webhook in WooCommerce.'))
                                     ->columnSpanFull(),
                                 Placeholder::make('woocommerce_webhook_url')
-                                    ->label('Webhook delivery URL')
+                                    ->label(__('Webhook delivery URL'))
                                     ->content(fn (): string => $this->companyId ? route('woocommerce.webhook', $this->companyId) : 'Save the company first.')
                                     ->columnSpanFull(),
                                 InfoTip::note(__('Order sync (WooCommerce → ERP) uses a webhook, not the import button below: in WordPress go to WooCommerce → Settings → Advanced → Webhooks → Add webhook. Set Topic to "Order updated" (it covers created/updated/deleted), Delivery URL to the URL above, and Secret to the same secret set above — the two must match exactly.')),
@@ -1332,7 +1333,7 @@ class Integrations extends Page
                             ])
                             ->columns(2),
 
-                        Tab::make('Website API')
+                        Tab::make(__('Website API'))
                             ->icon(Heroicon::OutlinedGlobeAlt)
                             ->schema([
                                 InfoTip::note(__('Lets an external company website sync products/stock, submit orders and inquiries, and read order status. See docs/api/website-integration.md for the full contract.')),
@@ -1340,13 +1341,13 @@ class Integrations extends Page
                                     ->key('websiteApiKeysTable')
                                     ->columnSpanFull(),
                                 TextInput::make('website_api_credentials.webhook_url')
-                                    ->label('Webhook delivery URL')
+                                    ->label(__('Webhook delivery URL'))
                                     ->url()
                                     ->maxLength(255)
                                     ->infoTip(__('Where ZamZam ERP sends order status and stock/price change notifications.'))
                                     ->columnSpanFull(),
                                 TextInput::make('website_api_credentials.webhook_secret')
-                                    ->label('Webhook signing secret')
+                                    ->label(__('Webhook signing secret'))
                                     ->password()
                                     ->revealable()
                                     ->maxLength(255)
@@ -1358,55 +1359,55 @@ class Integrations extends Page
                                     ->infoTip(__('Give this to your website developer to verify the X-ZamZam-Signature header.'))
                                     ->columnSpanFull(),
                                 Toggle::make('website_api_credentials.is_enabled')
-                                    ->label('Send webhooks')
+                                    ->label(__('Send webhooks'))
                                     ->infoTip(__('Off by default — turn on once the webhook URL and secret above are saved and your website is ready to receive them.'))
                                     ->columnSpanFull(),
                                 SchemaActions::make([$this->testWebsiteWebhookAction()])
                                     ->columnSpanFull(),
                             ]),
 
-                        Tab::make('Payment Gateway')
+                        Tab::make(__('Payment Gateway'))
                             ->icon(Heroicon::OutlinedCreditCard)
                             ->schema([
                                 Toggle::make('online_payment_enabled')
-                                    ->label('Enable online payments')
+                                    ->label(__('Enable online payments'))
                                     ->infoTip(__('Turn on only after the selected gateway\'s credentials below are set.'))
                                     ->columnSpanFull(),
                                 Select::make('online_payment_gateway')
-                                    ->label('Active gateway')
-                                    ->options(['zinipay' => 'ZiniPay', 'paystation' => 'PayStation'])
+                                    ->label(__('Active gateway'))
+                                    ->options(['zinipay' => __('ZiniPay'), 'paystation' => __('PayStation')])
                                     ->default('zinipay')
                                     ->required()
                                     ->native(false)
                                     ->live(),
                                 TextInput::make('payment_credentials.zinipay_api_key')
-                                    ->label('ZiniPay API key')
+                                    ->label(__('ZiniPay API key'))
                                     ->password()
                                     ->revealable()
                                     ->maxLength(255)
                                     ->visible(fn (Get $get): bool => $get('online_payment_gateway') === 'zinipay'),
                                 TextInput::make('payment_credentials.zinipay_base_url')
-                                    ->label('ZiniPay base URL')
+                                    ->label(__('ZiniPay base URL'))
                                     ->url()
                                     ->maxLength(255)
                                     ->placeholder(ZiniPayClient::DEFAULT_BASE_URL)
                                     ->infoTip(__('Leave empty for the default. Change only if ZiniPay gives you a different API host.'))
                                     ->visible(fn (Get $get): bool => $get('online_payment_gateway') === 'zinipay'),
                                 TextInput::make('payment_credentials.paystation_merchant_id')
-                                    ->label('PayStation Merchant ID')
+                                    ->label(__('PayStation Merchant ID'))
                                     ->password()
                                     ->revealable()
                                     ->maxLength(255)
                                     ->infoTip(__('This company\'s own PayStation MID — do not reuse another company\'s or website\'s MID.'))
                                     ->visible(fn (Get $get): bool => $get('online_payment_gateway') === 'paystation'),
                                 TextInput::make('payment_credentials.paystation_password')
-                                    ->label('PayStation Password / API key')
+                                    ->label(__('PayStation Password / API key'))
                                     ->password()
                                     ->revealable()
                                     ->maxLength(255)
                                     ->visible(fn (Get $get): bool => $get('online_payment_gateway') === 'paystation'),
                                 TextInput::make('payment_credentials.paystation_base_url')
-                                    ->label('PayStation base URL')
+                                    ->label(__('PayStation base URL'))
                                     ->url()
                                     ->maxLength(255)
                                     ->placeholder(PayStationClient::DEFAULT_BASE_URL)
@@ -1532,7 +1533,7 @@ class Integrations extends Page
                                 InfoTip::note(__('One SMTP email account per site. It sends customer login codes and reseller password-reset links, and (from the company\'s main site) investor and IMS emails. Leave the SMTP host empty to use the server\'s default mailer.')),
                                 TextInput::make('ses_region')
                                     ->label(__('Amazon SES region (quick setup)'))
-                                    ->placeholder('ap-southeast-1')
+                                    ->placeholder(__('ap-southeast-1'))
                                     ->maxLength(30)
                                     ->live(onBlur: true)
                                     ->dehydrated(false)
@@ -1558,7 +1559,7 @@ class Integrations extends Page
                                 TextInput::make('notification_credentials.mail_host')
                                     ->label(__('SMTP host'))
                                     ->maxLength(255)
-                                    ->placeholder('smtp.gmail.com')
+                                    ->placeholder(__('smtp.gmail.com'))
                                     ->columnSpanFull(),
                                 TextInput::make('notification_credentials.mail_port')
                                     ->label(__('SMTP port'))
@@ -1566,7 +1567,7 @@ class Integrations extends Page
                                     ->placeholder('587'),
                                 Select::make('notification_credentials.mail_encryption')
                                     ->label(__('SMTP encryption'))
-                                    ->options(['tls' => 'TLS', 'ssl' => 'SSL', '' => __('None')])
+                                    ->options(['tls' => __('TLS'), 'ssl' => __('SSL'), '' => __('None')])
                                     // "None" must reach the database as an empty string: null would be read back as TLS.
                                     ->dehydrateStateUsing(fn (?string $state): string => (string) $state)
                                     ->infoTip(__('Port 465 connects over SSL; any other port starts with TLS when the mail server offers it.')),
@@ -1592,11 +1593,11 @@ class Integrations extends Page
                             ])
                             ->columns(2),
 
-                        Tab::make('Meta Pixel & CAPI')
+                        Tab::make(__('Meta Pixel & CAPI'))
                             ->icon(Heroicon::OutlinedSignal)
                             ->schema([
                                 Toggle::make('meta_tracking_enabled')
-                                    ->label('Enable Meta tracking')
+                                    ->label(__('Enable Meta tracking'))
                                     ->columnSpanFull(),
 
                                 // Nested tabs, same UX as the AI Integration
@@ -1606,127 +1607,127 @@ class Integrations extends Page
                                 Tabs::make('meta_capi_sections')
                                     ->columnSpanFull()
                                     ->tabs([
-                                        Tab::make('Connection & Pixels')
+                                        Tab::make(__('Connection & Pixels'))
                                             ->icon(Heroicon::OutlinedLink)
                                             ->schema([
                                                 InfoTip::note(__('Connect the primary Pixel/Dataset, optional additional destinations, domain verification, and CAPI credentials.')),
                                                 TextInput::make('meta_pixel_id')
-                                                    ->label('Primary Pixel / Dataset ID')
+                                                    ->label(__('Primary Pixel / Dataset ID'))
                                                     ->maxLength(32)
                                                     ->regex('/^\d{5,32}$/'),
                                                 Toggle::make('meta_capi_enabled')
-                                                    ->label('Server-side events')
+                                                    ->label(__('Server-side events'))
                                                     ->live()
                                                     ->infoTip(__('Provider failure never blocks checkout or order operations.')),
                                                 TextInput::make('meta_tracking_credentials.access_token')
-                                                    ->label('Conversions API access token')
+                                                    ->label(__('Conversions API access token'))
                                                     ->password()
                                                     ->revealable()
                                                     ->maxLength(1000)
                                                     ->infoTip(__('Stored encrypted and kept separate from WhatsApp/Messenger channel tokens.'))
                                                     ->visible(fn (Get $get): bool => (bool) $get('meta_capi_enabled')),
                                                 TextInput::make('meta_tracking_credentials.test_event_code')
-                                                    ->label('Test event code')
+                                                    ->label(__('Test event code'))
                                                     ->maxLength(100)
                                                     ->infoTip(__('Optional. Clear the Events Manager test code before production traffic.'))
                                                     ->visible(fn (Get $get): bool => (bool) $get('meta_capi_enabled')),
                                                 Repeater::make('meta_tracking_credentials.additional_pixels')
-                                                    ->label('Additional Pixels / Datasets')
+                                                    ->label(__('Additional Pixels / Datasets'))
                                                     ->schema([
                                                         TextInput::make('pixel_id')
-                                                            ->label('Pixel / Dataset ID')
+                                                            ->label(__('Pixel / Dataset ID'))
                                                             ->required()
                                                             ->regex('/^\d{5,32}$/')
                                                             ->maxLength(32),
                                                         TextInput::make('access_token')
-                                                            ->label('CAPI access token')
+                                                            ->label(__('CAPI access token'))
                                                             ->password()
                                                             ->revealable()
                                                             ->maxLength(1000),
                                                         TextInput::make('test_event_code')
-                                                            ->label('Test event code')
+                                                            ->label(__('Test event code'))
                                                             ->maxLength(100),
                                                     ])
                                                     ->columns(3)
-                                                    ->addActionLabel('Add Pixel / Dataset')
+                                                    ->addActionLabel(__('Add Pixel / Dataset'))
                                                     ->infoTip(__('The complete list is encrypted with the primary CAPI credentials. A token is optional for browser-only delivery.'))
                                                     ->columnSpanFull(),
                                                 Repeater::make('meta_domain_verification_tags')
-                                                    ->label('Domain verification values')
+                                                    ->label(__('Domain verification values'))
                                                     ->schema([
                                                         TextInput::make('content')
-                                                            ->label('facebook-domain-verification content')
+                                                            ->label(__('facebook-domain-verification content'))
                                                             ->required()
                                                             ->regex('/^[A-Za-z0-9_-]{8,255}$/')
                                                             ->maxLength(255),
                                                     ])
-                                                    ->addActionLabel('Add verification value')
+                                                    ->addActionLabel(__('Add verification value'))
                                                     ->infoTip(__('Enter only the content value from Meta, not the full HTML meta tag.'))
                                                     ->columnSpanFull(),
                                             ])
                                             ->columns(2),
 
-                                        Tab::make('Consent & Advanced Matching')
+                                        Tab::make(__('Consent & Advanced Matching'))
                                             ->icon(Heroicon::OutlinedShieldCheck)
                                             ->schema([
                                                 InfoTip::note(__('Control the storefront consent gate and privacy-minimized authenticated-customer matching.')),
                                                 Toggle::make('meta_consent_required')
-                                                    ->label('Require customer consent')
+                                                    ->label(__('Require customer consent'))
                                                     ->live()
                                                     ->infoTip(__('Off by default: Pixel and server events fire for every visitor immediately. Turn on only if local regulation requires an accept/decline choice before measurement — while on, Pixel and server events stay off until each customer accepts.')),
                                                 Toggle::make('meta_advanced_matching_enabled')
-                                                    ->label('Authenticated-customer advanced matching')
+                                                    ->label(__('Authenticated-customer advanced matching'))
                                                     ->infoTip(__('Initializes each browser Pixel with SHA-256 hashed account identifiers; raw identifiers are never embedded.'))
                                                     ->visible(fn (Get $get): bool => (bool) $get('meta_browser_tracking_enabled')),
                                                 Textarea::make('meta_consent_message')
-                                                    ->label('Consent message')
+                                                    ->label(__('Consent message'))
                                                     ->rows(3)
                                                     ->maxLength(500)
-                                                    ->placeholder('We use Meta measurement cookies to understand storefront activity and improve advertising.')
+                                                    ->placeholder(__('We use Meta measurement cookies to understand storefront activity and improve advertising.'))
                                                     ->columnSpanFull()
                                                     ->visible(fn (Get $get): bool => (bool) $get('meta_consent_required')),
                                             ])
                                             ->columns(2),
 
-                                        Tab::make('Browser Events')
+                                        Tab::make(__('Browser Events'))
                                             ->icon(Heroicon::OutlinedCursorArrowRays)
                                             ->schema([
                                                 InfoTip::note(__('Choose standard storefront funnel events and optional selector-based behavioural events.')),
                                                 Toggle::make('meta_browser_tracking_enabled')
-                                                    ->label('Browser Pixel events')
+                                                    ->label(__('Browser Pixel events'))
                                                     ->live()
                                                     ->infoTip(__('Tracks only the selected storefront events after consent, when consent is required.')),
                                                 CheckboxList::make('meta_browser_events')
-                                                    ->label('Browser events to send')
-                                                    ->options(StorefrontMetaTrackingService::BROWSER_EVENTS)
+                                                    ->label(__('Browser events to send'))
+                                                    ->options(Lang::map(StorefrontMetaTrackingService::BROWSER_EVENTS))
                                                     ->columns(2)
                                                     ->columnSpanFull()
                                                     ->visible(fn (Get $get): bool => (bool) $get('meta_browser_tracking_enabled')),
                                                 Toggle::make('meta_custom_events_enabled')
-                                                    ->label('Custom behavioural events')
+                                                    ->label(__('Custom behavioural events'))
                                                     ->live()
                                                     ->infoTip(__('Use stable CSS selectors that exist on the storefront.'))
                                                     ->visible(fn (Get $get): bool => (bool) $get('meta_browser_tracking_enabled')),
                                                 Repeater::make('meta_custom_events')
-                                                    ->label('Link, click, visibility, and time events')
+                                                    ->label(__('Link, click, visibility, and time events'))
                                                     ->schema([
                                                         Select::make('type')
-                                                            ->options(StorefrontMetaTrackingService::CUSTOM_EVENT_TYPES)
+                                                            ->options(Lang::map(StorefrontMetaTrackingService::CUSTOM_EVENT_TYPES))
                                                             ->required()
                                                             ->live(),
                                                         TextInput::make('event_name')
-                                                            ->label('Meta custom event name')
+                                                            ->label(__('Meta custom event name'))
                                                             ->required()
                                                             ->regex('/^[A-Za-z][A-Za-z0-9_]{0,49}$/')
                                                             ->maxLength(50),
                                                         TextInput::make('selector')
-                                                            ->label('CSS selector')
+                                                            ->label(__('CSS selector'))
                                                             ->required(fn (Get $get): bool => in_array($get('type'), ['link', 'click', 'scroll'], true))
                                                             ->maxLength(255)
-                                                            ->placeholder('#whatsapp-button')
+                                                            ->placeholder(__('#whatsapp-button'))
                                                             ->visible(fn (Get $get): bool => in_array($get('type'), ['link', 'click', 'scroll'], true)),
                                                         TextInput::make('seconds')
-                                                            ->label('Seconds on page')
+                                                            ->label(__('Seconds on page'))
                                                             ->numeric()
                                                             ->integer()
                                                             ->minValue(1)
@@ -1735,25 +1736,25 @@ class Integrations extends Page
                                                             ->visible(fn (Get $get): bool => $get('type') === 'time'),
                                                     ])
                                                     ->columns(2)
-                                                    ->addActionLabel('Add custom event')
+                                                    ->addActionLabel(__('Add custom event'))
                                                     ->reorderable()
                                                     ->columnSpanFull()
                                                     ->visible(fn (Get $get): bool => (bool) $get('meta_browser_tracking_enabled')
                                                         && (bool) $get('meta_custom_events_enabled')),
                                             ]),
 
-                                        Tab::make('Purchase Delivery')
+                                        Tab::make(__('Purchase Delivery'))
                                             ->icon(Heroicon::OutlinedShoppingCart)
                                             ->schema([
                                                 InfoTip::note(__('Choose when the deduplicated Purchase event is eligible for server delivery.')),
                                                 Select::make('meta_purchase_timing')
-                                                    ->label('Purchase event timing')
-                                                    ->options(StorefrontMetaTrackingService::PURCHASE_TIMINGS)
+                                                    ->label(__('Purchase event timing'))
+                                                    ->options(Lang::map(StorefrontMetaTrackingService::PURCHASE_TIMINGS))
                                                     ->required()
                                                     ->live()
                                                     ->infoTip(__('Delayed Purchase retains encrypted attribution only until successful server delivery.')),
                                                 TextInput::make('meta_purchase_success_ratio_threshold')
-                                                    ->label('Trusted courier success ratio')
+                                                    ->label(__('Trusted courier success ratio'))
                                                     ->numeric()
                                                     ->integer()
                                                     ->minValue(0)
@@ -1763,23 +1764,23 @@ class Integrations extends Page
                                             ])
                                             ->columns(2),
 
-                                        Tab::make('Order Status Events')
+                                        Tab::make(__('Order Status Events'))
                                             ->icon(Heroicon::OutlinedArrowsRightLeft)
                                             ->schema([
                                                 InfoTip::note(__('Send selected committed order lifecycle changes as privacy-minimized custom server events.')),
                                                 Toggle::make('meta_status_events_enabled')
-                                                    ->label('Order status events')
+                                                    ->label(__('Order status events'))
                                                     ->live()
                                                     ->infoTip(__('Events use hashed customer identifiers and never inherit the admin browser session.')),
                                                 CheckboxList::make('meta_status_events')
-                                                    ->label('Lifecycle events to send')
-                                                    ->options(StorefrontMetaTrackingService::STATUS_EVENTS)
+                                                    ->label(__('Lifecycle events to send'))
+                                                    ->options(Lang::map(StorefrontMetaTrackingService::STATUS_EVENTS))
                                                     ->columns(2)
                                                     ->columnSpanFull()
                                                     ->visible(fn (Get $get): bool => (bool) $get('meta_status_events_enabled')),
                                             ]),
 
-                                        Tab::make('Event Log & Retries')
+                                        Tab::make(__('Event Log & Retries'))
                                             ->icon(Heroicon::OutlinedQueueList)
                                             // Gated here, not just inside
                                             // MetaEventLogTable::mount()'s
@@ -1880,7 +1881,7 @@ class Integrations extends Page
         }
 
         Notification::make()
-            ->title('Integration settings saved')
+            ->title(__('Integration settings saved'))
             ->success()
             ->send();
     }

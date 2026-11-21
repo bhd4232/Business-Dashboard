@@ -6,6 +6,7 @@ use App\Filament\Clusters\Storefront;
 use App\Filament\Concerns\OptimizesUploadedImages;
 use App\Filament\Concerns\SelectableFromMediaHub;
 use App\Filament\Concerns\TrashFollowsDelete;
+use App\Filament\Forms\BanglaCompanion;
 use App\Filament\Resources\StorefrontPages\Pages\CreateStorefrontPage;
 use App\Filament\Resources\StorefrontPages\Pages\EditStorefrontPage;
 use App\Filament\Resources\StorefrontPages\Pages\ListStorefrontPages;
@@ -57,7 +58,7 @@ class StorefrontPageResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->columns(1)->components([
-            Section::make('Page')
+            Section::make(__('Page'))
                 ->columnSpanFull()
                 ->infoTip(__('Create public storefront pages such as About, Return Policy, Privacy Policy, and Terms.'))
                 ->schema([
@@ -80,12 +81,15 @@ class StorefrontPageResource extends Resource
                         ->placeholder(__('All sites'))
                         ->infoTip(__('Leave on "All sites" to show it on both the Blade storefront and the Next.js site, or pick one site to keep it off the other.')),
                     Toggle::make('is_published')
-                        ->label('Published')
+                        ->label(__('Published'))
                         ->default(false)
                         ->infoTip(__('Unpublished pages return a 404 publicly.')),
-                    TextInput::make('title')
-                        ->required()
-                        ->maxLength(255),
+                    ...BanglaCompanion::pair(
+                        TextInput::make('title')
+                            ->required()
+                            ->maxLength(255),
+                        'title',
+                    ),
                     TextInput::make('slug')
                         ->required()
                         ->maxLength(120)
@@ -93,13 +97,16 @@ class StorefrontPageResource extends Resource
                         ->unique(table: 'storefront_pages', column: 'slug', ignoreRecord: true, modifyRuleUsing: fn ($rule, $get) => $rule->where('company_id', $get('company_id')))
                         ->validationMessages(['unique' => __('This is already used, possibly by an item in Trash. Use another one, or restore or permanently delete the one in Trash.')])
                         ->infoTip(__('Used in the public URL: /pages/your-slug')),
-                    Textarea::make('excerpt')
-                        ->rows(2)
-                        ->maxLength(500)
-                        ->infoTip(__('Short subtitle shown under the page title.'))
-                        ->columnSpanFull(),
+                    ...BanglaCompanion::pair(
+                        Textarea::make('excerpt')
+                            ->rows(2)
+                            ->maxLength(500)
+                            ->infoTip(__('Short subtitle shown under the page title.'))
+                            ->columnSpanFull(),
+                        'excerpt',
+                    ),
                     FileUpload::make('cover_image')
-                        ->label('Cover image (optional)')
+                        ->label(__('Cover image (optional)'))
                         ->infoTip(__('Wide banner shown at the top of the page. Automatically compressed to WebP on upload.'))
                         ->image()
                         ->maxSize(2048)
@@ -113,9 +120,12 @@ class StorefrontPageResource extends Resource
                         ->saveUploadedFileUsing(static::optimizeImageUpload())
                         ->hintAction(static::selectFromMediaHubAction())
                         ->columnSpanFull(),
-                    RichEditor::make('content')
-                        ->required()
-                        ->columnSpanFull(),
+                    ...BanglaCompanion::pair(
+                        RichEditor::make('content')
+                            ->required()
+                            ->columnSpanFull(),
+                        'content',
+                    ),
                     TextInput::make('sort_order')
                         ->numeric()
                         ->default(0)
@@ -123,15 +133,21 @@ class StorefrontPageResource extends Resource
                 ])
                 ->columns(2),
 
-            Section::make('SEO')
+            Section::make(__('SEO'))
                 ->columnSpanFull()
                 ->schema([
-                    TextInput::make('meta_title')
-                        ->maxLength(70),
-                    Textarea::make('meta_description')
-                        ->rows(3)
-                        ->maxLength(160)
-                        ->columnSpanFull(),
+                    ...BanglaCompanion::pair(
+                        TextInput::make('meta_title')
+                            ->maxLength(70),
+                        'meta_title',
+                    ),
+                    ...BanglaCompanion::pair(
+                        Textarea::make('meta_description')
+                            ->rows(3)
+                            ->maxLength(160)
+                            ->columnSpanFull(),
+                        'meta_description',
+                    ),
                 ])
                 ->columns(2),
         ]);
@@ -148,7 +164,7 @@ class StorefrontPageResource extends Resource
                     ->badge()
                     ->searchable(),
                 TextColumn::make('company.name')
-                    ->label('Company')
+                    ->label(__('Company'))
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('show_on')
@@ -161,7 +177,7 @@ class StorefrontPageResource extends Resource
                         default => 'info',
                     }),
                 IconColumn::make('is_published')
-                    ->label('Published')
+                    ->label(__('Published'))
                     ->boolean()
                     ->sortable(),
                 TextColumn::make('sort_order')

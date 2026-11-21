@@ -151,7 +151,7 @@ class OrderActivityFeedService
 
     protected function sentenceFor(AuditLog $log): string
     {
-        $actor = $log->user?->name ?? 'System';
+        $actor = $log->user?->name ?? __('System');
 
         return match (true) {
             $log->auditable_type === Order::class => $this->orderSentence($log, $actor),
@@ -164,63 +164,81 @@ class OrderActivityFeedService
     protected function orderSentence(AuditLog $log, string $actor): string
     {
         return match ($log->action) {
-            'created' => "Order created by {$actor}.",
-            'viewed' => "Order viewed by {$actor}.",
-            'printed' => "Order printed by {$actor}.",
-            'deleted' => "Order deleted by {$actor}.",
-            'courier_cod_changed' => sprintf(
-                'Amount for the courier to collect changed from %s to %s by %s.',
-                MoneyFormatter::number((float) ($log->old_values['cod_amount'] ?? 0)),
-                MoneyFormatter::number((float) ($log->new_values['cod_amount'] ?? 0)),
-                $actor,
-            ),
-            'short_shipment' => sprintf(
-                'Order cut down to the pieces sent by %s (amount to collect now %s)%s.',
-                $actor,
-                MoneyFormatter::number((float) ($log->new_values['amount_to_collect'] ?? 0)),
-                filled($log->new_values['note'] ?? null) ? ': '.$log->new_values['note'] : '',
-            ),
+            'created' => __('Order created by :actor.', ['actor' => $actor]),
+            'viewed' => __('Order viewed by :actor.', ['actor' => $actor]),
+            'printed' => __('Order printed by :actor.', ['actor' => $actor]),
+            'deleted' => __('Order deleted by :actor.', ['actor' => $actor]),
+            'courier_cod_changed' => __('Amount for the courier to collect changed from :from to :to by :actor.', [
+                'from' => MoneyFormatter::screenNumber((float) ($log->old_values['cod_amount'] ?? 0)),
+                'to' => MoneyFormatter::screenNumber((float) ($log->new_values['cod_amount'] ?? 0)),
+                'actor' => $actor,
+            ]),
+            'short_shipment' => filled($log->new_values['note'] ?? null)
+                ? __('Order cut down to the pieces sent by :actor (amount to collect now :amount): :note.', [
+                    'actor' => $actor,
+                    'amount' => MoneyFormatter::screenNumber((float) ($log->new_values['amount_to_collect'] ?? 0)),
+                    'note' => $log->new_values['note'],
+                ])
+                : __('Order cut down to the pieces sent by :actor (amount to collect now :amount).', [
+                    'actor' => $actor,
+                    'amount' => MoneyFormatter::screenNumber((float) ($log->new_values['amount_to_collect'] ?? 0)),
+                ]),
+            'reseller_order_paid_from_balance' => __('Order paid from the reseller\'s balance by :actor (voucher :voucher: :deposit from the deposit, :earnings from earnings).', [
+                'actor' => $actor,
+                'voucher' => $log->new_values['voucher'] ?? '-',
+                'deposit' => $this->money($log->new_values['from_deposit'] ?? 0),
+                'earnings' => $this->money($log->new_values['from_earnings'] ?? 0),
+            ]),
+            'reseller_order_cost_taken_from_balance' => __('Store cost taken from the reseller\'s balance by :actor (voucher :voucher: :deposit from the deposit, :earnings from earnings).', [
+                'actor' => $actor,
+                'voucher' => $log->new_values['voucher'] ?? '-',
+                'deposit' => $this->money($log->new_values['from_deposit'] ?? 0),
+                'earnings' => $this->money($log->new_values['from_earnings'] ?? 0),
+            ]),
+            'reseller_order_cost_changed_with_order' => __('The order was changed, so the store cost held from the reseller\'s balance changed too (voucher :voucher: deposit :deposit, earnings :earnings).', [
+                'voucher' => $log->new_values['voucher'] ?? '-',
+                'deposit' => $this->money($log->new_values['deposit_change'] ?? 0),
+                'earnings' => $this->money($log->new_values['earnings_change'] ?? 0),
+            ]),
             'updated' => match (true) {
-                array_key_exists('status', $log->new_values ?? []) => sprintf(
-                    'Order status changed to %s by %s.',
-                    Order::STATUSES[$log->new_values['status']] ?? $log->new_values['status'],
-                    $actor
-                ),
-                array_key_exists('delivery_status', $log->new_values ?? []) => sprintf(
-                    'Delivery status changed to %s by %s.',
-                    Order::DELIVERY_STATUSES[$log->new_values['delivery_status']] ?? $log->new_values['delivery_status'],
-                    $actor
-                ),
-                default => "Order details updated by {$actor}.",
+                array_key_exists('status', $log->new_values ?? []) => __('Order status changed to :status by :actor.', [
+                    'status' => __(Order::STATUSES[$log->new_values['status']] ?? $log->new_values['status']),
+                    'actor' => $actor,
+                ]),
+                array_key_exists('delivery_status', $log->new_values ?? []) => __('Delivery status changed to :status by :actor.', [
+                    'status' => __(Order::DELIVERY_STATUSES[$log->new_values['delivery_status']] ?? $log->new_values['delivery_status']),
+                    'actor' => $actor,
+                ]),
+                default => __('Order details updated by :actor.', ['actor' => $actor]),
             },
-            default => ucfirst($log->action)." by {$actor}.",
+            default => __(':action by :actor.', ['action' => ucfirst($log->action), 'actor' => $actor]),
         };
     }
 
     protected function paymentSentence(AuditLog $log, string $actor): string
     {
         return match ($log->action) {
-            'created' => sprintf('Payment of %s added by %s.', $this->money($log->new_values['amount'] ?? null), $actor),
-            'updated' => sprintf('Payment updated to %s by %s.', $this->money($log->new_values['amount'] ?? null), $actor),
-            'deleted' => sprintf('Payment of %s removed by %s.', $this->money($log->old_values['amount'] ?? null), $actor),
-            default => ucfirst($log->action)." by {$actor}.",
+            'created' => __('Payment of :amount added by :actor.', ['amount' => $this->money($log->new_values['amount'] ?? null), 'actor' => $actor]),
+            'updated' => __('Payment updated to :amount by :actor.', ['amount' => $this->money($log->new_values['amount'] ?? null), 'actor' => $actor]),
+            'deleted' => __('Payment of :amount removed by :actor.', ['amount' => $this->money($log->old_values['amount'] ?? null), 'actor' => $actor]),
+            default => __(':action by :actor.', ['action' => ucfirst($log->action), 'actor' => $actor]),
         };
     }
 
     protected function costSentence(AuditLog $log, string $actor): string
     {
-        $head = fn (?array $values): string => OrderCost::HEADS[$values['cost_head'] ?? ''] ?? 'Cost';
+        $head = fn (?array $values): string => __(OrderCost::HEADS[$values['cost_head'] ?? ''] ?? 'Cost');
 
         return match ($log->action) {
-            'created' => sprintf('%s of %s recorded by %s.', $head($log->new_values), $this->money($log->new_values['amount'] ?? null), $actor),
-            'updated' => sprintf('%s updated to %s by %s.', $head($log->new_values), $this->money($log->new_values['amount'] ?? null), $actor),
-            'deleted' => sprintf('%s of %s removed by %s.', $head($log->old_values), $this->money($log->old_values['amount'] ?? null), $actor),
-            default => ucfirst($log->action)." by {$actor}.",
+            'created' => __(':head of :amount recorded by :actor.', ['head' => $head($log->new_values), 'amount' => $this->money($log->new_values['amount'] ?? null), 'actor' => $actor]),
+            'updated' => __(':head updated to :amount by :actor.', ['head' => $head($log->new_values), 'amount' => $this->money($log->new_values['amount'] ?? null), 'actor' => $actor]),
+            'deleted' => __(':head of :amount removed by :actor.', ['head' => $head($log->old_values), 'amount' => $this->money($log->old_values['amount'] ?? null), 'actor' => $actor]),
+            default => __(':action by :actor.', ['action' => ucfirst($log->action), 'actor' => $actor]),
         };
     }
 
     protected function money(mixed $amount): string
     {
-        return MoneyFormatter::currency((float) $amount);
+        return MoneyFormatter::screenCurrency((float) $amount);
     }
 }

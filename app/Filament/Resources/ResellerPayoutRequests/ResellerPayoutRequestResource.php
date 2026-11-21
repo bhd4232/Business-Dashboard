@@ -10,9 +10,14 @@ use App\Models\ExpenseCategory;
 use App\Models\FundSource;
 use App\Models\ResellerPayoutRequest;
 use App\Models\Voucher;
+use App\Filament\Resources\Vouchers\VoucherResource;
+use App\Services\CompanyContext;
+use App\Services\CompanyStorageService;
 use App\Services\ResellerPayoutService;
+use App\Services\VoucherService;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -23,6 +28,9 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use App\Support\Lang;
 
 /**
  * Reseller withdrawal requests (owner's rule: the reseller requests, staff
@@ -82,12 +90,12 @@ class ResellerPayoutRequestResource extends Resource
                 TextColumn::make('amount')->label(__('Amount'))->numeric(2)->sortable(),
                 TextColumn::make('method')
                     ->label(__('Payment method'))
-                    ->formatStateUsing(fn (?string $state): string => __(ResellerPayoutRequest::METHODS[$state] ?? (string) $state)),
+                    ->formatStateUsing(fn (?string $state): string => __(Lang::map(ResellerPayoutRequest::METHODS)[$state] ?? (string) $state)),
                 TextColumn::make('account_details')->label(__('Account number / details'))->copyable()->wrap(),
                 TextColumn::make('status')
                     ->label(__('Status'))
                     ->badge()
-                    ->formatStateUsing(fn (?string $state): string => __(ResellerPayoutRequest::STATUSES[$state] ?? (string) $state))
+                    ->formatStateUsing(fn (?string $state): string => __(Lang::map(ResellerPayoutRequest::STATUSES)[$state] ?? (string) $state))
                     ->color(fn (?string $state): string => match ($state) {
                         ResellerPayoutRequest::STATUS_PAID => 'success',
                         ResellerPayoutRequest::STATUS_APPROVED => 'info',
@@ -96,7 +104,12 @@ class ResellerPayoutRequestResource extends Resource
                     }),
                 TextColumn::make('payment_reference')->label(__('Reference'))->placeholder('-')->toggleable(),
                 TextColumn::make('paid_at')->label(__('Paid at'))->dateTime()->placeholder('-')->toggleable(),
-                TextColumn::make('voucher.voucher_number')->label(__('Voucher'))->placeholder('-')->toggleable(),
+                TextColumn::make('voucher.voucher_number')
+                    ->label(__('Voucher'))
+                    ->description(fn (ResellerPayoutRequest $record): ?string => $record->voucher ? __(Lang::map(Voucher::STATUSES)[$record->voucher->status] ?? $record->voucher->status) : null)
+                    ->placeholder('-')
+                    ->url(fn (ResellerPayoutRequest $record): ?string => $record->voucher ? VoucherResource::getUrl('view', ['record' => $record->voucher]) : null)
+                    ->toggleable(),
             ])
             ->filters([
                 SelectFilter::make('status')
@@ -110,7 +123,7 @@ class ResellerPayoutRequestResource extends Resource
                     ->icon(Heroicon::OutlinedCheckCircle)
                     ->color('info')
                     ->requiresConfirmation()
-                    ->visible(fn (ResellerPayoutRequest $record): bool => $record->status === ResellerPayoutRequest::STATUS_REQUESTED && static::canManage())
+                    ->visible(fn (ResellerPayoutRequest $record): bool => $record->status === ResellerPayoutRequest::STATUS_REQUESTED && static::canManage() && ! $record->voucher)
                     ->action(fn (ResellerPayoutRequest $record) => $record->update([
                         'status' => ResellerPayoutRequest::STATUS_APPROVED,
                         'approved_at' => now(),
@@ -120,7 +133,8 @@ class ResellerPayoutRequestResource extends Resource
                     ->label(__('Mark paid'))
                     ->icon(Heroicon::OutlinedBanknotes)
                     ->color('success')
-                    ->visible(fn (ResellerPayoutRequest $record): bool => in_array($record->status, [ResellerPayoutRequest::STATUS_REQUESTED, ResellerPayoutRequest::STATUS_APPROVED], true) && static::canManage())
+                    // A request with its payout voucher is paid by verifying and approving that voucher (the two actions below).
+                    ->visible(fn (ResellerPayoutRequest $record): bool => in_array($record->status, [ResellerPayoutRequest::STATUS_REQUESTED, ResellerPayoutRequest::STATUS_APPROVED], true) && static::canManage() && ! $record->voucher)
                     ->modalDescription(__('A pending debit voucher is created in Finance for this amount. It is booked as an expense once approved in Vouchers.'))
                     ->schema([
                         TextInput::make('payment_reference')
@@ -149,6 +163,70 @@ class ResellerPayoutRequestResource extends Resource
                             ->success()
                             ->send();
                     }),
+                // Owner request 2026-11-21: a request with its payout voucher is handled from here -- Verify (the
+                // payment is shown by its transaction ID or a screenshot), then Approve (the account is chosen here
+                // when the voucher has none), or Reject.
+                Action::make('verifyVoucher')
+                    ->label(__('Verify'))
+                    ->icon(Heroicon::OutlinedMagnifyingGlass)
+                    ->color('info')
+                    ->visible(fn (ResellerPayoutRequest $record): bool => static::waitingForVoucherStep($record, [Voucher::STATUS_PENDING]) && (Auth::user()?->canVerifyVoucher() ?? false))
+                    ->modalHeading(__('Verify the payment'))
+                    ->modalDescription(__('Enter the transaction ID or add a screenshot of the payment (or both).'))
+                    ->modalSubmitActionLabel(__('Verify'))
+                    ->schema([
+                        TextInput::make('transaction_id')
+                            ->label(__('Transaction / Reference ID'))
+                            ->maxLength(255)
+                            ->requiredWithout('screenshot'),
+                        FileUpload::make('screenshot')
+                            ->label(__('Payment Screenshot'))
+                            ->disk(fn (): string => app(CompanyStorageService::class)->privateDiskName())
+                            ->directory(fn (): string => app(CompanyStorageService::class)->privateDirectory(app(CompanyContext::class)->company(), 'voucher-attachments'))
+                            ->visibility('private')
+                            ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp', 'application/pdf'])
+                            ->maxSize(10240)
+                            ->previewable(false)
+                            ->openable(false)
+                            ->saveUploadedFileUsing(fn (TemporaryUploadedFile $file): string => VoucherResource::storeVoucherAttachment($file))
+                            ->requiredWithout('transaction_id'),
+                    ])
+                    ->action(function (ResellerPayoutRequest $record, array $data): void {
+                        try {
+                            $voucher = app(ResellerPayoutService::class)->verifyWithEvidence($record, $data['transaction_id'] ?? null, $data['screenshot'] ?? null, Auth::user());
+                        } catch (ValidationException $exception) {
+                            Notification::make()->title(__('Could not verify voucher'))->body(collect($exception->errors())->flatten()->implode(' '))->danger()->send();
+
+                            return;
+                        }
+
+                        Notification::make()->title(__('Voucher :number is verified. It can be approved now.', ['number' => $voucher->voucher_number]))->success()->send();
+                    }),
+                Action::make('approveVoucher')
+                    ->label(__('Approve'))
+                    ->icon(Heroicon::OutlinedCheckCircle)
+                    ->color('success')
+                    ->visible(fn (ResellerPayoutRequest $record): bool => static::waitingForVoucherStep($record, [Voucher::STATUS_VERIFIED]) && (Auth::user()?->canApproveVoucher() ?? false))
+                    ->requiresConfirmation()
+                    ->modalHeading(__('Approve and pay'))
+                    ->modalDescription(fn (ResellerPayoutRequest $record): string => app(ResellerPayoutService::class)->needsApprovalDetails($record->voucher)
+                        ? __('This voucher does not say which account the money is paid from yet. Choose it here.')
+                        : __('The amount leaves the voucher\'s account and the reseller sees the request as paid.'))
+                    ->schema(fn (ResellerPayoutRequest $record): array => static::approvalDetailFields($record->voucher))
+                    ->action(function (ResellerPayoutRequest $record, array $data): void {
+                        try {
+                            $voucher = app(ResellerPayoutService::class)->approveWithDetails($record, $data, Auth::user());
+                        } catch (ValidationException $exception) {
+                            Notification::make()->title(__('Could not approve voucher'))->body(collect($exception->errors())->flatten()->implode(' '))->danger()->send();
+
+                            return;
+                        }
+
+                        Notification::make()
+                            ->title(__('Paid. Voucher :number is approved and the reseller sees the request as paid.', ['number' => $voucher->voucher_number]))
+                            ->success()
+                            ->send();
+                    }),
                 Action::make('reject')
                     ->label(__('Reject'))
                     ->icon(Heroicon::OutlinedXCircle)
@@ -158,11 +236,20 @@ class ResellerPayoutRequestResource extends Resource
                     ->schema([
                         Textarea::make('admin_note')->label(__('Reason'))->required()->rows(2),
                     ])
-                    ->action(fn (ResellerPayoutRequest $record, array $data) => $record->update([
-                        'status' => ResellerPayoutRequest::STATUS_REJECTED,
-                        'admin_note' => $data['admin_note'],
-                        'processed_by' => Auth::id(),
-                    ])),
+                    ->action(function (ResellerPayoutRequest $record, array $data): void {
+                        // The payout voucher is rejected with the same reason; that turns the request down (VoucherLinkedPayoutsService).
+                        if ($record->voucher && in_array($record->voucher->status, [Voucher::STATUS_PENDING, Voucher::STATUS_VERIFIED], true)) {
+                            app(VoucherService::class)->reject($record->voucher, $data['admin_note'], Auth::user());
+
+                            return;
+                        }
+
+                        $record->update([
+                            'status' => ResellerPayoutRequest::STATUS_REJECTED,
+                            'admin_note' => $data['admin_note'],
+                            'processed_by' => Auth::id(),
+                        ]);
+                    }),
             ]);
     }
 
@@ -182,6 +269,51 @@ class ResellerPayoutRequestResource extends Resource
     public static function canCreate(): bool
     {
         return false;
+    }
+
+    /** A request that is still waiting and whose voucher is at one of the given statuses. */
+    protected static function waitingForVoucherStep(ResellerPayoutRequest $record, array $voucherStatuses): bool
+    {
+        return in_array($record->status, [ResellerPayoutRequest::STATUS_REQUESTED, ResellerPayoutRequest::STATUS_APPROVED], true)
+            && static::canManage()
+            && $record->voucher !== null
+            && in_array($record->voucher->status, $voucherStatuses, true);
+    }
+
+    /**
+     * The fields shown when a payout voucher is approved but still lacks the account the money leaves or its
+     * category (owner request 2026-11-21): the payer chooses them in the pop-up, starting from the last payout's.
+     * Nothing is asked when the voucher already has both. Used by this list and by the Vouchers list.
+     *
+     * @return array<int, \Filament\Schemas\Components\Component>
+     */
+    public static function approvalDetailFields(?Voucher $voucher): array
+    {
+        if (! $voucher) {
+            return [];
+        }
+
+        $fields = [];
+
+        if (blank($voucher->account_id)) {
+            $fields[] = Select::make('fund_source_id')
+                ->label(__('Paid from (fund source)'))
+                ->options(fn (): array => FundSource::query()->where('is_active', true)->whereNotNull('account_id')->orderBy('name')->pluck('name', 'id')->all())
+                ->default(fn (): ?int => static::lastPaidVoucher()?->fund_source_id)
+                ->searchable()
+                ->required();
+        }
+
+        if (blank($voucher->expense_category_id)) {
+            $fields[] = Select::make('expense_category_id')
+                ->label(__('Expense category'))
+                ->options(fn (): array => ExpenseCategory::query()->where('is_active', true)->orderBy('name')->pluck('name', 'id')->all())
+                ->default(fn (): ?int => static::lastPaidVoucher()?->expense_category_id)
+                ->searchable()
+                ->required();
+        }
+
+        return $fields;
     }
 
     /** Pre-fills the fund source/category with whatever was used last time. */

@@ -72,7 +72,7 @@ class MetaAdsAiAssistant extends Page implements HasTable
     {
         return $schema->components([
             Select::make('accountId')
-                ->label('Ad Account')
+                ->label(__('Ad Account'))
                 ->options(fn (): array => $this->accounts()->pluck('name', 'id')->all())
                 ->native(false)
                 ->live()
@@ -87,7 +87,7 @@ class MetaAdsAiAssistant extends Page implements HasTable
     {
         return [
             Action::make('generate')
-                ->label('Generate Recommendations')
+                ->label(__('Generate Recommendations'))
                 ->icon(Heroicon::OutlinedSparkles)
                 ->visible(fn (): bool => Auth::user()?->hasPermission('marketing.create') ?? false)
                 ->disabled(fn (): bool => $this->selectedAccount() === null)
@@ -102,7 +102,7 @@ class MetaAdsAiAssistant extends Page implements HasTable
                         $proposals = $service->generateRecommendations($account);
                     } catch (Throwable $exception) {
                         Notification::make()
-                            ->title('Could not generate recommendations')
+                            ->title(__('Could not generate recommendations'))
                             ->body($this->exceptionMessage($exception))
                             ->danger()
                             ->send();
@@ -111,7 +111,7 @@ class MetaAdsAiAssistant extends Page implements HasTable
                     }
 
                     Notification::make()
-                        ->title('Recommendations ready')
+                        ->title(__('Recommendations ready'))
                         ->body($proposals->count().' draft proposal(s) — review before launching any of them.')
                         ->success()
                         ->send();
@@ -126,12 +126,12 @@ class MetaAdsAiAssistant extends Page implements HasTable
         return $table
             ->query($this->currentQuery())
             ->columns([
-                TextColumn::make('product.name')->label('Product')->searchable()->limit(40)->placeholder('-'),
-                IconColumn::make('is_recommended')->label('Recommended')->boolean(),
+                TextColumn::make('product.name')->label(__('Product'))->searchable()->limit(40)->placeholder('-'),
+                IconColumn::make('is_recommended')->label(__('Recommended'))->boolean(),
                 TextColumn::make('suggested_budget')
-                    ->label('Daily Budget')
+                    ->label(__('Daily Budget'))
                     ->moneyWithoutTrailingZeroes(fn (MetaAdProposal $record): string => $record->account?->currency ?? 'USD'),
-                TextColumn::make('suggested_duration_days')->label('Duration (days)')->placeholder('-'),
+                TextColumn::make('suggested_duration_days')->label(__('Duration (days)'))->placeholder('-'),
                 TextColumn::make('status')
                     ->badge()
                     ->color(fn (string $state): string => match ($state) {
@@ -139,28 +139,28 @@ class MetaAdsAiAssistant extends Page implements HasTable
                         MetaAdProposal::STATUS_LAUNCHED => 'success',
                         default => 'gray',
                     }),
-                TextColumn::make('created_at')->label('Generated')->since()->sortable(),
+                TextColumn::make('created_at')->label(__('Generated'))->since()->sortable(),
             ])
             ->recordActions([
                 Action::make('reasoning')
-                    ->label('Reasoning')
+                    ->label(__('Reasoning'))
                     ->icon(Heroicon::OutlinedLightBulb)
                     ->color('gray')
-                    ->modalHeading('AI Reasoning')
+                    ->modalHeading(__('AI Reasoning'))
                     ->modalWidth(Width::Large)
                     ->modalSubmitAction(false)
-                    ->modalCancelActionLabel('Close')
+                    ->modalCancelActionLabel(__('Close'))
                     ->schema(fn (MetaAdProposal $record): array => [
                         TextEntry::make('reasoning')->label('')->state($record->reasoning_text ?: 'No reasoning recorded.'),
                     ]),
                 Action::make('reviewAndLaunch')
-                    ->label('Review & Launch')
+                    ->label(__('Review & Launch'))
                     ->icon(Heroicon::OutlinedArrowRight)
                     ->visible(fn (MetaAdProposal $record): bool => $record->status === MetaAdProposal::STATUS_DRAFT
                         && (Auth::user()?->hasPermission('marketing.create') ?? false))
                     ->url(fn (MetaAdProposal $record): string => CreateMetaAdCampaign::getUrl(['proposalId' => $record->getKey()])),
                 Action::make('dismiss')
-                    ->label('Dismiss')
+                    ->label(__('Dismiss'))
                     ->icon(Heroicon::OutlinedXMark)
                     ->color('danger')
                     ->requiresConfirmation()

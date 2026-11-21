@@ -47,7 +47,7 @@
         </div>
         @if ($closed && ! $commission)
             <span class="flex-1"></span>
-            <span class="font-semibold tabular-nums">{{ MoneyFormatter::currency($record->buyerTotal(), $currency) }}</span>
+            <span class="font-semibold tabular-nums">{{ MoneyFormatter::screenCurrency($record->buyerTotal(), $currency) }}</span>
         @endif
     </div>
 
@@ -62,7 +62,7 @@
         <div class="grid grid-cols-2 gap-3 border-t border-gray-100 pt-3 dark:border-white/10">
             <div>
                 <div class="text-xs text-gray-500 dark:text-gray-400">{{ __('Sale amount') }}</div>
-                <div class="font-semibold tabular-nums">{{ MoneyFormatter::currency($record->buyerTotal(), $currency) }}</div>
+                <div class="font-semibold tabular-nums">{{ MoneyFormatter::screenCurrency($record->buyerTotal(), $currency) }}</div>
             </div>
             <div>
                 <div class="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
@@ -74,7 +74,7 @@
                     @endif
                 </div>
                 @if ($commission)
-                    <div class="font-semibold tabular-nums text-success-700 dark:text-success-400">{{ MoneyFormatter::currency($commission->amount, $currency) }}</div>
+                    <div class="font-semibold tabular-nums text-success-700 dark:text-success-400">{{ MoneyFormatter::screenCurrency($commission->amount, $currency) }}</div>
                 @else
                     <div class="font-semibold">{{ $own ? __('Own courier') : '—' }}</div>
                 @endif

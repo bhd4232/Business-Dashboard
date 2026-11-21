@@ -31,10 +31,10 @@ class ProductListData
                 + $variants->sum(fn (ProductVariant $variant): float => (int) $variant->stock * $variant->effectiveCostPrice());
 
             return [
-                ['label' => __('Total SKU'), 'value' => number_format($totalSkus), 'note' => __('Products and variants'), 'tone' => 'plain'],
-                ['label' => __('Active SKU'), 'value' => number_format($activeSkus), 'note' => __('Selling now'), 'tone' => 'ok'],
-                ['label' => __('Low stock'), 'value' => number_format($lowStock), 'note' => __('At or below reorder'), 'tone' => $lowStock > 0 ? 'bad' : 'plain'],
-                ['label' => __('Stock value'), 'value' => MoneyFormatter::currency($stockValue, 'BDT'), 'note' => __('At cost'), 'tone' => 'info'],
+                ['label' => __('Total SKU'), 'value' => \App\Support\BanglaDigits::numberFormat($totalSkus), 'note' => __('Products and variants'), 'tone' => 'plain'],
+                ['label' => __('Active SKU'), 'value' => \App\Support\BanglaDigits::numberFormat($activeSkus), 'note' => __('Selling now'), 'tone' => 'ok'],
+                ['label' => __('Low stock'), 'value' => \App\Support\BanglaDigits::numberFormat($lowStock), 'note' => __('At or below reorder'), 'tone' => $lowStock > 0 ? 'bad' : 'plain'],
+                ['label' => __('Stock value'), 'value' => MoneyFormatter::screenCurrency($stockValue, 'BDT'), 'note' => __('At cost'), 'tone' => 'info'],
             ];
         }, []);
     }

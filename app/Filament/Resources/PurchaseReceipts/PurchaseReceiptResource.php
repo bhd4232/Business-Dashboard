@@ -3,9 +3,11 @@
 namespace App\Filament\Resources\PurchaseReceipts;
 
 use App\Filament\Clusters\Purchasing;
+use App\Filament\Concerns\TrashFollowsDelete;
 use App\Filament\Resources\PurchaseReceipts\Pages\CreatePurchaseReceipt;
 use App\Filament\Resources\PurchaseReceipts\Pages\EditPurchaseReceipt;
 use App\Filament\Resources\PurchaseReceipts\Pages\ListPurchaseReceipts;
+use App\Filament\Resources\PurchaseReceipts\Pages\TrashedPurchaseReceipts;
 use App\Filament\Resources\PurchaseReceipts\Pages\ViewPurchaseReceipt;
 use App\Filament\Resources\PurchaseReceipts\Schemas\PurchaseReceiptForm;
 use App\Filament\Resources\PurchaseReceipts\Schemas\PurchaseReceiptInfolist;
@@ -28,6 +30,8 @@ class PurchaseReceiptResource extends Resource
     protected static ?string $cluster = Purchasing::class;
 
     protected static ?int $navigationSort = 3;
+
+    use TrashFollowsDelete;
 
     protected static ?string $recordTitleAttribute = 'receipt_number';
 
@@ -66,6 +70,7 @@ class PurchaseReceiptResource extends Resource
         return [
             'index' => ListPurchaseReceipts::route('/'),
             'create' => CreatePurchaseReceipt::route('/create'),
+            'trash' => TrashedPurchaseReceipts::route('/trash'),
             'view' => ViewPurchaseReceipt::route('/{record}'),
             'edit' => EditPurchaseReceipt::route('/{record}/edit'),
         ];

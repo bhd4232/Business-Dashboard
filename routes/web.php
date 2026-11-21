@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AndroidAppController;
 use App\Http\Controllers\Admin\AppUpgradeController;
 use App\Http\Controllers\Admin\BackupDownloadController;
 use App\Http\Controllers\Admin\CompanySwitchController;
@@ -30,6 +31,7 @@ use App\Http\Controllers\Admin\SupplierImportExtensionDownloadController;
 use App\Http\Controllers\Admin\SupplierReportPdfController;
 use App\Http\Controllers\Admin\VoucherAttachmentDownloadController;
 use App\Http\Controllers\Admin\VoucherReceiptController;
+use App\Http\Controllers\Admin\VoucherShareController;
 use App\Http\Controllers\BackupHealthController;
 use App\Http\Controllers\ChatOrderController;
 use App\Http\Controllers\CourierHandoverSheetController;
@@ -726,12 +728,22 @@ Route::middleware('auth')
     ->get('/admin/reports/supplier/{supplier}/pdf', SupplierReportPdfController::class)
     ->name('reports.supplier.pdf');
 
+Route::get('/android-app/download/{release}', [AndroidAppController::class, 'download'])
+    ->middleware(['signed', 'throttle:30,1'])
+    ->name('android-app.download');
+
 Route::middleware('auth')->group(function (): void {
     Route::get('/admin/notifications/open', NotificationOpenController::class)
         ->name('admin.notifications.open');
 
     Route::get('/admin/purchasing/supplier-import/extension.zip', SupplierImportExtensionDownloadController::class)
         ->name('admin.supplier-import.extension');
+
+    // The Android app's own update (owner request 2026-11-16): which build is the latest. The APK itself is below, outside the
+    // login, behind a signed link the app's downloader can use.
+    Route::get('/admin/android-app-info', [AndroidAppController::class, 'latest'])
+        ->middleware('throttle:30,1')
+        ->name('admin.android-app.latest');
 
     Route::post('/admin/push-devices', [PushDeviceController::class, 'store'])
         ->middleware('throttle:12,1')
@@ -876,3 +888,9 @@ Route::middleware('auth')->group(function (): void {
 Route::middleware('signed')
     ->get('/vouchers/{voucher:voucher_number}/receipt', VoucherReceiptController::class)
     ->name('vouchers.receipt');
+
+// A debit voucher shared with whoever pays it (owner request 2026-11-20): signed URL, no login; it stops working once the voucher is paid.
+Route::middleware('signed')
+    ->get('/vouchers/{voucher}/share', VoucherShareController::class)
+    ->whereNumber('voucher')
+    ->name('vouchers.share');

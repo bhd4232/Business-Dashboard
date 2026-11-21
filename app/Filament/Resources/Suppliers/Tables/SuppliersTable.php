@@ -22,7 +22,7 @@ class SuppliersTable
                     ->sortable(),
 
                 TextColumn::make('company_name')
-                    ->label('Company')
+                    ->label(__('Company'))
                     ->searchable()
                     ->sortable(),
 
@@ -34,7 +34,7 @@ class SuppliersTable
                     ->sortable(),
 
                 IconColumn::make('is_active')
-                    ->label('Active')
+                    ->label(__('Active'))
                     ->boolean(),
 
                 TextColumn::make('created_at')
@@ -44,9 +44,9 @@ class SuppliersTable
             ])
             ->filters([
                 TernaryFilter::make('is_active')
-                    ->label('Active status')
-                    ->trueLabel('Active suppliers')
-                    ->falseLabel('Inactive suppliers'),
+                    ->label(__('Active status'))
+                    ->trueLabel(__('Active suppliers'))
+                    ->falseLabel(__('Inactive suppliers')),
             ])
             ->recordActions([
                 ViewAction::make(),

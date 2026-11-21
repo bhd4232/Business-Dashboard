@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Products\Schemas;
 
 use App\Filament\Concerns\OptimizesUploadedImages;
 use App\Filament\Concerns\SelectableFromMediaHub;
+use App\Filament\Forms\BanglaCompanion;
 use App\Filament\Forms\Components\AttachedVideoPreview;
 use App\Filament\Resources\Categories\Schemas\CategoryForm;
 use App\Filament\Resources\Resellers\ResellerResource;
@@ -11,6 +12,7 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Support\CompanyMedia;
 use App\Support\CompanyScopedUnique;
+use App\Support\Lang;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\KeyValue;
 use Filament\Forms\Components\Repeater;
@@ -38,13 +40,16 @@ class ProductForm
                     ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                     ->columnSpanFull()
                     ->schema([
-                        TextInput::make('name')
-                            ->label('Product Name')
-                            ->required()
-                            ->maxLength(255),
+                        ...BanglaCompanion::pair(
+                            TextInput::make('name')
+                                ->label(__('Product Name'))
+                                ->required()
+                                ->maxLength(255),
+                            'name',
+                        ),
 
                         Select::make('category_id')
-                            ->label('Category')
+                            ->label(__('Category'))
                             ->relationship('category', 'name')
                             ->searchable()
                             ->createOptionForm(self::categoryCreateOptionForm())
@@ -70,19 +75,19 @@ class ProductForm
                             ->required(),
 
                         TextInput::make('sku')
-                            ->label('SKU')
+                            ->label(__('SKU'))
                             ->required()
                             ->unique(ignoreRecord: true, modifyRuleUsing: CompanyScopedUnique::rule())
                             ->validationMessages(['unique' => __('This is already used, possibly by an item in Trash. Use another one, or restore or permanently delete the one in Trash.')]),
 
                         TextInput::make('barcode')
-                            ->label('Barcode')
+                            ->label(__('Barcode'))
                             ->unique(ignoreRecord: true, modifyRuleUsing: CompanyScopedUnique::rule())
                             ->validationMessages(['unique' => __('This is already used, possibly by an item in Trash. Use another one, or restore or permanently delete the one in Trash.')])
                             ->maxLength(255),
 
                         TextInput::make('brand')
-                            ->label('Brand')
+                            ->label(__('Brand'))
                             ->maxLength(255),
 
                         TextInput::make('hs_code')
@@ -91,7 +96,7 @@ class ProductForm
                             ->maxLength(50),
 
                         TextInput::make('unit')
-                            ->label('Unit')
+                            ->label(__('Unit'))
                             ->default('pcs')
                             ->required()
                             ->maxLength(50),
@@ -111,20 +116,20 @@ class ProductForm
                             ->infoTip(__('Fills the carton size when goods are received.')),
 
                         TextInput::make('weight_kg')
-                            ->label('Weight (kg)')
+                            ->label(__('Weight (kg)'))
                             ->numeric()
                             ->minValue(0)
                             ->step('0.001')
-                            ->suffix('kg')
+                            ->suffix(__('kg'))
                             ->infoTip(__('Shown on the invoice weight column and used for courier weight.')),
 
                         Toggle::make('is_active')
-                            ->label('Active')
+                            ->label(__('Active'))
                             ->default(true),
 
                         Select::make('status')
-                            ->label('Status')
-                            ->options(Product::STATUSES)
+                            ->label(__('Status'))
+                            ->options(Lang::map(Product::STATUSES))
                             ->default(Product::STATUS_AVAILABLE)
                             ->required(),
                     ])
@@ -138,13 +143,13 @@ class ProductForm
                     ->columnSpanFull()
                     ->schema([
                         TextInput::make('cost_price')
-                            ->label('Cost Price')
+                            ->label(__('Cost Price'))
                             ->numeric()
                             ->prefix('৳')
                             ->minValue(0),
 
                         TextInput::make('sale_price')
-                            ->label('Sale Price')
+                            ->label(__('Sale Price'))
                             ->numeric()
                             ->prefix('৳')
                             ->minValue(0)
@@ -167,7 +172,7 @@ class ProductForm
                             ->infoTip(__('The market price resellers see for this product. Their customers pay it unless the reseller sets their own price, which can be anything at or above what the reseller pays. Leave empty to suggest the Sale Price.')),
 
                         TextInput::make('stock')
-                            ->label('Stock Quantity')
+                            ->label(__('Stock Quantity'))
                             ->integer()
                             ->default(0)
                             ->minValue(0)
@@ -179,14 +184,14 @@ class ProductForm
                                 : __('Saving this value creates an opening or adjustment stock movement. When variations are enabled, stock is tracked per variation and this field becomes the automatic sum of variation stock.')),
 
                         TextInput::make('reorder_level')
-                            ->label('Reorder Level')
+                            ->label(__('Reorder Level'))
                             ->numeric()
                             ->default(0)
                             ->minValue(0)
                             ->required(),
 
                         TextInput::make('vat_rate')
-                            ->label('VAT Rate')
+                            ->label(__('VAT Rate'))
                             ->numeric()
                             ->suffix('%')
                             ->default(0)
@@ -205,39 +210,39 @@ class ProductForm
                     ->infoTip(__('Optional storefront wholesale rules. Leave empty for normal retail behavior.'))
                     ->schema([
                         Toggle::make('is_preorder')
-                            ->label('Allow pre-order')
+                            ->label(__('Allow pre-order'))
                             ->default(false)
                             ->live()
                             ->infoTip(__('Customers can order beyond current stock. Quantities above stock require an online advance payment and cash on delivery is not offered for them.')),
                         TextInput::make('preorder_advance_percent')
-                            ->label('Pre-order advance (%)')
+                            ->label(__('Pre-order advance (%)'))
                             ->integer()
                             ->minValue(1)
                             ->maxValue(100)
                             ->visible(fn ($get): bool => (bool) $get('is_preorder'))
                             ->infoTip(__('Percentage of the pre-order line payable online at checkout. Empty means full payment (100%).')),
                         TextInput::make('moq')
-                            ->label('Minimum order quantity (MOQ)')
+                            ->label(__('Minimum order quantity (MOQ)'))
                             ->integer()
                             ->minValue(1)
                             ->infoTip(__('Storefront customers cannot order fewer than this quantity. Leave empty for no minimum.')),
                         Repeater::make('tier_prices')
-                            ->label('Tiered prices')
+                            ->label(__('Tiered prices'))
                             ->schema([
                                 TextInput::make('min_qty')
-                                    ->label('From quantity')
+                                    ->label(__('From quantity'))
                                     ->integer()
                                     ->minValue(1)
                                     ->required(),
                                 TextInput::make('price')
-                                    ->label('Unit price')
+                                    ->label(__('Unit price'))
                                     ->numeric()
                                     ->prefix('৳')
                                     ->minValue(0)
                                     ->required(),
                             ])
                             ->columns(2)
-                            ->addActionLabel('Add price tier')
+                            ->addActionLabel(__('Add price tier'))
                             ->defaultItems(0)
                             ->infoTip(__('Per-unit price when the ordered quantity reaches each tier. Overrides the sale price at those quantities on the storefront. Does not apply to variation prices.'))
                             ->columnSpanFull(),
@@ -252,7 +257,7 @@ class ProductForm
                     ->columnSpanFull()
                     ->schema([
                         FileUpload::make('image')
-                            ->label('Featured Image')
+                            ->label(__('Featured Image'))
                             ->infoTip(__('Main image shown in product lists and as the default on the product page. Recommended: square, at least 800x800px. Automatically compressed to WebP on upload.'))
                             ->image()
                             ->maxSize(2048)
@@ -270,7 +275,7 @@ class ProductForm
                             ->downloadable()
                             ->openable(),
                         FileUpload::make('gallery_images')
-                            ->label('Gallery Images')
+                            ->label(__('Gallery Images'))
                             ->infoTip(__('Additional product photos shown as a gallery on the product page. Drag to reorder. Automatically compressed to WebP on upload.'))
                             ->image()
                             ->multiple()
@@ -304,7 +309,7 @@ class ProductForm
                     ->infoTip(__('Enable for products that come in multiple options (size, color, model). Each variation has its own SKU, price, stock, and images — like WooCommerce variable products.'))
                     ->schema([
                         Toggle::make('has_variants')
-                            ->label('This product has variations')
+                            ->label(__('This product has variations'))
                             ->live()
                             ->default(false),
                         Repeater::make('variants')
@@ -312,16 +317,16 @@ class ProductForm
                             ->visible(fn ($get): bool => (bool) $get('has_variants'))
                             ->schema([
                                 KeyValue::make('options')
-                                    ->label('Options')
+                                    ->label(__('Options'))
                                     ->keyLabel('Attribute (e.g. Size, Color)')
                                     ->valueLabel('Value (e.g. M, Red)')
                                     ->required()
                                     ->columnSpanFull(),
                                 TextInput::make('sku')
-                                    ->label('Variation SKU')
+                                    ->label(__('Variation SKU'))
                                     ->maxLength(100),
                                 TextInput::make('sale_price')
-                                    ->label('Sale Price')
+                                    ->label(__('Sale Price'))
                                     ->numeric()
                                     ->prefix('৳')
                                     ->minValue(0)
@@ -342,12 +347,12 @@ class ProductForm
                                     ->visible(fn (): bool => ResellerResource::resellerModuleEnabledForCurrentContext())
                                     ->infoTip(__('The market price resellers see for this variation. Their customers pay it unless the reseller sets their own price, which can be anything at or above what the reseller pays (the Sale Price above plus the reseller cost per unit). Leave empty and the reseller must set a price before it can be sold.')),
                                 TextInput::make('cost_price')
-                                    ->label('Cost Price')
+                                    ->label(__('Cost Price'))
                                     ->numeric()
                                     ->prefix('৳')
                                     ->minValue(0),
                                 TextInput::make('stock')
-                                    ->label('Stock')
+                                    ->label(__('Stock'))
                                     ->integer()
                                     ->default(0)
                                     ->minValue(0)
@@ -357,13 +362,13 @@ class ProductForm
                                     ->numeric()
                                     ->minValue(0)
                                     ->step('0.001')
-                                    ->suffix('kg')
+                                    ->suffix(__('kg'))
                                     ->infoTip(__('Leave empty to use the product weight.')),
                                 Toggle::make('is_active')
-                                    ->label('Active')
+                                    ->label(__('Active'))
                                     ->default(true),
                                 FileUpload::make('images')
-                                    ->label('Variation Images')
+                                    ->label(__('Variation Images'))
                                     ->infoTip(__('Shown when this variation is selected on the storefront.'))
                                     ->image()
                                     ->multiple()
@@ -386,7 +391,7 @@ class ProductForm
                             ->reorderable()
                             ->collapsible()
                             ->itemLabel(fn (array $state): ?string => collect($state['options'] ?? [])->map(fn ($v, $k) => "$k: $v")->implode(' / ') ?: null)
-                            ->addActionLabel('Add variation')
+                            ->addActionLabel(__('Add variation'))
                             ->defaultItems(0),
                     ])
                     ->collapsible()
@@ -397,12 +402,15 @@ class ProductForm
                     ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                     ->columnSpanFull()
                     ->schema([
-                        RichEditor::make('description')
-                            ->label('Description')
-                            ->required(false)
-                            ->fileAttachmentsDisk(fn (): string => CompanyMedia::publicDiskName())
-                            ->fileAttachmentsDirectory(fn ($record): string => CompanyMedia::publicDirectory('products/description', $record))
-                            ->columnSpanFull(),
+                        ...BanglaCompanion::pair(
+                            RichEditor::make('description')
+                                ->label(__('Description'))
+                                ->required(false)
+                                ->fileAttachmentsDisk(fn (): string => CompanyMedia::publicDiskName())
+                                ->fileAttachmentsDirectory(fn ($record): string => CompanyMedia::publicDirectory('products/description', $record))
+                                ->columnSpanFull(),
+                            'description',
+                        ),
                     ])
                     ->collapsible()
                     ->persistCollapsed(),
@@ -412,16 +420,22 @@ class ProductForm
     public static function categoryCreateOptionForm(): array
     {
         return [
-            TextInput::make('name')
-                ->label('Category Name')
-                ->required()
-                ->maxLength(255),
-            Textarea::make('description')
-                ->rows(3)
-                ->columnSpanFull(),
+            ...BanglaCompanion::pair(
+                TextInput::make('name')
+                    ->label(__('Category Name'))
+                    ->required()
+                    ->maxLength(255),
+                'name',
+            ),
+            ...BanglaCompanion::pair(
+                Textarea::make('description')
+                    ->rows(3)
+                    ->columnSpanFull(),
+                'description',
+            ),
             ...CategoryForm::mediaFields(),
             Toggle::make('is_active')
-                ->label('Active')
+                ->label(__('Active'))
                 ->default(true),
         ];
     }

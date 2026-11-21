@@ -32,7 +32,7 @@ class LowStockProducts extends TableWidget
     public function table(Table $table): Table
     {
         return $table
-            ->heading('Low Stock Notifications')
+            ->heading(__('Low Stock Notifications'))
             // info-tip:keep (a live alert message)
             ->description(fn (): string => app(LowStockAlertService::class)->message())
             ->query(fn (): Builder => app(LowStockAlertService::class)
@@ -41,39 +41,39 @@ class LowStockProducts extends TableWidget
                 ->orderBy('name'))
             ->columns([
                 TextColumn::make('name')
-                    ->label('Product')
+                    ->label(__('Product'))
                     ->searchable()
                     ->sortable(),
 
                 TextColumn::make('sku')
-                    ->label('SKU')
+                    ->label(__('SKU'))
                     ->searchable(),
 
                 TextColumn::make('category.name')
-                    ->label('Category')
+                    ->label(__('Category'))
                     ->placeholder('-')
                     ->sortable(),
 
                 TextColumn::make('stock')
-                    ->label('Stock')
+                    ->label(__('Stock'))
                     ->badge()
                     ->color('danger')
                     ->sortable(),
 
                 TextColumn::make('reorder_level')
-                    ->label('Reorder Level')
+                    ->label(__('Reorder Level'))
                     ->badge()
                     ->color('warning')
                     ->sortable(),
             ])
             ->recordActions([
                 Action::make('viewProduct')
-                    ->label('View')
+                    ->label(__('View'))
                     ->icon(Heroicon::OutlinedEye)
                     ->url(fn (Product $record): string => ProductResource::getUrl('view', ['record' => $record])),
 
                 Action::make('editProduct')
-                    ->label('Edit')
+                    ->label(__('Edit'))
                     ->icon(Heroicon::OutlinedPencilSquare)
                     ->url(fn (Product $record): string => ProductResource::getUrl('edit', ['record' => $record]))
                     ->visible(fn (): bool => Auth::user()?->canPerformModelAbility('update', Product::class) ?? false),

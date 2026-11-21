@@ -26,7 +26,7 @@
     </div>
 
     <div class="zz-product-card-money">
-        <b>{{ MoneyFormatter::currency($product->selling_price, 'BDT') }}</b>
+        <b>{{ MoneyFormatter::screenCurrency($product->selling_price, 'BDT') }}</b>
         @if ($low)
             <span class="is-low">{{ __('Low stock') }}</span>
         @else

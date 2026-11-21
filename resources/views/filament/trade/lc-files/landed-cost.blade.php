@@ -25,7 +25,7 @@
                         {{ __('Goods (CFR)') }}
                         <small>
                             @if ($sheet['goods_from'] === 'rate')
-                                $ {{ number_format($sheet['goods_usd'], 2) }} × {{ rtrim(rtrim(number_format($sheet['rate'], 4, '.', ''), '0'), '.') }}
+                                $ {{ \App\Support\BanglaDigits::numberFormat($sheet['goods_usd'], 2) }} × {{ rtrim(rtrim(number_format($sheet['rate'], 4, '.', ''), '0'), '.') }}
                             @else
                                 {{ __('From the purchase lines. Set the bank rate to use the LC value.') }}
                             @endif

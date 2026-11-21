@@ -675,7 +675,7 @@
             
                         <div class="fi-input-wrp-content-ctn">
                 
-        <input maxlength="40" placeholder="01XXXXXXXXX" type="tel" class="fi-input" readonly="">
+        <input maxlength="40" placeholder="{{ __('01XXXXXXXXX') }}" type="tel" class="fi-input" readonly="">
 
         
                     </div>
@@ -732,7 +732,7 @@
             
                         <div class="fi-input-wrp-content-ctn">
                 
-        <input maxlength="40" placeholder="01XXXXXXXXX" type="tel" class="fi-input" readonly="">
+        <input maxlength="40" placeholder="{{ __('01XXXXXXXXX') }}" type="tel" class="fi-input" readonly="">
 
         
                     </div>

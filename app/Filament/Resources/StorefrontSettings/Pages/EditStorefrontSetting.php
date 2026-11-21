@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\StorefrontSettings\Pages;
 
 use App\Filament\Concerns\HasStickyHeaderFormActions;
+use App\Filament\Forms\BanglaCompanion;
 use App\Filament\Resources\StorefrontSettings\Pages\Concerns\HandlesNextjsSiteDomain;
 use App\Filament\Resources\StorefrontSettings\Pages\Concerns\HasStorefrontSettingsNavigation;
 use App\Filament\Resources\StorefrontSettings\StorefrontSettingResource;
@@ -134,6 +135,7 @@ class EditStorefrontSetting extends EditRecord
     {
         return [
             $this->getStickySaveFormAction(),
+            BanglaCompanion::translateAllAction(),
         ];
     }
 }

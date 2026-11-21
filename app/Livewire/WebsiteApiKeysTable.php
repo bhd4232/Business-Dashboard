@@ -39,33 +39,33 @@ class WebsiteApiKeysTable extends Component implements HasActions, HasSchemas, H
         return $table
             ->query(fn (): Builder => CompanyApiKey::query()->where('company_id', $this->companyId()))
             ->columns([
-                TextColumn::make('label')->label('Label')->placeholder('(no label)'),
+                TextColumn::make('label')->label(__('Label'))->placeholder('(no label)'),
                 TextColumn::make('scope')->label(__('Type'))
                     ->formatStateUsing(fn (?string $state): string => __(CompanyApiKey::SCOPES[$state] ?? CompanyApiKey::SCOPES[CompanyApiKey::SCOPE_WEBSITE]))
                     ->badge(),
-                TextColumn::make('key_prefix')->label('Key')->formatStateUsing(fn (string $state): string => "{$state}…"),
-                TextColumn::make('last_used_at')->label('Last used')->dateTime('d M Y, h:i A')->placeholder('Never'),
-                TextColumn::make('revoked_at')->label('Status')
+                TextColumn::make('key_prefix')->label(__('Key'))->formatStateUsing(fn (string $state): string => "{$state}…"),
+                TextColumn::make('last_used_at')->label(__('Last used'))->dateTime('d M Y, h:i A')->placeholder(__('Never')),
+                TextColumn::make('revoked_at')->label(__('Status'))
                     ->formatStateUsing(fn (?string $state): string => $state ? 'Revoked' : 'Active')
                     ->badge()
                     ->color(fn (?string $state): string => $state ? 'danger' : 'success'),
-                TextColumn::make('created_at')->label('Created')->dateTime('d M Y, h:i A'),
+                TextColumn::make('created_at')->label(__('Created'))->dateTime('d M Y, h:i A'),
             ])
             ->headerActions([$this->generateKeyAction()])
             ->recordActions([$this->revokeKeyAction()])
-            ->emptyStateHeading('No API keys yet')
-            ->emptyStateDescription('Generate one below and share it with your website developer.')
+            ->emptyStateHeading(__('No API keys yet'))
+            ->emptyStateDescription(__('Generate one below and share it with your website developer.'))
             ->defaultSort('created_at', 'desc');
     }
 
     protected function generateKeyAction(): Action
     {
         return Action::make('generateApiKey')
-            ->label('Generate API key')
+            ->label(__('Generate API key'))
             ->icon('heroicon-o-plus')
             ->schema([
                 TextInput::make('label')
-                    ->label('Label')
+                    ->label(__('Label'))
                     ->placeholder('e.g. Tasneem Knitting website')
                     ->maxLength(255),
                 Select::make('scope')
@@ -81,8 +81,8 @@ class WebsiteApiKeysTable extends Component implements HasActions, HasSchemas, H
                 [, $token] = CompanyApiKey::generate($this->company(), $data['label'] ?? null, Auth::id(), $scope);
 
                 Notification::make()
-                    ->title('API key generated — copy it now')
-                    ->body("This key will not be shown again:\n\n{$token}")
+                    ->title(__('API key generated — copy it now'))
+                    ->body(__('This key will not be shown again:')."\n\n".$token)
                     ->warning()
                     ->persistent()
                     ->send();
@@ -92,16 +92,16 @@ class WebsiteApiKeysTable extends Component implements HasActions, HasSchemas, H
     protected function revokeKeyAction(): Action
     {
         return Action::make('revoke')
-            ->label('Revoke')
+            ->label(__('Revoke'))
             ->icon('heroicon-o-x-circle')
             ->color('danger')
             ->visible(fn (CompanyApiKey $record): bool => ! $record->isRevoked())
             ->requiresConfirmation()
-            ->modalDescription('Any website using this key will immediately stop being able to call the API.')
+            ->modalDescription(__('Any website using this key will immediately stop being able to call the API.'))
             ->action(function (CompanyApiKey $record): void {
                 $record->update(['revoked_at' => now()]);
 
-                Notification::make()->title('API key revoked')->success()->send();
+                Notification::make()->title(__('API key revoked'))->success()->send();
             });
     }
 

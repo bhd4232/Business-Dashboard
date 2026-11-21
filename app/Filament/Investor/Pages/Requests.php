@@ -115,7 +115,7 @@ class Requests extends Page implements HasTable
                         ->label(__('Payout'))
                         ->options(fn (): array => $portfolio->choices($this->account(), fn (InvestorPortalAccount $account): array => $this->portal()->payouts($account)
                             ->where('payment_status', 'pending')->whereDoesntHave('cycleElection')->with('settlement.project')->get()
-                            ->mapWithKeys(fn (SettlementPayout $payout): array => [$payout->getKey() => $this->portal()->projectLabel($payout->settlement?->project).' — '.MoneyFormatter::currency($payout->total_payout, app(CompanyContext::class)->company()?->currency ?: $currency)])->all()))
+                            ->mapWithKeys(fn (SettlementPayout $payout): array => [$payout->getKey() => $this->portal()->projectLabel($payout->settlement?->project).' — '.MoneyFormatter::screenCurrency($payout->total_payout, app(CompanyContext::class)->company()?->currency ?: $currency)])->all()))
                         ->live()
                         ->required()
                         ->visible($isType(InvestorRequest::TYPE_REINVEST)),
@@ -249,7 +249,7 @@ class Requests extends Page implements HasTable
                     ->wrap(),
                 TextColumn::make('amount')
                     ->label(__('Amount'))
-                    ->state(fn (array $record): ?string => $record['amount'] === null ? null : MoneyFormatter::currency($record['amount'], $record['currency']))
+                    ->state(fn (array $record): ?string => $record['amount'] === null ? null : MoneyFormatter::screenCurrency($record['amount'], $record['currency']))
                     ->placeholder('-')
                     ->visibleFrom('md'),
                 TextColumn::make('created_at')->label(__('Sent'))->date('d M Y')->visibleFrom('md'),

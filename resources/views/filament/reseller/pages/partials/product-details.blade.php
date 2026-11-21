@@ -14,7 +14,7 @@
     $isHtml = str_contains((string) $product->description, '<');
     $plainDescription = trim(html_entity_decode(strip_tags(str_replace(['</p>', '<br>', '<br/>', '<br />', '</li>'], "\n", (string) $product->description)), ENT_QUOTES));
     $videoUrl = $url($product->video_path);
-    $money = fn ($amount): string => MoneyFormatter::currency($amount, $currency);
+    $money = fn ($amount): string => MoneyFormatter::screenCurrency($amount, $currency);
 @endphp
 
 <div class="space-y-6" data-reseller-product-details>
@@ -91,7 +91,7 @@
             </div>
             <div>
                 <div class="text-gray-500 dark:text-gray-400">{{ __('Weight') }}</div>
-                <div class="font-medium">{{ $product->weight_kg !== null && (float) $product->weight_kg > 0 ? rtrim(rtrim(number_format((float) $product->weight_kg, 3), '0'), '.').' kg' : '—' }}</div>
+                <div class="font-medium">{{ $product->weight_kg !== null && (float) $product->weight_kg > 0 ? rtrim(rtrim(\App\Support\BanglaDigits::numberFormat((float) $product->weight_kg, 3), '0'), '.').' kg' : '—' }}</div>
             </div>
             <div>
                 <div class="text-gray-500 dark:text-gray-400">{{ __('Stock') }}</div>

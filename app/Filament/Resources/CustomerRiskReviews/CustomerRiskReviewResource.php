@@ -18,6 +18,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
+use App\Support\Lang;
 
 class CustomerRiskReviewResource extends Resource
 {
@@ -36,47 +37,47 @@ class CustomerRiskReviewResource extends Resource
         return $table
             ->defaultSort('created_at', 'desc')
             ->columns([
-                TextColumn::make('order.order_number')->label('Order')->searchable()->sortable(),
-                TextColumn::make('customer.name')->label('Customer')->searchable()->placeholder('-'),
-                TextColumn::make('approval_type')->badge()->formatStateUsing(fn (string $state): string => CustomerRiskReview::TYPES[$state] ?? $state),
-                TextColumn::make('risk_score')->label('Score')->sortable(),
-                TextColumn::make('risk_level')->badge()->formatStateUsing(fn (string $state): string => CustomerRiskProfile::LEVELS[$state] ?? $state)
+                TextColumn::make('order.order_number')->label(__('Order'))->searchable()->sortable(),
+                TextColumn::make('customer.name')->label(__('Customer'))->searchable()->placeholder('-'),
+                TextColumn::make('approval_type')->badge()->formatStateUsing(fn (string $state): string => Lang::map(CustomerRiskReview::TYPES)[$state] ?? $state),
+                TextColumn::make('risk_score')->label(__('Score'))->sortable(),
+                TextColumn::make('risk_level')->badge()->formatStateUsing(fn (string $state): string => Lang::map(CustomerRiskProfile::LEVELS)[$state] ?? $state)
                     ->color(fn (string $state): string => match ($state) {
                         CustomerRiskProfile::LEVEL_LOW => 'success',
                         CustomerRiskProfile::LEVEL_MEDIUM => 'warning',
                         default => 'danger',
                     }),
-                TextColumn::make('status')->badge()->formatStateUsing(fn (string $state): string => CustomerRiskReview::STATUSES[$state] ?? $state)
+                TextColumn::make('status')->badge()->formatStateUsing(fn (string $state): string => Lang::map(CustomerRiskReview::STATUSES)[$state] ?? $state)
                     ->color(fn (string $state): string => match ($state) {
                         CustomerRiskReview::STATUS_APPROVED => 'success',
                         CustomerRiskReview::STATUS_REJECTED => 'danger',
                         default => 'warning',
                     }),
                 TextColumn::make('reason')->limit(60)->placeholder('-'),
-                TextColumn::make('reviewer.name')->label('Reviewed By')->placeholder('-'),
+                TextColumn::make('reviewer.name')->label(__('Reviewed By'))->placeholder('-'),
                 TextColumn::make('reviewed_at')->dateTime()->sortable()->placeholder('-'),
                 TextColumn::make('created_at')->dateTime()->sortable(),
             ])
             ->filters([
-                SelectFilter::make('status')->options(CustomerRiskReview::STATUSES),
-                SelectFilter::make('approval_type')->options(CustomerRiskReview::TYPES),
-                SelectFilter::make('risk_level')->options(CustomerRiskProfile::LEVELS),
+                SelectFilter::make('status')->options(Lang::map(CustomerRiskReview::STATUSES)),
+                SelectFilter::make('approval_type')->options(Lang::map(CustomerRiskReview::TYPES)),
+                SelectFilter::make('risk_level')->options(Lang::map(CustomerRiskProfile::LEVELS)),
             ])
             ->recordActions([
                 Action::make('approve')
-                    ->label('Approve')
+                    ->label(__('Approve'))
                     ->icon(Heroicon::OutlinedCheckCircle)
                     ->color('success')
                     ->visible(fn (CustomerRiskReview $record): bool => $record->status === CustomerRiskReview::STATUS_PENDING && self::canReview($record))
-                    ->schema([Textarea::make('review_note')->label('Approval note')->rows(3)])
+                    ->schema([Textarea::make('review_note')->label(__('Approval note'))->rows(3)])
                     ->action(fn (CustomerRiskReview $record, array $data): CustomerRiskReview => app(CustomerRiskService::class)->approveReview($record, $data['review_note'] ?? null)),
                 Action::make('reject')
-                    ->label('Reject')
+                    ->label(__('Reject'))
                     ->icon(Heroicon::OutlinedXCircle)
                     ->color('danger')
                     ->visible(fn (CustomerRiskReview $record): bool => $record->status === CustomerRiskReview::STATUS_PENDING && self::canReview($record))
                     ->requiresConfirmation()
-                    ->schema([Textarea::make('review_note')->label('Reject reason')->required()->rows(3)])
+                    ->schema([Textarea::make('review_note')->label(__('Reject reason'))->required()->rows(3)])
                     ->action(fn (CustomerRiskReview $record, array $data): CustomerRiskReview => app(CustomerRiskService::class)->rejectReview($record, $data['review_note'] ?? null)),
             ]);
     }

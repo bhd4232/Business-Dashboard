@@ -109,7 +109,7 @@ class MetaEventsManager extends Page implements HasTable
     {
         return $schema->components([
             Select::make('accountId')
-                ->label('Ad Account')
+                ->label(__('Ad Account'))
                 ->options(fn (): array => $this->accounts()->pluck('name', 'id')->all())
                 ->native(false)
                 ->live()
@@ -122,7 +122,7 @@ class MetaEventsManager extends Page implements HasTable
                     $this->resetTable();
                 }),
             Select::make('pixelId')
-                ->label('Pixel / Dataset')
+                ->label(__('Pixel / Dataset'))
                 ->options(fn (): array => $this->pixelOptions())
                 ->native(false)
                 ->live()
@@ -133,7 +133,7 @@ class MetaEventsManager extends Page implements HasTable
                     $this->loadPixelHealth();
                 }),
             Select::make('datePreset')
-                ->label('Stats Window')
+                ->label(__('Stats Window'))
                 ->options(MetaAdsDashboard::DATE_PRESETS)
                 ->native(false)
                 ->live()
@@ -148,12 +148,12 @@ class MetaEventsManager extends Page implements HasTable
     {
         return [
             Action::make('refreshPixelHealth')
-                ->label('Refresh Pixel Health')
+                ->label(__('Refresh Pixel Health'))
                 ->icon(Heroicon::OutlinedArrowPath)
                 ->visible(fn (): bool => $this->selectedAccount() !== null && $this->pixelId !== null)
                 ->action(fn () => $this->loadPixelHealth()),
             Action::make('syncAudiences')
-                ->label('Sync Audiences')
+                ->label(__('Sync Audiences'))
                 ->icon(Heroicon::OutlinedArrowPath)
                 ->color('gray')
                 ->visible(fn (): bool => Auth::user()?->hasPermission('marketing.create') ?? false)
@@ -169,7 +169,7 @@ class MetaEventsManager extends Page implements HasTable
                         $result = $service->sync($account);
                     } catch (Throwable $exception) {
                         Notification::make()
-                            ->title('Sync failed')
+                            ->title(__('Sync failed'))
                             ->body($this->exceptionMessage($exception))
                             ->danger()
                             ->send();
@@ -178,7 +178,7 @@ class MetaEventsManager extends Page implements HasTable
                     }
 
                     Notification::make()
-                        ->title('Synced')
+                        ->title(__('Synced'))
                         ->body("{$result['created']} created, {$result['updated']} updated.")
                         ->success()
                         ->send();
@@ -186,7 +186,7 @@ class MetaEventsManager extends Page implements HasTable
                     $this->resetTable();
                 }),
             Action::make('newAudience')
-                ->label('New Audience')
+                ->label(__('New Audience'))
                 ->icon(Heroicon::OutlinedPlusCircle)
                 ->visible(fn (): bool => Auth::user()?->hasPermission('marketing.create') ?? false)
                 ->disabled(fn (): bool => $this->selectedAccount() === null)
@@ -205,19 +205,19 @@ class MetaEventsManager extends Page implements HasTable
                     ->badge()
                     ->color(fn (string $state): string => $state === MetaAudience::SUBTYPE_LOOKALIKE ? 'info' : 'success'),
                 TextColumn::make('size')
-                    ->label('Approx. Size')
+                    ->label(__('Approx. Size'))
                     ->getStateUsing(fn (MetaAudience $record): string => $record->approximateSizeLabel()),
                 TextColumn::make('delivery_status')->badge()->placeholder('-'),
                 TextColumn::make('origin')
-                    ->label('Origin')
+                    ->label(__('Origin'))
                     ->getStateUsing(fn (MetaAudience $record): string => $record->subtype === MetaAudience::SUBTYPE_WEBSITE
                         ? 'Pixel '.($record->pixel_id ?? '-')
                         : ($record->originAudience?->name ?? $record->origin_audience_meta_id ?? '-')),
-                TextColumn::make('last_synced_at')->label('Last Synced')->since()->placeholder('never'),
+                TextColumn::make('last_synced_at')->label(__('Last Synced'))->since()->placeholder(__('never')),
             ])
             ->recordActions([
                 Action::make('delete')
-                    ->label('Delete')
+                    ->label(__('Delete'))
                     ->icon(Heroicon::OutlinedTrash)
                     ->color('danger')
                     ->visible(fn (): bool => Auth::user()?->hasPermission('marketing.delete') ?? false)
@@ -394,7 +394,7 @@ class MetaEventsManager extends Page implements HasTable
 
         return [
             Select::make('type')
-                ->label('Type')
+                ->label(__('Type'))
                 ->options([
                     MetaAudience::SUBTYPE_WEBSITE => 'Website Visitors (from Pixel)',
                     MetaAudience::SUBTYPE_LOOKALIKE => 'Lookalike (from an existing audience)',
@@ -403,13 +403,13 @@ class MetaEventsManager extends Page implements HasTable
                 ->live()
                 ->native(false),
             TextInput::make('name')
-                ->label('Audience Name')
+                ->label(__('Audience Name'))
                 ->required()
                 ->maxLength(255),
 
             // WEBSITE-only
             Select::make('pixel_id')
-                ->label('Pixel / Dataset')
+                ->label(__('Pixel / Dataset'))
                 ->options($pixelOptions)
                 ->native(false)
                 ->disabled($pixelOptions === [])
@@ -419,7 +419,7 @@ class MetaEventsManager extends Page implements HasTable
                     ? __('No Pixel configured yet — set one up on the Meta CAPI settings page first.')
                     : null),
             TextInput::make('retention_days')
-                ->label('Retention (days)')
+                ->label(__('Retention (days)'))
                 ->numeric()
                 ->integer()
                 ->minValue(1)
@@ -428,7 +428,7 @@ class MetaEventsManager extends Page implements HasTable
                 ->required(fn (Get $get): bool => $get('type') === MetaAudience::SUBTYPE_WEBSITE)
                 ->visible(fn (Get $get): bool => $get('type') === MetaAudience::SUBTYPE_WEBSITE),
             TextInput::make('url_contains')
-                ->label('Only URLs containing (optional)')
+                ->label(__('Only URLs containing (optional)'))
                 ->maxLength(255)
                 ->visible(fn (Get $get): bool => $get('type') === MetaAudience::SUBTYPE_WEBSITE),
 
@@ -436,7 +436,7 @@ class MetaEventsManager extends Page implements HasTable
             // audiences, keeping the picker grounded in data this app
             // actually knows about (Meta Ads plan Phase E scope limit).
             Select::make('origin_audience_meta_id')
-                ->label('Source Audience')
+                ->label(__('Source Audience'))
                 ->options($originOptions)
                 ->native(false)
                 ->disabled($originOptions === [])
@@ -446,14 +446,14 @@ class MetaEventsManager extends Page implements HasTable
                     ? __("No Website Visitors audience yet — create one first; Lookalikes can only be built from this app's own Website audiences.")
                     : null),
             TextInput::make('lookalike_country')
-                ->label('Target Country')
+                ->label(__('Target Country'))
                 ->default('BD')
                 ->maxLength(8)
                 ->required(fn (Get $get): bool => $get('type') === MetaAudience::SUBTYPE_LOOKALIKE)
                 ->visible(fn (Get $get): bool => $get('type') === MetaAudience::SUBTYPE_LOOKALIKE)
                 ->infoTip(__('2-letter country code, e.g. BD. Editable — a Lookalike may target a different market than its source visitors.')),
             TextInput::make('lookalike_ratio')
-                ->label('Audience Size')
+                ->label(__('Audience Size'))
                 ->numeric()
                 ->minValue(1)
                 ->maxValue(20)
@@ -481,7 +481,7 @@ class MetaEventsManager extends Page implements HasTable
                 : $client->createLookalikeAudience($account, $data['name'], $data['origin_audience_meta_id'], $data['lookalike_country'], (float) $data['lookalike_ratio']);
         } catch (Throwable $exception) {
             Notification::make()
-                ->title('Could not create audience')
+                ->title(__('Could not create audience'))
                 ->body($this->exceptionMessage($exception))
                 ->danger()
                 ->send();
@@ -493,7 +493,7 @@ class MetaEventsManager extends Page implements HasTable
 
         if (blank($metaId)) {
             Notification::make()
-                ->title('Meta did not return an audience ID')
+                ->title(__('Meta did not return an audience ID'))
                 ->danger()
                 ->send();
 
@@ -517,8 +517,8 @@ class MetaEventsManager extends Page implements HasTable
         ]);
 
         Notification::make()
-            ->title('Audience created')
-            ->body('Meta is building it now — the size estimate may take a while to appear; use Sync Audiences to refresh it.')
+            ->title(__('Audience created'))
+            ->body(__('Meta is building it now — the size estimate may take a while to appear; use Sync Audiences to refresh it.'))
             ->success()
             ->send();
 
@@ -541,7 +541,7 @@ class MetaEventsManager extends Page implements HasTable
             $client->deleteAudience($account, $record->meta_id);
         } catch (Throwable $exception) {
             Notification::make()
-                ->title('Delete failed')
+                ->title(__('Delete failed'))
                 ->body($this->exceptionMessage($exception))
                 ->danger()
                 ->send();
@@ -552,7 +552,7 @@ class MetaEventsManager extends Page implements HasTable
         $record->delete();
 
         Notification::make()
-            ->title('Audience deleted')
+            ->title(__('Audience deleted'))
             ->success()
             ->send();
     }

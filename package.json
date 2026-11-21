@@ -11,6 +11,7 @@
         "test:deployment-metadata": "node --test tests/Node/deployment-metadata.test.mjs",
         "test:push-notifications": "node --test tests/Node/push-notifications.test.mjs",
         "test:web-push": "node --test tests/Node/web-push.test.mjs",
+        "test:android-app-update": "node --test tests/Node/android-app-update.test.mjs",
         "mobile:sync": "cap sync android",
         "mobile:open": "cap open android",
         "mobile:build": "cap sync android && cd android && gradlew.bat assembleErpDebug",

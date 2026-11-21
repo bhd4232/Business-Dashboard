@@ -42,7 +42,7 @@ trait HasDrilldownStatCards
         return $action
             ->modalWidth('2xl')
             ->modalSubmitAction(false)
-            ->modalCancelActionLabel('Close');
+            ->modalCancelActionLabel(__('Close'));
     }
 
     /**

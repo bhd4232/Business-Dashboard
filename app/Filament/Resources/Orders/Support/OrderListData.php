@@ -7,6 +7,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Support\MoneyFormatter;
 use Illuminate\Support\Carbon;
+use App\Support\Lang;
 
 /**
  * Numbers and short texts for the redesigned Orders list (owner request 2026-11-06, design approved): the four cards
@@ -29,7 +30,7 @@ class OrderListData
      */
     public static function cards(): array
     {
-        $money = fn ($amount): string => MoneyFormatter::currency($amount, 'BDT');
+        $money = fn ($amount): string => MoneyFormatter::screenCurrency($amount, 'BDT');
         $notBooked = self::notBookedCount();
 
         $inTransit = Order::query()
@@ -128,7 +129,7 @@ class OrderListData
         }
 
         if ((float) $order->due_amount > 0) {
-            return ['text' => __('Due :amount', ['amount' => MoneyFormatter::currency($order->due_amount, 'BDT')]), 'tone' => 'bad'];
+            return ['text' => __('Due :amount', ['amount' => MoneyFormatter::screenCurrency($order->due_amount, 'BDT')]), 'tone' => 'bad'];
         }
 
         return ['text' => __('Paid in full'), 'tone' => 'ok'];
@@ -193,7 +194,7 @@ class OrderListData
     public static function deliveryLabel(Order $order): string
     {
         return $order->usesCourier()
-            ? (Order::DELIVERY_STATUSES[$order->delivery_status ?? CourierBooking::STATUS_NOT_BOOKED] ?? str($order->delivery_status)->headline()->toString())
+            ? (__(Lang::map(Order::DELIVERY_STATUSES)[$order->delivery_status ?? CourierBooking::STATUS_NOT_BOOKED] ?? str($order->delivery_status)->headline()->toString()))
             : $order->deliveryStatusLabel();
     }
 

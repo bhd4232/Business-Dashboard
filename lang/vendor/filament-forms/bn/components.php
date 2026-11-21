@@ -1,0 +1,78 @@
+<?php
+
+// Keys missing from Filament's own Bangla pack (owner request 2026-11-16); merged over the package file.
+return [
+    'color_picker' => [
+        'panel_label' => 'রং বাছাইকারী',
+    ],
+    'date_time_picker' => [
+        'month_select' => [
+            'label' => 'মাস',
+        ],
+        'year_input' => [
+            'label' => 'বছর',
+        ],
+        'hour_input' => [
+            'label' => 'ঘণ্টা',
+        ],
+        'minute_input' => [
+            'label' => 'মিনিট',
+        ],
+        'second_input' => [
+            'label' => 'সেকেন্ড',
+        ],
+    ],
+    'file_upload' => [
+        'actions' => [
+            'download' => [
+                'label' => 'ডাউনলোড',
+            ],
+            'open' => [
+                'label' => 'নতুন ট্যাবে খুলুন',
+            ],
+        ],
+        'editor' => [
+            'label' => 'ছবি সম্পাদক',
+        ],
+    ],
+    'key_value' => [
+        'columns' => [
+            'actions' => [
+                'label' => 'অ্যাকশন',
+            ],
+            'reorder' => [
+                'label' => 'ক্রম পরিবর্তন',
+            ],
+        ],
+    ],
+    'repeater' => [
+        'columns' => [
+            'actions' => [
+                'label' => 'অ্যাকশন',
+            ],
+            'reorder' => [
+                'label' => 'ক্রম পরিবর্তন',
+            ],
+        ],
+    ],
+    'rich_editor' => [
+        'toolbar' => [
+            'label' => 'এডিটর টুলবার',
+        ],
+    ],
+    'select' => [
+        'actions' => [
+            'clear' => [
+                'label' => 'নির্বাচন মুছুন',
+            ],
+            'remove_option' => [
+                'label' => ':label সরান',
+            ],
+        ],
+        'search_label' => 'খুঁজুন',
+    ],
+    'tags_input' => [
+        'tag_added' => 'যোগ হয়েছে: :tag',
+        'tag_removed' => 'সরানো হয়েছে: :tag',
+    ],
+];

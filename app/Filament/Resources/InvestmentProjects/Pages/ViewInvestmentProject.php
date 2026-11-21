@@ -19,6 +19,7 @@ use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Schemas\Components\Callout;
 use Filament\Schemas\Components\Utilities\Get;
+use App\Support\Lang;
 
 class ViewInvestmentProject extends ViewRecord
 {
@@ -42,12 +43,12 @@ class ViewInvestmentProject extends ViewRecord
         $gap = (float) $project->capitalBaseGap();
 
         return __('Investors ৳:investors + company ৳:company = capital base ৳:base, but the landed cost is ৳:landed (:direction by ৳:gap). The profit per lakh is spread over the capital base, so it will differ from a figure worked out on the landed cost. Check the company contribution before settling.', [
-            'investors' => MoneyFormatter::number($project->totalInvested()),
-            'company' => MoneyFormatter::number((float) $project->company_contribution_amount),
-            'base' => MoneyFormatter::number($project->totalCapitalBase()),
-            'landed' => MoneyFormatter::number($project->totalLandedCost()),
+            'investors' => MoneyFormatter::screenNumber($project->totalInvested()),
+            'company' => MoneyFormatter::screenNumber((float) $project->company_contribution_amount),
+            'base' => MoneyFormatter::screenNumber($project->totalCapitalBase()),
+            'landed' => MoneyFormatter::screenNumber($project->totalLandedCost()),
             'direction' => $gap > 0 ? __('the base is higher') : __('the base is lower'),
-            'gap' => MoneyFormatter::number(abs($gap)),
+            'gap' => MoneyFormatter::screenNumber(abs($gap)),
         ]);
     }
 
@@ -56,18 +57,18 @@ class ViewInvestmentProject extends ViewRecord
         return [
             EditAction::make(),
             Action::make('register')
-                ->label('Investor Register')
+                ->label(__('Investor Register'))
                 ->icon('heroicon-o-table-cells')
                 ->color('gray')
                 ->url(fn (): string => ImsPanelLinks::route('investments.reports.project-register', $this->record))
                 ->openUrlInNewTab(),
             Action::make('settle')
-                ->label('Calculate & Settle')
+                ->label(__('Calculate & Settle'))
                 ->icon('heroicon-o-calculator')
                 ->color('danger')
                 ->visible(fn (): bool => $this->record->status === 'closed' && (auth()->user()?->hasPermission('investments.settle') ?? false))
                 ->requiresConfirmation()
-                ->modalDescription('This creates a DRAFT settlement and payout schedule from the recorded direct costs. Review it, then Confirm (or Void and recalculate).')
+                ->modalDescription(__('This creates a DRAFT settlement and payout schedule from the recorded direct costs. Review it, then Confirm (or Void and recalculate).'))
                 ->schema([
                     Callout::make(__('The capital base is not the landed cost'))
                         ->description(fn (): string => static::capitalGapMessage($this->record))
@@ -89,8 +90,8 @@ class ViewInvestmentProject extends ViewRecord
                         ->visible(fn (Get $get): bool => $get('basis') !== ProjectSettlement::BASIS_MANUAL)
                         // info-tip:keep (live values: direct cost and the net worked out from the revenue typed)
                         ->helperText(fn (Get $get): string => __('The actual selling amount. Direct cost: :cost → Net: :net', [
-                            'cost' => MoneyFormatter::currency($this->record->totalCostItems()),
-                            'net' => MoneyFormatter::currency((float) ($get('total_revenue') ?? 0) - $this->record->totalCostItems()),
+                            'cost' => MoneyFormatter::screenCurrency($this->record->totalCostItems()),
+                            'net' => MoneyFormatter::screenCurrency((float) ($get('total_revenue') ?? 0) - $this->record->totalCostItems()),
                         ])),
                     TextInput::make('manual_net_profit')
                         ->label(__('Net profit to distribute'))
@@ -99,18 +100,18 @@ class ViewInvestmentProject extends ViewRecord
                         ->visible(fn (Get $get): bool => $get('basis') === ProjectSettlement::BASIS_MANUAL)
                         // info-tip:keep (live value: the investor pool worked out from the profit typed)
                         ->helperText(fn (Get $get): string => __('The profit before the split. Investors get :percent% of it, shared by capital: :pool.', [
-                            'percent' => rtrim(rtrim(number_format((float) $this->record->investor_share_percent, 2), '0'), '.'),
-                            'pool' => MoneyFormatter::currency(round((float) ($get('manual_net_profit') ?? 0) * (float) $this->record->investor_share_percent / 100, 2)),
+                            'percent' => rtrim(rtrim(\App\Support\BanglaDigits::numberFormat((float) $this->record->investor_share_percent, 2), '0'), '.'),
+                            'pool' => MoneyFormatter::screenCurrency(round((float) ($get('manual_net_profit') ?? 0) * (float) $this->record->investor_share_percent / 100, 2)),
                         ])),
                     Select::make('outcome')
-                        ->options(ProjectSettlement::OUTCOMES)
+                        ->options(Lang::map(ProjectSettlement::OUTCOMES))
                         ->default('profit')
                         ->required()
                         ->live()
                         ->visible(fn (Get $get): bool => $get('basis') !== ProjectSettlement::BASIS_MANUAL)
                         ->infoTip(fn (): string => __('If net profit is negative, choose who bears the loss under clause 4 of the agreement.').' '
                             .__('Borne by investors: they bear :percent% of the loss, shared by capital and taken from their capital; the company bears the rest.', [
-                                'percent' => rtrim(rtrim(number_format((float) $this->record->investor_share_percent, 2), '0'), '.'),
+                                'percent' => rtrim(rtrim(\App\Support\BanglaDigits::numberFormat((float) $this->record->investor_share_percent, 2), '0'), '.'),
                             ])),
                     Textarea::make('loss_reason')
                         ->rows(2)
@@ -118,7 +119,7 @@ class ViewInvestmentProject extends ViewRecord
                         ->visible(fn (Get $get): bool => $get('basis') !== ProjectSettlement::BASIS_MANUAL && $get('outcome') !== 'profit')
                         ->infoTip(__('Why the loss happened — a short description (kept in the audit).')),
                     Checkbox::make('acknowledge_unproven_costs')
-                        ->label('Some cost items have no purchase link or receipt — settle anyway')
+                        ->label(__('Some cost items have no purchase link or receipt — settle anyway'))
                         ->visible(fn (Get $get): bool => $get('basis') !== ProjectSettlement::BASIS_MANUAL && $this->unprovenCostLabels() !== [])
                         // info-tip:keep (live list of the cost items without proof)
                         ->helperText(fn (): string => __('Cost items without proof: :items', ['items' => implode(', ', $this->unprovenCostLabels())])),
@@ -135,7 +136,7 @@ class ViewInvestmentProject extends ViewRecord
                         $data['loss_reason'] ?? null,
                         $isManual ? (float) ($data['manual_net_profit'] ?? 0) : null,
                     );
-                    Notification::make()->success()->title('Draft settlement created')->body('Net profit: '.MoneyFormatter::currency((float) $settlement->net_profit).' — review and confirm.')->send();
+                    Notification::make()->success()->title(__('Draft settlement created'))->body('Net profit: '.MoneyFormatter::screenCurrency((float) $settlement->net_profit).' — review and confirm.')->send();
                     $this->redirect(ProjectSettlementResource::getUrl('view', ['record' => $settlement]));
                 }),
         ];

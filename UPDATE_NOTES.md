@@ -1,5 +1,17 @@
 # Update Notes
 
+## 2026-11-21 — Merge of `origin/main` into the feature branch (translation foundation now available)
+
+Why: `main` had moved 64 commits ahead of this branch, among them the Bangla translation foundation built in another session (`HasTranslations`, `translations` JSON columns on products / categories / offers / pages / slides / settings, `BanglaCompanion`, `ContentTranslationService`, `?lang=` on the storefront API). The next steps of the Noor Solar move (product fields, Website Settings page, content types) build on it.
+
+What was done:
+- Normal merge, no history rewriting. Seven conflicts, all "keep both sides": `CHANGELOG.md`, `UPDATE_NOTES.md`, `docs/codebase-map/api-integrations.md`, `lang/en.json`, `lang/bn.json` (both blocks of new keys kept; the duplicate `Model` key removed, same text), `LeadInfolist` and `ProductReviewResource` (my "Website request" section and the review role/company line kept; `main`'s `__()` around the existing labels kept).
+- `public/build` is not tracked: the Vite assets were rebuilt in this container (`npm run build`) because `main` added the entry `resources/js/android-app-update.js`; without it every panel page answered 500 in tests.
+
+Verification: `php artisan test --filter='StorefrontApiQuoteRequestTest|StorefrontApiGuestReviewTest|LeadWebsiteRequestViewTest|MultiCompanyIsolationTest|TranslationParityTest|StorefrontApiTranslationTest|HasTranslationsTest|InfoTip'` — 170 passed. The full suite is run at the end of the next feature commit.
+
+- Committed on `claude/funny-lamport-a3a61v`. Not on `main`.
+
 ## 2026-11-21 — Files, "my quotation requests" and guest reviews for the Next.js website (Noor Solar move, step 4b)
 
 Next slice of the agreed order (see the 2026-11-19 note). The owner said "do the next task" without answering the two open questions of step 4a, so only what does not need them was built, and no business rule was invented.
@@ -40,6 +52,332 @@ Needs Bangla review: "Unit note" (ইউনিটের নোট), "Campaign me
 Commit status:
 
 - Committed on `claude/funny-lamport-a3a61v` (the branch this session was given). Not on `main`, and `main` is not touched without the owner's approval.
+
+## 2026-11-21 (latest) — Withdrawal voucher handled from the request list: Verify (ID or screenshot), Approve (account window)
+
+Owner report: after Verify, Approve warned about the missing account; Edit on the voucher gave a white screen. Owner request: the voucher shows and is handled in the withdrawal request list; Verify opens a window (transaction ID or screenshot); Approve opens a window to choose the account when none is set.
+
+Cause of the white screen (reproduced): a verified voucher cannot be edited (`VoucherResource::canEdit()` allows only pending), so its Edit URL answers 403, and the default 403 page was unreadable on the phone. A pending voucher's Edit page opens fine.
+
+What changed:
+- `ResellerPayoutRequestResource`: voucher status under the voucher number; actions `verifyVoucher` (TextInput + FileUpload `requiredWithout` each other; uses `VoucherResource::storeVoucherAttachment()`, now public), `approveVoucher` (visible once verified; `approvalDetailFields()` asks for fund source and category only when the voucher lacks them), `reject` through the voucher. The old `approve` and `markPaid` stay only for requests without a voucher. `payWithVoucher()` was removed.
+- `ResellerPayoutService::verifyWithEvidence()`, `approveWithDetails()`, `completeApprovalDetails()`, `needsApprovalDetails()`; the payer needs both `voucher.verify` and `voucher.approve` (service and Reseller Settings list).
+- `VoucherLinkedPayoutsService`: evidence = transaction ID or any attachment (`hasEvidence()`), `assertReadyToVerify()` (called from `VoucherService::verify()`), `assertReadyToPay()` now accepts a screenshot; `voucherApproved()` stores the transaction ID as the reference only when there is one.
+- `VoucherResource` list Approve: opens the same account window for a withdrawal voucher.
+- 10 new lang keys, 4 unused ones removed (en + bn).
+
+Known limits: the default 403 page is still hard to read on that phone (not touched); a screenshot-only payment leaves the reseller without a reference; a payer who can approve but not verify is not offered in Reseller Settings.
+
+Needs Bangla review: the 10 new keys.
+
+Verification: `ResellerPayoutVoucherTest` (11 tests: verify refused without evidence, verified, Approve hidden until then and asks for the account, screenshot-only path, Vouchers-list Approve, reject). The first full run had one failure unrelated to this work: `InvestorPortalStaffEntryTest` (a random staff name with an apostrophe, escaped by the page but expected raw; the test now escapes the expected text; proven with a name that has an apostrophe, old assertion fails, new one passes). Full `php artisan test` re-run: 4840 passed, 2 skipped, 0 failed.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not yet on `main`.
+
+## 2026-11-20 (last) — Command: payout vouchers for the withdrawal requests made before
+
+Owner question: the withdrawal requests made before the voucher change also need vouchers; is there a command? (There was none.)
+
+What changed: `app/Console/Commands/OpenResellerPayoutVouchers.php` (`reseller:open-payout-vouchers {--company=} {--apply}`). Per company it takes the requests in status requested or approved with no `voucher_id`, shows them (request, reseller, amount, where to send, status, who will get the voucher), and with `--apply` calls `ResellerPayoutService::openVoucher()` for each. Dry run by default. A company with waiting requests but no payer gets a warning and nothing is made; the exit code is failure if any voucher could not be made.
+
+Known limits: the voucher's account and category start from the last paid payout (as for a new request), so the payer may have to choose them; no notification is sent to the payer.
+
+Verification: two new tests in `ResellerPayoutVoucherTest` (dry run changes nothing; apply makes two vouchers and leaves paid, rejected and already-served requests alone; a second run does nothing; the new voucher can be approved and pays the request; no payer is reported); full `php artisan test`: 4839 passed, 2 skipped, 0 failed.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not yet on `main`.
+
+## 2026-11-20 (later) — Share a debit voucher (signed link, closed once paid)
+
+Owner request: a way to share a voucher ("this voucher's payment is needed") with the person who pays. Decisions from the owner: the link expires when the payout is paid; the payment number is shown in full; it applies to all debit vouchers. (Checked first: there was no share for vouchers; only "Print Receipt" for approved credit vouchers.)
+
+What changed:
+- `VoucherShareService`: shareable = debit, not in Trash, pending or verified; `url()` = `URL::signedRoute('vouchers.share', [voucher id, lang])`; `payTo()` = the reseller and the account of the linked withdrawal request, else the supplier / customer; `message()`.
+- `Admin\VoucherShareController` + route `vouchers.share` (signed, no login): PDF inline while shareable, else a 410 "closed" page (paid / rejected / cancelled / removed). The link carries the sharer's language (`lang=en|bn`) so the recipient sees the same.
+- `VoucherResource::shareAction()` (list row menu and `ViewVoucher` header), modal `filament/vouchers/share.blade.php` (message, WhatsApp, system share sheet, Copy link, Open the PDF).
+- `App\Support\BanglaPdf` extracted from the reseller's balance voucher PDF controller and reused.
+- 11 new lang keys (en + bn).
+
+Known limits: the link is not time-limited, only state-limited (anyone who has it can open it while the voucher waits to be paid; the account number is in it); no Messenger-specific button (the phone's share sheet covers it where available); the Android app may not offer the share sheet, then Copy link and WhatsApp are used; the PDF is for the payer, it does not carry the reseller's other details.
+
+Needs Bangla review: the 11 new keys.
+
+Verification: new `VoucherShareTest` (6 tests); `ResellerBalanceVoucherTest` (the refactored PDF) passes; full `php artisan test`: 4789 passed, 2 skipped, 0 failed.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main`.
+
+## 2026-11-20 (latest) — A reseller's withdrawal request makes a payout voucher
+
+Owner request: "a voucher must be made when a reseller asks to withdraw, the person who pays gets it, pays from it, and when they write paid on it the reseller's request is paid and shows on their dashboard." (Checked first: until now no voucher was made on request, on Approve or on Reject; one was made only on Mark paid.)
+
+What changed:
+- `ResellerCommissionService::requestPayout()` calls `ResellerPayoutService::openVoucher()` (pending debit, business expense, `submitted_by` = the payer, account / category from the last paid payout, destination in the notes). It never throws: no payer or an error means the request is kept without a voucher (`report()`ed).
+- `ResellerPayoutService::payer()`: `storefront_settings.reseller_payout_user_id` (new, Reseller Settings → Who pays the withdrawals) if that user can still approve vouchers and reach the company, else the first active super admin. The column is in `UserTrashService::NOT_RECORDS` (a setting, not something the user did).
+- `VoucherService::approve()`: `VoucherLinkedPayoutsService::assertReadyToPay()` (account, category, transaction ID, same amount) before, `voucherApproved()` after (request paid, reference = transaction ID, SMS from the request hook). `voucherVoided()` turns an unpaid request down with the voucher's reason (cancelled / removed texts), `voucherRestored()` puts it back to requested. A legacy request that was already paid with a voucher keeps the old rule (paid -> approved).
+- `ResellerPayoutRequestResource`: Mark paid -> `payWithVoucher()` (updates and approves the voucher; visible only with the voucher approval right when a voucher exists); Reject rejects the voucher; the Voucher column links to it. No voucher (old request) = the previous behaviour.
+- Migration `2026_11_20_100000_add_reseller_payout_user_to_storefront_settings`; 10 new lang keys (en + bn).
+
+Decisions I made without asking: the payer is one user chosen in settings (fallback first super admin); "paid" on the voucher is the existing Approve, so the payer, not Finance, approves the voucher.
+
+Known limits: no notification is sent to the payer (the voucher is in their Vouchers list as pending); requests already waiting have no voucher until marked paid; the Approve (status only) button of the request list still exists.
+
+Needs Bangla review: the 10 new keys.
+
+Verification: new `ResellerPayoutVoucherTest` (8 tests; fail without the fix); `ResellerCommissionTest`, `VoucherTrashTest`, portal, notification, translation and info-tip tests pass. The first full run had one failure, `UserTrashTest` (the new user column had to be sorted in `UserTrashService`); after that fix the full `php artisan test`: 4783 passed, 2 skipped, 0 failed.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main`.
+
+## 2026-11-18 (last) — Three reseller-balance follow-ups: staff edits, cancel SMS, "Reseller balance" payments
+
+(This note was missing from the commit that put the work on `main` on 2026-11-19; written afterwards.)
+
+Owner request: fix the three items left after the balance work.
+1. Staff edit with a held cost: `app/Filament/Resources/Orders/Pages/EditOrder.php` — `beforeSave()` refuses a change the balance cannot carry (`ResellerOrderAssignmentService::projectedStoreCost()` + `ResellerOwnCourierService::heldCostShortfall()`), `afterSave()` calls `resettleHeldCost()` (same voucher corrected; audit action `reseller_order_cost_changed_with_order`, sentence neutral about who changed the order). The form-line costing is shared with the discount ceiling (`formLines()`).
+2. Cancel SMS: the `Order` saved-hook calls `ResellerOwnCourierService::notifyCancelRefund()` after `refundDeposit()` / `refundEarnings()`; `refundDeposit()` now marks the voucher's deposit part as returned (`deposit_returned`), so the SMS amount (deposit + earnings) is right. Once per voucher.
+3. `OrderPayment::METHOD_RESELLER_BALANCE` / `methodLabel()`; `applyDeposit()` and `payFromBalance()` use it; the Payments History card shows "Reseller balance"; migration `2026_11_18_120000` relabels old rows (only rows with the two exact notes). Not in `OrderPayment::METHODS`, so not selectable by hand.
+- 3 new lang keys (en + bn).
+
+Known limits: edits through other screens than the ERP order edit page do not move the held amount; no SMS for the staff-edit correction; an order cancelled after its cost was already given back sends nothing.
+
+Verification: three new tests in `ResellerBalanceVoucherTest` (each fails without its fix); full suite 4692 passed, 2 skipped, 0 failed; on `main` as `7c697725` after merging `origin/main` (4775 passed).
+
+## 2026-11-19 — Translation engine choice; Bangla text only on request (replaces the blur auto-fill)
+
+Owner (2026-11-19): add AI so the translation model can be changed, and the model must not fill fields on its own. The AI icon inside a Bangla field translates the English field into it when clicked. A master "Translate all to Bangla" button fills every Bangla field of the page in one click. A Bangla field is filled only when its English field has text.
+
+What changed:
+- Engine choice in Storefront Settings → Next.js row → "Website text in Bangla": `translation_engine` (Google Cloud Translation, Microsoft Azure Translator, or an AI model), `translation_credentials.api_key` (encrypted, as before), `translation_credentials.region` (Azure only, optional), `translation_base_url` (OpenAI-compatible AI only; must start with `https://`) and `translation_model` (AI only). Switching the model is a settings change, not a code change.
+- `App\Services\Translation\*`: one provider per engine. Google (v2) and Azure (Text translation 3.0) are translation services. `OpenAiCompatibleTranslationProvider` calls `{address}/chat/completions` (DeepSeek, OpenAI, OpenRouter and others). `AnthropicTranslationProvider` calls the Messages API. `TranslationPrompt` gives the AI models the rules: keep HTML tags, numbers, codes and brand names; answer with the Bangla only.
+- `BanglaCompanion`: English fields no longer call the service on blur. The AI icon (a suffix on text fields, a hint on text areas and rich-text fields) translates its English field into its Bangla field. "Translate all to Bangla" is a header action on the Create and Edit pages of products, categories, collections, storefront pages, slides and the Next.js settings. It fills every Bangla field whose English field has text; an empty English field leaves its Bangla field alone. A rich-text English value is turned into HTML before it is translated.
+- "Test the engine" is a hint action on the API key field. It sends one sentence with the settings typed on the form (not the saved ones) and shows the answer, or the error.
+- Empty Bangla versions are dropped on save (`HasTranslations`). An empty rich-text box had been saved as `<p></p>` for the Bangla description, which would hide the English text on the site.
+- `storefront:translate-drafts` is unchanged: a manual command, now using the chosen engine.
+- Lang: 5 keys removed, 31 added, in both files (`TranslationParityTest`).
+- The website repository is not changed by this commit.
+
+Important files: `app/Services/Translation/*.php`, `app/Services/ContentTranslationService.php`, `app/Filament/Forms/BanglaCompanion.php`, `app/Filament/Resources/StorefrontSettings/StorefrontSettingResource.php`, the twelve Create/Edit pages with the header action (Products, Categories, Offers, StorefrontPages, StorefrontSlides, StorefrontSettings), `app/Filament/Resources/Offers/Schemas/OfferForm.php`, `app/Models/Concerns/HasTranslations.php`, `app/Models/StorefrontSetting.php`, migration `database/migrations/2026_11_19_100000_add_translation_engine_to_storefront_settings.php`, `lang/en.json`, `lang/bn.json`, `tests/Unit/ContentTranslationServiceTest.php`, `tests/Feature/BanglaAdminFormsTest.php`.
+
+Verification:
+- Merged `origin/main` (`7c69772`, 41 commits from other sessions, release v2.155.0 among them) into this branch. Eight files conflicted and were resolved by hand, keeping both sides: `ProductForm.php` and `StorefrontSettingResource.php` keep the Bangla pairs with main's `__()` labels; `CHANGELOG.md` puts this work under Unreleased, above release 2.155.0; `UPDATE_NOTES.md`, `lang/en.json` and `lang/bn.json` (9,225 keys each), and the two codebase-map files keep both sides' entries. Files only main changed were restored to main's exact content (a Pint run had reformatted them).
+- `npm run build` passes. Its first run was needed: `public/build` was older than main's `resources/js/android-app-update.js`, so the view failed until the build was refreshed.
+- Targeted tests after the merge (`BanglaAdminFormsTest`, `PhaseFourAdminPagesTest`, `ContentTranslationServiceTest`, `TranslationParityTest`, `HasTranslationsTest`, `CategoryMediaTest`, the InfoTip guards, the command and API translation tests, `MigrationIdentifierLengthTest`): 170 passed.
+- Full suite after the merge, first run: it stopped at 300 seconds with "Maximum execution time of 300 seconds exceeded". The translate-all action raised the PHP time limit (`BanglaCompanion::translatePage`) and never put it back, so the limit ended the test process mid-run. The limit is now restored after the action (commit `5547480`).
+- Full suite on the fixed merged code (`5547480`): `Tests: 2 skipped, 4823 passed (66092 assertions)`, no failures, exit code 0, 1037.65 s. The 2 skips are the existing Imagick tests.
+- Targeted tests `ContentTranslationServiceTest`, `BanglaAdminFormsTest`, `TranslateStorefrontDraftsCommandTest`, `StorefrontApiTranslationTest`, `CategoryMediaTest`, `TranslationParityTest` and `HasTranslationsTest`: 54 passed after the last code change. Guard and storefront run (`InfoTip`, `MigrationIdentifierLengthTest`, `NextjsSiteSettingsTest`, `StorefrontApiTest` and the translation tests): 266 passed.
+- `vendor/bin/pint --test` on every changed PHP file: passed.
+- Full suite `php artisan test`, on `dd6e723`: `Tests: 2 skipped, 4726 passed (56664 assertions)`, no failures, exit code 0, 725.77 s. The 2 skips are the existing Imagick tests. An earlier run on `bcd290a` had 2 failures in `PhaseFourAdminPagesTest` (the storefront settings pages' header actions did not yet list the new "Translate all to Bangla" action); `dd6e723` updates those assertions, and this run passes.
+- Not checked here: live calls to Google, Azure, DeepSeek or Anthropic (no keys in this environment), and how the AI icon and the header button look in a browser.
+
+Needs Bangla review: every Bangla value added for this change is a first draft: "Translate to Bangla", "Translate all to Bangla", "Write the English text first.", the notification lines (with `:count`), "Translation engine", "AI model name", "AI service address", "Azure region", "Test the engine", "The engine did not answer", the setup and https messages, and the help texts of the Next.js settings section.
+
+Commit status: merged with `origin/main` and committed on `ccr-842c0724-ddqvqb`, pushed to origin. The push to `main` waits for the full-suite result after the merge; the owner approved the push to `main` on 2026-11-19. The website change (`4971218`) goes to `main` as a fast-forward on the same approval.
+
+## 2026-11-18 — Bangla versions of the storefront text (Next.js site, Phase 4 first slice)
+
+Owner: the language switch on zamzamint.com changed only the interface labels; the admin's content (products, categories, pages, banners, hero text) stayed in the language it was typed in. Owner answers (2026-11-18): scope A (catalog, pages, slides, collections, the Next.js site's hero/campaign/offer/SEO text); product name and description both translated; a missing Bangla version shows the entered text; visitor default language unchanged; Bangla product search later; the admin types English and the Bangla field fills in automatically, the admin checks and saves; existing content gets Bangla drafts through a command.
+
+What changed:
+- ERP: `translations` JSON on products, categories, offers (collections), storefront pages, storefront slides and storefront settings; `translation_credentials` (encrypted) on storefront settings. Migration `2026_11_18_110000_add_bangla_translations_to_storefront_content`.
+- `HasTranslations` trait: `translated($field)` returns the text in the requested language, else the entered text, else the other language. `ContentLocale::current()` reads the locale the storefront API middleware set (`?lang=` / `X-Locale`).
+- `StorefrontCatalogService`, `StorefrontSiteConfigService`, `Api\V1\StorefrontController`: the translated fields (table in `docs/api/storefront-api.md` §2.1).
+- `ContentTranslationService`: Google Cloud Translation v2, en → bn, HTML kept as HTML, plain-text answers decoded (the service returns `&#39;` for an apostrophe), texts over 25,000 characters left alone, failures reported through `ModuleGuard`. Without a key nothing is sent.
+- Admin: `App\Filament\Forms\BanglaCompanion` adds a "Bangla version" field under each English field (product form and its Quick Edit, category form and the create-category option, collection form, storefront page, slide, and the Next.js settings tabs). Leaving the English field fills an empty Bangla field; "Translate again" fills it again. A new section "Website text in Bangla" on the Next.js settings tab holds the encrypted Translation API key.
+- Command `php artisan storefront:translate-drafts [--company=] [--dry-run]`: fills only empty Bangla versions; never changes the English text or a written Bangla version.
+- Website (`zamzamint-new-website-theme`): `erpGet()` sends `lang`; `global-error.tsx` picks one language; README updated.
+- Docs: `docs/api/storefront-api.md` §2.1 and §8, `docs/i18n-bangla-english-plan.md` (Phase 4 status and decisions), `docs/rules/nextjs-storefront.md`, `CHANGELOG.md`, `PROJECT_GUIDE.md`, `docs/codebase-map/api-integrations.md`, `docs/codebase-map/catalog-inventory.md`.
+
+Not in this slice (stated in the docs): menus and footer links, footer blocks, homepage section builder texts, trust items, bulk-pricing rows, variation labels, product search by a Bangla name. The site is therefore not fully Bangla yet: the content above switches, the rest does not.
+
+Important before the owner runs anything on the server:
+- Google Cloud Translation key: enter it in Storefront Settings → the Next.js row → "Website text in Bangla". Without it the auto-fill does nothing and the Bangla is typed by hand.
+- Existing content: run `php artisan storefront:translate-drafts --dry-run` first, then `php artisan storefront:translate-drafts`. It is safe to run again. Products whose main name is already Bangla are reported: the English name still has to be entered in the main field (invoices use the main name).
+
+Verification:
+- Targeted tests passed: `HasTranslationsTest`, `ContentTranslationServiceTest`, `StorefrontApiTranslationTest`, `TranslateStorefrontDraftsCommandTest`, `BanglaAdminFormsTest` (the admin autofill on blur, no overwrite, no key, and a product save that keeps the Bangla version), `StorefrontApiTest`, `CategoryMediaTest`, `NextjsSiteSettingsTest` (34 translation tests passed after the last service change).
+- `php artisan test --filter=InfoTip`: 109 passed. `TranslationParityTest` and `InfoTipGuardTest`: passed.
+- `vendor/bin/pint --test` on every changed PHP file: passed.
+- Full suite `php artisan test` (plain, no `--env`) on this code: `Tests: 2 skipped, 4712 passed (56488 assertions)`, no failures, exit code 0, 958.84 s. Nothing under app, tests, config, database, routes, lang or resources changed while it ran. The 2 skips are existing Imagick tests (they run only when Imagick is missing; it is installed here).
+- Website (`zamzamint-new-website-theme`): `npm run typecheck` and `npm run build` passed. Checked locally with a throwaway ERP database (SQLite in the session scratchpad, migrated and seeded for this check only, not committed) and headless Chromium: the header's বাংলা button switches the product list, the product page and the homepage to Bangla (product name, description, category, hero text, Flash Sale title). A product without a Bangla version shows its English name. English switches back, the cookie follows, and no page errors.
+- Not checked here: the Google Cloud Translation call itself (no key in this environment) and the live zamzamint.com server.
+
+Needs Bangla review: "Bangla version", "Translate again", "Website text in Bangla", "Translation API key", the field hint texts, the auto-fill warning, and the website keys `error.shop_title` / `error.shop_hint` (new Bangla wording: "দোকানটি এখন লোড করা যাচ্ছে না", "কিছুক্ষণ পর আবার চেষ্টা করুন।").
+
+Commit status: the code is committed as `638f53c` on branch `ccr-842c0724-ddqvqb` and pushed to origin (new branch). The full-suite result above is recorded in a docs-only follow-up commit on that branch. The website change is committed and pushed on the same branch name in `zamzamint-new-website-theme` (`4971218`). Not merged to `main`: that needs the owner's approval (Coolify deploys `main` on push).
+
+## 2026-11-18 — The signing-key step accepts a pasted secret with spaces or quotes
+
+First CI run on `main` with the secret `ERP_KEYSTORE_BASE64` set (run #426, commit 5d2fa0c1): `tests` and the release cut passed, `build-android` failed at "Prepare the app signing key" with `base64: invalid input`. So the secret exists (the log shows it, masked) but its text is not plain base64. I cannot read the value. Tried on the real step script: a value with a trailing line break, wrapped lines, quotes, a leading space or CRLF now passes; one with a text prefix ("base64: …") or cut off fails with an error that names the problem (not valid base64 / not a keystore it can open). Before the change a quote or a leading space already failed. `docs/deployment.md` says what the value must be.
+
+Owner: if the next run still fails there, paste the secret again as only the output line of `base64 -w0 ~/.android/debug.keystore` run on the runner (the whole line, no prompt, no extra words).
+
+Commit status:
+- Committed to the feature branch `claude/order-management-features-nafks7` and put on `main` on the owner's approval 2026-11-18 (full test suite green after merging `main`).
+
+## 2026-11-18 — Customers list: blank rows on a computer
+
+Owner report (screenshot, dark mode, 1864 px): the Customers list had tabs, KPI cards and the footer, but the rows were empty lines.
+
+Cause: found by reproducing it (throwaway database, 25 customers, headless Chromium, same size and dark mode, same screenshot). The computed styles said the rows were 9 px blocks, every cell and the table header `display: none`. The rules came from `.fi-resource-customers .fi-ta-row > td { display: none }` and its neighbours in `theme.css` (commit 49607bba, the Order History card list on the customer page): `.fi-resource-customers` is the whole Customers resource, so the list page got them too. On a phone the list has its own `.zz-customer-card-cell` layout inside a media query, which hid the problem there.
+
+Fix: those rules are scoped to `.fi-resource-relation-manager` (the box Filament puts every relation-manager table in). Regression test `CustomersListCssScopeTest`. Verification: in the browser the list shows the header, search, filters, column toggle, rows and the View/Edit links; the customer page's order history keeps its rules (header, toolbar and search hidden, empty state text) before and after; `CustomersListCssScopeTest` fails on the old CSS and passes on the new; 43 related tests passed (`Customers`, `CustomerOrderHistory`, list-page tests). `npm run build` passed.
+
+Not looked at: the customer page with real orders (the throwaway database has none), and the list in Bangla / light mode / on a phone (the CSS change does not touch those rules).
+
+Commit status:
+- Committed to the feature branch `claude/order-management-features-nafks7` and put on `main` on the owner's approval 2026-11-18 (full test suite green after merging `main`).
+
+## 2026-11-19 — Email: limit a staff member to some mailboxes (sales admin sees the sales mailbox only)
+
+Owner asked whether a sales admin can be kept to the sales mailbox. Checked the code: no. Access was company membership plus `crm.view` / `crm.manage`; every mailbox of the company was open to everyone with CRM access, and the unread number, file downloads and the new-mail alerts ignored mailboxes too. The owner chose the per-person design (not per-mailbox), so it is built that way.
+
+What it does: Users → edit → Company Access → **Email mailboxes this person can open** (empty = all, as before; chosen = only those, per company). Enforcement list is in `CHANGELOG.md` Technical Notes (mailbox list incl. `?mailbox=` and Livewire `mailboxId`, conversations and bulk actions, unread number, attachment download, assignee list and `assign()`, bell and push recipients). Only a Super Admin changes the field (a manager could otherwise lift their own limit). A limited person with no usable mailbox sees "No mailbox for you".
+
+Choices I made (change on request): the limit is per person and per company, set with one grouped multi-select; Settings → Email inbox is not limited (it needs Settings access); a limited person who is the assignee of mail in a mailbox they can no longer open is not alerted for it (the alert goes to everyone who can open the mailbox instead).
+
+Files: `database/migrations/2026_11_19_100000_add_email_mailbox_access_to_company_user.php`; `app/Services/Email/Inbox/EmailMailboxAccess.php`; `app/Models/EmailMailbox.php` (`scopeVisibleTo`), `app/Models/User.php` (`canOpenEmailMailbox`); `app/Filament/Pages/EmailInbox.php`, `Concerns/ManagesEmailConversation.php`, `resources/views/filament/pages/email-inbox.blade.php`; `app/Http/Controllers/Admin/EmailAttachmentDownloadController.php`; `app/Services/BusinessNotificationService.php`, `Email/Inbox/{EmailThreadActions,InboundEmailService,EmailInboxMaintenance,EmailAutoReplier}.php`; `app/Filament/Resources/Users/{Schemas/UserForm,Pages/EditUser,Pages/CreateUser}.php`; `lang/en.json` + `lang/bn.json` (5 keys); `tests/Feature/EmailMailboxAccessTest.php`.
+
+Verification: `EmailMailboxAccessTest` 13 passed (list, `?mailbox=`, changed `mailboxId`, opening and bulk-changing another mailbox's conversation, no-mailbox state, deleted mailbox, unread badge, file download 404, assign and assignee list, alerts, the user form save and clear). Related suites (inbox page, conversation panel, compose, snooze, auto-reply, rules, inbox settings, users, company selection, translation parity, navigation badge, multi-company isolation, ZamZam Mail) 175 passed, 11 failed: all 11 fail on `Class "ZBateson\MailMimeParser\Message" not found` because `zbateson/mail-mime-parser` (in `composer.lock`) is missing from this machine's `vendor`; they parse a raw message and need CI. My own test avoids the parser. A first run showed a regression of mine (a user with no `company_user` row was treated as having no mailbox); fixed so only `selected` limits anyone. The full suite stopped after 173 passed with 0 failed (a test hung on this machine); not completed. The user form and the inbox were not opened in a browser or on a phone.
+
+Needs Bangla review: "Email mailboxes this person can open", the long help text under it, "No mailbox for you" and its sentence (new keys in `lang/bn.json`).
+
+Commit status: committed on feature/mail-app-distribution on the owner's approval 2026-11-21 and pushed to main (see git log).
+
+## 2026-11-18 — ZamZam Mail: compose screen buttons were under the bottom bar
+
+Owner, with a real-phone screenshot: after the fit-to-screen fix, the compose page's buttons (file upload, Send, the rest of the bottom row) were under the bottom navigation, and the title row with the close button under the header. Cause: `.zz-mail-composer` (and `.zz-mail-cust.is-open`) are `position: fixed; inset: 0` inside `.zz-mail`, which became `position: fixed` in the previous fix. A fixed element is a stacking context, so their `z-index: 60`/`55` only ranked inside it, below the header and the bar (45).
+
+Fix (CSS only): in ZamZam Mail the compose window and the customer panel get `top: calc(4rem + 1px)`, `bottom: 0`, `padding-bottom: calc(3.4rem + safe area)`, same numbers as the mailbox; the Quick replies list is lifted by the same amount. The ERP's full-screen Email mode is untouched.
+
+Verification: looked at in a desktop browser at 412x915 and 360x640 with the ZamZamMail User-Agent (title row 65-125px, Send row ends 1px above the bar); `MailAppModeTest` gains a test for the rule. Not on the owner's phone yet. The customer panel and the Quick replies list were fixed by the same rule but not opened in the browser.
+
+Also (owner asked 2026-11-18): staff without Settings access should not see the Settings tab and should get four evenly spaced tabs. Already the case in code (`AdminBottomNavigation::mailViewData()` filters the tab by `EmailInboxSettings::canAccess()`, the page returns 403, every tab cell is `flex flex-1`). Added `MailAppModeTest::test_the_mail_app_bar_of_staff_without_settings_access_has_four_equal_tabs_and_no_settings` (sales staff, two companies: Inbox, Search, Compose, Company). A one-company user has no Company button (existing rule), so such a user without Settings sees three tabs, not four. Not checked on a real phone.
+
+Needs Bangla review: none.
+
+Commit status: committed on feature/mail-app-distribution on the owner's approval 2026-11-19 and pushed to main (see git log).
+
+## 2026-11-18 — The Android app updates itself from the ERP (notification + App update page)
+
+Owner request: "inside the Android app there is a notification of an app upgrade and a page from which the new version can be installed, and pressing Update downloads the app and installs it". Done as: the ERP keeps the APK files (GitHub's artifact storage was full and needs a login), a super admin publishes a build, phones that are behind get a push and an in-app notice, and the App update page downloads and installs.
+
+Decisions I made (change on request): CI hands every build over as a **draft** and a super admin presses **Publish** (otherwise every docs commit would notify everyone); one global app (not per company); ERP app only (ZamZam Mail keeps its own flow); Android always asks the person to confirm the installation, and the first time to allow installing from this app (no app can install silently).
+
+What changed: see `CHANGELOG.md` [Unreleased] ("Added" and the four Technical Notes bullets) and `docs/android-app-update.md` (how it works, the owner's steps, what must hold, the phone check).
+Files: `database/migrations/2026_11_18_200000_create_android_releases_table.php`, `..._200100_add_app_version_code_to_push_devices_table.php`; `app/Models/AndroidRelease.php`; `app/Services/AndroidReleaseService.php`, `AndroidReleasePushService.php`; `app/Jobs/SendAndroidReleasePushJob.php`; `app/Support/AndroidReleaseUploadToken.php`; `app/Http/Controllers/Api/AndroidReleaseUploadController.php`, `Admin/AndroidAppController.php`; `app/Filament/Pages/AndroidAppUpdate.php`; `app/Filament/Resources/AndroidReleases/*`; `resources/js/android-app-update.js`; `resources/views/filament/pages/android-app-update.blade.php`, `filament/partials/android-app-update.blade.php`; `android/app/src/main/java/com/zamzamint/erp/AppUpdateBridge.java`, `AppUpdatePolicy.java`, `AppUpdateReceiver.java`, `android/app/src/erp/AndroidManifest.xml`; `.github/workflows/deploy.yml`.
+
+Verification:
+- `AndroidReleaseUpdateTest` (16) and `AndroidAppUpdatePagesTest` (11): upload with and without the token, a file that is not an APK, replacing a draft, never a published one, pruning, publish rules, the info endpoint, signed download (changed / missing / expired signature, missing file), the push audience, stale tokens, the version code a phone registers, the screens and who may use them. `npm run test:android-app-update` 9 and `npm run test:push-notifications` 18 passed. `./gradlew testErpDebugUnitTest`: `AppUpdatePolicyTest` 9 passed (with the two existing classes). Both flavors build; the ERP APK has `REQUEST_INSTALL_PACKAGES` and the receiver, the Mail APK neither.
+- End to end on a local server with the real built APK (5 MB): the CI `curl` upload gives 201, the wrong token 401, publish, the signed link downloads a byte-identical file (same SHA-256), a changed or missing signature 403.
+- **Not tried on a phone:** the part inside Android (download in the app, PackageInstaller, Android's confirmation window, the permission screen). That needs a real device; the steps are in `docs/android-app-update.md`.
+
+Needs Bangla review: the 74 new keys (names such as "App releases", "Publish", "Retire", "CI upload token", the update page texts, and the error texts).
+
+Owner steps: 1) after this is on `main`: Settings → App releases → CI upload token → Make the token → put it into the GitHub secret `ERP_APK_UPLOAD_TOKEN`; 2) make sure the ERP's `storage/app` is a persistent volume; 3) install one APK with this feature by hand (the App update page offers the download in a phone browser); 4) publish a newer build and try Update on the phone.
+
+Commit status:
+- Committed to the feature branch `claude/order-management-features-nafks7` and put on `main` on the owner's explicit approval (2026-11-18). Full suite after the last merge with `main`: 4768 passed, 1 failed (fixed afterwards: the App update page had no navigation label, and `AdminSidebarBanglaTest` wants a Bangla key for every menu name; it now uses the existing key `App update`). Earlier full run: the manual APK upload field said 30 MB, the server accepts 12 MB (fixed).
+
+## 2026-11-18 - Merge of `origin/main` into the feature branch; release versions of the latest deploys
+
+- **Why:** the owner approved putting this branch on `main` and noticed that the latest deploys did not get a new version number.
+- **Version cause:** `release:cut` (deploy job) only cuts a version when `[Unreleased]` has notes. Twelve notes of the latest deploys sat under versions that were already cut (2.153.0, 2.152.2, 2.152.1, 2.151.0, 2.148.0). They are moved back to `[Unreleased]`, so the deploy after this push cuts one new version holding them and this branch's work. `docs/rules/release-notes.md` got the "re-check after every merge" rule.
+- **Merge:** 25 conflicting files resolved by hand, both sides kept. Main's redesigned screens (Customers, Products, Quotations, Vouchers, Orders ledger cards, reseller order detail) were taken as the base; this branch's `__()` labels, `Lang::map`, Bangla-digit formatters (`screenCurrency`, `numberFormat`, `localFormat`) and the Trash/ⓘ rules were put back on them. `lang/en.json` and `lang/bn.json` merged key by key (no key lost); where both sides had translated the same key differently, main's wording was kept (list below).
+- **Needs Bangla review:** 18 keys where main's wording won over this branch's: "Add item", "Customer Payment", "Supplier Payment", "Fund Transfer", "Basic Information", "VAT Rate", "Minimum order quantity (MOQ)", "Tiered prices", "Mark Sent", "Mark Accepted", "Mark Rejected", "Convert to Order", "Business Expense", "Investor Payout (Mudarabah)", "Rejection reason", "Fund transfer approved.", "Fund transfer rejected.", "Valid until", "Deleted". New keys: "Select company", "Open order :number" and three reseller activity-feed lines.
+- Commit status: merge commit on `claude/upbeat-franklin-hy6fhr` after the full suite; pushed to `main` on the owner's go-ahead (2026-11-18).
+
+## 2026-11-18 - Taka amounts in Bangla digits, calculation in English digits
+
+- **Why:** the owner asked for taka amounts in Bangla digits, with the rule that the backend and the database keep English digits and only the screen shows Bangla.
+- **What:** `MoneyFormatter::screenNumber()/screenCurrency()` and `BanglaDigits::numberFormat()` print for a person; `number()/currency()` and `number_format()` stay Latin for programs. About 440 display call sites in the admin were switched, plus the Filament money macros, stat cards, tab and sidebar count badges, the report table, the order activity timeline and the paid-share lines. In Bangla, thousands are grouped 12,34,567 (as Filament's own number columns already did), so one screen no longer mixes two groupings.
+- **Stays Latin on purpose:** every calculation and stored value; printed invoices and documents; CSV/XLSX/PDF exports; messages to customers, couriers and the AI; the storefront; identifiers (order and invoice numbers, SKUs, tracking IDs, phone numbers); number inputs (a browser's number box takes only Latin digits); chart axes.
+- **Important files:** `app/Support/MoneyFormatter.php`, `app/Support/BanglaDigits.php`, `app/Filament/Widgets/Support/LocalizedStat.php`, `app/Filament/Schemas/LocalizedTab.php`, `app/Providers/AppServiceProvider.php`, `resources/views/vendor/filament-panels/components/sidebar/item.blade.php`, `tests/Feature/BanglaAmountsTest.php`.
+- **Verification:** the new test (5 tests); all admin pages rendered in Bangla against the seeded scratch database show no Latin-digit amount left (only the printed order, a document, stays Latin); full suite result below.
+- **For the next developer:** new admin screen text uses `screenCurrency()` / `screenNumber()` / `BanglaDigits::numberFormat()`; a document, export or outgoing message uses the plain ones.
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr` after the full suite passed (4690 passed, 7 skipped); `main` only on the owner's go-ahead.
+
+## 2026-11-16 - Leftover English on the admin pages (second sweep)
+
+- **Why:** after the last sweep the owner said "next task". The remaining English was text the code builds itself, and text that shows only after an action.
+- **What:** a second probe (all admin pages in Bangla) found 81 texts that had a Bangla key but were printed without `__()`: status words in options and filters, voucher and stat-card labels, the Cloud Storage help pop-ups, the category icon picker, the Authenticator-app card. They are wrapped. A static sweep wrapped the plain literals left in `->title()/->body()/->label()/->modalHeading()` and similar calls, and notification texts with a name or number became placeholder keys. Filament actions are translated globally. About 190 new keys.
+- **Names the system creates (owner request 2026-11-17):** the system accounts, the Main Warehouse and the built-in roles read in Bangla through `TranslatesSystemName`; the database keeps English and a typed name is never translated.
+- **Left on purpose:** SMS template bodies, the English release notes, example placeholders, and names in the audit log. Amounts, KPI numbers and tab badge counts still use Latin digits (open question to the owner).
+- **Important files:** `app/Providers/AppServiceProvider.php`, `app/Filament/Pages/CloudStorageSettings.php`, `app/Filament/Pages/Integrations.php`, `app/Models/StockMovement.php`, `app/Models/User.php`, `app/Support/StorefrontThemeRegistry.php`, `resources/views/filament/forms/components/category-icon-picker.blade.php`, `lang/vendor/filament-panels/bn/auth/multi-factor/app/provider.php`, `lang/en.json`, `lang/bn.json`, `tests/Feature/AdminLeftoverEnglishBanglaTest.php`, `app/Models/Concerns/TranslatesSystemName.php`, `tests/Feature/SystemNamesBanglaTest.php`.
+- **Verification:** the all-pages probe fell from 81 keyed texts to 8 (all data, release notes or SMS bodies); the new test and the lint pass; full suite result below.
+- **Needs Bangla review:** about 190 new keys, mostly the Cloud Storage (Cloudflare R2) help steps, the notification sentences and the voucher words.
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr` after the full suite passed (4685 passed, 7 skipped); `main` only on the owner's go-ahead.
+
+## 2026-11-16 - Every other admin page rendered in Bangla and the English found fixed
+
+- **Why:** after Orders, Customers, Courier and the Trash pages, the owner asked for the next task. A probe rendered all 223 admin pages in Bangla and listed the English left: 738 distinct texts on 221 pages (apart from the release-notes history and the category icon list, which are English content).
+- **What:** the literals on those pages were wrapped in `__()` (PHP and Blade), constant label maps use `Lang::map()`, and about 900 Bangla keys were added to `lang/en.json` and `lang/bn.json`. The count fell to 172 distinct texts on 68 pages.
+- **Left on purpose:** data an admin typed or chose (role names such as "Trade Owner", the default AI prompt texts, company and customer names), identifiers and example values (`smtp.gmail.com`, `whisper-1`), and about 100 one-off places where the text sits inside code that is not a plain label (status words built from a code, the voucher tab titles, the stock-movement types, the Sales Automation statuses). They are the next small task.
+- **Important files:** `app/Filament/Pages/*`, `app/Filament/Resources/*`, `resources/views/filament/pages/*`, `lang/en.json`, `lang/bn.json`, `tests/Feature/AdminSettingsPagesBanglaTest.php`.
+- **Not covered:** the reseller, IMS, investor and trade panels (checked in their own earlier phases), and the English release notes.
+- **Needs Bangla review:** about 900 new keys. Please look at the technical wording first (Meta, Cloud Storage, Integrations), the permission names and the finance words.
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr` after the full suite passed (4677 passed, 7 skipped); `main` only on the owner's go-ahead.
+
+## 2026-11-16 - Dates, times and counts in Bangla (identifiers stay Latin)
+
+- **Why:** the screenshots showed "নভে 16, 2026" (Bangla month, Latin day and year) and "3 এর মধ্যে 1 থেকে 3". The owner approved fixing it, with one rule: **IDs are not changed to Bangla, because they are the main key for finding a source** (decision 2026-11-16).
+- **What:** dates, times and "3 days ago" in tables and detail pages show Bangla month names and Bangla digits; the default formats are "১৬ নভেম্বর ২০২৬" and "১৬ নভেম্বর ২০২৬, ০৯:১৪". About 40 hand-written `->format('d M Y')` calls now use the `localFormat()` Carbon macro. Filament's counts in its own sentences use Bangla digits.
+- **Not changed on purpose:** order and invoice numbers, SKUs, tracking IDs, phone numbers, record IDs, amounts, KPI numbers and badge counts. Settings format samples and the inbox timestamps (with time zone) keep their English format.
+- **Important files:** `app/Support/BanglaDigits.php`, `app/Support/BanglaCountTranslator.php`, `app/Filament/Support/LocalizesDateDigits.php`, `app/Filament/{Tables/Columns,Infolists/Components}/Localized*.php`, `app/Providers/AppServiceProvider.php`, `tests/Feature/BanglaDatesAndCountsTest.php`.
+- **Verification:** `BanglaDatesAndCountsTest`; browser screenshots of the Orders list and detail, Customers, and the Customer Payments Trash in Bangla.
+- **Open question for the owner:** should amounts ("৳ 500") and the KPI / badge numbers also use Bangla digits? They are left in Latin digits for now.
+- **Also fixed (not from this change):** `InboundEmailTest` failed from 16 Nov 2026 because its fixture mails are dated 2 Nov 2026 and the resolver only joins a same-subject mail within 14 days of `now()`. It failed on the already-pushed commit too. The test now freezes the clock just after the fixtures; no production code changed.
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr`; the full suite ran 4674 passed and the one time-dependent failure above, fixed afterwards and re-run with the Email, Inbox and date tests (388 passed). `main` only on the owner's go-ahead.
+
+## 2026-11-16 - Anek Bangla font and the browser check of the Trash pages
+
+- **Why:** the owner asked for (3) a browser check of the Trash pages and the test-payment switch, and for the Anek Bangla font (already installed in the ERP) to be set as the Bangla font.
+- **Font:** `resources/css/filament/anek-bangla.css` (Bengali-range `@font-face` from `resources/fonts/anek-bangla`) imported by the admin, IMS and trade themes; English keeps Inter. Checked in a real browser: the face reports `loaded`, the computed stack is `"Inter Variable", "Anek Bangla", ...`. `npm run build` ran clean.
+- **Browser check (Playwright, Bangla, scratch database):** Customers Trash, Customer Payments list → bulk delete → the "type DELETE" confirmation and the "These are test payments" switch → the test payment goes to Trash with a "moved to trash" notice → Trash page shows Restore and Delete permanently → Restore works; Products Trash; the Orders Trash pop-up. The checks found real English in the Orders trash pop-up, the payment method column and about 20 Trash pages; all fixed and covered by `TrashPagesBanglaTest`.
+- **Important files:** `resources/css/filament/anek-bangla.css`, `app/Livewire/OrderTrashTable.php`, `app/Filament/Resources/{Products,Leads,Quotations,Vouchers,Users,UserRoles,StockPools,Offers,...}/`, `lang/en.json`, `lang/bn.json`, `tests/Feature/{AnekBanglaFontTest,TrashPagesBanglaTest}.php`.
+- **Not covered:** dates ("16 Nov 2026"), the reseller / reseller-level Trash pages (403 for the test user), numbers inside notifications ("1 টি"), and data (account names such as "Customer Due", source names such as "Facebook").
+- **Needs Bangla review:** the ~450 new keys, especially the permission names (e.g. "Trade Portal: …", "IMS: …"), the voucher and lead status names, and the Bangla for "Warm" ("গরম হচ্ছে").
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr` after the full suite passed (4668 passed, 7 skipped); `main` only on the owner's go-ahead.
+
+## 2026-11-16 - Customers, Customer Payments and Courier pages read in Bangla
+
+- **Why:** the owner asked for the Customers, Customer Payments and Courier pages (after Orders and the sidebar) to be fully Bangla/English.
+- **What:** app-wide `translateLabel()` on fields, entries, columns and filters; `Lang::map()` for status/risk/type/method lists; the page title, header and `InfoTip::heading()` translate; literals in the Customers, Customer Payments and 11 Courier resources, the Courier pages and their Blade views wrapped in `__()`; ~330 keys added; `lang/vendor/filament-*/bn/` fills 55 labels Filament's own Bangla pack lacks (table counters, "Skip to content", Yes/No, section collapse, image editor); the Upgrade App dialog translated.
+- **Important files:** `app/Providers/AppServiceProvider.php`, `app/Support/Lang.php`, `resources/views/vendor/filament-panels/components/{header,layout}/`, `lang/vendor/`, `app/Filament/Resources/{Customers,CustomerPayments,Courier*,CustomerRisk*,CustomerBlacklists}/`, `app/Filament/Pages/Courier*.php`, `tests/Feature/CustomersAndCourierBanglaTest.php`.
+- **Verification:** `CustomersAndCourierBanglaTest` (pages rendered with `admin_locale=bn`, English stays English); the Customers/Courier/InfoTip/TranslationParity filter run.
+- **Not covered:** the same auto-label rule now helps every other page, but their remaining English (option lists, notifications, custom Blade text) is not checked page by page; dates ("16 Nov 2026") are still English.
+- **Needs Bangla review:** the new keys (Courier labels, risk-rule settings, API field names, the Filament overrides).
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr` after the full suite passed (4664 passed, 7 skipped); `main` only on the owner's go-ahead.
+
+## 2026-11-16 - Admin sidebar, groups and breadcrumb read in Bangla
+
+- **Why:** the owner's screenshot of Sales -> Orders in Bangla still had the menu (Sales, Customers...) in English.
+- **What:** the Filament sidebar group/item views and the breadcrumb view are overridden to print `__()` of each label; ~75 menu-name keys added to `lang/en.json` and `lang/bn.json`; "Profile Settings", "Upgrade App" and its badge translated.
+- **Important files:** `resources/views/vendor/filament-panels/components/sidebar/`, `resources/views/vendor/filament/components/breadcrumbs.blade.php`, `app/Providers/Filament/AdminPanelProvider.php`, `tests/Feature/AdminSidebarBanglaTest.php`.
+- **Verification:** `AdminSidebarBanglaTest` (every menu name has a key; Bangla and English sidebar and breadcrumb); browser screenshots of the Orders page in both languages.
+- **Needs Bangla review:** the ~75 menu-name translations (e.g. "Risk Profiles", "Shared Stock Pools", "Prompt Enhancer").
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr` after the full suite passed (4659 passed, 7 skipped); `main` only on the owner's go-ahead.
+## 2026-11-17 — ZamZam Mail: the mailbox now fits the screen on a real phone (follow-up)
+
+Owner, with a screenshot from a real phone after the header/bar fix went live: the list card ends about 118 CSS px above the bottom bar, empty screen between (header and bar are fine). My `.zz-mail` height `calc(100dvh - 9.25rem - safe area)` did not match the real WebView (the 375px desktop check had looked right, so that check was not enough). Owner asked that it be flexible: fit any phone's screen.
+
+Fix (CSS only): in ZamZam Mail the phone `.zz-mail` is `position: fixed` with `top: calc(4rem + 1px)` (under the header), `bottom: 0`, `height: auto`, and `padding-bottom: calc(4.75rem + safe area)` for the bar. No `dvh` sum any more, so it follows the real screen edges on every phone. The 3.4rem is the bar height without the screen inset (53px measured; the owner's phone bar is about 73px with its inset) and is the number to tune if a gap or overlap remains.
+
+Verification: `MailAppModeTest` asserts the rule (see commit status). Looked at in a desktop browser at 360x640, 375x812 and 412x915 with the ZamZamMail User-Agent; not on the owner's phone yet.
+
+Needs Bangla review: none.
+
+Commit status:
+
+- Committed on `feature/mail-app-distribution` and put on `main` on the owner's explicit approval (2026-11-18). `MailAppModeTest`: 15 passed (66 assertions); Pint passed. Measured in a desktop browser at 412x915, 360x640 and 412x1000 with the ZamZamMail User-Agent: card bottom within 1px of the bar top, list and open conversation. Not on the owner's phone.
+
+
+## 2026-11-16 (late) — ZamZam Mail: header and bottom bar stay in the inbox
+
+Owner: ZamZam Mail is its own email app, so hiding the header and the bottom bar when the inbox opens is bad UX. Cause: the phone full-screen rules for the Email page (`body:has(.zz-mail-page) .fi-topbar, .zz-bottom-nav-root ... {display:none}`, written 2026-11-05 for the ERP app) matched inside ZamZam Mail too.
+
+What changed (CSS only, `theme.css`, `@media (max-width: 760px)`): those hide rules, and the `.fi-main-ctn` bottom padding reset, now skip pages that carry the mail bar (`:not(:has([data-mail-bottom-nav]))`). In ZamZam Mail: `.zz-mail` height = `100dvh - 9.25rem - safe area` (header about 4rem, bar about 5rem), the Filament page title is hidden (redundant), the "Back to ERP" button is hidden. ERP app untouched.
+
+Verification: new test `test_the_mail_app_inbox_keeps_its_header_and_bottom_bar` checks the rules exist (see commit status). Not looked at on a phone: the 9.25rem is an estimate from the CSS; if the last rows sit under the bar or a gap shows, that number is the one to tune.
+
+Needs Bangla review: none.
+
+Commit status:
+
+- Committed on `feature/mail-app-distribution` and put on `main` on the owner's explicit approval (2026-11-17). `MailAppModeTest`: 15 passed; Pint passed. Checked in a desktop browser at 375px with the ZamZamMail User-Agent (header, bar and list all show); not on a real phone.
 
 ## 2026-11-16 (later) — ZamZam Mail APK goes to staff through Firebase App Distribution
 
@@ -336,6 +674,146 @@ Commit status: committed and pushed to `ccr-0351925f-dtxzem`; not on `main`.
 
 This file is a working update log for changes that may become commits. Use it to see what a commit contains. Finished work is committed to a topic-named feature branch; `main` moves only on the owner's explicit approval (see `CLAUDE.md` Commit policy).
 
+## 2026-11-18 (later) - Discount on a reseller order: at most the reseller's profit
+
+Owner request: stop a discount larger than the reseller's profit (the part above it would come out of the store).
+
+What changed:
+- `app/Services/ResellerOrderAssignmentService.php::maxDiscount()`: the ceiling = Σ (unit price − frozen store rate) × quantity of the form's lines; a new or changed line is costed at today's store rate (`ResellerPricing::storeRateFor()`); null (no ceiling) for an order of no reseller or a prepaid one.
+- `app/Filament/Resources/Orders/Schemas/OrderForm.php`: the `discount` field refuses more than the ceiling (checked again on every save, so a lower price or a new product is caught) and shows the ceiling in its ⓘ.
+- 2 new lang keys (en + bn).
+
+Known limits: only the ERP order form can set a discount, so only it is guarded (a direct database or import write is not); the portal's own edit never sets one. Zero-condition / own-courier orders still let staff lower what the reseller pays the store with a discount (separate item). Orders that already carry a bigger discount are not changed; the profit is just 0.
+
+Needs Bangla review: the 2 new keys.
+
+Verification: two new tests in `ResellerBalanceVoucherTest` (191 refused / 190 accepted / lowering the price re-checks; ceiling rules per order type) — the first fails without the form rule; 1198 order, reseller and guard tests pass; full suite — see commit status.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main`.
+
+## 2026-11-18 - Reseller order: cost covers every product and the delivery charge
+
+Owner report: reseller order with 3 products (necklace 430, keychain 45, lipstick 95, delivery 110, sale 1,050) showed cost 430 and profit 290.
+
+Root cause: the portal prices all lines correctly when an order is placed or when the reseller edits it (reproduced: cost 570, profit 370). A line added later by staff in the ERP kept no `reseller_base_price` (`applyEdit` only prices lines of non-portal orders), and the commission only counts lines that have one. The delivery charge was never part of the cost shown.
+
+What changed:
+- `app/Services/ResellerPricing.php::storeRateFor()`: the one rule for a line's store rate (used by `stampBasePrices()` and the new line hook).
+- `app/Models/OrderItem.php`: a line created on a store-delivered reseller order without a store rate takes it (`storeRate()`).
+- `app/Services/ResellerOrderAssignmentService.php::repairMissingCosts()` and `app/Console/Commands/RepairResellerOrderCosts.php` (`reseller:repair-order-costs`, dry run unless `--apply`): price the old lines and book the profit again. Orders with a cost held from the balance are not special-cased.
+- `resources/views/filament/reseller/pages/partials/order-detail.blade.php`: Sale amount / Cost of the products / Delivery charge / Your cost / My profit, and a note when a product has no recorded cost.
+- 2 new lang keys (en + bn).
+
+NOT done on purpose: the live data was not touched or seen (the owner's order could not be checked); the old lines are repaired only when the owner runs the command. Profit of an already delivered order rises when repaired, so its payable amount changes.
+
+Known limits: a product that has no wholesale rate at all still gets no cost (the box says so); the Earnings page and the earning cards still show the products' cost without delivery (they list the profit records).
+
+Needs Bangla review: the 2 new keys.
+
+Verification: new `ResellerOrderCostTest` (box adds up to 680 / 370; later-added plain and variation lines; no-rate line warns; command dry run and apply) — the later-added-line test fails without the fix; all Reseller* and guard tests pass (716); full suite — see commit status.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main`.
+
+## 2026-11-16 - A discount on a reseller order comes off the reseller's profit
+
+Owner rule: a discount on a reseller's order is the reseller's, never the store's. Also checked the owner's report that a discount does not reach the courier.
+
+What changed:
+- `app/Services/ResellerCommissionService.php::sync()`: sales (and so profit) are less the order's discount, floor 0.
+- `app/Services/ResellerOrderPlacementService.php::planEdit()`: the edit summary's profit is less the discount on a store-delivered order.
+
+Courier check (no code change needed): a discount given BEFORE booking reaches the courier (order total, booking form default and the Steadfast `create_order` payload all carry the discounted amount — covered by the new test). A discount given AFTER booking cannot be sent to a courier company by the app; it warns and offers "Courier amount updated" (`CourierService::codMismatch()`), as before.
+
+Known limits: a discount larger than the profit leaves profit 0 and the rest is still the store's; a discount on a zero-condition / own-courier order lowers what the reseller pays the store (no profit line exists there); old orders with a discount are corrected when next saved.
+
+Verification: new test in `ResellerBalanceVoucherTest`; ResellerCommission, ResellerOrderEdit, ResellerPortal, ResellerSalesReport tests pass; full `php artisan test`: 4646 passed, 2 skipped, 1 failed — `InboundEmailTest` (unrelated: its fixtures are dated 2 Nov and its 14-day window ran out on 16 Nov); that test now pins the date and its file passes (29 tests).
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main`.
+
+## 2026-11-16 - Customer invoice never shows the store's rate (lines without a saved sale rate)
+
+Owner request: the reseller's customer must never see what the reseller pays the store. Since 2026-11-15 every line prints the saved sale rate; the gap was a prepaid (zero condition / own courier) line with no saved rate.
+
+What changed:
+- `app/Models/OrderItem.php`: `buyerUnitPrice()` falls back to new `resellerSetRate()` (the reseller's saved price for the product, else the suggested price, never below the line's store rate) before the store rate; the `creating` hook saves that rate on a line added to a prepaid reseller order without one.
+- No migration, no change to stored money; cash-on-delivery lines are untouched.
+
+Known limit: for an old line the rate shown is what the reseller's store charges today, not what was charged then (that was never saved).
+
+Verification: new test in `ResellerOwnCourierOrderTest`; reseller order, edit, voucher, portal, summary-card and track tests pass; full `php artisan test`: 4646 passed, 2 skipped, 0 failed.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main`.
+
+## 2026-11-16 - Reseller can change an order while its store cost is held
+
+Owner request: item 6 of the improvement list. Item 5 (keeping the store rate and the sale rate in their own columns on every line) was looked at and NOT done: `reseller_base_price` being empty or filled is what the commission, the store cost and the edit page use to tell the order types apart, so filling it everywhere would change money logic; a second pair of columns would only copy what `Order::resellerCostRate()` / `lineUnitPrice()` already give and could go stale; and the sale rate of old lines was never saved, so it cannot be filled in without inventing it.
+
+What changed:
+- `app/Services/ResellerOwnCourierService.php`: `canEdit()` no longer refuses an order with an open cost voucher; new `resettleHeldCost()` corrects the voucher and the deposit to the new store cost (extra: deposit first, then earnings, refused when short; less: earnings first, then deposit); audit action `reseller_order_cost_changed_with_order`.
+- `app/Services/ResellerOrderPlacementService.php::updateOrder()`: calls `resettleHeldCost()` for a store-delivered order; refuses a delivery-method change while a cost is held.
+- `app/Services/OrderActivityFeedService.php`: sentence for the new audit action.
+- `resources/views/filament/reseller/pages/edit-order.blade.php`: callout while the cost is held.
+- 3 new lang keys (en + bn).
+
+Known limits: no SMS for this correction (the reseller made the change themselves); staff changing the items in the ERP while a cost is held still does not correct the held amount.
+
+Needs Bangla review: the 3 new keys.
+
+Verification: new test in `ResellerBalanceVoucherTest` (more, less, refused when short, method change refused, statement total, full return on delivery, callout); `ResellerOrderEditTest`, `ResellerOwnCourierOrderTest`, TranslationParity, InfoTip pass; full `php artisan test`: 4645 passed, 2 skipped, 0 failed.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main`.
+
+## 2026-11-15 - SMS to the reseller when a cost is taken from / given back to the balance
+
+Owner request: item 3 of the improvement list. (Item 4, the voucher PDF in Bangla, was already done with the browser-check fixes: mPDF + Anek Bangla.)
+
+What changed:
+- `app/Services/ResellerNotificationService.php`: two new moments, `balance_taken` and `balance_returned` (words `:name :amount :order :voucher :balance`; here `:balance` is deposit + withdrawable earnings).
+- `app/Services/ResellerOwnCourierService.php`: `payFromBalance()` and `takeCostFromBalance()` queue the "taken" SMS, `returnCostToBalance()` the "given back" SMS (`notifyBalance()`, once per voucher).
+- Migration `2026_11_18_110000_add_reseller_balance_messages_to_storefront_settings.php`; `StorefrontSetting` fillable; two more boxes in Reseller Settings → SMS to resellers.
+- 4 new lang keys (en + bn).
+
+Known limit: a cancelled zero-condition order that was paid from the balance gives the money back without an SMS (only the cash-on-delivery cost return is messaged).
+
+Needs Bangla review: the 2 built-in SMS texts and the 2 box labels.
+
+Verification: new test in `ResellerBalanceVoucherTest` (queued once per voucher, text and balance, own wording, never twice); `ResellerNotificationsTest`, TranslationParity, InfoTip, MigrationIdentifierLength pass; full `php artisan test`: 4644 passed, 2 skipped, 0 failed.
+Commit status: committed and pushed to `claude/reseller-module-status-v9tobe`; not on `main`.
+
+## 2026-11-15 - Reseller balance statement (portal page + ERP button)
+
+Owner request: item 2 of the improvement list — one statement of the reseller's balance.
+
+What changed:
+- `app/Services/ResellerBalanceStatementService.php`: merges deposit entries, payable profits, withdrawals (requested / approved / paid) and the earnings part of balance vouchers into dated rows with a running balance. No new table; nothing is written.
+- Portal: `app/Filament/Reseller/Pages/Statement.php` + `resources/views/filament/reseller/pages/statement.blade.php` (30 rows, Show more), registered in `ResellerPanelProvider`.
+- ERP: **Balance statement** button on `Resellers/Pages/ViewReseller.php` (modal).
+- Shared view `resources/views/filament/reseller/partials/balance-statement.blade.php`.
+- 8 new lang keys (en + bn).
+
+Known limit: a voucher's "given back" row is dated by the voucher's last update (no own timestamp is stored).
+
+Needs Bangla review: the 8 new keys.
+
+Verification: `ResellerBalanceVoucherTest` new test (statement total = deposit + available, other reseller excluded, portal page, ERP modal); browser at 360 px (Bangla, dark) and 1366 px, and the ERP modal; full suite — see commit status.
+
+Commit status:
+
+- Committed and pushed to `claude/reseller-module-status-v9tobe` after the full suite; `main` only with the owner's approval.
+
+## 2026-11-15 - Reseller balance screens: browser check and four fixes
+
+Owner request: check the reseller-balance screens that went live (item 1 of the improvement list).
+
+Checked in a real browser on a throw-away database (360 px and 1366 px, Bangla and English, light and dark): portal Vouchers page, voucher PDF, ERP order page of a zero-condition and a COD reseller order, printed invoice. No sideways overflow; the invoice prints the reseller's sale rate on both orders.
+
+Faults found and fixed:
+- Voucher PDF: Bangla company name and the taka sign were empty boxes (dompdf). Now mPDF + Anek Bangla, in the portal's language (`ResellerBalanceVoucherPdfController`, `reseller/balance-voucher-pdf.blade.php`).
+- Vouchers list on a phone: the Download button was off-screen. Now a card per voucher (`columns/voucher-card.blade.php`, `rp-card-table`).
+- ERP order page, phone layout: only the store rate showed on a reseller order (`filament/orders/mobile-view.blade.php`).
+- Order activity: raw event keys for the two balance actions (`OrderActivityFeedService`).
+
+Verification: full `php artisan test` on the final code: 4642 passed, 2 skipped, no failures.
+
+Commit status:
+
+- Committed and pushed to `claude/reseller-module-status-v9tobe`; `main` only with the owner's approval.
+
 ## 2026-11-15 — Voucher view page card/approval-trail design
 
 Owner asked for the voucher view page to get the same design treatment as the product view.
@@ -389,7 +867,8 @@ Verification:
 
 Commit status:
 - Ready to commit on `feature/erp-pages-pilot`.
-## 2026-11-15 (latest) - Reseller order invoice always shows the reseller's sale rate
+
+## 2026-11-15 - Reseller order invoice always shows the reseller's sale rate
 
 Owner request: on a zero-condition reseller order the ERP showed the store's reseller rate and the invoice could print it; whatever the condition, the invoice must carry the rate the reseller set for their customer.
 
@@ -2454,7 +2933,22 @@ Verification (2026-11-01, plain `php artisan test`, in a worktree of `origin/mai
 
 Commit status: committed on `fix/woocommerce-description-repair`, merged into `main` on the owner's approval ("মেইনে মারজ করে দেও") and pushed to `origin/main` on the owner's approval ("হ্যাঁ, পুশ করো"). Nothing is run on the live products yet: deploy, then dry run on the server, then `--apply`. Files: `app/Support/WooCommerceDescription.php`, `app/Services/WooCommerceImportService.php`, `tests/Feature/WooCommerceImportTest.php`, `CHANGELOG.md`, `UPDATE_NOTES.md`, `PROJECT_GUIDE.md` (changed); `app/Services/WooCommerceDescriptionRepairService.php`, `app/Console/Commands/RepairWooCommerceDescriptions.php`, `tests/Feature/WooCommerceDescriptionDecideTest.php`, `tests/Feature/WooCommerceDescriptionRepairTest.php` (new).
 
-## 2026-11-07 (latest) - Language menu: always a way back to English
+## 2026-11-15 (latest) - Orders pages read fully in Bangla
+
+Owner: "Order page এর টা করো" (the Sales → Orders screenshot mixed Bangla and English). The list, an order's page and the order form are translated: constant label maps through `Order::translated()` / `__()` at the point of use, labels on every component that had none, section headings, relation-manager titles, notifications, the history sentences (`OrderActivityFeedService`, named placeholders), the customer type chip, the delivery-zone message. Found by rendering the three pages in Bangla and listing the English words left; `tests/Feature/OrdersPageBanglaTest.php` now does the same and fails when one comes back.
+- **Needs Bangla review:** about 160 new keys, all from the Orders pages: labels (Recipient name, COD amount, Delivery Area ID, Thana…), the 16 history sentences (`Order viewed by :actor.` …), the bulk-action and trash notifications, the risk and approval levels, "Auto-detected zone: :zone. Adjust if needed.".
+- **Not done (left for the owner to decide):** (1) the **sidebar and its group names are English in Bangla mode on every page** (Filament prints the navigation labels as they are; a fix is one override of the sidebar item and group views, or a label on each of ~70 resources); (2) "3 results" under the table and dates such as "Nov 15, 2026" use Filament's / PHP's own English formats; (3) the other Orders-related screens (Customers, Customer Payments, Courier) were not checked.
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr` after the full suite passed (4656 passed, 7 skipped); `main` only on the owner's go-ahead.
+
+## 2026-11-15 - Trash plan T9: supplier orders, goods receipts and account entries
+
+Owner: "1 দিয়ে শুরু কর" (the supplier models `main` added had no Trash). `SupplierOrder`, `PurchaseReceipt`, `SupplierAccountAdjustment` are soft-deleted with a Trash page each; `SupplierPayment` already was (T6c). Stock and the supplier account follow the Trash exactly as a delete did; Restore re-books the stock in one transaction and refuses with the reason when it cannot. Details: `docs/delete-and-trash-plan.md` T9.
+- **Files:** migration `2026_11_15_100000_add_soft_deletes_to_supplier_account_tables.php`; the three models and their two item models; `SupplierAccountService`, `SupplierWorkbookImportService`; three `Trashed*` pages, the three Resources and two list pages; `tests/Feature/SupplierRecordsTrashTest.php` (14 tests); plan, code map, CHANGELOG.
+- **Needs the owner's eye:** (1) a receipt cannot go to Trash while its pieces are sold (unchanged rule, now also shown from Trash's side); (2) restoring an order needs enough stock, otherwise it stays in Trash with the reason; (3) no new lang keys (the existing texts are reused), so no Bangla review for this step.
+- **Checked:** `SupplierRecordsTrashTest`, the supplier / receipt / order / import / report tests, `InfoTipGuardTest`, `MultiCompanyIsolationTest`. Full suite: see the commit status line below.
+- Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr`; full suite 4651 passed, 7 skipped, 0 failed. `main` only on the owner's go-ahead.
+
+## 2026-11-07 - Language menu: always a way back to English
 
 Owner report (screenshot of Sales → Orders): after "Switch to Bangla" there was no way back to English. The cause could not be reproduced on the server (a Bangla session shows "Switch to English"), but the menu offered only one link chosen from the current language, so any wrong reading left no way back. The user menu now lists **English** and **বাংলা** together, the one in use with a tick. 2 new keys (`English`, `Bangla`) in both lang files. Checked: `AdminLanguageSwitchTest`, `TranslationParityTest`, `InfoTipGuardTest`.
 - Commit status: committed and pushed to `claude/upbeat-franklin-hy6fhr`; `main` only on the owner's go-ahead.

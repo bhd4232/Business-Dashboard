@@ -21,8 +21,8 @@ class InvestmentsRelationManager extends RelationManager
     public function table(Table $table): Table
     {
         return $table->columns([
-            TextColumn::make('project.project_code')->label('Project'),
-            TextColumn::make('project.name')->label('Project Name'),
+            TextColumn::make('project.project_code')->label(__('Project')),
+            TextColumn::make('project.name')->label(__('Project Name')),
             TextColumn::make('amount')->moneyWithoutTrailingZeroes('BDT'),
             TextColumn::make('invested_at')->date(),
             TextColumn::make('status')
