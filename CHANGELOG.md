@@ -2,6 +2,8 @@
 
 ### Added
 
+- **Reseller Settings uses compact section cards with header and phone Save.** 2026-11-21. Every reseller setting now sits in a compact card with its existing InfoTip; desktop fields use two columns and phones use one field per row. Desktop gets Save changes in the page header; phones get a sticky Save changes bar above the app navigation. Section order, fields, validation, Super Admin module lock, settings permission, portal-domain check, suggested SMS action, subdomain test and payment-method rules are unchanged.
+
 - **Reseller Sales Report uses compact KPIs and phone cards.** 2026-11-21. The four live totals now sit in compact KPI cards; phones get a two-column KPI grid and one reseller card per row with orders, sales/profit and payable/paid-out context. The desktop table keeps the six main columns and moves cancelled/returned, cost and pending into the column manager. Period and custom-date filters are unchanged, as are the sales definition, paid-out rule, company scope and reseller-module gate.
 
 - **Reseller Variation Selling Prices use editable phone cards.** 2026-11-21. The desktop quick table remains; phones get compact cards with product, variation/SKU, wholesale price and the two editable price fields. The card checkbox keeps bulk Set same price / Clear available, and the phone save path uses the same price normalization and product-update permission as the inline columns. Wholesale price, suggested-price rule, filters, search, bulk actions and module access are unchanged.
@@ -108,6 +110,7 @@
 
 ### Technical Notes
 
+- Reseller Settings pilot: scoped `zz-reseller-settings-page` section cards and responsive columns, header `saveChanges` action calling the existing `save()`, and phone-sticky `zz-reseller-settings-footer`; no new setting, validation or permission. Tests: `ResellerSettingsPageTest` 6 passed (61 assertions), translation/info-tip. No migration.
 - Reseller Sales Report pilot: `ResellerSalesReport` page class, compact KPI markup, hidden-by-default low-value columns and phone-card ViewColumn; `filament/reseller-sales-report/row-card.blade.php`; scoped `zz-rsr-*` CSS. Tests: `ResellerSalesReportTest` 6 passed (35 assertions), translation/info-tip. No migration or report-rule changes.
 - Reseller Variation Selling Prices pilot: `ResellerVariationPriceResource` phone-card ViewColumn and public price permission; `filament/reseller-variation-prices/list-card.blade.php` with editable number fields and a table-selection checkbox; `ListResellerVariationPrices` shared list layer, InfoTip heading and `updatePhonePrice()` using the same normalization as the inline columns; scoped variation-card CSS. Tests: `ResellerVariationPriceToolTest` 9 passed (52 assertions), translation/info-tip. No migration or pricing-rule changes.
 - Reseller Product Selling Prices pilot: `ResellerProductPriceResource` phone-card ViewColumn and public price permission; `filament/reseller-product-prices/list-card.blade.php` with editable number fields and a table-selection checkbox; `ListResellerProductPrices` shared list layer and `updatePhonePrice()` using the same normalization as the inline columns; scoped `zz-price-card` CSS. Tests: `ResellerProductPriceToolTest` 12 passed (64 assertions), translation/info-tip. No migration or pricing-rule changes.

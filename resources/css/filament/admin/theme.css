@@ -18904,3 +18904,34 @@ a.zz-ai-tool-card:hover {
     flex-wrap: wrap;
     gap: 0.25rem 0.625rem;
 }
+
+/* Reseller Settings: desktop Save in the header; phones get a sticky footer. */
+@media (min-width: 1024px) {
+    .zz-reseller-settings-page .zz-reseller-settings-footer {
+        display: none;
+    }
+}
+
+@media (max-width: 1023px) {
+    .zz-reseller-settings-page .zz-reseller-settings-footer {
+        position: sticky;
+        bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+        z-index: 20;
+        display: flex;
+        justify-content: flex-end;
+        margin-inline: -1rem;
+        margin-top: 0.25rem;
+        padding: 0.75rem 1rem;
+        border-top: 1px solid rgb(9 9 11 / 0.1);
+        background: var(--color-white, #fff);
+    }
+
+    .dark .zz-reseller-settings-page .zz-reseller-settings-footer {
+        border-top-color: rgb(255 255 255 / 0.1);
+        background: var(--gray-900);
+    }
+
+    .zz-reseller-settings-footer .fi-btn {
+        min-height: 2.75rem;
+    }
+}
