@@ -1,4 +1,5 @@
 # Catalog & Inventory
+> Last checked: 2026-11-21, branch `feature/erp-pages-pilot` (Shared Stock Pools list/create/edit/Trash and the Bulk link tool use compact pool/matching cards; no pool, stock-sync, delete/restore or permission change)
 > Last checked: 2026-11-21, branch `feature/erp-pages-pilot` (Stock Movements list/view/create/edit and the Transfer stock dialog use compact cards; no model, stock rule, permission or no-delete change)
 > Last checked: 2026-11-21, branch `feature/erp-pages-pilot` (Warehouses list/create/edit/Trash use compact cards and phone cards; no model, guard, stock-link or Trash rule changed)
 > Last checked: 2026-11-21, branch `feature/erp-pages-pilot` (Categories list/view/form/Trash use compact cards and phone cards; no model, storefront fallback, product-link or Trash rule changed)
@@ -271,3 +272,11 @@ The Catalog & Inventory module manages products, variants, categories, digital m
 - `StockMovementsTable` — product/SKU or variation, warehouse, translated type, signed impact + entered quantity, reason/date, View primary and a guarded Edit menu; no Delete or bulk action.
 - `resources/views/filament/stock-movements/{list-card,view-head,view-facts,view-details}.blade.php` and scoped `zz-movement-*` CSS — phone cards and compact view.
 - Create/Edit use the shared sticky save action and Movement details card; the Transfer stock dialog groups the same fields in a card. No model, service, route, stock rule, permission or immutable-ledger change.
+
+## Shared Stock Pools pilot (2026-11-21)
+
+- `StockPoolResource`, `ListStockPools`, `TrashedStockPools` — shared list layer, pinned Link products, compact pool rows and phone cards, Edit primary / Delete under the menu; Restore primary and permanent delete under the menu in Trash.
+- `CreateStockPool`/`EditStockPool` — existing Shared Stock source/member form in a card, shared sticky save action; pool membership sync and delete/release/restore are unchanged.
+- `resources/views/filament/stock-pools/list-card.blade.php` and `zz-pool-*` CSS — phone pool cards.
+- `BulkLinkStockPools` — companies card, shared list table layer, phone matching cards before the existing match SelectColumn, translated labels/notifications, pinned Save links; the existing suggest/save path and stock validation are unchanged.
+- `resources/views/filament/stock-pools/bulk-link-card.blade.php` and `zz-bulk-pool-*` CSS — bulk matching cards. Superadmin-only cross-company behavior is unchanged.
