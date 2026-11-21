@@ -1,4 +1,5 @@
 # Catalog & Inventory
+> Last checked: 2026-11-21, branch `feature/erp-pages-pilot` (Warehouses list/create/edit/Trash use compact cards and phone cards; no model, guard, stock-link or Trash rule changed)
 > Last checked: 2026-11-21, branch `feature/erp-pages-pilot` (Categories list/view/form/Trash use compact cards and phone cards; no model, storefront fallback, product-link or Trash rule changed)
 > Last checked: 2026-11-16, branch `feature/erp-pages-pilot` (Suppliers pilot: compact list/phone cards, identity/facts view, open-card form, Restore-first Trash; Tier B keeps its plain header)
 > Last checked: 2026-11-16, branch `feature/erp-pages-pilot` (Purchases list pilot: KPI/tabs, compact rows/phone cards, View primary + `⋯`, Restore-first Trash; existing purchase view/wizard/edit unchanged)
@@ -255,3 +256,10 @@ The Catalog & Inventory module manages products, variants, categories, digital m
 - `CategoryForm` — Product category / Description / Category media cards around the same image, icon, tagline and active fields.
 - `CategoryInfolist` and `resources/views/filament/categories/view-{head,facts,details}.blade.php` — image/icon/initial identity, status/products/icon/updated facts and description.
 - `resources/views/filament/categories/list-card.blade.php` and `zz-category-*` CSS — phone cards and table layer. No model, service, route, storefront fallback, product-link or Trash rule change.
+
+## Warehouses pilot (2026-11-21)
+
+- `WarehouseResource`, `ListWarehouses`, `TrashedWarehouses` — shared list layer, pinned Add warehouse, search and Default/Active filters, compact rows and phone cards; Restore primary and permanent delete under the menu in Trash.
+- The table uses a building icon, two-line warehouse identity (name + address), code badge, contact/phone, Default and Status badges; Edit is primary and Delete is in a guarded `⋯` menu. The default warehouse has no Delete menu.
+- `resources/views/filament/warehouses/list-card.blade.php` and `zz-warehouse-*` CSS — phone cards.
+- Create/edit keep the existing Warehouse details card, InfoTip, fields and validation; the sticky form save action is the shared one. No model, service, route, guard, stock-link or permission change.
