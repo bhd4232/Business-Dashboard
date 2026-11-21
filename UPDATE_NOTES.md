@@ -1,5 +1,21 @@
 # Update Notes
 
+## 2026-11-21 — Reseller Levels pilot
+
+What changed:
+- The level list uses compact rows and phone cards with order, return charge, minimum withdrawal and reseller count; empty amounts read “Company amount”.
+- Edit is primary, Delete is under `⋯`, and New level is pinned on a phone.
+- Create/Edit share one Reseller Level card. Trash uses the shared list layer with Restore primary, permanent delete under `⋯` and moved-to-trash time.
+- The title carries an info icon explaining the level amounts and company fallback.
+
+Verification:
+- `ResellerLevelsTest` and `CrmTrashTest` combined 36 passed (327 assertions); translation/info-tip passed.
+- Browser checks at 1440px and 390px, English and Bangla; captures in `docs/design/reseller-levels-pilot/`.
+- Dark-mode phone check; `npm run build` passed; 320/360/390/768/1440 width check found no overflow.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-21 — Reseller Withdrawal Requests pilot
 
 What changed:

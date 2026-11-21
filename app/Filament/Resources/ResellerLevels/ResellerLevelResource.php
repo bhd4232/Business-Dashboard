@@ -12,13 +12,16 @@ use App\Models\StorefrontSetting;
 use App\Services\CompanyContext;
 use App\Support\MoneyFormatter;
 use BackedEnum;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rules\Unique;
@@ -65,35 +68,40 @@ class ResellerLevelResource extends Resource
         $defaults = static::companyDefaults();
 
         return $schema->components([
-            TextInput::make('name')
-                ->label(__('Level name'))
-                ->required()
-                ->maxLength(80)
-                ->unique(
-                    ignoreRecord: true,
-                    modifyRuleUsing: fn (Unique $rule, ?ResellerLevel $record): Unique => $rule->where('company_id', $record?->company_id ?? app(CompanyContext::class)->id()),
-                )
+            Section::make(__('Reseller level'))
+                ->icon('heroicon-o-trophy')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
+                ->schema([
+                    TextInput::make('name')
+                        ->label(__('Level name'))
+                        ->required()
+                        ->maxLength(80)
+                        ->unique(
+                            ignoreRecord: true,
+                            modifyRuleUsing: fn (Unique $rule, ?ResellerLevel $record): Unique => $rule->where('company_id', $record?->company_id ?? app(CompanyContext::class)->id()),
+                        )
                 // A level in Trash still holds its name (the unique index is unchanged).
-                ->validationMessages(['unique' => __('This is already used, possibly by an item in Trash. Use another one, or restore or permanently delete the one in Trash.')]),
-            TextInput::make('sort_order')
-                ->label(__('Order in lists'))
-                ->infoTip(__('A smaller number is listed first.'))
-                ->numeric()
-                ->integer()
-                ->minValue(0)
-                ->default(0)
-                ->required(),
-            TextInput::make('return_charge')
-                ->label(__('Return charge for this level'))
-                ->infoTip(__('Leave empty to use the company amount (:amount). A lower amount here rewards the level.', ['amount' => $defaults['return_charge']]))
-                ->numeric()
-                ->minValue(0),
-            TextInput::make('min_withdrawal')
-                ->label(__('Minimum withdrawal for this level'))
-                ->infoTip(__('Leave empty to use the company amount (:amount). A lower amount here rewards the level.', ['amount' => $defaults['min_withdrawal']]))
-                ->numeric()
-                ->minValue(0),
-        ])->columns(2);
+                        ->validationMessages(['unique' => __('This is already used, possibly by an item in Trash. Use another one, or restore or permanently delete the one in Trash.')]),
+                    TextInput::make('sort_order')
+                        ->label(__('Order in lists'))
+                        ->infoTip(__('A smaller number is listed first.'))
+                        ->numeric()
+                        ->integer()
+                        ->minValue(0)
+                        ->default(0)
+                        ->required(),
+                    TextInput::make('return_charge')
+                        ->label(__('Return charge for this level'))
+                        ->infoTip(__('Leave empty to use the company amount (:amount). A lower amount here rewards the level.', ['amount' => $defaults['return_charge']]))
+                        ->numeric()
+                        ->minValue(0),
+                    TextInput::make('min_withdrawal')
+                        ->label(__('Minimum withdrawal for this level'))
+                        ->infoTip(__('Leave empty to use the company amount (:amount). A lower amount here rewards the level.', ['amount' => $defaults['min_withdrawal']]))
+                        ->numeric()
+                        ->minValue(0),
+                ])->columns(['default' => 1, 'md' => 2]),
+        ]);
     }
 
     public static function table(Table $table): Table
@@ -104,26 +112,41 @@ class ResellerLevelResource extends Resource
                 TextColumn::make('sort_order')->label(__('Order in lists'))->sortable(),
                 TextColumn::make('return_charge')
                     ->label(__('Return charge'))
-                    ->formatStateUsing(fn ($state): string => $state === null ? __('Company amount') : MoneyFormatter::number($state))
-                    ->color(fn ($state): string => $state === null ? 'gray' : 'success'),
+                    ->placeholder(__('Company amount'))
+                    ->formatStateUsing(fn ($state): string => MoneyFormatter::number($state))
+                    ->color(fn ($state): string => filled($state) ? 'success' : 'gray'),
                 TextColumn::make('min_withdrawal')
                     ->label(__('Minimum withdrawal'))
-                    ->formatStateUsing(fn ($state): string => $state === null ? __('Company amount') : MoneyFormatter::number($state))
-                    ->color(fn ($state): string => $state === null ? 'gray' : 'success'),
+                    ->placeholder(__('Company amount'))
+                    ->formatStateUsing(fn ($state): string => MoneyFormatter::number($state))
+                    ->color(fn ($state): string => filled($state) ? 'success' : 'gray'),
                 TextColumn::make('resellers_count')
                     ->label(__('Resellers'))
                     ->counts('resellers')
                     ->numeric(),
+                ViewColumn::make('phone_card')
+                    ->view('filament.reseller-levels.list-card')
+                    ->label('')
+                    ->hiddenFrom('md'),
             ])
             ->defaultSort('sort_order')
             ->recordActions([
-                EditAction::make()->visible(fn (): bool => static::canManage('update')),
-                DeleteAction::make()
-                    ->visible(fn (): bool => static::canManage('delete'))
-                    // Always a text: a level nobody has used to return null here, which failed the whole request.
-                    ->modalDescription(fn (ResellerLevel $record): string => ($record->resellers()->exists()
-                        ? __('The resellers on this level go back to the company amounts. Their orders and money are not changed.').' '
-                        : '').__('This will be moved to Trash. You can restore it, or delete it permanently, from the Trash page.')),
+                EditAction::make()
+                    ->button()
+                    ->color('primary')
+                    ->visible(fn (): bool => static::canManage('update')),
+                ActionGroup::make([
+                    DeleteAction::make()
+                        ->visible(fn (): bool => static::canManage('delete'))
+                        // Always a text: a level nobody has used to return null here, which failed the whole request.
+                        ->modalDescription(fn (ResellerLevel $record): string => ($record->resellers()->exists()
+                            ? __('The resellers on this level go back to the company amounts. Their orders and money are not changed.').' '
+                            : '').__('This will be moved to Trash. You can restore it, or delete it permanently, from the Trash page.')),
+                ])
+                    ->icon('heroicon-o-ellipsis-horizontal')
+                    ->color('gray')
+                    ->iconButton()
+                    ->visible(fn (): bool => static::canManage('delete')),
             ])
             ->emptyStateHeading(__('No reseller levels yet'))
             ->emptyStateDescription(__('Make up the levels you want, for example Bronze, Silver and Gold, then give each reseller a level on the reseller\'s page.'))
