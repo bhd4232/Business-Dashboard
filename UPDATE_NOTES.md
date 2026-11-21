@@ -1,5 +1,24 @@
 # Update Notes
 
+## 2026-11-21 — Inventory Warehouses pilot
+
+What changed:
+- The list now has pinned Add warehouse, search, the existing Default/Active filters and compact phone cards with building media, code, address, contact/phone, Default chip and Active status.
+- Desktop rows use a two-line warehouse identity, contact/phone, Default and Status; Edit is primary and Delete is under the menu only when the warehouse may be deleted.
+- Create/edit use one Warehouse details card and the existing dirty-only save flow; Trash uses the shared list layer with Restore primary and permanent delete under the menu.
+- The default warehouse row has no Delete menu; the model guard remains the authority.
+
+Verification:
+- `WarehousesPilotTest` + `WarehouseTest` 11 passed (33 assertions); translation/info-tip 4 passed (30,396).
+- Browser checks at 1440px, 768px, 390px, 360px and 320px in English and Bangla; captures in `docs/design/warehouses-pilot/`.
+- Dark-mode list/edit check; `npm run build` passed; no page overflow at 320/360/390/768/1366/1440.
+
+Unchanged:
+- One default warehouse, default/history delete guards, code format and uniqueness, stock/purchase/order links, Delete → Trash, Restore/permanent delete, company scope and permissions.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-21 — Inventory Categories pilot
 
 What changed:
