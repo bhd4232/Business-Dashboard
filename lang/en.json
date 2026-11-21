@@ -9185,5 +9185,10 @@
     "The token is shown once. The old token stops working at once, so put the new one into the GitHub secret ERP_APK_UPLOAD_TOKEN.": "The token is shown once. The old token stops working at once, so put the new one into the GitHub secret ERP_APK_UPLOAD_TOKEN.",
     "The token is shown once. Put it into the GitHub secret ERP_APK_UPLOAD_TOKEN so CI can hand every build to the ERP.": "The token is shown once. Put it into the GitHub secret ERP_APK_UPLOAD_TOKEN so CI can hand every build to the ERP.",
     "Make the token": "Make the token",
-    "Your CI upload token": "Your CI upload token"
+    "Your CI upload token": "Your CI upload token",
+    "Email mailboxes this person can open": "Email mailboxes this person can open",
+    "All mailboxes": "All mailboxes",
+    "Leave empty to let this person open every mailbox of their companies. Choose some to limit them to those mailboxes only: they will not see, search, get alerts for or download files of any other mailbox. A company with none chosen stays fully open.": "Leave empty to let this person open every mailbox of their companies. Choose some to limit them to those mailboxes only: they will not see, search, get alerts for or download files of any other mailbox. A company with none chosen stays fully open.",
+    "No mailbox for you": "No mailbox for you",
+    "You have not been given any mailbox of this company. Ask the owner to give you the mailbox you work with.": "You have not been given any mailbox of this company. Ask the owner to give you the mailbox you work with."
 }

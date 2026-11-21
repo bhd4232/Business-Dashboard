@@ -7,6 +7,7 @@ use App\Filament\Resources\Users\UserResource;
 use App\Models\User;
 use App\Services\AuditLogService;
 use App\Services\CompanyContext;
+use App\Services\Email\Inbox\EmailMailboxAccess;
 use App\Services\UserTrashService;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
@@ -24,6 +25,9 @@ class EditUser extends EditRecord
     protected array $companyIds = [];
 
     protected ?int $defaultCompanyId = null;
+
+    /** @var array<int, int>|null null = the editor may not change it, so it is left alone */
+    protected ?array $emailMailboxIds = null;
 
     protected function getHeaderActions(): array
     {
@@ -82,7 +86,13 @@ class EditUser extends EditRecord
             $this->record,
         );
 
-        unset($data['company_ids'], $data['default_company_id']);
+        // Which email mailboxes the person may open (owner request 2026-11-19): only a Super Admin changes it, like the
+        // role; for anyone else it stays as it is, whatever the request says.
+        $this->emailMailboxIds = auth()->user()?->canChangePermissions()
+            ? array_values(array_filter(array_map('intval', (array) ($data['email_mailbox_ids'] ?? []))))
+            : null;
+
+        unset($data['company_ids'], $data['default_company_id'], $data['email_mailbox_ids']);
 
         return $data;
     }
@@ -92,6 +102,10 @@ class EditUser extends EditRecord
         $record = parent::handleRecordUpdate($record, $data);
 
         $this->syncCompanyAccess($record);
+
+        if ($this->emailMailboxIds !== null) {
+            app(EmailMailboxAccess::class)->sync($record, $this->emailMailboxIds, auth()->user()->assignableCompanyIds());
+        }
 
         return $record;
     }

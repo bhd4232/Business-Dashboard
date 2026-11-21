@@ -9185,5 +9185,10 @@
     "The token is shown once. The old token stops working at once, so put the new one into the GitHub secret ERP_APK_UPLOAD_TOKEN.": "টোকেন শুধু একবার দেখানো হয়। পুরনো টোকেন সঙ্গে সঙ্গে অকেজো হবে, তাই নতুনটি GitHub সিক্রেট ERP_APK_UPLOAD_TOKEN-এ বসান।",
     "The token is shown once. Put it into the GitHub secret ERP_APK_UPLOAD_TOKEN so CI can hand every build to the ERP.": "টোকেন শুধু একবার দেখানো হয়। এটি GitHub সিক্রেট ERP_APK_UPLOAD_TOKEN-এ বসান, তাহলে CI প্রতিটি বিল্ড ERP-তে পাঠাতে পারবে।",
     "Make the token": "টোকেন বানান",
-    "Your CI upload token": "আপনার CI আপলোড টোকেন"
+    "Your CI upload token": "আপনার CI আপলোড টোকেন",
+    "Email mailboxes this person can open": "এই ব্যক্তি যে ইমেইল মেইলবক্স খুলতে পারবেন",
+    "All mailboxes": "সব মেইলবক্স",
+    "Leave empty to let this person open every mailbox of their companies. Choose some to limit them to those mailboxes only: they will not see, search, get alerts for or download files of any other mailbox. A company with none chosen stays fully open.": "খালি রাখলে এই ব্যক্তি নিজের কোম্পানিগুলোর সব মেইলবক্স খুলতে পারবেন। কিছু বেছে নিলে শুধু সেগুলোতেই সীমাবদ্ধ থাকবেন: অন্য কোনো মেইলবক্সের মেইল দেখতে, খুঁজতে, তার নোটিফিকেশন পেতে বা ফাইল ডাউনলোড করতে পারবেন না। যে কোম্পানির কোনো মেইলবক্স বাছা নেই, সেটির সব মেইলবক্স খোলা থাকবে।",
+    "No mailbox for you": "আপনার জন্য কোনো মেইলবক্স নেই",
+    "You have not been given any mailbox of this company. Ask the owner to give you the mailbox you work with.": "এই কোম্পানির কোনো মেইলবক্স আপনাকে দেওয়া হয়নি। আপনি যে মেইলবক্সে কাজ করেন সেটি দিতে মালিককে বলুন।"
 }

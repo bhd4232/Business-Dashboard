@@ -1,5 +1,21 @@
 # Update Notes
 
+## 2026-11-19 — Email: limit a staff member to some mailboxes (sales admin sees the sales mailbox only)
+
+Owner asked whether a sales admin can be kept to the sales mailbox. Checked the code: no. Access was company membership plus `crm.view` / `crm.manage`; every mailbox of the company was open to everyone with CRM access, and the unread number, file downloads and the new-mail alerts ignored mailboxes too. The owner chose the per-person design (not per-mailbox), so it is built that way.
+
+What it does: Users → edit → Company Access → **Email mailboxes this person can open** (empty = all, as before; chosen = only those, per company). Enforcement list is in `CHANGELOG.md` Technical Notes (mailbox list incl. `?mailbox=` and Livewire `mailboxId`, conversations and bulk actions, unread number, attachment download, assignee list and `assign()`, bell and push recipients). Only a Super Admin changes the field (a manager could otherwise lift their own limit). A limited person with no usable mailbox sees "No mailbox for you".
+
+Choices I made (change on request): the limit is per person and per company, set with one grouped multi-select; Settings → Email inbox is not limited (it needs Settings access); a limited person who is the assignee of mail in a mailbox they can no longer open is not alerted for it (the alert goes to everyone who can open the mailbox instead).
+
+Files: `database/migrations/2026_11_19_100000_add_email_mailbox_access_to_company_user.php`; `app/Services/Email/Inbox/EmailMailboxAccess.php`; `app/Models/EmailMailbox.php` (`scopeVisibleTo`), `app/Models/User.php` (`canOpenEmailMailbox`); `app/Filament/Pages/EmailInbox.php`, `Concerns/ManagesEmailConversation.php`, `resources/views/filament/pages/email-inbox.blade.php`; `app/Http/Controllers/Admin/EmailAttachmentDownloadController.php`; `app/Services/BusinessNotificationService.php`, `Email/Inbox/{EmailThreadActions,InboundEmailService,EmailInboxMaintenance,EmailAutoReplier}.php`; `app/Filament/Resources/Users/{Schemas/UserForm,Pages/EditUser,Pages/CreateUser}.php`; `lang/en.json` + `lang/bn.json` (5 keys); `tests/Feature/EmailMailboxAccessTest.php`.
+
+Verification: `EmailMailboxAccessTest` 13 passed (list, `?mailbox=`, changed `mailboxId`, opening and bulk-changing another mailbox's conversation, no-mailbox state, deleted mailbox, unread badge, file download 404, assign and assignee list, alerts, the user form save and clear). Related suites (inbox page, conversation panel, compose, snooze, auto-reply, rules, inbox settings, users, company selection, translation parity, navigation badge, multi-company isolation, ZamZam Mail) 175 passed, 11 failed: all 11 fail on `Class "ZBateson\MailMimeParser\Message" not found` because `zbateson/mail-mime-parser` (in `composer.lock`) is missing from this machine's `vendor`; they parse a raw message and need CI. My own test avoids the parser. A first run showed a regression of mine (a user with no `company_user` row was treated as having no mailbox); fixed so only `selected` limits anyone. The full suite stopped after 173 passed with 0 failed (a test hung on this machine); not completed. The user form and the inbox were not opened in a browser or on a phone.
+
+Needs Bangla review: "Email mailboxes this person can open", the long help text under it, "No mailbox for you" and its sentence (new keys in `lang/bn.json`).
+
+Commit status: committed on feature/mail-app-distribution on the owner's approval 2026-11-21 and pushed to main (see git log).
+
 ## 2026-11-18 — ZamZam Mail: compose screen buttons were under the bottom bar
 
 Owner, with a real-phone screenshot: after the fit-to-screen fix, the compose page's buttons (file upload, Send, the rest of the bottom row) were under the bottom navigation, and the title row with the close button under the header. Cause: `.zz-mail-composer` (and `.zz-mail-cust.is-open`) are `position: fixed; inset: 0` inside `.zz-mail`, which became `position: fixed` in the previous fix. A fixed element is a stacking context, so their `z-index: 60`/`55` only ranked inside it, below the header and the bar (45).

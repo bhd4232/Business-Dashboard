@@ -51,6 +51,7 @@ class BusinessNotificationService
         array $data = [],
         ?string $actionUrl = null,
         ?string $actionLabel = null,
+        ?\Closure $only = null,
     ): void {
         $recipients = User::query()
             ->where('is_active', true)
@@ -61,6 +62,8 @@ class BusinessNotificationService
             })
             ->get()
             ->filter(fn (User $user): bool => $user->hasPermission($permission))
+            // An extra rule from the caller, e.g. "may open this email mailbox" (owner request 2026-11-19).
+            ->filter(fn (User $user): bool => $only === null || $only($user))
             ->values();
 
         $this->dispatch(
