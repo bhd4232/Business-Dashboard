@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Offers\Schemas;
 
 use App\Filament\Concerns\OptimizesUploadedImages;
 use App\Filament\Concerns\SelectableFromMediaHub;
+use App\Filament\Forms\BanglaCompanion;
 use App\Filament\Forms\Components\AttachedVideoPreview;
 use App\Models\Offer;
 use App\Models\Product;
@@ -11,6 +12,7 @@ use App\Models\ProductReview;
 use App\Models\ProductVariant;
 use App\Services\CompanyContext;
 use App\Support\CompanyMedia;
+use App\Support\Lang;
 use App\Support\MoneyFormatter;
 use Closure;
 use Filament\Forms\Components\DateTimePicker;
@@ -26,7 +28,6 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
-use App\Support\Lang;
 
 class OfferForm
 {
@@ -63,8 +64,13 @@ class OfferForm
                     TextInput::make('title')
                         ->required()
                         ->live(onBlur: true)
-                        ->afterStateUpdated(fn (Set $set, Get $get, ?string $state) => $get('slug') ? null : $set('slug', Offer::normalizeSlug($state)))
+                        ->afterStateUpdated(function (Set $set, Get $get, ?string $state): void {
+                            if (! $get('slug')) {
+                                $set('slug', Offer::normalizeSlug($state));
+                            }
+                        })
                         ->maxLength(255),
+                    BanglaCompanion::text('title'),
                     TextInput::make('slug')
                         ->required()
                         ->maxLength(120)
@@ -74,10 +80,13 @@ class OfferForm
                         ->infoTip(fn (Get $get): string => $get('type') === Offer::TYPE_COLLECTION
                             ? __('Only an identifier for this collection — it has no public page.')
                             : __('Used in the public URL: /offers/your-slug')),
-                    Textarea::make('short_description')
-                        ->rows(2)
-                        ->maxLength(500)
-                        ->columnSpanFull(),
+                    ...BanglaCompanion::pair(
+                        Textarea::make('short_description')
+                            ->rows(2)
+                            ->maxLength(500)
+                            ->columnSpanFull(),
+                        'short_description',
+                    ),
                     FileUpload::make('cover_image')
                         ->label(__('Cover image'))
                         ->infoTip(__('Used as the landing page hero banner and social share image. Automatically compressed to WebP.'))

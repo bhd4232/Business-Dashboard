@@ -30,6 +30,7 @@ use App\Http\Controllers\Admin\SupplierImportExtensionDownloadController;
 use App\Http\Controllers\Admin\SupplierReportPdfController;
 use App\Http\Controllers\Admin\VoucherAttachmentDownloadController;
 use App\Http\Controllers\Admin\VoucherReceiptController;
+use App\Http\Controllers\Admin\VoucherShareController;
 use App\Http\Controllers\BackupHealthController;
 use App\Http\Controllers\ChatOrderController;
 use App\Http\Controllers\CourierHandoverSheetController;
@@ -882,3 +883,9 @@ Route::middleware('auth')->group(function (): void {
 Route::middleware('signed')
     ->get('/vouchers/{voucher:voucher_number}/receipt', VoucherReceiptController::class)
     ->name('vouchers.receipt');
+
+// A debit voucher shared with whoever pays it (owner request 2026-11-20): signed URL, no login; it stops working once the voucher is paid.
+Route::middleware('signed')
+    ->get('/vouchers/{voucher}/share', VoucherShareController::class)
+    ->whereNumber('voucher')
+    ->name('vouchers.share');

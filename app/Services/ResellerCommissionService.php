@@ -95,13 +95,18 @@ class ResellerCommissionService
                 return null;
             }
 
-            return ResellerPayoutRequest::query()->create([
+            $request = ResellerPayoutRequest::query()->create([
                 'customer_id' => $reseller->getKey(),
                 'amount' => round($amount, 2),
                 'method' => $method,
                 'account_details' => $accountDetails,
                 'status' => ResellerPayoutRequest::STATUS_REQUESTED,
             ]);
+
+            // The voucher the person who pays the resellers pays from (owner request 2026-11-20).
+            app(ResellerPayoutService::class)->openVoucher($request);
+
+            return $request;
         });
     }
 

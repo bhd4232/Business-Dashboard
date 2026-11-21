@@ -16,7 +16,11 @@ use App\Models\Voucher;
 use App\Models\VoucherAttachment;
 use App\Services\CompanyContext;
 use App\Services\CompanyStorageService;
+use App\Services\VoucherLinkedPayoutsService;
+use App\Services\ResellerPayoutService;
+use App\Filament\Resources\ResellerPayoutRequests\ResellerPayoutRequestResource;
 use App\Services\VoucherService;
+use App\Services\VoucherShareService;
 use App\Services\VoucherTrashService;
 use App\Support\TypeToConfirmDelete;
 use BackedEnum;
@@ -330,9 +334,14 @@ class VoucherResource extends Resource
                         ->icon(Heroicon::OutlinedCheck)
                         ->visible(fn (Voucher $record): bool => in_array($record->status, ['pending', 'verified'], true) && (Auth::user()?->canApproveVoucher() ?? false))
                         ->requiresConfirmation()
-                        ->action(function (Voucher $record): void {
+                        // A withdrawal voucher of a reseller that has no account yet asks for it here (owner request 2026-11-21).
+                        ->schema(fn (Voucher $record): array => app(VoucherLinkedPayoutsService::class)->waitingRequest($record)
+                            ? ResellerPayoutRequestResource::approvalDetailFields($record)
+                            : [])
+                        ->action(function (Voucher $record, array $data): void {
                             try {
-                                app(VoucherService::class)->approve($record, Auth::user());
+                                app(ResellerPayoutService::class)->completeApprovalDetails($record, $data);
+                                app(VoucherService::class)->approve($record->refresh(), Auth::user());
                                 Notification::make()->title(__('Voucher approved.'))->success()->send();
                             } catch (ValidationException $exception) {
                                 Notification::make()->title(__('Could not approve voucher'))->body(collect($exception->errors())->flatten()->implode(' '))->danger()->send();
@@ -358,6 +367,7 @@ class VoucherResource extends Resource
                             app(VoucherService::class)->cancel($record);
                             Notification::make()->title(__('Voucher cancelled.'))->send();
                         }),
+                    static::shareAction(),
                     static::moveToTrashAction(),
                     Action::make('receipt')
                         ->label(__('Print Receipt'))
@@ -550,6 +560,29 @@ class VoucherResource extends Resource
             && ((int) $record->submitted_by === (int) Auth::id() || (Auth::user()?->canViewAllVouchers() ?? false));
     }
 
+    /**
+     * Share a debit voucher that still waits to be paid (owner request 2026-11-20): a signed link to its PDF with a
+     * ready message, for WhatsApp or the phone's share sheet. The link stops working once the voucher is paid.
+     */
+    public static function shareAction(): Action
+    {
+        return Action::make('share')
+            ->label(__('Share'))
+            ->icon('heroicon-o-share')
+            ->color('gray')
+            ->visible(fn (Voucher $record): bool => app(VoucherShareService::class)->isShareable($record))
+            ->modalHeading(fn (Voucher $record): string => __('Share :voucher', ['voucher' => $record->voucher_number]))
+            ->modalWidth('lg')
+            ->modalSubmitAction(false)
+            ->modalCancelActionLabel(__('Close'))
+            ->modalContent(function (Voucher $record) {
+                $shares = app(VoucherShareService::class);
+                $url = $shares->url($record);
+
+                return view('filament.vouchers.share', ['url' => $url, 'message' => $shares->message($record, $url)]);
+            });
+    }
+
     public static function canEdit($record): bool
     {
         return $record instanceof Voucher && $record->isPending()
@@ -575,7 +608,7 @@ class VoucherResource extends Resource
             : 'unavailable/voucher-attachments';
     }
 
-    protected static function storeVoucherAttachment(TemporaryUploadedFile $file): string
+    public static function storeVoucherAttachment(TemporaryUploadedFile $file): string
     {
         $company = app(CompanyContext::class)->company();
 

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToCompany;
+use App\Models\Concerns\HasTranslations;
 use App\Models\Concerns\NotifiesWebsiteOfStorefrontChanges;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -13,8 +14,12 @@ use Illuminate\Support\Str;
 class Offer extends Model
 {
     use BelongsToCompany;
+    use HasTranslations;
     use NotifiesWebsiteOfStorefrontChanges;
     use SoftDeletes;
+
+    /** Text with a Bangla version (HasTranslations). */
+    protected array $translatable = ['title', 'short_description'];
 
     public const TYPE_SINGLE = 'single';
 
@@ -89,7 +94,7 @@ class Offer extends Model
         'company_id', 'type', 'collection_kind', 'starts_at', 'ends_at', 'title', 'slug', 'status', 'short_description',
         'price_mode', 'manual_price', 'discount_type', 'discount_value',
         'blocks', 'is_ai_generated', 'ai_generated_at',
-        'meta_title', 'meta_description', 'cover_image', 'online_payment_required',
+        'meta_title', 'meta_description', 'cover_image', 'online_payment_required', 'translations',
     ];
 
     protected $casts = [
@@ -101,6 +106,7 @@ class Offer extends Model
         'online_payment_required' => 'boolean',
         'manual_price' => 'decimal:2',
         'discount_value' => 'decimal:2',
+        'translations' => 'json:unicode',
     ];
 
     protected static function booted(): void

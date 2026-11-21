@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToCompany;
+use App\Models\Concerns\HasTranslations;
 use App\Models\Concerns\NotifiesWebsiteOfStorefrontChanges;
 use App\Services\StorefrontMetaTrackingService;
 use App\Support\StorefrontListingCache;
@@ -15,7 +16,28 @@ use Illuminate\Support\Facades\Cache;
 class StorefrontSetting extends Model
 {
     use BelongsToCompany;
+    use HasTranslations;
     use NotifiesWebsiteOfStorefrontChanges;
+
+    /**
+     * Text with a Bangla version (HasTranslations). Each storefront row has its own versions. The Next.js row's
+     * versions are the ones the Next.js site shows.
+     */
+    protected array $translatable = [
+        'hero_heading',
+        'hero_subheading',
+        'hero_cta_label',
+        'marketplace_utility_bar_text',
+        'marketplace_campaign_badge',
+        'marketplace_campaign_heading',
+        'marketplace_campaign_subheading',
+        'marketplace_campaign_cta_label',
+        'marketplace_business_heading',
+        'marketplace_business_text',
+        'offer_title',
+        'meta_title',
+        'meta_description',
+    ];
 
     /**
      * A company can run more than one storefront, each with its own settings
@@ -332,6 +354,11 @@ class StorefrontSetting extends Model
     protected $fillable = [
         'company_id',
         'site_type',
+        'translations',
+        'translation_credentials',
+        'translation_engine',
+        'translation_model',
+        'translation_base_url',
         'storefront_theme',
         'homepage_template',
         'marketplace_announcement_enabled',
@@ -488,6 +515,7 @@ class StorefrontSetting extends Model
         'reseller_packaging_cost_per_unit',
         'reseller_return_charge',
         'reseller_min_withdrawal',
+        'reseller_payout_user_id',
         'reseller_subdomain_setup_minutes',
         'reseller_guide_enabled',
         'reseller_guide_intro',
@@ -511,6 +539,8 @@ class StorefrontSetting extends Model
 
     protected $casts = [
         'is_published' => 'boolean',
+        'translations' => 'json:unicode',
+        'translation_credentials' => 'encrypted:array',
         'nextjs_site_enabled' => 'boolean',
         'nextjs_site_domain_verified' => 'boolean',
         'customer_accounts_enabled' => 'boolean',

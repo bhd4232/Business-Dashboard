@@ -195,7 +195,7 @@ class OrderActivityFeedService
                 'deposit' => $this->money($log->new_values['from_deposit'] ?? 0),
                 'earnings' => $this->money($log->new_values['from_earnings'] ?? 0),
             ]),
-            'reseller_order_cost_changed_with_order' => __('The reseller changed the order, so the store cost held from their balance changed too (voucher :voucher: deposit :deposit, earnings :earnings).', [
+            'reseller_order_cost_changed_with_order' => __('The order was changed, so the store cost held from the reseller\'s balance changed too (voucher :voucher: deposit :deposit, earnings :earnings).', [
                 'voucher' => $log->new_values['voucher'] ?? '-',
                 'deposit' => $this->money($log->new_values['deposit_change'] ?? 0),
                 'earnings' => $this->money($log->new_values['earnings_change'] ?? 0),

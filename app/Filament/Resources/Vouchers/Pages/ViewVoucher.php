@@ -15,6 +15,7 @@ class ViewVoucher extends ViewRecord
     {
         return [
             EditAction::make(),
+            VoucherResource::shareAction(),
             VoucherResource::moveToTrashAction()->after(function (Voucher $record): void {
                 if ($record->trashed()) {
                     $this->redirect(VoucherResource::getUrl('index'));

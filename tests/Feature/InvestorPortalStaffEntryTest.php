@@ -203,9 +203,10 @@ class InvestorPortalStaffEntryTest extends TestCase
         $this->onPortal($company);
         $this->get('http://investor.preview.example.test/investor/staff-entry/'.$token);
 
+        // The page escapes the name, and a random staff name can hold an apostrophe (O'Hara), so the expected text is escaped too.
         $this->get('http://investor.preview.example.test/investor/dashboard')
             ->assertOk()
-            ->assertSee('Staff preview: you are looking at the portal as Rahim Uddin (opened by '.$this->staff->name.')', false);
+            ->assertSee(e('Staff preview: you are looking at the portal as Rahim Uddin (opened by '.$this->staff->name.')'), false);
     }
 
     public function test_the_same_account_is_locked_out_when_it_is_not_a_preview(): void

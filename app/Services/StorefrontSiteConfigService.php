@@ -6,6 +6,8 @@ use App\Models\Category;
 use App\Models\Company;
 use App\Models\StorefrontPage;
 use App\Models\StorefrontSetting;
+use App\Services\SupportChat\SupportChatSettingsService;
+use App\Services\SupportChat\SupportSurface;
 use App\Support\StorefrontApi\Media;
 use App\Support\StorefrontSiteDesign;
 
@@ -99,29 +101,29 @@ class StorefrontSiteConfigService
             ],
             'social_links' => $this->socialLinks(),
             // Whether to show the support chat button (CRM → Support chat → Website); the chat itself is /support-chat.
-            'support_chat' => ['enabled' => app(\App\Services\SupportChat\SupportChatSettingsService::class)->enabled($this->company, \App\Services\SupportChat\SupportSurface::WEBSITE)],
+            'support_chat' => ['enabled' => app(SupportChatSettingsService::class)->enabled($this->company, SupportSurface::WEBSITE)],
             'hero' => [
-                'heading' => $setting->hero_heading,
-                'subheading' => $setting->hero_subheading,
-                'cta_label' => $setting->hero_cta_label,
+                'heading' => $setting->translated('hero_heading'),
+                'subheading' => $setting->translated('hero_subheading'),
+                'cta_label' => $setting->translated('hero_cta_label'),
             ],
             'announcement' => [
                 'enabled' => (bool) $setting->marketplace_announcement_enabled,
-                'text' => $setting->marketplace_announcement_text,
+                'text' => $setting->translated('marketplace_announcement_text'),
             ],
             'utility_bar' => [
                 'enabled' => (bool) $setting->marketplace_utility_bar_enabled,
-                'text' => $setting->marketplace_utility_bar_text,
+                'text' => $setting->translated('marketplace_utility_bar_text'),
             ],
             'campaign' => [
-                'badge' => $setting->marketplace_campaign_badge,
-                'heading' => $setting->marketplace_campaign_heading,
-                'subheading' => $setting->marketplace_campaign_subheading,
-                'cta_label' => $setting->marketplace_campaign_cta_label,
+                'badge' => $setting->translated('marketplace_campaign_badge'),
+                'heading' => $setting->translated('marketplace_campaign_heading'),
+                'subheading' => $setting->translated('marketplace_campaign_subheading'),
+                'cta_label' => $setting->translated('marketplace_campaign_cta_label'),
             ],
             'trust_items' => $setting->marketplaceTrustItems(),
             'offer_countdown' => $setting->hasActiveOffer() ? [
-                'title' => $setting->offer_title,
+                'title' => $setting->translated('offer_title'),
                 'discount_percent' => $setting->offer_discount_percent,
                 'ends_at' => $setting->offer_ends_at?->toIso8601String(),
             ] : null,
@@ -129,8 +131,8 @@ class StorefrontSiteConfigService
             'business' => [
                 'quote_enabled' => (bool) $setting->marketplace_quote_enabled,
                 'accounts_enabled' => (bool) $setting->marketplace_business_accounts_enabled,
-                'heading' => $setting->marketplace_business_heading,
-                'text' => $setting->marketplace_business_text,
+                'heading' => $setting->translated('marketplace_business_heading'),
+                'text' => $setting->translated('marketplace_business_text'),
                 'bulk_pricing_enabled' => (bool) $setting->marketplace_bulk_pricing_enabled,
                 'bulk_pricing_rows' => $setting->marketplaceBulkPricingRows(),
             ],
@@ -148,8 +150,8 @@ class StorefrontSiteConfigService
             // The Home Page Builder: the sections to show, in order, ids already resolved to slugs / URLs.
             'home_sections' => $this->homeSections(),
             'seo' => [
-                'meta_title' => $setting->meta_title,
-                'meta_description' => $setting->meta_description,
+                'meta_title' => $setting->translated('meta_title'),
+                'meta_description' => $setting->translated('meta_description'),
             ],
         ];
     }

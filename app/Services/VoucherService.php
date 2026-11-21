@@ -130,6 +130,9 @@ class VoucherService
                 ]);
             }
 
+            // A reseller's withdrawal voucher needs the payment shown (transaction ID or screenshot) to be verified.
+            app(VoucherLinkedPayoutsService::class)->assertReadyToVerify($lockedVoucher);
+
             $lockedVoucher->update([
                 'status' => Voucher::STATUS_VERIFIED,
                 'verified_by' => $user->getKey(),
@@ -175,6 +178,9 @@ class VoucherService
                 $this->assertFundingDoesNotExceedPurchaseTotal($lockedVoucher);
             }
 
+            // A reseller's withdrawal voucher needs its account, category, transaction ID and amount first.
+            app(VoucherLinkedPayoutsService::class)->assertReadyToPay($lockedVoucher);
+
             $resulting = $this->applyAccountingEffect($lockedVoucher);
 
             $lockedVoucher->update([
@@ -184,6 +190,8 @@ class VoucherService
                 'resulting_model_type' => $resulting ? $resulting::class : null,
                 'resulting_model_id' => $resulting?->getKey(),
             ]);
+            // The payer approved it: the reseller's request is paid.
+            app(VoucherLinkedPayoutsService::class)->voucherApproved($lockedVoucher);
 
             $voucher->setRawAttributes($lockedVoucher->getAttributes());
         });
