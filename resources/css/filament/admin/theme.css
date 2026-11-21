@@ -19534,3 +19534,295 @@ a.zz-ai-tool-card:hover {
         border-top: 1px solid var(--pv-line);
     }
 }
+
+/* Shared stock pools pilot: compact rows and phone cards. */
+.fi-resource-stock-pools.zz-list-page .zz-pool-card-cell,
+.fi-resource-stock-pools.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-stock-pools.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+@media (max-width: 767px) {
+    .fi-resource-stock-pools.zz-list-page .fi-ta-table {
+        width: 100%;
+        min-width: 0;
+        table-layout: fixed;
+    }
+
+    .fi-resource-stock-pools.zz-list-page .fi-ta-table tbody {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .fi-resource-stock-pools.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-stock-pools.zz-list-page .fi-ta-row {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-stock-pools.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-stock-pools.zz-list-page .fi-ta-row > .zz-pool-card-cell,
+    .fi-resource-stock-pools.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+
+    .fi-resource-stock-pools.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-stock-pools.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+}
+
+.zz-pool-card {
+    display: grid;
+    width: 100%;
+    gap: 0.5rem;
+    min-width: 0;
+    white-space: normal;
+}
+
+.zz-pool-card-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+}
+
+.zz-pool-card-media {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border: 1px solid var(--ol-line);
+    border-radius: 0.625rem;
+    background: var(--ol-head);
+    color: var(--ol-muted);
+}
+
+.zz-pool-card-identity {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    gap: 0.125rem;
+}
+
+.zz-pool-card-identity b {
+    color: var(--ol-ink);
+    font-size: 0.9375rem;
+    font-weight: 750;
+    overflow-wrap: anywhere;
+}
+
+.zz-pool-card-identity span {
+    color: var(--ol-muted);
+    font-size: 0.75rem;
+    overflow-wrap: anywhere;
+}
+
+.zz-pool-card-links {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    color: var(--ol-muted);
+    font-size: 0.75rem;
+}
+
+.zz-pool-card-links > span {
+    flex: none;
+}
+
+.zz-pool-card-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+}
+
+.zz-pool-card-chip {
+    padding: 0.1875rem 0.5rem;
+    border-radius: 999px;
+    background: var(--ol-chip);
+    color: var(--ol-chipink);
+    font-size: 0.6875rem;
+    font-weight: 650;
+}
+
+.zz-pool-card-bottom {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.25rem 0.75rem;
+    padding-top: 0.375rem;
+    border-top: 1px solid var(--ol-line2);
+    color: var(--ol-muted);
+    font-size: 0.75rem;
+}
+
+.zz-pool-card-bottom b,
+.zz-pool-card-bottom strong {
+    color: var(--ol-ink);
+    font-weight: 750;
+    font-variant-numeric: tabular-nums;
+}
+
+.zz-pool-card-bottom strong {
+    color: var(--ol-okink);
+    font-size: 1rem;
+}
+
+.zz-pool-card-trash {
+    color: var(--ol-muted);
+    font-size: 0.75rem;
+}
+
+/* Shared stock pool bulk-link tool: compact company card and phone matching cards. */
+.zz-bulk-pool-page .fi-ta-ctn {
+    border-top: 1px solid var(--ol-line);
+    border-radius: 1rem;
+}
+
+.zz-bulk-pool-page .zz-bulk-pool-table .zz-bulk-card-cell,
+.zz-bulk-pool-page .zz-bulk-pool-table .fi-ta-cell-phone-card,
+.zz-bulk-pool-page .zz-bulk-pool-table .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+@media (max-width: 767px) {
+    .zz-bulk-pool-table .fi-ta-table {
+        width: 100%;
+        min-width: 0;
+        table-layout: fixed;
+    }
+
+    .zz-bulk-pool-table .fi-ta-table tbody {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .zz-bulk-pool-table .fi-ta-table thead {
+        display: none;
+    }
+
+    .zz-bulk-pool-table .fi-ta-row {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        padding: 0.75rem;
+        border-bottom: 1px solid rgb(9 9 11 / 0.1);
+    }
+
+    .dark .zz-bulk-pool-table .fi-ta-row {
+        border-bottom-color: rgb(255 255 255 / 0.09);
+    }
+
+    .zz-bulk-pool-table .fi-ta-row > td {
+        display: none;
+    }
+
+    .zz-bulk-pool-table .fi-ta-row > .zz-bulk-card-cell,
+    .zz-bulk-pool-table .fi-ta-row > .zz-bulk-match-cell {
+        display: block;
+        padding: 0;
+    }
+
+    .zz-bulk-pool-table .fi-ta-row > .zz-bulk-match-cell {
+        margin-top: 0.5rem;
+        padding-top: 0.5rem;
+        border-top: 1px solid rgb(9 9 11 / 0.1);
+    }
+
+    .dark .zz-bulk-pool-table .fi-ta-row > .zz-bulk-match-cell {
+        border-top-color: rgb(255 255 255 / 0.09);
+    }
+
+    .zz-bulk-pool-table .fi-ta-row > .zz-bulk-match-cell::before {
+        display: block;
+        margin-bottom: 0.25rem;
+        content: attr(data-label);
+        color: var(--gray-500);
+        font-size: 0.6875rem;
+        font-weight: 650;
+        text-transform: uppercase;
+        letter-spacing: 0.045em;
+    }
+
+    .zz-bulk-pool-table .fi-ta-row > .zz-bulk-match-cell .fi-fo-field-wrp {
+        margin: 0;
+    }
+}
+
+.zz-bulk-pool-card {
+    display: grid;
+    width: 100%;
+    gap: 0.375rem;
+    min-width: 0;
+    white-space: normal;
+}
+
+.zz-bulk-pool-card-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+}
+
+.zz-bulk-pool-card-media {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border: 1px solid var(--ol-line);
+    border-radius: 0.625rem;
+    background: var(--ol-head);
+    color: var(--ol-muted);
+}
+
+.zz-bulk-pool-card-identity {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    gap: 0.125rem;
+}
+
+.zz-bulk-pool-card-identity b {
+    color: var(--ol-ink);
+    font-size: 0.9375rem;
+    font-weight: 750;
+    overflow-wrap: anywhere;
+}
+
+.zz-bulk-pool-card-identity span {
+    color: var(--ol-muted);
+    font-size: 0.75rem;
+    overflow-wrap: anywhere;
+}
+
+.zz-bulk-pool-card-stock {
+    flex: none;
+    padding: 0.1875rem 0.5rem;
+    border-radius: 999px;
+    background: var(--ol-chip);
+    color: var(--ol-chipink);
+    font-size: 0.6875rem;
+    font-weight: 650;
+    white-space: nowrap;
+}
+
+.zz-bulk-pool-card-meta {
+    color: var(--ol-muted);
+    font-size: 0.75rem;
+    overflow-wrap: anywhere;
+}

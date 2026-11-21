@@ -70,6 +70,22 @@ class BulkLinkStockPoolsTest extends TestCase
         $this->assertFalse(BulkLinkStockPools::canAccess());
     }
 
+    public function test_bulk_link_page_uses_the_compact_company_card_and_phone_matching_cards(): void
+    {
+        $this->get(BulkLinkStockPools::getUrl())
+            ->assertOk()
+            ->assertSee(__('Choose companies'))
+            ->assertSee('zz-list-page', false)
+            ->assertSee('zz-bulk-pool-table', false)
+            ->assertSee('zz-pv zz-pf-card', false);
+
+        Livewire::test(BulkLinkStockPools::class)
+            ->set('sourceCompanyId', $this->international->getKey())
+            ->set('targetCompanyId', $this->gadget->getKey())
+            ->assertSeeHtml('zz-bulk-pool-card')
+            ->assertSeeHtml('zz-bulk-match-cell');
+    }
+
     public function test_staged_matches_are_linked_into_shared_pools_on_save(): void
     {
         Livewire::test(BulkLinkStockPools::class)

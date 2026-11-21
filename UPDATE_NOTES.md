@@ -1,5 +1,24 @@
 # Update Notes
 
+## 2026-11-21 — Inventory Shared Stock Pools pilot
+
+What changed:
+- Pool list now has pinned Link products, search, compact desktop rows and phone cards with source product/SKU, source company, linked companies, linked count and live shared stock.
+- Edit is primary; Delete is under the menu. Trash uses Restore primary and permanent delete under the menu.
+- Create/edit use the existing Shared Stock card and dirty-only save flow.
+- The hidden Bulk link products tool now has a companies card, compact desktop table and phone matching cards with the existing match select, Suggest matches and Save links actions. Save links is pinned on phones.
+
+Verification:
+- `StockPoolResourceTest` 5 passed (43 assertions); `BulkLinkStockPoolsTest` 6 passed (42); `StockPoolTest` 4 passed (12); translation/info-tip 4 passed (30,640).
+- Browser checks at 1440px, 768px, 390px, 360px and 320px in English and Bangla; captures in `docs/design/stock-pools-pilot/`.
+- Dark-mode list/bulk check; `npm run build` passed; no page overflow at 320/360/390/768/1366/1440.
+
+Unchanged:
+- Source-owns-real-ledger, member pass-through transfers, live shared-stock sync, pool delete/release and restore/relink, superadmin-only access, match/save validation and all stock rules.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-21 — Inventory Stock Movements pilot
 
 What changed:

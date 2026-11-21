@@ -10,10 +10,12 @@ use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\Page;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\SelectColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
@@ -44,7 +46,16 @@ class BulkLinkStockPools extends Page implements HasTable
 
     protected static bool $shouldRegisterNavigation = false;
 
-    protected static ?string $title = 'Bulk Link Products';
+    public function getTitle(): string
+    {
+        return __('Bulk link products');
+    }
+
+    /** @return array<int, string> */
+    public function getPageClasses(): array
+    {
+        return [...parent::getPageClasses(), 'zz-list-page', 'zz-bulk-pool-page'];
+    }
 
     protected string $view = 'filament.resources.stock-pools.pages.bulk-link-stock-pools';
 
@@ -66,23 +77,27 @@ class BulkLinkStockPools extends Page implements HasTable
     {
         return $schema
             ->components([
-                Select::make('sourceCompanyId')
-                    ->label('Source company (holds the real stock)')
-                    ->options(fn (): array => $this->companyOptions())
-                    ->native(false)
-                    ->searchable()
-                    ->live()
-                    ->afterStateUpdated(fn () => $this->resetSelection())
-                    ->infoTip(__('Usually the wholesale/main company. Its products own the physical inventory.')),
-                Select::make('targetCompanyId')
-                    ->label('Linked company (sells the same units)')
-                    ->options(fn (): array => $this->companyOptions(exclude: $this->sourceCompanyId))
-                    ->native(false)
-                    ->searchable()
-                    ->live()
-                    ->afterStateUpdated(fn () => $this->resetSelection()),
-            ])
-            ->columns(2);
+                Section::make(__('Choose companies'))
+                    ->icon('heroicon-o-building-office-2')
+                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
+                    ->schema([
+                        Select::make('sourceCompanyId')
+                            ->label(__('Source company (holds the real stock)'))
+                            ->options(fn (): array => $this->companyOptions())
+                            ->native(false)
+                            ->searchable()
+                            ->live()
+                            ->afterStateUpdated(fn () => $this->resetSelection())
+                            ->infoTip(__('Usually the wholesale/main company. Its products own the physical inventory.')),
+                        Select::make('targetCompanyId')
+                            ->label(__('Linked company (sells the same units)'))
+                            ->options(fn (): array => $this->companyOptions(exclude: $this->sourceCompanyId))
+                            ->native(false)
+                            ->searchable()
+                            ->live()
+                            ->afterStateUpdated(fn () => $this->resetSelection()),
+                    ])->columns(['default' => 1, 'md' => 2]),
+            ]);
     }
 
     protected function resetSelection(): void
@@ -122,28 +137,34 @@ class BulkLinkStockPools extends Page implements HasTable
     {
         return $table
             ->query(fn (): Builder => $this->sourceProductsQuery())
+            ->extraAttributes(['class' => 'zz-bulk-pool-table'])
             ->columns([
                 TextColumn::make('name')
-                    ->label('Source product')
+                    ->label(__('Source product'))
                     ->searchable()
                     ->sortable(),
 
                 TextColumn::make('sku')
-                    ->label('SKU')
+                    ->label(__('SKU'))
                     ->searchable(),
 
                 TextColumn::make('stock')
-                    ->label('Stock')
+                    ->label(__('Stock'))
                     ->badge(),
 
                 TextColumn::make('current_pool')
-                    ->label('Current pool')
+                    ->label(__('Current pool'))
                     ->badge()
                     ->color(fn (Product $record): string => $record->stock_pool_id ? 'info' : 'gray')
                     ->state(fn (Product $record): string => $this->currentPoolLabel($record)),
 
+                ViewColumn::make('phone_card')
+                    ->view('filament.stock-pools.bulk-link-card')
+                    ->label('')
+                    ->hiddenFrom('md')
+                    ->extraCellAttributes(['class' => 'zz-bulk-card-cell']),
                 SelectColumn::make('match')
-                    ->label(fn (): string => 'Link to '.($this->targetCompany()?->name ?? 'linked company'))
+                    ->label(fn (): string => __('Link to :company', ['company' => $this->targetCompany()?->name ?? __('linked company')]))
                     ->options(fn (): array => $this->targetProductOptions())
                     ->searchableOptions()
                     ->selectablePlaceholder(true)
@@ -157,15 +178,20 @@ class BulkLinkStockPools extends Page implements HasTable
 
                         return $this->links[$record->getKey()] = (int) $state;
                     })
-                    ->disabled(fn (Product $record): bool => $record->stock_pool_id !== null && ! $this->isPoolSource($record)),
+                    ->disabled(fn (Product $record): bool => $record->stock_pool_id !== null && ! $this->isPoolSource($record))
+                    ->extraCellAttributes(fn (): array => [
+                        'class' => 'zz-bulk-match-cell',
+                        'data-label' => __('Link to :company', ['company' => $this->targetCompany()?->name ?? __('linked company')]),
+                    ]),
+
             ])
-            ->searchPlaceholder('Search source product name or SKU...')
+            ->searchPlaceholder(__('Search source product name or SKU...'))
             ->defaultSort('name')
             ->paginated([10, 25, 50])
-            ->emptyStateHeading($this->bothCompaniesChosen() ? 'No linkable products' : 'Choose both companies')
+            ->emptyStateHeading($this->bothCompaniesChosen() ? __('No linkable products') : __('Choose both companies'))
             ->emptyStateDescription($this->bothCompaniesChosen()
-                ? 'This source company has no simple (non-variant) products to link.'
-                : 'Pick a source company and a linked company above to start matching products.')
+                ? __('This source company has no simple (non-variant) products to link.')
+                : __('Pick a source company and a linked company above to start matching products.'))
             ->emptyStateIcon(Heroicon::OutlinedSquares2x2);
     }
 
@@ -207,7 +233,7 @@ class BulkLinkStockPools extends Page implements HasTable
     protected function currentPoolLabel(Product $record): string
     {
         if (! $record->stock_pool_id) {
-            return 'Not pooled';
+            return __('Not pooled');
         }
 
         $others = StockPoolResource::memberProducts($record->stockPool)
@@ -218,7 +244,7 @@ class BulkLinkStockPools extends Page implements HasTable
             ->sort()
             ->implode(', ');
 
-        $prefix = $this->isPoolSource($record) ? 'Source' : 'Member';
+        $prefix = $this->isPoolSource($record) ? __('Source') : __('Member');
 
         return $others !== '' ? "{$prefix} · {$others}" : $prefix;
     }
@@ -233,18 +259,19 @@ class BulkLinkStockPools extends Page implements HasTable
     {
         return [
             Action::make('suggestMatches')
-                ->label('Suggest matches')
+                ->label(__('Suggest matches'))
                 ->icon(Heroicon::OutlinedSparkles)
                 ->color('gray')
                 ->visible(fn (): bool => $this->bothCompaniesChosen())
                 ->action(fn () => $this->suggestMatches()),
 
             Action::make('saveLinks')
-                ->label('Save links')
+                ->label(__('Save links'))
                 ->icon(Heroicon::OutlinedCheck)
+                ->extraAttributes(['data-header-pinned' => true])
                 ->visible(fn (): bool => $this->bothCompaniesChosen())
                 ->requiresConfirmation()
-                ->modalDescription('Link every product with a chosen match into a shared stock pool. Their stock will immediately show the same live pool-wide quantity in both companies.')
+                ->modalDescription(__('Link every product with a chosen match into a shared stock pool. Their stock will immediately show the same live pool-wide quantity in both companies.'))
                 ->action(fn () => $this->saveLinks()),
         ];
     }
@@ -287,8 +314,8 @@ class BulkLinkStockPools extends Page implements HasTable
         $this->resetTable();
 
         Notification::make()
-            ->title($suggested > 0 ? "Suggested {$suggested} match(es)" : 'No exact SKU or name matches found')
-            ->body($suggested > 0 ? 'Review each row, then Save links.' : 'Pick matches manually, then Save links.')
+            ->title($suggested > 0 ? __('Suggested :count match(es)', ['count' => $suggested]) : __('No exact SKU or name matches found'))
+            ->body($suggested > 0 ? __('Review each row, then Save links.') : __('Pick matches manually, then Save links.'))
             ->{$suggested > 0 ? 'success' : 'info'}()
             ->send();
     }
@@ -304,8 +331,8 @@ class BulkLinkStockPools extends Page implements HasTable
 
         if ($pairs === []) {
             Notification::make()
-                ->title('Nothing to link')
-                ->body('Choose a linked product for at least one row first.')
+                ->title(__('Nothing to link'))
+                ->body(__('Choose a linked product for at least one row first.'))
                 ->warning()
                 ->send();
 
@@ -362,8 +389,8 @@ class BulkLinkStockPools extends Page implements HasTable
         $this->resetTable();
 
         Notification::make()
-            ->title($linked > 0 ? "Linked {$linked} product(s)" : 'No products linked')
-            ->body($skipped > 0 ? "{$skipped} row(s) skipped (already pooled elsewhere or no longer eligible)." : null)
+            ->title($linked > 0 ? __('Linked :count product(s)', ['count' => $linked]) : __('No products linked'))
+            ->body($skipped > 0 ? __(':count row(s) skipped (already pooled elsewhere or no longer eligible).', ['count' => $skipped]) : null)
             ->{$linked > 0 ? 'success' : 'warning'}()
             ->send();
     }
