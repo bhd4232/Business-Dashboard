@@ -1,5 +1,24 @@
 # Update Notes
 
+## 2026-11-22 — Media Hub bulk actions
+
+What changed:
+- Individual media cards no longer show a Delete button.
+- Selecting images exposes the bulk action control in the section header; Bulk actions opens Delete selected, with the existing permanent-delete confirmation.
+- Select all / Deselect all and the selected count remain visible.
+- The existing Media Hub upload, picker reuse, scoping, validation and access rules are unchanged.
+
+Verification:
+- Media Hub regression 13 passed (74 assertions); admin navigation 15 passed (192); translation/info-tip 4 passed (31,088).
+- Browser checks at 1440px, 768px, 390px, 360px and 320px in English and Bangla; no horizontal overflow. Updated captures in `docs/design/media-hub-pilot/`.
+- Dark-mode gallery check; `npm run build` passed.
+
+Unchanged:
+- Upload validation/compression, Media Hub picker reuse, per-company scoping, permanent file deletion, bulk selection/delete and access rules.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-22 — Media Hub pilot
 
 What changed:

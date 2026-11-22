@@ -11,7 +11,6 @@ use App\Support\CompanyMedia;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
-use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Forms\Components\FileUpload;
 use Filament\Notifications\Notification;
@@ -74,14 +73,6 @@ class MediaResource extends Resource
                 ]),
             ])
             ->defaultSort('created_at', 'desc')
-            ->recordActions([
-                DeleteAction::make()
-                    ->modalDescription(__('This permanently deletes the image file. It will no longer display anywhere it is already in use.'))
-                    ->using(function (Media $record): void {
-                        $record->deleteFile();
-                        $record->delete();
-                    }),
-            ])
             ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make()
@@ -92,7 +83,9 @@ class MediaResource extends Resource
                                 $record->delete();
                             });
                         }),
-                ]),
+                ])
+                    ->dropdownPlacement('bottom-end')
+                    ->dropdownOffset(80),
             ])
             ->emptyStateHeading(__('No images yet'))
             ->emptyStateDescription(__('Upload images to reuse them in any image field.'));
