@@ -40,6 +40,7 @@
 
 ### Technical Notes
 
+- `docs/noor-solar-website-settings-map.md` section 4a records the owner's answers for the Noor Solar move (quote status mapping, phone required, first-response time, accept-quotation button, e-mail alerts, assignment and notes, CSV export, UTM, tracking, blog auto-publish, Docker commit). Documentation only, nothing is built by this entry.
 - `InvestorPortalStaffEntryTest` (staff preview banner) failed now and then: the test staff name comes from a random generator and can hold an apostrophe (O'Hara), which the page escapes but the test expected raw. The expected text is now escaped too.
 - `App\Services\VoucherShareService` (rules, signed URL, who to pay, message), `Admin\VoucherShareController` (`GET vouchers/{voucher}/share`, name `vouchers.share`, signed, numeric id; 410 + `vouchers/share-closed` when closed), `vouchers/share-pdf.blade.php`, `filament/vouchers/share.blade.php`, `VoucherResource::shareAction()`. `App\Support\BanglaPdf` is the mPDF + Anek Bangla builder now shared with the reseller's balance voucher PDF.
 - Migration `2026_11_20_100000_add_reseller_payout_user_to_storefront_settings` (`reseller_payout_user_id`, nullable, user FK `nullOnDelete`). `ResellerPayoutService::payer()` / `openVoucher()` / `payWithVoucher()`; `VoucherLinkedPayoutsService::assertReadyToPay()` / `voucherApproved()` plus the new reseller branches of `voucherVoided()` / `voucherRestored()`; `VoucherService::approve()` calls the guard and the hook.

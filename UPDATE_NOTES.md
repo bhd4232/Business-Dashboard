@@ -1,5 +1,17 @@
 # Update Notes
 
+## 2026-11-22 (night) — Owner answers for the Noor Solar move recorded (documentation only)
+
+Reason: the owner answered the open questions of step 4 and asked what else the old site had. The answers are written down so a later session does not ask again.
+
+What changed:
+- `docs/noor-solar-website-settings-map.md`: section 4a (decisions) and the `quote_sla_hours` row now say "wanted".
+- Decided: CLOSED = lost and SPAM = Trash; phone stays required; first-response time, accept-quotation button, e-mail alerts, assignment with notes, CSV export, UTM tracking, customer-page tracking are all wanted; the customer's own-file download link is not; the daily blog auto-publish moves to the ERP (20 queued articles come in as drafts); the Docker commit stays on its branch.
+
+Verification: none needed (text only). Nothing was run.
+
+Commit status: committed and pushed to `claude/funny-lamport-a3a61v`; not on `main`.
+
 ## 2026-11-22 (evening) — Testimonials, FAQ, statistics, certificates and partners (Noor Solar move, step 5a)
 
 Step 5 of the move gives the old site's content tables a home in the ERP. This part covers the five short lists; projects (5b) and blog posts (5c) are separate because they have images, galleries, slugs and long text.

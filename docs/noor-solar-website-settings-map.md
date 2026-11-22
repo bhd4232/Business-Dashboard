@@ -41,7 +41,7 @@ Photo slot names: `warehouse`, `pallet_stock`, `container_unloading`, `delivery`
 | Old key | In the ERP | Status |
 | --- | --- | --- |
 | `reviews.publicEnabled` | `guest_reviews_enabled` (Publishing) | done (step 4b) |
-| `quote_sla_hours` (hours before a quotation counts as late) | not built | **waiting for the owner**: is a first-response measure wanted in the CRM? |
+| `quote_sla_hours` (hours before a quotation counts as late) | not built yet | **wanted (owner, 2026-11-22)**, see section 4a |
 | affiliate keys (`/api/affiliates`) | none | dropped (owner decision) |
 
 ## 3. Product page wording that was in the website's code
@@ -65,6 +65,27 @@ Photo slot names: `warehouse`, `pallet_stock`, `container_unloading`, `delivery`
 | `moq` (text such as "10 pcs") | the ERP's numeric `moq`; the import reads the number and lists what it could not read |
 | `priceBdt` | `price` / `sale_price` |
 | `isFeatured`, `sortOrder`, `isDemo`, `erpProductId`, `erpSyncedAt` | not moved (see `UPDATE_NOTES.md`, 2026-11-22) |
+
+## 4a. Quotes and customer accounts: what the owner decided (2026-11-22)
+
+Answers to the open questions of step 4. Nothing here is built yet unless marked.
+
+| Question | Decision |
+| --- | --- |
+| Old quote status → ERP status | `CLOSED` becomes **lost**; `SPAM` goes to **Trash** (restorable). Applies to the import (step 6). |
+| Customer registration | The ERP's rule stays: a **phone number is required**. How old customers who have only an e-mail are brought over is decided with the import (step 6). |
+| First-response time (`quote_sla_hours`) | **Wanted.** Measure the time from the quote arriving to staff first answering it (the old `firstRespondedAt`) and flag a quote that waits longer than a limit the owner sets. |
+| Customer "Accept quotation" button | **Wanted.** The signed-in customer accepts their own quotation from the account page. |
+| Customer download link for their own uploaded file | **Not wanted for now** (not chosen). The staff download route already exists. |
+| E-mail alerts | **Wanted.** Staff get an e-mail for a new website quote; the customer gets an acknowledgment e-mail. |
+| Assign a quote to a staff member, internal note and activity timeline | **Wanted.** To be mapped onto the ERP lead's own fields when it is built. |
+| CSV export of quotes and customers | **Wanted.** |
+| UTM source / medium / campaign and the page the quote was sent from | **Wanted.** Stored with the quote and sent by the website. |
+| Quote tracking on the customer's page (production / shipment status, tracking number) | **Wanted.** The website reads it from the ERP; the old `erpTrackingStatus` / `trackingNumber` fields go away with the ERP sync. |
+| Daily blog auto-publish (GitHub workflow posting `articles/queue/*.json` with a secret) | **Kept, moved to the ERP** with step 5c: a secured endpoint creates the post; the 20 queued articles are imported as **drafts** for the owner to publish. The old `/api/cron/publish-blog` is removed at cutover. |
+| Docker commit `a9d36da` of the website repository | **Stays on its feature branch**; not pushed to `main` until the owner says so. |
+
+Dropped with the cutover because the ERP is now the backend: `ErpSyncLog`, `/api/sync-catalog`, `/api/erp/*`, the old admin users page, and the `UploadedFile` table (files are copied into the company's storage by the import).
 
 ## 5. The content lists (step 5a done; 5b, 5c to do) and the wiring (step 7)
 
