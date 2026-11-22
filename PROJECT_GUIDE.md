@@ -1874,6 +1874,13 @@ Do not leave business-critical behavior only in code or conversation history.
 - Product media follow-up (2026-11-22): the list shows a 40px thumbnail in desktop rows and a 44px image in phone cards, with an initial-tile fallback; the phone list is card-only with no duplicate desktop cells. The view keeps an 88px desktop thumbnail and uses a full-width 4:3 image on phones. `ProductsTable` uses `filament/products/table-thumbnail.blade.php`, and `filament/products/list-card.blade.php` carries the card media.
 - Tests: `ProductsPilotTest`, `ProductViewDesignTest`, `ProductQuickEditTest`, `ProductTrashTest`, `ProductHeaderActionsResponsiveTest`, `ProductStatsOverviewTest`, `TranslationParityTest`, `InfoTipGuardTest`.
 
+### FAQs pilot (2026-11-22)
+
+- CRM → FAQs now has pinned New FAQ, search, an Active filter, compact desktop rows with question/answer excerpt, keywords, active state and updated time, and card-only phone FAQs with keyword chips and Edit primary.
+- Create/edit use FAQ and Matching cards; the existing answer/keyword InfoTips and dirty-only save flow remain. Trash uses Restore primary and permanent delete under `⋯`.
+- These are the same company FAQs used by the storefront contact page and the keyword-based AI auto-reply shortcut. Question/answer text, matching, active state, Delete → Trash, company scope and permissions are unchanged. No KPI strip was added.
+- Tests: `CompanyFaqsPilotTest`, `CatalogTrashTest`, `ResourceAccessGuardTest`, `TranslationParityTest`, `InfoTipGuardTest`, `AdminNavigationClustersTest`.
+
 ### Storefront Pages pilot (2026-11-22)
 
 - The list has pinned New page, search, a Published/Draft filter, compact desktop rows with cover thumbnails and card-only phone pages. Each card shows title, slug, excerpt, site, published/draft state, sort order and updated time; Edit is primary.
