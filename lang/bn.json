@@ -7777,5 +7777,13 @@
     "Missing Setup": "অসম্পূর্ণ সেটআপ",
     "Open Site": "সাইট খুলুন",
     "No storefront sites yet": "এখনো কোনো স্টোরফ্রন্ট সাইট নেই",
-    "Create a Blade or Next.js site for a company.": "একটি কোম্পানির জন্য ব্লেড বা Next.js সাইট তৈরি করুন।"
+    "Create a Blade or Next.js site for a company.": "একটি কোম্পানির জন্য ব্লেড বা Next.js সাইট তৈরি করুন।",
+    "Quick Replies": "কুইক রিপ্লাই",
+    "Quick Reply": "কুইক রিপ্লাই",
+    "New quick reply": "নতুন কুইক রিপ্লাই",
+    "Quick replies trash": "কুইক রিপ্লাই ট্র্যাশ",
+    "No quick replies yet": "এখনো কোনো কুইক রিপ্লাই নেই",
+    "Add reusable reply snippets for the Inbox.": "ইনবক্সের জন্য পুনরায় ব্যবহারযোগ্য রিপ্লাই স্নিপেট যোগ করুন।",
+    "Shortcut": "শর্টকাট",
+    "Body": "বডি"
 }

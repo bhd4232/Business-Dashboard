@@ -1,5 +1,24 @@
 # Update Notes
 
+## 2026-11-22 — Quick Replies pilot
+
+What changed:
+- CRM → Quick Replies now use compact desktop rows with shortcut/body excerpt, active state and updated time; phones use card-only quick replies with a bookmark tile and Edit primary.
+- The list has pinned New quick reply, search and an Active filter.
+- Create/edit use one Quick Reply card with the existing Shortcut/Body InfoTips and dirty-only save flow; the Edit header has Save changes and Delete.
+- Trash uses Restore primary and permanent delete under `⋯`.
+
+Verification:
+- `QuickRepliesPilotTest` 1 passed (17 assertions); quick-reply/trash regression 32 passed (175); admin navigation 15 passed (192); translation/info-tip 4 passed (31,160).
+- Browser checks at 1440px, 768px, 390px, 360px and 320px in English and Bangla; no horizontal overflow. Captures in `docs/design/quick-replies-pilot/`.
+- Dark-mode list check; `npm run build` passed.
+
+Unchanged:
+- Inbox quick-reply insertion, active filtering, shortcut/body text, company scope, Delete → Trash, restore/permanent delete and permissions.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-22 — Storefront Settings pilot
 
 What changed:
