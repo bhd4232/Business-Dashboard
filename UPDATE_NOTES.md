@@ -1,5 +1,23 @@
 # Update Notes
 
+## 2026-11-22 — Media Hub pilot
+
+What changed:
+- Media Hub now uses a responsive gallery: five cards per row on wide desktops and two per row on phones, with square thumbnails, filename, size/uploaded time, company context when viewing all companies and the existing permanent Delete action.
+- Upload Images stays pinned in the header; search, Media Hub picker reuse, per-company scoping, bulk selection/delete and access rules remain.
+- The page still has no create/edit page or Trash because a media delete permanently removes the image file, as before.
+
+Verification:
+- `MediaHubPilotTest` + `MediaHubTest` + `MediaHubBackfillTest` + `ResourceAccessGuardTest` 13 passed (74 assertions); admin navigation 15 passed (192); translation/info-tip 4 passed (31,088).
+- Browser checks at 1440px, 768px, 390px, 360px and 320px in English and Bangla; no horizontal overflow. Captures in `docs/design/media-hub-pilot/`.
+- Dark-mode gallery check; `npm run build` passed.
+
+Unchanged:
+- Upload validation/compression, Media Hub picker reuse, per-company scoping, permanent file deletion, bulk selection/delete, and access rules.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-22 — Payment Methods pilot
 
 What changed:

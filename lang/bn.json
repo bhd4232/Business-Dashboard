@@ -7761,5 +7761,11 @@
     "Manual transfer details": "ম্যানুয়াল ট্রান্সফার বিবরণ",
     "Active (show at checkout)": "সক্রিয় (চেকআউটে দেখান)",
     "Manual (Send Money / Bank Transfer)": "ম্যানুয়াল (সেন্ড মানি / ব্যাংক ট্রান্সফার)",
-    "Online Payment Gateway (Card/Mobile Banking)": "অনলাইন পেমেন্ট গেটওয়ে (কার্ড/মোবাইল ব্যাংকিং)"
+    "Online Payment Gateway (Card/Mobile Banking)": "অনলাইন পেমেন্ট গেটওয়ে (কার্ড/মোবাইল ব্যাংকিং)",
+    "Media Hub": "মিডিয়া হাব",
+    "Upload Images": "ছবি আপলোড করুন",
+    "No images yet": "এখনো কোনো ছবি নেই",
+    "Upload images to reuse them in any image field.": "যেকোনো ইমেজ ফিল্ডে পুনরায় ব্যবহারের জন্য ছবি আপলোড করুন।",
+    "This permanently deletes the image file. It will no longer display anywhere it is already in use.": "এটি ইমেজ ফাইলটি স্থায়ীভাবে মুছে দেবে। যেখানে এটি ইতিমধ্যে ব্যবহৃত হচ্ছে সেখানে আর দেখাবে না।",
+    "This permanently deletes the image files. They will no longer display anywhere they are already in use.": "এটি ইমেজ ফাইলগুলো স্থায়ীভাবে মুছে দেবে। যেখানে সেগুলো ইতিমধ্যে ব্যবহৃত হচ্ছে সেখানে আর দেখাবে না।"
 }

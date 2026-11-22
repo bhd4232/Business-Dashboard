@@ -1,4 +1,5 @@
 # Catalog & Inventory
+> Last checked: 2026-11-22, branch `feature/erp-pages-pilot` (Media Hub uses a responsive 5/2-card gallery; upload, picker reuse, permanent delete, scoping and permissions unchanged)
 > Last checked: 2026-11-22, branch `feature/erp-pages-pilot` (Product Reviews use compact moderation rows/phone cards; Approve primary, Reject under `⋯`, Restore-first Trash; no model, visibility, bulk-action or permission change)
 > Last checked: 2026-11-22, branch `feature/erp-pages-pilot` (Product list/view show media thumbnails; desktop rows 40px and view 88px, phone cards 44px and view full-width 4:3; missing-image initials fallback and card-only phone list; no model, query, stock, pricing or permission change)
 > Last checked: 2026-11-22, branch `feature/erp-pages-pilot` (Transfer history uses compact report rows and phone transfer cards; no query, filter, stock or permission change)
@@ -110,7 +111,7 @@ The Catalog & Inventory module manages products, variants, categories, digital m
 | `app/Filament/Pages/WarehouseTransferHistory.php` | Inventory → **Transfer history**: one row per `WarehouseTransferService` transfer (date, product/variation, from and to warehouse, quantity, note, warehouse/product filters), read from the paired ledger legs by `transfer_group`. |
 | `app/Filament/Resources/StockPools/StockPoolResource.php` | Resource for creating and managing cross-company shared inventory pools. |
 | `app/Filament/Resources/StockPools/Pages/BulkLinkStockPools.php` | Tool for rapidly linking corresponding products into stock pools. |
-| `app/Filament/Resources/Media/MediaResource.php` | Central Media Hub resource for asset browsing, tags, and reuse. |
+| `app/Filament/Resources/Media/MediaResource.php` | Central Media Hub resource for asset browsing and reuse; responsive gallery cards (5 desktop / 2 phone), upload action, permanent Delete and Media Hub picker integration. |
 | `app/Filament/Resources/SupplierImports/SupplierImportResource.php` | Hidden Purchasing resource listing extension captures (15-second poll), the pairing-code modal and **Review & import** (name, cost, sale price, quantity, pre-order %, supplier, warehouse). The review popup previews the captured variations, has **Create the detected variations**, and **Create a draft purchase too** (off = inactive catalog-only product). The **Pair browser extension** popup has **Download extension (.zip)** (`SupplierImportExtensionDownloadController`, route `admin.supplier-import.extension`); page headers do not repeat it. |
 | `app/Filament/Resources/Purchases/PurchaseResource.php` | Purchase order management, landed cost entry, and receipt workflows. |
 | `app/Filament/Resources/PurchaseReceipts/Tables/PurchaseReceiptsTable.php` | Compact goods-receipt rows, View primary action, Edit under `⋯` and phone cards. |
