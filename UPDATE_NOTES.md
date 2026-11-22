@@ -1,5 +1,24 @@
 # Update Notes
 
+## 2026-11-22 — Hero Slides pilot
+
+What changed:
+- Hero Slides now use compact desktop rows with a cover thumbnail, slide identity, destination, site/company, theme, active status and order; phones use card-only banner cards with the same facts and Edit as the primary action.
+- Create/edit use Slide, Images, Content and Schedule cards. The existing image upload/editor, Media Hub picker, Fit-to-frame toggle, InfoTips, theme/template/site controls and dirty-only save flow are preserved. The Edit header has Save changes and Delete.
+- The Active filter and pinned New hero slide are added; Trash uses Restore primary and permanent delete under `⋯`.
+- The banner pagination display action remains available when the active site has Storefront Settings.
+
+Verification:
+- `StorefrontSlidesPilotTest` 1 passed (19 assertions); slide/storefront regression 34 passed (199); admin navigation 15 passed (192); translation/info-tip 4 passed (30,976).
+- Browser checks at 1440px, 768px, 390px, 360px and 320px in English and Bangla; no horizontal overflow. Captures in `docs/design/hero-slides-pilot/`.
+- Dark-mode list check; `npm run build` passed.
+
+Unchanged:
+- Theme/template tagging, site scope, image specifications, Media Hub selection, scheduling, Delete → Trash, restore/permanent delete, storefront cache behavior, company scope and `canManageSettings` access.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-22 — Product Reviews pilot
 
 What changed:
