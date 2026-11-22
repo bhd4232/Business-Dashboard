@@ -22343,3 +22343,228 @@ a.zz-ai-tool-card:hover {
         width: 100%;
     }
 }
+
+/* Needs attention pilot: compact two-line queue rows and card-only phones. */
+.zz-attention-page .fi-page-content {
+    gap: 1rem;
+}
+
+.zz-attention-page .fi-ta-ctn {
+    border-top: 1px solid var(--ol-line);
+    border-radius: 1rem;
+    box-shadow: none;
+}
+
+.zz-attention-page .fi-ta-cell-phone-card,
+.zz-attention-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+.zz-attention-page .fi-ta-cell-reason .fi-ta-text-description {
+    max-width: 34rem;
+    line-height: 1.25rem;
+}
+
+.zz-attention-card {
+    display: grid;
+    width: 100%;
+    min-width: 0;
+    gap: 0.5rem;
+    white-space: normal;
+}
+
+.zz-attention-card-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    min-width: 0;
+}
+
+.zz-attention-avatar {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 999px;
+    background: var(--primary-50);
+    color: var(--primary-700);
+    font-size: 0.75rem;
+    font-weight: 750;
+}
+
+.dark .zz-attention-avatar {
+    background: color-mix(in oklab, var(--primary-500) 20%, transparent);
+    color: var(--primary-200);
+}
+
+.zz-attention-identity {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    gap: 0.125rem;
+}
+
+.zz-attention-identity b {
+    color: var(--gray-950);
+    font-size: 0.9375rem;
+    font-weight: 750;
+    line-height: 1.25rem;
+    overflow-wrap: anywhere;
+}
+
+.dark .zz-attention-identity b {
+    color: var(--gray-50);
+}
+
+.zz-attention-identity span {
+    color: var(--gray-500);
+    font-size: 0.75rem;
+    line-height: 1rem;
+}
+
+.dark .zz-attention-identity span {
+    color: var(--gray-400);
+}
+
+.zz-attention-wait {
+    flex: none;
+    padding: 0.1875rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    line-height: 1rem;
+    white-space: nowrap;
+}
+
+.zz-attention-wait.is-late {
+    background: var(--danger-50);
+    color: var(--danger-700);
+}
+
+.dark .zz-attention-wait.is-late {
+    background: color-mix(in oklab, var(--danger-500) 18%, transparent);
+    color: var(--danger-300);
+}
+
+.zz-attention-wait.is-answered {
+    background: var(--success-50);
+    color: var(--success-700);
+}
+
+.dark .zz-attention-wait.is-answered {
+    background: color-mix(in oklab, var(--success-500) 18%, transparent);
+    color: var(--success-300);
+}
+
+.zz-attention-wait.is-open {
+    background: var(--gray-100);
+    color: var(--gray-700);
+}
+
+.dark .zz-attention-wait.is-open {
+    background: rgb(255 255 255 / 0.08);
+    color: var(--gray-300);
+}
+
+.zz-attention-reason {
+    display: grid;
+    min-width: 0;
+    gap: 0.125rem;
+}
+
+.zz-attention-reason b {
+    color: var(--gray-900);
+    font-size: 0.8125rem;
+    font-weight: 650;
+    line-height: 1.125rem;
+}
+
+.dark .zz-attention-reason b {
+    color: var(--gray-100);
+}
+
+.zz-attention-reason span {
+    color: var(--gray-500);
+    font-size: 0.75rem;
+    line-height: 1.125rem;
+    overflow-wrap: anywhere;
+}
+
+.dark .zz-attention-reason span {
+    color: var(--gray-400);
+}
+
+.zz-attention-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.75rem;
+    color: var(--gray-500);
+    font-size: 0.75rem;
+    line-height: 1.125rem;
+}
+
+.dark .zz-attention-meta {
+    color: var(--gray-400);
+}
+
+.zz-attention-late {
+    color: var(--danger-600);
+    font-weight: 650;
+}
+
+.dark .zz-attention-late {
+    color: var(--danger-400);
+}
+
+@media (max-width: 47.9375rem) {
+    .zz-attention-page .fi-ta-table {
+        width: 100%;
+        min-width: 0;
+        table-layout: fixed;
+    }
+
+    .zz-attention-page .fi-ta-table tbody {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .zz-attention-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .zz-attention-page .fi-ta-row {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .zz-attention-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .zz-attention-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+
+    .zz-attention-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--ol-line2);
+    }
+
+    .zz-attention-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+}
+
+@media (max-width: 47.9375rem) {
+    .zz-attention-page .fi-ta-filter-indicators {
+        order: 5;
+        flex: 0 0 100%;
+    }
+}

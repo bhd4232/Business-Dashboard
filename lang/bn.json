@@ -7919,5 +7919,7 @@
     "Order link added as internal activity": "অর্ডার লিংক অভ্যন্তরীণ কার্যক্রম হিসেবে যোগ হয়েছে",
     "Order link sent": "অর্ডার লিংক পাঠানো হয়েছে",
     "Order link created, but the channel could not send it": "অর্ডার লিংক তৈরি হয়েছে, কিন্তু চ্যানেলটি তা পাঠাতে পারেনি",
-    "Not connected": "সংযুক্ত নয়"
+    "Not connected": "সংযুক্ত নয়",
+    "Opened :time": "খোলা হয়েছে :time",
+    "Chats and website leads waiting for a person, how long each waited, and how it ended. An item is late after its response target passes.": "একজন মানুষের উত্তরের জন্য অপেক্ষমাণ চ্যাট ও ওয়েবসাইট লিড, কতক্ষণ অপেক্ষা করেছে এবং কীভাবে শেষ হয়েছে। উত্তর দেওয়ার লক্ষ্য সময় পার হলে আইটেমটি দেরি হিসেবে চিহ্নিত হয়।"
 }
