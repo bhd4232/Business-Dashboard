@@ -953,6 +953,7 @@ Purchase behavior:
 - Inventory Shared Stock Pools and the Bulk link products tool now use compact cards and phone matching cards; source/member stock sync, delete/release/restore, superadmin access and bulk-link validation are unchanged.
 - Inventory Stock by warehouse uses compact report rows and phone cards; warehouse filtering, low-stock SQL, stock calculations and the read-only permission are unchanged.
 - Inventory Transfer history uses compact report rows and phone transfer cards; filters, paired transfer-leg query and the read-only permission are unchanged.
+- Storefront Offers list/create/edit/Trash now use compact offer cards and phone cards; collection/Next.js behavior, pricing, schedules, AI landing pages, Preview/Open actions and permissions are unchanged.
 - Smart Scans list/view/create/review now use the compact card language; AI configuration, private photo storage, all-or-nothing publishing and permissions are unchanged.
 - Transaction Ledgers list/view now use the compact flat-row/phone-card language; the ledger is read-only and its amounts, references and note are unchanged.
 - Supplier Orders list/view/create/edit now use the compact card language; deleting an order still returns stock or is refused when the pieces were sold.
