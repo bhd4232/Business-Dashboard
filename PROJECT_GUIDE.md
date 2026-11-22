@@ -1874,6 +1874,13 @@ Do not leave business-critical behavior only in code or conversation history.
 - Product media follow-up (2026-11-22): the list shows a 40px thumbnail in desktop rows and a 44px image in phone cards, with an initial-tile fallback; the phone list is card-only with no duplicate desktop cells. The view keeps an 88px desktop thumbnail and uses a full-width 4:3 image on phones. `ProductsTable` uses `filament/products/table-thumbnail.blade.php`, and `filament/products/list-card.blade.php` carries the card media.
 - Tests: `ProductsPilotTest`, `ProductViewDesignTest`, `ProductQuickEditTest`, `ProductTrashTest`, `ProductHeaderActionsResponsiveTest`, `ProductStatsOverviewTest`, `TranslationParityTest`, `InfoTipGuardTest`.
 
+### Storefront Settings pilot (2026-11-22)
+
+- The list now has pinned New site, compact desktop site rows with company/site type, domain/verification, theme/homepage, Published/Draft and launch readiness, and card-only phone site cards with missing setup and Edit/`⋯` actions. Preview/Open sit under `⋯`.
+- Create/edit keep the existing section-navigation settings page, sticky save and all sections/rules. `ListStorefrontSettings` uses `HasListPageDesign`; `StorefrontSettingResource` supplies the compact table and `filament/storefront-settings/list-card.blade.php` supplies the phone card.
+- Blade/Next.js rules, readiness, domain verification, settings fields/sections, Preview/Open, company scope and permissions are unchanged. No KPI strip or Trash was added.
+- Tests: `StorefrontSettingsPilotTest`, `PhaseFourAdminPagesTest`, `StorefrontClusterInfoTipTest`, `AdminNavigationClustersTest`, `TranslationParityTest`, `InfoTipGuardTest`.
+
 ### Media Hub pilot (2026-11-22)
 
 - Settings → Media Hub now renders a responsive gallery with five cards per row on wide desktops and two per row on phones. Each card has a square thumbnail, filename, size/uploaded time and company context when viewing all companies.

@@ -7767,5 +7767,15 @@
     "No images yet": "No images yet",
     "Upload images to reuse them in any image field.": "Upload images to reuse them in any image field.",
     "This permanently deletes the image file. It will no longer display anywhere it is already in use.": "This permanently deletes the image file. It will no longer display anywhere it is already in use.",
-    "This permanently deletes the image files. They will no longer display anywhere they are already in use.": "This permanently deletes the image files. They will no longer display anywhere they are already in use."
+    "This permanently deletes the image files. They will no longer display anywhere they are already in use.": "This permanently deletes the image files. They will no longer display anywhere they are already in use.",
+    "Storefront Settings": "Storefront Settings",
+    "Storefront setting": "Storefront setting",
+    "New site": "New site",
+    "Site Theme": "Site Theme",
+    "Not verified": "Not verified",
+    "Launch Readiness": "Launch Readiness",
+    "Missing Setup": "Missing Setup",
+    "Open Site": "Open Site",
+    "No storefront sites yet": "No storefront sites yet",
+    "Create a Blade or Next.js site for a company.": "Create a Blade or Next.js site for a company."
 }

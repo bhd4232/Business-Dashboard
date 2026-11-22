@@ -1,5 +1,23 @@
 # Update Notes
 
+## 2026-11-22 — Storefront Settings pilot
+
+What changed:
+- Storefront Settings now has a pinned New site action and compact desktop site rows with company/site type, domain/verification, theme/homepage, Published/Draft and launch readiness.
+- Phones use card-only site cards with logo/initial, company/site type, domain, publishing/readiness, missing setup and Edit/`⋯` actions. Preview/Open sit under `⋯`.
+- The existing create/edit settings page keeps its section navigation, sticky save and unchanged sections.
+
+Verification:
+- `StorefrontSettingsPilotTest` 1 passed (13 assertions); settings/cluster regression 36 passed (514); translation/info-tip 4 passed (31,128).
+- Browser checks at 1440px, 768px, 390px, 360px and 320px in English and Bangla; no horizontal overflow. Captures in `docs/design/storefront-settings-pilot/`.
+- Dark-mode list check; `npm run build` passed.
+
+Unchanged:
+- Blade/Next.js site rules, readiness calculations, domain verification, storefront settings fields/sections, Preview/Open, company scope, create/edit and permissions. No Trash was added.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-22 — Media Hub bulk actions
 
 What changed:
