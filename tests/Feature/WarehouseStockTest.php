@@ -258,7 +258,9 @@ class WarehouseStockTest extends TestCase
             ->assertSee('History Item')
             ->assertSee('Main Warehouse')
             ->assertSee('Second Warehouse')
-            ->assertSee('Move to the shop');
+            ->assertSee('Move to the shop')
+            ->assertSee('zz-list-page', false)
+            ->assertSeeHtml('zz-transfer-card');
     }
 
     private function product(string $name, array $extra = []): Product

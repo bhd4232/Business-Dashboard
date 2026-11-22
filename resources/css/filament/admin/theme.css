@@ -19980,3 +19980,142 @@ a.zz-ai-tool-card:hover {
     font-size: 0.6875rem;
     font-weight: 650;
 }
+
+/* Warehouse transfer history: compact rows and phone cards. */
+.zz-transfer-history-page .fi-ta-ctn {
+    border-top: 1px solid var(--ol-line);
+    border-radius: 1rem;
+}
+
+.zz-transfer-history-page .zz-transfer-card-cell,
+.zz-transfer-history-page .fi-ta-cell-phone-card,
+.zz-transfer-history-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+@media (max-width: 767px) {
+    .zz-transfer-history-page .fi-ta-table {
+        width: 100%;
+        min-width: 0;
+        table-layout: fixed;
+    }
+
+    .zz-transfer-history-page .fi-ta-table tbody {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .zz-transfer-history-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .zz-transfer-history-page .fi-ta-row {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .zz-transfer-history-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .zz-transfer-history-page .fi-ta-row > .zz-transfer-card-cell,
+    .zz-transfer-history-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+}
+
+.zz-transfer-card {
+    display: grid;
+    width: 100%;
+    gap: 0.5rem;
+    min-width: 0;
+    white-space: normal;
+}
+
+.zz-transfer-card-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+}
+
+.zz-transfer-card-media {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border: 1px solid var(--ol-line);
+    border-radius: 0.625rem;
+    background: var(--ol-head);
+    color: var(--ol-muted);
+}
+
+.zz-transfer-card-identity {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    gap: 0.125rem;
+}
+
+.zz-transfer-card-identity b {
+    color: var(--ol-ink);
+    font-size: 0.9375rem;
+    font-weight: 750;
+    overflow-wrap: anywhere;
+}
+
+.zz-transfer-card-identity span {
+    color: var(--ol-muted);
+    font-size: 0.75rem;
+    overflow-wrap: anywhere;
+}
+
+.zz-transfer-card-date {
+    flex: none;
+    color: var(--ol-muted);
+    font-size: 0.6875rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.zz-transfer-card-flow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.5rem 0.625rem;
+    border: 1px solid var(--ol-line2);
+    border-radius: 0.625rem;
+    background: var(--ol-head);
+    color: var(--ol-ink2);
+    font-size: 0.8125rem;
+    font-weight: 650;
+    overflow-wrap: anywhere;
+}
+
+.zz-transfer-card-arrow {
+    flex: none;
+    width: 0.875rem;
+    height: 0.875rem;
+    color: var(--ol-muted);
+}
+
+.zz-transfer-card-bottom {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.25rem 0.75rem;
+    color: var(--ol-muted);
+    font-size: 0.75rem;
+    overflow-wrap: anywhere;
+}
+
+.zz-transfer-card-bottom b {
+    color: var(--ol-ink);
+    font-size: 1rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}

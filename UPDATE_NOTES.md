@@ -1,5 +1,23 @@
 # Update Notes
 
+## 2026-11-22 — Inventory Transfer history pilot
+
+What changed:
+- The read-only report uses compact desktop rows and phone cards with product/SKU or variation, date, the From → To warehouse flow, quantity and note.
+- The duplicate section heading is removed; the existing from-warehouse/product filters, search and pagination remain.
+- The empty state is localized.
+
+Verification:
+- `WarehouseStockTest` 12 passed (49 assertions); translation/info-tip 4 passed (30,656).
+- Browser checks at 1440px, 768px, 390px, 360px and 320px in English and Bangla; captures in `docs/design/transfer-history-pilot/`.
+- Dark-mode phone check; `npm run build` passed; no page overflow at 320/360/390/768/1366/1440.
+
+Unchanged:
+- The source-leg query with the paired destination, from-warehouse/product filters, search, pagination, company scope, `inventory.view` permission and the read-only page set.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-21 — Inventory Stock by warehouse pilot
 
 What changed:
