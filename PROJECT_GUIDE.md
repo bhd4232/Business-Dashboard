@@ -1881,6 +1881,13 @@ Do not leave business-critical behavior only in code or conversation history.
 - `ListKnowledgeDocuments` / `TrashedKnowledgeDocuments` use `HasListPageDesign`; `KnowledgeDocumentResource` provides the phone `ViewColumn`, and `filament/knowledge-documents/list-card.blade.php` carries the card. AI lookup, active filtering, content limits, content.delete permission and cache clearing are unchanged. No KPI strip was added.
 - Tests: `KnowledgeDocumentsPilotTest`, `KnowledgeBaseTest`, `SystemContentTrashTest`, `TranslationParityTest`, `InfoTipGuardTest`, `AdminNavigationClustersTest`.
 
+### Agent Desk pilot (2026-11-22)
+
+- CRM → Agent Desk now uses a compact Instructions card, Test chat card and version history. On desktop About/Voice sit side by side and Test chat is beside the editor; phones stack them and make the test controls full width.
+- The three block hints moved from grey lines to the shared ⓘ icon. The draft save/discard state stays in the Instructions footer; versions use compact Live/meta rows with Open in editor and confirmed Make live again.
+- `resources/views/filament/pages/agent-desk.blade.php` carries the `zz-agent-*` layout and `theme.css` holds its scoped desktop/phone rules. `AgentDesk` only tightens the textarea row counts; no service, model, validation, rate limit, publish/restore, test-chat or permission rule changed. No KPI strip was added.
+- Tests: `AgentDeskPilotTest`, `AgentDeskTest`, `AdminSettingsPagesInfoTipTest`, `AdminNavigationClustersTest`, `TranslationParityTest`, `InfoTipGuardTest`. Captures: `docs/design/agent-desk-pilot/`.
+
 ### Inbox pilot (2026-11-22)
 
 - CRM → Inbox remains a layout exception: the three-pane chat workspace, message bubbles, composer, polling, filters, AI controls and order links are unchanged. The shared header now leaves **Use AI suggestion** as the only primary action; the channel selector and test-chat control are neutral.
