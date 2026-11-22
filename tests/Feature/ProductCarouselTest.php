@@ -2,10 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Resources\ProductCarousels\ProductCarouselResource;
 use App\Models\Company;
 use App\Models\Product;
 use App\Models\ProductCarousel;
 use App\Models\StorefrontSetting;
+use App\Models\User;
 use App\Services\CompanyContext;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -103,6 +105,49 @@ class ProductCarouselTest extends TestCase
             ->assertOk()
             ->assertSee('Gift Picks')
             ->assertSee('Gift Box Deluxe');
+    }
+
+    public function test_product_carousel_list_form_and_trash_use_the_compact_cards(): void
+    {
+        $company = $this->createPublishedStorefrontCompany('Carousel Pilot Store', 'carousel-pilot.example.test');
+        app(CompanyContext::class)->set($company);
+        $product = $this->createProduct('Pilot Carousel Product', 'PILOT-CAROUSEL-1');
+        $carousel = ProductCarousel::query()->create([
+            'company_id' => $company->getKey(),
+            'title' => 'Pilot Carousel',
+            'subtitle' => 'Picked for the pilot',
+            'is_active' => true,
+            'sort_order' => 1,
+        ]);
+        $carousel->products()->attach($product->getKey(), ['sort_order' => 0]);
+
+        $user = User::factory()->create(['role' => 'super_admin', 'is_active' => true]);
+        $this->actingAs($user)->withSession(['current_company_id' => $company->getKey()]);
+
+        $this->get(ProductCarouselResource::getUrl('index'))
+            ->assertOk()
+            ->assertSee('Pilot Carousel')
+            ->assertSee('zz-list-page')
+            ->assertSee('zz-carousel-card', false)
+            ->assertSee(__('New carousel'));
+
+        $this->get(ProductCarouselResource::getUrl('create'))
+            ->assertOk()
+            ->assertSee(__('Carousel'))
+            ->assertSee('zz-pv zz-pf-card', false);
+
+        $this->get(ProductCarouselResource::getUrl('edit', ['record' => $carousel]))
+            ->assertOk()
+            ->assertSee(__('Save changes'))
+            ->assertSee('zz-pv zz-pf-card', false);
+
+        $carousel->delete();
+
+        $this->get(ProductCarouselResource::getUrl('trash'))
+            ->assertOk()
+            ->assertSee('zz-list-page')
+            ->assertSee('zz-carousel-card', false)
+            ->assertSee(__('Restore'));
     }
 
     private function createProduct(string $name, string $sku, bool $available = true): Product

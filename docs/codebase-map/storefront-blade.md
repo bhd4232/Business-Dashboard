@@ -1,4 +1,5 @@
 # Storefront (Blade)
+> Last checked: 2026-11-22 (Homepage Carousels list/form/Trash use compact cards; no product visibility, ordering or permission change)
 > Last checked: 2026-11-17 (Storefront Complaints pilot: status tabs, compact rows/phone cards, read-only complaint + resolution cards; rules unchanged)
 > Last checked: 2026-10-20, commit 0e5316d (MOQ is 1 in a reseller store; a reseller store has its own footer `partials/reseller-footer`, banner `partials/reseller-banner` and colour from `customers.reseller_*`, 2026-11-07) ; before it: 2026-11-01, branch `claude/upbeat-franklin-hy6fhr` (delete = Trash, phase T3: soft deletes on this module's catalog / storefront / CRM rows); before it: 2026-10-20, commit 0e5316d
 
@@ -219,3 +220,9 @@ The Storefront (Blade) module powers the server-rendered customer-facing e-comme
 - `docs/storefront-go-live.md` — Checklist for going live with Blade storefronts.
 
 - Storefront Complaints: `app/Filament/Resources/StorefrontComplaints/Tables/StorefrontComplaintsTable.php` and `resources/views/filament/storefront-complaints/list-card.blade.php`.
+
+## Homepage Carousels pilot (2026-11-22)
+
+- `ProductCarouselResource`, `ListProductCarousels`, `TrashedProductCarousels` — shared list layer, pinned New carousel, Active filter, compact rows and phone cards; Restore primary and permanent delete under the menu in Trash.
+- `ProductCarouselResource` form — Carousel and Products cards, responsive columns, resolved product names and shared sticky save; existing InfoTips and product visibility rules unchanged.
+- `resources/views/filament/product-carousels/list-card.blade.php` and `zz-carousel-*` CSS — phone cards. No model, service, route, visibility, ordering, Trash or permission change.
