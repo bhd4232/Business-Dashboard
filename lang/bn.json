@@ -7752,5 +7752,14 @@
     "FAQs trash": "সাধারণ প্রশ্ন ট্র্যাশ",
     "No FAQs yet": "এখনো কোনো সাধারণ প্রশ্ন নেই",
     "Add the questions your team and storefront answer most often.": "আপনার টিম ও স্টোরফ্রন্টে সবচেয়ে বেশি উত্তর দেওয়া প্রশ্নগুলো যোগ করুন।",
-    "Matching": "মিলকরণ"
+    "Matching": "মিলকরণ",
+    "Payment Methods": "পেমেন্ট মেথড",
+    "New payment method": "নতুন পেমেন্ট মেথড",
+    "Payment methods trash": "পেমেন্ট মেথড ট্র্যাশ",
+    "No payment methods yet": "এখনো কোনো পেমেন্ট মেথড নেই",
+    "Add the payment options customers can choose at checkout.": "চেকআউটে কাস্টমার যে পেমেন্ট অপশনগুলো বেছে নিতে পারবে সেগুলো যোগ করুন।",
+    "Manual transfer details": "ম্যানুয়াল ট্রান্সফার বিবরণ",
+    "Active (show at checkout)": "সক্রিয় (চেকআউটে দেখান)",
+    "Manual (Send Money / Bank Transfer)": "ম্যানুয়াল (সেন্ড মানি / ব্যাংক ট্রান্সফার)",
+    "Online Payment Gateway (Card/Mobile Banking)": "অনলাইন পেমেন্ট গেটওয়ে (কার্ড/মোবাইল ব্যাংকিং)"
 }

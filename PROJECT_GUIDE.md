@@ -1874,6 +1874,14 @@ Do not leave business-critical behavior only in code or conversation history.
 - Product media follow-up (2026-11-22): the list shows a 40px thumbnail in desktop rows and a 44px image in phone cards, with an initial-tile fallback; the phone list is card-only with no duplicate desktop cells. The view keeps an 88px desktop thumbnail and uses a full-width 4:3 image on phones. `ProductsTable` uses `filament/products/table-thumbnail.blade.php`, and `filament/products/list-card.blade.php` carries the card media.
 - Tests: `ProductsPilotTest`, `ProductViewDesignTest`, `ProductQuickEditTest`, `ProductTrashTest`, `ProductHeaderActionsResponsiveTest`, `ProductStatsOverviewTest`, `TranslationParityTest`, `InfoTipGuardTest`.
 
+### Payment Methods pilot (2026-11-22)
+
+- The list has pinned New payment method, search, Type and Active filters, compact desktop rows with method/account, type, company, active state and sort order, and card-only phone methods with type icons and instruction excerpts. Existing sort reorder stays.
+- Create/edit use Payment Method and conditional Manual transfer details cards; type/name validation, COD / online-gateway uniqueness including Trash, InfoTips and the dirty-only save flow remain. The Edit header has Save changes and Delete.
+- `ListStorefrontPaymentMethods` / `TrashedStorefrontPaymentMethods` use `HasListPageDesign`; `StorefrontPaymentMethodResource` provides the phone `ViewColumn`, and `filament/storefront-payment-methods/list-card.blade.php` carries the card. Trash uses Restore primary and permanent delete under `⋯`.
+- Reseller-only filtering, checkout visibility, account/instructions, company scope and permissions are unchanged. No KPI strip was added.
+- Tests: `StorefrontPaymentMethodsPilotTest`, `ResellerPaymentMethodsTest`, `CatalogTrashTest`, `TranslationParityTest`, `InfoTipGuardTest`, `AdminNavigationClustersTest`.
+
 ### FAQs pilot (2026-11-22)
 
 - CRM → FAQs now has pinned New FAQ, search, an Active filter, compact desktop rows with question/answer excerpt, keywords, active state and updated time, and card-only phone FAQs with keyword chips and Edit primary.

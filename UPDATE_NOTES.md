@@ -1,5 +1,24 @@
 # Update Notes
 
+## 2026-11-22 — Payment Methods pilot
+
+What changed:
+- Payment Methods now use compact desktop rows with method/account, type, company, active state and sort order; phones use card-only methods with type icons, instruction excerpts and Edit primary.
+- The list has pinned New payment method, search, Type and Active filters; existing sort reorder remains.
+- Create/edit use Payment Method and conditional Manual transfer details cards. The existing type/name validation, type uniqueness (including Trash), InfoTips and dirty-only save flow are preserved; the Edit header has Save changes and Delete.
+- Trash uses Restore primary and permanent delete under `⋯`.
+
+Verification:
+- `StorefrontPaymentMethodsPilotTest` 1 passed (17 assertions); payment/trash regression 36 passed (230); admin navigation 15 passed (192); translation/info-tip 4 passed (31,064).
+- Browser checks at 1440px, 768px, 390px, 360px and 320px in English and Bangla; no horizontal overflow. Captures in `docs/design/payment-methods-pilot/`.
+- Dark-mode list check; `npm run build` passed.
+
+Unchanged:
+- COD / online-gateway uniqueness including Trash, reseller-only filtering, checkout visibility, manual account/instructions, type/name validation, sort reorder, Delete → Trash, restore/permanent delete, company scope and permissions.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-22 — FAQs pilot
 
 What changed:

@@ -7752,5 +7752,14 @@
     "FAQs trash": "FAQs trash",
     "No FAQs yet": "No FAQs yet",
     "Add the questions your team and storefront answer most often.": "Add the questions your team and storefront answer most often.",
-    "Matching": "Matching"
+    "Matching": "Matching",
+    "Payment Methods": "Payment Methods",
+    "New payment method": "New payment method",
+    "Payment methods trash": "Payment methods trash",
+    "No payment methods yet": "No payment methods yet",
+    "Add the payment options customers can choose at checkout.": "Add the payment options customers can choose at checkout.",
+    "Manual transfer details": "Manual transfer details",
+    "Active (show at checkout)": "Active (show at checkout)",
+    "Manual (Send Money / Bank Transfer)": "Manual (Send Money / Bank Transfer)",
+    "Online Payment Gateway (Card/Mobile Banking)": "Online Payment Gateway (Card/Mobile Banking)"
 }
