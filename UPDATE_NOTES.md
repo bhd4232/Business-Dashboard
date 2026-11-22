@@ -1,5 +1,24 @@
 # Update Notes
 
+## 2026-11-22 — To chase pilot
+
+What changed:
+- CRM → To chase now has a compact Filters card with Looking back, source checkboxes and Include people already contacted.
+- Follow-ups use two-line rows: initials, name/phone, source chips, last activity/detail, contacted state and Call/WhatsApp/Mark contacted or Undo. Phones use card-only rows with full-width Mark contacted.
+- The filter explanation moved into the shared ⓘ icon on the Filters heading.
+
+Verification:
+- `ToChasePilotTest` 3 passed (23 assertions); To chase/Blade InfoTip regression 18 passed (59); translation/info-tip 4 passed (31,704).
+- Browser checks at 1440px, 1024px, 768px, 390px, 360px and 320px in English and Bangla; no horizontal overflow or page errors. Captures in `docs/design/to-chase-pilot/`.
+- Dark-mode desktop and phone checks; `npm run build` passed.
+
+Unchanged:
+- Look-back choices, source filters, ordered-after-interest exclusion, one row per phone, contacted hide/return behavior, Call/WhatsApp, Mark contacted/Undo, company scope and `crm.view`/`crm.manage` permissions.
+- This is a Tier B page: no KPI strip or create/edit page was added.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-22 — Needs attention pilot
 
 What changed:

@@ -1,4 +1,5 @@
 # CRM & Omnichannel Messaging
+> Last checked: 2026-11-22 (To chase uses compact filters and follow-up rows/phone cards; look-back/source/contacted rules and actions unchanged)
 > Last checked: 2026-11-22 (Needs attention uses compact two-line rows and phone cards; filters/polling/Claim/Done/response target and permissions unchanged)
 > Last checked: 2026-11-22 (Agent Desk uses compact instruction/test/version cards; hints are InfoTips and draft/publish/test/restore rules are unchanged)
 > Last checked: 2026-11-22 (Inbox keeps the exception chat workspace; compact shared header, quiet selected row, phone-safe thread heading and Bangla chrome; polling/messages/composer/AI unchanged)
@@ -137,7 +138,7 @@ The CRM & Omnichannel Messaging module manages sales leads, customer inquiries, 
 | `app/Filament/Pages/EmailInboxSettings.php` | CRM -> Emails -> Email inbox settings (`admin/crm/email-inbox`, Settings access; the old `admin/settings/email-inbox` redirects): add a mailbox, the forwarding address (shown once; `issueToken`), New token, test mail to the mailbox address, the Connection and Sending cards, the form (name, address, on / off, how mail arrives, site, signature and signature on replies, undo seconds, match customers, load pictures, alert staff) and the company's labels (add, rename, recolour, delete). Address uniqueness per company ignores case. View: `email-inbox-settings.blade.php`; shows `docs/email-inbox/cloudflare-email-worker.js` with a Copy button. |
 | `app/Filament/Pages/AgentDesk.php` | Where the owner writes the sales agent instructions, saves/publishes drafts, runs a real-tool test chat and restores earlier versions. Compact page; business rules are in `AiInstructionService` and `AiReplyService`. |
 | `app/Filament/Pages/NeedsAttention.php` | Prioritized queue of AI handovers and website leads, with compact two-line rows and phone cards. Search/filter state, 15-second polling, Open inbox/Open lead, Claim, Done, response target and crm permissions are unchanged. |
-| `app/Filament/Pages/ToChase.php` | Prospect chasing queue tracking customers who showed buying interest without ordering. |
+| `app/Filament/Pages/ToChase.php` | Derived prospect chasing queue for carts, unpaid checkouts and leads with no order. Compact filters and follow-up rows/phone cards; the service and mark/undo rules are unchanged. |
 | `app/Filament/Pages/UnansweredQuestions.php` | Shows questions where the AI had no answer, allowing one-click FAQ creation. |
 | `app/Filament/Pages/AiInboxReport.php` | Analytics dashboard evaluating AI reply quality, deflection rates, and handovers. |
 | `app/Filament/Pages/SmsDashboard.php` | Settings → SMS Dashboard: SMS sent / refused / skipped, parts, estimated cost (price per SMS is set on Integrations → SMS Gateway), the BulkSMSBD balance with a low-balance warning and a recharge link. Needs the manage-settings permission. |
@@ -197,7 +198,7 @@ The CRM & Omnichannel Messaging module manages sales leads, customer inquiries, 
 | `resources/views/filament/pages/inbox.blade.php` | Real-time chat inbox template with message feed, composer and customer sidebar; compatible phone thread heading, translated chrome and unchanged Livewire bindings. |
 | `resources/views/filament/pages/agent-desk.blade.php` | Compact Agent Desk editor: Instructions, Test chat and Versions cards; hints in InfoTips, phone-stacked fields and scoped `zz-agent-*` styling. |
 | `resources/views/filament/pages/needs-attention.blade.php`, `resources/views/filament/needs-attention/card.blade.php` | Table wrapper for the Needs attention list layer and its card-only phone item; scoped `zz-attention-*` CSS in the admin theme. |
-| `resources/views/filament/pages/to-chase.blade.php` | Lead follow-up queue interface. |
+| `resources/views/filament/pages/to-chase.blade.php` | Compact To chase filters and follow-up list with source chips, Call/WhatsApp and Mark contacted/Undo; scoped `zz-chase-*` CSS in the admin theme. |
 | `resources/views/filament/pages/sales-automation.blade.php` | Multi-tab sales automation and attention queue template. |
 | `resources/views/filament/pages/ai-inbox-report.blade.php` | Analytics dashboard view for AI customer engagement metrics. |
 | `resources/views/filament/pages/whats-app-web-login.blade.php` | QR code scanning screen for linking the Baileys bridge. |
