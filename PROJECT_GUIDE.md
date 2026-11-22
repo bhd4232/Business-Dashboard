@@ -1881,6 +1881,13 @@ Do not leave business-critical behavior only in code or conversation history.
 - `ListKnowledgeDocuments` / `TrashedKnowledgeDocuments` use `HasListPageDesign`; `KnowledgeDocumentResource` provides the phone `ViewColumn`, and `filament/knowledge-documents/list-card.blade.php` carries the card. AI lookup, active filtering, content limits, content.delete permission and cache clearing are unchanged. No KPI strip was added.
 - Tests: `KnowledgeDocumentsPilotTest`, `KnowledgeBaseTest`, `SystemContentTrashTest`, `TranslationParityTest`, `InfoTipGuardTest`, `AdminNavigationClustersTest`.
 
+### Unanswered questions pilot (2026-11-22)
+
+- CRM → Unanswered questions now has a compact customer search, two-line question rows with customer/time, the question and handover note, and card-only phone question cards. Add FAQ answer is primary; Add to knowledge base and Open inbox remain available.
+- The page explanation is in the shared ⓘ heading. `UnansweredQuestions` adds `getHeading`/`getPageClasses`; the dedicated view is `resources/views/filament/pages/unanswered-questions.blade.php` and the phone card is `filament/unanswered-questions/card.blade.php`; scoped `zz-unanswered-*` CSS is in `theme.css`.
+- The 30-day out-of-scope query, last-message lookup, FAQ/knowledge creation, validation, FAQ cache clearing, Open inbox, company scope and crm permissions are unchanged. No KPI strip or create/edit page was added.
+- Tests: `UnansweredQuestionsPilotTest`, `KnowledgeBaseTest`, `AgentDeskTest`, `TranslationParityTest`, `InfoTipGuardTest`. Captures: `docs/design/unanswered-questions-pilot/`.
+
 ### To chase pilot (2026-11-22)
 
 - CRM → To chase now uses a compact Filters card and two-line follow-up rows. Phones use card-only rows with initials, name/phone, source chips, last activity/detail, contacted state and full-width Mark contacted; desktop keeps Call/WhatsApp/Mark contacted or Undo on the right.

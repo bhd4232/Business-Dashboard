@@ -1,5 +1,24 @@
 # Update Notes
 
+## 2026-11-22 — Unanswered questions pilot
+
+What changed:
+- CRM → Unanswered questions now has compact two-line rows with customer/time, the customer's question, why the AI handed over and answer actions.
+- Phones use card-only question cards. Add FAQ answer is the primary action; Add to knowledge base and Open inbox stay available.
+- Customer search was added to the table. The page explanation now sits in the shared ⓘ icon.
+
+Verification:
+- `UnansweredQuestionsPilotTest` 3 passed (27 assertions); knowledge/Agent Desk regression 25 passed (172); translation/info-tip 4 passed (31,712).
+- Browser checks at 1440px, 1024px, 768px, 390px, 360px and 320px in English and Bangla; no horizontal overflow or page errors. Captures in `docs/design/unanswered-questions-pilot/`.
+- Dark-mode desktop and phone checks; `npm run build` passed.
+
+Unchanged:
+- 30-day out-of-scope scope, last customer message lookup, Add FAQ/Add knowledge validation, FAQ cache clearing, Open inbox, company scope and `crm.view`/`crm.manage` permissions.
+- This is a Tier B page: no KPI strip or create/edit page was added.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-22 — To chase pilot
 
 What changed:
