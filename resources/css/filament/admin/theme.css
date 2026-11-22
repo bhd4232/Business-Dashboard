@@ -22568,3 +22568,273 @@ a.zz-ai-tool-card:hover {
         flex: 0 0 100%;
     }
 }
+
+/* To chase pilot: compact filter controls and two-line outreach rows with
+   card-like phone items. The data and every action stay on the same service. */
+.zz-chase-page .fi-page-content {
+    gap: 1rem;
+}
+
+.zz-chase-desk {
+    display: grid;
+    gap: 1rem;
+}
+
+.zz-chase-filter-grid {
+    display: grid;
+    gap: 1rem;
+}
+
+@media (min-width: 48rem) {
+    .zz-chase-filter-grid {
+        grid-template-columns: minmax(10rem, 1fr) minmax(0, 3fr);
+        align-items: start;
+    }
+}
+
+.zz-chase-field,
+.zz-chase-show {
+    display: grid;
+    gap: 0.375rem;
+    min-width: 0;
+}
+
+.zz-chase-field > span,
+.zz-chase-label {
+    color: var(--gray-700);
+    font-size: 0.8125rem;
+    font-weight: 650;
+}
+
+.dark .zz-chase-field > span,
+.dark .zz-chase-label {
+    color: var(--gray-200);
+}
+
+.zz-chase-checks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.25rem;
+}
+
+.zz-chase-check {
+    display: inline-flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    color: var(--gray-700);
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
+}
+
+.dark .zz-chase-check {
+    color: var(--gray-200);
+}
+
+.zz-chase-list {
+    display: grid;
+}
+
+.zz-chase-row {
+    display: grid;
+    grid-template-areas:
+        'person'
+        'context'
+        'actions';
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+    padding-block: 0.75rem;
+    border-top: 1px solid var(--gray-200);
+}
+
+.dark .zz-chase-row {
+    border-color: rgb(255 255 255 / 0.1);
+}
+
+.zz-chase-row:first-child {
+    padding-top: 0;
+    border-top: 0;
+}
+
+.zz-chase-person {
+    display: flex;
+    grid-area: person;
+    min-width: 0;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.zz-chase-avatar {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 999px;
+    background: var(--primary-50);
+    color: var(--primary-700);
+    font-size: 0.75rem;
+    font-weight: 750;
+}
+
+.dark .zz-chase-avatar {
+    background: color-mix(in oklab, var(--primary-500) 20%, transparent);
+    color: var(--primary-200);
+}
+
+.zz-chase-identity {
+    display: grid;
+    min-width: 0;
+    gap: 0.25rem;
+}
+
+.zz-chase-name {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.5rem;
+    min-width: 0;
+}
+
+.zz-chase-name b {
+    color: var(--gray-950);
+    font-size: 0.9375rem;
+    font-weight: 750;
+    line-height: 1.25rem;
+    overflow-wrap: anywhere;
+}
+
+.dark .zz-chase-name b {
+    color: var(--gray-50);
+}
+
+.zz-chase-name span {
+    color: var(--gray-500);
+    font-size: 0.75rem;
+    line-height: 1rem;
+}
+
+.dark .zz-chase-name span {
+    color: var(--gray-400);
+}
+
+.zz-chase-sources {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+}
+
+.zz-chase-source {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.0625rem 0.4375rem;
+    border-radius: 999px;
+    background: var(--gray-100);
+    color: var(--gray-700);
+    font-size: 0.6875rem;
+    font-weight: 650;
+    line-height: 1rem;
+}
+
+.dark .zz-chase-source {
+    background: rgb(255 255 255 / 0.08);
+    color: var(--gray-300);
+}
+
+.zz-chase-source.is-cart {
+    background: var(--warning-50);
+    color: var(--warning-700);
+}
+
+.dark .zz-chase-source.is-cart {
+    background: color-mix(in oklab, var(--warning-500) 18%, transparent);
+    color: var(--warning-300);
+}
+
+.zz-chase-source.is-checkout {
+    background: var(--info-50);
+    color: var(--info-700);
+}
+
+.dark .zz-chase-source.is-checkout {
+    background: color-mix(in oklab, var(--info-500) 18%, transparent);
+    color: var(--info-300);
+}
+
+.zz-chase-context {
+    display: flex;
+    grid-area: context;
+    flex-wrap: wrap;
+    min-width: 0;
+    gap: 0.125rem 0.375rem;
+    color: var(--gray-500);
+    font-size: 0.75rem;
+    line-height: 1.125rem;
+}
+
+.dark .zz-chase-context {
+    color: var(--gray-400);
+}
+
+.zz-chase-contacted {
+    color: var(--success-600);
+    font-weight: 650;
+}
+
+.dark .zz-chase-contacted {
+    color: var(--success-400);
+}
+
+.zz-chase-actions {
+    display: flex;
+    grid-area: actions;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.375rem;
+}
+
+.zz-chase-contact-action {
+    display: inline-flex;
+}
+
+@media (min-width: 64rem) {
+    .zz-chase-row {
+        grid-template-areas:
+            'person actions'
+            'context actions';
+        grid-template-columns: minmax(0, 1fr) auto;
+        column-gap: 1rem;
+    }
+
+    .zz-chase-actions {
+        align-self: center;
+        justify-content: flex-end;
+    }
+}
+
+@media (max-width: 47.9375rem) {
+    .zz-chase-row {
+        padding: 0.75rem;
+        border: 1px solid var(--gray-200);
+        border-radius: 0.75rem;
+    }
+
+    .dark .zz-chase-row {
+        border-color: rgb(255 255 255 / 0.1);
+    }
+
+    .zz-chase-row + .zz-chase-row {
+        margin-top: 0.5rem;
+    }
+
+    .zz-chase-actions > .fi-btn {
+        flex: 1;
+    }
+
+    .zz-chase-contact-action {
+        flex: 1 0 100%;
+    }
+
+    .zz-chase-contact-action .fi-btn {
+        width: 100%;
+    }
+}

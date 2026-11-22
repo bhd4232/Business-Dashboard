@@ -1881,6 +1881,13 @@ Do not leave business-critical behavior only in code or conversation history.
 - `ListKnowledgeDocuments` / `TrashedKnowledgeDocuments` use `HasListPageDesign`; `KnowledgeDocumentResource` provides the phone `ViewColumn`, and `filament/knowledge-documents/list-card.blade.php` carries the card. AI lookup, active filtering, content limits, content.delete permission and cache clearing are unchanged. No KPI strip was added.
 - Tests: `KnowledgeDocumentsPilotTest`, `KnowledgeBaseTest`, `SystemContentTrashTest`, `TranslationParityTest`, `InfoTipGuardTest`, `AdminNavigationClustersTest`.
 
+### To chase pilot (2026-11-22)
+
+- CRM → To chase now uses a compact Filters card and two-line follow-up rows. Phones use card-only rows with initials, name/phone, source chips, last activity/detail, contacted state and full-width Mark contacted; desktop keeps Call/WhatsApp/Mark contacted or Undo on the right.
+- The filter explanation is in the shared ⓘ heading. `resources/views/filament/pages/to-chase.blade.php` keeps all existing Livewire bindings and actions; `theme.css` holds scoped `zz-chase-*` rules.
+- Look-back/source/contacted filters, ordered-after-interest exclusion, one row per phone, the contacted hide/return rule, Call/WhatsApp, mark/undo, company scope and crm permissions are unchanged. No KPI strip or create/edit page was added.
+- Tests: `ToChasePilotTest`, `ToChaseListTest`, `BladePagesInfoTipTest`, `TranslationParityTest`, `InfoTipGuardTest`. Captures: `docs/design/to-chase-pilot/`.
+
 ### Needs attention pilot (2026-11-22)
 
 - CRM → Needs attention now has compact desktop rows with customer/opened time, reason/note, waited/Late, first reply, handled by and outcome. Phones use card-only items with the same facts, Open inbox/Open lead primary and Claim/Done direct icon actions.
