@@ -1874,6 +1874,13 @@ Do not leave business-critical behavior only in code or conversation history.
 - Product media follow-up (2026-11-22): the list shows a 40px thumbnail in desktop rows and a 44px image in phone cards, with an initial-tile fallback; the phone list is card-only with no duplicate desktop cells. The view keeps an 88px desktop thumbnail and uses a full-width 4:3 image on phones. `ProductsTable` uses `filament/products/table-thumbnail.blade.php`, and `filament/products/list-card.blade.php` carries the card media.
 - Tests: `ProductsPilotTest`, `ProductViewDesignTest`, `ProductQuickEditTest`, `ProductTrashTest`, `ProductHeaderActionsResponsiveTest`, `ProductStatsOverviewTest`, `TranslationParityTest`, `InfoTipGuardTest`.
 
+### Media Hub pilot (2026-11-22)
+
+- Settings → Media Hub now renders a responsive gallery with five cards per row on wide desktops and two per row on phones. Each card has a square thumbnail, filename, size/uploaded time, company context when viewing all companies and the existing permanent Delete action.
+- Upload Images stays pinned; search, Media Hub picker reuse, per-company scoping, bulk selection/delete, upload compression/validation and access rules are unchanged. There is still no create/edit page or Trash because media deletion permanently removes the file.
+- `MediaResource` uses a Filament `Stack` + content-grid layout and `filament/media/card.blade.php`; no model or delete rule changed.
+- Tests: `MediaHubPilotTest`, `MediaHubTest`, `MediaHubBackfillTest`, `ResourceAccessGuardTest`, `TranslationParityTest`, `InfoTipGuardTest`, `AdminNavigationClustersTest`.
+
 ### Payment Methods pilot (2026-11-22)
 
 - The list has pinned New payment method, search, Type and Active filters, compact desktop rows with method/account, type, company, active state and sort order, and card-only phone methods with type icons and instruction excerpts. Existing sort reorder stays.

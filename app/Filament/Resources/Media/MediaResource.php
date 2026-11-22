@@ -17,8 +17,8 @@ use Filament\Forms\Components\FileUpload;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
-use Filament\Tables\Columns\ImageColumn;
-use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\Layout\Stack;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -44,45 +44,39 @@ class MediaResource extends Resource
 
     protected static ?int $navigationSort = 7;
 
-    protected static ?string $navigationLabel = 'Media Hub';
-
-    protected static ?string $modelLabel = 'image';
-
-    protected static ?string $pluralModelLabel = 'Media Hub';
-
     protected static ?string $recordTitleAttribute = 'original_filename';
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Media Hub');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('Image');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Media Hub');
+    }
 
     public static function table(Table $table): Table
     {
         return $table
-            ->contentGrid(['sm' => 2, 'md' => 3, 'lg' => 4, 'xl' => 6])
+            ->contentGrid(['sm' => 2, 'md' => 3, 'lg' => 4, 'xl' => 5])
             ->columns([
-                ImageColumn::make('path')
-                    ->label('')
-                    ->state(fn (Media $record): ?string => CompanyMedia::filamentPublicUrl($record->path, $record))
-                    ->size(160)
-                    ->extraImgAttributes(['loading' => 'lazy', 'class' => 'object-cover']),
-                TextColumn::make('original_filename')
-                    ->label('File')
-                    ->placeholder('—')
-                    ->searchable()
-                    ->limit(30)
-                    ->tooltip(fn (Media $record): ?string => $record->original_filename),
-                TextColumn::make('size')
-                    ->label('Size')
-                    ->formatStateUsing(fn (?int $state): string => $state === null ? '—' : number_format($state / 1024, 1).' KB'),
-                TextColumn::make('company.name')
-                    ->label('Company')
-                    ->visible(fn (): bool => app(CompanyContext::class)->isAllCompanies()),
-                TextColumn::make('created_at')
-                    ->label('Uploaded')
-                    ->since()
-                    ->sortable(),
+                Stack::make([
+                    ViewColumn::make('original_filename')
+                        ->view('filament.media.card')
+                        ->label(__('File'))
+                        ->searchable(),
+                ]),
             ])
             ->defaultSort('created_at', 'desc')
             ->recordActions([
                 DeleteAction::make()
-                    ->modalDescription('This permanently deletes the image file. It will no longer display anywhere it is already in use.')
+                    ->modalDescription(__('This permanently deletes the image file. It will no longer display anywhere it is already in use.'))
                     ->using(function (Media $record): void {
                         $record->deleteFile();
                         $record->delete();
@@ -91,7 +85,7 @@ class MediaResource extends Resource
             ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make()
-                        ->modalDescription('This permanently deletes the image files. They will no longer display anywhere they are already in use.')
+                        ->modalDescription(__('This permanently deletes the image files. They will no longer display anywhere they are already in use.'))
                         ->using(function (Collection $records): void {
                             $records->each(function (Media $record): void {
                                 $record->deleteFile();
@@ -99,7 +93,9 @@ class MediaResource extends Resource
                             });
                         }),
                 ]),
-            ]);
+            ])
+            ->emptyStateHeading(__('No images yet'))
+            ->emptyStateDescription(__('Upload images to reuse them in any image field.'));
     }
 
     public static function getPages(): array
@@ -112,14 +108,15 @@ class MediaResource extends Resource
     public static function uploadAction(): Action
     {
         return Action::make('upload')
-            ->label('Upload Images')
+            ->label(__('Upload Images'))
             ->icon(Heroicon::OutlinedArrowUpTray)
-            ->modalHeading('Upload Images')
-            ->modalSubmitActionLabel('Upload')
+            ->extraAttributes(['data-header-pinned' => true])
+            ->modalHeading(__('Upload Images'))
+            ->modalSubmitActionLabel(__('Upload'))
             ->disabled(fn (): bool => ! app(CompanyContext::class)->hasCompany())
             ->schema([
                 FileUpload::make('files')
-                    ->label('Images')
+                    ->label(__('Images'))
                     ->image()
                     ->multiple()
                     ->reorderable(false)

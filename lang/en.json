@@ -7761,5 +7761,11 @@
     "Manual transfer details": "Manual transfer details",
     "Active (show at checkout)": "Active (show at checkout)",
     "Manual (Send Money / Bank Transfer)": "Manual (Send Money / Bank Transfer)",
-    "Online Payment Gateway (Card/Mobile Banking)": "Online Payment Gateway (Card/Mobile Banking)"
+    "Online Payment Gateway (Card/Mobile Banking)": "Online Payment Gateway (Card/Mobile Banking)",
+    "Media Hub": "Media Hub",
+    "Upload Images": "Upload Images",
+    "No images yet": "No images yet",
+    "Upload images to reuse them in any image field.": "Upload images to reuse them in any image field.",
+    "This permanently deletes the image file. It will no longer display anywhere it is already in use.": "This permanently deletes the image file. It will no longer display anywhere it is already in use.",
+    "This permanently deletes the image files. They will no longer display anywhere they are already in use.": "This permanently deletes the image files. They will no longer display anywhere they are already in use."
 }
