@@ -1,5 +1,25 @@
 # Update Notes
 
+## 2026-11-22 — FAQs pilot
+
+What changed:
+- CRM → FAQs now use compact desktop rows with question/answer excerpt, keywords, active status and updated time; phones use card-only FAQs with keyword chips and Edit as the primary action.
+- The list has pinned New FAQ, search and an Active filter.
+- Create/edit use FAQ and Matching cards. The existing answer/keyword InfoTips and dirty-only save flow are preserved; the Edit header has Save changes and Delete.
+- Trash uses Restore primary and permanent delete under `⋯`.
+- These FAQs remain the same records used on the storefront contact page and by the keyword-based AI auto-reply shortcut.
+
+Verification:
+- `CompanyFaqsPilotTest` 1 passed (17 assertions); FAQ/trash/access regression 28 passed (177); admin navigation 15 passed (192); translation/info-tip 4 passed (31,028).
+- Browser checks at 1440px, 768px, 390px, 360px and 320px in English and Bangla; no horizontal overflow. Captures in `docs/design/faqs-pilot/`.
+- Dark-mode list check; `npm run build` passed.
+
+Unchanged:
+- Question/answer text, keyword matching, active state, storefront contact query, AI auto-reply rules, Delete → Trash, restore/permanent delete, company scope and permissions.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-22 — Storefront Pages pilot
 
 What changed:
