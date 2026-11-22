@@ -1876,8 +1876,9 @@ Do not leave business-critical behavior only in code or conversation history.
 
 ### Media Hub pilot (2026-11-22)
 
-- Settings → Media Hub now renders a responsive gallery with five cards per row on wide desktops and two per row on phones. Each card has a square thumbnail, filename, size/uploaded time, company context when viewing all companies and the existing permanent Delete action.
-- Upload Images stays pinned; search, Media Hub picker reuse, per-company scoping, bulk selection/delete, upload compression/validation and access rules are unchanged. There is still no create/edit page or Trash because media deletion permanently removes the file.
+- Settings → Media Hub now renders a responsive gallery with five cards per row on wide desktops and two per row on phones. Each card has a square thumbnail, filename, size/uploaded time and company context when viewing all companies.
+- Individual cards have no Delete button. Selecting images reveals the bulk action control in the section header; **Bulk actions** opens **Delete selected**, with the existing permanent-delete confirmation. Select all/Deselect all and the selected count remain visible.
+- Upload Images stays pinned; search, Media Hub picker reuse, per-company scoping, bulk delete, upload compression/validation and access rules are unchanged. There is still no create/edit page or Trash because media deletion permanently removes the file.
 - `MediaResource` uses a Filament `Stack` + content-grid layout and `filament/media/card.blade.php`; no model or delete rule changed.
 - Tests: `MediaHubPilotTest`, `MediaHubTest`, `MediaHubBackfillTest`, `ResourceAccessGuardTest`, `TranslationParityTest`, `InfoTipGuardTest`, `AdminNavigationClustersTest`.
 
