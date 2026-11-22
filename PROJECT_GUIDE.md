@@ -1871,7 +1871,8 @@ Do not leave business-critical behavior only in code or conversation history.
 - Product list uses `ProductListData::cards()` + `filament/products/list-kpis.blade.php`, tabs in `ListProducts::getTabs()`, and `filament/products/list-card.blade.php` for phone cards. `ProductStatsOverview` remains available but is no longer the list header widget.
 - Product form sections use `zz-pv zz-pf-card` with consistent icons; all existing fields, validation, stock and saving rules stay in `ProductForm`.
 - Product view (`ViewProduct`) uses the same identity/fact/card/fold language: image + category/status chips, sale/cost/stock/value facts, product and wholesale cards, variations, media gallery and description; Stock Movement History and Videos are stacked folds instead of tabs. Values and rules stay in `ProductViewData`.
-- Tests: `ProductsPilotTest`, `ProductViewDesignTest`, `ProductStatsOverviewTest`, `TranslationParityTest`, `InfoTipGuardTest`.
+- Product media follow-up (2026-11-22): the list shows a 40px thumbnail in desktop rows and a 44px image in phone cards, with an initial-tile fallback; the phone list is card-only with no duplicate desktop cells. The view keeps an 88px desktop thumbnail and uses a full-width 4:3 image on phones. `ProductsTable` uses `filament/products/table-thumbnail.blade.php`, and `filament/products/list-card.blade.php` carries the card media.
+- Tests: `ProductsPilotTest`, `ProductViewDesignTest`, `ProductQuickEditTest`, `ProductTrashTest`, `ProductHeaderActionsResponsiveTest`, `ProductStatsOverviewTest`, `TranslationParityTest`, `InfoTipGuardTest`.
 
 ### Vouchers list and form pilot (2026-11-14)
 

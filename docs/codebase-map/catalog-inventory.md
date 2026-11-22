@@ -1,4 +1,5 @@
 # Catalog & Inventory
+> Last checked: 2026-11-22, branch `feature/erp-pages-pilot` (Product list/view show media thumbnails; desktop rows 40px and view 88px, phone cards 44px and view full-width 4:3; missing-image initials fallback and card-only phone list; no model, query, stock, pricing or permission change)
 > Last checked: 2026-11-22, branch `feature/erp-pages-pilot` (Transfer history uses compact report rows and phone transfer cards; no query, filter, stock or permission change)
 > Last checked: 2026-11-21, branch `feature/erp-pages-pilot` (Stock by warehouse uses compact report rows and phone cards; no stock query, low-stock or permission change)
 > Last checked: 2026-11-21, branch `feature/erp-pages-pilot` (Shared Stock Pools list/create/edit/Trash and the Bulk link tool use compact pool/matching cards; no pool, stock-sync, delete/restore or permission change)
@@ -84,10 +85,13 @@ The Catalog & Inventory module manages products, variants, categories, digital m
 | `app/Filament/Clusters/Inventory.php` | Navigation cluster for products, categories, stock ledgers, and media hub. |
 | `app/Filament/Clusters/Purchasing.php` | Navigation cluster for purchases, suppliers, shipments, and containers. |
 | `app/Filament/Resources/Products/ProductResource.php` | Filament resource for catalog management, pricing, and variants. |
-| `app/Filament/Resources/Products/Pages/ListProducts.php` | Product listing table with search, category filtering, and export actions. |
+| `app/Filament/Resources/Products/Pages/ListProducts.php` | Product listing table with KPI/tabs, search, category filtering, export actions and card-only phone lists. |
+| `app/Filament/Resources/Products/Tables/ProductsTable.php` | Product list columns, filters and actions; the Image column uses `table-thumbnail.blade.php`, and the phone card is hidden from `md`. |
+| `resources/views/filament/products/table-thumbnail.blade.php` | Desktop product thumbnail with an initial-tile fallback for a missing or failed image. |
+| `resources/views/filament/products/list-card.blade.php` | Phone product card with a 44px image/initial tile, status, stock/reorder and price. |
 | `app/Filament/Resources/Products/Pages/CreateProduct.php` | Create form for new simple or variable catalog items. |
 | `app/Filament/Resources/Products/Pages/EditProduct.php` | Edit page for product data, variant matrices, and media. |
-| `app/Filament/Resources/Products/Pages/ViewProduct.php` | Product view page with the approved identity/fact/card/fold layout; relation managers render as stacked folds. |
+| `app/Filament/Resources/Products/Pages/ViewProduct.php` | Product view page with the approved identity/fact/card/fold layout; the identity image is an 88px desktop thumbnail and a full-width 4:3 image on phones, with an initials/icon fallback; relation managers render as stacked folds. |
 | `app/Filament/Resources/Products/Support/ProductViewData.php` | Read-only product view data: image/gallery URLs, prices, stock facts, tiers, variants, status and labels. |
 | `resources/views/filament/products/view-*.blade.php` | Product view head, facts, details/wholesale, variations, media and description partials. |
 | `resources/views/filament/products/ledger-relation-manager.blade.php` | Product support-table fold used by Stock Movement History and Videos. |
