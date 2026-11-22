@@ -411,6 +411,11 @@ tests/Feature/CustomerRiskTest.php
 - Shipment and container tracking is embedded inside each Purchase View/Edit page; the standalone Shipment and Container resources are intentionally hidden from sidebar navigation.
 - Draft purchases allow shipment planning and inline container creation. Received purchases show read-only logistics history. Cancelled purchases show existing logistics history only when records exist.
 
+### Cloudflare proxy and real visitor IP (2026-11-22)
+
+- Switch `CLOUDFLARE_PROXY` (`config/security.php`, off by default). With it on, `App\Http\Middleware\TrustCloudflareClientIp` (global, `bootstrap/app.php`) makes `$request->ip()` the visitor's address from `CF-Connecting-IP`, only for a request whose last hop is a Cloudflare address. Every `ip()` user (login protection, rate limiters, audit log) benefits without change.
+- Steps, cache rules and warnings: `docs/deployment.md`, "Cloudflare proxy and CDN". Verify: with the switch on, sign in and check the IP in the Audit Log is the visitor's own. Test: `php artisan test --filter=CloudflareClientIpTest`.
+
 ### Release and Update Safety
 
 Release-note audience filtering in `app/Support/AppRelease.php` recognizes inline `Technical Notes:` labels as well as technical section headings and operational keywords. Managers receive ordinary feature entries; technical entries remain available to super admins. Verify `/admin/settings/release-notes` with `php artisan test --compact tests/Feature/ReleaseNotesTest.php`, including the inline-label regression fixture.

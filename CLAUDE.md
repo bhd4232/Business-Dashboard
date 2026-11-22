@@ -28,6 +28,10 @@ These rules are mandatory for any AI agent working in this repository.
 
 - Dashboard/admin UI must use Filament's default UI components and patterns only. If a custom dashboard module or element is needed, build it with Filament's default UI instead of custom-styled dashboard components.
 
+## Production status (owner-confirmed 2026-11-22)
+
+- **The ERP is live in production on MySQL with real business data (in use for about 2 months).** Treat every change as a change to a live system: no destructive DB commands, migrations must be safe on existing data, infrastructure switches (proxy, cache, queue, session) ship off by default and are turned on by the owner, and tests never rely on or mutate real data.
+
 ## Business rules
 
 - Never invent demo/placeholder business rules — real rules only, gathered from the owner. External credentials (payment, SMS, WhatsApp, WooCommerce) are always admin-configurable encrypted settings fields; the owner plugs in keys.

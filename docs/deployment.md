@@ -642,6 +642,58 @@ The container runs PHP-FPM and nginx under `supervisord`; PHP settings are in
 `docker/php.ini` and `docker/php-fpm-pool.conf`, nginx in `docker/nginx.conf`
 (the same rules as `nginx.template.conf`, which only Nixpacks can render).
 
+## Cloudflare proxy and CDN (added 2026-11-22)
+
+Cloudflare's proxy (the orange cloud) in front of Coolify / Traefik serves images, CSS and JS from its own
+servers and absorbs bad traffic, so far fewer requests reach the one PHP container. It is the cheapest step
+before a second app server and a load balancer. It is **off until the owner turns it on**; nothing below
+changes the live site by itself.
+
+**Why the app needs a switch.** Behind the proxy every request arrives from a Cloudflare address, so login
+protection, rate limits and the audit log would see a whole country as one IP. With `CLOUDFLARE_PROXY=true`
+the middleware `App\Http\Middleware\TrustCloudflareClientIp` takes the visitor's address from
+`CF-Connecting-IP`, and only for a request whose last hop (what Traefik saw) is inside Cloudflare's published
+ranges, so a request that skips Cloudflare cannot fake it.
+
+Do these in order, at a quiet hour, one domain first:
+
+1. **SSL/TLS mode = Full (strict)** in Cloudflare (SSL/TLS → Overview). Coolify already holds a Let's Encrypt
+   certificate. "Flexible" causes endless redirects. If Let's Encrypt renewal fails once the proxy is on,
+   renew with the DNS challenge (as `docs/reseller-subdomain-setup.md` does for the wildcard).
+2. **Turn the proxy on** (orange cloud) for the main site domains. The reseller wildcard `*.offer.<domain>`
+   stays **DNS only**: Universal SSL does not cover a second-level wildcard.
+3. **Set `CLOUDFLARE_PROXY=true`** in Coolify's environment variables and redeploy (or `php artisan config:cache`
+   and restart). Check: sign in on a test account, then open Audit Log: the IP must be the visitor's own,
+   not `172.64.x.x`, `104.x.x.x` or `162.158.x.x`. To go back: set it to `false` (or remove it) and redeploy.
+4. **Cache Rules** (Caching → Cache Rules), in this order:
+   - *Bypass cache* when the path starts with `/admin`, `/office`, `/investor`, `/portal`, `/trade`,
+     `/livewire`, `/api`, `/webhooks`, `/support-chat`, `/cart`, `/checkout`, `/account`, or the request has a
+     session cookie. Never turn on "Cache Everything" for the whole site: pages differ per visitor and company.
+   - *Eligible for cache* for `/build/` (Vite files carry a hash in their name, so they never change): Edge TTL
+     1 month, Browser TTL 1 year. Media from R2 is served from R2's own domain; give that domain a cache rule too.
+5. **Turn off** Rocket Loader, Auto Minify and Email Address Obfuscation (Speed → Optimization / Scrape Shield):
+   they break Livewire and Alpine pages.
+6. **Let the servers through.** Courier, payment (bKash/ZiniPay/PayStation), Meta, SES and WhatsApp-bridge
+   webhooks, and the Next.js website's server calls to the ERP, come from machines, not browsers. Add a WAF
+   *skip* rule for `/webhooks/*` and `/api/*` before turning on Bot Fight Mode or any managed challenge.
+7. **Know the upload limit.** Cloudflare's Free and Pro plans accept request bodies up to 100 MB. The
+   supplier-import video route (`/api/v1/purchase-import/media`) allows 130 MB, so a video above 100 MB fails
+   behind the proxy on those plans. Ordinary uploads (16 MB) are not affected.
+
+Notes:
+
+- The Next.js website (separate repository) sits behind Cloudflare too and must read the visitor's address from
+  `CF-Connecting-IP` itself, then send it as `client_ip` as it does today.
+- Optional lock-down: allow ports 80/443 on the server only from Cloudflare's ranges
+  (<https://www.cloudflare.com/ips/>), so nobody can reach the origin around Cloudflare. Port 80 is needed for
+  Let's Encrypt's HTTP challenge unless you use the DNS challenge, so decide on that first.
+- `TrustCloudflareClientIp::RANGES` is Cloudflare's list as of 2026-11-22. Compare it with
+  <https://www.cloudflare.com/ips-v4> and <https://www.cloudflare.com/ips-v6> every few months; a missing range
+  only means that visitors from it are not recognised (the proxy address is used instead).
+- This does not replace a load balancer. After the proxy is on, run a load test to see how many requests one
+  server serves per second before deciding on a second app server (then keep the scheduler and the
+  `whatsapp-bridge` on one server only).
+
 ## Reseller Portal Domain
 
 Each company that uses the reseller module (**Company Management → Reseller module**) gets its own reseller dashboard at `https://reseller.<company-domain>/portal` (for example `reseller.zamzamint.com`), or at a fully custom domain set in **Company Management → Reseller portal domain**. The portal has its own login, separate from the shop and the admin panel (`SESSION_DOMAIN` stays empty, so the sessions never mix). No new environment variables.

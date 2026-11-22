@@ -8,6 +8,7 @@ use App\Http\Middleware\ResolveCompanyFromDomain;
 use App\Http\Middleware\SetCurrentCompany;
 use App\Http\Middleware\SetResellerPortalLocale;
 use App\Http\Middleware\SignOutInactiveStaff;
+use App\Http\Middleware\TrustCloudflareClientIp;
 use App\Models\BackupRun;
 use App\Models\MobileCrashReport;
 use App\Services\GoogleDriveBackupService;
@@ -153,6 +154,9 @@ return Application::configure(basePath: dirname(__DIR__))
             at: env('TRUSTED_PROXIES', '*'),
             headers: SymfonyRequest::HEADER_X_FORWARDED_TRAEFIK,
         );
+        // Behind Cloudflare's proxy the visitor's real IP is in CF-Connecting-IP.
+        // Does nothing unless CLOUDFLARE_PROXY=true (config/security.php).
+        $middleware->prepend(TrustCloudflareClientIp::class);
         // Every plain `auth` route (order print, report exports, the legacy
         // /admin/* redirects) is an admin page. Laravel's default sends a guest
         // to route('login'), a name this app never defines -- Filament names it

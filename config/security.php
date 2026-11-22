@@ -8,6 +8,12 @@
 
 return [
 
+    // Cloudflare's proxy (orange cloud) is in front of the site: take the visitor's
+    // real IP from `CF-Connecting-IP`, but only for a request that really came
+    // through a Cloudflare address (App\Http\Middleware\TrustCloudflareClientIp).
+    // Turn it on at the same time as the proxy; see docs/deployment.md.
+    'cloudflare_proxy' => (bool) env('CLOUDFLARE_PROXY', false),
+
     // HSTS `includeSubDomains`: only safe once EVERY subdomain, company and
     // reseller domain included, answers over HTTPS (audit SEC-20).
     'hsts_include_subdomains' => (bool) env('HSTS_INCLUDE_SUBDOMAINS', false),

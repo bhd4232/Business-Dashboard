@@ -1,5 +1,21 @@
 # Update Notes
 
+## 2026-11-22 (latest) — Cloudflare proxy support (real visitor IP) and the production-status rule
+
+Owner questions: is there a load balancer, can the ERP take very heavy traffic. Findings: one container (nginx + php-fpm, `pm.max_children = 16`) behind Coolify's Traefik; cache, session and queue are on Redis (owner confirmed 2026-11-22); no load balancer; Cloudflare is used for R2 and DNS, and the docs say to keep the proxy off. Owner chose the cheapest step first: Cloudflare's proxy/CDN, with the code side done here.
+
+What changed:
+- `app/Http/Middleware/TrustCloudflareClientIp.php` (new, registered with `prepend()` in `bootstrap/app.php`): with `CLOUDFLARE_PROXY=true` copies `CF-Connecting-IP` into `X-Forwarded-For`, only when the last hop (last `X-Forwarded-For` entry, else `REMOTE_ADDR`) is inside Cloudflare's published ranges (`RANGES`, fetched from cloudflare.com/ips-v4 and ips-v6 on 2026-11-22). Off by default: the live site behaves exactly as before until the owner sets it.
+- `config/security.php` (`cloudflare_proxy`), `.env.production.example` (`CLOUDFLARE_PROXY=false`).
+- `docs/deployment.md`: new section "Cloudflare proxy and CDN" (SSL mode Full strict, wildcard stays DNS-only, cache rules with bypass paths, `/build/` long cache, settings to turn off, WAF skip for webhooks and API, 100 MB request limit on Cloudflare's Free/Pro plans versus the 130 MB supplier-import video route, optional origin lock-down).
+- `CLAUDE.md`: new rule "Production status": the ERP is live on MySQL with real data (owner-confirmed 2026-11-22).
+- `docs/codebase-map/api-integrations.md` (middleware row, Last checked), `CHANGELOG.md`, `tests/Feature/CloudflareClientIpTest.php` (6 tests: off by default, on, IPv6, non-Cloudflare hop cannot fake the header, a fake Cloudflare address earlier in the chain does not count, missing or invalid header).
+
+Known limits: the Next.js website (separate repository) needs the same real-IP handling on its own side; `nginx.conf` was deliberately not touched (the `/build/` long cache is a Cloudflare cache rule, no change to the live container); a Cloudflare range missing from `RANGES` only means those visitors are not recognised (the proxy address is used, as today). No user-visible text, so no new lang keys.
+
+Verification: `php artisan test --filter=CloudflareClientIpTest` 6 passed (plain command, no `--env`). Full `php artisan test`: 4846 passed, 2 skipped, 0 failed.
+Commit status: committed and pushed to `ccr-9946d5e7-cdzewy`; not on `main`.
+
 ## 2026-11-21 (latest) — Withdrawal voucher handled from the request list: Verify (ID or screenshot), Approve (account window)
 
 Owner report: after Verify, Approve warned about the missing account; Edit on the voucher gave a white screen. Owner request: the voucher shows and is handled in the withdrawal request list; Verify opens a window (transaction ID or screenshot); Approve opens a window to choose the account when none is set.
