@@ -15,7 +15,7 @@ Merge of `origin/main` (clean, no conflicts) brought the table `email_mailbox_us
 
 Known limits: the Next.js website (separate repository) needs the same real-IP handling on its own side; `nginx.conf` was deliberately not touched (the `/build/` long cache is a Cloudflare cache rule, no change to the live container); a Cloudflare range missing from `RANGES` only means those visitors are not recognised (the proxy address is used, as today). No user-visible text, so no new lang keys.
 
-Verification: `php artisan test --filter=CloudflareClientIpTest` 6 passed (plain command, no `--env`). Full `php artisan test`: 4846 passed, 2 skipped, 0 failed.
+Verification: `php artisan test --filter=CloudflareClientIpTest` 6 passed (plain command, no `--env`). Full `php artisan test`: 4846 passed before the merge; after merging `origin/main` and the `UserTrashService` fix: 4859 passed, 2 skipped, 0 failed; `npm run build` OK.
 Commit status: committed and pushed to `ccr-9946d5e7-cdzewy`; not on `main`.
 
 ## 2026-11-21 (latest) — Withdrawal voucher handled from the request list: Verify (ID or screenshot), Approve (account window)
