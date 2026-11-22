@@ -7810,5 +7810,9 @@
     "Messenger connected; message echoes subscribed.": "Messenger connected; message echoes subscribed.",
     "Also confirm the callback is verified and the messages webhook field is enabled in Meta. Inbound confirmed appears only after a real customer message reaches the ERP.": "Also confirm the callback is verified and the messages webhook field is enabled in Meta. Inbound confirmed appears only after a real customer message reaches the ERP.",
     "Meta connection needs attention": "Meta connection needs attention",
-    "Check the channel IDs and credentials, then retry.": "Check the channel IDs and credentials, then retry."
+    "Check the channel IDs and credentials, then retry.": "Check the channel IDs and credentials, then retry.",
+    "New knowledge document": "New knowledge document",
+    "Knowledge documents trash": "Knowledge documents trash",
+    "No knowledge documents yet": "No knowledge documents yet",
+    "Add a document the AI can answer from.": "Add a document the AI can answer from."
 }

@@ -1,4 +1,5 @@
 # CRM & Omnichannel Messaging
+> Last checked: 2026-11-22 (Knowledge Base uses compact cards/card-only phone lists; AI lookup, content limits, import, content.delete permission, cache and Trash unchanged)
 > Last checked: 2026-11-22 (Chat Channels use compact cards/card-only phone lists; Meta credentials, Test & Subscribe, uniqueness, Trash/webhook behavior and superadmin access unchanged)
 > Last checked: 2026-11-22 (Quick Replies use compact cards and card-only phone lists; Inbox insertion, active filtering, Trash and permissions unchanged)
 > Last checked: 2026-11-22 (FAQs use compact cards and card-only phone lists; keyword matching, auto-reply and contact-page behavior unchanged)
@@ -59,6 +60,7 @@ The CRM & Omnichannel Messaging module manages sales leads, customer inquiries, 
 | `app/Services/Crm/AiInboxReportService.php` | Compiles AI performance reports (resolution rates, handover counts, customer sentiment). |
 | `app/Services/Crm/AiSetupChecklistService.php` | Audits readiness of AI settings, catalog completeness, and channel credentials. |
 | `app/Services/Crm/KnowledgeBaseService.php` | Searches and retrieves company FAQ knowledge chunks for RAG-assisted answers. A knowledge document in Trash (T7a, `KnowledgeDocument` is soft-deleted, Trash page `TrashedKnowledgeDocuments`) is not searched; the passage cache is cleared on delete and restore. |
+| `app/Filament/Resources/KnowledgeDocuments/KnowledgeDocumentResource.php` | CRUD interface for AI-compatible knowledge base documents (plain text / Markdown); compact rows/phone cards, Active filter, Document card with Import file, Test a question and Restore-first Trash. |
 | `app/Services/Crm/AttentionQueueService.php` | Filters conversations requiring urgent human review due to escalation or negative sentiment. |
 | `app/Services/Crm/ToChaseService.php` | Identifies high-value pending sales conversations requiring proactive customer outreach. |
 | `app/Services/Crm/BroadcastService.php` | Dispatches rate-limited bulk campaigns via Meta Cloud API or SMS. The customer audience skips customers in Trash (`withoutTrashed()`, the query strips global scopes). |

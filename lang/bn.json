@@ -7810,5 +7810,9 @@
     "Messenger connected; message echoes subscribed.": "Messenger সংযুক্ত হয়েছে; মেসেজ ইকো সাবস্ক্রাইব হয়েছে।",
     "Also confirm the callback is verified and the messages webhook field is enabled in Meta. Inbound confirmed appears only after a real customer message reaches the ERP.": "Meta-তে কলব্যাক যাচাই ও messages ওয়েবহুক ফিল্ড চালু আছে কিনা নিশ্চিত করুন। সত্যিকারের কাস্টমার মেসেজ ERP-তে পৌঁছালেই কেবল ইনবাউন্ড নিশ্চিত দেখাবে।",
     "Meta connection needs attention": "Meta সংযোগে মনোযোগ প্রয়োজন",
-    "Check the channel IDs and credentials, then retry.": "চ্যানেল আইডি ও ক্রেডেনশিয়াল দেখে আবার চেষ্টা করুন।"
+    "Check the channel IDs and credentials, then retry.": "চ্যানেল আইডি ও ক্রেডেনশিয়াল দেখে আবার চেষ্টা করুন।",
+    "New knowledge document": "নতুন নলেজ ডকুমেন্ট",
+    "Knowledge documents trash": "নলেজ ডকুমেন্ট ট্র্যাশ",
+    "No knowledge documents yet": "এখনো কোনো নলেজ ডকুমেন্ট নেই",
+    "Add a document the AI can answer from.": "AI যে ডকুমেন্ট থেকে উত্তর দিতে পারবে তা যোগ করুন।"
 }

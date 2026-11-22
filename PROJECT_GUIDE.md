@@ -1874,6 +1874,13 @@ Do not leave business-critical behavior only in code or conversation history.
 - Product media follow-up (2026-11-22): the list shows a 40px thumbnail in desktop rows and a 44px image in phone cards, with an initial-tile fallback; the phone list is card-only with no duplicate desktop cells. The view keeps an 88px desktop thumbnail and uses a full-width 4:3 image on phones. `ProductsTable` uses `filament/products/table-thumbnail.blade.php`, and `filament/products/list-card.blade.php` carries the card media.
 - Tests: `ProductsPilotTest`, `ProductViewDesignTest`, `ProductQuickEditTest`, `ProductTrashTest`, `ProductHeaderActionsResponsiveTest`, `ProductStatsOverviewTest`, `TranslationParityTest`, `InfoTipGuardTest`.
 
+### Knowledge Base pilot (2026-11-22)
+
+- CRM → Knowledge Base now has pinned New knowledge document, search, an Active filter, compact desktop rows with title/file, active state and updated time, and card-only phone documents with content excerpt and Edit primary.
+- Create/edit use one Document card; the existing Import file action, content InfoTip and dirty-only save flow remain. Test a question and Trash remain in the header; Trash uses Restore primary and permanent delete under `⋯`.
+- `ListKnowledgeDocuments` / `TrashedKnowledgeDocuments` use `HasListPageDesign`; `KnowledgeDocumentResource` provides the phone `ViewColumn`, and `filament/knowledge-documents/list-card.blade.php` carries the card. AI lookup, active filtering, content limits, content.delete permission and cache clearing are unchanged. No KPI strip was added.
+- Tests: `KnowledgeDocumentsPilotTest`, `KnowledgeBaseTest`, `SystemContentTrashTest`, `TranslationParityTest`, `InfoTipGuardTest`, `AdminNavigationClustersTest`.
+
 ### Chat Channels pilot (2026-11-22)
 
 - CRM → Chat Channels now has pinned New chat channel, search, Provider/Active filters, compact desktop rows with channel/company/provider, external ID, diagnostics, active state and conversations, and card-only phone channels with last webhook and Edit/`⋯`. Test & Subscribe sits under `⋯`.
