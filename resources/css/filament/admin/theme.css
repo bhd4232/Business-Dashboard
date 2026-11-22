@@ -22051,3 +22051,295 @@ a.zz-ai-tool-card:hover {
         margin-inline-end: auto;
     }
 }
+
+/* Agent Desk pilot: compact instruction editor with the existing test chat and
+   version history. Scoped so no other custom page inherits these rules. */
+.zz-agent-page .fi-page-content {
+    gap: 1rem;
+}
+
+.zz-agent-desk,
+.zz-agent-grid,
+.zz-agent-column {
+    display: grid;
+    gap: 1rem;
+    min-width: 0;
+}
+
+.zz-agent-grid,
+.zz-agent-column {
+    align-items: start;
+    align-content: start;
+}
+
+@media (min-width: 64rem) {
+    .zz-agent-grid {
+        grid-template-columns: minmax(0, 7fr) minmax(21rem, 5fr);
+    }
+
+    .zz-agent-grid.is-readonly {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.zz-agent-card {
+    border-radius: 0.875rem;
+}
+
+.zz-agent-fields {
+    display: grid;
+    gap: 0.875rem;
+}
+
+@media (min-width: 48rem) {
+    .zz-agent-fields {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .zz-agent-field.is-wide {
+        grid-column: 1 / -1;
+    }
+}
+
+.zz-agent-label {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin-bottom: 0.375rem;
+    color: var(--gray-950);
+    font-size: 0.875rem;
+    font-weight: 650;
+}
+
+.dark .zz-agent-label {
+    color: var(--gray-50);
+}
+
+.zz-agent-textarea {
+    min-height: 2.75rem;
+}
+
+.zz-agent-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+}
+
+.zz-agent-draft-state,
+.zz-agent-permission {
+    color: var(--gray-500);
+    font-size: 0.75rem;
+}
+
+.dark .zz-agent-draft-state,
+.dark .zz-agent-permission {
+    color: var(--gray-400);
+}
+
+.zz-agent-test-chat > .fi-section-content-ctn > .fi-section-content {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.zz-agent-transcript {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.zz-agent-transcript.is-empty {
+    min-height: 7rem;
+    justify-content: center;
+}
+
+.zz-agent-entry {
+    max-width: 94%;
+    min-width: 0;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--gray-200);
+    border-radius: 0.75rem;
+    background: var(--gray-50);
+    font-size: 0.8125rem;
+    line-height: 1.3rem;
+}
+
+.dark .zz-agent-entry {
+    border-color: rgb(255 255 255 / 0.1);
+    background: rgb(255 255 255 / 0.04);
+}
+
+.zz-agent-entry.is-customer {
+    margin-inline-start: auto;
+    border-color: color-mix(in oklab, var(--primary-500) 28%, var(--gray-200));
+    background: color-mix(in oklab, var(--primary-500) 7%, white);
+}
+
+.dark .zz-agent-entry.is-customer {
+    border-color: color-mix(in oklab, var(--primary-500) 35%, transparent);
+    background: color-mix(in oklab, var(--primary-500) 12%, transparent);
+}
+
+.zz-agent-entry.is-warning {
+    border-color: color-mix(in oklab, var(--warning-500) 32%, var(--gray-200));
+    background: color-mix(in oklab, var(--warning-500) 9%, white);
+}
+
+.dark .zz-agent-entry.is-warning {
+    border-color: color-mix(in oklab, var(--warning-500) 30%, transparent);
+    background: color-mix(in oklab, var(--warning-500) 12%, transparent);
+}
+
+.zz-agent-entry-label {
+    margin-bottom: 0.125rem;
+    color: var(--gray-500);
+    font-size: 0.6875rem;
+    font-weight: 650;
+}
+
+.dark .zz-agent-entry-label {
+    color: var(--gray-400);
+}
+
+.zz-agent-entry-label.is-warning {
+    color: var(--warning-700);
+}
+
+.dark .zz-agent-entry-label.is-warning {
+    color: var(--warning-400);
+}
+
+.zz-agent-tools {
+    margin-top: 0.5rem;
+    color: var(--gray-500);
+    font-size: 0.75rem;
+}
+
+.dark .zz-agent-tools {
+    color: var(--gray-400);
+}
+
+.zz-agent-tools summary {
+    cursor: pointer;
+}
+
+.zz-agent-tools ul {
+    margin-top: 0.25rem;
+    padding-inline-start: 1rem;
+}
+
+.zz-agent-usage {
+    margin-top: 0.25rem;
+    color: var(--gray-500);
+    font-size: 0.6875rem;
+}
+
+.dark .zz-agent-usage {
+    color: var(--gray-400);
+}
+
+.zz-agent-test-form {
+    display: grid;
+    gap: 0.5rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--gray-200);
+}
+
+.dark .zz-agent-test-form {
+    border-color: rgb(255 255 255 / 0.1);
+}
+
+.zz-agent-test-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+}
+
+.zz-agent-checkbox {
+    display: flex;
+    min-width: 0;
+    align-items: flex-start;
+    gap: 0.5rem;
+    color: var(--gray-700);
+    font-size: 0.75rem;
+    line-height: 1.125rem;
+}
+
+.dark .zz-agent-checkbox {
+    color: var(--gray-300);
+}
+
+.zz-agent-version-list {
+    min-width: 0;
+}
+
+.zz-agent-version {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding-block: 0.75rem;
+}
+
+.zz-agent-version + .zz-agent-version {
+    border-top: 1px solid var(--gray-200);
+}
+
+.dark .zz-agent-version + .zz-agent-version {
+    border-color: rgb(255 255 255 / 0.1);
+}
+
+.zz-agent-version-main {
+    min-width: 0;
+}
+
+.zz-agent-version-title {
+    color: var(--gray-950);
+    font-size: 0.875rem;
+    font-weight: 650;
+    line-height: 1.25rem;
+}
+
+.dark .zz-agent-version-title {
+    color: var(--gray-50);
+}
+
+.zz-agent-version-meta {
+    margin-top: 0.125rem;
+    color: var(--gray-500);
+    font-size: 0.75rem;
+    line-height: 1.125rem;
+    overflow-wrap: anywhere;
+}
+
+.dark .zz-agent-version-meta {
+    color: var(--gray-400);
+}
+
+.zz-agent-version-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+}
+
+@media (max-width: 47.9375rem) {
+    .zz-agent-version {
+        align-items: flex-start;
+    }
+
+    .zz-agent-version-actions {
+        width: 100%;
+    }
+
+    .zz-agent-version-actions .fi-btn {
+        flex: 1;
+    }
+
+    .zz-agent-test-controls > .fi-btn {
+        width: 100%;
+    }
+}

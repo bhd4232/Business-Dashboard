@@ -1,5 +1,26 @@
 # Update Notes
 
+## 2026-11-22 — Agent Desk pilot
+
+What changed:
+- CRM → Agent Desk now uses compact Instruction, Test chat and Version cards.
+- About the business and Voice sit side by side on desktop; Conversation guidelines spans the card. Phones stack every field.
+- Test chat sits beside the editor on desktop and below it on phones; its controls use the full width on phones.
+- About/Voice/Conversation guidelines hints moved from grey lines into the shared ⓘ icon.
+- Draft state stays in the Instructions footer. Version history is a compact Live/meta row with Open in editor and confirmed Make live again.
+
+Verification:
+- `AgentDeskPilotTest` 3 passed (26 assertions); Agent Desk/InfoTip/navigation regression 48 passed (378); translation/info-tip 4 passed (31,696).
+- Browser checks at 1440px, 768px, 390px, 360px and 320px in English and Bangla; no horizontal overflow or page errors. Captures in `docs/design/agent-desk-pilot/`.
+- Dark-mode desktop and phone checks; `npm run build` passed.
+
+Unchanged:
+- Draft save/discard, Publish and change note, test-chat rate limit, real catalog/FAQ lookups, token/cost reporting, clear chat, version open/restore and settings permissions.
+- This is a Tier B page: no KPI strip added.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-22 — Inbox pilot
 
 What changed:
