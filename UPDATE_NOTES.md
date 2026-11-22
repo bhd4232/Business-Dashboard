@@ -1,5 +1,23 @@
 # Update Notes
 
+## 2026-11-22 — Storefront Pages pilot
+
+What changed:
+- Storefront Pages now use compact desktop rows with a cover thumbnail, page title/excerpt, slug, site/company, Published/Draft state and sort order; phones use card-only pages with the same facts and Edit as the primary action.
+- Create/edit use Page, Cover image, Content and SEO cards. The existing rich editor, image upload/editor, Media Hub picker, InfoTips, slug validation and dirty-only save flow are preserved. The Edit header has Save changes and Delete.
+- A Published/Draft filter and pinned New page are added; Trash uses Restore primary and permanent delete under `⋯`.
+
+Verification:
+- `StorefrontPagesPilotTest` 1 passed (20 assertions); page/storefront regression 39 passed (393); admin navigation 15 passed (192); translation/info-tip 4 passed (31,004).
+- Browser checks at 1440px, 768px, 390px, 360px and 320px in English and Bangla; no horizontal overflow. Captures in `docs/design/storefront-pages-pilot/`.
+- Dark-mode list check; `npm run build` passed.
+
+Unchanged:
+- Site scope, publishing/404 behavior, slug uniqueness including Trash, SEO fields, cover image rules, rich content, Delete → Trash, restore/permanent delete, company scope and `canManageSettings` access.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-22 — Hero Slides pilot
 
 What changed:

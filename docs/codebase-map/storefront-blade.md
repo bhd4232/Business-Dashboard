@@ -1,4 +1,5 @@
 # Storefront (Blade)
+> Last checked: 2026-11-22 (Storefront Pages list/form/Trash use compact cards and cover thumbnails; site scope, publishing/slug/SEO, rich content, delete/restore and permissions unchanged)
 > Last checked: 2026-11-22 (Hero Slides list/form/Trash use compact cards and cover thumbnails; theme/template/site scope, image specs, scheduling, pagination display, delete/restore and permissions unchanged)
 > Last checked: 2026-11-22 (Homepage Carousels list/form/Trash use compact cards; no product visibility, ordering or permission change)
 > Last checked: 2026-11-17 (Storefront Complaints pilot: status tabs, compact rows/phone cards, read-only complaint + resolution cards; rules unchanged)
@@ -84,7 +85,7 @@ The Storefront (Blade) module powers the server-rendered customer-facing e-comme
 | `app/Filament/Clusters/Storefront.php` | Navigation cluster grouping storefront settings, slides, pages, and payments. |
 | `app/Filament/Resources/StorefrontSettings/StorefrontSettingResource.php` | Configuration resource for branding, themes, payment credentials, and policies. |
 | `app/Filament/Resources/StorefrontSlides/StorefrontSlideResource.php` | Manages hero carousel banners and promotional slides; compact rows with cover thumbnails, card-only phone banners, Slide/Images/Content/Schedule form cards, pagination display action and Restore-first Trash. |
-| `app/Filament/Resources/StorefrontPages/StorefrontPageResource.php` | CMS editor for custom content pages with rich text formatting. Trash page `Pages/TrashedStorefrontPages.php` (T3). |
+| `app/Filament/Resources/StorefrontPages/StorefrontPageResource.php` | CMS editor for custom content pages with rich text formatting; compact rows with cover thumbnails, card-only phone pages, Page/Cover image/Content/SEO form cards and Restore-first Trash (`Pages/TrashedStorefrontPages.php`, T3). |
 | `app/Filament/Resources/StorefrontPaymentMethods/StorefrontPaymentMethodResource.php` | Manages manual payment instructions (bKash/Nagad merchant accounts). Trash page `Pages/TrashedStorefrontPaymentMethods.php` (T3). |
 | `app/Filament/Resources/StorefrontPayments/StorefrontPaymentResource.php` | Transaction log of all online and manual payment attempts. |
 | `app/Filament/Resources/StorefrontComplaints/StorefrontComplaintResource.php` | Customer support complaint inbox with status resolution actions. |
