@@ -19,6 +19,8 @@ Decisions taken here that the owner may want to change:
 
 Verification: `StorefrontApiContentListsTest` (22) and `WebsiteContentListsFormTest` (26) pass; `CatalogTrashTest` (Trash, and who may delete), `MultiCompanyIsolationTest`, `AdminNavigationClustersTest`, `TranslationParityTest` and the info-tip guard pass. Three deliberate bugs were put into the API one at a time and the tests failed each time: an inactive item shown, a missing ORDER BY, and a non-web link sent.
 
+Full suite on the final code: 4985 passed, 2 skipped, 3 failed. `UserTrashTest` (`email_mailbox_user.user_id`) is the failure that is also on a clean `origin/main`. Two `EmailsMenuTest` tests failed because they counted every submenu row on the page and the sidebar now has a second one (Website Content); they now count the Emails group only (same checks, scoped by the group's `data-zz-submenu` key) and pass.
+
 Needs a look by a person: the five screens and the new sidebar group were checked through Livewire tests but not yet in a browser at phone width.
 
 - Committed on `claude/funny-lamport-a3a61v`. Not on `main`.
