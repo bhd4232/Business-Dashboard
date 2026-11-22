@@ -1,4 +1,5 @@
 # CRM & Omnichannel Messaging
+> Last checked: 2026-11-22 (Chat Channels use compact cards/card-only phone lists; Meta credentials, Test & Subscribe, uniqueness, Trash/webhook behavior and superadmin access unchanged)
 > Last checked: 2026-11-22 (Quick Replies use compact cards and card-only phone lists; Inbox insertion, active filtering, Trash and permissions unchanged)
 > Last checked: 2026-11-22 (FAQs use compact cards and card-only phone lists; keyword matching, auto-reply and contact-page behavior unchanged)
 > Last checked: 2026-11-16 (Quotations admin pilot: four KPI cards, real-status tabs, compact rows/phone cards with Edit + workflow `⋯`, open-card create/edit form with sticky save, and the same list layer on Trash; public quotation page unchanged)
@@ -113,7 +114,7 @@ The CRM & Omnichannel Messaging module manages sales leads, customer inquiries, 
 | `app/Filament/Resources/Quotations/Tables/QuotationsTable.php` | Two-line quotation rows, party/valid/total/status columns, Edit primary action, workflow `⋯` menu and expiring filter. |
 | `app/Filament/Resources/Quotations/Schemas/QuotationForm.php` | Quotation → Items → Totals open-card form, with Totals beside Items on desktop. |
 | `app/Filament/Resources/Quotations/Support/QuotationListData.php` | Four Quotations KPI values (open, expiring, converted, total open value) inside ModuleGuard. |
-| `app/Filament/Resources/ConversationChannels/ConversationChannelResource.php` | Channel configuration (Cloud API, Web QR, Messenger, Telegram, SMS). Super Admin only (also its delete and Trash). Trash page `Pages/TrashedConversationChannels.php` (T4b). |
+| `app/Filament/Resources/ConversationChannels/ConversationChannelResource.php` | Channel configuration (Cloud API, Web QR, Messenger, Telegram, SMS); compact rows/phone cards, Chat Channel and Credentials & Webhook Setup cards, diagnostics, Test & Subscribe under `⋯` and Restore-first Trash. Super Admin only (also delete and Trash; `Pages/TrashedConversationChannels.php`, T4b). |
 | `app/Filament/Resources/Broadcasts/BroadcastResource.php` | Marketing broadcast campaign builder with audience filters and scheduling. |
 | `app/Filament/Resources/QuickReplies/QuickReplyResource.php` | Canned response snippet manager with compact rows/phone cards, Active filter, card-styled Quick Reply form and Restore-first Trash (`Pages/TrashedQuickReplies.php`, T3); Inbox insertion unchanged. |
 | `app/Filament/Resources/CompanyFaqs/CompanyFaqResource.php` | Customer-facing FAQ manager shared by the storefront contact page and keyword AI replies; compact rows/phone cards, FAQ/Matching form cards, Active filter and Restore-first Trash (`Pages/TrashedCompanyFaqs.php`). |

@@ -1,5 +1,24 @@
 # Update Notes
 
+## 2026-11-22 — Chat Channels pilot
+
+What changed:
+- CRM → Chat Channels now use compact desktop rows with channel/company/provider, external ID, connection diagnostics, active state and conversations; phones use card-only channels with diagnostics, last webhook and Edit/`⋯`.
+- The list has pinned New chat channel, search, Provider and Active filters. Test & Subscribe stays available under `⋯`.
+- Create/edit use Chat Channel and Credentials & Webhook Setup cards; secret fields stay blank until replaced, with the existing conditional validation and InfoTips.
+- Trash uses Restore primary and permanent delete under `⋯`.
+
+Verification:
+- `ChatChannelsPilotTest` 1 passed (17 assertions); channel/trash regression 33 passed (298); admin navigation 15 passed (192); translation/info-tip 4 passed (31,260).
+- Browser checks at 1440px, 768px, 390px, 360px and 320px in English and Bangla; no horizontal overflow. Captures in `docs/design/chat-channels-pilot/`.
+- Dark-mode list check; `npm run build` passed.
+
+Unchanged:
+- Meta credentials and secret-preservation, Test & Subscribe, provider/external-ID uniqueness, superadmin-only access, Trash/webhook behavior, company scope and permissions.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-22 — Quick Replies pilot
 
 What changed:
