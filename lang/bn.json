@@ -7706,5 +7706,12 @@
     "How to buy": "কীভাবে কিনবেন",
     "FAQ": "সাধারণ প্রশ্ন",
     "Testimonials": "প্রশংসাপত্র",
-    "Custom text/HTML": "কাস্টম টেক্সট/HTML"
+    "Custom text/HTML": "কাস্টম টেক্সট/HTML",
+    "Homepage Carousels": "হোমপেজ ক্যারোসেল",
+    "Homepage carousel": "হোমপেজ ক্যারোসেল",
+    "Carousel": "ক্যারোসেল",
+    "New carousel": "নতুন ক্যারোসেল",
+    "Homepage carousels trash": "হোমপেজ ক্যারোসেল ট্র্যাশ",
+    "No homepage carousels yet": "এখনো কোনো হোমপেজ ক্যারোসেল নেই",
+    "Add a curated product row to the storefront homepage.": "স্টোরফ্রন্ট হোমপেজে একটি বাছাই করা পণ্যের সারি যোগ করুন।"
 }

@@ -1,5 +1,23 @@
 # Update Notes
 
+## 2026-11-22 — Storefront Homepage Carousels pilot
+
+What changed:
+- The list now has pinned New carousel, search, an Active filter, compact desktop rows and phone cards with title, subtitle, company, active status, product count and sort order.
+- Create/edit use Carousel and Products cards with responsive columns; selected products now resolve to names in the multiple picker.
+- Trash uses Restore primary and permanent delete under the menu.
+
+Verification:
+- `ProductCarouselTest` 4 passed (29 assertions); `CatalogTrashTest` 24 passed (139); translation/info-tip 4 passed (30,872).
+- Browser checks at 1440px, 768px, 390px, 360px and 320px in English and Bangla; captures in `docs/design/carousels-pilot/`.
+- Dark-mode list/edit check; `npm run build` passed; no page overflow at 320/360/390/768/1366/1440.
+
+Unchanged:
+- Only active available products show publicly, carousel ordering, company scope, hand-picked products, Delete → Trash, restore and `canManageSettings` permissions.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-22 — Storefront Offers pilot
 
 What changed:
