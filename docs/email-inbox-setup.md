@@ -106,6 +106,18 @@ password. A new token (CRM → Emails → Email inbox settings → New token) st
   stay), so some newsletters look plainer than in Gmail.
 - No read tracking, no auto-reply and no pictures loaded from other servers unless the mailbox allows it.
 
+## Who may open which mailbox
+
+By default everyone with CRM access (`crm.view`) opens every mailbox of the company. To keep a person to some mailboxes
+only (for example a sales admin to `sales@`): **Users → edit the person → Company Access → Email mailboxes this person
+can open**, choose the mailboxes, save. Only a Super Admin sees this field enabled. Empty means all mailboxes again.
+
+A limited person does not see the other mailboxes anywhere: not in the mailbox switcher, not through a changed address,
+not in the list, search, the Inbox number or an opened conversation, not for file downloads, not as someone a
+conversation can be given to, and no bell or phone alert for their new mail. The limit is per company. A person limited
+to mailboxes that were later deleted sees "No mailbox for you", never everything. Mailbox settings (Settings → Email
+inbox) need Settings access and are not limited by this.
+
 
 ## Importing the old mailboxes (IMAP)
 

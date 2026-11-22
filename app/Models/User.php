@@ -5,6 +5,7 @@ namespace App\Models;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Models\Concerns\ValidatesEmailAddress;
 use App\Services\AuditLogService;
+use App\Services\Email\Inbox\EmailMailboxAccess;
 use App\Services\ImsOfficeCompanies;
 use App\Services\TradePortalCompanies;
 use App\Support\AppDeployment;
@@ -789,6 +790,12 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         return $this->belongsToMany(Company::class)
             ->withPivot(['role', 'is_default'])
             ->withTimestamps();
+    }
+
+    /** Whether this person may open the email mailbox (owner request 2026-11-19); the CRM permission is checked separately. */
+    public function canOpenEmailMailbox(EmailMailbox|int $mailbox): bool
+    {
+        return app(EmailMailboxAccess::class)->canOpen($this, $mailbox);
     }
 
     public function pushDevices(): HasMany

@@ -7,6 +7,7 @@ use App\Filament\Resources\Users\UserResource;
 use App\Models\Company;
 use App\Models\User;
 use App\Services\BusinessNotificationService;
+use App\Services\Email\Inbox\EmailMailboxAccess;
 use Filament\Resources\Pages\CreateRecord;
 use Illuminate\Database\Eloquent\Model;
 
@@ -19,6 +20,9 @@ class CreateUser extends CreateRecord
     protected array $companyIds = [];
 
     protected ?int $defaultCompanyId = null;
+
+    /** @var array<int, int> */
+    protected array $emailMailboxIds = [];
 
     protected function getHeaderActions(): array
     {
@@ -41,7 +45,12 @@ class CreateUser extends CreateRecord
             null,
         );
 
-        unset($data['company_ids'], $data['default_company_id']);
+        // Which email mailboxes the person may open (owner request 2026-11-19): only a Super Admin sets it.
+        $this->emailMailboxIds = auth()->user()?->canChangePermissions()
+            ? array_values(array_filter(array_map('intval', (array) ($data['email_mailbox_ids'] ?? []))))
+            : [];
+
+        unset($data['company_ids'], $data['default_company_id'], $data['email_mailbox_ids']);
 
         return $data;
     }
@@ -51,6 +60,10 @@ class CreateUser extends CreateRecord
         $record = parent::handleRecordCreation($data);
 
         $this->syncCompanyAccess($record);
+
+        if ($this->emailMailboxIds !== []) {
+            app(EmailMailboxAccess::class)->sync($record, $this->emailMailboxIds, auth()->user()->assignableCompanyIds());
+        }
 
         return $record;
     }

@@ -174,6 +174,10 @@ class EmailThreadActions
             throw new AuthorizationException('That person cannot be given email of this company.');
         }
 
+        if ($user !== null && ! $user->canOpenEmailMailbox((int) $thread->mailbox_id)) {
+            throw new AuthorizationException('That person may not open this mailbox.');
+        }
+
         $thread->forceFill(['assigned_to' => $user?->getKey()])->save();
 
         return $thread;

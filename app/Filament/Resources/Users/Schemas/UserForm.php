@@ -3,8 +3,10 @@
 namespace App\Filament\Resources\Users\Schemas;
 
 use App\Models\Company;
+use App\Models\EmailMailbox;
 use App\Models\User;
 use App\Models\UserRole;
+use App\Services\Email\Inbox\EmailMailboxAccess;
 use App\Support\AdminPassword;
 use Filament\Actions\Action;
 use Filament\Forms\Components\CheckboxList;
@@ -19,6 +21,40 @@ use App\Support\Lang;
 
 class UserForm
 {
+    /**
+     * The email mailboxes the editor can hand out, grouped by company: [company name => [mailbox id => address]].
+     *
+     * @return array<string, array<int, string>>
+     */
+    protected static function emailMailboxOptions(): array
+    {
+        if (! SchemaFacade::hasTable('email_mailboxes')) {
+            return [];
+        }
+
+        $companies = Company::query()
+            ->where('is_active', true)
+            ->whereIn('id', auth()->user()?->assignableCompanyIds() ?? [])
+            ->orderBy('name')
+            ->pluck('name', 'id');
+
+        $boxes = EmailMailbox::withoutGlobalScopes()
+            ->whereIn('company_id', $companies->keys())
+            ->orderBy('id')
+            ->get(['id', 'company_id', 'name', 'address'])
+            ->groupBy('company_id');
+
+        $options = [];
+
+        foreach ($companies as $companyId => $companyName) {
+            foreach ($boxes->get($companyId, collect()) as $box) {
+                $options[$companyName][$box->getKey()] = $box->address;
+            }
+        }
+
+        return $options;
+    }
+
     public static function configure(Schema $schema): Schema
     {
         return $schema
@@ -173,6 +209,23 @@ class UserForm
                                         ? (int) $default
                                         : null,
                                 );
+                            }),
+
+                        // Owner request 2026-11-19: a sales admin sees the sales mailbox only. Empty = every mailbox
+                        // of the person's companies; chosen = only those (per company). Only a Super Admin changes
+                        // it, like the role; EditUser / CreateUser ignore it for anyone else.
+                        Select::make('email_mailbox_ids')
+                            ->label(__('Email mailboxes this person can open'))
+                            ->multiple()
+                            ->placeholder(__('All mailboxes'))
+                            ->options(fn (): array => self::emailMailboxOptions())
+                            ->searchable()
+                            ->disabled(fn (): bool => ! (auth()->user()?->canChangePermissions() ?? false))
+                            ->infoTip(__('Leave empty to let this person open every mailbox of their companies. Choose some to limit them to those mailboxes only: they will not see, search, get alerts for or download files of any other mailbox. A company with none chosen stays fully open.'))
+                            ->columnSpanFull()
+                            ->visible(fn (): bool => SchemaFacade::hasTable('email_mailbox_user'))
+                            ->afterStateHydrated(function (Select $component, ?User $record): void {
+                                $component->state($record?->exists ? app(EmailMailboxAccess::class)->selectedIds($record) : []);
                             }),
                     ])
                     ->columns(2)

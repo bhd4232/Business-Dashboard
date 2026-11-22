@@ -9,7 +9,15 @@
     $company = $this->company();
 @endphp
 <x-filament-panels::page class="zz-mail-page">
-    @if ($mailbox === null)
+    @if ($mailbox === null && $this->hasNoMailboxOfTheirs())
+        <x-filament::section>
+            <div class="zz-mail-empty">
+                <x-filament::icon icon="heroicon-o-lock-closed" class="zz-mail-empty-icon" aria-hidden="true" />
+                <h2>{{ __('No mailbox for you') }}</h2>
+                <p>{{ __('You have not been given any mailbox of this company. Ask the owner to give you the mailbox you work with.') }}</p>
+            </div>
+        </x-filament::section>
+    @elseif ($mailbox === null)
         <x-filament::section>
             <div class="zz-mail-empty">
                 <x-filament::icon icon="heroicon-o-envelope" class="zz-mail-empty-icon" aria-hidden="true" />
