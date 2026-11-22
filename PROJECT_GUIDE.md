@@ -1874,6 +1874,14 @@ Do not leave business-critical behavior only in code or conversation history.
 - Product media follow-up (2026-11-22): the list shows a 40px thumbnail in desktop rows and a 44px image in phone cards, with an initial-tile fallback; the phone list is card-only with no duplicate desktop cells. The view keeps an 88px desktop thumbnail and uses a full-width 4:3 image on phones. `ProductsTable` uses `filament/products/table-thumbnail.blade.php`, and `filament/products/list-card.blade.php` carries the card media.
 - Tests: `ProductsPilotTest`, `ProductViewDesignTest`, `ProductQuickEditTest`, `ProductTrashTest`, `ProductHeaderActionsResponsiveTest`, `ProductStatsOverviewTest`, `TranslationParityTest`, `InfoTipGuardTest`.
 
+### Hero Slides pilot (2026-11-22)
+
+- The list has a pinned New hero slide, search, an Active filter, compact desktop rows with a cover thumbnail and card-only phone banners. Each card shows heading/eyebrow/subheading, active status, site/company, theme, sort order, destination and optional schedule; Edit is primary.
+- Create/edit use Slide, Images, Content and Schedule cards. The existing image upload/editor, Media Hub picker, Fit-to-frame toggle, InfoTips, theme/template/site controls and dirty-only save flow remain; the Edit header has Save changes and Delete.
+- `ListStorefrontSlides` / `TrashedStorefrontSlides` use `HasListPageDesign`; `StorefrontSlideResource` provides the cover/phone `ViewColumn`s, and `filament/storefront-slides/list-card.blade.php` carries the mobile card. Trash uses Restore primary and permanent delete under `⋯`.
+- Banner pagination display, theme/template tagging, site scope, scheduling, image specs, Delete → Trash, company scope and `canManageSettings` access are unchanged. No KPI strip was added.
+- Tests: `StorefrontSlidesPilotTest`, `StorefrontSlideTest`, `CatalogTrashTest`, `TranslationParityTest`, `InfoTipGuardTest`, `AdminNavigationClustersTest`.
+
 ### Product Reviews moderation pilot (2026-11-22)
 
 - The desktop list shows product, customer/order, rating stars, comment, status and submitted time in compact rows; phones show card-only review cards with a rating tile, quoted comment, Approve primary and Reject under `⋯`.
