@@ -1,5 +1,24 @@
 # Update Notes
 
+## 2026-11-22 — Knowledge Base pilot
+
+What changed:
+- CRM → Knowledge Base now uses compact desktop rows with title/file, active state and updated time; phones use card-only documents with content excerpt and Edit primary.
+- The list has pinned New knowledge document, search and an Active filter. Test a question and Trash remain in the header.
+- Create/edit use one Document card with the existing Import file action, content InfoTip and dirty-only save flow.
+- Trash uses Restore primary and permanent delete under `⋯`.
+
+Verification:
+- `KnowledgeDocumentsPilotTest` 1 passed (16 assertions); knowledge/trash regression 26 passed (231); admin navigation 15 passed (192); translation/info-tip 4 passed (31,276).
+- Browser checks at 1440px, 768px, 390px, 360px and 320px in English and Bangla; no horizontal overflow. Captures in `docs/design/knowledge-base-pilot/`.
+- Dark-mode list check; `npm run build` passed.
+
+Unchanged:
+- AI lookup/passage search, active filtering, content limits, import-file behavior, content.delete permission, cache clearing, company scope, Delete → Trash, restore/permanent delete and permissions.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-22 — Chat Channels pilot
 
 What changed:
