@@ -11,6 +11,8 @@ What changed:
 - `CLAUDE.md`: new rule "Production status": the ERP is live on MySQL with real data (owner-confirmed 2026-11-22).
 - `docs/codebase-map/api-integrations.md` (middleware row, Last checked), `CHANGELOG.md`, `tests/Feature/CloudflareClientIpTest.php` (6 tests: off by default, on, IPv6, non-Cloudflare hop cannot fake the header, a fake Cloudflare address earlier in the chain does not count, missing or invalid header).
 
+Merge of `origin/main` (clean, no conflicts) brought the table `email_mailbox_user`; `UserTrashTest` (every column that points at users is sorted) then failed, so `email_mailbox_user.user_id` was added to `UserTrashService::NOT_RECORDS` (access list, not a record the user made).
+
 Known limits: the Next.js website (separate repository) needs the same real-IP handling on its own side; `nginx.conf` was deliberately not touched (the `/build/` long cache is a Cloudflare cache rule, no change to the live container); a Cloudflare range missing from `RANGES` only means those visitors are not recognised (the proxy address is used, as today). No user-visible text, so no new lang keys.
 
 Verification: `php artisan test --filter=CloudflareClientIpTest` 6 passed (plain command, no `--env`). Full `php artisan test`: 4846 passed, 2 skipped, 0 failed.

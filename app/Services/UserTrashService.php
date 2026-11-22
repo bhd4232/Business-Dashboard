@@ -97,6 +97,8 @@ class UserTrashService
         'app_update_deliveries.user_id',
         'audit_logs.user_id',
         'company_user.user_id',
+        // Which email mailboxes a staff member may open (owner request 2026-11-19): access given to the account, not something the user did.
+        'email_mailbox_user.user_id',
         'push_devices.user_id',
         // The person Reseller Settings names to pay withdrawals (owner request 2026-11-20): a setting, not something the user did.
         // A user in Trash or without the right is skipped and the voucher goes to the first super admin.
