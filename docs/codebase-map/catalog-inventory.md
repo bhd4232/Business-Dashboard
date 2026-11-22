@@ -1,4 +1,5 @@
 # Catalog & Inventory
+> Last checked: 2026-11-22, branch `feature/erp-pages-pilot` (Product Reviews use compact moderation rows/phone cards; Approve primary, Reject under `⋯`, Restore-first Trash; no model, visibility, bulk-action or permission change)
 > Last checked: 2026-11-22, branch `feature/erp-pages-pilot` (Product list/view show media thumbnails; desktop rows 40px and view 88px, phone cards 44px and view full-width 4:3; missing-image initials fallback and card-only phone list; no model, query, stock, pricing or permission change)
 > Last checked: 2026-11-22, branch `feature/erp-pages-pilot` (Transfer history uses compact report rows and phone transfer cards; no query, filter, stock or permission change)
 > Last checked: 2026-11-21, branch `feature/erp-pages-pilot` (Stock by warehouse uses compact report rows and phone cards; no stock query, low-stock or permission change)
@@ -92,6 +93,10 @@ The Catalog & Inventory module manages products, variants, categories, digital m
 | `app/Filament/Resources/Products/Pages/CreateProduct.php` | Create form for new simple or variable catalog items. |
 | `app/Filament/Resources/Products/Pages/EditProduct.php` | Edit page for product data, variant matrices, and media. |
 | `app/Filament/Resources/Products/Pages/ViewProduct.php` | Product view page with the approved identity/fact/card/fold layout; the identity image is an 88px desktop thumbnail and a full-width 4:3 image on phones, with an initials/icon fallback; relation managers render as stacked folds. |
+| `app/Filament/Resources/ProductReviews/ProductReviewResource.php` | Storefront review moderation list: product, customer/order, stars, comment, status and submitted time; Approve primary and Reject under `⋯`; no create/edit/view. |
+| `app/Filament/Resources/ProductReviews/Pages/ListProductReviews.php` | Compact review list layer with Trash action and card-only phone rows. |
+| `app/Filament/Resources/ProductReviews/Pages/TrashedProductReviews.php` | Restore-first review Trash with permanent delete under `⋯`. |
+| `resources/views/filament/product-reviews/list-card.blade.php` | Phone review card with rating tile, quoted comment, status and submitted/trash time. |
 | `app/Filament/Resources/Products/Support/ProductViewData.php` | Read-only product view data: image/gallery URLs, prices, stock facts, tiers, variants, status and labels. |
 | `resources/views/filament/products/view-*.blade.php` | Product view head, facts, details/wholesale, variations, media and description partials. |
 | `resources/views/filament/products/ledger-relation-manager.blade.php` | Product support-table fold used by Stock Movement History and Videos. |

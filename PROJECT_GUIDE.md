@@ -1874,6 +1874,13 @@ Do not leave business-critical behavior only in code or conversation history.
 - Product media follow-up (2026-11-22): the list shows a 40px thumbnail in desktop rows and a 44px image in phone cards, with an initial-tile fallback; the phone list is card-only with no duplicate desktop cells. The view keeps an 88px desktop thumbnail and uses a full-width 4:3 image on phones. `ProductsTable` uses `filament/products/table-thumbnail.blade.php`, and `filament/products/list-card.blade.php` carries the card media.
 - Tests: `ProductsPilotTest`, `ProductViewDesignTest`, `ProductQuickEditTest`, `ProductTrashTest`, `ProductHeaderActionsResponsiveTest`, `ProductStatsOverviewTest`, `TranslationParityTest`, `InfoTipGuardTest`.
 
+### Product Reviews moderation pilot (2026-11-22)
+
+- The desktop list shows product, customer/order, rating stars, comment, status and submitted time in compact rows; phones show card-only review cards with a rating tile, quoted comment, Approve primary and Reject under `⋯`.
+- `ListProductReviews` / `TrashedProductReviews` use `HasListPageDesign`; `ProductReviewResource` feeds the compact table and `filament/product-reviews/list-card.blade.php` supplies the phone card. Trash uses Restore primary and permanent delete under `⋯`.
+- Search, status filter, bulk Approve/Reject, Delete → Trash, company scope and `canManageSettings` access are unchanged. No create/edit/view page or KPI strip was added.
+- Tests: `ProductReviewsPilotTest`, `ProductReviewTest`, `CatalogTrashTest`, `TranslationParityTest`, `InfoTipGuardTest`, `AdminNavigationClustersTest`.
+
 ### Vouchers list and form pilot (2026-11-14)
 
 - `VoucherListData::cards()` + `filament/vouchers/list-kpis.blade.php` feed the four KPI cards; `ListVouchers::getTabs()` provides All/Pending/Verified/Paid; `filament/vouchers/list-card.blade.php` is the phone card.
