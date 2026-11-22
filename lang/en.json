@@ -7919,5 +7919,7 @@
     "Order link added as internal activity": "Order link added as internal activity",
     "Order link sent": "Order link sent",
     "Order link created, but the channel could not send it": "Order link created, but the channel could not send it",
-    "Not connected": "Not connected"
+    "Not connected": "Not connected",
+    "Opened :time": "Opened :time",
+    "Chats and website leads waiting for a person, how long each waited, and how it ended. An item is late after its response target passes.": "Chats and website leads waiting for a person, how long each waited, and how it ended. An item is late after its response target passes."
 }

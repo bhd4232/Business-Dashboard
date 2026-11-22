@@ -1881,6 +1881,14 @@ Do not leave business-critical behavior only in code or conversation history.
 - `ListKnowledgeDocuments` / `TrashedKnowledgeDocuments` use `HasListPageDesign`; `KnowledgeDocumentResource` provides the phone `ViewColumn`, and `filament/knowledge-documents/list-card.blade.php` carries the card. AI lookup, active filtering, content limits, content.delete permission and cache clearing are unchanged. No KPI strip was added.
 - Tests: `KnowledgeDocumentsPilotTest`, `KnowledgeBaseTest`, `SystemContentTrashTest`, `TranslationParityTest`, `InfoTipGuardTest`, `AdminNavigationClustersTest`.
 
+### Needs attention pilot (2026-11-22)
+
+- CRM → Needs attention now has compact desktop rows with customer/opened time, reason/note, waited/Late, first reply, handled by and outcome. Phones use card-only items with the same facts, Open inbox/Open lead primary and Claim/Done direct icon actions.
+- The page heading uses the shared ⓘ for the queue explanation. Search is first on phones, followed by the filter control, active filters and cards.
+- `NeedsAttention` adds `getHeading` and `getPageClasses`; `resources/views/filament/pages/needs-attention.blade.php` is the page view and `filament/needs-attention/card.blade.php` is the phone card. Scoped `zz-attention-*` CSS is in `theme.css`.
+- Search/filter queries, 15-second polling, Open inbox/Open lead, Claim, Done, response target, company scope and `crm.view`/`crm.manage` permissions are unchanged. No KPI strip, create/edit page or Trash was added.
+- Tests: `NeedsAttentionPilotTest`, `AttentionQueueTest`, `AiHandoverRulesTest`, `CrmTrashTest`, `AdminNavigationClustersTest`, `TranslationParityTest`, `InfoTipGuardTest`. Captures: `docs/design/needs-attention-pilot/`.
+
 ### Agent Desk pilot (2026-11-22)
 
 - CRM → Agent Desk now uses a compact Instructions card, Test chat card and version history. On desktop About/Voice sit side by side and Test chat is beside the editor; phones stack them and make the test controls full width.

@@ -1,5 +1,25 @@
 # Update Notes
 
+## 2026-11-22 — Needs attention pilot
+
+What changed:
+- CRM → Needs attention now uses compact two-line desktop rows: Customer/opened time, Reason/note, Waited/Late, First reply, Handled by and Outcome.
+- Phones use card-only queue items with the same facts. Open inbox/Open lead is the primary action; Claim and Done remain direct icon actions.
+- Search is first on phones, followed by the filter control and the active filter row, then the cards.
+- The page heading has a shared ⓘ explanation of the queue and its late rule.
+
+Verification:
+- `NeedsAttentionPilotTest` 3 passed (22 assertions); attention/trash/navigation regression 60 passed (506); translation/info-tip 4 passed (31,704).
+- Browser checks at 1440px, 1024px, 768px, 390px, 360px and 320px in English and Bangla; no horizontal overflow or page errors. Captures in `docs/design/needs-attention-pilot/`.
+- Dark-mode desktop and phone checks; `npm run build` passed.
+
+Unchanged:
+- Search, Show/reason/outcome filters, Late only and Given to me, 15-second polling, Open inbox/Open lead, Claim, Done, response target, company scope and `crm.view`/`crm.manage` permissions.
+- This is a Tier B queue: no KPI strip, create/edit page or Trash was added.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-22 — Agent Desk pilot
 
 What changed:
