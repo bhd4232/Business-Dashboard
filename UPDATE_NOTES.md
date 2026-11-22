@@ -1,5 +1,24 @@
 # Update Notes
 
+## 2026-11-22 — Product list and view media pilot
+
+What changed:
+- Product list desktop rows show a 40×40 product thumbnail in the existing Image column. Products without a usable image show an initial tile, never a broken-image icon.
+- Product list phone cards show a 44×44 image beside the product name and SKU; the phone list is now card-only again, with no duplicated desktop cells or inflated rows.
+- Product view keeps an 88×88 thumbnail on desktop and uses a full-width 4:3 product image above the identity card on phones.
+- The existing missing-image icon fallback is retained in the product view.
+
+Verification:
+- `ProductsPilotTest` + `ProductViewDesignTest` 3 passed (40 assertions); the wider product regression set 27 passed (166); translation/info-tip 4 passed (30,872).
+- Browser checks at 1440px, 768px, 390px, 360px and 320px in English and Bangla; no horizontal overflow. Captures in `docs/design/product-media-pilot/`.
+- Dark-mode list/view checks; `npm run build` passed.
+
+Unchanged:
+- Product fields, image storage rules, search, filters, tabs, KPIs, Quick Edit/View/Edit actions, permissions, stock/pricing/company scope and Delete → Trash.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-22 — Storefront Homepage Carousels pilot
 
 What changed:

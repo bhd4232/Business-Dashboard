@@ -31,6 +31,13 @@ class ProductsPilotTest extends TestCase
             'name' => 'Pilot Product', 'sku' => 'PILOT-1', 'category_id' => $category->getKey(),
             'price' => 100, 'sale_price' => 100, 'cost_price' => 60, 'stock' => 2,
             'reorder_level' => 5, 'unit' => 'pcs', 'is_active' => true,
+            'status' => Product::STATUS_AVAILABLE, 'image' => 'products/pilot-product.jpg',
+        ]);
+
+        Product::query()->create([
+            'name' => 'Camera Stand', 'sku' => 'PILOT-2', 'category_id' => $category->getKey(),
+            'price' => 200, 'sale_price' => 200, 'cost_price' => 120, 'stock' => 4,
+            'reorder_level' => 2, 'unit' => 'pcs', 'is_active' => true,
             'status' => Product::STATUS_AVAILABLE,
         ]);
 
@@ -45,7 +52,11 @@ class ProductsPilotTest extends TestCase
         }
 
         $this->assertStringContainsString('zz-product-card', $html);
+        $this->assertStringContainsString('zz-product-card-media', $html);
+        $this->assertStringContainsString('zz-product-list-thumb', $html);
+        $this->assertStringContainsString('pilot-product.jpg', $html);
         $this->assertStringContainsString('Pilot Product', $html);
+        $this->assertStringContainsString('Camera Stand', $html);
         $this->assertStringContainsString('zz-list-page', $html);
     }
 }
