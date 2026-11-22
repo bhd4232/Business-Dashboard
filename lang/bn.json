@@ -7713,5 +7713,13 @@
     "New carousel": "নতুন ক্যারোসেল",
     "Homepage carousels trash": "হোমপেজ ক্যারোসেল ট্র্যাশ",
     "No homepage carousels yet": "এখনো কোনো হোমপেজ ক্যারোসেল নেই",
-    "Add a curated product row to the storefront homepage.": "স্টোরফ্রন্ট হোমপেজে একটি বাছাই করা পণ্যের সারি যোগ করুন।"
+    "Add a curated product row to the storefront homepage.": "স্টোরফ্রন্ট হোমপেজে একটি বাছাই করা পণ্যের সারি যোগ করুন।",
+    "Reviews": "রিভিউ",
+    "Product review": "প্রোডাক্ট রিভিউ",
+    "Product Reviews": "প্রোডাক্ট রিভিউ",
+    "Reviews trash": "রিভিউ ট্র্যাশ",
+    "No product reviews yet": "এখনো কোনো প্রোডাক্ট রিভিউ নেই",
+    "Customer reviews from completed orders appear here for approval.": "সম্পন্ন অর্ডারের কাস্টমার রিভিউ অনুমোদনের জন্য এখানে দেখা যাবে।",
+    "Reviews approved": "রিভিউ অনুমোদিত হয়েছে",
+    "Reviews rejected": "রিভিউ প্রত্যাখ্যাত হয়েছে"
 }

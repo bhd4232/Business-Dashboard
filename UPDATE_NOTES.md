@@ -1,5 +1,24 @@
 # Update Notes
 
+## 2026-11-22 — Product Reviews pilot
+
+What changed:
+- Product Reviews now use compact desktop rows and card-only phone lists with a rating tile, product/customer/order, status, quoted comment and submitted time.
+- Approve is the primary row action; Reject moves under `⋯`. Bulk Approve/Reject and Delete are unchanged.
+- Trash uses Restore primary and permanent delete under `⋯`, with the moved-to-trash time on the card.
+- The page keeps its plain header (no invented KPI) and has no create, edit or view page.
+
+Verification:
+- `ProductReviewsPilotTest` 2 passed (20 assertions); review/storefront regression 30 passed (172); admin navigation 15 passed (192); translation/info-tip 4 passed (30,904).
+- Browser checks at 1440px, 768px, 390px, 360px and 320px in English and Bangla; no horizontal overflow. Captures in `docs/design/product-reviews-pilot/`.
+- Dark-mode list check; `npm run build` passed.
+
+Unchanged:
+- Search, status filter, bulk moderation, Delete → Trash, restore/permanent delete, review approval rules, storefront visibility, company scope and `canManageSettings` access.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-22 — Product list and view media pilot
 
 What changed:
