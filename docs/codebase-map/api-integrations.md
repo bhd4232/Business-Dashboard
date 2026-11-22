@@ -1,5 +1,5 @@
 # API & Integrations
-> Last checked: 2026-11-22 (b), branch `claude/funny-lamport-a3a61v` (`GET /site` gained `content`, `contact.address` / `phone_display` / `whatsapp_display` / `lines` and `hero.secondary_cta_label`: `StorefrontWebsiteContent`)
+> Last checked: 2026-11-22 (c), branch `claude/funny-lamport-a3a61v` (five content-list calls: `StorefrontContentController`); before it: 2026-11-22 (b), branch `claude/funny-lamport-a3a61v` (`GET /site` gained `content`, `contact.address` / `phone_display` / `whatsapp_display` / `lines` and `hero.secondary_cta_label`: `StorefrontWebsiteContent`)
 > Last checked: 2026-11-22, branch `claude/funny-lamport-a3a61v` (product card/detail: `model`, `short_description`, `price_visible`, `availability`, `lead_time`, `specs`, `documents`, own `seo`; cart issue `quote_only`; listing rule `Product::scopeListedOnWebsite()`)
 > Last checked: 2026-11-21, branch `claude/funny-lamport-a3a61v` (quote-request file + customer list, `StorefrontReviewController`, limiter `storefront-review`); before it: 2026-11-19 (`POST v1/storefront/quote-requests`, `StorefrontQuoteRequestController`, limiter `storefront-lead`); before it: 2026-11-12 (Amazon source plus catalog-only imports on the purchase-import API; before it, 2026-11-11: browser-side media upload fallback; before it, 2026-11-10: pairing/capture API and token middleware; before it, 2026-10-20, commit 0e5316d)
 > Last checked: 2026-11-19 (Bangla text is written only on request, through `App\Services\Translation\*`); before it, 2026-11-18 (Bangla versions of storefront text: `HasTranslations`, `ContentLocale`, `ContentTranslationService`, `storefront:translate-drafts`); before it, 2026-11-18 (new route `POST /api/android-releases`, the CI upload of Android app builds, see `docs/android-app-update.md`); before that: 2026-11-12 (Amazon source plus catalog-only imports on the purchase-import API; before it, 2026-11-11: browser-side media upload fallback; before it, 2026-11-10: pairing/capture API and token middleware; before it, 2026-10-20, commit 0e5316d)
@@ -41,6 +41,7 @@ The API & Integrations module manages machine-to-machine integrations, headless 
 | `app/Http/Controllers/Api/V1/ProductController.php` | External website API: lists products, views SKUs, and updates price/stock via PATCH. |
 | `app/Http/Controllers/Api/V1/OrderController.php` | External website API: submits new customer orders and queries order status. |
 | `app/Http/Controllers/Api/V1/LeadController.php` | External website API: ingests inquiries and leads from contact forms. |
+| `app/Http/Controllers/Api/V1/StorefrontContentController.php` | Next.js API: the website's short content lists, `GET /api/v1/storefront/testimonials`, `/faqs`, `/stats`, `/certifications`, `/partners` (active items in the owner's order, text in the request's language). |
 | `app/Http/Controllers/Api/V1/StorefrontController.php` | Next.js API: serves site metadata, categories, products, slides, collections, and pages. |
 | `app/Http/Controllers/Api/V1/StorefrontCheckoutController.php` | Next.js API: calculates checkout price quotes, places orders, and finalizes payments. |
 | `app/Http/Controllers/Api/V1/StorefrontOrderTrackingController.php` | Next.js API: tracks parcel status using order number and phone or secure token. |
@@ -138,6 +139,11 @@ The API & Integrations module manages machine-to-machine integrations, headless 
   - `GET|HEAD api/v1/storefront/slides` -> `App\Http\Controllers\Api\V1\StorefrontController@slides`
   - `GET|HEAD api/v1/storefront/pages` -> `App\Http\Controllers\Api\V1\StorefrontController@pages`
   - `GET|HEAD api/v1/storefront/pages/{slug}` -> `App\Http\Controllers\Api\V1\StorefrontController@page`
+  - `GET|HEAD api/v1/storefront/testimonials` -> `App\Http\Controllers\Api\V1\StorefrontContentController@testimonials`
+  - `GET|HEAD api/v1/storefront/faqs` -> `App\Http\Controllers\Api\V1\StorefrontContentController@faqs`
+  - `GET|HEAD api/v1/storefront/stats` -> `App\Http\Controllers\Api\V1\StorefrontContentController@stats`
+  - `GET|HEAD api/v1/storefront/certifications` -> `App\Http\Controllers\Api\V1\StorefrontContentController@certifications`
+  - `GET|HEAD api/v1/storefront/partners` -> `App\Http\Controllers\Api\V1\StorefrontContentController@partners`
   - `POST api/v1/storefront/checkout/quote` -> `App\Http\Controllers\Api\V1\StorefrontCheckoutController@quote`
   - `POST api/v1/storefront/checkout` -> `App\Http\Controllers\Api\V1\StorefrontCheckoutController@place`
   - `POST api/v1/storefront/checkout/payments/{payment}/finalize` -> `App\Http\Controllers\Api\V1\StorefrontCheckoutController@finalizePayment`

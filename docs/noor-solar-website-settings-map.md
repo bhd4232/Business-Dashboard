@@ -2,7 +2,7 @@
 
 Owner decision (2026-11-17..19): the Noor Solar website (noorsolaren.com, repo `bhd4232/noorsolarweb`) keeps its Next.js frontend and its design, and stops having its own backend (its own database and `/admin`). The ERP becomes the backend, **every setting of the old backend must exist in the ERP**, and **Bangla and English are separate fields**.
 
-This file lists each old setting, where it is now, and what is still open. It is the mapping the data import (step 6) and the frontend wiring (step 7) follow. Last checked: 2026-11-22.
+This file lists each old setting, where it is now, and what is still open. It is the mapping the data import (step 6) and the frontend wiring (step 7) follow. Last checked: 2026-11-22 (step 5a added).
 
 Language rule everywhere: the English text is the base column (or the item's own field); the Bangla text is `translations.<field>.bn` (`App\Models\Concerns\HasTranslations`; inside a JSON list item the item carries its own `translations`). The website asks with `?lang=bn` or `?lang=en`; a missing Bangla text falls back to the English one, never to a blank.
 
@@ -32,7 +32,7 @@ Admin: **Site → Storefront Settings → the Next.js site row**. API: `GET /api
 | `businessPhotos` (9 named photos) | `business_photos` (slots in `StorefrontSetting::BUSINESS_PHOTO_SLOTS`) | Website Content → Business photos | `content.photos.<slot>` (absolute link) | **new (step 2)** |
 | `googleBusinessProfile`, `googleReviewUrl`, `googleMapsUrl`, `googlePlaceId` | `google_business_profile_url`, `google_review_url`, `google_maps_url`, `google_place_id` | Website Content → Google business | `content.google.*` | **new (step 2)** |
 | `socials` (facebook, linkedin, youtube, twitter) | `social_links` (platform + link) | Navigation & SEO | `social_links[]` | existed (X is the old `twitter`) |
-| `faq[]` (question, answer, each with its Bangla text) | a FAQ list | to build | to build | **step 5** |
+| `faq[]` (question, answer, each with its Bangla text) | the FAQ list (`storefront_faqs`) | Site → Website content → FAQ | `GET /faqs` | **new (step 5a)** |
 
 Photo slot names: `warehouse`, `pallet_stock`, `container_unloading`, `delivery`, `inverter_inventory`, `battery_racks`, `product_inspection`, `team`, `completed_projects` (old keys in camelCase).
 
@@ -66,9 +66,24 @@ Photo slot names: `warehouse`, `pallet_stock`, `container_unloading`, `delivery`
 | `priceBdt` | `price` / `sale_price` |
 | `isFeatured`, `sortOrder`, `isDemo`, `erpProductId`, `erpSyncedAt` | not moved (see `UPDATE_NOTES.md`, 2026-11-22) |
 
-## 5. Still to build (step 5) and wire (step 7)
+## 5. The content lists (step 5a done; 5b, 5c to do) and the wiring (step 7)
 
-Old tables with no ERP home yet: `Stat`, `Certification`, `Partner`, `Testimonial`, `FaqItem`, `Project`, `BlogPost`. Customer accounts (`User`, password reset, email verification) follow the ERP's own sign-in. Quotations, quotation items and files, and product reviews are done (step 4a / 4b).
+Admin: **Site → Website content**. API: one read-only list each (`docs/api/storefront-api.md`). Every row belongs to a company, has *Active* and *Sort order*, goes to Trash on delete, and refreshes the website when it is saved. The English text is the base column; the Bangla text is `translations.<field>.bn`.
+
+| Old table / field | In the ERP | API | Status |
+| --- | --- | --- | --- |
+| `Testimonial`: `quote`, `authorName`, `authorRole`, `company` (+ `Bn` of each), `photo`, `sortOrder`, `isActive` | `storefront_testimonials`: `quote`, `author_name`, `author_role`, `author_company` (+ Bangla), `photo`, `sort_order`, `is_active` | `GET /testimonials` | **step 5a** |
+| `FaqItem`: `question`, `answer` (+ `Bn`), `sortOrder`, `isActive` | `storefront_faqs` | `GET /faqs` | **step 5a** |
+| `Stat`: `label`, `description` (+ `Bn`), `value`, `prefix`, `suffix`, `sortOrder`, `isActive` | `storefront_stats` (`value` decimal; prefix and suffix are symbols, not translated) | `GET /stats` | **step 5a** |
+| `Certification`: `name`, `issuer`, `description` (+ `Bn`), `image`, `sortOrder`, `isActive` | `storefront_certifications` | `GET /certifications` | **step 5a** |
+| `Partner`: `name`, `logo`, `url`, `sortOrder`, `isActive` (no Bangla columns in the old table either) | `storefront_partners` | `GET /partners` | **step 5a** |
+| `isSample` (all five) | not moved: see "Seed and sample rows" below | – | decision for step 6 |
+| `Project` | to build | to build | **step 5b** |
+| `BlogPost` | to build | to build | **step 5c** |
+
+**Seed and sample rows (decision for the import, step 6).** The old site's seed file `prisma/seed-content.ts` holds FAQs, three figures (250+ projects, 180+ clients, 99% accuracy), one certificate, seven partners and testimonials with named customers, and the website shows them as a fallback when a table is empty. Every seed row is flagged `isSample: false` in that file, and the old admin sets `isSample: false` on every save, so the flag cannot tell a real row from a seed row. Whether those figures and customer quotes are true is for the owner to say, and the ERP never invents business content. So the import will never copy the website's built-in fallback, will read only the rows of the database, will list every row in the dry-run (with its flag), and will write nothing until the owner has confirmed the list. A row the owner has not confirmed is not imported.
+
+Customer accounts (`User`, password reset, email verification) follow the ERP's own sign-in. Quotations, quotation items and files, and product reviews are done (step 4a / 4b).
 
 ## 6. Left in the website on purpose
 

@@ -1,5 +1,28 @@
 # Update Notes
 
+## 2026-11-22 (evening) — Testimonials, FAQ, statistics, certificates and partners (Noor Solar move, step 5a)
+
+Step 5 of the move gives the old site's content tables a home in the ERP. This part covers the five short lists; projects (5b) and blog posts (5c) are separate because they have images, galleries, slugs and long text.
+
+What changed:
+- New sidebar group **Site → Website content** with five screens: Testimonials, FAQ, Statistics, Certificates, Partners. Every item: Active switch, Sort order, Trash on delete, website refresh on save. Texts are English with a Bangla version under each (AI icon, nothing automatic); a partner has no Bangla version. Pictures are compressed to WebP on the company's public disk.
+- Same permissions as hero slides and pages: whoever manages settings adds and edits; only a Super Admin deletes, restores and deletes permanently.
+- API: `GET /api/v1/storefront/testimonials`, `/faqs`, `/stats`, `/certifications`, `/partners`; only active items, in the owner's order, each text in the request's language with the English as fallback; another company's rows never appear.
+- `docs/noor-solar-website-settings-map.md` section 5 now maps each old table field to its new column.
+
+Decisions taken here that the owner may want to change:
+- These are new models (`Storefront*`), not the CRM's `CompanyFaq`: that list answers a chat message by keyword and has no sort order or Bangla text. Reusing it would have mixed the chat's answers with the website's.
+- No "Show on" (Blade or Next.js) switch: the Blade storefront has no pages for these lists, so the choice would do nothing.
+- A statistic is typed, never counted from the ERP; its prefix and suffix are symbols and are not translated.
+- The old rows' `isSample` flag is not moved. The old seed file marks every seed row `isSample: false` and the old admin sets it on every save, so it cannot tell a real row from a seed row. The import (step 6) will list every row for the owner to confirm and will not copy the website's built-in fallback (figures such as "250+ projects" and the named customer quotes are the owner's to confirm). Details in the settings map.
+- `storefront:translate-drafts` (another session's command) does not list the five new models yet; add them there when the owner wants machine drafts of new content.
+
+Verification: `StorefrontApiContentListsTest` (22) and `WebsiteContentListsFormTest` (26) pass; `CatalogTrashTest` (Trash, and who may delete), `MultiCompanyIsolationTest`, `AdminNavigationClustersTest`, `TranslationParityTest` and the info-tip guard pass. Three deliberate bugs were put into the API one at a time and the tests failed each time: an inactive item shown, a missing ORDER BY, and a non-web link sent.
+
+Needs a look by a person: the five screens and the new sidebar group were checked through Livewire tests but not yet in a browser at phone width.
+
+- Committed on `claude/funny-lamport-a3a61v`. Not on `main`.
+
 ## 2026-11-22 (later) — Website Content settings for the Next.js site (Noor Solar move, step 2)
 
 Step 2 of the move: every setting of the old Noor Solar backend must exist in the ERP, Bangla and English as separate fields. The old backend kept almost everything in one JSON setting, `site_config`. I listed its keys (and the other `SiteSetting` keys, and the wording that sat in the website's code) and compared them with what the Next.js row already had. The full result is `docs/noor-solar-website-settings-map.md`.

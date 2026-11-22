@@ -139,15 +139,20 @@ use App\Models\SmsTemplate;
 use App\Models\StatementDispatch;
 use App\Models\StockMovement;
 use App\Models\StorefrontCartRecord;
+use App\Models\StorefrontCertification;
 use App\Models\StorefrontCheckoutAttempt;
 use App\Models\StorefrontCustomerToken;
+use App\Models\StorefrontFaq;
 use App\Models\StorefrontMetaAttribution;
 use App\Models\StorefrontMetaEvent;
 use App\Models\StorefrontPage;
+use App\Models\StorefrontPartner;
 use App\Models\StorefrontPayment;
 use App\Models\StorefrontPaymentMethod;
 use App\Models\StorefrontSetting;
 use App\Models\StorefrontSlide;
+use App\Models\StorefrontStat;
+use App\Models\StorefrontTestimonial;
 use App\Models\Supplier;
 use App\Models\SupplierAccountAdjustment;
 use App\Models\SupplierImport;
@@ -196,7 +201,7 @@ class MultiCompanyIsolationTest extends TestCase
             StorefrontMetaAttribution::class, StorefrontMetaEvent::class,
             FundSource::class, Voucher::class,
             VoucherAttachment::class, FundTransfer::class,
-            StorefrontSlide::class, SmsTemplate::class, SmsLog::class, EmailLog::class, EmailTemplate::class,
+            StorefrontSlide::class, StorefrontTestimonial::class, StorefrontFaq::class, StorefrontStat::class, StorefrontCertification::class, StorefrontPartner::class, SmsTemplate::class, SmsLog::class, EmailLog::class, EmailTemplate::class,
             EmailMailbox::class, EmailThread::class, EmailMessage::class, EmailAttachment::class, EmailLabel::class, EmailRule::class, EmailAiRun::class, EmailImport::class,
             Lead::class, LeadItem::class, LeadAttachment::class, ProductSpec::class, ProductDocument::class, Quotation::class, QuotationItem::class,
             AiInstructionVersion::class, AttentionItem::class, Conversation::class, ConversationChannel::class, ConversationModeEvent::class,

@@ -182,6 +182,20 @@ A page's **Show on** (admin: *Site → Pages*) works the same way: pages for all
 the Next.js site are served (a page limited to the Blade storefront answers `404 page_not_found`), and menu
 or footer links to a page of the other site are left out.
 
+### The website's short content lists: `/testimonials`, `/faqs`, `/stats`, `/certifications`, `/partners`
+Five read-only lists (admin: *Site → Website content*), each `{ "data": [ ... ] }`. They send only what the owner has left
+**Active**, in the owner's order (*Sort order*, then the oldest first), never what is in Trash, and every text in the request's
+language (`?lang=bn|en`, see 2.1): a missing Bangla version falls back to the English one. A list with nothing in it is `[]`.
+Images are absolute links, `null` when there is none.
+
+| Call | Each item |
+|---|---|
+| `GET /testimonials` | `id, quote, author_name, author_role, company, photo_url` |
+| `GET /faqs` | `id, question, answer` (plain text, keep the line breaks) |
+| `GET /stats` | `id, label, value, prefix, suffix, description`. `value` is a JSON number (`250`, `4.75`). The owner types it; it is never counted from the ERP. |
+| `GET /certifications` | `id, name, issuer, description, image_url` |
+| `GET /partners` | `id, name, logo_url, url`. A partner has no Bangla version. `url` is an `http(s)` link or `null`. |
+
 ### The site design: `design`, `home_sections` and the footer
 
 Everything below is set in the Next.js row's **Website Design** tab (and the Footer Builder) and is already
@@ -518,6 +532,8 @@ specification rows or downloadable files — see [`website-integration.md`](webs
 descriptions, collections) show up when the website's safety-net cache expires (default 2 minutes).
 
 ## 8. Not in this API yet
+
+Blog posts and projects (the old site's `BlogPost` and `Project`) are not in this API yet; they follow in step 5b / 5c of the Noor Solar move.
 
 Not translated yet: the menus and footer links, the footer blocks, the homepage section texts (`home_sections`,
 `design`), the trust items and bulk-pricing rows, variation labels, and product search by a Bangla name (search
