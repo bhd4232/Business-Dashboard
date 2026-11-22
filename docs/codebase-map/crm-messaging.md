@@ -1,4 +1,5 @@
 # CRM & Omnichannel Messaging
+> Last checked: 2026-11-22 (Inbox keeps the exception chat workspace; compact shared header, quiet selected row, phone-safe thread heading and Bangla chrome; polling/messages/composer/AI unchanged)
 > Last checked: 2026-11-22 (Knowledge Base uses compact cards/card-only phone lists; AI lookup, content limits, import, content.delete permission, cache and Trash unchanged)
 > Last checked: 2026-11-22 (Chat Channels use compact cards/card-only phone lists; Meta credentials, Test & Subscribe, uniqueness, Trash/webhook behavior and superadmin access unchanged)
 > Last checked: 2026-11-22 (Quick Replies use compact cards and card-only phone lists; Inbox insertion, active filtering, Trash and permissions unchanged)
@@ -120,7 +121,7 @@ The CRM & Omnichannel Messaging module manages sales leads, customer inquiries, 
 | `app/Filament/Resources/Broadcasts/BroadcastResource.php` | Marketing broadcast campaign builder with audience filters and scheduling. |
 | `app/Filament/Resources/QuickReplies/QuickReplyResource.php` | Canned response snippet manager with compact rows/phone cards, Active filter, card-styled Quick Reply form and Restore-first Trash (`Pages/TrashedQuickReplies.php`, T3); Inbox insertion unchanged. |
 | `app/Filament/Resources/CompanyFaqs/CompanyFaqResource.php` | Customer-facing FAQ manager shared by the storefront contact page and keyword AI replies; compact rows/phone cards, FAQ/Matching form cards, Active filter and Restore-first Trash (`Pages/TrashedCompanyFaqs.php`). |
-| `app/Filament/Pages/Inbox.php` | Live unified messaging inbox for real-time customer communication. |
+| `app/Filament/Pages/Inbox.php` | Live unified messaging inbox for real-time customer communication. Exception layout with the existing three-pane workspace, polling, message log and composer; shared header, quiet selected row, phone-safe thread heading and bilingual chrome only. |
 | `app/Filament/Pages/EmailInbox.php` | CRM -> Email (`admin/crm/email`): folders, labels, conversation list with quick filters, search, bulk actions with Undo, the open conversation, mailbox switcher, phone layout. `crm.view` reads; `crm.manage` changes. Views: `email-inbox.blade.php`, `email-inbox-message.blade.php`; styles `.zz-mail-*` in the admin theme. |
 | `app/Filament/Pages/Concerns/ComposesEmail.php` | The writing half of the Email page: the compose window state (To / Cc / Bcc / subject / editor), `composeNew` / `composeReply` / `composeForward` / `editDraft`, `saveCompose` (autosave), `closeCompose` (an unchanged new draft is thrown away, by a fingerprint of its content), files (`WithFileUploads`), Quick Replies (inserted with the editor's `run-rich-editor-commands`), `sendCompose` / `undoSend` / `deliverDue` / `retryMessage`, internal notes. A second schema `composeForm` holds Filament's `RichEditor`; `composeBodyHtml()` is its HTML. `crm.manage` for everything. View: `email-inbox-compose.blade.php`. |
 | `app/Filament/Pages/Concerns/ManagesEmailConversation.php` | Who a conversation is with and who handles it: `assignThread` / `staff` (active staff with `crm.view` of the company), `setThreadStatus`, the customer panel's data `contact()` (matched customer, orders, spent, balance, WhatsApp / tel / chat links, lead, linked order), `startLead` / `createLeadForThread` (a lead needs a phone), `linkOrder` / `unlinkOrder` (by invoice number). Writing needs `crm.manage`. View: `email-inbox-customer.blade.php`. |
@@ -191,7 +192,7 @@ The CRM & Omnichannel Messaging module manages sales leads, customer inquiries, 
 ### Views
 | Path | What it does |
 | --- | --- |
-| `resources/views/filament/pages/inbox.blade.php` | Real-time chat inbox template with message feed, composer, and customer sidebar. |
+| `resources/views/filament/pages/inbox.blade.php` | Real-time chat inbox template with message feed, composer and customer sidebar; compatible phone thread heading, translated chrome and unchanged Livewire bindings. |
 | `resources/views/filament/pages/agent-desk.blade.php` | Streamlined operational desk view for human chat agents. |
 | `resources/views/filament/pages/to-chase.blade.php` | Lead follow-up queue interface. |
 | `resources/views/filament/pages/sales-automation.blade.php` | Multi-tab sales automation and attention queue template. |
