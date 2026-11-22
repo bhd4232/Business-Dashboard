@@ -1,4 +1,5 @@
 # Catalog & Inventory
+> Last checked: 2026-11-22, branch `feature/erp-pages-pilot` (Transfer history uses compact report rows and phone transfer cards; no query, filter, stock or permission change)
 > Last checked: 2026-11-21, branch `feature/erp-pages-pilot` (Stock by warehouse uses compact report rows and phone cards; no stock query, low-stock or permission change)
 > Last checked: 2026-11-21, branch `feature/erp-pages-pilot` (Shared Stock Pools list/create/edit/Trash and the Bulk link tool use compact pool/matching cards; no pool, stock-sync, delete/restore or permission change)
 > Last checked: 2026-11-21, branch `feature/erp-pages-pilot` (Stock Movements list/view/create/edit and the Transfer stock dialog use compact cards; no model, stock rule, permission or no-delete change)
@@ -287,3 +288,9 @@ The Catalog & Inventory module manages products, variants, categories, digital m
 - `WarehouseStockReport` — compact report table with product/SKU/category identity, selected-warehouse stock, total stock and status; phone `ViewColumn` card with Low stock and reorder context.
 - `resources/views/filament/pages/warehouse-stock-report.blade.php` and `resources/views/filament/warehouse-stock-report/card.blade.php` — table-only page and phone card.
 - Scoped `zz-stock-report-*` CSS; existing warehouse filter, low-stock toggle, search, pagination and read-only behavior. No model, service, route, query, low-stock predicate or permission change.
+
+## Transfer history pilot (2026-11-22)
+
+- `WarehouseTransferHistory` — compact report table and phone `ViewColumn` card with product/SKU or variation, date, From → To warehouses, quantity and note.
+- `resources/views/filament/pages/warehouse-transfer-history.blade.php` and `resources/views/filament/warehouse-transfer-history/card.blade.php` — table-only page and phone card.
+- Scoped `zz-transfer-*` CSS; existing paired transfer-leg query, filters, search, pagination and read-only permission. No model, service, route, query or filter change.

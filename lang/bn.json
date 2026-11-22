@@ -7657,5 +7657,7 @@
     "No products linked": "কোনো পণ্য লিংক হয়নি",
     ":count row(s) skipped (already pooled elsewhere or no longer eligible).": ":countটি সারি বাদ পড়েছে (অন্যত্র পুলে আছে বা আর যোগ্য নয়)।",
     "No products in this view": "এই ভিউতে কোনো পণ্য নেই",
-    "Try another warehouse or turn off Low stock only.": "অন্য ওয়্যারহাউস বাছুন অথবা শুধু কম স্টক বন্ধ করুন।"
+    "Try another warehouse or turn off Low stock only.": "অন্য ওয়্যারহাউস বাছুন অথবা শুধু কম স্টক বন্ধ করুন।",
+    "No transfers yet": "এখনো কোনো স্থানান্তর নেই",
+    "Stock transfers between warehouses will appear here.": "ওয়্যারহাউসের মধ্যে স্টক স্থানান্তর এখানে দেখা যাবে।"
 }
