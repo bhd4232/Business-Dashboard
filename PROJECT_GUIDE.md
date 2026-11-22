@@ -1874,6 +1874,13 @@ Do not leave business-critical behavior only in code or conversation history.
 - Product media follow-up (2026-11-22): the list shows a 40px thumbnail in desktop rows and a 44px image in phone cards, with an initial-tile fallback; the phone list is card-only with no duplicate desktop cells. The view keeps an 88px desktop thumbnail and uses a full-width 4:3 image on phones. `ProductsTable` uses `filament/products/table-thumbnail.blade.php`, and `filament/products/list-card.blade.php` carries the card media.
 - Tests: `ProductsPilotTest`, `ProductViewDesignTest`, `ProductQuickEditTest`, `ProductTrashTest`, `ProductHeaderActionsResponsiveTest`, `ProductStatsOverviewTest`, `TranslationParityTest`, `InfoTipGuardTest`.
 
+### Quick Replies pilot (2026-11-22)
+
+- CRM → Quick Replies now has pinned New quick reply, search, an Active filter, compact desktop rows with shortcut/body excerpt, active state and updated time, and card-only phone quick replies with a bookmark tile and Edit primary.
+- Create/edit use one Quick Reply card; the existing Shortcut/Body InfoTips and dirty-only save flow remain. Trash uses Restore primary and permanent delete under `⋯`.
+- `ListQuickReplies` / `TrashedQuickReplies` use `HasListPageDesign`; `QuickReplyResource` provides the phone `ViewColumn`, and `filament/quick-replies/list-card.blade.php` carries the card. Inbox insertion, active filtering, company scope, Delete → Trash and permissions are unchanged. No KPI strip was added.
+- Tests: `QuickRepliesPilotTest`, `QuickReplyTest`, `CatalogTrashTest`, `TranslationParityTest`, `InfoTipGuardTest`, `AdminNavigationClustersTest`.
+
 ### Storefront Settings pilot (2026-11-22)
 
 - The list now has pinned New site, compact desktop site rows with company/site type, domain/verification, theme/homepage, Published/Draft and launch readiness, and card-only phone site cards with missing setup and Edit/`⋯` actions. Preview/Open sit under `⋯`.

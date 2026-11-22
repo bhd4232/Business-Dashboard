@@ -7777,5 +7777,13 @@
     "Missing Setup": "Missing Setup",
     "Open Site": "Open Site",
     "No storefront sites yet": "No storefront sites yet",
-    "Create a Blade or Next.js site for a company.": "Create a Blade or Next.js site for a company."
+    "Create a Blade or Next.js site for a company.": "Create a Blade or Next.js site for a company.",
+    "Quick Replies": "Quick Replies",
+    "Quick Reply": "Quick Reply",
+    "New quick reply": "New quick reply",
+    "Quick replies trash": "Quick replies trash",
+    "No quick replies yet": "No quick replies yet",
+    "Add reusable reply snippets for the Inbox.": "Add reusable reply snippets for the Inbox.",
+    "Shortcut": "Shortcut",
+    "Body": "Body"
 }
