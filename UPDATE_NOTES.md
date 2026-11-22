@@ -1,5 +1,24 @@
 # Update Notes
 
+## 2026-11-22 — Storefront Offers pilot
+
+What changed:
+- The list now has pinned New offer, search, Type/Status filters, compact desktop rows and phone cards with title, type/company, status, price, product count, collection end time and Edit … Preview/Open menu.
+- Create/edit group Offer, Components, Pricing, Landing page and SEO into compact cards with responsive columns; the existing Preview, Open Page and AI landing-page actions and dirty-only save flow remain.
+- Trash uses Restore primary and permanent delete under the menu.
+- Offline/archived and collection states are visible without adding a KPI strip.
+
+Verification:
+- `OfferCollectionTest` + `OfferResourceLandingPageActionsTest` + `StorefrontGeneratedVideoTest` 18 passed (93 assertions); `CatalogTrashTest` 24 passed (139); translation/info-tip 4 passed (30,844).
+- Browser checks at 1440px, 768px, 390px, 360px and 320px in English and Bangla; captures in `docs/design/offers-pilot/`.
+- Dark-mode list/edit check; `npm run build` passed; no page overflow at 320/360/390/768/1366/1440.
+
+Unchanged:
+- Offer types, collection/Next.js behavior, schedules, deal prices, pricing preview, AI landing page generation, Preview/Open Page, checkout, Delete → Trash, restore and permissions.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-22 — Inventory Transfer history pilot
 
 What changed:

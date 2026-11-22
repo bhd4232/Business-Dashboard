@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Offers\Pages;
 
+use App\Filament\Concerns\HasStickyHeaderFormActions;
 use App\Filament\Resources\Offers\OfferResource;
 use App\Models\Offer;
 use App\Services\OfferLandingPageAiGenerator;
@@ -13,38 +14,41 @@ use Filament\Support\Icons\Heroicon;
 
 class EditOffer extends EditRecord
 {
+    use HasStickyHeaderFormActions;
+
     protected static string $resource = OfferResource::class;
 
     protected function getHeaderActions(): array
     {
         return [
+            $this->getStickySaveFormAction(),
             Action::make('previewLandingPage')
-                ->label('Preview')
+                ->label(__('Preview'))
                 ->icon('heroicon-o-eye')
                 ->color('gray')
                 ->url(fn (): string => OfferResource::previewUrl($this->record))
                 ->openUrlInNewTab()
                 ->visible(fn (): bool => ! $this->record->isCollection()),
             Action::make('openLandingPage')
-                ->label('Open Page')
+                ->label(__('Open page'))
                 ->icon('heroicon-o-arrow-top-right-on-square')
                 ->color('gray')
                 ->url(fn (): string => OfferResource::publicUrl($this->record))
                 ->openUrlInNewTab()
                 ->visible(fn (): bool => ! $this->record->isCollection() && $this->record->status === Offer::STATUS_PUBLISHED && filled($this->record->company?->domain)),
             Action::make('generateLandingPage')
-                ->label('Generate Landing Page with AI')
+                ->label(__('Generate landing page with AI'))
                 ->icon(Heroicon::OutlinedSparkles)
                 ->color('gray')
                 ->visible(fn (): bool => ! $this->record->isCollection() && $this->record->items()->exists())
                 ->requiresConfirmation()
-                ->modalDescription('This overwrites the current landing page sections below with AI-drafted ones. You can still edit every section afterwards.')
+                ->modalDescription(__('This overwrites the current landing page sections below with AI-drafted ones. You can still edit every section afterwards.'))
                 ->action(function (): void {
                     try {
                         app(OfferLandingPageAiGenerator::class)->generate($this->record);
                     } catch (\Throwable $exception) {
                         Notification::make()
-                            ->title('Could not generate the landing page')
+                            ->title(__('Could not generate the landing page'))
                             ->body($exception->getMessage())
                             ->danger()
                             ->send();
@@ -56,7 +60,7 @@ class EditOffer extends EditRecord
                     $this->fillForm();
 
                     Notification::make()
-                        ->title('Landing page generated')
+                        ->title(__('Landing page generated'))
                         ->success()
                         ->send();
                 }),

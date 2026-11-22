@@ -1,4 +1,5 @@
 # AI & Marketing Tools
+> Last checked: 2026-11-22, branch `feature/erp-pages-pilot` (Offers list/form/Trash use compact cards and phone cards; no pricing, collection/Next.js, AI, schedule or permission change)
 > Last checked: 2026-11-06, branch `claude/upbeat-franklin-hy6fhr` (T7a: Meta ad accounts are soft-deleted); before it: 2026-11-01 (offers: soft deletes and Trash, T3); before it: 2026-10-20, commit 0e5316d
 
 ## What it does
@@ -262,3 +263,11 @@ The AI & Marketing Tools module provides a suite of generative AI and digital ad
 
 - `ImageGovernance` adds page title/subheading/classes, translated role labels and compact cap/approval cards; `image-governance.blade.php` adds the usage summary and phone Save footer.
 - Scoped `zz-image-governance-page` CSS mirrors the Video Governance layout. Cap/review saves, usage calculations and super-admin access are unchanged.
+
+## Offers pilot (2026-11-22)
+
+- `OfferResource`, `ListOffers`, `TrashedOffers` — shared list layer, pinned New offer, Type/Status filters, compact offer rows and phone cards; Restore primary and permanent delete under the menu in Trash.
+- `OffersTable` — offer/type/company identity, status, price, product count, optional collection end, Edit primary and Preview/Open under the menu; phone `ViewColumn`.
+- `OfferForm` — Offer, Components, Pricing, Landing page and SEO cards with responsive columns and translated labels/options; existing fields, dynamic visibility and pricing preview.
+- `CreateOffer`/`EditOffer` — shared sticky save action; Preview, Open Page and AI generation actions unchanged.
+- `resources/views/filament/offers/list-card.blade.php` and scoped `zz-offer-*` CSS. No model, service, route, pricing, collection/Next.js, AI, schedule, checkout, delete/restore or permission change.
