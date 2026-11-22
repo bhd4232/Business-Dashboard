@@ -1874,6 +1874,14 @@ Do not leave business-critical behavior only in code or conversation history.
 - Product media follow-up (2026-11-22): the list shows a 40px thumbnail in desktop rows and a 44px image in phone cards, with an initial-tile fallback; the phone list is card-only with no duplicate desktop cells. The view keeps an 88px desktop thumbnail and uses a full-width 4:3 image on phones. `ProductsTable` uses `filament/products/table-thumbnail.blade.php`, and `filament/products/list-card.blade.php` carries the card media.
 - Tests: `ProductsPilotTest`, `ProductViewDesignTest`, `ProductQuickEditTest`, `ProductTrashTest`, `ProductHeaderActionsResponsiveTest`, `ProductStatsOverviewTest`, `TranslationParityTest`, `InfoTipGuardTest`.
 
+### Storefront Pages pilot (2026-11-22)
+
+- The list has pinned New page, search, a Published/Draft filter, compact desktop rows with cover thumbnails and card-only phone pages. Each card shows title, slug, excerpt, site, published/draft state, sort order and updated time; Edit is primary.
+- Create/edit use Page, Cover image, Content and SEO cards. The existing rich editor, image upload/editor, Media Hub picker, InfoTips, slug validation and dirty-only save flow remain; the Edit header has Save changes and Delete.
+- `ListStorefrontPages` / `TrashedStorefrontPages` use `HasListPageDesign`; `StorefrontPageResource` provides the cover/phone `ViewColumn`s, and `filament/storefront-pages/list-card.blade.php` carries the mobile card. Trash uses Restore primary and permanent delete under `⋯`.
+- Site scope, publishing/404 behavior, slug uniqueness including Trash, SEO, media, Delete → Trash, company scope and `canManageSettings` access are unchanged. No KPI strip was added.
+- Tests: `StorefrontPagesPilotTest`, `StorefrontSiteContentTest`, `PhaseFourAdminPagesTest`, `CatalogTrashTest`, `TranslationParityTest`, `InfoTipGuardTest`, `AdminNavigationClustersTest`.
+
 ### Hero Slides pilot (2026-11-22)
 
 - The list has a pinned New hero slide, search, an Active filter, compact desktop rows with a cover thumbnail and card-only phone banners. Each card shows heading/eyebrow/subheading, active status, site/company, theme, sort order, destination and optional schedule; Edit is primary.

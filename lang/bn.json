@@ -7739,5 +7739,12 @@
     "Show or hide the hero banner's dot navigation for each display type. This applies to the whole banner carousel, not a single slide.": "প্রতিটি ডিসপ্লে টাইপে হিরো ব্যানারের ডট নেভিগেশন দেখান বা লুকান। এটি পুরো ব্যানার ক্যারোসেলের জন্য প্রযোজ্য, আলাদা স্লাইডের জন্য নয়।",
     "Show pagination on desktop": "ডেস্কটপে পেজিনেশন দেখান",
     "Show pagination on mobile": "মোবাইলে পেজিনেশন দেখান",
-    "Banner pagination display updated": "ব্যানার পেজিনেশন ডিসপ্লে আপডেট হয়েছে"
+    "Banner pagination display updated": "ব্যানার পেজিনেশন ডিসপ্লে আপডেট হয়েছে",
+    "Excerpt": "সারসংক্ষেপ",
+    "Storefront Pages": "স্টোরফ্রন্ট পেজ",
+    "Storefront page": "স্টোরফ্রন্ট পেজ",
+    "New page": "নতুন পেজ",
+    "Pages trash": "পেজ ট্র্যাশ",
+    "No storefront pages yet": "এখনো কোনো স্টোরফ্রন্ট পেজ নেই",
+    "Create About, Return Policy, Privacy Policy and other public pages.": "About, Return Policy, Privacy Policy ও অন্যান্য পাবলিক পেজ তৈরি করুন।"
 }

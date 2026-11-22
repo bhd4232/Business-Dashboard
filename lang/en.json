@@ -7739,5 +7739,12 @@
     "Show or hide the hero banner's dot navigation for each display type. This applies to the whole banner carousel, not a single slide.": "Show or hide the hero banner's dot navigation for each display type. This applies to the whole banner carousel, not a single slide.",
     "Show pagination on desktop": "Show pagination on desktop",
     "Show pagination on mobile": "Show pagination on mobile",
-    "Banner pagination display updated": "Banner pagination display updated"
+    "Banner pagination display updated": "Banner pagination display updated",
+    "Excerpt": "Excerpt",
+    "Storefront Pages": "Storefront Pages",
+    "Storefront page": "Storefront page",
+    "New page": "New page",
+    "Pages trash": "Pages trash",
+    "No storefront pages yet": "No storefront pages yet",
+    "Create About, Return Policy, Privacy Policy and other public pages.": "Create About, Return Policy, Privacy Policy and other public pages."
 }
