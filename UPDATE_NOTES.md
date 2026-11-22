@@ -1,5 +1,25 @@
 # Update Notes
 
+## 2026-11-22 — Inbox pilot
+
+What changed:
+- CRM → Inbox keeps its exception layout: the three-pane chat workspace, message bubbles, composer, polling, filters and AI controls are unchanged.
+- The shared page header now has one primary **Use AI suggestion**; the channel selector and test-chat action are neutral. A selected conversation is a quiet tinted row with a primary left edge.
+- On phones the thread heading takes the full first line, with the back control, status and reply-window badges underneath. This fixes the previous 99px-wide name column and the squeezed heading.
+- The conversation list, thread tools, composer, contact/assignment/state cards and channel-health labels now use bilingual English/Bangla chrome.
+
+Verification:
+- `InboxPilotTest` 2 passed (25 assertions); Inbox/channel regression 87 passed (673); translation/info-tip 4 passed (31,696).
+- Browser checks at 1440px, 768px, 390px, 360px and 320px in English and Bangla; no horizontal overflow or page errors. Captures in `docs/design/inbox-pilot/`.
+- Dark-mode list and thread checks; `npm run build` passed.
+
+Unchanged:
+- Search, status/unread/assignment filters, channel selector, manual conversation, send/retry, internal notes, order links, quick replies, reply windows, read state, assignment, conversation state, AI takeover/practice mode, read-only access, company scope and permissions.
+- This is an exception page: no KPI strip, record cards, table or Trash was added.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-22 — Knowledge Base pilot
 
 What changed:

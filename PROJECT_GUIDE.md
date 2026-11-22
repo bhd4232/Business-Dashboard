@@ -1881,6 +1881,14 @@ Do not leave business-critical behavior only in code or conversation history.
 - `ListKnowledgeDocuments` / `TrashedKnowledgeDocuments` use `HasListPageDesign`; `KnowledgeDocumentResource` provides the phone `ViewColumn`, and `filament/knowledge-documents/list-card.blade.php` carries the card. AI lookup, active filtering, content limits, content.delete permission and cache clearing are unchanged. No KPI strip was added.
 - Tests: `KnowledgeDocumentsPilotTest`, `KnowledgeBaseTest`, `SystemContentTrashTest`, `TranslationParityTest`, `InfoTipGuardTest`, `AdminNavigationClustersTest`.
 
+### Inbox pilot (2026-11-22)
+
+- CRM → Inbox remains a layout exception: the three-pane chat workspace, message bubbles, composer, polling, filters, AI controls and order links are unchanged. The shared header now leaves **Use AI suggestion** as the only primary action; the channel selector and test-chat control are neutral.
+- A selected conversation is a quiet tinted row with a primary left edge. On phones the thread heading spans the first line and the back control, status and reply-window badges move underneath; the below-1280px rule is scoped in `resources/css/filament/admin/theme.css`.
+- `resources/views/filament/pages/inbox.blade.php` adds bilingual chrome around the existing workspace without moving the grid, poll, message log or composer. `app/Filament/Pages/Inbox.php` translates the page title/navigation and action notifications.
+- Search, status/unread/assignment filters, manual conversation, send/retry, internal notes, order links, quick replies, reply windows, read state, assignment, conversation state, AI takeover/practice mode, read-only access, company scope and permissions are unchanged. No KPI strip, record cards, table or Trash was added.
+- Tests: `InboxPilotTest`, `InboxPageTest`, `InboxSmoothnessTest`, `ConversationModeTest`, `PracticeModeTest`, `CrmTrashTest`, `AdminNavigationClustersTest`, `TranslationParityTest`, `InfoTipGuardTest`. Captures: `docs/design/inbox-pilot/`.
+
 ### Chat Channels pilot (2026-11-22)
 
 - CRM → Chat Channels now has pinned New chat channel, search, Provider/Active filters, compact desktop rows with channel/company/provider, external ID, diagnostics, active state and conversations, and card-only phone channels with last webhook and Edit/`⋯`. Test & Subscribe sits under `⋯`.
