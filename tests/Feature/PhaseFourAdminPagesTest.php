@@ -343,15 +343,16 @@ class PhaseFourAdminPagesTest extends TestCase
 
         $headerActions = collect($component->instance()->getCachedHeaderActions());
 
+        // Save first, then the "Translate all to Bangla" button of the page (BanglaCompanion::translateAllAction).
         $this->assertSame(
-            ['saveChanges'],
+            ['saveChanges', 'translateAllToBangla'],
             $headerActions->map->getName()->all(),
         );
-        $this->assertSame('Save changes', $headerActions->last()->getLabel());
-        $this->assertSame(['mod+s'], $headerActions->last()->getKeyBindings());
-        $this->assertTrue($headerActions->last()->canSubmitForm());
-        $this->assertSame('save', $headerActions->last()->getFormToSubmit());
-        $this->assertSame('form', $headerActions->last()->getFormId());
+        $this->assertSame('Save changes', $headerActions->first()->getLabel());
+        $this->assertSame(['mod+s'], $headerActions->first()->getKeyBindings());
+        $this->assertTrue($headerActions->first()->canSubmitForm());
+        $this->assertSame('save', $headerActions->first()->getFormToSubmit());
+        $this->assertSame('form', $headerActions->first()->getFormId());
 
         $component
             ->set('data.company_id', $company->getKey())
@@ -420,7 +421,8 @@ class PhaseFourAdminPagesTest extends TestCase
 
         $headerActions = collect($component->instance()->getCachedHeaderActions());
 
-        $this->assertSame(['saveChanges'], $headerActions->map->getName()->all());
+        // Create first, then the "Translate all to Bangla" button of the page (BanglaCompanion::translateAllAction).
+        $this->assertSame(['saveChanges', 'translateAllToBangla'], $headerActions->map->getName()->all());
         $this->assertSame('Create', $headerActions->first()->getLabel());
         $this->assertSame(['mod+s'], $headerActions->first()->getKeyBindings());
         $this->assertTrue($headerActions->first()->canSubmitForm());

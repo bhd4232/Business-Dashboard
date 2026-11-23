@@ -23,6 +23,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use App\Support\Lang;
 
 class ResellersTable
 {
@@ -43,7 +44,7 @@ class ResellersTable
                 TextColumn::make('reseller_status')
                     ->label(__('Status'))
                     ->badge()
-                    ->formatStateUsing(fn (?string $state): ?string => Customer::RESELLER_STATUSES[$state] ?? $state)
+                    ->formatStateUsing(fn (?string $state): ?string => Lang::map(Customer::RESELLER_STATUSES)[$state] ?? $state)
                     ->color(fn (?string $state): string => match ($state) {
                         'approved' => 'success',
                         'pending' => 'warning',
@@ -80,6 +81,9 @@ class ResellersTable
                     ->extraAttributes(['class' => 'zz-reseller-card-cell']),
             ])
             ->filters([
+                SelectFilter::make('reseller_status')
+                    ->label(__('Status'))
+                    ->options(fn (): array => collect(Customer::RESELLER_STATUSES)->except('none')->all()),
                 SelectFilter::make('reseller_level_id')
                     ->label(__('Level'))
                     ->options(fn (): array => ResellerLevel::query()->orderBy('sort_order')->orderBy('name')->pluck('name', 'id')->all()),

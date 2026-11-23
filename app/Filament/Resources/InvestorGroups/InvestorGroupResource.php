@@ -36,6 +36,7 @@ use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
+use App\Support\Lang;
 
 /**
  * Investor groups (16_INVESTOR_GROUPS_PLAN.md): the unit investors join.
@@ -76,7 +77,7 @@ class InvestorGroupResource extends Resource
 
     public static function statusLabel(?string $status): string
     {
-        return __(InvestorGroup::STATUSES[$status ?? InvestorGroup::STATUS_OPEN] ?? (string) $status);
+        return __(Lang::map(InvestorGroup::STATUSES)[$status ?? InvestorGroup::STATUS_OPEN] ?? (string) $status);
     }
 
     public static function statusColor(?string $status): string
@@ -202,7 +203,7 @@ class InvestorGroupResource extends Resource
 
                 TextColumn::make('active_deposits_sum')
                     ->label(__('Active deposits'))
-                    ->formatStateUsing(fn ($state): string => MoneyFormatter::currency((float) $state)),
+                    ->formatStateUsing(fn ($state): string => MoneyFormatter::screenCurrency((float) $state)),
 
                 TextColumn::make('projects_count')
                     ->label(__('Projects'))

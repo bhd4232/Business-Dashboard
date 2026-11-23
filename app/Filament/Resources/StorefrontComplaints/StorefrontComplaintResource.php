@@ -20,6 +20,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema as SchemaFacade;
+use App\Support\Lang;
 
 class StorefrontComplaintResource extends Resource
 {
@@ -43,11 +44,11 @@ class StorefrontComplaintResource extends Resource
                 ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                 ->schema([
                     TextInput::make('complaint_number')->disabled()->dehydrated(false),
-                    TextInput::make('order_reference')->label('Submitted order / invoice / phone')->disabled()->dehydrated(false),
-                    TextInput::make('order.order_number')->label('Matched order')->disabled()->dehydrated(false),
+                    TextInput::make('order_reference')->label(__('Submitted order / invoice / phone'))->disabled()->dehydrated(false),
+                    TextInput::make('order.order_number')->label(__('Matched order'))->disabled()->dehydrated(false),
                     TextInput::make('customer_name')->disabled()->dehydrated(false),
                     TextInput::make('phone')->disabled()->dehydrated(false),
-                    Select::make('issue_type')->options(StorefrontComplaint::ISSUE_TYPES)->disabled()->dehydrated(false),
+                    Select::make('issue_type')->options(Lang::map(StorefrontComplaint::ISSUE_TYPES))->disabled()->dehydrated(false),
                     Textarea::make('details')->rows(6)->disabled()->dehydrated(false)->columnSpanFull(),
                 ])
                 ->columns(2),
@@ -55,8 +56,8 @@ class StorefrontComplaintResource extends Resource
                 ->icon('heroicon-o-check-circle')
                 ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                 ->schema([
-                    Select::make('status')->options(StorefrontComplaint::STATUSES)->required(),
-                    TextInput::make('telegram_status')->label('Telegram delivery')->disabled()->dehydrated(false),
+                    Select::make('status')->options(Lang::map(StorefrontComplaint::STATUSES))->required(),
+                    TextInput::make('telegram_status')->label(__('Telegram delivery'))->disabled()->dehydrated(false),
                     Textarea::make('internal_note')->rows(4)->maxLength(3000)->columnSpanFull(),
                 ])
                 ->columns(2),

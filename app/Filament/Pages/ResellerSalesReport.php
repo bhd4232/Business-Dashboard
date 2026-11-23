@@ -128,7 +128,7 @@ class ResellerSalesReport extends Page implements HasTable
 
     public function money(float|int|string|null $amount): string
     {
-        return MoneyFormatter::currency($amount);
+        return MoneyFormatter::screenCurrency($amount);
     }
 
     public function table(Table $table): Table

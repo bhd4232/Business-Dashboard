@@ -239,7 +239,7 @@
                     class="flex h-full min-h-0 flex-col [&>.fi-section-content-ctn]:flex [&>.fi-section-content-ctn]:min-h-0 [&>.fi-section-content-ctn]:flex-1 [&>.fi-section-content-ctn>.fi-section-content]:flex [&>.fi-section-content-ctn>.fi-section-content]:min-h-0 [&>.fi-section-content-ctn>.fi-section-content]:flex-1 [&>.fi-section-content-ctn>.fi-section-content]:flex-col [&[data-collapsed=true]>.fi-section-header]:justify-center [&[data-collapsed=true]>.fi-section-header]:px-2 [&[data-collapsed=true]>.fi-section-header>.fi-icon]:hidden [&[data-collapsed=true]_.fi-section-header-text-ctn]:hidden [&[data-collapsed=true]_.fi-section-header-after-ctn]:ms-0 [&[data-collapsed=true]_.fi-section-content]:p-2"
                     icon="heroicon-o-chat-bubble-left-right"
                     :heading="__('Conversations')"
-                    :description="__(':count matching conversations', ['count' => number_format($conversations->total())])"
+                    :description="__(':count matching conversations', ['count' => \App\Support\BanglaDigits::numberFormat($conversations->total())])"
                 >
                     <x-slot:afterHeader>
                         <div class="flex items-center gap-1">
@@ -446,7 +446,7 @@
                                                         </span>
                                                         <span class="mt-2 flex flex-wrap items-center gap-1">
                                                             <x-filament::badge color="gray" size="sm">
-                                                                {{ $item->channel?->display_name ?: __(\App\Models\Conversation::PROVIDERS[$item->provider] ?? ucfirst($item->provider)) }}
+                                                                {{ $item->channel?->display_name ?: (\App\Support\Lang::map(\App\Models\Conversation::PROVIDERS)[$item->provider] ?? ucfirst($item->provider)) }}
                                                             </x-filament::badge>
                                                             <x-filament::badge :color="$statusColors[$item->status] ?? 'gray'" size="sm">
                                                                 {{ $statusLabel($item->status) }}
@@ -533,7 +533,7 @@
                         class="zz-inbox-thread-panel flex h-full min-h-0 flex-col [&>.fi-section-content-ctn]:flex [&>.fi-section-content-ctn]:min-h-0 [&>.fi-section-content-ctn]:flex-1 [&>.fi-section-content-ctn>.fi-section-content]:flex [&>.fi-section-content-ctn>.fi-section-content]:min-h-0 [&>.fi-section-content-ctn>.fi-section-content]:flex-1 [&>.fi-section-content-ctn>.fi-section-content]:flex-col"
                         :icon="$providerIcons[$conversation->provider] ?? 'heroicon-o-user-circle'"
                         :heading="$displayName"
-                        :description="($conversation->channel?->display_name ?: __(\App\Models\Conversation::PROVIDERS[$conversation->provider] ?? ucfirst($conversation->provider))).($conversation->contact_phone ? ' · '.$conversation->contact_phone : '')"
+                        :description="($conversation->channel?->display_name ?: (\App\Support\Lang::map(\App\Models\Conversation::PROVIDERS)[$conversation->provider] ?? ucfirst($conversation->provider))).($conversation->contact_phone ? ' · '.$conversation->contact_phone : '')"
                     >
                         <x-slot:afterHeader>
                             <div class="flex flex-wrap items-center justify-end gap-2">
@@ -579,7 +579,7 @@
                                     <div class="min-w-0">
                                         <dt class="text-gray-500 dark:text-gray-400">{{ __('Channel') }}</dt>
                                         <dd class="truncate font-medium">
-                                            {{ $conversation->channel?->display_name ?: __(\App\Models\Conversation::PROVIDERS[$conversation->provider] ?? ucfirst($conversation->provider)) }}
+                                            {{ $conversation->channel?->display_name ?: (\App\Support\Lang::map(\App\Models\Conversation::PROVIDERS)[$conversation->provider] ?? ucfirst($conversation->provider)) }}
                                         </dd>
                                     </div>
                                     @if ($conversationCompany)
@@ -989,7 +989,7 @@
                                                     <option value="">{{ __('Select a product…') }}</option>
                                                     @foreach ($this->products as $product)
                                                         <option value="{{ $product->getKey() }}">
-                                                            {{ $product->name }} — {{ \App\Support\MoneyFormatter::currency((float) $product->sale_price, $conversationCurrency) }}
+                                                            {{ $product->name }} — {{ \App\Support\MoneyFormatter::screenCurrency((float) $product->sale_price, $conversationCurrency) }}
                                                         </option>
                                                     @endforeach
                                                 </x-filament::input.select>
@@ -1024,7 +1024,7 @@
                                             color="info"
                                             icon="heroicon-o-shopping-bag"
                                             :heading="$selectedProduct->name"
-                                            :description="__(':price · A secure order link will be added to the thread.', ['price' => \App\Support\MoneyFormatter::currency((float) $selectedProduct->sale_price, $conversationCurrency)])"
+                                            :description="__(':price · A secure order link will be added to the thread.', ['price' => \App\Support\MoneyFormatter::screenCurrency((float) $selectedProduct->sale_price, $conversationCurrency)])"
                                         />
                                     @endif
 
@@ -1184,7 +1184,7 @@
                                 <div>
                                     <dt class="text-gray-500 dark:text-gray-400">{{ __('Channel') }}</dt>
                                     <dd class="font-medium">
-                                        {{ $conversation->channel?->display_name ?: (\App\Models\Conversation::PROVIDERS[$conversation->provider] ?? ucfirst($conversation->provider)) }}
+                                        {{ $conversation->channel?->display_name ?: (\App\Support\Lang::map(\App\Models\Conversation::PROVIDERS)[$conversation->provider] ?? ucfirst($conversation->provider)) }}
                                     </dd>
                                 </div>
                                 @if ($conversationCompany)

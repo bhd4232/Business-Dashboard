@@ -16,6 +16,7 @@ use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use App\Support\Lang;
 
 class LeadsTable
 {
@@ -30,6 +31,7 @@ class LeadsTable
                     ->sortable()
                     ->description(fn (Lead $record): string => $record->phone ?: __('No phone')),
 
+
                 TextColumn::make('status')
                     ->label(__('Status'))
                     ->badge()
@@ -41,13 +43,13 @@ class LeadsTable
                         'lost' => 'danger',
                         default => 'gray',
                     })
-                    ->formatStateUsing(fn (?string $state): string => __(Lead::STATUSES[$state] ?? (string) $state))
+                    ->formatStateUsing(fn (?string $state): string => Lang::map(Lead::STATUSES)[$state] ?? (string) $state)
                     ->description(fn (Lead $record): string => __($record->temperature).' · '.($record->qualification_score ?? 0)),
 
                 TextColumn::make('source')
                     ->label(__('Source'))
                     ->badge()
-                    ->formatStateUsing(fn (?string $state): string => __(Lead::SOURCES[$state] ?? (string) $state))
+                    ->formatStateUsing(fn (?string $state): string => Lang::map(Lead::SOURCES)[$state] ?? (string) $state)
                     ->description(fn (Lead $record): string => $record->assignedUser?->name ?: __('Unassigned')),
 
                 TextColumn::make('estimated_value')
@@ -70,9 +72,10 @@ class LeadsTable
                     ->hiddenFrom('md'),
             ])
             ->filters([
+                SelectFilter::make('status')->options(Lang::map(Lead::STATUSES)),
                 SelectFilter::make('temperature')->label(__('Temperature'))->options(['cold' => __('Cold'), 'warm' => __('Warm'), 'hot' => __('Hot')]),
                 Filter::make('unassigned')->label(__('Unassigned leads'))->query(fn (Builder $query) => $query->whereNull('assigned_to')),
-                SelectFilter::make('source')->label(__('Source'))->options(array_map(fn (string $label): string => __($label), Lead::SOURCES)),
+                SelectFilter::make('source')->label(__('Source'))->options(Lang::map(Lead::SOURCES)),
                 SelectFilter::make('assigned_to')->label(__('Assigned To'))->relationship('assignedUser', 'name'),
                 Filter::make('follow_up_today')
                     ->label(__("Today's follow-ups"))

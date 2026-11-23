@@ -26,6 +26,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\Auth;
+use App\Support\Lang;
 
 /**
  * 11_AI_TOOL_MENU_IMAGE_GENERATION_PLAN.md §11 Phase 4 — the searchable
@@ -117,7 +118,7 @@ class ImageLibrary extends Page implements HasTable
                     ->square()
                     ->size(56),
                 TextColumn::make('prompt')
-                    ->label('Prompt')
+                    ->label(__('Prompt'))
                     ->wrap()
                     ->lineClamp(2)
                     ->limit(180)
@@ -127,41 +128,41 @@ class ImageLibrary extends Page implements HasTable
                         : null),
                 TextColumn::make('context')
                     ->badge()
-                    ->formatStateUsing(fn (?string $state): string => GeneratedImage::CONTEXTS[$state ?? ''] ?? 'General')
+                    ->formatStateUsing(fn (?string $state): string => Lang::map(GeneratedImage::CONTEXTS)[$state ?? ''] ?? 'General')
                     ->color('gray'),
                 TextColumn::make('operation')
-                    ->label('Kind')
+                    ->label(__('Kind'))
                     ->badge()
-                    ->formatStateUsing(fn (?string $state): string => GeneratedImage::OPERATIONS[$state ?? ''] ?? 'Generated')
+                    ->formatStateUsing(fn (?string $state): string => Lang::map(GeneratedImage::OPERATIONS)[$state ?? ''] ?? 'Generated')
                     ->color(fn (?string $state): string => $state && $state !== GeneratedImage::OPERATION_GENERATE ? 'info' : 'gray')
                     ->toggleable(),
                 TextColumn::make('provider_label')
-                    ->label('Provider')
+                    ->label(__('Provider'))
                     ->placeholder('—')
                     ->toggleable(),
                 TextColumn::make('user.name')
-                    ->label('By')
+                    ->label(__('By'))
                     ->placeholder('—')
                     ->toggleable(),
                 TextColumn::make('attached_to')
-                    ->label('Attached to')
+                    ->label(__('Attached to'))
                     ->state(fn (GeneratedImage $record): ?string => $record->linkedLabel())
                     ->placeholder('—')
                     ->toggleable(),
                 IconColumn::make('is_favorite')
-                    ->label('Favourite')
+                    ->label(__('Favourite'))
                     ->boolean()
                     ->trueIcon(Heroicon::Star)
                     ->falseIcon(Heroicon::OutlinedStar)
                     ->sortable(),
                 IconColumn::make('is_video_reference')
-                    ->label('Video ref')
+                    ->label(__('Video ref'))
                     ->boolean()
                     ->toggleable(),
                 TextColumn::make('review_status')
-                    ->label('Review')
+                    ->label(__('Review'))
                     ->badge()
-                    ->formatStateUsing(fn (?string $state): string => GeneratedImage::REVIEW_STATUSES[$state ?? ''] ?? 'No review needed')
+                    ->formatStateUsing(fn (?string $state): string => Lang::map(GeneratedImage::REVIEW_STATUSES)[$state ?? ''] ?? 'No review needed')
                     ->color(fn (?string $state): string => match ($state) {
                         GeneratedImage::REVIEW_PENDING => 'warning',
                         GeneratedImage::REVIEW_REJECTED => 'danger',
@@ -170,7 +171,7 @@ class ImageLibrary extends Page implements HasTable
                     })
                     ->toggleable(),
                 TextColumn::make('estimated_cost')
-                    ->label('Est. cost')
+                    ->label(__('Est. cost'))
                     ->numeric(decimalPlaces: 4)
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('status')
@@ -191,29 +192,29 @@ class ImageLibrary extends Page implements HasTable
             ])
             ->filters([
                 SelectFilter::make('context')
-                    ->options(GeneratedImage::CONTEXTS),
+                    ->options(Lang::map(GeneratedImage::CONTEXTS)),
                 SelectFilter::make('operation')
-                    ->label('Kind')
-                    ->options(GeneratedImage::OPERATIONS),
+                    ->label(__('Kind'))
+                    ->options(Lang::map(GeneratedImage::OPERATIONS)),
                 SelectFilter::make('status')
                     ->options([
-                        GeneratedImage::STATUS_COMPLETED => 'Completed',
-                        GeneratedImage::STATUS_PROCESSING => 'Processing',
-                        GeneratedImage::STATUS_QUEUED => 'Queued',
-                        GeneratedImage::STATUS_FAILED => 'Failed',
+                        GeneratedImage::STATUS_COMPLETED => __('Completed'),
+                        GeneratedImage::STATUS_PROCESSING => __('Processing'),
+                        GeneratedImage::STATUS_QUEUED => __('Queued'),
+                        GeneratedImage::STATUS_FAILED => __('Failed'),
                     ]),
                 SelectFilter::make('user_id')
-                    ->label('Created by')
+                    ->label(__('Created by'))
                     ->options(fn (): array => $this->creatorOptions()),
                 SelectFilter::make('review_status')
-                    ->label('Review')
-                    ->options(GeneratedImage::REVIEW_STATUSES),
+                    ->label(__('Review'))
+                    ->options(Lang::map(GeneratedImage::REVIEW_STATUSES)),
                 TernaryFilter::make('is_favorite')
-                    ->label('Favourites'),
+                    ->label(__('Favourites')),
                 TernaryFilter::make('is_video_reference')
-                    ->label('Video references'),
+                    ->label(__('Video references')),
                 TernaryFilter::make('attached')
-                    ->label('Attached to a record')
+                    ->label(__('Attached to a record'))
                     ->queries(
                         true: fn (Builder $query): Builder => $query->whereNotNull('linked_id'),
                         false: fn (Builder $query): Builder => $query->whereNull('linked_id'),
@@ -222,7 +223,7 @@ class ImageLibrary extends Page implements HasTable
             ])
             ->recordActions([
                 Action::make('reusePrompt')
-                    ->label('Reuse prompt')
+                    ->label(__('Reuse prompt'))
                     ->icon(Heroicon::OutlinedArrowPath)
                     ->url(fn (GeneratedImage $record): string => ImageGeneration::getUrl(['from' => $record->getKey()])),
                 Action::make('toggleFavorite')
@@ -237,42 +238,42 @@ class ImageLibrary extends Page implements HasTable
                             ->send();
                     }),
                 Action::make('markVideoReference')
-                    ->label('Mark as video reference')
+                    ->label(__('Mark as video reference'))
                     ->icon(Heroicon::OutlinedFilm)
                     ->visible(fn (GeneratedImage $record): bool => ! $record->is_video_reference && $record->status === GeneratedImage::STATUS_COMPLETED)
                     ->requiresConfirmation()
                     ->action(function (GeneratedImage $record): void {
                         app(GeneratedImageAttacher::class)->markAsVideoReference($record);
 
-                        Notification::make()->title('Marked as a video reference')->success()->send();
+                        Notification::make()->title(__('Marked as a video reference'))->success()->send();
                     }),
                 Action::make('approveReview')
-                    ->label('Approve')
+                    ->label(__('Approve'))
                     ->icon(Heroicon::OutlinedCheckCircle)
                     ->color('success')
                     ->visible(fn (GeneratedImage $record): bool => $this->canReview() && $record->review_status === GeneratedImage::REVIEW_PENDING)
                     ->requiresConfirmation()
-                    ->modalDescription('Approve this image so its creator can attach it to a product or offer.')
+                    ->modalDescription(__('Approve this image so its creator can attach it to a product or offer.'))
                     ->action(function (GeneratedImage $record): void {
                         app(ImageGovernanceService::class)->review($record, Auth::user(), approved: true);
 
-                        Notification::make()->title('Image approved')->success()->send();
+                        Notification::make()->title(__('Image approved'))->success()->send();
                     }),
                 Action::make('rejectReview')
-                    ->label('Reject')
+                    ->label(__('Reject'))
                     ->icon(Heroicon::OutlinedXCircle)
                     ->color('danger')
                     ->visible(fn (GeneratedImage $record): bool => $this->canReview() && $record->review_status === GeneratedImage::REVIEW_PENDING)
                     ->schema([
                         Textarea::make('note')
-                            ->label('Reason (shown to the creator)')
+                            ->label(__('Reason (shown to the creator)'))
                             ->rows(3)
                             ->maxLength(500),
                     ])
                     ->action(function (GeneratedImage $record, array $data): void {
                         app(ImageGovernanceService::class)->review($record, Auth::user(), approved: false, note: $data['note'] ?? null);
 
-                        Notification::make()->title('Image rejected')->success()->send();
+                        Notification::make()->title(__('Image rejected'))->success()->send();
                     }),
             ])
             ->emptyStateHeading(fn (): string => $this->hasLibraryFilters() ? __('No images match these filters') : __('No generations yet'))

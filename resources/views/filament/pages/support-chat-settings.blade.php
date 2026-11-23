@@ -31,7 +31,7 @@
                             <x-info-tip :text="__('Left empty, the company hotline and WhatsApp from Company Settings are used.')" />
                         </div>
                         <x-filament::input.wrapper>
-                            <x-filament::input type="text" wire:model="data.{{ $key }}.phone" :disabled="! $manage" placeholder="01XXXXXXXXX" />
+                            <x-filament::input type="text" wire:model="data.{{ $key }}.phone" :disabled="! $manage" placeholder="{{ __('01XXXXXXXXX') }}" />
                         </x-filament::input.wrapper>
                     </div>
                     <div class="zz-support-field">
@@ -40,7 +40,7 @@
                             <x-info-tip :text="__('Left empty, the company hotline and WhatsApp from Company Settings are used.')" />
                         </div>
                         <x-filament::input.wrapper>
-                            <x-filament::input type="text" wire:model="data.{{ $key }}.whatsapp" :disabled="! $manage" placeholder="01XXXXXXXXX" />
+                            <x-filament::input type="text" wire:model="data.{{ $key }}.whatsapp" :disabled="! $manage" placeholder="{{ __('01XXXXXXXXX') }}" />
                         </x-filament::input.wrapper>
                     </div>
                     <div class="zz-support-field">

@@ -3,8 +3,10 @@
 namespace App\Filament\Resources\Users\Schemas;
 
 use App\Models\Company;
+use App\Models\EmailMailbox;
 use App\Models\User;
 use App\Models\UserRole;
+use App\Services\Email\Inbox\EmailMailboxAccess;
 use App\Support\AdminPassword;
 use Filament\Actions\Action;
 use Filament\Forms\Components\CheckboxList;
@@ -15,15 +17,50 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\Schema as SchemaFacade;
 use Illuminate\Support\Str;
+use App\Support\Lang;
 
 class UserForm
 {
+    /**
+     * The email mailboxes the editor can hand out, grouped by company: [company name => [mailbox id => address]].
+     *
+     * @return array<string, array<int, string>>
+     */
+    protected static function emailMailboxOptions(): array
+    {
+        if (! SchemaFacade::hasTable('email_mailboxes')) {
+            return [];
+        }
+
+        $companies = Company::query()
+            ->where('is_active', true)
+            ->whereIn('id', auth()->user()?->assignableCompanyIds() ?? [])
+            ->orderBy('name')
+            ->pluck('name', 'id');
+
+        $boxes = EmailMailbox::withoutGlobalScopes()
+            ->whereIn('company_id', $companies->keys())
+            ->orderBy('id')
+            ->get(['id', 'company_id', 'name', 'address'])
+            ->groupBy('company_id');
+
+        $options = [];
+
+        foreach ($companies as $companyId => $companyName) {
+            foreach ($boxes->get($companyId, collect()) as $box) {
+                $options[$companyName][$box->getKey()] = $box->address;
+            }
+        }
+
+        return $options;
+    }
+
     public static function configure(Schema $schema): Schema
     {
         return $schema
             ->columns(1)
             ->components([
-                Section::make('User Information')
+                Section::make(__('User Information'))
                     ->columnSpanFull()
                     ->schema([
                         TextInput::make('name')
@@ -53,21 +90,21 @@ class UserForm
                             ->preload()
                             ->createOptionForm([
                                 TextInput::make('name')
-                                    ->label('Role Name')
+                                    ->label(__('Role Name'))
                                     ->required()
                                     ->maxLength(255),
 
                                 CheckboxList::make('permissions')
-                                    ->label('Permissions')
-                                    ->options(User::CUSTOM_PERMISSION_OPTIONS)
+                                    ->label(__('Permissions'))
+                                    ->options(Lang::map(User::CUSTOM_PERMISSION_OPTIONS))
                                     ->default(['dashboard.view'])
                                     ->columns(2)
                                     ->bulkToggleable(),
                             ])
                             ->createOptionAction(fn (Action $action): Action => $action
-                                ->label('Create role')
+                                ->label(__('Create role'))
                                 ->icon('heroicon-o-plus')
-                                ->modalHeading('Create user role'))
+                                ->modalHeading(__('Create user role')))
                             ->createOptionUsing(function (array $data): string {
                                 abort_unless(auth()->user()?->canChangePermissions(), 403);
 
@@ -96,12 +133,12 @@ class UserForm
                             ->native(false),
 
                         Toggle::make('is_active')
-                            ->label('Active')
+                            ->label(__('Active'))
                             ->default(true),
                     ])
                     ->columns(2),
 
-                Section::make('Password')
+                Section::make(__('Password'))
                     ->columnSpanFull()
                     ->schema([
                         TextInput::make('password')
@@ -114,11 +151,11 @@ class UserForm
                             ->infoTip(__('Leave blank while editing to keep the current password.')),
                     ]),
 
-                Section::make('Company Access')
+                Section::make(__('Company Access'))
                     ->columnSpanFull()
                     ->schema([
                         Select::make('company_ids')
-                            ->label('Assigned Companies')
+                            ->label(__('Assigned Companies'))
                             ->multiple()
                             // Only companies the signed-in user may hand out
                             // (all for a Super Admin); CreateUser/EditUser
@@ -145,7 +182,7 @@ class UserForm
                             }),
 
                         Select::make('default_company_id')
-                            ->label('Default Company')
+                            ->label(__('Default Company'))
                             // Only companies the signed-in user may hand out
                             // (all for a Super Admin); CreateUser/EditUser
                             // enforce the same rule server-side.
@@ -172,6 +209,23 @@ class UserForm
                                         ? (int) $default
                                         : null,
                                 );
+                            }),
+
+                        // Owner request 2026-11-19: a sales admin sees the sales mailbox only. Empty = every mailbox
+                        // of the person's companies; chosen = only those (per company). Only a Super Admin changes
+                        // it, like the role; EditUser / CreateUser ignore it for anyone else.
+                        Select::make('email_mailbox_ids')
+                            ->label(__('Email mailboxes this person can open'))
+                            ->multiple()
+                            ->placeholder(__('All mailboxes'))
+                            ->options(fn (): array => self::emailMailboxOptions())
+                            ->searchable()
+                            ->disabled(fn (): bool => ! (auth()->user()?->canChangePermissions() ?? false))
+                            ->infoTip(__('Leave empty to let this person open every mailbox of their companies. Choose some to limit them to those mailboxes only: they will not see, search, get alerts for or download files of any other mailbox. A company with none chosen stays fully open.'))
+                            ->columnSpanFull()
+                            ->visible(fn (): bool => SchemaFacade::hasTable('email_mailbox_user'))
+                            ->afterStateHydrated(function (Select $component, ?User $record): void {
+                                $component->state($record?->exists ? app(EmailMailboxAccess::class)->selectedIds($record) : []);
                             }),
                     ])
                     ->columns(2)

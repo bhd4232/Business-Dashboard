@@ -19,7 +19,7 @@
     <div class="zz-quotation-card-top">
         <div class="zz-quotation-card-identity">
             <b>{{ $quotation->quotation_number }}</b>
-            <span>{{ $quotation->created_at?->format('d M Y') }} · {{ $items }}</span>
+            <span>{{ $quotation->created_at?->localFormat('d M Y') }} · {{ $items }}</span>
         </div>
         @if ($quotation->trashed())
             <span class="zz-quotation-card-status zz-quotation-card-status-bad">{{ __('Deleted') }}</span>
@@ -40,16 +40,16 @@
     <div class="zz-quotation-card-meta">
         @if ($quotation->valid_until)
             <span @class(['zz-quotation-card-chip', 'is-bad' => $days !== null && $days < 0, 'is-warn' => $days !== null && $days >= 0 && $days <= 7])>
-                {{ __('Valid until') }}: {{ $quotation->valid_until->format('d M Y') }}
+                {{ __('Valid until') }}: {{ $quotation->valid_until->localFormat('d M Y') }}
             </span>
         @endif
         @if ($quotation->trashed() && $quotation->deleted_at)
-            <span class="zz-quotation-card-chip">{{ __('Deleted') }}: {{ $quotation->deleted_at->format('d M Y') }}</span>
+            <span class="zz-quotation-card-chip">{{ __('Deleted') }}: {{ $quotation->deleted_at->localFormat('d M Y') }}</span>
         @endif
     </div>
 
     <div class="zz-quotation-card-money">
-        <b>{{ MoneyFormatter::currency((float) $quotation->total_amount, 'BDT') }}</b>
+        <b>{{ MoneyFormatter::screenCurrency((float) $quotation->total_amount, 'BDT') }}</b>
         <span>{{ __('After discount') }}</span>
     </div>
 </div>

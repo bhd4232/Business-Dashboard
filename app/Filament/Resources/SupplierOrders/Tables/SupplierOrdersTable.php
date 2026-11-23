@@ -17,6 +17,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use App\Support\Lang;
 
 class SupplierOrdersTable
 {
@@ -42,7 +43,8 @@ class SupplierOrdersTable
                 TextColumn::make('advance_amount')
                     ->label(__('Advance'))
                     ->moneyWithoutTrailingZeroes('BDT')
-                    ->description(fn (SupplierOrder $record): string => __('with :who', ['who' => __(SupplierOrder::COLLECTED_BY[$record->advance_collected_by] ?? $record->advance_collected_by)])),
+                    ->description(fn (SupplierOrder $record): string => __('with :who', ['who' => Lang::map(SupplierOrder::COLLECTED_BY)[$record->advance_collected_by] ?? $record->advance_collected_by]))
+                    ->alignEnd(),
 
                 TextColumn::make('total_amount')
                     ->label(__('Customer pays'))
@@ -53,7 +55,7 @@ class SupplierOrdersTable
                 TextColumn::make('status')
                     ->label(__('Status'))
                     ->badge()
-                    ->formatStateUsing(fn (string $state): string => __(SupplierOrder::STATUSES[$state] ?? $state))
+                    ->formatStateUsing(fn (string $state): string => __(Lang::map(SupplierOrder::STATUSES)[$state] ?? $state))
                     ->color(fn (string $state): string => match ($state) {
                         SupplierOrder::STATUS_DELIVERED => 'success',
                         SupplierOrder::STATUS_RETURNED, SupplierOrder::STATUS_CANCELLED => 'danger',

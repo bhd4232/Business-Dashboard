@@ -24,7 +24,7 @@ class ListExpenses extends ListRecords
     {
         return [
             Action::make('scanExpenses')
-                ->label('Scan with AI')
+                ->label(__('Scan with AI'))
                 ->icon(Heroicon::OutlinedCamera)
                 ->color('gray')
                 ->url(fn (): string => ExpenseScanResource::getUrl('create'))

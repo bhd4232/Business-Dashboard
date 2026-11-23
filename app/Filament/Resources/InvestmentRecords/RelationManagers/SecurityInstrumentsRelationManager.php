@@ -7,6 +7,7 @@ use App\Models\InvestorSecurityInstrument;
 use App\Services\CompanyStorageService;
 use App\Support\CompanyMedia;
 use App\Support\ImsPanelLinks;
+use App\Support\Lang;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
@@ -62,7 +63,7 @@ class SecurityInstrumentsRelationManager extends RelationManager
                 ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                 ->schema([
                     DatePicker::make('contract_date')->label(__('Contract date')),
-                    TextInput::make('contract_reference')->label(__('Contract reference'))->placeholder('Project-01/2026-INV-01')
+                    TextInput::make('contract_reference')->label(__('Contract reference'))->placeholder(__('Project-01/2026-INV-01'))
                         ->default(fn (): ?string => $this->getOwnerRecord()->project?->project_code),
                     TagsInput::make('stamp_serial_numbers')
                         ->label(__('Stamp serial numbers'))
@@ -88,7 +89,7 @@ class SecurityInstrumentsRelationManager extends RelationManager
                     TextInput::make('cheque_amount')->label(__('Cheque amount'))->numeric()->prefix('৳')->default(fn (): float => (float) $this->getOwnerRecord()->amount)
                         ->infoTip(__('Usually equal to the investment amount (100% of the capital).')),
                     Select::make('cheque_status')->label(__('Cheque status'))
-                        ->options(collect(InvestorSecurityInstrument::CHEQUE_STATUSES)->map(fn (string $label): string => __($label))->all())
+                        ->options(Lang::map(InvestorSecurityInstrument::CHEQUE_STATUSES))
                         ->default('held_by_investor')->required(),
                     Toggle::make('investor_signed_cheque_terms')
                         ->label(__('Investor signed "won\'t cash unless breach"'))

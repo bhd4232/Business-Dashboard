@@ -14,6 +14,7 @@ use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use App\Support\Lang;
 
 class SupplierPaymentsTable
 {
@@ -33,7 +34,7 @@ class SupplierPaymentsTable
                     ->label(__('Account'))
                     ->searchable()
                     ->sortable()
-                    ->description(fn (SupplierPayment $record): string => __(SupplierPayment::METHODS[$record->method] ?? $record->method)),
+                    ->description(fn (SupplierPayment $record): string => __(Lang::map(SupplierPayment::METHODS)[$record->method] ?? $record->method)),
 
                 TextColumn::make('payment_date')
                     ->label(__('Date'))
@@ -59,7 +60,7 @@ class SupplierPaymentsTable
             ->filters([
                 SelectFilter::make('supplier_id')->label(__('Supplier'))->relationship('supplier', 'name')->searchable(),
                 SelectFilter::make('account_id')->label(__('Account'))->relationship('account', 'name')->searchable(),
-                SelectFilter::make('method')->label(__('Method'))->options(array_map(fn (string $label): string => __($label), SupplierPayment::METHODS)),
+                SelectFilter::make('method')->label(__('Method'))->options(Lang::map(SupplierPayment::METHODS)),
             ])
             ->recordActions([
                 ViewAction::make()->button()->color('primary'),

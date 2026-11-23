@@ -9,7 +9,7 @@
 <div class="zz-pv">
     @if ($d['itemCount'] > 0)
         <div class="zz-pw-strip">
-            <span>{{ __(':count items', ['count' => $d['itemCount']]) }} &middot; {{ __(':count pcs', ['count' => number_format($d['pieces'])]) }}</span>
+            <span>{{ __(':count items', ['count' => $d['itemCount']]) }} &middot; {{ __(':count pcs', ['count' => \App\Support\BanglaDigits::numberFormat($d['pieces'])]) }}</span>
             <span class="zz-pw-strip-total">{{ __('Products') }} <b>{{ $d['subtotal'] }}</b></span>
         </div>
     @else

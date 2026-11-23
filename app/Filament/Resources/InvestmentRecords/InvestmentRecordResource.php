@@ -23,6 +23,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
+use App\Support\Lang;
 
 class InvestmentRecordResource extends Resource
 {
@@ -39,7 +40,7 @@ class InvestmentRecordResource extends Resource
 
     public static function statusLabel(?string $status): string
     {
-        return __(Investment::STATUSES[$status ?? Investment::STATUS_ACTIVE] ?? (string) $status);
+        return __(Lang::map(Investment::STATUSES)[$status ?? Investment::STATUS_ACTIVE] ?? (string) $status);
     }
 
     public static function statusColor(?string $status): string
@@ -63,7 +64,7 @@ class InvestmentRecordResource extends Resource
             ->icon(Heroicon::OutlinedArrowUturnLeft)
             ->color('warning')
             ->visible(fn (Investment $record): bool => ! $record->isWithdrawn() && ! $record->isPending() && (Auth::user()?->hasPermission('investments.manage') ?? false))
-            ->modalHeading(fn (Investment $record): string => __('Withdraw :amount from :project', ['amount' => number_format((float) $record->amount), 'project' => (string) ($record->project?->project_code ?: $record->project?->name)]))
+            ->modalHeading(fn (Investment $record): string => __('Withdraw :amount from :project', ['amount' => \App\Support\BanglaDigits::numberFormat((float) $record->amount), 'project' => (string) ($record->project?->project_code ?: $record->project?->name)]))
             ->modalDescription(__('Use this when the investor has taken their principal back. A pending debit voucher (Investor Payout) is created in Finance for the full amount, and only then is the investment marked withdrawn. The investment stays in the records; it is not deleted.'))
             ->schema([
                 DatePicker::make('withdrawn_at')->label(__('Withdrawn on'))->default(now())->maxDate(now())->required(),

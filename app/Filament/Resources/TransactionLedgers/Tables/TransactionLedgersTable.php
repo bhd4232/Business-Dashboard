@@ -9,6 +9,7 @@ use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use App\Support\Lang;
 
 class TransactionLedgersTable
 {
@@ -61,10 +62,10 @@ class TransactionLedgersTable
                     ->searchable(),
                 SelectFilter::make('type')
                     ->label(__('Type'))
-                    ->options(array_map(fn (string $label): string => __($label), TransactionLedger::TYPES)),
+                    ->options(Lang::map(TransactionLedger::TYPES)),
                 SelectFilter::make('direction')
                     ->label(__('Direction'))
-                    ->options(array_map(fn (string $label): string => __($label), TransactionLedger::DIRECTIONS)),
+                    ->options(Lang::map(TransactionLedger::DIRECTIONS)),
             ])
             ->recordActions([
                 ViewAction::make()->button()->color('primary'),

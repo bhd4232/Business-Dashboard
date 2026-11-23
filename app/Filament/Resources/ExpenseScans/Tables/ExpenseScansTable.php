@@ -11,6 +11,7 @@ use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use App\Support\Lang;
 
 class ExpenseScansTable
 {
@@ -32,7 +33,7 @@ class ExpenseScansTable
                 TextColumn::make('status')
                     ->label(__('Status'))
                     ->badge()
-                    ->formatStateUsing(fn (string $state): string => __(ExpenseScan::STATUSES[$state] ?? $state))
+                    ->formatStateUsing(fn (string $state): string => Lang::map(ExpenseScan::STATUSES)[$state] ?? $state)
                     ->color(fn (string $state): string => ExpenseScan::statusColor($state)),
 
                 TextColumn::make('items_count')
@@ -61,7 +62,7 @@ class ExpenseScansTable
             ->filters([
                 SelectFilter::make('status')
                     ->label(__('Status'))
-                    ->options(array_map(fn (string $label): string => __($label), ExpenseScan::STATUSES)),
+                    ->options(Lang::map(ExpenseScan::STATUSES)),
             ])
             ->recordActions([
                 ViewAction::make()

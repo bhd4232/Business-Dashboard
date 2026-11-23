@@ -50,7 +50,7 @@ class ListPayoutBatches extends ListRecords
                         $row['payee_name'],
                         $row['kind'],
                         $row['project'] ?: null,
-                        MoneyFormatter::currency($row['amount']),
+                        MoneyFormatter::screenCurrency($row['amount']),
                         $row['account'] instanceof InvestorBankAccount ? $row['account']->displayName() : null,
                         $row['reason'],
                     ])->filter()->implode(' · ');

@@ -56,7 +56,7 @@ class CategoryMediaTest extends TestCase
             collect(CategoryForm::mediaFields())->map->getName()->all(),
         );
         $this->assertSame(
-            ['name', 'description', 'image', 'icon', 'is_active'],
+            ['name', 'translations.name.bn', 'description', 'translations.description.bn', 'image', 'icon', 'is_active'],
             collect(ProductForm::categoryCreateOptionForm())->map->getName()->all(),
         );
 

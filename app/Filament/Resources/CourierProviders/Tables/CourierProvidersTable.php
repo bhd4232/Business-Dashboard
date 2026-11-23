@@ -23,7 +23,7 @@ class CourierProvidersTable
                     ->label(__('Provider'))
                     ->searchable()
                     ->sortable()
-                    ->description(fn (CourierProvider $record): string => CourierProvider::DRIVERS[$record->driver] ?? Str::headline((string) $record->driver)),
+                    ->description(fn (CourierProvider $record): string => __(CourierProvider::DRIVERS[$record->driver] ?? Str::headline((string) $record->driver))),
 
                 TextColumn::make('settings.contact_person')
                     ->label(__('Contact'))

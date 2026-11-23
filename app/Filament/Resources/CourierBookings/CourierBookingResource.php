@@ -12,7 +12,6 @@ use App\Services\CourierManager;
 use App\Services\CourierService;
 use BackedEnum;
 use Filament\Actions\Action;
-use Filament\Actions\ViewAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Infolists\Components\RepeatableEntry;
@@ -23,13 +22,12 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
-use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema as SchemaFacade;
 use Illuminate\Validation\ValidationException;
+use App\Support\Lang;
 
 class CourierBookingResource extends Resource
 {
@@ -50,6 +48,7 @@ class CourierBookingResource extends Resource
     public static function table(Table $table): Table
     {
         return \App\Filament\Resources\CourierBookings\Tables\CourierBookingsTable::configure($table);
+
     }
 
     public static function infolist(Schema $schema): Schema
@@ -64,12 +63,12 @@ class CourierBookingResource extends Resource
                 ->columnSpanFull()
                 ->schema([
                     TextEntry::make('tracking_id'),
-                    TextEntry::make('provider_reference')->label('Consignment ID'),
-                    TextEntry::make('provider.name')->label('Provider'),
-                    TextEntry::make('order.order_number')->label('Invoice'),
+                    TextEntry::make('provider_reference')->label(__('Consignment ID')),
+                    TextEntry::make('provider.name')->label(__('Provider')),
+                    TextEntry::make('order.order_number')->label(__('Invoice')),
                     TextEntry::make('status')
                         ->badge()
-                        ->formatStateUsing(fn (?string $state): string => CourierBooking::STATUSES[$state ?? ''] ?? str($state)->headline()->toString()),
+                        ->formatStateUsing(fn (?string $state): string => Lang::map(CourierBooking::STATUSES)[$state ?? ''] ?? str($state)->headline()->toString()),
                     TextEntry::make('recipient_name'),
                     TextEntry::make('recipient_phone'),
                     TextEntry::make('recipient_address'),
@@ -82,12 +81,12 @@ class CourierBookingResource extends Resource
                 ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                 ->columnSpanFull()
                 ->schema([
-                    TextEntry::make('delivery_fee_charged')->label('Delivery Fee')->moneyWithoutTrailingZeroes('BDT')->placeholder('Not configured'),
-                    TextEntry::make('delivery_cost')->label('Courier Cost')->moneyWithoutTrailingZeroes('BDT')->placeholder('Not configured'),
-                    TextEntry::make('cod_charge_amount')->label('COD Charge')->moneyWithoutTrailingZeroes('BDT')->placeholder('Not configured'),
+                    TextEntry::make('delivery_fee_charged')->label(__('Delivery Fee'))->moneyWithoutTrailingZeroes('BDT')->placeholder(__('Not configured')),
+                    TextEntry::make('delivery_cost')->label(__('Courier Cost'))->moneyWithoutTrailingZeroes('BDT')->placeholder(__('Not configured')),
+                    TextEntry::make('cod_charge_amount')->label(__('COD Charge'))->moneyWithoutTrailingZeroes('BDT')->placeholder(__('Not configured')),
                     TextEntry::make('margin')
                         ->moneyWithoutTrailingZeroes('BDT')
-                        ->placeholder('Not configured')
+                        ->placeholder(__('Not configured'))
                         ->color(fn (?string $state): ?string => $state === null ? null : ((float) $state >= 0 ? 'success' : 'danger')),
                 ])
                 ->columns(4)
@@ -103,11 +102,11 @@ class CourierBookingResource extends Resource
                         ->schema([
                             TextEntry::make('created_at')->dateTime(),
                             TextEntry::make('from_status')
-                                ->placeholder('New')
-                                ->formatStateUsing(fn (?string $state): string => CourierBooking::STATUSES[$state ?? ''] ?? str($state)->headline()->toString()),
+                                ->placeholder(__('New'))
+                                ->formatStateUsing(fn (?string $state): string => Lang::map(CourierBooking::STATUSES)[$state ?? ''] ?? str($state)->headline()->toString()),
                             TextEntry::make('to_status')
                                 ->badge()
-                                ->formatStateUsing(fn (?string $state): string => CourierBooking::STATUSES[$state ?? ''] ?? str($state)->headline()->toString()),
+                                ->formatStateUsing(fn (?string $state): string => Lang::map(CourierBooking::STATUSES)[$state ?? ''] ?? str($state)->headline()->toString()),
                             TextEntry::make('note')->placeholder('-'),
                         ])
                         ->columns(4)
@@ -137,11 +136,11 @@ class CourierBookingResource extends Resource
     public static function statusAction(): Action
     {
         return Action::make('updateStatus')
-            ->label('Update status')
+            ->label(__('Update status'))
             ->icon('heroicon-o-arrow-path')
             ->schema([
                 Select::make('status')
-                    ->options(CourierBooking::STATUSES)
+                    ->options(Lang::map(CourierBooking::STATUSES))
                     ->required()
                     ->native(false),
                 Textarea::make('note')
@@ -155,7 +154,7 @@ class CourierBookingResource extends Resource
     public static function syncSteadfastAction(): Action
     {
         return Action::make('syncSteadfast')
-            ->label('Sync courier status')
+            ->label(__('Sync courier status'))
             ->icon('heroicon-o-arrow-path')
             ->visible(fn (CourierBooking $record): bool => in_array($record->provider?->driver, CourierProvider::API_DRIVERS, true))
             ->action(function (Action $action, CourierBooking $record): void {
@@ -166,7 +165,7 @@ class CourierBookingResource extends Resource
     public static function requestReturnAction(): Action
     {
         return Action::make('requestReturn')
-            ->label('Request return')
+            ->label(__('Request return'))
             ->icon('heroicon-o-arrow-uturn-left')
             ->color('warning')
             ->schema([
@@ -181,12 +180,12 @@ class CourierBookingResource extends Resource
                     app(CourierService::class)->requestReturn($record, $data);
 
                     Notification::make()
-                        ->title('Return requested')
+                        ->title(__('Return requested'))
                         ->success()
                         ->send();
                 } catch (\Throwable $exception) {
                     Notification::make()
-                        ->title('Return request failed')
+                        ->title(__('Return request failed'))
                         ->body($exception instanceof ValidationException
                             ? collect($exception->errors())->flatten()->implode(' ')
                             : $exception->getMessage())
@@ -199,7 +198,7 @@ class CourierBookingResource extends Resource
     public static function cancelAction(): Action
     {
         return Action::make('cancelBooking')
-            ->label('Cancel booking')
+            ->label(__('Cancel booking'))
             ->icon('heroicon-o-x-circle')
             ->color('danger')
             ->requiresConfirmation()
@@ -223,7 +222,7 @@ class CourierBookingResource extends Resource
     public static function labelAction(): Action
     {
         return Action::make('printLabel')
-            ->label('Print label')
+            ->label(__('Print label'))
             ->icon('heroicon-o-printer')
             ->url(fn (CourierBooking $record): ?string => app(CourierManager::class)->adapter($record->provider)->labelUrl($record))
             ->openUrlInNewTab()

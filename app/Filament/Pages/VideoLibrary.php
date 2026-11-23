@@ -27,6 +27,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Str;
+use App\Support\Lang;
 
 /**
  * 12_AI_TOOL_MENU_VIDEO_GENERATION_PLAN.md §10 / Phase 4 — the searchable
@@ -207,7 +208,7 @@ class VideoLibrary extends Page implements HasTable
             ->filters([
                 SelectFilter::make('context')
                     ->label(__('Context'))
-                    ->options(GeneratedVideo::CONTEXTS),
+                    ->options(Lang::map(GeneratedVideo::CONTEXTS)),
                 SelectFilter::make('status')
                     ->label(__('Status'))
                     ->options([
@@ -221,7 +222,7 @@ class VideoLibrary extends Page implements HasTable
                     ->options(fn (): array => $this->creatorOptions()),
                 SelectFilter::make('review_status')
                     ->label(__('Review'))
-                    ->options(GeneratedVideo::REVIEW_STATUSES),
+                    ->options(Lang::map(GeneratedVideo::REVIEW_STATUSES)),
                 TernaryFilter::make('is_favorite')
                     ->label(__('Favourites')),
                 TernaryFilter::make('attached')

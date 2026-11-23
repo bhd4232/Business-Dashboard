@@ -417,6 +417,9 @@ class ResellerOrderPlacementService
                 ...($method === 'own' ? $this->parcelErrors($reseller, $courier, (int) $order->getKey()) : []),
                 ...($plan['to_send'] > 0 ? $this->paymentErrors($reseller, $payment) : []),
                 ...($changed ? $this->methodChangeErrors($reseller, $order, $method) : []),
+                ...($changed && $courierService->hasOpenCostVoucher($order)
+                    ? ['data.delivery_method' => __('The store cost of this order is held from your balance, so its delivery method cannot be changed. Contact the store.')]
+                    : []),
             ];
 
             if ($errors !== []) {
@@ -507,7 +510,12 @@ class ResellerOrderPlacementService
                         'amount' => $payment['amount'] ?? null,
                     ]);
                 }
-            } elseif ($phoneChanged || $changed) {
+            } else {
+                // The store cost held from the reseller's balance follows the changed order.
+                $courierService->resettleHeldCost($order);
+            }
+
+            if (! $order->isResellerPrepaid() && ($phoneChanged || $changed)) {
                 // A new phone number (or a switch back to cash on delivery) gets the same courier fraud look-up as a new order.
                 CheckExternalCourierFraudJob::dispatch($order->getKey())->afterCommit();
             }
@@ -820,7 +828,8 @@ class ResellerOrderPlacementService
             'vat' => $vat,
             'total' => $total,
             'customer_total' => round($final->sum('customer_subtotal'), 2),
-            'commission' => round($final->sum('commission'), 2),
+            // A discount on the order is the reseller's own: it comes off their profit (ResellerCommissionService::sync()).
+            'commission' => $prepaid ? round($final->sum('commission'), 2) : max(0.0, round($final->sum('commission') - (float) $order->discount, 2)),
             'extra' => $extra,
             'deposit_used' => $depositUsed,
             'to_send' => round($extra - $depositUsed, 2),

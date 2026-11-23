@@ -4,11 +4,11 @@
     <div class="zz-rsr-kpis">
         <div class="zz-rsr-kpi">
             <span>{{ __('Resellers with orders') }}</span>
-            <b>{{ number_format($totals['resellers']) }}</b>
+            <b>{{ \App\Support\BanglaDigits::numberFormat($totals['resellers']) }}</b>
         </div>
         <div class="zz-rsr-kpi">
             <span>{{ __('Orders') }}</span>
-            <b>{{ number_format($totals['orders']) }}</b>
+            <b>{{ \App\Support\BanglaDigits::numberFormat($totals['orders']) }}</b>
             <small>{{ __(':cancelled cancelled, :returned returned', ['cancelled' => $totals['cancelled'], 'returned' => $totals['returned']]) }}</small>
         </div>
         <div class="zz-rsr-kpi">

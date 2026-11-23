@@ -4,6 +4,7 @@ namespace App\Filament\Resources\ExpenseScans\Schemas;
 
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
+use App\Support\Lang;
 
 class ExpenseScanInfolist
 {

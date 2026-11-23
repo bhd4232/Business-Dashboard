@@ -25,6 +25,8 @@ class UserTrashService
 {
     /** Tables and columns that name the user who did something; rows here make the user "have records". */
     public const RECORD_COLUMNS = [
+        // Who published an Android app build (owner request 2026-11-16): a person who did is a record, like an approver.
+        'android_releases' => ['published_by'],
         'agreement_templates' => ['created_by', 'published_by'],
         'ai_instruction_versions' => ['created_by', 'published_by'],
         'attention_items' => ['first_response_by', 'resolved_by'],
@@ -95,7 +97,11 @@ class UserTrashService
         'app_update_deliveries.user_id',
         'audit_logs.user_id',
         'company_user.user_id',
+        'email_mailbox_user.user_id',
         'push_devices.user_id',
+        // The person Reseller Settings names to pay withdrawals (owner request 2026-11-20): a setting, not something the user did.
+        // A user in Trash or without the right is skipped and the voucher goes to the first super admin.
+        'storefront_settings.reseller_payout_user_id',
     ];
 
     /**

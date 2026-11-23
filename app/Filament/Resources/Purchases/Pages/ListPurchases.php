@@ -23,6 +23,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\HtmlString;
 use Illuminate\Validation\ValidationException;
+use App\Support\Lang;
 
 class ListPurchases extends ListRecords
 {
@@ -85,8 +86,8 @@ class ListPurchases extends ListRecords
                 Select::make('status')
                     ->label(__('Status'))
                     ->options([
-                        'draft' => __(Purchase::STATUSES['draft']),
-                        'received' => __(Purchase::STATUSES['received']),
+                        'draft' => __(Lang::map(Purchase::STATUSES)['draft']),
+                        'received' => __(Lang::map(Purchase::STATUSES)['received']),
                     ])
                     ->required()
                     ->infoTip(__('Draft changes no stock and no supplier balance. Received adds the quantity to stock now, so do not use it for goods that are already in stock.')),

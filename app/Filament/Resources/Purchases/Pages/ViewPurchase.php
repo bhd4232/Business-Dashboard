@@ -16,6 +16,7 @@ use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Illuminate\Validation\ValidationException;
+use App\Support\Lang;
 
 class ViewPurchase extends ViewRecord
 {
@@ -85,7 +86,7 @@ class ViewPurchase extends ViewRecord
                 $next = $this->getRecord()->nextStatus();
 
                 return $next
-                    ? __('Move to :status', ['status' => __(Purchase::STATUSES[$next] ?? $next)])
+                    ? __('Move to :status', ['status' => __(Lang::map(Purchase::STATUSES)[$next] ?? $next)])
                     : __('Move to next step');
             })
             ->icon('heroicon-o-arrow-right-circle')
@@ -101,7 +102,7 @@ class ViewPurchase extends ViewRecord
                 $next = $this->getRecord()->nextStatus();
 
                 return __('Move this purchase to :status?', [
-                    'status' => __(Purchase::STATUSES[$next] ?? (string) $next),
+                    'status' => __(Lang::map(Purchase::STATUSES)[$next] ?? (string) $next),
                 ]);
             })
             ->modalDescription(function (): string {
@@ -113,7 +114,7 @@ class ViewPurchase extends ViewRecord
                         ->filter(fn (int $quantity): bool => $quantity > 0);
 
                     return __('This is the last step: stock goes up by :quantity pcs across :products products in :warehouse.', [
-                        'quantity' => number_format($sellable->sum()),
+                        'quantity' => \App\Support\BanglaDigits::numberFormat($sellable->sum()),
                         'products' => $sellable->count(),
                         'warehouse' => $this->getRecord()->warehouse?->name ?? __('the default warehouse'),
                     ]);
@@ -143,7 +144,7 @@ class ViewPurchase extends ViewRecord
                 }
 
                 Notification::make()
-                    ->title(__('Purchase moved to :status.', ['status' => __(Purchase::STATUSES[$next] ?? $next)]))
+                    ->title(__('Purchase moved to :status.', ['status' => __(Lang::map(Purchase::STATUSES)[$next] ?? $next)]))
                     ->success()
                     ->send();
 

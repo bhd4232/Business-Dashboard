@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\StorefrontSlides\Pages;
 
 use App\Filament\Concerns\HasStickyHeaderFormActions;
+use App\Filament\Forms\BanglaCompanion;
 use App\Filament\Resources\StorefrontSlides\StorefrontSlideResource;
 use Filament\Resources\Pages\CreateRecord;
 
@@ -19,6 +20,9 @@ class CreateStorefrontSlide extends CreateRecord
 
     protected function getHeaderActions(): array
     {
-        return [$this->getStickySaveFormAction()];
+        return [
+            $this->getStickySaveFormAction(),
+            BanglaCompanion::translateAllAction(),
+        ];
     }
 }

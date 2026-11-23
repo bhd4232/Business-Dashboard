@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToCompany;
+use App\Services\Email\Inbox\EmailMailboxAccess;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -62,6 +64,12 @@ class EmailMailbox extends Model
             'last_received_at' => 'datetime',
             'token_issued_at' => 'datetime',
         ];
+    }
+
+    /** Only the mailboxes this person may open (owner request 2026-11-19); everything for a Super Admin or an unlimited person. */
+    public function scopeVisibleTo(Builder $query, User $user): Builder
+    {
+        return app(EmailMailboxAccess::class)->restrict($query, $user);
     }
 
     public function storefrontSetting(): BelongsTo

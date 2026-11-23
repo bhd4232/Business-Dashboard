@@ -6,7 +6,7 @@
         >
             <x-slot name="afterHeader">
                 <x-filament::badge color="gray" icon="heroicon-m-list-bullet">
-                    {{ __(':count rows', ['count' => number_format($this->activeReportCount())]) }}
+                    {{ __(':count rows', ['count' => \App\Support\BanglaDigits::numberFormat($this->activeReportCount())]) }}
                 </x-filament::badge>
             </x-slot>
 
@@ -106,7 +106,7 @@
                 ['label' => __('Expenses'), 'value' => $this->money($summary['expenses_today'] ?? 0), 'icon' => 'heroicon-o-receipt-percent'],
                 ['label' => __('Customer Due'), 'value' => $this->money($summary['customer_due'] ?? 0), 'icon' => 'heroicon-o-user-group'],
                 ['label' => __('Account Balance'), 'value' => $this->money($summary['account_balance'] ?? 0), 'icon' => 'heroicon-o-banknotes'],
-                ['label' => __('Low Stock'), 'value' => number_format($summary['low_stock_count'] ?? 0), 'icon' => 'heroicon-o-exclamation-triangle'],
+                ['label' => __('Low Stock'), 'value' => \App\Support\BanglaDigits::numberFormat($summary['low_stock_count'] ?? 0), 'icon' => 'heroicon-o-exclamation-triangle'],
             ] as $metric)
                 <x-filament::section compact :icon="$metric['icon']" :heading="$metric['label']">
                     <p class="text-2xl font-semibold tracking-tight text-gray-950 dark:text-white">

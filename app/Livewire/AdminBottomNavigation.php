@@ -114,6 +114,24 @@ class AdminBottomNavigation extends Component implements HasActions, HasSchemas
             ['name' => 'createExpense', 'label' => __('Add New Expense'), 'icon' => 'heroicon-o-receipt-percent', 'allowed' => ExpenseResource::canCreate()],
         ], fn (array $action): bool => $action['allowed']));
 
+        return [
+            'hidden' => false,
+            'tabs' => $tabs,
+            'activeTab' => $this->activeTab,
+            'quickActions' => $quickActions,
+            ...$this->companyData(),
+            'moreGroups' => $this->moreNavigation(),
+        ];
+    }
+
+    /**
+     * What the company switch needs, shared by the ERP bar and ZamZam Mail's: the switcher data (null when the user has
+     * one company only), each company's name and favicon, and the current one's name, favicon and initial.
+     *
+     * @return array<string, mixed>
+     */
+    protected function companyData(): array
+    {
         $company = CompanySwitcher::for(auth()->user());
         $companySettings = app(CompanySettingsService::class);
         $currentCompany = app(CompanyContext::class)->company();
@@ -148,17 +166,12 @@ class AdminBottomNavigation extends Component implements HasActions, HasSchemas
             : mb_strtoupper(mb_substr($selectedName, 0, 1));
 
         return [
-            'hidden' => false,
-            'tabs' => $tabs,
-            'activeTab' => $this->activeTab,
-            'quickActions' => $quickActions,
             'company' => $company,
             'companyOptions' => $companyOptions,
             'selectedName' => $selectedName,
             'selectedIsAll' => $selectedIsAll,
             'selectedFavicon' => $selectedFavicon,
             'companyInitial' => $companyInitial,
-            'moreGroups' => $this->moreNavigation(),
         ];
     }
 
@@ -176,11 +189,11 @@ class AdminBottomNavigation extends Component implements HasActions, HasSchemas
         $generalIndex = 0;
 
         foreach (filament()->getNavigation() as $groupIndex => $group) {
-            $groupLabel = trim(strip_tags((string) ($group->getLabel() ?: '')));
+            $groupLabel = $this->translated(trim(strip_tags((string) ($group->getLabel() ?: ''))));
             $groupItems = [];
 
             foreach ($group->getItems() as $item) {
-                $itemLabel = trim(strip_tags((string) $item->getLabel()));
+                $itemLabel = $this->translated(trim(strip_tags((string) $item->getLabel())));
                 $children = $this->navigationItemChildren($item);
 
                 // Filament returns one ungrouped navigation list for the admin
@@ -236,6 +249,12 @@ class AdminBottomNavigation extends Component implements HasActions, HasSchemas
      * @param  array<int, array<string, mixed>>  $items
      * @return array<string, mixed>
      */
+    /** A menu name that the sidebar translates on screen (the sidebar view does it per item) reads the same here. */
+    protected function translated(string $label): string
+    {
+        return $label === '' ? $label : __($label);
+    }
+
     protected function moreGroupData(string $key, string $label, string $icon, bool $active, array $items): array
     {
         return [
@@ -298,7 +317,7 @@ class AdminBottomNavigation extends Component implements HasActions, HasSchemas
             return null;
         }
 
-        $label = trim(strip_tags((string) $item->getLabel()));
+        $label = $this->translated(trim(strip_tags((string) $item->getLabel())));
         $badge = $item->getBadge();
 
         return [
@@ -339,7 +358,9 @@ class AdminBottomNavigation extends Component implements HasActions, HasSchemas
             'tabs' => $tabs,
             'activeTab' => $this->activeTab,
             'quickActions' => [],
-            'company' => null,
+            // The top bar's company dropdown is hidden on a phone, so the bar carries the switch (a fifth button and the
+            // ERP bar's company sheet) for staff who work for more than one company.
+            ...$this->companyData(),
         ];
     }
 

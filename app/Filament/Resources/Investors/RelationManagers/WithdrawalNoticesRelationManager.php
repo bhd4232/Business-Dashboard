@@ -31,7 +31,7 @@ class WithdrawalNoticesRelationManager extends RelationManager
             DatePicker::make('notice_given_at')->default(now())->required()
                 ->infoTip(__('Effective date is automatically set to 60 days after this.')),
             Select::make('project_id')
-                ->label('Project (optional)')
+                ->label(__('Project (optional)'))
                 ->relationship('project', 'name')
                 ->searchable()
                 ->infoTip(__('Leave blank if this is a general exit notice, not tied to one project.')),
@@ -42,10 +42,10 @@ class WithdrawalNoticesRelationManager extends RelationManager
     public function table(Table $table): Table
     {
         return $table->columns([
-            TextColumn::make('notice_given_at')->label('Given')->date(),
-            TextColumn::make('effective_at')->label('Effective')->date(),
+            TextColumn::make('notice_given_at')->label(__('Given'))->date(),
+            TextColumn::make('effective_at')->label(__('Effective'))->date(),
             TextColumn::make('group.name')->label(__('Group'))->placeholder('-'),
-            TextColumn::make('project.name')->label('Project')->placeholder('-'),
+            TextColumn::make('project.name')->label(__('Project'))->placeholder('-'),
             TextColumn::make('reason')->limit(30)->placeholder('-'),
             TextColumn::make('status')->badge(),
             ViewColumn::make('phone_card')
@@ -56,19 +56,19 @@ class WithdrawalNoticesRelationManager extends RelationManager
             CreateAction::make()->mutateDataUsing(fn (array $data): array => [...$data, 'company_id' => $this->getOwnerRecord()->company_id]),
         ])->recordActions([
             // A group notice is honored by itself at the end of the project it matures in.
-            Action::make('honor')->label('Mark Honored')->icon('heroicon-o-check-circle')->color('success')
+            Action::make('honor')->label(__('Mark Honored'))->icon('heroicon-o-check-circle')->color('success')
                 ->visible(fn (InvestmentWithdrawalNotice $record): bool => $record->status === 'pending' && blank($record->group_id))
                 ->requiresConfirmation()
                 ->action(function (InvestmentWithdrawalNotice $record): void {
                     $record->update(['status' => 'honored']);
-                    Notification::make()->success()->title('Notice marked honored')->send();
+                    Notification::make()->success()->title(__('Notice marked honored'))->send();
                 }),
-            Action::make('cancel')->label('Cancel Notice')->icon('heroicon-o-x-circle')->color('danger')
+            Action::make('cancel')->label(__('Cancel Notice'))->icon('heroicon-o-x-circle')->color('danger')
                 ->visible(fn (InvestmentWithdrawalNotice $record): bool => $record->status === 'pending')
                 ->requiresConfirmation()
                 ->action(function (InvestmentWithdrawalNotice $record): void {
                     $record->update(['status' => 'cancelled']);
-                    Notification::make()->success()->title('Notice cancelled')->send();
+                    Notification::make()->success()->title(__('Notice cancelled'))->send();
                 }),
         ]);
     }

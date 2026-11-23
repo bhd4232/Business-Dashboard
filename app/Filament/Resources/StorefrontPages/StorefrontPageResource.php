@@ -6,6 +6,7 @@ use App\Filament\Clusters\Storefront;
 use App\Filament\Concerns\OptimizesUploadedImages;
 use App\Filament\Concerns\SelectableFromMediaHub;
 use App\Filament\Concerns\TrashFollowsDelete;
+use App\Filament\Forms\BanglaCompanion;
 use App\Filament\Resources\StorefrontPages\Pages\CreateStorefrontPage;
 use App\Filament\Resources\StorefrontPages\Pages\EditStorefrontPage;
 use App\Filament\Resources\StorefrontPages\Pages\ListStorefrontPages;
@@ -101,10 +102,13 @@ class StorefrontPageResource extends Resource
                         ->label(__('Published'))
                         ->default(false)
                         ->infoTip(__('Unpublished pages return a 404 publicly.')),
-                    TextInput::make('title')
-                        ->label(__('Title'))
-                        ->required()
-                        ->maxLength(255),
+                    ...BanglaCompanion::pair(
+                        TextInput::make('title')
+                            ->label(__('Title'))
+                            ->required()
+                            ->maxLength(255),
+                        'title',
+                    ),
                     TextInput::make('slug')
                         ->label(__('Slug'))
                         ->required()
@@ -113,12 +117,15 @@ class StorefrontPageResource extends Resource
                         ->unique(table: 'storefront_pages', column: 'slug', ignoreRecord: true, modifyRuleUsing: fn ($rule, $get) => $rule->where('company_id', $get('company_id')))
                         ->validationMessages(['unique' => __('This is already used, possibly by an item in Trash. Use another one, or restore or permanently delete the one in Trash.')])
                         ->infoTip(__('Used in the public URL: /pages/your-slug')),
-                    Textarea::make('excerpt')
-                        ->label(__('Excerpt'))
-                        ->rows(2)
-                        ->maxLength(500)
-                        ->infoTip(__('Short subtitle shown under the page title.'))
-                        ->columnSpanFull(),
+                    ...BanglaCompanion::pair(
+                        Textarea::make('excerpt')
+                            ->label(__('Excerpt'))
+                            ->rows(2)
+                            ->maxLength(500)
+                            ->infoTip(__('Short subtitle shown under the page title.'))
+                            ->columnSpanFull(),
+                        'excerpt',
+                    ),
                     TextInput::make('sort_order')
                         ->label(__('Sort order'))
                         ->numeric()
@@ -153,10 +160,13 @@ class StorefrontPageResource extends Resource
                 ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                 ->columnSpanFull()
                 ->schema([
-                    RichEditor::make('content')
-                        ->hiddenLabel()
-                        ->required()
-                        ->columnSpanFull(),
+                    ...BanglaCompanion::pair(
+                        RichEditor::make('content')
+                            ->hiddenLabel()
+                            ->required()
+                            ->columnSpanFull(),
+                        'content',
+                    ),
                 ]),
 
             Section::make(__('SEO'))
@@ -164,14 +174,20 @@ class StorefrontPageResource extends Resource
                 ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                 ->columnSpanFull()
                 ->schema([
-                    TextInput::make('meta_title')
-                        ->label(__('Meta title'))
-                        ->maxLength(70),
-                    Textarea::make('meta_description')
-                        ->label(__('Meta description'))
-                        ->rows(3)
-                        ->maxLength(160)
-                        ->columnSpanFull(),
+                    ...BanglaCompanion::pair(
+                        TextInput::make('meta_title')
+                            ->label(__('Meta title'))
+                            ->maxLength(70),
+                        'meta_title',
+                    ),
+                    ...BanglaCompanion::pair(
+                        Textarea::make('meta_description')
+                            ->label(__('Meta description'))
+                            ->rows(3)
+                            ->maxLength(160)
+                            ->columnSpanFull(),
+                        'meta_description',
+                    ),
                 ])
                 ->columns(['default' => 1, 'md' => 2]),
         ]);
@@ -198,7 +214,6 @@ class StorefrontPageResource extends Resource
                     ->label(__('Slug'))
                     ->badge()
                     ->searchable(),
-
                 TextColumn::make('show_on')
                     ->label(__('Site'))
                     ->badge()
@@ -209,7 +224,6 @@ class StorefrontPageResource extends Resource
                         (bool) $record->storefrontSetting?->isNextjs() => 'success',
                         default => 'info',
                     }),
-
                 TextColumn::make('is_published')
                     ->label(__('Published'))
                     ->badge()

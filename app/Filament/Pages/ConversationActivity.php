@@ -22,6 +22,7 @@ use Filament\Tables\Table;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use App\Support\Lang;
 
 /**
  * Every switch of a chat between the AI and the team, from every source —
@@ -102,10 +103,10 @@ class ConversationActivity extends Page implements HasTable
                     ->weight('medium'),
 
                 TextColumn::make('source')->label(__('Source'))->badge()
-                    ->formatStateUsing(fn (string $state): string => __(ConversationModeEvent::SOURCES[$state] ?? $state)),
+                    ->formatStateUsing(fn (string $state): string => __(Lang::map(ConversationModeEvent::SOURCES)[$state] ?? $state)),
 
                 TextColumn::make('reason')->label(__('Reason'))
-                    ->formatStateUsing(fn (?string $state): string => $state ? __(Conversation::HANDOVER_REASONS[$state] ?? $state) : '—')
+                    ->formatStateUsing(fn (?string $state): string => $state ? __(Lang::map(Conversation::HANDOVER_REASONS)[$state] ?? $state) : '—')
                     ->description(fn (ConversationModeEvent $record): ?string => $record->note)
                     ->wrap(),
 
@@ -164,8 +165,8 @@ class ConversationActivity extends Page implements HasTable
                         $event->conversation?->profileDisplayName(),
                         self::modeLabel($event->from_mode),
                         self::modeLabel($event->to_mode),
-                        __(ConversationModeEvent::SOURCES[$event->source] ?? $event->source),
-                        $event->reason ? __(Conversation::HANDOVER_REASONS[$event->reason] ?? $event->reason) : '',
+                        __(Lang::map(ConversationModeEvent::SOURCES)[$event->source] ?? $event->source),
+                        $event->reason ? __(Lang::map(Conversation::HANDOVER_REASONS)[$event->reason] ?? $event->reason) : '',
                         $event->revert_at?->toDateTimeString(),
                         $event->user?->name,
                         $event->note,

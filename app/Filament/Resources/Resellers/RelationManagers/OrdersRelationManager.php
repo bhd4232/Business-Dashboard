@@ -26,8 +26,8 @@ class OrdersRelationManager extends RelationManager
     {
         return $table
             ->columns([
-                TextColumn::make('order_number')->label('Order #')->searchable(),
-                TextColumn::make('customer_name')->label('Buyer'),
+                TextColumn::make('order_number')->label(__('Order #'))->searchable(),
+                TextColumn::make('customer_name')->label(__('Buyer')),
                 TextColumn::make('total_amount')->moneyWithoutTrailingZeroes('BDT'),
                 TextColumn::make('status')->badge(),
                 TextColumn::make('delivery_status')->badge()->placeholder('-'),
@@ -41,7 +41,7 @@ class OrdersRelationManager extends RelationManager
             ->defaultSort('created_at', 'desc')
             ->recordActions([
                 Action::make('open')
-                    ->label('Open')
+                    ->label(__('Open'))
                     ->url(fn (Order $record): string => OrderResource::getUrl('view', ['record' => $record])),
             ]);
     }

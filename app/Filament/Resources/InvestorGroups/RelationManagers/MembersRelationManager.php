@@ -29,6 +29,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Table;
 use Illuminate\Validation\ValidationException;
+use App\Support\Lang;
 
 /**
  * The deposits of a group (one row per deposit). New deposits are accepted only
@@ -101,9 +102,9 @@ class MembersRelationManager extends RelationManager
                     ->summarize(Sum::make()->label(__('Total'))->moneyWithoutTrailingZeroes('BDT')),
                 TextColumn::make('invested_at')->label(__('Invested on'))->date(),
                 TextColumn::make('payment_method')->label(__('Payment Method'))->badge()
-                    ->formatStateUsing(fn (?string $state): string => __(Investment::PAYMENT_METHODS[$state] ?? (string) $state)),
+                    ->formatStateUsing(fn (?string $state): string => __(Lang::map(Investment::PAYMENT_METHODS)[$state] ?? (string) $state)),
                 TextColumn::make('status')->label(__('Status'))->badge()
-                    ->formatStateUsing(fn (string $state): string => __(InvestorGroupMember::STATUSES[$state] ?? $state))
+                    ->formatStateUsing(fn (string $state): string => __(Lang::map(InvestorGroupMember::STATUSES)[$state] ?? $state))
                     ->color(fn (string $state): string => match ($state) {
                         InvestorGroupMember::STATUS_WITHDRAWN => 'gray',
                         InvestorGroupMember::STATUS_PENDING => 'warning',

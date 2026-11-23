@@ -82,7 +82,7 @@ class BroadcastsTable
                         ->action(function (Broadcast $record): void {
                             $count = app(BroadcastService::class)->buildRecipients($record);
                             Notification::make()
-                                ->title(__('Recipient list built: :count recipient(s).', ['count' => $count]))
+                                ->title(__('Recipient list built: :count recipient(s).', ['count' => \App\Support\BanglaDigits::localize((string) $count)]))
                                 ->success()
                                 ->send();
                         }),

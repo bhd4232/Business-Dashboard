@@ -22,7 +22,7 @@ class CourierBookingsTable
             ->defaultSort('booked_at', 'desc')
             ->columns([
                 TextColumn::make('tracking_id')
-                    ->label(__('Tracking'))
+                    ->label(__('Tracking id'))
                     ->searchable()
                     ->sortable()
                     ->description(fn (CourierBooking $record): string => trim(($record->booked_at?->format('d M Y') ?? '').' · '.($record->provider_reference ?: __('No consignment ID')))),
@@ -40,10 +40,17 @@ class CourierBookingsTable
                     ->description(fn (CourierBooking $record): string => $record->recipient_phone ?: '—'),
 
                 TextColumn::make('cod_amount')
-                    ->label(__('COD'))
+                    ->label(__('Cod amount'))
                     ->moneyWithoutTrailingZeroes('BDT')
                     ->sortable()
                     ->description(fn (CourierBooking $record): string => __('Margin :amount', ['amount' => \App\Support\MoneyFormatter::currency((float) ($record->margin ?? 0), 'BDT')])),
+
+                TextColumn::make('booked_at')
+                    ->label(__('Booked at'))
+                    ->dateTime('d M Y, H:i')
+                    ->sortable()
+                    ->visibleFrom('lg')
+                    ->toggleable(),
 
                 TextColumn::make('status')
                     ->label(__('Status'))

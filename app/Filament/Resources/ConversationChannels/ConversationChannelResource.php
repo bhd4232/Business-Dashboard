@@ -35,6 +35,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rules\Unique;
+use App\Support\Lang;
 
 class ConversationChannelResource extends Resource
 {
@@ -78,7 +79,7 @@ class ConversationChannelResource extends Resource
                     // fall back to the default company and "disappear" from the
                     // owner's real company — make the target company explicit.
                     Select::make('company_id')
-                        ->label('Company')
+                        ->label(__('Company'))
                         ->options(fn (): array => Company::query()
                             ->where('is_active', true)
                             ->orderBy('name')
@@ -94,13 +95,13 @@ class ConversationChannelResource extends Resource
                             ? __('The owning company cannot be changed after creation because conversations and credentials are tenant-bound.')
                             : __('Select the company that will own this chat channel.')),
                     Select::make('provider')
-                        ->options(ConversationChannel::PROVIDERS)
+                        ->options(Lang::map(ConversationChannel::PROVIDERS))
                         ->required()
                         ->live()
                         ->native(false),
                     TextInput::make('display_name')
-                        ->label('Display Name')
-                        ->placeholder('ZamZam Main Page')
+                        ->label(__('Display Name'))
+                        ->placeholder(__('ZamZam Main Page'))
                         ->required()
                         ->maxLength(255),
                     TextInput::make('external_id')
@@ -121,16 +122,16 @@ class ConversationChannelResource extends Resource
                             'unique' => __('A chat channel with this Phone Number ID / Page ID already exists (possibly under another company, or in Trash).'),
                         ]),
                     TextInput::make('waba_id')
-                        ->label('WhatsApp Business Account ID (WABA ID)')
+                        ->label(__('WhatsApp Business Account ID (WABA ID)'))
                         ->infoTip(__('Find this separately in WhatsApp Manager. It is required to subscribe the app to messages webhooks.'))
                         ->required(fn (Get $get): bool => (bool) $get('is_active') && $get('provider') === 'whatsapp')
                         ->visible(fn (Get $get): bool => $get('provider') === 'whatsapp')
                         ->maxLength(255),
                     Toggle::make('auto_create_leads')
-                        ->label('Auto-create leads for unknown contacts')
+                        ->label(__('Auto-create leads for unknown contacts'))
                         ->default(true),
                     Toggle::make('is_active')
-                        ->label('Active')
+                        ->label(__('Active'))
                         ->live()
                         ->default(true),
                 ])->columns(['default' => 1, 'md' => 2]),
@@ -141,28 +142,28 @@ class ConversationChannelResource extends Resource
                 ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                 ->columnSpanFull()->schema([
                     TextInput::make('access_token')
-                        ->label('Access Token')
+                        ->label(__('Access Token'))
                         ->password()
                         ->revealable()
                         ->required(fn (Get $get, ?ConversationChannel $record): bool => (bool) $get('is_active') && blank($record?->access_token))
-                        ->placeholder('Leave blank to keep the saved token…')
+                        ->placeholder(__('Leave blank to keep the saved token…'))
                         ->infoTip(__('Stored encrypted. WhatsApp: use a permanent system-user token with messaging and management permissions. Messenger: use a Page access token.')),
                     TextInput::make('app_secret')
-                        ->label('Meta App Secret')
+                        ->label(__('Meta App Secret'))
                         ->password()
                         ->revealable()
                         ->required(fn (Get $get, ?ConversationChannel $record): bool => (bool) $get('is_active') && blank($record?->app_secret))
-                        ->placeholder('Leave blank to keep the saved secret…')
+                        ->placeholder(__('Leave blank to keep the saved secret…'))
                         ->infoTip(__('Stored encrypted. Used to verify webhook signatures (X-Hub-Signature-256).')),
                     TextInput::make('verify_token')
-                        ->label('Webhook Verify Token')
+                        ->label(__('Webhook Verify Token'))
                         ->password()
                         ->revealable()
                         ->required(fn (Get $get, ?ConversationChannel $record): bool => (bool) $get('is_active') && blank($record?->verify_token))
-                        ->placeholder('Leave blank to keep the saved verify token…')
+                        ->placeholder(__('Leave blank to keep the saved verify token…'))
                         ->infoTip(__('Any private random string; paste the same value in the Meta webhook subscription form.')),
                     TextInput::make('webhook_url')
-                        ->label('Webhook URL')
+                        ->label(__('Webhook URL'))
                         ->default(fn (): string => route('webhooks.meta.handle'))
                         ->readOnly()
                         ->dehydrated(false)

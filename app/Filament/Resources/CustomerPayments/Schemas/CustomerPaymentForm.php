@@ -24,13 +24,13 @@ class CustomerPaymentForm
                 ->columnSpanFull()
                 ->schema([
                     TextInput::make('payment_number')
-                        ->label('Payment Number')
+                        ->label(__('Payment Number'))
                         ->default(fn (): string => CustomerPayment::nextPaymentNumber())
                         ->required()
                         ->unique(ignoreRecord: true)
                         ->maxLength(255),
                     Select::make('customer_id')
-                        ->label('Customer')
+                        ->label(__('Customer'))
                         ->relationship('customer', 'name', fn ($query) => $query->where('is_active', true))
                         ->searchable()
                         ->required(),
@@ -55,8 +55,8 @@ class CustomerPaymentForm
                 ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                 ->columnSpanFull()
                 ->schema([
-                Textarea::make('note')->rows(3)->columnSpanFull(),
-            ]),
+                    Textarea::make('note')->rows(3)->columnSpanFull(),
+                ]),
         ]);
     }
 

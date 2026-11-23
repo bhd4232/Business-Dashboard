@@ -16,6 +16,7 @@ use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\RateLimiter;
+use App\Support\Lang;
 
 /**
  * Where the owner writes the sales agent's guidance, tries it in a test chat,
@@ -235,7 +236,7 @@ class AgentDesk extends Page
 
     public function handoverLabel(?string $code): string
     {
-        return $code ? __(Conversation::HANDOVER_REASONS[$code] ?? $code) : '';
+        return $code ? __(Lang::map(Conversation::HANDOVER_REASONS)[$code] ?? $code) : '';
     }
 
     public function sourceLabel(?string $source): string

@@ -8,6 +8,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use App\Support\Lang;
 
 class AccountForm
 {
@@ -20,8 +21,8 @@ class AccountForm
                 ->columnSpanFull()
                 ->schema([
                     TextInput::make('name')->required()->maxLength(255),
-                    Select::make('type')->options(array_map(fn (string $label): string => __($label), Account::MANUAL_TYPES))->default('cash')->required(),
-                    Toggle::make('is_active')->label('Active')->default(true),
+                    Select::make('type')->options(Lang::map(Account::MANUAL_TYPES))->default('cash')->required(),
+                    Toggle::make('is_active')->label(__('Active'))->default(true),
                 ])->columns(2),
             Section::make(__('Balance'))
                 ->icon('heroicon-o-banknotes')
@@ -29,7 +30,7 @@ class AccountForm
                 ->columnSpanFull()
                 ->schema([
                     TextInput::make('current_balance')
-                        ->label('Balance')
+                        ->label(__('Balance'))
                         ->numeric()
                         ->prefix('৳')
                         ->disabled()

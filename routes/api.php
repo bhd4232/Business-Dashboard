@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\AndroidReleaseUploadController;
 use App\Http\Controllers\Api\V1\LeadController;
 use App\Http\Controllers\Api\V1\OrderController;
 use App\Http\Controllers\Api\V1\ProductController;
@@ -49,6 +50,20 @@ Route::prefix('v1')
 
         Route::post('leads', [LeadController::class, 'store']);
     });
+
+/*
+|--------------------------------------------------------------------------
+| Android app build upload (CI) — owner request 2026-11-16
+|--------------------------------------------------------------------------
+|
+| The CI job posts every APK it builds here with the Bearer token a super admin
+| generated on Settings → App releases. The build is kept as a draft until a super
+| admin publishes it. See docs/android-app-update.md.
+*/
+
+Route::post('android-releases', AndroidReleaseUploadController::class)
+    ->middleware(['throttle:20,1', ForceJsonResponse::class])
+    ->name('api.android-releases.store');
 
 /*
 |--------------------------------------------------------------------------

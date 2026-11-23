@@ -23,6 +23,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
+use App\Support\Lang;
 
 /**
  * Chats the AI handed to the team, with how long each waited for a person
@@ -132,7 +133,7 @@ class NeedsAttention extends Page implements HasTable
                     ->visibleFrom('xl'),
 
                 TextColumn::make('outcome')->label(__('Outcome'))->badge()->placeholder(__('Still open'))
-                    ->formatStateUsing(fn (?string $state): string => $state ? __(AttentionItem::OUTCOMES[$state] ?? $state) : '')
+                    ->formatStateUsing(fn (?string $state): string => $state ? __(Lang::map(AttentionItem::OUTCOMES)[$state] ?? $state) : '')
                     ->color(fn (?string $state): string => match ($state) {
                         'answered' => 'success',
                         'never_answered' => 'danger',

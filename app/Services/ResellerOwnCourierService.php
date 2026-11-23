@@ -454,7 +454,7 @@ class ResellerOwnCourierService
                 'company_id' => $order->company_id,
                 'order_id' => $order->getKey(),
                 'type' => OrderPayment::TYPE_ADVANCE,
-                'method' => 'other',
+                'method' => OrderPayment::METHOD_RESELLER_BALANCE,
                 'amount' => $used,
                 'note' => 'Paid from the reseller\'s deposit.',
             ]);
@@ -548,7 +548,7 @@ class ResellerOwnCourierService
                     'company_id' => $order->company_id,
                     'order_id' => $order->getKey(),
                     'type' => OrderPayment::TYPE_ADVANCE,
-                    'method' => 'other',
+                    'method' => OrderPayment::METHOD_RESELLER_BALANCE,
                     'amount' => $fromEarnings,
                     'note' => 'Paid from the reseller\'s earnings.',
                 ]);
@@ -575,6 +575,8 @@ class ResellerOwnCourierService
             ]);
 
             $order->unsetRelation('resellerAdvancePayments');
+
+            $this->notifyBalance(ResellerNotificationService::EVENT_BALANCE_TAKEN, $reseller, $voucher);
 
             return $voucher;
         }));
@@ -685,6 +687,8 @@ class ResellerOwnCourierService
                 'from_earnings' => $earningsPart,
             ]);
 
+            $this->notifyBalance(ResellerNotificationService::EVENT_BALANCE_TAKEN, $reseller, $voucher);
+
             return $voucher;
         }));
     }
@@ -725,11 +729,145 @@ class ResellerOwnCourierService
                         'earnings_returned' => $voucher->from_earnings,
                     ]);
                     $back += max(0.0, $deposit) + max(0.0, $earnings);
+
+                    if ($reseller = Customer::withoutGlobalScopes()->find($order->reseller_customer_id)) {
+                        $this->notifyBalance(ResellerNotificationService::EVENT_BALANCE_RETURNED, $reseller, $voucher);
+                    }
                 }
             }
 
             return round($back, 2);
         });
+    }
+
+    /**
+     * The reseller changed a cash-on-delivery order whose store cost is
+     * held from their balance (owner request 2026-11-15): the held amount
+     * follows the new cost. A higher cost takes the extra from the deposit
+     * first, then the earnings, and refuses the change when the balance does
+     * not cover it; a lower one gives the difference back, to the earnings
+     * first, then the deposit. The same voucher is corrected, no new one is
+     * made. Returns the change of the held amount (+ taken, - given back).
+     */
+    public function resettleHeldCost(Order $order): float
+    {
+        return DB::transaction(function () use ($order): float {
+            $voucher = ResellerBalanceVoucher::withoutGlobalScopes()->lockForUpdate()
+                ->where('order_id', $order->getKey())->where('customer_id', $order->reseller_customer_id)->where('is_cod', true)->get()
+                ->first(fn (ResellerBalanceVoucher $voucher): bool => $voucher->isOpenCost());
+
+            if (! $voucher) {
+                return 0.0;
+            }
+
+            $reseller = Customer::withoutGlobalScopes()->lockForUpdate()->findOrFail($order->reseller_customer_id);
+            $cost = $this->storeCost($order);
+            $heldDeposit = round((float) $voucher->from_deposit - (float) $voucher->deposit_returned, 2);
+            $heldEarnings = round((float) $voucher->from_earnings - (float) $voucher->earnings_returned, 2);
+            $diff = round($cost['total'] - $heldDeposit - $heldEarnings, 2);
+            $depositChange = 0.0;
+            $earningsChange = 0.0;
+
+            if ($diff > 0) {
+                $depositChange = min($this->spendableDeposit($reseller), $diff);
+                $earningsChange = round($diff - $depositChange, 2);
+
+                if ($earningsChange > max(0.0, app(ResellerCommissionService::class)->balances($reseller)['available'])) {
+                    throw ValidationException::withMessages(['data.items' => __('This change costs :need more at the store, but your balance has only :have (deposit and earnings together). Add to your deposit or contact the store.', [
+                        'need' => MoneyFormatter::number($diff),
+                        'have' => MoneyFormatter::number($this->balanceAvailable($reseller)),
+                    ])]);
+                }
+            } elseif ($diff < 0) {
+                $earningsChange = -min($heldEarnings, -$diff);
+                $depositChange = round($diff - $earningsChange, 2);
+            }
+
+            if ($depositChange != 0.0) {
+                ResellerDepositEntry::query()->create([
+                    'company_id' => $order->company_id,
+                    'customer_id' => $reseller->getKey(),
+                    'order_id' => $order->getKey(),
+                    'type' => $depositChange > 0 ? ResellerDepositEntry::TYPE_USED : ResellerDepositEntry::TYPE_REFUND,
+                    'amount' => -$depositChange,
+                    'note' => 'Store cost of order '.$order->order_number.' changed by the reseller',
+                ]);
+            }
+
+            $voucher->update([
+                'product_amount' => $cost['products'],
+                'delivery_charge' => $cost['delivery'],
+                'from_deposit' => round((float) $voucher->from_deposit + $depositChange, 2),
+                'from_earnings' => round((float) $voucher->from_earnings + $earningsChange, 2),
+            ]);
+
+            if ($diff != 0.0) {
+                app(AuditLogService::class)->record('reseller_order_cost_changed_with_order', $order, null, [
+                    'voucher' => $voucher->voucher_number,
+                    'deposit_change' => $depositChange,
+                    'earnings_change' => $earningsChange,
+                ]);
+            }
+
+            return $diff;
+        });
+    }
+
+    /**
+     * Whether the reseller's balance can carry a change that makes the held store cost of $order become
+     * $newCost (the deposit first, then the earnings). Null when it can; otherwise what is needed and what there is.
+     * Nothing is changed. Used before staff's edit is saved, so a change the balance cannot cover is refused.
+     *
+     * @return array{need: float, have: float}|null
+     */
+    public function heldCostShortfall(Order $order, float $newCost): ?array
+    {
+        $voucher = ResellerBalanceVoucher::withoutGlobalScopes()
+            ->where('order_id', $order->getKey())->where('customer_id', $order->reseller_customer_id)->where('is_cod', true)->get()
+            ->first(fn (ResellerBalanceVoucher $voucher): bool => $voucher->isOpenCost());
+        $reseller = $voucher ? Customer::withoutGlobalScopes()->find($order->reseller_customer_id) : null;
+
+        if (! $voucher || ! $reseller) {
+            return null;
+        }
+
+        $held = round((float) $voucher->from_deposit - (float) $voucher->deposit_returned + (float) $voucher->from_earnings - (float) $voucher->earnings_returned, 2);
+        $diff = round($newCost - $held, 2);
+
+        if ($diff <= 0) {
+            return null;
+        }
+
+        $earningsPart = round($diff - min($this->spendableDeposit($reseller), $diff), 2);
+
+        return $earningsPart > max(0.0, app(ResellerCommissionService::class)->balances($reseller)['available'])
+            ? ['need' => $diff, 'have' => $this->balanceAvailable($reseller)]
+            : null;
+    }
+
+    /**
+     * A cancelled order has given back what it took from the reseller's balance (refundDeposit(), refundEarnings()):
+     * the reseller is told once per voucher, with the amount that came back to them (owner request 2026-11-18).
+     */
+    public function notifyCancelRefund(Order $order): void
+    {
+        $reseller = $order->reseller_customer_id ? Customer::withoutGlobalScopes()->find($order->reseller_customer_id) : null;
+
+        if (! $reseller) {
+            return;
+        }
+
+        foreach (ResellerBalanceVoucher::withoutGlobalScopes()->where('order_id', $order->getKey())->get() as $voucher) {
+            if (round((float) $voucher->deposit_returned + (float) $voucher->earnings_returned, 2) > 0) {
+                $this->notifyBalance(ResellerNotificationService::EVENT_BALANCE_RETURNED, $reseller, $voucher);
+            }
+        }
+    }
+
+    /** The SMS to the reseller about money taken from, or given back to, their balance (once per voucher). */
+    protected function notifyBalance(string $event, Customer $reseller, ResellerBalanceVoucher $voucher): void
+    {
+        app(ResellerNotificationService::class)->notify($event, $reseller, (int) $voucher->getKey(), 'voucher-'.$voucher->getKey());
     }
 
     /**
@@ -801,6 +939,19 @@ class ResellerOwnCourierService
                 'amount' => $back,
                 'note' => 'Returned: order '.$order->order_number.' was cancelled',
             ]);
+
+            // The deposit part of what staff took from the balance for this order is among what came back:
+            // the voucher shows it, and the reseller's SMS names the amount.
+            $left = $back;
+
+            foreach (ResellerBalanceVoucher::withoutGlobalScopes()->lockForUpdate()->where('order_id', $order->getKey())->where('is_cod', false)->get() as $voucher) {
+                $give = min(round((float) $voucher->from_deposit - (float) $voucher->deposit_returned, 2), $left);
+
+                if ($give > 0) {
+                    $voucher->update(['deposit_returned' => round((float) $voucher->deposit_returned + $give, 2)]);
+                    $left = round($left - $give, 2);
+                }
+            }
 
             return $back;
         });
@@ -1148,11 +1299,6 @@ class ResellerOwnCourierService
         }
 
         if (in_array($order->status, [Order::STATUS_CANCELLED, Order::STATUS_RETURNED, Order::STATUS_REFUNDED, Order::STATUS_COMPLETED], true)) {
-            return false;
-        }
-
-        // The store cost was taken from the reseller's balance for these items and prices.
-        if ($this->hasOpenCostVoucher($order)) {
             return false;
         }
 

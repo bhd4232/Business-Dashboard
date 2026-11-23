@@ -34,16 +34,16 @@
         <h2 id="trade-lc-facts" class="trade-card-title">{{ __('The file') }}</h2>
         <dl class="trade-facts">
             <div><dt>{{ __('Supplier') }}</dt><dd>{{ $purchase?->supplier?->company_name ?: $purchase?->supplier?->name }}</dd></div>
-            <div><dt>{{ __('LC value (USD)') }}</dt><dd>$ {{ number_format($file->lcValue(), 2) }}</dd></div>
+            <div><dt>{{ __('LC value (USD)') }}</dt><dd>$ {{ \App\Support\BanglaDigits::numberFormat($file->lcValue(), 2) }}</dd></div>
             @if ($purchase?->pi_number)<div><dt>{{ __('PI no.') }}</dt><dd>{{ $purchase->pi_number }} · {{ $date($purchase->pi_date) }}</dd></div>@endif
             @if ($purchase?->lc_number)<div><dt>{{ __('LC no.') }}</dt><dd>{{ $purchase->lc_number }} · {{ $date($purchase->lc_date) }}</dd></div>@endif
-            @if ($file->margin_percent !== null)<div><dt>{{ __('Margin %') }}</dt><dd>{{ ImsNumbers::percent($file->margin_percent) }} · $ {{ number_format($file->marginUsd(), 2) }}@if ($file->margin_amount_bdt) · {{ ImsNumbers::money($file->margin_amount_bdt) }}@endif</dd></div>@endif
+            @if ($file->margin_percent !== null)<div><dt>{{ __('Margin %') }}</dt><dd>{{ ImsNumbers::percent($file->margin_percent) }} · $ {{ \App\Support\BanglaDigits::numberFormat($file->marginUsd(), 2) }}@if ($file->margin_amount_bdt) · {{ ImsNumbers::money($file->margin_amount_bdt) }}@endif</dd></div>@endif
             @if ($file->cover_note_number)<div><dt>{{ __('Marine cover note no.') }}</dt><dd>{{ $file->cover_note_number }} · {{ $date($file->cover_note_date) }}</dd></div>@endif
             @if ($file->vessel_name || $file->carrier)<div><dt>{{ __('Vessel name') }}</dt><dd>{{ collect([$file->carrier, $file->vessel_name])->filter()->implode(' · ') }}</dd></div>@endif
             @if ($file->bl_number)<div><dt>{{ __('Bill of lading no.') }}</dt><dd>{{ $file->bl_number }} · {{ $date($file->bl_date) }}</dd></div>@endif
             @if ($file->container_number)<div><dt>{{ __('Container no.') }}</dt><dd>{{ $file->container_number }} · {{ $file->seal_number }}</dd></div>@endif
             @if ($file->eta)<div><dt>{{ __('ETA (arrives)') }}</dt><dd>{{ $date($file->eta) }}</dd></div>@endif
-            <div><dt>{{ __('Net and gross weight of this shipment') }}</dt><dd>{{ number_format($file->netWeight(), 0) }} / {{ number_format($file->grossWeight(), 0) }} KGS</dd></div>
+            <div><dt>{{ __('Net and gross weight of this shipment') }}</dt><dd>{{ \App\Support\BanglaDigits::numberFormat($file->netWeight(), 0) }} / {{ \App\Support\BanglaDigits::numberFormat($file->grossWeight(), 0) }} KGS</dd></div>
         </dl>
     </section>
 

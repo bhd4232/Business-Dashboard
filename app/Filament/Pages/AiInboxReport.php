@@ -9,6 +9,7 @@ use App\Support\InfoTip;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
+use App\Support\Lang;
 use Illuminate\Contracts\Support\Htmlable;
 
 /**
@@ -72,7 +73,7 @@ class AiInboxReport extends Page
 
     public function reasonLabel(string $reason): string
     {
-        return __(Conversation::HANDOVER_REASONS[$reason] ?? $reason);
+        return __(Lang::map(Conversation::HANDOVER_REASONS)[$reason] ?? $reason);
     }
 
     public function minutes(?int $minutes): string

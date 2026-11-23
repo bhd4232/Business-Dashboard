@@ -40,11 +40,11 @@
                 <div class="zz-image-governance-kpis">
                     <div class="zz-image-governance-kpi">
                         <span>{{ __('Images generated') }}</span>
-                        <b>{{ number_format($usage['images']) }}</b>
+                        <b>{{ \App\Support\BanglaDigits::numberFormat($usage['images']) }}</b>
                     </div>
                     <div class="zz-image-governance-kpi">
                         <span>{{ __('Estimated spend') }}</span>
-                        <b>{{ number_format($usage['cost'], 2) }}</b>
+                        <b>{{ \App\Support\BanglaDigits::numberFormat($usage['cost'], 2) }}</b>
                     </div>
                 </div>
 
@@ -75,8 +75,8 @@
                                         @foreach ($table['rows'] as $row)
                                             <tr>
                                                 <td>{{ $row[$table['key']] }}</td>
-                                                <td>{{ number_format($row['images']) }}</td>
-                                                <td>{{ number_format($row['cost'], 2) }}</td>
+                                                <td>{{ \App\Support\BanglaDigits::numberFormat($row['images']) }}</td>
+                                                <td>{{ \App\Support\BanglaDigits::numberFormat($row['cost'], 2) }}</td>
                                             </tr>
                                         @endforeach
                                     </tbody>

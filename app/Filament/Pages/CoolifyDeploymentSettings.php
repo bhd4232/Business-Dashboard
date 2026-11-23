@@ -79,7 +79,7 @@ class CoolifyDeploymentSettings extends Page
         $this->settings['api_token'] = '';
 
         Notification::make()
-            ->title('Deployment settings saved')
+            ->title(__('Deployment settings saved'))
             ->success()
             ->send();
     }
@@ -90,7 +90,7 @@ class CoolifyDeploymentSettings extends Page
 
         if (! CoolifySettings::isConfigured()) {
             Notification::make()
-                ->title('Fill in and save every field first')
+                ->title(__('Fill in and save every field first'))
                 ->warning()
                 ->send();
 
@@ -101,7 +101,7 @@ class CoolifyDeploymentSettings extends Page
             $candidates = app(CoolifyDeploymentService::class)->rollbackCandidates(1);
         } catch (Throwable $exception) {
             Notification::make()
-                ->title('Could not reach Coolify')
+                ->title(__('Could not reach Coolify'))
                 ->body($exception->getMessage())
                 ->danger()
                 ->send();
@@ -110,7 +110,7 @@ class CoolifyDeploymentSettings extends Page
         }
 
         Notification::make()
-            ->title('Connected to Coolify successfully')
+            ->title(__('Connected to Coolify successfully'))
             ->body($candidates === []
                 ? 'No earlier finished deployment was found yet to roll back to -- that\'s expected on a brand-new application.'
                 : 'Found '.count($candidates).' earlier deployment(s) available for rollback.')

@@ -3,7 +3,7 @@
     $isHuman = $conversation->isHumanMode();
     $revertAt = $conversation->revertAt()?->copy()->timezone($conversationTimezone ?? config('app.timezone'));
     $reasonLabel = $conversation->handover_reason
-        ? (\App\Models\Conversation::HANDOVER_REASONS[$conversation->handover_reason] ?? null)
+        ? (\App\Support\Lang::map(\App\Models\Conversation::HANDOVER_REASONS)[$conversation->handover_reason] ?? null)
         : null;
 @endphp
 
@@ -12,7 +12,7 @@
         @if ($isHuman)
             <x-filament::badge color="warning" icon="heroicon-m-user">{{ __('With the team') }}</x-filament::badge>
             <span class="text-xs text-gray-500 dark:text-gray-400">
-                {{ $revertAt ? __('Back to AI at :time', ['time' => $revertAt->format('d M, h:i A')]) : __('No time limit') }}
+                {{ $revertAt ? __('Back to AI at :time', ['time' => $revertAt->localFormat('d M, h:i A')]) : __('No time limit') }}
             </span>
         @else
             <x-filament::badge color="success" icon="heroicon-m-sparkles">{{ __('AI is handling this chat') }}</x-filament::badge>

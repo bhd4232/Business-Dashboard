@@ -183,10 +183,11 @@ class InboundEmailService
             $notifications = app(BusinessNotificationService::class);
             $assignee = $thread->assigned_to ? User::query()->find($thread->assigned_to) : null;
 
-            if ($assignee !== null) {
+            // Only people who may open this mailbox hear about its mail (owner request 2026-11-19).
+            if ($assignee !== null && $assignee->canOpenEmailMailbox($mailbox)) {
                 $notifications->notifyUser($assignee, 'email.received', $title, $body, ['thread_id' => (string) $thread->getKey(), 'company_id' => (string) $mailbox->company_id], $url, __('Open email'));
             } else {
-                $notifications->notifyCompany($company, 'email.received', 'crm.manage', $title, $body, ['thread_id' => (string) $thread->getKey()], $url, __('Open email'));
+                $notifications->notifyCompany($company, 'email.received', 'crm.manage', $title, $body, ['thread_id' => (string) $thread->getKey()], $url, __('Open email'), fn (User $user): bool => $user->canOpenEmailMailbox($mailbox));
             }
         } catch (Throwable $exception) {
             report($exception);

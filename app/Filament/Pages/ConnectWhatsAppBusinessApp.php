@@ -120,7 +120,7 @@ class ConnectWhatsAppBusinessApp extends Page
 
         Notification::make()
             ->title(__('WhatsApp Business App connected'))
-            ->body(__('Number linked (:number). Contacts and up to 180 days of chat history will sync in over the next few minutes.', ['number' => $channel->external_id]))
+            ->body(__('Number linked (:id). Contacts and up to 180 days of chat history will sync in over the next few minutes.', ['id' => $channel->external_id]))
             ->success()
             ->send();
     }

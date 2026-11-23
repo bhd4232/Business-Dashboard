@@ -81,7 +81,7 @@
             @php
                 $state = $live[$channel->getKey()] ?? null;
                 $status = $state['status'] ?? $channel->web_status ?? 'pending';
-                $label = \App\Models\ConversationChannel::WEB_STATUSES[$status] ?? \Illuminate\Support\Str::headline($status);
+                $label = \App\Support\Lang::map(\App\Models\ConversationChannel::WEB_STATUSES)[$status] ?? \Illuminate\Support\Str::headline($status);
                 $color = match ($status) {
                     'connected' => 'success',
                     'qr', 'starting', 'connecting', 'reconnecting', 'pending' => 'warning',
@@ -101,9 +101,9 @@
                     </div>
 
                     <dl class="zz-wa-facts">
-                        <div><dt>{{ __('Chats saved') }}</dt><dd>{{ number_format($channel->conversations_count) }}</dd></div>
-                        <div><dt>{{ __('Messages saved') }}</dt><dd>{{ number_format($this->messageCount($channel)) }}</dd></div>
-                        <div><dt>{{ __('Contacts saved') }}</dt><dd>{{ number_format($this->contactCount($channel)) }}</dd></div>
+                        <div><dt>{{ __('Chats saved') }}</dt><dd>{{ \App\Support\BanglaDigits::numberFormat($channel->conversations_count) }}</dd></div>
+                        <div><dt>{{ __('Messages saved') }}</dt><dd>{{ \App\Support\BanglaDigits::numberFormat($this->messageCount($channel)) }}</dd></div>
+                        <div><dt>{{ __('Contacts saved') }}</dt><dd>{{ \App\Support\BanglaDigits::numberFormat($this->contactCount($channel)) }}</dd></div>
                         <div>
                             <dt>{{ __('History sync') }}</dt>
                             <dd>

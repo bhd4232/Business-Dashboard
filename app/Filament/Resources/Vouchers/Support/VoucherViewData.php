@@ -47,7 +47,7 @@ class VoucherViewData
                 Voucher::STATUS_REJECTED, Voucher::STATUS_CANCELLED => 'bad',
                 default => 'warn',
             },
-            'amount' => MoneyFormatter::currency((float) $voucher->amount, $voucher->currency ?: 'BDT'),
+            'amount' => MoneyFormatter::screenCurrency((float) $voucher->amount, $voucher->currency ?: 'BDT'),
             'transaction' => $voucher->transaction_type
                 ? __(Voucher::TRANSACTION_TYPES[$voucher->transaction_type] ?? $voucher->transaction_type)
                 : '—',
@@ -63,12 +63,12 @@ class VoucherViewData
                 ? __(Voucher::CONFIRMATION_SOURCES[$voucher->confirmation_source] ?? $voucher->confirmation_source)
                 : null,
             'transactionId' => $voucher->transaction_id,
-            'date' => $voucher->created_at?->format('d M Y, H:i'),
+            'date' => $voucher->created_at?->localFormat('d M Y, H:i'),
             'submitter' => $voucher->submitter?->name,
             'verifier' => $voucher->verifier?->name,
-            'verifierAt' => $voucher->verified_at?->format('d M Y, H:i'),
+            'verifierAt' => $voucher->verified_at?->localFormat('d M Y, H:i'),
             'approver' => $voucher->approver?->name,
-            'approverAt' => $voucher->approved_at?->format('d M Y, H:i'),
+            'approverAt' => $voucher->approved_at?->localFormat('d M Y, H:i'),
             'rejectionReason' => $voucher->rejection_reason,
             'purpose' => trim((string) $voucher->purpose),
             'remarks' => trim((string) $voucher->remarks),

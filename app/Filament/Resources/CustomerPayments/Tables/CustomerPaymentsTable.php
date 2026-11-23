@@ -13,6 +13,7 @@ use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use App\Support\Lang;
 
 class CustomerPaymentsTable
 {
@@ -32,7 +33,7 @@ class CustomerPaymentsTable
                     ->label(__('Account'))
                     ->searchable()
                     ->sortable()
-                    ->description(fn (CustomerPayment $record): string => __(CustomerPayment::METHODS[$record->method] ?? $record->method)),
+                    ->description(fn (CustomerPayment $record): string => __(Lang::map(CustomerPayment::METHODS)[$record->method] ?? $record->method)),
 
                 TextColumn::make('payment_date')
                     ->label(__('Date'))
@@ -54,11 +55,12 @@ class CustomerPaymentsTable
                     ->view('filament.customer-payments.list-card')
                     ->label('')
                     ->hiddenFrom('md'),
+
             ])
             ->filters([
                 SelectFilter::make('customer_id')->label(__('Customer'))->relationship('customer', 'name')->searchable(),
                 SelectFilter::make('account_id')->label(__('Account'))->relationship('account', 'name')->searchable(),
-                SelectFilter::make('method')->label(__('Method'))->options(array_map(fn (string $label): string => __($label), CustomerPayment::METHODS)),
+                SelectFilter::make('method')->label(__('Method'))->options(Lang::map(CustomerPayment::METHODS)),
             ])
             ->recordActions([
                 ViewAction::make()->button()->color('primary'),
@@ -69,6 +71,7 @@ class CustomerPaymentsTable
                     ->color('gray')
                     ->iconButton()
                     ->visible(fn (CustomerPayment $record): bool => \App\Filament\Resources\CustomerPayments\CustomerPaymentResource::canEdit($record)),
+
             ])
             ->toolbarActions([BulkActionGroup::make([GuardedDelete::bulkAction(__('A payment is a transaction, so only payments made for testing can be deleted. A test payment goes to Trash: it is taken off its account and the amount comes back on the customer or supplier balance, until you restore it.'), testOption: true)])])
             ->defaultSort('payment_date', 'desc');

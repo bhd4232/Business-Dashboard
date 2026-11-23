@@ -40,11 +40,11 @@
                 <div class="zz-video-governance-kpis">
                     <div class="zz-video-governance-kpi">
                         <span>{{ __('Videos generated') }}</span>
-                        <b>{{ number_format($usage['videos']) }}</b>
+                        <b>{{ \App\Support\BanglaDigits::numberFormat($usage['videos']) }}</b>
                     </div>
                     <div class="zz-video-governance-kpi">
                         <span>{{ __('Estimated spend') }}</span>
-                        <b>{{ number_format($usage['cost'], 2) }}</b>
+                        <b>{{ \App\Support\BanglaDigits::numberFormat($usage['cost'], 2) }}</b>
                     </div>
                 </div>
 
@@ -75,8 +75,8 @@
                                         @foreach ($table['rows'] as $row)
                                             <tr>
                                                 <td>{{ $row[$table['key']] }}</td>
-                                                <td>{{ number_format($row['videos']) }}</td>
-                                                <td>{{ number_format($row['cost'], 2) }}</td>
+                                                <td>{{ \App\Support\BanglaDigits::numberFormat($row['videos']) }}</td>
+                                                <td>{{ \App\Support\BanglaDigits::numberFormat($row['cost'], 2) }}</td>
                                             </tr>
                                         @endforeach
                                     </tbody>

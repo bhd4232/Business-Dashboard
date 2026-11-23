@@ -27,7 +27,7 @@ class ProductsRelationManager extends RelationManager
                 TextColumn::make('name')->searchable(),
                 TextColumn::make('sku')->searchable(),
                 TextColumn::make('sale_price')->moneyWithoutTrailingZeroes('BDT'),
-                IconColumn::make('pivot.is_active')->label('Shown in store')->boolean(),
+                IconColumn::make('pivot.is_active')->label(__('Shown in store'))->boolean(),
                 ViewColumn::make('phone_card')
                     ->view('filament.resellers.relation-product-card')
                     ->hiddenFrom('md')

@@ -19,6 +19,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
+use App\Support\Lang;
 
 class ProjectSettlementResource extends Resource
 {
@@ -85,6 +86,13 @@ class ProjectSettlementResource extends Resource
                 TextColumn::make('company_net_amount')
                     ->label(__('Company net'))
                     ->moneyWithoutTrailingZeroes('BDT'),
+
+                TextColumn::make('outcome')
+                    ->label(__('Outcome'))
+                    ->badge()
+                    ->formatStateUsing(fn (string $state): string => Lang::map(ProjectSettlement::OUTCOMES)[$state] ?? $state)
+                    ->color(fn (string $state): string => $state === 'profit' ? 'success' : 'danger')
+                    ->toggleable(),
 
                 TextColumn::make('status')
                     ->label(__('Status'))

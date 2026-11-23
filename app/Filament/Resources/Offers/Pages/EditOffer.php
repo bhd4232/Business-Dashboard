@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Offers\Pages;
 
 use App\Filament\Concerns\HasStickyHeaderFormActions;
+use App\Filament\Forms\BanglaCompanion;
 use App\Filament\Resources\Offers\OfferResource;
 use App\Models\Offer;
 use App\Services\OfferLandingPageAiGenerator;
@@ -21,6 +22,7 @@ class EditOffer extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            BanglaCompanion::translateAllAction(),
             $this->getStickySaveFormAction(),
             Action::make('previewLandingPage')
                 ->label(__('Preview'))

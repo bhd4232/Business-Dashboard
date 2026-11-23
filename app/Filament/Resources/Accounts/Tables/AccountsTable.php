@@ -13,6 +13,7 @@ use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
+use App\Support\Lang;
 
 class AccountsTable
 {
@@ -44,7 +45,7 @@ class AccountsTable
                     ->hiddenFrom('md'),
             ])
             ->filters([
-                SelectFilter::make('type')->label(__('Type'))->options(array_map(fn (string $label): string => __($label), Account::TYPES)),
+                SelectFilter::make('type')->label(__('Type'))->options(Lang::map(Account::TYPES)),
                 TernaryFilter::make('is_active')->label(__('Active status')),
             ])
             ->recordActions([

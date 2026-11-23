@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Offers\Schemas;
 
 use App\Filament\Concerns\OptimizesUploadedImages;
 use App\Filament\Concerns\SelectableFromMediaHub;
+use App\Filament\Forms\BanglaCompanion;
 use App\Filament\Forms\Components\AttachedVideoPreview;
 use App\Models\Offer;
 use App\Models\Product;
@@ -11,6 +12,7 @@ use App\Models\ProductReview;
 use App\Models\ProductVariant;
 use App\Services\CompanyContext;
 use App\Support\CompanyMedia;
+use App\Support\Lang;
 use App\Support\MoneyFormatter;
 use Closure;
 use Filament\Forms\Components\DateTimePicker;
@@ -59,7 +61,7 @@ class OfferForm
                         ->live(),
                     Select::make('status')
                         ->label(__('Status'))
-                        ->options(collect(Offer::STATUSES)->map(fn (string $label): string => __($label))->all())
+                        ->options(Lang::map(Offer::STATUSES))
                         ->default(Offer::STATUS_DRAFT)
                         ->required()
                         ->native(false)
@@ -68,8 +70,13 @@ class OfferForm
                         ->label(__('Title'))
                         ->required()
                         ->live(onBlur: true)
-                        ->afterStateUpdated(fn (Set $set, Get $get, ?string $state) => $get('slug') ? null : $set('slug', Offer::normalizeSlug($state)))
+                        ->afterStateUpdated(function (Set $set, Get $get, ?string $state): void {
+                            if (! $get('slug')) {
+                                $set('slug', Offer::normalizeSlug($state));
+                            }
+                        })
                         ->maxLength(255),
+                    BanglaCompanion::text('title'),
                     TextInput::make('slug')
                         ->label(__('Slug'))
                         ->required()
@@ -80,11 +87,14 @@ class OfferForm
                         ->infoTip(fn (Get $get): string => $get('type') === Offer::TYPE_COLLECTION
                             ? __('Only an identifier for this collection — it has no public page.')
                             : __('Used in the public URL: /offers/your-slug')),
-                    Textarea::make('short_description')
-                        ->label(__('Short description'))
-                        ->rows(2)
-                        ->maxLength(500)
-                        ->columnSpanFull(),
+                    ...BanglaCompanion::pair(
+                        Textarea::make('short_description')
+                            ->label(__('Short description'))
+                            ->rows(2)
+                            ->maxLength(500)
+                            ->columnSpanFull(),
+                        'short_description',
+                    ),
                     FileUpload::make('cover_image')
                         ->label(__('Cover image'))
                         ->infoTip(__('Used as the landing page hero banner and social share image. Automatically compressed to WebP.'))
@@ -206,7 +216,7 @@ class OfferForm
                 ->schema([
                     Select::make('price_mode')
                         ->label(__('Price mode'))
-                        ->options(collect(Offer::PRICE_MODES)->map(fn (string $label): string => __($label))->all())
+                        ->options(Lang::map(Offer::PRICE_MODES))
                         ->default(Offer::PRICE_MODE_AUTO_SUM)
                         ->required()
                         ->native(false)
@@ -221,7 +231,7 @@ class OfferForm
                         ->live(onBlur: true),
                     Select::make('discount_type')
                         ->label(__('Discount type'))
-                        ->options(collect(Offer::DISCOUNT_TYPES)->map(fn (string $label): string => __($label))->all())
+                        ->options(Lang::map(Offer::DISCOUNT_TYPES))
                         ->native(false)
                         ->placeholder(__('No discount'))
                         ->live(),
@@ -233,10 +243,10 @@ class OfferForm
                         ->live(onBlur: true),
                     Placeholder::make('components_subtotal_preview')
                         ->label(__('Components subtotal'))
-                        ->content(fn (Get $get): string => MoneyFormatter::currency(static::previewComponentsSubtotal($get))),
+                        ->content(fn (Get $get): string => MoneyFormatter::screenCurrency(static::previewComponentsSubtotal($get))),
                     Placeholder::make('final_price_preview')
                         ->label(__('Final selling price (preview)'))
-                        ->content(fn (Get $get): string => MoneyFormatter::currency(static::previewFinalPrice($get))),
+                        ->content(fn (Get $get): string => MoneyFormatter::screenCurrency(static::previewFinalPrice($get))),
                 ])->columns(['default' => 1, 'md' => 2]),
 
             Section::make(__('Landing page'))
@@ -249,7 +259,7 @@ class OfferForm
                         ->schema([
                             Select::make('type')
                                 ->label(__('Type'))
-                                ->options(collect(Offer::BLOCK_TYPES)->map(fn (string $label): string => __($label))->all())
+                                ->options(Lang::map(Offer::BLOCK_TYPES))
                                 ->live()
                                 ->required(),
 
@@ -292,7 +302,7 @@ class OfferForm
                                 ->visible(fn (Get $get): bool => $get('type') === 'usp_list'),
 
                             Repeater::make('data.steps')
-                                ->label('Steps')
+                                ->label(__('Steps'))
                                 ->simple(TextInput::make('step')->required()->maxLength(255))
                                 ->defaultItems(1)
                                 ->addActionLabel(__('Add step'))
@@ -331,7 +341,7 @@ class OfferForm
                         ->columns(1)
                         ->reorderable()
                         ->collapsible()
-                        ->itemLabel(fn (array $state): ?string => Offer::BLOCK_TYPES[$state['type'] ?? ''] ?? null)
+                        ->itemLabel(fn (array $state): ?string => Lang::map(Offer::BLOCK_TYPES)[$state['type'] ?? ''] ?? null)
                         ->addActionLabel(__('Add section'))
                         ->defaultItems(0)
                         ->columnSpanFull(),

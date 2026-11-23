@@ -25,6 +25,7 @@ class PushDevice extends Model
         'platform',
         'app',
         'app_version',
+        'app_version_code',
         'is_active',
         'last_seen_at',
         'disabled_at',

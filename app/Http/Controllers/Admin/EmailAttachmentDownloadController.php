@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\EmailAttachment;
+use App\Models\EmailMessage;
 use App\Services\CompanyContext;
 use App\Services\CompanyStorageService;
 use Illuminate\Http\Request;
@@ -31,6 +32,11 @@ class EmailAttachmentDownloadController extends Controller
                 && $user->hasPermission('crm.view'),
             404,
         );
+
+        // A person limited to some mailboxes (owner request 2026-11-19) gets files of those mailboxes only: a link to a
+        // file of another mailbox answers like a file that does not exist.
+        $mailboxId = EmailMessage::withoutGlobalScopes()->whereKey($file->message_id)->value('mailbox_id');
+        abort_unless($mailboxId !== null && $user->canOpenEmailMailbox((int) $mailboxId), 404);
 
         try {
             $location = $storage->locatePrivate($file->path, $company);

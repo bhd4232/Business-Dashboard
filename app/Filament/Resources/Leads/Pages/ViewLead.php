@@ -20,7 +20,7 @@ class ViewLead extends ViewRecord
         return [
             EditAction::make()->button()->color('primary'),
             Action::make('convertToCustomer')
-                ->label('Convert to Customer')
+                ->label(__('Convert to Customer'))
                 ->icon(Heroicon::OutlinedUserPlus)
                 ->color('success')
                 ->visible(fn (Lead $record): bool => ! $record->converted_customer_id)
@@ -28,7 +28,7 @@ class ViewLead extends ViewRecord
                 ->action(function (Lead $record): void {
                     $customer = app(LeadConversionService::class)->convertToCustomer($record);
                     Notification::make()
-                        ->title("Lead converted to customer: {$customer->name}")
+                        ->title(__('Lead converted to customer: :name', ['name' => $customer->name]))
                         ->success()
                         ->send();
                     $this->refreshFormData(['converted_customer_id']);

@@ -9,6 +9,7 @@ use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
+use App\Support\Lang;
 
 class SupplierOrderInfolist
 {
@@ -34,7 +35,7 @@ class SupplierOrderInfolist
                         TextEntry::make('status')
                             ->label(__('Status'))
                             ->badge()
-                            ->formatStateUsing(fn (string $state): string => __(SupplierOrder::STATUSES[$state] ?? $state)),
+                            ->formatStateUsing(fn (string $state): string => __(Lang::map(SupplierOrder::STATUSES)[$state] ?? $state)),
                         TextEntry::make('note')->label(__('Note'))->placeholder(__('Not set'))->columnSpanFull(),
                     ])
                     ->columns(3),
@@ -86,7 +87,7 @@ class SupplierOrderInfolist
                         TextEntry::make('advance_collected_by')
                             ->label(__('Money is with'))
                             ->badge()
-                            ->formatStateUsing(fn (string $state): string => __(SupplierOrder::COLLECTED_BY[$state] ?? $state)),
+                            ->formatStateUsing(fn (string $state): string => __(Lang::map(SupplierOrder::COLLECTED_BY)[$state] ?? $state)),
                         TextEntry::make('due_amount')
                             ->label(__('Still to collect'))
                             ->state(fn (SupplierOrder $record): float => $record->dueAmount())

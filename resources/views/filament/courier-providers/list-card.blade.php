@@ -3,7 +3,7 @@
     use Illuminate\Support\Str;
 
     $provider = $record;
-    $partner = CourierProvider::DRIVERS[$provider->driver] ?? Str::headline((string) $provider->driver);
+    $partner = __(CourierProvider::DRIVERS[$provider->driver] ?? Str::headline((string) $provider->driver));
 @endphp
 
 <div class="zz-provider-card">

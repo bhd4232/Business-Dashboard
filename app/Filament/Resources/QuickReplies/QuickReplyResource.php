@@ -32,6 +32,16 @@ class QuickReplyResource extends Resource
 
     protected static ?string $model = QuickReply::class;
 
+    public static function getModelLabel(): string
+    {
+        return __('Quick Reply');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Quick Replies');
+    }
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBookmark;
 
     protected static ?string $cluster = Crm::class;
@@ -41,16 +51,6 @@ class QuickReplyResource extends Resource
     protected static ?string $recordTitleAttribute = 'shortcut';
 
     public static function getNavigationLabel(): string
-    {
-        return __('Quick Replies');
-    }
-
-    public static function getModelLabel(): string
-    {
-        return __('Quick Reply');
-    }
-
-    public static function getPluralModelLabel(): string
     {
         return __('Quick Replies');
     }
@@ -67,7 +67,7 @@ class QuickReplyResource extends Resource
                         ->label(__('Shortcut'))
                         ->required()
                         ->maxLength(255)
-                        ->placeholder('delivery')
+                        ->placeholder(__('delivery'))
                         ->infoTip(__('Short label shown in the Inbox insert list - not sent to the customer.')),
                     Toggle::make('is_active')
                         ->label(__('Active'))

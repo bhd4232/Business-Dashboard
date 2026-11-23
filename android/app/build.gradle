@@ -10,6 +10,13 @@ apply plugin: 'com.android.application'
 def zzVersionCode = (System.getenv('ZZ_VERSION_CODE') ?: '1').toInteger()
 def zzKeystoreFile = System.getenv('ZZ_KEYSTORE_FILE')
 
+// The debug APK that CI builds for the ERP app is signed with ONE fixed key, so every build installs over the previous one.
+// Android refuses an update signed with a different key ("App not installed as package conflicts with an existing package"),
+// and Gradle makes a new random debug key on every fresh machine. deploy.yml puts the key file here from the ERP_KEYSTORE_BASE64
+// secret. Passwords and alias default to the standard Android debug values, which is what `~/.android/debug.keystore` uses.
+// Without ZZ_DEBUG_KEYSTORE_FILE (a local build) Gradle keeps its own debug key.
+def zzDebugKeystoreFile = System.getenv('ZZ_DEBUG_KEYSTORE_FILE')
+
 android {
     namespace "com.zamzamint.erp"
     compileSdk rootProject.ext.compileSdkVersion
@@ -22,7 +29,8 @@ android {
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode zzVersionCode
-        versionName "1.0"
+        // "1.0.<build number>": the App update page shows the same name for the installed and the offered version.
+        versionName "1.0.${zzVersionCode}"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -49,6 +57,14 @@ android {
         }
     }
     signingConfigs {
+        debug {
+            if (zzDebugKeystoreFile) {
+                storeFile file(zzDebugKeystoreFile)
+                storePassword System.getenv('ZZ_DEBUG_KEYSTORE_PASSWORD') ?: 'android'
+                keyAlias System.getenv('ZZ_DEBUG_KEY_ALIAS') ?: 'androiddebugkey'
+                keyPassword System.getenv('ZZ_DEBUG_KEY_PASSWORD') ?: 'android'
+            }
+        }
         release {
             if (zzKeystoreFile) {
                 storeFile file(zzKeystoreFile)

@@ -35,7 +35,7 @@ class SupplierForm
                             ->maxLength(255),
 
                         TextInput::make('company_name')
-                            ->label('Company Name')
+                            ->label(__('Company Name'))
                             ->maxLength(255),
 
                         PhoneInput::make(),
@@ -43,7 +43,7 @@ class SupplierForm
                         EmailInput::make(),
 
                         Toggle::make('is_active')
-                            ->label('Active')
+                            ->label(__('Active'))
                             ->default(true),
                     ])
                     ->columns(2),

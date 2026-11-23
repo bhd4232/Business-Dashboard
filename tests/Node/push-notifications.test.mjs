@@ -7,6 +7,7 @@ import {
     PUSH_INSTALLATION_STORAGE_KEY,
     adminActionPath,
     buildPushRegistrationPayload,
+    deliverAndroidAppUpdatePush,
     deliverAppUpdatePush,
     deliverBusinessAlertPush,
     extractPushData,
@@ -444,4 +445,36 @@ test('adminActionPath keeps the path, query and hash on the app origin', () => {
     );
     assert.equal(adminActionPath('', 'https://app.zamzamint.com/admin'), null);
     assert.equal(adminActionPath('https://example.com/admin', 'https://app.zamzamint.com/admin'), '/admin');
+});
+
+test('a new Android app version push opens the app update page only when it is tapped', () => {
+    const events = [];
+
+    class TestCustomEvent {
+        constructor(type, options) {
+            this.type = type;
+            this.detail = options.detail;
+        }
+    }
+
+    const targetWindow = {
+        CustomEvent: TestCustomEvent,
+        dispatchEvent: (event) => events.push(event),
+        location: { href: 'https://app.zamzamint.com/admin/orders' },
+    };
+    const data = { kind: 'android-app-update', version_code: '412', action_url: '/admin/android-app' };
+
+    assert.equal(deliverAndroidAppUpdatePush({ data }, targetWindow), true);
+    assert.equal(events[0].type, 'zz:android-app-update');
+    // A foreground receive must not pull the user off the page they are on.
+    assert.equal(targetWindow.location.href, 'https://app.zamzamint.com/admin/orders');
+
+    assert.equal(deliverAndroidAppUpdatePush({ data }, targetWindow, { navigate: true }), true);
+    assert.equal(targetWindow.location.href, '/admin/android-app');
+
+    // Other kinds are not this push, and a foreign host is never followed.
+    assert.equal(deliverAndroidAppUpdatePush({ data: { kind: 'business-alert' } }, targetWindow), false);
+    const foreign = { dispatchEvent: () => {}, location: { href: 'https://app.zamzamint.com/admin' } };
+    deliverAndroidAppUpdatePush({ data: { ...data, action_url: 'https://evil.example/admin/android-app' } }, foreign, { navigate: true });
+    assert.equal(foreign.location.href, '/admin/android-app');
 });

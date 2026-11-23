@@ -63,7 +63,7 @@ trait SelectableFromMediaHub
 
                 return [
                     Select::make('media_id')
-                        ->label('Image')
+                        ->label(__('Image'))
                         ->required()
                         ->searchable()
                         ->native(false)

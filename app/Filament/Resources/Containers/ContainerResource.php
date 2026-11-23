@@ -15,6 +15,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use UnitEnum;
+use App\Support\Lang;
 
 class ContainerResource extends Resource
 {
@@ -30,7 +31,7 @@ class ContainerResource extends Resource
     {
         return $schema->components([
             TextInput::make('container_number')->required()->maxLength(100), TextInput::make('shipping_line')->maxLength(255),
-            TextInput::make('origin')->maxLength(255), TextInput::make('destination')->maxLength(255), Select::make('status')->options(Container::STATUSES)->required(),
+            TextInput::make('origin')->maxLength(255), TextInput::make('destination')->maxLength(255), Select::make('status')->options(Lang::map(Container::STATUSES))->required(),
             DatePicker::make('estimated_departure'), DatePicker::make('actual_departure'), DatePicker::make('estimated_arrival'), DatePicker::make('actual_arrival'), Textarea::make('notes')->columnSpanFull(),
         ])->columns(2);
     }
@@ -38,7 +39,7 @@ class ContainerResource extends Resource
     public static function table(Table $table): Table
     {
         return $table->columns([
-            TextColumn::make('container_number')->searchable()->sortable(), TextColumn::make('shipping_line')->searchable(), TextColumn::make('origin'), TextColumn::make('destination'), TextColumn::make('status')->badge(), TextColumn::make('estimated_arrival')->date()->sortable(), TextColumn::make('shipments_count')->counts('shipments')->label('Shipments'),
+            TextColumn::make('container_number')->searchable()->sortable(), TextColumn::make('shipping_line')->searchable(), TextColumn::make('origin'), TextColumn::make('destination'), TextColumn::make('status')->badge(), TextColumn::make('estimated_arrival')->date()->sortable(), TextColumn::make('shipments_count')->counts('shipments')->label(__('Shipments')),
         ])->recordActions([EditAction::make()]);
     }
 

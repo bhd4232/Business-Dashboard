@@ -14,6 +14,7 @@ use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Illuminate\Validation\Rules\Unique;
+use App\Support\Lang;
 
 class ResellerForm
 {
@@ -58,7 +59,7 @@ class ResellerForm
                                 ->schema([
                                     Select::make('reseller_status')
                                         ->label(__('Status'))
-                                        ->options(Customer::RESELLER_STATUSES)
+                                        ->options(Lang::map(Customer::RESELLER_STATUSES))
                                         ->required()
                                         ->native(false),
                                     TextInput::make('business_name')

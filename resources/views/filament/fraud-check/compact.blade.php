@@ -29,7 +29,7 @@
             <span>
                 {{ $verdict['label'] }}
                 @if ($summary['ratio'] !== null)
-                    — {{ __(':ratio% delivered', ['ratio' => MoneyFormatter::number($summary['ratio'], 1)]) }}
+                    — {{ __(':ratio% delivered', ['ratio' => MoneyFormatter::screenNumber($summary['ratio'], 1)]) }}
                 @endif
             </span>
         </p>
@@ -43,9 +43,9 @@
 
     @if ($summary['total'] > 0)
         <p class="tabular-nums text-gray-700 dark:text-gray-300">
-            {{ __('Total Parcels') }}: <span class="font-semibold">{{ MoneyFormatter::number($summary['total']) }}</span>
-            · <span class="text-success-700 dark:text-success-400">{{ __('Delivered') }}: {{ MoneyFormatter::number($summary['success']) }}</span>
-            · <span class="text-danger-700 dark:text-danger-400">{{ __('Cancelled') }}: {{ MoneyFormatter::number($summary['cancel']) }}</span>
+            {{ __('Total Parcels') }}: <span class="font-semibold">{{ MoneyFormatter::screenNumber($summary['total']) }}</span>
+            · <span class="text-success-700 dark:text-success-400">{{ __('Delivered') }}: {{ MoneyFormatter::screenNumber($summary['success']) }}</span>
+            · <span class="text-danger-700 dark:text-danger-400">{{ __('Cancelled') }}: {{ MoneyFormatter::screenNumber($summary['cancel']) }}</span>
         </p>
     @endif
 
@@ -61,8 +61,8 @@
                         <span class="text-gray-500 dark:text-gray-400">{{ __('No history') }}</span>
                     @else
                         <span class="{{ $card['ratio'] < $threshold ? 'text-danger-600 dark:text-danger-400' : 'text-success-600 dark:text-success-400' }}">
-                            {{ MoneyFormatter::number($card['stats']['success']) }}/{{ MoneyFormatter::number($card['stats']['total']) }}
-                            ({{ MoneyFormatter::number($card['ratio'], 1) }}%)
+                            {{ MoneyFormatter::screenNumber($card['stats']['success']) }}/{{ MoneyFormatter::screenNumber($card['stats']['total']) }}
+                            ({{ MoneyFormatter::screenNumber($card['ratio'], 1) }}%)
                         </span>
                     @endif
                 </span>
@@ -73,7 +73,7 @@
     @if ($summary['reports'] > 0)
         <p class="flex items-center gap-1.5 text-xs text-warning-700 dark:text-warning-400">
             <x-filament::icon icon="heroicon-o-flag" class="h-4 w-4 shrink-0" />
-            {{ __('Other merchants have filed :count fraud reports against this number.', ['count' => MoneyFormatter::number($summary['reports'])]) }}
+            {{ __('Other merchants have filed :count fraud reports against this number.', ['count' => MoneyFormatter::screenNumber($summary['reports'])]) }}
         </p>
     @endif
 
@@ -89,10 +89,10 @@
     @if ($history)
         <p class="text-xs tabular-nums text-gray-600 dark:text-gray-400">
             {{ __('Your store history') }}:
-            {{ __('Orders') }} {{ MoneyFormatter::number($history['total']) }}
-            · {{ __('Completed') }} {{ MoneyFormatter::number($history['completed']) }}
-            · {{ __('Cancelled') }} {{ MoneyFormatter::number($history['cancelled']) }}
-            · {{ __('Returned') }} {{ MoneyFormatter::number($history['returned']) }}
+            {{ __('Orders') }} {{ MoneyFormatter::screenNumber($history['total']) }}
+            · {{ __('Completed') }} {{ MoneyFormatter::screenNumber($history['completed']) }}
+            · {{ __('Cancelled') }} {{ MoneyFormatter::screenNumber($history['cancelled']) }}
+            · {{ __('Returned') }} {{ MoneyFormatter::screenNumber($history['returned']) }}
         </p>
     @endif
 </div>

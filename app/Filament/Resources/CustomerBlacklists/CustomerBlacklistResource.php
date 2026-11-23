@@ -27,6 +27,16 @@ class CustomerBlacklistResource extends Resource
 {
     protected static ?string $model = CustomerBlacklist::class;
 
+    public static function getModelLabel(): string
+    {
+        return __('customer blacklist');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('customer blacklists');
+    }
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedNoSymbol;
 
     protected static ?string $cluster = Courier::class;
@@ -38,11 +48,11 @@ class CustomerBlacklistResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->columns(1)->components([
-            Section::make('Blacklist Entry')->columnSpanFull()->schema([
-                Select::make('company_id')->relationship('company', 'name')->placeholder('All companies (global)'),
+            Section::make(__('Blacklist Entry'))->columnSpanFull()->schema([
+                Select::make('company_id')->relationship('company', 'name')->placeholder(__('All companies (global)')),
                 TextInput::make('phone')->tel()->maxLength(40)->infoTip(__('Provide at least one customer identifier.')),
                 TextInput::make('email')->email()->maxLength(255),
-                TextInput::make('ip_address')->label('IP address')->maxLength(45),
+                TextInput::make('ip_address')->label(__('IP address'))->maxLength(45),
                 Textarea::make('address')->rows(3),
                 Textarea::make('reason')->required()->rows(3),
                 Toggle::make('is_active')->default(true),
@@ -53,14 +63,14 @@ class CustomerBlacklistResource extends Resource
     public static function table(Table $table): Table
     {
         return $table->columns([
-            TextColumn::make('company.name')->label('Scope')->placeholder('All Companies'),
+            TextColumn::make('company.name')->label(__('Scope'))->placeholder(__('All Companies')),
             TextColumn::make('phone')->searchable()->placeholder('-'),
             TextColumn::make('email')->searchable()->placeholder('-')->toggleable(),
-            TextColumn::make('ip_address')->label('IP address')->searchable()->placeholder('-')->toggleable(),
+            TextColumn::make('ip_address')->label(__('IP address'))->searchable()->placeholder('-')->toggleable(),
             TextColumn::make('address')->limit(40)->placeholder('-'),
             TextColumn::make('reason')->limit(50),
             IconColumn::make('is_active')->boolean(),
-            TextColumn::make('creator.name')->label('Added By')->placeholder('System'),
+            TextColumn::make('creator.name')->label(__('Added By'))->placeholder(__('System')),
             TextColumn::make('created_at')->dateTime()->sortable(),
         ])->recordActions([EditAction::make()]);
     }

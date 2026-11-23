@@ -24,9 +24,9 @@
                     <x-filament::badge color="success" icon="heroicon-m-check-circle">{{ __('Production') }}</x-filament::badge>
                 @endif
             </x-slot>
-            <p class="zz-use-bignum">{{ number_format($left) }} <span>{{ __('more allowed today') }}</span></p>
-            <div class="zz-use-bar" role="img" aria-label="{{ __(':sent of :max emails sent in the last 24 hours', ['sent' => number_format($account['sent_24h']), 'max' => number_format($account['max_24h'])]) }}"><span style="width: {{ $css($dailyPercent) }}%"></span></div>
-            <div class="zz-use-bar-legend"><span>{{ __(':count sent in the last 24 hours', ['count' => number_format($account['sent_24h'])]) }}</span><span>{{ __(':count allowed', ['count' => number_format($account['max_24h'])]) }}</span></div>
+            <p class="zz-use-bignum">{{ \App\Support\BanglaDigits::numberFormat($left) }} <span>{{ __('more allowed today') }}</span></p>
+            <div class="zz-use-bar" role="img" aria-label="{{ __(':sent of :max emails sent in the last 24 hours', ['sent' => \App\Support\BanglaDigits::numberFormat($account['sent_24h']), 'max' => \App\Support\BanglaDigits::numberFormat($account['max_24h'])]) }}"><span style="width: {{ $css($dailyPercent) }}%"></span></div>
+            <div class="zz-use-bar-legend"><span>{{ __(':count sent in the last 24 hours', ['count' => \App\Support\BanglaDigits::numberFormat($account['sent_24h'])]) }}</span><span>{{ __(':count allowed', ['count' => \App\Support\BanglaDigits::numberFormat($account['max_24h'])]) }}</span></div>
             <dl class="zz-use-facts zz-use-facts--rows">
                 <div>
                     <dt>{{ __('Mode') }}</dt>
@@ -38,7 +38,7 @@
                 </div>
                 <div>
                     <dt>{{ __('Fastest rate') }}</dt>
-                    <dd>{{ __(':count per second', ['count' => rtrim(rtrim(number_format($account['max_rate'], 1), '0'), '.')]) }}</dd>
+                    <dd>{{ __(':count per second', ['count' => rtrim(rtrim(\App\Support\BanglaDigits::numberFormat($account['max_rate'], 1), '0'), '.')]) }}</dd>
                 </div>
                 @if ($account['enforcement'] !== '')
                     <div>

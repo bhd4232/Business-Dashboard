@@ -216,7 +216,7 @@ class Reports extends Page implements HasTable
 
     public function money(float|int|string|null $amount): string
     {
-        return MoneyFormatter::currency($amount);
+        return MoneyFormatter::screenCurrency($amount);
     }
 
     public function table(Table $table): Table
@@ -282,7 +282,7 @@ class Reports extends Page implements HasTable
                 $column = TextColumn::make($report->key)
                     ->label($report->label)
                     ->placeholder(__('Not set'))
-                    ->formatStateUsing(fn (mixed $state): string => ReportFormatter::screen($report, $state));
+                    ->formatStateUsing(fn (mixed $state): string => ReportFormatter::screen($report, $state, true));
 
                 if ($report->isNumeric()) {
                     $column->alignEnd();

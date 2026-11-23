@@ -16,6 +16,7 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Collection;
+use App\Support\Lang;
 
 class BroadcastForm
 {
@@ -36,24 +37,24 @@ class BroadcastForm
                             ->maxLength(255)
                             ->disabled($locked),
                         Select::make('audience_type')
-                            ->label('Audience')
-                            ->options(Broadcast::AUDIENCE_TYPES)
+                            ->label(__('Audience'))
+                            ->options(Lang::map(Broadcast::AUDIENCE_TYPES))
                             ->required(fn (Get $get): bool => $get('channel') !== 'messenger')
                             ->visible(fn (Get $get): bool => $get('channel') !== 'messenger')
                             ->live()
                             ->native(false)
                             ->disabled($locked),
                         Select::make('lead_status_filter')
-                            ->label('Lead status')
-                            ->options(Lead::STATUSES)
+                            ->label(__('Lead status'))
+                            ->options(Lang::map(Lead::STATUSES))
                             ->multiple()
                             ->native(false)
                             ->visible(fn (Get $get): bool => in_array($get('audience_type'), ['leads', 'both'], true))
                             ->infoTip(__('Leave empty to include every status.'))
                             ->disabled($locked),
                         Select::make('lead_source_filter')
-                            ->label('Lead source')
-                            ->options(Lead::SOURCES)
+                            ->label(__('Lead source'))
+                            ->options(Lang::map(Lead::SOURCES))
                             ->multiple()
                             ->native(false)
                             ->visible(fn (Get $get): bool => in_array($get('audience_type'), ['leads', 'both'], true))
@@ -69,13 +70,13 @@ class BroadcastForm
                     ->infoTip(__('WhatsApp goes out as a Meta-approved template only, since this is a cold, business-initiated send. SMS uses the gateway configured under Storefront Settings → Customer Notifications.'))
                     ->schema([
                         Select::make('channel')
-                            ->options(Broadcast::CHANNELS)
+                            ->options(Lang::map(Broadcast::CHANNELS))
                             ->required()
                             ->live()
                             ->native(false)
                             ->disabled($locked),
                         Select::make('whatsapp_channel_id')
-                            ->label('WhatsApp Chat Channel')
+                            ->label(__('WhatsApp Chat Channel'))
                             ->options(function (): array {
                                 $companyId = app(CompanyContext::class)->company()?->getKey();
 
@@ -93,7 +94,7 @@ class BroadcastForm
                             ->required(fn (Get $get): bool => in_array($get('channel'), ['whatsapp', 'both'], true))
                             ->disabled($locked),
                         Select::make('whatsapp_template_name')
-                            ->label('Approved WhatsApp template')
+                            ->label(__('Approved WhatsApp template'))
                             ->options(function (Get $get): array {
                                 return static::approvedTemplates((int) $get('whatsapp_channel_id'))
                                     ->mapWithKeys(fn (array $template): array => [
@@ -117,7 +118,7 @@ class BroadcastForm
                             ->required(fn (Get $get): bool => in_array($get('channel'), ['whatsapp', 'both'], true))
                             ->disabled($locked),
                         TextInput::make('whatsapp_template_language')
-                            ->label('Template language')
+                            ->label(__('Template language'))
                             ->maxLength(10)
                             ->default('bn')
                             ->visible(fn (Get $get): bool => in_array($get('channel'), ['whatsapp', 'both'], true))
@@ -144,17 +145,17 @@ class BroadcastForm
                             ->label(__('Messenger message'))
                             ->rows(4)
                             ->maxLength(1000)
-                            ->placeholder('Hi {{name}}, ...')
+                            ->placeholder(__('Hi {{name}}, ...'))
                             ->infoTip(__('Use {{name}} for the customer\'s name. Before sending, use "Send test" on the list to send this exact text to your own chat. Changing the text asks for a new test.'))
                             ->visible(fn (Get $get): bool => $get('channel') === 'messenger')
                             ->required(fn (Get $get): bool => $get('channel') === 'messenger')
                             ->columnSpanFull()
                             ->disabled($locked),
                         Textarea::make('sms_body')
-                            ->label('SMS message')
+                            ->label(__('SMS message'))
                             ->rows(3)
                             ->maxLength(500)
-                            ->placeholder('Hi {{name}}, ...')
+                            ->placeholder(__('Hi {{name}}, ...'))
                             ->infoTip(__('Use {{name}} as a placeholder. Sent as-is (SMS has no approval requirement).'))
                             ->visible(fn (Get $get): bool => in_array($get('channel'), ['sms', 'both'], true))
                             ->required(fn (Get $get): bool => in_array($get('channel'), ['sms', 'both'], true))

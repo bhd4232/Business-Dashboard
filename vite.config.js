@@ -15,6 +15,7 @@ export default defineConfig({
                 'resources/css/filament/trade/theme.css',
                 'resources/js/app.js',
                 'resources/js/app-updater.js',
+                'resources/js/android-app-update.js',
                 'resources/js/push-notifications.js',
                 'resources/js/web-push.js',
             ],

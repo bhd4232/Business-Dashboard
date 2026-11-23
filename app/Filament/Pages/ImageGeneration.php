@@ -33,6 +33,7 @@ use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Url;
+use App\Support\Lang;
 
 /**
  * The Image Generation tool. The prompt form + generation controls live
@@ -200,11 +201,11 @@ class ImageGeneration extends Page
                     ->infoTip(fn (Get $get): ?string => $this->isBackgroundRemovalUpload($get)
                         ? __('Not needed for background removal.')
                         : null)
-                    ->placeholder('A studio product photo of a matte-black stainless steel water bottle on a warm neutral background, soft daylight, subtle shadow')
+                    ->placeholder(__('A studio product photo of a matte-black stainless steel water bottle on a warm neutral background, soft daylight, subtle shadow'))
                     ->columnSpanFull(),
                 Select::make('context')
                     ->label(__('What is this for?'))
-                    ->options(collect(GeneratedImage::CONTEXTS)->map(fn (string $label): string => __($label))->all())
+                    ->options(Lang::map(GeneratedImage::CONTEXTS))
                     ->default('general')
                     ->required()
                     ->native(false),
@@ -303,15 +304,15 @@ class ImageGeneration extends Page
     protected function enhancePromptAction(): Action
     {
         return Action::make('enhancePrompt')
-            ->label('✨ Enhance')
+            ->label(__('✨ Enhance'))
             ->icon(Heroicon::OutlinedSparkles)
             ->color('gray')
             ->visible(fn (): bool => $this->hasSelectedCompany() && $this->promptEnhancerAvailable())
             ->disabled(fn (): bool => blank($this->data['prompt'] ?? null))
-            ->modalHeading('Enhance prompt')
-            ->modalDescription('The rewrite adapts to the selected provider and your brand style. Edit it if you like, then use it — or keep your original.')
-            ->modalSubmitActionLabel('Use enhanced')
-            ->modalCancelActionLabel('Keep original')
+            ->modalHeading(__('Enhance prompt'))
+            ->modalDescription(__('The rewrite adapts to the selected provider and your brand style. Edit it if you like, then use it — or keep your original.'))
+            ->modalSubmitActionLabel(__('Use enhanced'))
+            ->modalCancelActionLabel(__('Keep original'))
             ->fillForm(function (): array {
                 $raw = trim((string) ($this->form->getState()['prompt'] ?? ''));
 
@@ -324,7 +325,7 @@ class ImageGeneration extends Page
                     );
                 } catch (\Throwable $exception) {
                     Notification::make()
-                        ->title('Could not enhance the prompt')
+                        ->title(__('Could not enhance the prompt'))
                         ->body($exception->getMessage())
                         ->danger()
                         ->send();
@@ -336,12 +337,12 @@ class ImageGeneration extends Page
             })
             ->schema([
                 Textarea::make('original')
-                    ->label('Your prompt')
+                    ->label(__('Your prompt'))
                     ->rows(3)
                     ->disabled()
                     ->dehydrated(false),
                 Textarea::make('enhanced')
-                    ->label('Enhanced')
+                    ->label(__('Enhanced'))
                     ->rows(6)
                     ->required()
                     ->maxLength(2000),
@@ -358,7 +359,7 @@ class ImageGeneration extends Page
                 $this->data['prompt'] = $enhanced;
                 $this->form->fill($this->data);
 
-                Notification::make()->title('Prompt updated')->success()->send();
+                Notification::make()->title(__('Prompt updated'))->success()->send();
             });
     }
 
@@ -387,7 +388,7 @@ class ImageGeneration extends Page
     public function generate(): void
     {
         if (! $this->hasSelectedCompany()) {
-            Notification::make()->title('Select a company first')->warning()->send();
+            Notification::make()->title(__('Select a company first'))->warning()->send();
 
             return;
         }
@@ -485,7 +486,7 @@ class ImageGeneration extends Page
         ]);
 
         Notification::make()
-            ->title('Generation started')
+            ->title(__('Generation started'))
             ->body($reviewStatus === GeneratedImage::REVIEW_PENDING
                 ? 'Your image is being generated. It will need a reviewer’s approval before it can be attached to a product or offer.'
                 : 'Your image is being generated — it will appear below and you will be notified when it is ready.')
@@ -553,20 +554,20 @@ class ImageGeneration extends Page
     public function attachToProductAction(): Action
     {
         return Action::make('attachToProduct')
-            ->label('Add to a product')
+            ->label(__('Add to a product'))
             ->icon(Heroicon::OutlinedShoppingBag)
-            ->modalHeading('Add this image to a product')
-            ->modalSubmitActionLabel('Attach')
+            ->modalHeading(__('Add this image to a product'))
+            ->modalSubmitActionLabel(__('Attach'))
             ->schema([
                 Select::make('product_id')
-                    ->label('Product')
+                    ->label(__('Product'))
                     ->required()
                     ->searchable()
                     ->native(false)
                     ->options(fn (): array => $this->productOptions())
                     ->getSearchResultsUsing(fn (string $search): array => $this->productOptions($search)),
                 Select::make('slot')
-                    ->label('Use as')
+                    ->label(__('Use as'))
                     ->required()
                     ->native(false)
                     ->default(GeneratedImageAttacher::PRODUCT_SLOT_GALLERY)
@@ -583,7 +584,7 @@ class ImageGeneration extends Page
                     : null;
 
                 if ($generation === null || $product === null) {
-                    Notification::make()->title('Could not attach the image')->danger()->send();
+                    Notification::make()->title(__('Could not attach the image'))->danger()->send();
 
                     return;
                 }
@@ -597,7 +598,7 @@ class ImageGeneration extends Page
                     );
                 } catch (ImageAttachmentException $exception) {
                     Notification::make()
-                        ->title('Could not attach the image')
+                        ->title(__('Could not attach the image'))
                         ->body($exception->getMessage())
                         ->danger()
                         ->send();
@@ -614,8 +615,8 @@ class ImageGeneration extends Page
                 $this->recentGenerationsCache = null;
 
                 Notification::make()
-                    ->title('Added to '.$product->name)
-                    ->body('The image is now on the product '.$landedIn.'.')
+                    ->title(__('Added to :name', ['name' => $product->name]))
+                    ->body(__('The image is now on the product :where.', ['where' => $landedIn]))
                     ->success()
                     ->send();
             });
@@ -628,14 +629,14 @@ class ImageGeneration extends Page
     public function attachToOfferAction(): Action
     {
         return Action::make('attachToOffer')
-            ->label('Set as an offer banner')
+            ->label(__('Set as an offer banner'))
             ->icon(Heroicon::OutlinedRectangleGroup)
-            ->modalHeading('Use this image as an offer’s cover banner')
-            ->modalDescription('Replaces the offer’s current cover image — the landing-page hero banner and social share image.')
-            ->modalSubmitActionLabel('Set banner')
+            ->modalHeading(__('Use this image as an offer’s cover banner'))
+            ->modalDescription(__('Replaces the offer’s current cover image — the landing-page hero banner and social share image.'))
+            ->modalSubmitActionLabel(__('Set banner'))
             ->schema([
                 Select::make('offer_id')
-                    ->label('Offer / landing page')
+                    ->label(__('Offer / landing page'))
                     ->required()
                     ->searchable()
                     ->native(false)
@@ -649,7 +650,7 @@ class ImageGeneration extends Page
                     : null;
 
                 if ($generation === null || $offer === null) {
-                    Notification::make()->title('Could not attach the image')->danger()->send();
+                    Notification::make()->title(__('Could not attach the image'))->danger()->send();
 
                     return;
                 }
@@ -662,7 +663,7 @@ class ImageGeneration extends Page
                     );
                 } catch (ImageAttachmentException $exception) {
                     Notification::make()
-                        ->title('Could not attach the image')
+                        ->title(__('Could not attach the image'))
                         ->body($exception->getMessage())
                         ->danger()
                         ->send();
@@ -679,7 +680,7 @@ class ImageGeneration extends Page
                 $this->recentGenerationsCache = null;
 
                 Notification::make()
-                    ->title('Cover banner updated')
+                    ->title(__('Cover banner updated'))
                     ->body('“'.$offer->title.'” now uses this image.')
                     ->success()
                     ->send();
@@ -694,17 +695,17 @@ class ImageGeneration extends Page
     public function useAsVideoReferenceAction(): Action
     {
         return Action::make('useAsVideoReference')
-            ->label('Mark as video reference')
+            ->label(__('Mark as video reference'))
             ->icon(Heroicon::OutlinedFilm)
             ->requiresConfirmation()
-            ->modalHeading('Mark as a video reference')
-            ->modalDescription('Flags this generation for the upcoming AI Video Generation tool. It stays in your library and keeps every other use.')
-            ->modalSubmitActionLabel('Mark as reference')
+            ->modalHeading(__('Mark as a video reference'))
+            ->modalDescription(__('Flags this generation for the upcoming AI Video Generation tool. It stays in your library and keeps every other use.'))
+            ->modalSubmitActionLabel(__('Mark as reference'))
             ->action(function (array $arguments): void {
                 $generation = $this->resolveGeneration($arguments);
 
                 if ($generation === null) {
-                    Notification::make()->title('Could not update the generation')->danger()->send();
+                    Notification::make()->title(__('Could not update the generation'))->danger()->send();
 
                     return;
                 }
@@ -713,7 +714,7 @@ class ImageGeneration extends Page
 
                 $this->recentGenerationsCache = null;
 
-                Notification::make()->title('Marked as a video reference')->success()->send();
+                Notification::make()->title(__('Marked as a video reference'))->success()->send();
             });
     }
 
@@ -724,7 +725,7 @@ class ImageGeneration extends Page
     public function toggleFavoriteAction(): Action
     {
         return Action::make('toggleFavorite')
-            ->label('Favourite')
+            ->label(__('Favourite'))
             ->icon(Heroicon::OutlinedStar)
             ->action(function (array $arguments): void {
                 $generation = $this->resolveGeneration($arguments);
@@ -766,18 +767,18 @@ class ImageGeneration extends Page
     public function regenerateFromImageAction(): Action
     {
         return Action::make('regenerateFromImage')
-            ->label('Regenerate')
+            ->label(__('Regenerate'))
             ->icon(Heroicon::OutlinedArrowPath)
-            ->modalHeading('Regenerate from this image')
-            ->modalDescription('Uses this image plus your prompt as the starting point. A stronger setting changes more of it.')
-            ->modalSubmitActionLabel('Regenerate')
+            ->modalHeading(__('Regenerate from this image'))
+            ->modalDescription(__('Uses this image plus your prompt as the starting point. A stronger setting changes more of it.'))
+            ->modalSubmitActionLabel(__('Regenerate'))
             ->fillForm(function (array $arguments): array {
                 $source = $this->resolveGeneration($arguments);
 
                 return ['prompt' => $source?->prompt ?? '', 'strength' => 'balanced', 'variations' => 1];
             })
             ->schema([
-                Textarea::make('prompt')->label('Prompt')->required()->rows(3)->maxLength(2000),
+                Textarea::make('prompt')->label(__('Prompt'))->required()->rows(3)->maxLength(2000),
                 Select::make('strength')
                     ->label(__('How much to change'))
                     ->native(false)
@@ -812,12 +813,12 @@ class ImageGeneration extends Page
     public function removeBackgroundAction(): Action
     {
         return Action::make('removeBackground')
-            ->label('Remove background')
+            ->label(__('Remove background'))
             ->icon(Heroicon::OutlinedScissors)
             ->requiresConfirmation()
-            ->modalHeading('Remove the background')
-            ->modalDescription('Creates a new image with the background made transparent. The original stays untouched.')
-            ->modalSubmitActionLabel('Remove background')
+            ->modalHeading(__('Remove the background'))
+            ->modalDescription(__('Creates a new image with the background made transparent. The original stays untouched.'))
+            ->modalSubmitActionLabel(__('Remove background'))
             ->action(fn (array $arguments) => $this->startDerivedGeneration(
                 $arguments,
                 GeneratedImage::OPERATION_BACKGROUND_REMOVAL,
@@ -908,7 +909,7 @@ class ImageGeneration extends Page
         $referencePath = $this->storedReferencePath($state['reference_image'] ?? null);
 
         if ($referencePath === null) {
-            Notification::make()->title('Upload a reference image first')->warning()->send();
+            Notification::make()->title(__('Upload a reference image first'))->warning()->send();
 
             return;
         }
@@ -971,7 +972,7 @@ class ImageGeneration extends Page
         $sourcePath = collect($source?->output_paths ?? [])->values()->get((int) ($arguments['image'] ?? 0));
 
         if ($source === null || $source->status !== GeneratedImage::STATUS_COMPLETED || blank($sourcePath)) {
-            Notification::make()->title('That image is not available')->danger()->send();
+            Notification::make()->title(__('That image is not available'))->danger()->send();
 
             return;
         }
@@ -980,7 +981,7 @@ class ImageGeneration extends Page
 
         if ($profile === null) {
             Notification::make()
-                ->title('No configured provider can do that')
+                ->title(__('No configured provider can do that'))
                 ->body(__('A super admin can add a supporting provider on Settings → Integrations → Image Providers.'))
                 ->danger()
                 ->send();
@@ -997,7 +998,7 @@ class ImageGeneration extends Page
             $remaining = $governance->remainingThisMonth($company, $user);
 
             Notification::make()
-                ->title('Monthly image allowance reached')
+                ->title(__('Monthly image allowance reached'))
                 ->body($remaining === 0 ? 'It resets on the 1st.' : "You have {$remaining} left this month.")
                 ->warning()
                 ->send();

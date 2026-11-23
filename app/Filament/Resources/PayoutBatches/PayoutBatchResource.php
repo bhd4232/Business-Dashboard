@@ -106,7 +106,7 @@ class PayoutBatchResource extends Resource
                     ->formatStateUsing(fn (string $state): string => PayoutBatch::statusLabel($state))
                     ->color(fn (string $state): string => PayoutBatch::statusColor($state)),
                 TextColumn::make('item_count')->label(__('Payouts')),
-                TextColumn::make('total_amount')->label(__('Total'))->formatStateUsing(fn ($state): string => MoneyFormatter::currency((float) $state)),
+                TextColumn::make('total_amount')->label(__('Total'))->formatStateUsing(fn ($state): string => MoneyFormatter::screenCurrency((float) $state)),
                 TextColumn::make('payout_date')->label(__('Payout date'))->date()->placeholder('-')->visibleFrom('md'),
                 TextColumn::make('creator.name')->label(__('Made by'))->placeholder('-')->visibleFrom('md'),
                 TextColumn::make('approver.name')->label(__('Approved by'))->placeholder('-')->visibleFrom('lg'),

@@ -24,6 +24,7 @@ use Filament\Tables\Columns\Summarizers\Sum;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Table;
+use App\Support\Lang;
 
 class InvestmentsRelationManager extends RelationManager
 {
@@ -61,7 +62,7 @@ class InvestmentsRelationManager extends RelationManager
                     TextInput::make('nid_number')->label(__('NID / Passport (Investor ID)'))->required(),
                 ])->createOptionUsing(fn (array $data): int => Investor::query()->create($data)->getKey())->required(),
             TextInput::make('amount')->numeric()->prefix('৳')->minValue(0.01)->required(),
-            Select::make('payment_method')->options(Investment::PAYMENT_METHODS)->required(),
+            Select::make('payment_method')->options(Lang::map(Investment::PAYMENT_METHODS))->required(),
             TextInput::make('payment_reference'),
             DatePicker::make('invested_at')->default(now())->required(),
             // IMS v2 (PRD FR-23): an optional tenor; the maturity date follows from it.
@@ -72,7 +73,7 @@ class InvestmentsRelationManager extends RelationManager
                 ->default(false)
                 ->hiddenOn('edit'),
             Textarea::make('override_reason')
-                ->label('Reason (investment window closed)')
+                ->label(__('Reason (investment window closed)'))
                 ->rows(2)
                 ->visible(fn (): bool => $this->windowRequiresOverride())
                 ->required(fn (): bool => $this->windowRequiresOverride())
@@ -92,9 +93,9 @@ class InvestmentsRelationManager extends RelationManager
     {
         return $table->modifyQueryUsing(fn ($query) => $this->trashQuery($query)->withCount('securityInstruments')->with('securityInstruments'))
             // An investment has no name: the Delete confirmation asks for the investor and the amount.
-            ->recordTitle(fn (Investment $record): string => ($record->investor?->name ?? __('Investment')).' · '.number_format((float) $record->amount, 0))->columns([
+            ->recordTitle(fn (Investment $record): string => ($record->investor?->name ?? __('Investment')).' · '.\App\Support\BanglaDigits::numberFormat((float) $record->amount, 0))->columns([
                 TextColumn::make('investor.name')->searchable(),
-                TextColumn::make('investor.channelPartner.name')->label('Channel Partner')->placeholder('Direct'),
+                TextColumn::make('investor.channelPartner.name')->label(__('Channel Partner'))->placeholder(__('Direct')),
                 TextColumn::make('amount')->moneyWithoutTrailingZeroes('BDT')->summarize(Sum::make()->moneyWithoutTrailingZeroes('BDT')),
                 TextColumn::make('payment_method')->badge(),
                 TextColumn::make('invested_at')->date(),
@@ -107,13 +108,13 @@ class InvestmentsRelationManager extends RelationManager
                 // previously only visible by opening the separate
                 // SecurityInstrumentsRelationManager on the investment's own view.
                 TextColumn::make('cheque_number')
-                    ->label('Cheque No.')
+                    ->label(__('Cheque No.'))
                     ->state(fn (Investment $record): ?string => $record->securityInstruments->first()?->cheque_number)
                     ->placeholder('-'),
-                TextColumn::make('security_instruments_count')->label('Security')->badge(),
-                TextColumn::make('override_reason')->label('Late-Window Override')->limit(30)->placeholder('-')->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('security_instruments_count')->label(__('Security'))->badge(),
+                TextColumn::make('override_reason')->label(__('Late-Window Override'))->limit(30)->placeholder('-')->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('voucher.status')
-                    ->label('Voucher')
+                    ->label(__('Voucher'))
                     ->badge()
                     ->placeholder('-')
                     ->url(fn (Investment $record): ?string => $record->voucher_id ? ImsPanelLinks::voucher($record->voucher_id) : null),

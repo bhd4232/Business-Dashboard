@@ -9,6 +9,7 @@ use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Table;
+use App\Support\Lang;
 
 /** The projects a group has run (Project 1, 2, 3 …). Read only: the cycle creates them. */
 class ProjectsRelationManager extends RelationManager
@@ -36,7 +37,7 @@ class ProjectsRelationManager extends RelationManager
                 TextColumn::make('project_code')->label(__('Project Code'))
                     ->url(fn (InvestmentProject $record): string => InvestmentProjectResource::getUrl('view', ['record' => $record])),
                 TextColumn::make('status')->label(__('Status'))->badge()
-                    ->formatStateUsing(fn (string $state): string => __(InvestmentProject::STATUSES[$state] ?? $state)),
+                    ->formatStateUsing(fn (string $state): string => __(Lang::map(InvestmentProject::STATUSES)[$state] ?? $state)),
                 TextColumn::make('start_date')->label(__('Start date'))->date(),
                 TextColumn::make('end_date')->label(__('End date'))->date()->placeholder('-'),
                 TextColumn::make('investments_sum_amount')->label(__('Invested'))->moneyWithoutTrailingZeroes('BDT'),

@@ -15,6 +15,7 @@ use Filament\Tables\Filters\Filter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\URL;
+use App\Support\Lang;
 
 class QuotationsTable
 {
@@ -27,7 +28,7 @@ class QuotationsTable
                     ->label(__('Quotation'))
                     ->searchable()
                     ->sortable()
-                    ->description(fn (Quotation $record): string => trim(($record->created_at?->format('d M Y') ?? '').' · '.trans_choice(':count item|:count items', (int) $record->items_count, ['count' => (int) $record->items_count]))),
+                    ->description(fn (Quotation $record): string => trim(($record->created_at?->localFormat('d M Y') ?? '').' · '.trans_choice(':count item|:count items', (int) $record->items_count, ['count' => (int) $record->items_count]))),
 
                 TextColumn::make('party')
                     ->label(__('Customer'))

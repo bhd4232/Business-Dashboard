@@ -26,6 +26,16 @@ class UserRoleResource extends Resource
 
     protected static ?string $model = UserRole::class;
 
+    public static function getModelLabel(): string
+    {
+        return __('User Role');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('User Roles');
+    }
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedShieldCheck;
 
     protected static ?string $cluster = Settings::class;
@@ -33,10 +43,6 @@ class UserRoleResource extends Resource
     protected static ?int $navigationSort = 2;
 
     protected static ?string $recordTitleAttribute = 'name';
-
-    protected static ?string $modelLabel = 'User Role';
-
-    protected static ?string $pluralModelLabel = 'User Roles';
 
     /**
      * Managed from the Users page ("Manage Roles" header action) rather than

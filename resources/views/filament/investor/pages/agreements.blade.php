@@ -26,7 +26,7 @@
                     <details class="py-2 text-sm">
                         <summary class="cursor-pointer">
                             <span class="font-medium">{{ $acceptance->template?->title }}</span>
-                            <span class="text-gray-500 dark:text-gray-400">· {{ __('Version :version', ['version' => $acceptance->template?->version]) }} · {{ __('Accepted on :date', ['date' => $acceptance->accepted_at->format('d M Y, h:i A')]) }}</span>
+                            <span class="text-gray-500 dark:text-gray-400">· {{ __('Version :version', ['version' => $acceptance->template?->version]) }} · {{ __('Accepted on :date', ['date' => $acceptance->accepted_at->localFormat('d M Y, h:i A')]) }}</span>
                         </summary>
                         <div class="mt-2 whitespace-pre-line">{{ $acceptance->template?->body }}</div>
                     </details>

@@ -1,5 +1,6 @@
 @import '../../../../vendor/filament/filament/resources/css/theme.css';
 @import '../header-menu.css';
+@import '../anek-bangla.css';
 
 @source '../../../../app/Filament/**/*';
 @source '../../../../resources/views/filament/**/*';
@@ -2432,15 +2433,17 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
      * Full-screen on a phone (owner request 2026-11-05): the panel's top bar, the bottom bar and the page margins
      * give way, so the mailbox gets the whole screen. "Back to ERP" in the mail's own top bar leads out.
      * Only while the Email page is on screen (body:has), and never on a desktop.
+     * Not in ZamZam Mail (the bar with data-mail-bottom-nav): that app is only email, so its header and bottom bar stay
+     * (owner request 2026-11-16) and there is no "Back to ERP".
      */
-    body:has(.zz-mail-page) .fi-topbar,
-    body:has(.zz-mail-page) .zz-bottom-nav-root,
-    body:has(.zz-mail-page) .fi-page-header,
-    body:has(.zz-mail-page) .fi-header {
+    body:has(.zz-mail-page):not(:has([data-mail-bottom-nav])) .fi-topbar,
+    body:has(.zz-mail-page):not(:has([data-mail-bottom-nav])) .zz-bottom-nav-root,
+    body:has(.zz-mail-page):not(:has([data-mail-bottom-nav])) .fi-page-header,
+    body:has(.zz-mail-page):not(:has([data-mail-bottom-nav])) .fi-header {
         display: none;
     }
 
-    body:has(.zz-mail-page) .fi-main-ctn {
+    body:has(.zz-mail-page):not(:has([data-mail-bottom-nav])) .fi-main-ctn {
         padding-bottom: 0;
     }
 
@@ -2455,14 +2458,41 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
         padding: 0;
     }
 
+    /* The mail page title ("Email inbox") is redundant under the app header. */
+    body:has(.zz-mail-page):has([data-mail-bottom-nav]) .fi-page-header,
+    body:has(.zz-mail-page):has([data-mail-bottom-nav]) .fi-header {
+        display: none;
+    }
+
     .zz-mail-page .zz-mail {
         height: 100dvh;
         min-height: 0;
         padding: 8px 10px 0;
     }
 
+    /*
+     * ZamZam Mail: the mailbox fills exactly the space between the app header and the bottom bar, on any phone. It is
+     * pinned to the screen's real edges (top under the 4rem header, bottom at the screen end, with room kept for the
+     * bar) instead of a height worked out from 100dvh: on a real phone (2026-11-16 screenshot) the dvh sum left about
+     * 7rem of empty screen above the bar.
+     */
+    body:has([data-mail-bottom-nav]) .zz-mail-page .zz-mail {
+        position: fixed;
+        inset-inline: 0;
+        top: calc(4rem + 1px);
+        bottom: 0;
+        height: auto;
+        min-height: 0;
+        /* The bar is about 3.3rem tall (53px) plus the screen's own bottom inset, which the bar adds to its own padding. */
+        padding-bottom: calc(3.4rem + env(safe-area-inset-bottom, 0px));
+    }
+
     .zz-mail-exit {
         display: inline-grid;
+    }
+
+    body:has([data-mail-bottom-nav]) .zz-mail-exit {
+        display: none;
     }
 
     /* Leaves room for the app's own bottom bar, so the last rows are never under it. */
@@ -2864,6 +2894,23 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
         inset-inline: 12px;
         bottom: 70px;
         width: auto;
+    }
+
+    /*
+     * ZamZam Mail: the compose window and the customer panel stay between the app header and the bottom bar. Both are
+     * position: fixed inside the mailbox, which is itself fixed and so paints under the header (4rem) and the bar
+     * (z-index 45): left at inset: 0, the window's title row and its Send / attach / discard row ended up hidden under
+     * them (2026-11-18 phone screenshot). The bar's height is kept as padding, as for the mailbox itself.
+     */
+    body:has([data-mail-bottom-nav]) .zz-mail-composer,
+    body:has([data-mail-bottom-nav]) .zz-mail-cust.is-open {
+        top: calc(4rem + 1px);
+        bottom: 0;
+        padding-bottom: calc(3.4rem + env(safe-area-inset-bottom, 0px));
+    }
+
+    body:has([data-mail-bottom-nav]) .zz-mail-qr-pop {
+        bottom: calc(3.4rem + env(safe-area-inset-bottom, 0px) + 70px);
     }
 }
 
@@ -4620,6 +4667,12 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
     pointer-events: none;
 }
 
+/* ZamZam Mail's bar is one solid strip with no dock inside it, so it takes taps itself (in the ERP bar the dock does). Without
+   this every tap on it, the Company button included, fell through to the page. */
+.zz-bottom-nav[data-mail-bottom-nav] {
+    pointer-events: auto;
+}
+
 .zz-bottom-dock {
     display: flex;
     align-items: center;
@@ -4785,6 +4838,12 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
     width: 1.75rem;
     height: 1.5rem;
     border-radius: 0.4375rem;
+}
+
+/* ZamZam Mail's Company button: the company favicon as a round chip in the tab's icon slot (the avatar fills its parent). */
+.zz-bottom-tab-icon > .zz-company-avatar {
+    width: 1.5rem;
+    height: 1.5rem;
 }
 
 .zz-bottom-tab.is-active .zz-bottom-tab-icon {
@@ -5965,45 +6024,46 @@ body:has(.zz-ov-dock) .fi-main-ctn {
 }
 
 /* Customer view: Order History is a card list, never the old wide table. */
-.fi-resource-customers .fi-ta-header-ctn {
+/* Scoped to the relation manager (.fi-resource-relation-manager): these rules once matched the whole Customers resource and hid every cell of the Customers LIST table on a computer. */
+.fi-resource-customers .fi-resource-relation-manager .fi-ta-header-ctn {
     display: block !important;
     padding: 0.75rem 0.75rem 0.5rem;
     border-bottom: 1px solid var(--gray-200);
 }
 
-.dark .fi-resource-customers .fi-ta-header-ctn {
+.dark .fi-resource-customers .fi-resource-relation-manager .fi-ta-header-ctn {
     border-bottom-color: rgb(255 255 255 / 0.1);
 }
 
-.fi-resource-customers .fi-ta-header-toolbar,
-.fi-resource-customers .fi-ta-search-field,
-.fi-resource-customers .fi-ta-filters-dropdown,
-.fi-resource-customers .fi-ta-col-manager-dropdown,
-.fi-resource-customers .fi-ta-header-ctn .fi-ta-actions,
-.fi-resource-customers .fi-ta-table > thead {
+.fi-resource-customers .fi-resource-relation-manager .fi-ta-header-toolbar,
+.fi-resource-customers .fi-resource-relation-manager .fi-ta-search-field,
+.fi-resource-customers .fi-resource-relation-manager .fi-ta-filters-dropdown,
+.fi-resource-customers .fi-resource-relation-manager .fi-ta-col-manager-dropdown,
+.fi-resource-customers .fi-resource-relation-manager .fi-ta-header-ctn .fi-ta-actions,
+.fi-resource-customers .fi-resource-relation-manager .fi-ta-table > thead {
     display: none !important;
 }
 
-.fi-resource-customers .fi-ta-row {
+.fi-resource-customers .fi-resource-relation-manager .fi-ta-row {
     display: block;
     padding: 0.25rem 0.75rem;
     border-bottom: 1px solid var(--gray-200);
 }
 
-.dark .fi-resource-customers .fi-ta-row {
+.dark .fi-resource-customers .fi-resource-relation-manager .fi-ta-row {
     border-bottom-color: rgb(255 255 255 / 0.1);
 }
 
-.fi-resource-customers .fi-ta-row > td {
+.fi-resource-customers .fi-resource-relation-manager .fi-ta-row > td {
     display: none;
 }
 
-.fi-resource-customers .fi-ta-row > .fi-ta-cell-customer-order-card {
+.fi-resource-customers .fi-resource-relation-manager .fi-ta-row > .fi-ta-cell-customer-order-card {
     display: block;
     padding: 0;
 }
 
-.fi-resource-customers .fi-ta-empty-state {
+.fi-resource-customers .fi-resource-relation-manager .fi-ta-empty-state {
     padding: 1rem;
 }
 
@@ -6137,7 +6197,7 @@ body:has(.zz-ov-dock) .fi-main-ctn {
 }
 
 @media (max-width: 767px) {
-    .fi-resource-customers .fi-ta-row {
+    .fi-resource-customers .fi-resource-relation-manager .fi-ta-row {
         padding: 0.5rem 0.75rem;
     }
 
@@ -6186,18 +6246,18 @@ body:has(.zz-ov-dock) .fi-main-ctn {
 }
 
 /* Customer order history: a quiet empty state, not the generic table icon. */
-.fi-resource-customers .fi-ta-empty-state-icon-ctn,
-.fi-resource-customers .fi-ta-empty-state-icon-bg,
-.fi-resource-customers .fi-ta-empty-state-description {
+.fi-resource-customers .fi-resource-relation-manager .fi-ta-empty-state-icon-ctn,
+.fi-resource-customers .fi-resource-relation-manager .fi-ta-empty-state-icon-bg,
+.fi-resource-customers .fi-resource-relation-manager .fi-ta-empty-state-description {
     display: none;
 }
 
-.fi-resource-customers .fi-ta-empty-state {
+.fi-resource-customers .fi-resource-relation-manager .fi-ta-empty-state {
     padding: 1.25rem 1rem;
     text-align: center;
 }
 
-.fi-resource-customers .fi-ta-empty-state-heading {
+.fi-resource-customers .fi-resource-relation-manager .fi-ta-empty-state-heading {
     color: var(--gray-500);
     font-size: 0.8125rem;
     font-weight: 600;

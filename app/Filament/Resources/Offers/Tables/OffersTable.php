@@ -15,6 +15,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use App\Support\Lang;
 
 class OffersTable
 {
@@ -36,7 +37,7 @@ class OffersTable
                 TextColumn::make('status')
                     ->label(__('Status'))
                     ->badge()
-                    ->formatStateUsing(fn (?string $state): string => __(Offer::STATUSES[$state] ?? (string) $state))
+                    ->formatStateUsing(fn (?string $state): string => Lang::map(Offer::STATUSES)[$state] ?? (string) $state)
                     ->color(fn (?string $state): string => match ($state) {
                         Offer::STATUS_PUBLISHED => 'success',
                         Offer::STATUS_ARCHIVED => 'gray',
@@ -46,7 +47,7 @@ class OffersTable
 
                 TextColumn::make('final_price')
                     ->label(__('Price'))
-                    ->state(fn (Offer $record): string => $record->isCollection() ? '—' : MoneyFormatter::currency(app(OfferPricingService::class)->finalPrice($record))),
+                    ->state(fn (Offer $record): string => $record->isCollection() ? '—' : MoneyFormatter::screenCurrency(app(OfferPricingService::class)->finalPrice($record))),
 
                 TextColumn::make('items_count')
                     ->label(__('Products'))
@@ -87,8 +88,8 @@ class OffersTable
                     ->extraAttributes(['class' => 'zz-offer-card-cell']),
             ])
             ->filters([
-                SelectFilter::make('type')->label(__('Type'))->options(fn (): array => array_map(fn (string $label): string => __($label), Offer::TYPES)),
-                SelectFilter::make('status')->label(__('Status'))->options(fn (): array => array_map(fn (string $label): string => __($label), Offer::STATUSES)),
+                SelectFilter::make('type')->label(__('Type'))->options(Lang::map(Offer::TYPES)),
+                SelectFilter::make('status')->label(__('Status'))->options(Lang::map(Offer::STATUSES)),
             ])
             ->defaultSort('updated_at', 'desc')
             ->recordActions([

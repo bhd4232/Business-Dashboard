@@ -33,6 +33,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rules\Unique;
+use App\Support\Lang;
 
 class StorefrontPaymentMethodResource extends Resource
 {
@@ -82,9 +83,7 @@ class StorefrontPaymentMethodResource extends Resource
                         ->live(),
                     Select::make('type')
                         ->label(__('Type'))
-                        ->options(fn (): array => collect(StorefrontPaymentMethod::TYPES)
-                            ->map(fn (string $label): string => __($label))
-                            ->all())
+                        ->options(Lang::map(StorefrontPaymentMethod::TYPES))
                         ->default(StorefrontPaymentMethod::TYPE_MANUAL)
                         ->required()
                         ->live()
@@ -117,7 +116,7 @@ class StorefrontPaymentMethodResource extends Resource
                         ->maxLength(255)
                         ->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule, ?Model $record): Unique => CompanyScopedUnique::rule()($rule, $record)->where('reseller_only', 0))
                         ->validationMessages(['unique' => __('This is already used, possibly by an item in Trash. Use another one, or restore or permanently delete the one in Trash.')])
-                        ->placeholder('e.g. Rocket (Send Money), Bank Transfer')
+                        ->placeholder(__('e.g. Rocket (Send Money), Bank Transfer'))
                         ->infoTip(__('Shown to the customer as the option label at checkout.')),
                     Toggle::make('is_active')
                         ->label(__('Active (show at checkout)'))
@@ -163,13 +162,12 @@ class StorefrontPaymentMethodResource extends Resource
                 TextColumn::make('type')
                     ->label(__('Type'))
                     ->badge()
-                    ->formatStateUsing(fn (string $state): string => __(StorefrontPaymentMethod::TYPES[$state] ?? $state))
+                    ->formatStateUsing(fn (string $state): string => Lang::map(StorefrontPaymentMethod::TYPES)[$state] ?? $state)
                     ->color(fn (string $state): string => match ($state) {
                         StorefrontPaymentMethod::TYPE_COD => 'success',
                         StorefrontPaymentMethod::TYPE_ONLINE_GATEWAY => 'info',
                         default => 'gray',
                     }),
-
                 TextColumn::make('company.name')
                     ->label(__('Company'))
                     ->searchable()
@@ -195,9 +193,7 @@ class StorefrontPaymentMethodResource extends Resource
             ->filters([
                 SelectFilter::make('type')
                     ->label(__('Type'))
-                    ->options(fn (): array => collect(StorefrontPaymentMethod::TYPES)
-                        ->map(fn (string $label): string => __($label))
-                        ->all()),
+                    ->options(Lang::map(StorefrontPaymentMethod::TYPES)),
                 TernaryFilter::make('is_active')->label(__('Active status')),
             ])
             ->defaultSort('sort_order')

@@ -42,25 +42,25 @@ class IntegrationStatusWidget extends StatsOverviewWidget
 
         return [
             $this->stat(
-                label: 'Courier Providers',
+                label: __('Courier Providers'),
                 connected: CourierProvider::query()->exists(),
                 icon: Heroicon::OutlinedTruck,
                 url: CourierProviderResource::getUrl(),
-                description: 'Steadfast, Pathao, RedX, e-Courier booking credentials — add as many as needed.',
+                description: __('Steadfast, Pathao, RedX, e-Courier booking credentials — add as many as needed.'),
             ),
             $this->stat(
-                label: 'Meta Ads (Ad Manager)',
+                label: __('Meta Ads (Ad Manager)'),
                 connected: MetaAdAccount::query()->exists(),
                 icon: Heroicon::OutlinedMegaphone,
                 url: MetaAdAccountResource::getUrl(),
-                description: 'Connected ad accounts for campaign creation and the AI assistant.',
+                description: __('Connected ad accounts for campaign creation and the AI assistant.'),
             ),
         ];
     }
 
     protected function stat(string $label, bool $connected, Heroicon $icon, string $url, string $description): Stat
     {
-        return Stat::make($label, $connected ? 'Connected' : 'Not configured')
+        return Stat::make($label, $connected ? __('Connected') : __('Not configured'))
             ->description($description)
             ->icon($icon)
             ->color($connected ? 'success' : 'warning')

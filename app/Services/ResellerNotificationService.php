@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Jobs\SendResellerNotificationJob;
 use App\Models\Company;
 use App\Models\Customer;
+use App\Models\ResellerBalanceVoucher;
 use App\Models\ResellerCommission;
 use App\Models\ResellerPayoutRequest;
 use App\Models\StorefrontSetting;
@@ -18,7 +19,9 @@ use Throwable;
 /**
  * SMS to a reseller at three moments (owner request 2026-10-16): their
  * application is approved, a profit becomes payable (the order was delivered),
- * and a withdrawal is paid. The wording is the owner's: each message can be
+ * and a withdrawal is paid; and (owner request 2026-11-15) when staff take
+ * the cost of an order from their balance and when that cost is given back.
+ * The wording is the owner's: each message can be
  * written in Reseller Settings. Left empty it sends the built-in text (owner
  * request 2026-11-07: resellers are supposed to receive these, and nothing
  * reached them while every box started empty). Sending goes through the
@@ -37,11 +40,17 @@ class ResellerNotificationService
 
     public const EVENT_PAYOUT_PAID = 'payout_paid';
 
+    public const EVENT_BALANCE_TAKEN = 'balance_taken';
+
+    public const EVENT_BALANCE_RETURNED = 'balance_returned';
+
     /** The storefront_settings column holding the wording of each message. */
     public const COLUMNS = [
         self::EVENT_APPROVED => 'reseller_message_approved',
         self::EVENT_PROFIT_PAYABLE => 'reseller_message_profit_payable',
         self::EVENT_PAYOUT_PAID => 'reseller_message_payout_paid',
+        self::EVENT_BALANCE_TAKEN => 'reseller_message_balance_taken',
+        self::EVENT_BALANCE_RETURNED => 'reseller_message_balance_returned',
     ];
 
     public function __construct(
@@ -58,6 +67,8 @@ class ResellerNotificationService
             self::EVENT_APPROVED => [':name', ':store_link', ':portal'],
             self::EVENT_PROFIT_PAYABLE => [':name', ':order', ':profit', ':balance'],
             self::EVENT_PAYOUT_PAID => [':name', ':amount', ':reference', ':balance'],
+            self::EVENT_BALANCE_TAKEN => [':name', ':amount', ':order', ':voucher', ':balance'],
+            self::EVENT_BALANCE_RETURNED => [':name', ':amount', ':order', ':voucher', ':balance'],
         ];
     }
 
@@ -71,6 +82,8 @@ class ResellerNotificationService
             self::EVENT_APPROVED => __('Hello :name, your reseller application is approved. Log in here: :portal Your store: :store_link', [], $language),
             self::EVENT_PROFIT_PAYABLE => __('Hello :name, order :order is delivered and your profit :profit is now payable. You can withdraw up to :balance.', [], $language),
             self::EVENT_PAYOUT_PAID => __('Hello :name, :amount was paid to you. Reference: :reference.', [], $language),
+            self::EVENT_BALANCE_TAKEN => __('Hello :name, :amount was taken from your balance for order :order (voucher :voucher). Your balance is now :balance.', [], $language),
+            self::EVENT_BALANCE_RETURNED => __('Hello :name, :amount taken for order :order was given back to your balance. Your balance is now :balance.', [], $language),
             default => '',
         };
     }
@@ -202,6 +215,31 @@ class ResellerNotificationService
                     ':amount' => MoneyFormatter::currency($payout->amount, $currency),
                     ':reference' => (string) $payout->payment_reference,
                     ':balance' => $balance,
+                ];
+
+            case self::EVENT_BALANCE_TAKEN:
+            case self::EVENT_BALANCE_RETURNED:
+                $voucher = ResellerBalanceVoucher::query()->with('order')->find($subjectId);
+
+                if (! $voucher) {
+                    return null;
+                }
+
+                $amount = $event === self::EVENT_BALANCE_TAKEN
+                    ? (float) $voucher->from_deposit + (float) $voucher->from_earnings
+                    : (float) $voucher->deposit_returned + (float) $voucher->earnings_returned;
+
+                if (round($amount, 2) <= 0) {
+                    return null;
+                }
+
+                return [
+                    ':name' => $name,
+                    ':amount' => MoneyFormatter::currency($amount, $currency),
+                    ':order' => (string) $voucher->order?->order_number,
+                    ':voucher' => (string) $voucher->voucher_number,
+                    // Here the balance is the deposit and the earnings together: both pay for an order.
+                    ':balance' => MoneyFormatter::currency(app(ResellerOwnCourierService::class)->balanceAvailable($reseller), $currency),
                 ];
         }
 

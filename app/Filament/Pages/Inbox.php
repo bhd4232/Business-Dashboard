@@ -907,7 +907,7 @@ class Inbox extends Page
 
         $currency = $conversation->company?->currency ?: 'BDT';
         $body = "🛍️ {$product->name}\n"
-            .MoneyFormatter::currency((float) $product->sale_price, $currency)."\n\n"
+            .MoneyFormatter::screenCurrency((float) $product->sale_price, $currency)."\n\n"
             ."অর্ডার করতে এই লিংকে ক্লিক করুন: {$link->publicUrl()}";
 
         try {

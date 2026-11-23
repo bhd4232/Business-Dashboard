@@ -2,15 +2,15 @@
     @php
         $report = $this->report();
         $cards = [
-            ['label' => __('Chats with customer messages'), 'value' => number_format($report['chats']), 'hint' => null],
+            ['label' => __('Chats with customer messages'), 'value' => \App\Support\BanglaDigits::numberFormat($report['chats']), 'hint' => null],
             ['label' => __('Handled by the AI alone'), 'value' => $report['ai_only_percent'] === null ? '—' : $report['ai_only_percent'].'%', 'hint' => __(':count chats', ['count' => $report['ai_only']])],
-            ['label' => __('AI replies'), 'value' => number_format($report['ai_replies']), 'hint' => __(':count team replies', ['count' => $report['staff_replies']])],
-            ['label' => __('AI handed over'), 'value' => number_format($report['handoffs']), 'hint' => __(':count taken over by the team', ['count' => $report['takeovers']])],
-            ['label' => __('Back to AI on its own'), 'value' => number_format($report['auto_returns']), 'hint' => null],
+            ['label' => __('AI replies'), 'value' => \App\Support\BanglaDigits::numberFormat($report['ai_replies']), 'hint' => __(':count team replies', ['count' => $report['staff_replies']])],
+            ['label' => __('AI handed over'), 'value' => \App\Support\BanglaDigits::numberFormat($report['handoffs']), 'hint' => __(':count taken over by the team', ['count' => $report['takeovers']])],
+            ['label' => __('Back to AI on its own'), 'value' => \App\Support\BanglaDigits::numberFormat($report['auto_returns']), 'hint' => null],
             ['label' => __('Average first reply'), 'value' => $this->minutes($report['avg_response_minutes']), 'hint' => __('Median :time', ['time' => $this->minutes($report['median_response_minutes'])])],
             ['label' => __('Late'), 'value' => $report['late_percent'] === null ? '—' : $report['late_percent'].'%', 'hint' => $report['late_percent'] === null ? __('No reply target set') : __(':count chats', ['count' => $report['late']])],
-            ['label' => __('Never answered'), 'value' => number_format($report['never_answered']), 'hint' => null],
-            ['label' => __('Waiting now'), 'value' => number_format($report['waiting_now']), 'hint' => $report['longest_wait_minutes'] === null ? null : __('Longest :time', ['time' => $this->minutes($report['longest_wait_minutes'])])],
+            ['label' => __('Never answered'), 'value' => \App\Support\BanglaDigits::numberFormat($report['never_answered']), 'hint' => null],
+            ['label' => __('Waiting now'), 'value' => \App\Support\BanglaDigits::numberFormat($report['waiting_now']), 'hint' => $report['longest_wait_minutes'] === null ? null : __('Longest :time', ['time' => $this->minutes($report['longest_wait_minutes'])])],
         ];
     @endphp
 
@@ -51,7 +51,7 @@
                 @forelse ($report['reasons'] as $row)
                     <div class="zz-air-list-row" wire:key="ai-report-reason-{{ $row['reason'] }}">
                         <span>{{ $this->reasonLabel($row['reason']) }}</span>
-                        <b>{{ number_format($row['total']) }}</b>
+                        <b>{{ \App\Support\BanglaDigits::numberFormat($row['total']) }}</b>
                     </div>
                 @empty
                     <x-filament::empty-state
@@ -93,10 +93,10 @@
                                             <b>{{ $row['name'] }}</b>
                                             <span>{{ ucfirst($row['provider']) }}</span>
                                         </td>
-                                        <td>{{ number_format($row['chats']) }}</td>
-                                        <td>{{ number_format($row['handoffs']) }}</td>
+                                        <td>{{ \App\Support\BanglaDigits::numberFormat($row['chats']) }}</td>
+                                        <td>{{ \App\Support\BanglaDigits::numberFormat($row['handoffs']) }}</td>
                                         <td>{{ $this->minutes($row['avg_response_minutes']) }}</td>
-                                        <td>{{ number_format($row['late']) }}</td>
+                                        <td>{{ \App\Support\BanglaDigits::numberFormat($row['late']) }}</td>
                                     </tr>
                                 @endforeach
                             </tbody>

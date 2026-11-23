@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToCompany;
+use App\Models\Concerns\TranslatesSystemName;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -19,7 +20,22 @@ use Illuminate\Validation\ValidationException;
  */
 class Warehouse extends Model
 {
-    use BelongsToCompany, SoftDeletes;
+    use BelongsToCompany, SoftDeletes, TranslatesSystemName;
+
+    protected function systemMarkerAttribute(): string
+    {
+        return 'code';
+    }
+
+    protected function systemDefaultNames(): array
+    {
+        return ['Main Warehouse'];
+    }
+
+    protected function isSystemNamedRecord(): bool
+    {
+        return ($this->attributes['code'] ?? null) === 'MAIN';
+    }
 
     protected $fillable = [
         'company_id',

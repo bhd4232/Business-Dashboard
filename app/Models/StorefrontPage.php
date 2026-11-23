@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToCompany;
+use App\Models\Concerns\HasTranslations;
 use App\Models\Concerns\NotifiesWebsiteOfStorefrontChanges;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -13,8 +14,12 @@ use Illuminate\Support\Str;
 class StorefrontPage extends Model
 {
     use BelongsToCompany;
+    use HasTranslations;
     use NotifiesWebsiteOfStorefrontChanges;
     use SoftDeletes;
+
+    /** Text with a Bangla version (HasTranslations). */
+    protected array $translatable = ['title', 'excerpt', 'content', 'meta_title', 'meta_description'];
 
     protected $fillable = [
         'company_id',
@@ -28,11 +33,13 @@ class StorefrontPage extends Model
         'meta_description',
         'is_published',
         'sort_order',
+        'translations',
     ];
 
     protected $casts = [
         'is_published' => 'boolean',
         'sort_order' => 'integer',
+        'translations' => 'json:unicode',
     ];
 
     protected static function booted(): void

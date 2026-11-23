@@ -63,23 +63,23 @@ class MobileCrashReportResource extends Resource
         return $schema
             ->columns(1)
             ->components([
-                Section::make('Crash Details')
+                Section::make(__('Crash Details'))
                     ->columnSpanFull()
                     ->schema([
-                        TextEntry::make('created_at')->label('Received')->dateTime(),
-                        TextEntry::make('occurred_at')->label('Occurred (device clock)')->dateTime()->placeholder('-'),
-                        TextEntry::make('exception_class')->label('Exception'),
-                        TextEntry::make('message')->label('Message')->placeholder('-')->columnSpanFull(),
-                        TextEntry::make('app_version_name')->label('App Version')->placeholder('-'),
-                        TextEntry::make('app_version_code')->label('Version Code')->placeholder('-'),
-                        TextEntry::make('os_version')->label('Android Version')->placeholder('-'),
-                        TextEntry::make('device_manufacturer')->label('Manufacturer')->placeholder('-'),
-                        TextEntry::make('device_model')->label('Model')->placeholder('-'),
-                        TextEntry::make('ip_address')->label('IP Address')->placeholder('-'),
+                        TextEntry::make('created_at')->label(__('Received'))->dateTime(),
+                        TextEntry::make('occurred_at')->label(__('Occurred (device clock)'))->dateTime()->placeholder('-'),
+                        TextEntry::make('exception_class')->label(__('Exception')),
+                        TextEntry::make('message')->label(__('Message'))->placeholder('-')->columnSpanFull(),
+                        TextEntry::make('app_version_name')->label(__('App Version'))->placeholder('-'),
+                        TextEntry::make('app_version_code')->label(__('Version Code'))->placeholder('-'),
+                        TextEntry::make('os_version')->label(__('Android Version'))->placeholder('-'),
+                        TextEntry::make('device_manufacturer')->label(__('Manufacturer'))->placeholder('-'),
+                        TextEntry::make('device_model')->label(__('Model'))->placeholder('-'),
+                        TextEntry::make('ip_address')->label(__('IP Address'))->placeholder('-'),
                     ])
                     ->columns(3),
 
-                Section::make('Stack Trace')
+                Section::make(__('Stack Trace'))
                     ->columnSpanFull()
                     ->schema([
                         TextEntry::make('stack_trace')
@@ -94,13 +94,13 @@ class MobileCrashReportResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('created_at')->label('Received')->dateTime()->sortable(),
-                TextColumn::make('exception_class')->label('Exception')->searchable()->badge()->color('danger'),
+                TextColumn::make('created_at')->label(__('Received'))->dateTime()->sortable(),
+                TextColumn::make('exception_class')->label(__('Exception'))->searchable()->badge()->color('danger'),
                 TextColumn::make('message')->limit(60)->placeholder('-'),
-                TextColumn::make('app_version_name')->label('App Version')->placeholder('-')->toggleable(),
-                TextColumn::make('os_version')->label('Android')->placeholder('-')->toggleable(),
-                TextColumn::make('device_model')->label('Device')->placeholder('-')->toggleable(),
-                TextColumn::make('ip_address')->label('IP')->placeholder('-')->toggleable(),
+                TextColumn::make('app_version_name')->label(__('App Version'))->placeholder('-')->toggleable(),
+                TextColumn::make('os_version')->label(__('Android'))->placeholder('-')->toggleable(),
+                TextColumn::make('device_model')->label(__('Device'))->placeholder('-')->toggleable(),
+                TextColumn::make('ip_address')->label(__('IP'))->placeholder('-')->toggleable(),
             ])
             ->defaultSort('created_at', 'desc')
             ->recordActions([

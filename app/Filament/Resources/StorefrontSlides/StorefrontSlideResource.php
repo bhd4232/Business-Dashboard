@@ -6,6 +6,7 @@ use App\Filament\Clusters\Storefront;
 use App\Filament\Concerns\OptimizesUploadedImages;
 use App\Filament\Concerns\SelectableFromMediaHub;
 use App\Filament\Concerns\TrashFollowsDelete;
+use App\Filament\Forms\BanglaCompanion;
 use App\Filament\Resources\StorefrontSlides\Pages\CreateStorefrontSlide;
 use App\Filament\Resources\StorefrontSlides\Pages\EditStorefrontSlide;
 use App\Filament\Resources\StorefrontSlides\Pages\ListStorefrontSlides;
@@ -115,7 +116,7 @@ class StorefrontSlideResource extends Resource
                         ->afterStateUpdated(fn (Set $set, ?string $state): mixed => $set('template', array_key_first(StorefrontThemeRegistry::templateOptions($state))))
                         ->infoTip(__('The banner is only shown when this theme is active for the company. Match it to whichever theme you are preparing artwork for.')),
                     Select::make('template')
-                        ->label('Homepage template')
+                        ->label(__('Homepage template'))
                         ->options(fn (Get $get): array => StorefrontThemeRegistry::templateOptions($get('theme')))
                         ->default(fn (): string => static::activeTemplate())
                         ->required()
@@ -137,7 +138,7 @@ class StorefrontSlideResource extends Resource
                 ->columnSpanFull()
                 ->schema([
                     FileUpload::make('image')
-                        ->label('Image (desktop)')
+                        ->label(__('Image (desktop)'))
                         ->infoTip(fn (Get $get): string => static::bannerHelperText($get('theme'), 'desktop'))
                         ->image()
                         ->maxSize(2048)
@@ -155,7 +156,7 @@ class StorefrontSlideResource extends Resource
                         ->hintAction(static::selectFromMediaHubAction())
                         ->required(),
                     FileUpload::make('image_mobile')
-                        ->label('Image (mobile)')
+                        ->label(__('Image (mobile)'))
                         ->infoTip(fn (Get $get): string => static::bannerHelperText($get('theme'), 'mobile'))
                         ->visible(fn (Get $get): bool => StorefrontThemeRegistry::bannerSpec($get('theme'))['mobile'] !== null)
                         ->image()
@@ -171,7 +172,7 @@ class StorefrontSlideResource extends Resource
                         ->saveUploadedFileUsing(static::optimizeImageUpload())
                         ->hintAction(static::selectFromMediaHubAction()),
                     Toggle::make('fit_to_frame')
-                        ->label('Fit to frame (never crop the image)')
+                        ->label(__('Fit to frame (never crop the image)'))
                         ->infoTip(__('On: the whole banner image is always shown, with a small strip of the banner background above/below if it is not the exact ratio — nothing is ever cut off. Off (default): the image fills the banner edge to edge and is cropped to fit.'))
                         ->default(false),
                 ])
@@ -182,27 +183,39 @@ class StorefrontSlideResource extends Resource
                 ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                 ->columnSpanFull()
                 ->schema([
-                    TextInput::make('eyebrow')
-                        ->label(__('Small label above the heading'))
-                        ->maxLength(60)
-                        ->infoTip(__('Optional text shown over the banner image (Next.js site). Leave all four text fields empty for a clean image banner.')),
-                    TextInput::make('heading')
-                        ->label(__('Heading'))
-                        ->maxLength(255),
-                    TextInput::make('subheading')
-                        ->label(__('Sub-heading'))
-                        ->maxLength(255),
-                    TextInput::make('cta_label')
-                        ->label(__('Button label'))
-                        ->maxLength(255)
-                        ->infoTip(__('The button opens the banner link below (or the linked product).')),
+                    ...BanglaCompanion::pair(
+                        TextInput::make('eyebrow')
+                            ->label(__('Small label above the heading'))
+                            ->maxLength(60)
+                            ->infoTip(__('Optional text shown over the banner image (Next.js site). Leave all four text fields empty for a clean image banner.')),
+                        'eyebrow',
+                    ),
+                    ...BanglaCompanion::pair(
+                        TextInput::make('heading')
+                            ->label(__('Heading'))
+                            ->maxLength(255),
+                        'heading',
+                    ),
+                    ...BanglaCompanion::pair(
+                        TextInput::make('subheading')
+                            ->label(__('Sub-heading'))
+                            ->maxLength(255),
+                        'subheading',
+                    ),
+                    ...BanglaCompanion::pair(
+                        TextInput::make('cta_label')
+                            ->label(__('Button label'))
+                            ->maxLength(255)
+                            ->infoTip(__('The button opens the banner link below (or the linked product).')),
+                        'cta_label',
+                    ),
                     TextInput::make('cta_url')
-                        ->label('Banner link (optional)')
+                        ->label(__('Banner link (optional)'))
                         ->url()
                         ->maxLength(255)
                         ->infoTip(__('Clicking the clean banner image opens this URL. Full URL or a relative path such as /products.')),
                     Select::make('product_id')
-                        ->label('Link to product (optional)')
+                        ->label(__('Link to product (optional)'))
                         ->infoTip(__('Clicking the slide image sends visitors to this product\'s page. The CTA URL above wins if both are set.'))
                         ->searchable()
                         ->options(function (Get $get, ?StorefrontSlide $record): array {

@@ -7,7 +7,7 @@ use App\Models\Customer;
 use App\Models\ResellerBalanceVoucher;
 use App\Services\CompanyContext;
 use App\Services\CompanySettingsService;
-use Barryvdh\DomPDF\Facade\Pdf;
+use App\Support\BanglaPdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
@@ -15,8 +15,10 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * A reseller downloads one of their own vouchers (the receipt of a
  * zero-condition order the store paid from their balance) as a PDF. Only the
- * voucher's own reseller, in the portal's company, can open it. dompdf cannot
- * shape Bengali text, so the PDF is always English.
+ * voucher's own reseller, in the portal's company, can open it. Drawn by mPDF
+ * in the bundled Anek Bangla font (as the order summary card PDF), so the
+ * PDF follows the portal's language and Bangla names and the taka sign print
+ * correctly (dompdf showed them as empty boxes until 2026-11-15).
  */
 class ResellerBalanceVoucherPdfController extends Controller
 {
@@ -34,15 +36,20 @@ class ResellerBalanceVoucherPdfController extends Controller
 
         abort_unless((int) $voucher->customer_id === (int) $reseller->getKey(), 404);
 
-        app()->setLocale('en');
-
         $voucher->loadMissing('order');
 
-        return Pdf::loadView('reseller.balance-voucher-pdf', [
+        $html = view('reseller.balance-voucher-pdf', [
             'voucher' => $voucher,
             'reseller' => $reseller,
             'company' => app(CompanySettingsService::class)->profile(),
             'currency' => $company->currency ?: 'BDT',
-        ])->setPaper('a5')->download('voucher-'.$voucher->voucher_number.'.pdf');
+        ])->render();
+
+        $pdf = BanglaPdf::render($html, (string) $voucher->voucher_number);
+
+        return response($pdf, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="voucher-'.$voucher->voucher_number.'.pdf"',
+        ]);
     }
 }

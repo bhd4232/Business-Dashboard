@@ -1,4 +1,5 @@
 # Accounts & Finance
+> Last checked: 2026-11-20, branch `claude/reseller-module-status-v9tobe` (share a debit voucher: `VoucherShareService`, `Admin/VoucherShareController`, route `vouchers.share`, `VoucherResource::shareAction()`, `Support/BanglaPdf`).
 > Last checked: 2026-11-16, branch `feature/erp-pages-pilot` (Expenses admin pilot: category-summary cards kept, compact list/phone cards, identity/facts view, open-card edit form and same Trash layer; money rules unchanged)
 > Last checked: 2026-11-15, branch `feature/erp-pages-pilot` (Voucher view page now uses the identity/fact/approval-trail/notes/attachments design; Fund Transfers folded ledger and prior list/form pilot unchanged)
 > Last checked: 2026-11-14, branch `feature/erp-pages-pilot` (Vouchers: Fund Transfers is an owner-approved folded ledger under the list with a closed summary, compact rows, a `⋯` action menu, phone stacking, `ftStatus` deep links and a New transfer link that preselects the transfer voucher form); before it 2026-11-07 (T6c: a payment is deleted only as a test payment — `GuardedDelete::bulkAction(testOption: true)`, `LinkedRecordsGuard::refusal($record, $testDelete)`; an opening balance is no longer a link); before it 2026-11-06 (T6: accounts, expense categories and customer / supplier payments are soft-deleted with a Trash page; `LinkedRecordsGuard` refuses to delete a record other modules or the books rely on); before it 2026-11-01 (Expenses got a Trash page; type-the-name on Voucher / Order trash); before it 2026-10-24, `feature/ims-fund-source-accounts` (fund sources made from money accounts); before it 2026-10-23, `feature/trade-portal-cash-book` (Trade Portal cash book)
@@ -87,6 +88,7 @@ The Accounts & Finance module manages tenant-level financial accounting, multi-s
 | Path | What it does |
 | --- | --- |
 | `app/Http/Controllers/Admin/VoucherReceiptController.php` | Generates official printable voucher receipts with signature blocks. |
+| `app/Http/Controllers/Admin/VoucherShareController.php` | The signed `vouchers/{id}/share` link of a debit voucher: its PDF while it waits to be paid, a "closed" page (410) once it is paid, rejected, cancelled or removed. Rules and message in `app/Services/VoucherShareService.php`; the Share window is `VoucherResource::shareAction()` + `filament/vouchers/share.blade.php`. |
 | `app/Http/Controllers/Admin/VoucherAttachmentDownloadController.php` | Securely streams uploaded voucher attachments to authorized accountants. |
 | `app/Http/Controllers/Admin/ExpenseScanImageController.php` | Securely serves scanned receipt image files for the review screen. |
 | `app/Http/Controllers/Admin/ReportExportController.php` | Exports accounting ledgers and summaries to CSV format. |
@@ -136,6 +138,7 @@ The Accounts & Finance module manages tenant-level financial accounting, multi-s
     - Reports Cluster (`admin/reports/*`): Financial Reports (`admin/reports/reports`), Supplier Reports (`admin/reports/supplier-report`).
 - **Admin HTTP Routes**:
   - `GET|HEAD vouchers/{voucher:voucher_number}/receipt` (name `vouchers.receipt`) -> `App\Http\Controllers\Admin\VoucherReceiptController`
+  - `GET|HEAD vouchers/{voucher}/share` (name `vouchers.share`, signed) -> `App\Http\Controllers\Admin\VoucherShareController`
   - `GET|HEAD admin/voucher-attachments/{attachment}/download` (name `voucher-attachments.download`) -> `App\Http\Controllers\Admin\VoucherAttachmentDownloadController`
   - `GET|HEAD admin/expense-scans/{scan}/images/{index}` (name `expense-scans.image`) -> `App\Http\Controllers\Admin\ExpenseScanImageController`
   - `GET|HEAD admin/reports/export/{type}` (name `reports.export`) -> `App\Http\Controllers\Admin\ReportExportController`

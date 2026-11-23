@@ -76,7 +76,7 @@
                                     @foreach ($this->pixelEventStatsRows as $row)
                                         <tr>
                                             <td>{{ $row['event'] }}</td>
-                                            <td>{{ number_format($row['count']) }}</td>
+                                            <td>{{ \App\Support\BanglaDigits::numberFormat($row['count']) }}</td>
                                         </tr>
                                     @endforeach
                                 </tbody>
@@ -106,7 +106,7 @@
                                                     {{ __(ucfirst($row->status)) }}
                                                 </x-filament::badge>
                                             </td>
-                                            <td>{{ number_format($row->total) }}</td>
+                                            <td>{{ \App\Support\BanglaDigits::numberFormat($row->total) }}</td>
                                         </tr>
                                     @endforeach
                                 </tbody>

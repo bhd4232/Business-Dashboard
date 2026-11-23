@@ -87,7 +87,7 @@ class CompanyFaqResource extends Resource
                     TextInput::make('keywords')
                         ->label(__('Keywords'))
                         ->maxLength(255)
-                        ->placeholder('ডেলিভারি, delivery charge, কত দিন')
+                        ->placeholder(__('ডেলিভারি, delivery charge, কত দিন'))
                         ->infoTip(__('Comma-separated trigger words. If a customer message contains one, this answer is sent instantly (no AI call).'))
                         ->columnSpanFull(),
                 ]),

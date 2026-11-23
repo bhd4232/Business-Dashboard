@@ -105,7 +105,7 @@ class PushNotificationSettings extends Page
         $this->settings['vapid_key'] = '';
 
         Notification::make()
-            ->title('Push notification settings saved')
+            ->title(__('Push notification settings saved'))
             ->success()
             ->send();
     }

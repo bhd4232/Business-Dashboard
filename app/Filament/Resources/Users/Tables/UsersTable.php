@@ -15,6 +15,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Collection;
+use App\Support\Lang;
 
 class UsersTable
 {
@@ -32,17 +33,17 @@ class UsersTable
 
                 TextColumn::make('role')
                     ->badge()
-                    ->formatStateUsing(fn (?string $state): string => User::ROLES[$state] ?? str($state ?? '')->headline()->toString())
+                    ->formatStateUsing(fn (?string $state): string => Lang::map(User::ROLES)[$state] ?? str($state ?? '')->headline()->toString())
                     ->sortable(),
 
                 TextColumn::make('companies.name')
-                    ->label('Companies')
+                    ->label(__('Companies'))
                     ->badge()
                     ->separator(',')
                     ->toggleable(),
 
                 IconColumn::make('is_active')
-                    ->label('Active')
+                    ->label(__('Active'))
                     ->boolean()
                     ->sortable(),
 
@@ -52,8 +53,8 @@ class UsersTable
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
-                SelectFilter::make('role')->options(User::ROLES),
-                TernaryFilter::make('is_active')->label('Active status'),
+                SelectFilter::make('role')->options(Lang::map(User::ROLES)),
+                TernaryFilter::make('is_active')->label(__('Active status')),
             ])
             ->recordActions([
                 ViewAction::make(),
@@ -64,7 +65,7 @@ class UsersTable
                     // Checked per selected user, so a Super Admin in the
                     // selection is skipped for anyone who isn't one.
                     DeleteBulkAction::make()
-                        ->label('Move to trash')
+                        ->label(__('Move to trash'))
                         ->authorizeIndividualRecords('delete')
                         ->using(fn (Collection $records) => self::moveToTrash($records)),
                 ]),

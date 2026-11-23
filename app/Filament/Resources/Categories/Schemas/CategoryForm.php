@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Categories\Schemas;
 
 use App\Filament\Concerns\OptimizesUploadedImages;
 use App\Filament\Concerns\SelectableFromMediaHub;
+use App\Filament\Forms\BanglaCompanion;
 use App\Filament\Forms\Components\CategoryIconPicker;
 use App\Support\CompanyMedia;
 use App\Support\CompanyScopedUnique;
@@ -28,20 +29,26 @@ class CategoryForm
                 ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                 ->columnSpanFull()
                 ->schema([
-                    TextInput::make('name')
-                        ->label(__('Name'))
-                        ->required(),
+                    ...BanglaCompanion::pair(
+                        TextInput::make('name')
+                            ->label(__('Name'))
+                            ->required(),
+                        'name',
+                    ),
                     TextInput::make('slug')
                         ->label(__('Slug'))
                         ->required()
                         // A category in Trash still holds its slug, so Restore never collides.
                         ->unique(ignoreRecord: true, modifyRuleUsing: CompanyScopedUnique::rule())
                         ->validationMessages(['unique' => __('This is already used, possibly by an item in Trash. Use another one, or restore or permanently delete the one in Trash.')]),
-                    TextInput::make('tagline')
-                        ->label(__('Tagline'))
-                        ->maxLength(80)
-                        ->infoTip(__('A short line (for example "Earbuds · TWS · Headsets") shown under the category name on the Next.js website\'s category cards.'))
-                        ->columnSpanFull(),
+                    ...BanglaCompanion::pair(
+                        TextInput::make('tagline')
+                            ->label(__('Tagline'))
+                            ->maxLength(80)
+                            ->infoTip(__('A short line (for example "Earbuds · TWS · Headsets") shown under the category name on the Next.js website\'s category cards.'))
+                            ->columnSpanFull(),
+                        'tagline',
+                    ),
                     Toggle::make('is_active')
                         ->label(__('Active'))
                         ->required(),
@@ -52,10 +59,13 @@ class CategoryForm
                 ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                 ->columnSpanFull()
                 ->schema([
-                    Textarea::make('description')
-                        ->label(__('Description'))
-                        ->rows(4)
-                        ->columnSpanFull(),
+                    ...BanglaCompanion::pair(
+                        Textarea::make('description')
+                            ->label(__('Description'))
+                            ->rows(4)
+                            ->columnSpanFull(),
+                        'description',
+                    ),
                 ]),
 
             Section::make(__('Category media'))

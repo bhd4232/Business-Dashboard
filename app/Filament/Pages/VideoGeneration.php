@@ -38,6 +38,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Url;
+use App\Support\Lang;
 
 /**
  * The Video Generation tool (12_AI_TOOL_MENU_VIDEO_GENERATION_PLAN.md, Phase
@@ -233,11 +234,11 @@ class VideoGeneration extends Page
                     ->infoTip(fn (): ?string => $this->selectedProviderUsesPrompt()
                         ? null
                         : __('The selected provider makes the video from the starting image only — this prompt is saved with the video but not sent to it.'))
-                    ->placeholder('Slow push-in on the product, soft studio lighting, subtle steam rising from the cup')
+                    ->placeholder(__('Slow push-in on the product, soft studio lighting, subtle steam rising from the cup'))
                     ->columnSpanFull(),
                 Select::make('context')
                     ->label(__('What is this for?'))
-                    ->options(collect(GeneratedVideo::CONTEXTS)->map(fn (string $label): string => __($label))->all())
+                    ->options(Lang::map(GeneratedVideo::CONTEXTS))
                     ->default('general')
                     ->required()
                     ->native(false),
@@ -458,7 +459,7 @@ class VideoGeneration extends Page
     public function generate(): void
     {
         if (! $this->hasSelectedCompany()) {
-            Notification::make()->title('Select a company first')->warning()->send();
+            Notification::make()->title(__('Select a company first'))->warning()->send();
 
             return;
         }
@@ -551,7 +552,7 @@ class VideoGeneration extends Page
         $this->form->fill($this->blankFormState());
 
         Notification::make()
-            ->title('Video generation started')
+            ->title(__('Video generation started'))
             ->body($reviewStatus === GeneratedVideo::REVIEW_PENDING
                 ? __('This can take a few minutes. The video will need a reviewer’s approval before it can be put on a product or offer.')
                 : 'This can take a few minutes — it will appear below and you will be notified when it is ready.')

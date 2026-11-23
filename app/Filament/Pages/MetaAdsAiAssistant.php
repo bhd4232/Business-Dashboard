@@ -119,7 +119,7 @@ class MetaAdsAiAssistant extends Page implements HasTable
                         $proposals = $service->generateRecommendations($account);
                     } catch (Throwable $exception) {
                         Notification::make()
-                            ->title('Could not generate recommendations')
+                            ->title(__('Could not generate recommendations'))
                             ->body($this->exceptionMessage($exception))
                             ->danger()
                             ->send();
@@ -128,7 +128,7 @@ class MetaAdsAiAssistant extends Page implements HasTable
                     }
 
                     Notification::make()
-                        ->title('Recommendations ready')
+                        ->title(__('Recommendations ready'))
                         ->body($proposals->count().' draft proposal(s) — review before launching any of them.')
                         ->success()
                         ->send();

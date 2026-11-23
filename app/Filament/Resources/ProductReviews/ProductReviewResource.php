@@ -25,6 +25,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
+use App\Support\Lang;
 
 class ProductReviewResource extends Resource
 {
@@ -83,7 +84,7 @@ class ProductReviewResource extends Resource
                 TextColumn::make('status')
                     ->label(__('Status'))
                     ->badge()
-                    ->formatStateUsing(fn (?string $state): string => __(ProductReview::STATUSES[$state] ?? (string) $state))
+                    ->formatStateUsing(fn (?string $state): string => Lang::map(ProductReview::STATUSES)[$state] ?? (string) $state)
                     ->color(fn (?string $state): string => match ($state) {
                         ProductReview::STATUS_APPROVED => 'success',
                         ProductReview::STATUS_REJECTED => 'danger',
@@ -104,9 +105,7 @@ class ProductReviewResource extends Resource
             ->filters([
                 SelectFilter::make('status')
                     ->label(__('Status'))
-                    ->options(fn (): array => collect(ProductReview::STATUSES)
-                        ->map(fn (string $label): string => __($label))
-                        ->all()),
+                    ->options(Lang::map(ProductReview::STATUSES)),
             ])
             ->defaultSort('created_at', 'desc')
             ->recordActions([
