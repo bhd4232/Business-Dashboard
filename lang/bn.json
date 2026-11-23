@@ -9808,5 +9808,15 @@
     "This withdrawal request has no voucher waiting to be approved.": "এই উত্তোলনের অনুরোধের অনুমোদনের অপেক্ষায় থাকা কোনো ভাউচার নেই।",
     "Enter the transaction ID or add a screenshot of the payment before approving this voucher.": "এই ভাউচার অনুমোদনের আগে ট্রানজেকশন আইডি লিখুন অথবা পেমেন্টের স্ক্রিনশট দিন।",
     "Enter the transaction ID or add a screenshot of the payment before verifying this voucher.": "এই ভাউচার যাচাইয়ের আগে ট্রানজেকশন আইডি লিখুন অথবা পেমেন্টের স্ক্রিনশট দিন।",
-    "When a reseller asks to withdraw, a payout voucher is made for this person. They pay the reseller and approve the voucher, and the reseller's request then shows as paid. Only people who can verify and approve vouchers are listed. If nobody is chosen, the voucher goes to the first super admin.": "রিসেলার উত্তোলনের অনুরোধ করলে এই ব্যক্তির জন্য একটা পেআউট ভাউচার তৈরি হয়। তিনি রিসেলারকে টাকা পাঠিয়ে ভাউচার যাচাই ও অনুমোদন করলে রিসেলারের অনুরোধ পরিশোধিত দেখায়। শুধু যারা ভাউচার যাচাই ও অনুমোদন করতে পারেন তাদের তালিকা আসে। কাউকে না বাছলে ভাউচার প্রথম সুপার অ্যাডমিনের কাছে যায়।"
+    "When a reseller asks to withdraw, a payout voucher is made for this person. They pay the reseller and approve the voucher, and the reseller's request then shows as paid. Only people who can verify and approve vouchers are listed. If nobody is chosen, the voucher goes to the first super admin.": "রিসেলার উত্তোলনের অনুরোধ করলে এই ব্যক্তির জন্য একটা পেআউট ভাউচার তৈরি হয়। তিনি রিসেলারকে টাকা পাঠিয়ে ভাউচার যাচাই ও অনুমোদন করলে রিসেলারের অনুরোধ পরিশোধিত দেখায়। শুধু যারা ভাউচার যাচাই ও অনুমোদন করতে পারেন তাদের তালিকা আসে। কাউকে না বাছলে ভাউচার প্রথম সুপার অ্যাডমিনের কাছে যায়।",
+    "Share profit with investors": "বিনিয়োগকারীদের লাভ বণ্টন করুন",
+    "Share the profit of :project": ":project-এর লাভ বণ্টন",
+    "Closes the project, works out every investor's share and confirms it in one step. Then pay the shares from the payout list.": "প্রজেক্ট বন্ধ করে, প্রত্যেক বিনিয়োগকারীর অংশ হিসাব করে এবং এক ধাপেই নিশ্চিত করে। এরপর পেআউট তালিকা থেকে অংশগুলো পরিশোধ করুন।",
+    "The profit before the split. Investors get their percentage of it, shared by capital.": "ভাগ করার আগের লাভ। বিনিয়োগকারীরা এর নির্ধারিত শতাংশ পাবেন, মূলধন অনুপাতে ভাগ হবে।",
+    "Profit shared with the investors": "লাভ বিনিয়োগকারীদের মধ্যে বণ্টন করা হয়েছে",
+    "The profit period of this project is not over yet, or its profit was already shared.": "এই প্রজেক্টের লাভের মেয়াদ এখনো শেষ হয়নি, অথবা লাভ আগেই বণ্টন করা হয়েছে।",
+    "The cycle length cannot change while automatic cycles are on.": "স্বয়ংক্রিয় সাইকেল চালু থাকা অবস্থায় সাইকেলের মেয়াদ বদলানো যায় না।",
+    "Project 2 starts this many months after this date. When you change it, the dates of every project that is not settled follow it.": "২ নম্বর প্রজেক্ট এই তারিখের এতগুলো মাস পরে শুরু হয়। এটি বদলালে নিষ্পত্তি না হওয়া প্রতিটি প্রজেক্টের তারিখও বদলে যায়।",
+    "Settlement date": "নিষ্পত্তির তারিখ",
+    "The day this settlement is recorded on. Choose the real day for an old settlement.": "নিষ্পত্তিটি যে দিনে রেকর্ড হবে। পুরনো নিষ্পত্তির ক্ষেত্রে আসল তারিখ বেছে নিন।"
 }

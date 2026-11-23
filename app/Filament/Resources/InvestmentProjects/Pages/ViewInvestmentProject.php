@@ -6,12 +6,14 @@ use App\Filament\Resources\InvestmentProjects\InvestmentProjectResource;
 use App\Filament\Resources\ProjectSettlements\ProjectSettlementResource;
 use App\Models\InvestmentProject;
 use App\Models\ProjectSettlement;
+use App\Services\Investment\ProjectProfitShareService;
 use App\Services\Investment\SettlementService;
 use App\Support\ImsPanelLinks;
 use App\Support\MoneyFormatter;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Checkbox;
+use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -59,6 +61,37 @@ class ViewInvestmentProject extends ViewRecord
                 ->button()
                 ->color('primary')
                 ->extraAttributes(['data-header-pinned' => true]),
+            Action::make('shareProfit')
+                ->label(__('Share profit with investors'))
+                ->icon('heroicon-o-banknotes')
+                ->color('success')
+                ->visible(fn (): bool => (auth()->user()?->hasPermission('investments.settle') ?? false)
+                    && app(ProjectProfitShareService::class)->canShare($this->record))
+                ->modalHeading(__('Share the profit of :project', ['project' => $this->record->name]))
+                ->modalDescription(__('Closes the project, works out every investor\'s share and confirms it in one step. Then pay the shares from the payout list.'))
+                ->schema([
+                    TextInput::make('net_profit')
+                        ->label(__('Net profit to distribute'))
+                        ->numeric()->prefix('৳')->minValue(0)->required()
+                        ->infoTip(__('The profit before the split. Investors get their percentage of it, shared by capital.')),
+                    DatePicker::make('settled_on')
+                        ->label(__('Settlement date'))
+                        ->default(now())->maxDate(now())->required()
+                        ->infoTip(__('The day this settlement is recorded on. Choose the real day for an old settlement.')),
+                ])
+                ->action(function (array $data, Action $action): void {
+                    try {
+                        $settlement = app(ProjectProfitShareService::class)->share($this->record, (float) $data['net_profit'], (int) auth()->id(), \Illuminate\Support\Carbon::parse($data['settled_on']));
+                    } catch (\RuntimeException $exception) {
+                        Notification::make()->danger()->title($exception->getMessage())->send();
+                        $action->halt();
+
+                        return;
+                    }
+
+                    Notification::make()->success()->title(__('Profit shared with the investors'))->send();
+                    $this->redirect(ProjectSettlementResource::getUrl('view', ['record' => $settlement]));
+                }),
             Action::make('register')
                 ->label(__('Investor Register'))
                 ->icon('heroicon-o-table-cells')
@@ -78,6 +111,10 @@ class ViewInvestmentProject extends ViewRecord
                         ->status('warning')
                         ->visible(fn (): bool => $this->record->capitalBaseGap() !== null)
                         ->columnSpanFull(),
+                    DatePicker::make('settled_on')
+                        ->label(__('Settlement date'))
+                        ->default(now())->maxDate(now())->required()
+                        ->infoTip(__('The day this settlement is recorded on. Choose the real day for an old settlement.')),
                     Select::make('basis')
                         ->label(__('How is the amount decided?'))
                         ->options([
@@ -138,6 +175,7 @@ class ViewInvestmentProject extends ViewRecord
                         (string) ($data['outcome'] ?? 'profit'),
                         $data['loss_reason'] ?? null,
                         $isManual ? (float) ($data['manual_net_profit'] ?? 0) : null,
+                        \Illuminate\Support\Carbon::parse($data['settled_on'] ?? now()),
                     );
                     Notification::make()->success()->title(__('Draft settlement created'))->body('Net profit: '.MoneyFormatter::screenCurrency((float) $settlement->net_profit).' — review and confirm.')->send();
                     $this->redirect(ProjectSettlementResource::getUrl('view', ['record' => $settlement]));

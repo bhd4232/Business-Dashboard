@@ -42,6 +42,7 @@ class SettlementService
         string $outcome = 'profit',
         ?string $lossReason = null,
         ?float $manualNetProfit = null,
+        ?\Carbon\CarbonInterface $settledOn = null,
     ): ProjectSettlement {
         if ($project->status !== 'closed') {
             throw new RuntimeException('Only a closed project can be settled.');
@@ -57,7 +58,7 @@ class SettlementService
             throw new RuntimeException('Total revenue cannot be negative.');
         }
 
-        return DB::transaction(function () use ($project, $totalRevenue, $settledByUserId, $acknowledgeUnprovenCosts, $outcome, $lossReason, $manualNetProfit, $isManual): ProjectSettlement {
+        return DB::transaction(function () use ($project, $totalRevenue, $settledByUserId, $acknowledgeUnprovenCosts, $outcome, $lossReason, $manualNetProfit, $isManual, $settledOn): ProjectSettlement {
             $lockedProject = InvestmentProject::query()->whereKey($project)->lockForUpdate()->firstOrFail();
 
             if ($lockedProject->settlement()->exists()) {
@@ -149,7 +150,8 @@ class SettlementService
                 'loss_reason' => $lossReason,
                 'status' => 'draft',
                 'settled_by' => $settledByUserId,
-                'settled_at' => now(),
+                // Owner (2026-11-23): the settlement date is chosen, so an old settlement is recorded on its real day.
+                'settled_at' => $settledOn !== null ? $settledOn->copy()->setTimeFrom(now()) : now(),
             ]);
 
             // A group's members stay in the group, so their principal carries on into the
