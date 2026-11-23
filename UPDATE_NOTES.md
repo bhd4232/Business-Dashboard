@@ -1,5 +1,32 @@
 # Update Notes
 
+## 2026-11-23 (c) — The customer's side of a quotation request (Noor Solar move, step 4c)
+
+The owner chose several quote extras on 2026-11-22. This step builds the two that belong to the customer's page; the e-mail alerts, the CSV export and the first-response time on the lead page are the next step (4d).
+
+What changed:
+- `GET /api/v1/storefront/account/quote-requests` now returns, for every request, `quotation` (the newest quotation staff shared: number, status, valid-until, discount, total, lines, `can_accept`, a signed `view_url`) and `tracking` (after staff made an order from it: order stage, delivery status, courier tracking id). A draft quotation is never shown.
+- New `POST /api/v1/storefront/account/quote-requests/{reference}/accept`: the signed-in customer accepts the newest sent quotation of their own request. The quotation becomes Accepted, the request's timeline gets a line, staff with CRM rights get a bell notification. Accepting twice is harmless; expired, rejected or missing quotations answer 409.
+- Three new lang keys (the bell text and its button). No migration, no screen change.
+
+Found in the ERP and not rebuilt (checked in the code): staff assignment of a lead (form field and filter), the lead activity timeline with notes, the page and campaign fields (shown under *Website request*), and the first-response clock: Needs attention keeps the opening time, the due time and the first-response time of every website lead, with an overdue filter. The old `quote_sla_hours` is the company's *Reply target for handed-over chats (minutes)* on the Integrations page.
+
+Decisions taken here that the owner may change:
+- **Accepting does not make the lead *won*.** In the ERP the lead becomes won when staff convert the accepted quotation to an order (Quotations → Accepted → Convert to Order). The old site marked WON at once. The website should show the quotation as accepted and the request as being prepared until `tracking` appears.
+- **A quotation is valid through its valid-until day**, the rule the nightly expiry command already uses, so the customer can accept on that day and not after it.
+- **The customer sees the quotation's prices** (lines, discount, total) and can open the same signed page staff send on WhatsApp; the old site showed quotation PDFs. This is the buyer's own quotation; the lead's estimated value, notes and assignee stay private.
+- **There is no "production" stage in the ERP's orders** (confirmed, processing, shipping, delivered, completed, cancelled, returned, refunded). The website shows *processing* where the old text said production. Say so if a separate production stage is wanted.
+
+Verification:
+- New `StorefrontApiQuoteAcceptTest`: 29 tests passed (own request only, guest and trash and other-company cases, the validity day, expiry, repeat accept, the bell reaching only CRM staff of the same company, an alert failure not undoing the acceptance, the signed link opening and an unsigned one refused, tracking with and without a courier, nothing of the order's money in `tracking`). The older quote-request, account, lead-view, multi-company, sync-key, translation-parity and info-tip tests passed.
+- Nine mistakes put in on purpose (no owner check, no expiry, a closed quotation accepted, a draft shown, the validity day excluded, no staff alert, an alert on every repeat, the oldest quotation chosen, a view link for a closed quotation) were each caught by a test.
+- Full suite on the final code: 5094 passed, 2 skipped, 1 failed. The failure is `UserTrashTest` (`email_mailbox_user.user_id`), which also fails on a clean `main`; not touched.
+- Not checked: the website's own page (step 7), a real WhatsApp/e-mail send (none is made here), a live MySQL run.
+
+Needs Bangla review: the three new keys in `lang/bn.json`.
+
+Commit status: committed and pushed to branch `claude/funny-lamport-a3a61v`; not on `main`.
+
 ## 2026-11-23 (b) — Blog and daily article publishing (Noor Solar move, step 5c)
 
 Step 5c gives the old site's `BlogPost` table a home in the ERP and moves the daily article automation with it.

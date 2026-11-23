@@ -9420,5 +9420,8 @@
     "Shown under the title. When empty, the website prints its own default author.": "শিরোনামের নিচে দেখানো হয়। খালি থাকলে ওয়েবসাইট নিজের ডিফল্ট লেখকের নাম দেখায়।",
     "What Google shows for this article. When a box is empty, the title and the short summary are used.": "এই লেখার জন্য Google যা দেখায়। কোনো ঘর খালি থাকলে শিরোনাম ও সংক্ষিপ্ত সারাংশ ব্যবহার হয়।",
     "Turn on to show the article on the website. A draft is only visible here.": "ওয়েবসাইটে লেখাটি দেখাতে চালু করুন। খসড়া শুধু এখানে দেখা যায়।",
-    "The date the website prints on the article. When empty, the time you publish is used.": "ওয়েবসাইট লেখার উপর যে তারিখ ছাপে। খালি থাকলে প্রকাশের সময় ব্যবহার হয়।"
+    "The date the website prints on the article. When empty, the time you publish is used.": "ওয়েবসাইট লেখার উপর যে তারিখ ছাপে। খালি থাকলে প্রকাশের সময় ব্যবহার হয়।",
+    "Quotation accepted by the customer": "কাস্টমার কোটেশন গ্রহণ করেছেন",
+    ":customer accepted quotation :number (request :reference).": ":customer কোটেশন :number গ্রহণ করেছেন (অনুরোধ :reference)।",
+    "View request": "অনুরোধ দেখুন"
 }

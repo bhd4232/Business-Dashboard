@@ -2,14 +2,20 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Filament\Resources\Leads\LeadResource;
 use App\Http\Controllers\Controller;
 use App\Models\Lead;
+use App\Models\LeadActivity;
 use App\Models\LeadAttachment;
+use App\Models\Order;
 use App\Models\Product;
+use App\Models\Quotation;
+use App\Services\BusinessNotificationService;
 use App\Services\CompanyContext;
 use App\Services\CompanyStorageService;
 use App\Services\Crm\AttentionQueueService;
 use App\Services\StorefrontCustomerSession;
+use App\Services\StorefrontOrderTrackingService;
 use App\Support\StorefrontApi\Phone;
 use App\Support\StorefrontApi\QuoteDocument;
 use Illuminate\Http\JsonResponse;
@@ -17,6 +23,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 
 /**
@@ -34,7 +41,10 @@ use Illuminate\Support\Str;
  *
  * One optional file (`attachment`, a BOQ or datasheet) may come with it as multipart form data; the
  * rules are in QuoteDocument. A signed-in customer's `X-Customer-Token` ties the request to their
- * account, and `GET /account/quote-requests` lists their own requests (and no one else's).
+ * account, and `GET /account/quote-requests` lists their own requests (and no one else's). Each request also
+ * carries the quotation staff priced for it (once it is sent) and, after staff turned that quotation into an
+ * order, where that order is; the customer accepts a sent quotation with
+ * `POST /account/quote-requests/{reference}/accept`.
  */
 class StorefrontQuoteRequestController extends Controller
 {
@@ -144,7 +154,7 @@ class StorefrontQuoteRequestController extends Controller
 
         $page = Lead::query()
             ->where('submitted_by_customer_id', $customer->getKey())
-            ->with(['items.product', 'attachments'])
+            ->with(['items.product', 'attachments', 'quotations.items.product', 'quotations.convertedOrder.latestCourierBooking'])
             ->latest('id')
             ->paginate(self::PER_PAGE);
 
@@ -152,6 +162,185 @@ class StorefrontQuoteRequestController extends Controller
             'data' => $page->getCollection()->map(fn (Lead $lead): array => $this->detail($lead))->all(),
             'meta' => ['current_page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'total' => $page->total()],
         ]);
+    }
+
+    /**
+     * The signed-in customer accepts the quotation staff sent for their own request. Only a quotation that is
+     * "sent" and still valid can be accepted; accepting twice answers the same as the first time. It only marks
+     * the quotation accepted: staff then turn it into an order (Quotations → Accepted), which also moves the
+     * lead to won. Staff are told in the notification bell and the request gets a line in its activity timeline.
+     */
+    public function accept(Request $request, string $reference): JsonResponse
+    {
+        $customer = $request->attributes->get('storefront_customer');
+
+        $lead = Lead::query()
+            ->where('submitted_by_customer_id', $customer->getKey())
+            ->where('reference', $reference)
+            ->first();
+
+        if (! $lead) {
+            return response()->json(['ok' => false, 'error' => 'request_not_found'], 404);
+        }
+
+        $quotation = $this->sharedQuotation($lead->quotations()->get());
+
+        if (! $quotation) {
+            return response()->json(['ok' => false, 'error' => 'no_quotation'], 409);
+        }
+
+        $outcome = DB::transaction(function () use ($quotation, $lead): string {
+            $locked = Quotation::query()->whereKey($quotation->getKey())->lockForUpdate()->first();
+
+            if ($locked === null) {
+                return 'closed';
+            }
+
+            if ($locked->status === 'accepted') {
+                return 'already_accepted';
+            }
+
+            if ($locked->status !== 'sent') {
+                return 'closed';
+            }
+
+            if ($this->isPastValidity($locked)) {
+                return 'expired';
+            }
+
+            $locked->update(['status' => 'accepted']);
+
+            LeadActivity::query()->create([
+                'lead_id' => $lead->getKey(),
+                'type' => 'note',
+                'note' => 'The customer accepted quotation '.$locked->quotation_number.' from the website.',
+            ]);
+
+            return 'accepted';
+        });
+
+        if ($outcome === 'closed') {
+            return response()->json(['ok' => false, 'error' => 'quotation_closed'], 409);
+        }
+
+        if ($outcome === 'expired') {
+            return response()->json(['ok' => false, 'error' => 'quotation_expired'], 409);
+        }
+
+        if ($outcome === 'accepted') {
+            $this->tellStaffAccepted($lead, $quotation);
+        }
+
+        $lead->load(['items.product', 'attachments', 'quotations.items.product', 'quotations.convertedOrder.latestCourierBooking']);
+
+        return response()->json(['data' => $this->detail($lead)]);
+    }
+
+    /** Staff hear of an acceptance in the bell; a failure here never undoes the customer's acceptance. */
+    protected function tellStaffAccepted(Lead $lead, Quotation $quotation): void
+    {
+        try {
+            $company = $this->context->company();
+
+            if ($company === null) {
+                return;
+            }
+
+            app(BusinessNotificationService::class)->notifyCompany(
+                $company,
+                'quotation.accepted',
+                'crm.manage',
+                __('Quotation accepted by the customer'),
+                __(':customer accepted quotation :number (request :reference).', [
+                    'customer' => $lead->name,
+                    'number' => $quotation->quotation_number,
+                    'reference' => (string) $lead->reference,
+                ]),
+                ['lead_id' => (string) $lead->getKey(), 'quotation_id' => (string) $quotation->getKey()],
+                LeadResource::getUrl('view', ['record' => $lead], panel: 'admin'),
+                __('View request'),
+            );
+        } catch (\Throwable $exception) {
+            Log::warning('Quotation acceptance could not be announced to staff.', ['lead_id' => $lead->getKey(), 'error' => $exception->getMessage()]);
+        }
+    }
+
+    /**
+     * The quotation the customer is shown for a request: the newest one staff have shared (anything but a draft).
+     *
+     * @param  iterable<int, Quotation>  $quotations
+     */
+    protected function sharedQuotation(iterable $quotations): ?Quotation
+    {
+        return collect($quotations)
+            ->filter(fn (Quotation $quotation): bool => $quotation->status !== 'draft')
+            ->sortByDesc('id')
+            ->first();
+    }
+
+    /** A quotation is valid through the whole "valid until" day (the same rule as the nightly expiry command). */
+    protected function isPastValidity(Quotation $quotation): bool
+    {
+        return $quotation->valid_until !== null && $quotation->valid_until->lt(today());
+    }
+
+    /** The quotation as the customer sees it: lines, totals, validity and whether the accept button applies. */
+    protected function quotationView(?Quotation $quotation): ?array
+    {
+        if ($quotation === null) {
+            return null;
+        }
+
+        $shared = in_array($quotation->status, ['sent', 'accepted'], true);
+        $expired = $quotation->status === 'expired' || ($quotation->status === 'sent' && $this->isPastValidity($quotation));
+
+        return [
+            'number' => $quotation->quotation_number,
+            'status' => $quotation->status,
+            'valid_until' => $quotation->valid_until?->toDateString(),
+            'is_expired' => $expired,
+            'can_accept' => $quotation->status === 'sent' && ! $expired,
+            'discount' => (float) $quotation->discount_amount,
+            'total' => (float) $quotation->total_amount,
+            'items' => $quotation->items->map(fn ($item): array => [
+                'name' => $item->product?->name,
+                'variant_label' => $item->variant_label,
+                'quantity' => (int) $item->quantity,
+                'unit_price' => (float) $item->unit_price,
+                'subtotal' => (float) $item->subtotal,
+            ])->all(),
+            // The same signed page staff share on WhatsApp; only a sent or accepted quotation has one.
+            'view_url' => $shared ? URL::signedRoute('quotation.public', ['quotationNumber' => $quotation->quotation_number]) : null,
+        ];
+    }
+
+    /**
+     * Where the order made from this request's quotation is: its stage, the delivery state and the courier parcel
+     * (with the tracking number). Null until staff have turned a quotation into an order.
+     */
+    protected function trackingView(Lead $lead): ?array
+    {
+        $order = $lead->quotations
+            ->filter(fn (Quotation $quotation): bool => $quotation->convertedOrder instanceof Order)
+            ->sortByDesc('id')
+            ->first()?->convertedOrder;
+
+        if (! $order instanceof Order) {
+            return null;
+        }
+
+        $tracking = app(StorefrontOrderTrackingService::class);
+        $stage = $order->workflowStage();
+        $delivery = $tracking->deliveryStatus($order);
+
+        return [
+            'order_number' => $order->order_number,
+            'stage' => $stage,
+            'stage_label' => Order::WORKFLOW_STAGES[$stage] ?? Order::STATUSES[$stage] ?? str($stage)->headline()->toString(),
+            'delivery_status' => $delivery,
+            'delivery_status_label' => Order::DELIVERY_STATUSES[$delivery] ?? str($delivery)->headline()->toString(),
+            'courier' => $tracking->courier($order),
+        ];
     }
 
     protected function storeAttachment(Lead $lead, UploadedFile $file): void
@@ -242,7 +431,7 @@ class StorefrontQuoteRequestController extends Controller
         ];
     }
 
-    /** What the buyer sent and where it stands: no staff notes, assignee or value. */
+    /** What the buyer sent and where it stands: no staff notes, assignee or estimated value (the quotation's own prices are the buyer's to see). */
     protected function detail(Lead $lead): array
     {
         return [
@@ -264,6 +453,8 @@ class StorefrontQuoteRequestController extends Controller
                 'size' => $file->size,
                 'mime' => $file->mime,
             ])->all(),
+            'quotation' => $this->quotationView($this->sharedQuotation($lead->quotations)),
+            'tracking' => $this->trackingView($lead),
             'created_at' => $lead->created_at?->toIso8601String(),
         ];
     }

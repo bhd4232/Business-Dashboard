@@ -532,10 +532,38 @@ the company's private storage, offered only as a download, only to staff of that
 ### `GET /account/quote-requests` (needs `X-Customer-Token`)
 The signed-in customer's own requests, newest first, 10 a page (`?page=`): `data[{reference, status, company,
 location, quantity, message, items[{name, model, quantity, unit_note, product_slug}], attachments[{filename, size,
-mime}], created_at}]` and `meta{current_page, last_page, total}`. Only requests sent **while signed in** are listed
+mime}], quotation, tracking, created_at}]` and `meta{current_page, last_page, total}`. Only requests sent **while signed in** are listed
 (a request sent as a guest is not linked afterwards); one in the ERP's Trash is not listed. `status` is the lead's
 stable key (`new`, `contacted`, `quoted`, `won`, `lost`); staff notes, the assignee and any value are never in the
 answer, and there is no file download link for customers.
+
+`quotation` is the newest quotation staff have **shared** for the request (a draft is never shown), or `null`:
+`{number, status (sent, accepted, rejected or expired), valid_until (date or null), is_expired, can_accept, discount, total,
+items[{name, variant_label, quantity, unit_price, subtotal}], view_url}`. A quotation is valid **through** its
+`valid_until` day (the same rule as the nightly expiry command), so `is_expired` is true from the next day even before
+the command marks it. `can_accept` is true only for a `sent` quotation that is still valid. `view_url` is the signed
+page staff share on WhatsApp (the ERP's own printable quotation); it is `null` for a rejected or expired quotation.
+
+`tracking` is `null` until staff have turned the quotation into an order, then `{order_number, stage (confirmed,
+processing, shipping, delivered, completed, cancelled, returned or refunded), stage_label, delivery_status,
+delivery_status_label, courier: {tracking_id, status, status_label} or null}`. It never carries the order's money,
+lines or customer details; the order itself stays on the order endpoints. It replaces the old site's
+`erpTrackingStatus` and `trackingNumber`.
+
+### `POST /account/quote-requests/{reference}/accept` (needs `X-Customer-Token`)
+The signed-in customer accepts the quotation staff sent for their **own** request (the old site's "Accept
+Quotation" button). Only the newest shared quotation can be accepted, and only while it is `sent` and still valid.
+No body. Answers `200 {data: <the request, as in the list>}`, with `quotation.status` now `accepted`; accepting a
+second time answers the same `200` and changes nothing more. Errors: `401` without a live customer login, `404
+request_not_found` (an unknown reference, another customer's request, one sent as a guest, one in Trash, or another
+company's), `409 no_quotation` (staff have shared none yet), `409 quotation_expired`, `409 quotation_closed` (staff
+already rejected it or marked it expired). Limit: the account limiter (`storefront-auth`, 20 a minute per visitor).
+
+What accepting does in the ERP: the quotation becomes **Accepted**, the request's activity timeline gets a line, and
+staff who may use CRM get a bell notification. It does **not** make the lead *won*: staff turn the accepted quotation
+into an order (Quotations → Accepted → Convert to Order), and that is what wins the lead. The old site marked a
+request WON on accept; here the website should show the quotation as accepted and the request as still being
+prepared until `tracking` appears.
 
 ### `POST /reviews` (a review without an account)
 A visitor who is not a customer reviews a product. **Off** until the owner turns on *Visitors can review

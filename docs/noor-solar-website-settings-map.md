@@ -68,20 +68,20 @@ Photo slot names: `warehouse`, `pallet_stock`, `container_unloading`, `delivery`
 
 ## 4a. Quotes and customer accounts: what the owner decided (2026-11-22)
 
-Answers to the open questions of step 4. Nothing here is built yet unless marked.
+Answers to the open questions of step 4. Nothing here is built yet unless marked. **Built in step 4c (2026-11-23):** the customer's *Accept quotation* button and the tracking status on the customer's page (rows below). **Already in the ERP before this move** (checked in the code, nothing to build): assigning a lead to a staff member and its filter, the activity timeline with notes (Lead → Activities), the page and campaign fields (`source_page`, `utm_*`, shown under *Website request*), and the first-response clock (Needs attention keeps `opened_at`, `due_at` and `first_response_at` of every website lead, with an *overdue* filter and badge; the target is the company's *Reply target for handed-over chats (minutes)* in the messaging AI settings (Integrations page), which takes the place of the old `quote_sla_hours`). **Still open:** the e-mail alerts, the CSV export of quotes and customers, and showing the first-response time on the lead page.
 
 | Question | Decision |
 | --- | --- |
 | Old quote status → ERP status | `CLOSED` becomes **lost**; `SPAM` goes to **Trash** (restorable). Applies to the import (step 6). |
 | Customer registration | The ERP's rule stays: a **phone number is required**. How old customers who have only an e-mail are brought over is decided with the import (step 6). |
 | First-response time (`quote_sla_hours`) | **Wanted.** Measure the time from the quote arriving to staff first answering it (the old `firstRespondedAt`) and flag a quote that waits longer than a limit the owner sets. |
-| Customer "Accept quotation" button | **Wanted.** The signed-in customer accepts their own quotation from the account page. |
+| Customer "Accept quotation" button | **Wanted. Built (step 4c).** `POST /account/quote-requests/{reference}/accept`: the signed-in customer accepts the newest sent, still-valid quotation of their own request; the quotation becomes *Accepted*, the timeline gets a line and CRM staff get a bell notification. It does not make the lead *won*: staff convert the accepted quotation to an order, which wins the lead (the old site marked WON at once). |
 | Customer download link for their own uploaded file | **Not wanted for now** (not chosen). The staff download route already exists. |
 | E-mail alerts | **Wanted.** Staff get an e-mail for a new website quote; the customer gets an acknowledgment e-mail. |
 | Assign a quote to a staff member, internal note and activity timeline | **Wanted.** To be mapped onto the ERP lead's own fields when it is built. |
 | CSV export of quotes and customers | **Wanted.** |
 | UTM source / medium / campaign and the page the quote was sent from | **Wanted.** Stored with the quote and sent by the website. |
-| Quote tracking on the customer's page (production / shipment status, tracking number) | **Wanted.** The website reads it from the ERP; the old `erpTrackingStatus` / `trackingNumber` fields go away with the ERP sync. |
+| Quote tracking on the customer's page (production / shipment status, tracking number) | **Wanted. Built (step 4c).** Each request in `GET /account/quote-requests` carries `quotation` (lines, total, validity, signed view link) and, once staff made an order from it, `tracking` (order stage, delivery status, courier tracking id). The old `erpTrackingStatus` / `trackingNumber` fields go away with the ERP sync. The ERP's order stages are confirmed, processing, shipping, delivered, completed, cancelled, returned, refunded; there is no separate "production" stage, so *processing* is what the website shows for it. |
 | Daily blog auto-publish (GitHub workflow posting `articles/queue/*.json` with a secret) | **Kept, moved to the ERP** with step 5c: a secured endpoint creates the post; the 20 queued articles are imported as **drafts** for the owner to publish. The old `/api/cron/publish-blog` is removed at cutover. |
 | Docker commit `a9d36da` of the website repository | **Stays on its feature branch**; not pushed to `main` until the owner says so. |
 

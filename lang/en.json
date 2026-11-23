@@ -9420,5 +9420,8 @@
     "Shown under the title. When empty, the website prints its own default author.": "Shown under the title. When empty, the website prints its own default author.",
     "What Google shows for this article. When a box is empty, the title and the short summary are used.": "What Google shows for this article. When a box is empty, the title and the short summary are used.",
     "Turn on to show the article on the website. A draft is only visible here.": "Turn on to show the article on the website. A draft is only visible here.",
-    "The date the website prints on the article. When empty, the time you publish is used.": "The date the website prints on the article. When empty, the time you publish is used."
+    "The date the website prints on the article. When empty, the time you publish is used.": "The date the website prints on the article. When empty, the time you publish is used.",
+    "Quotation accepted by the customer": "Quotation accepted by the customer",
+    ":customer accepted quotation :number (request :reference).": ":customer accepted quotation :number (request :reference).",
+    "View request": "View request"
 }

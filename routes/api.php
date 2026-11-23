@@ -176,6 +176,7 @@ Route::prefix('v1/storefront')
                 Route::put('password', [StorefrontAccountController::class, 'updatePassword']);
                 Route::get('activity', [StorefrontAccountController::class, 'activity']);
                 Route::get('quote-requests', [StorefrontQuoteRequestController::class, 'index']);
+                Route::post('quote-requests/{reference}/accept', [StorefrontQuoteRequestController::class, 'accept'])->middleware('throttle:storefront-auth');
                 Route::get('orders', [StorefrontAccountController::class, 'orders']);
                 Route::get('orders/{order_number}', [StorefrontAccountController::class, 'order']);
                 Route::post('orders/{order_number}/reorder', [StorefrontAccountController::class, 'reorder']);
