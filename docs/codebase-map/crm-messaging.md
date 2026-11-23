@@ -1,4 +1,5 @@
 # CRM & Omnichannel Messaging
+> Last checked: 2026-11-23 (AI Inbox Report uses compact KPI cards and phone channel cards; report formulas, periods, scope and access unchanged)
 > Last checked: 2026-11-22 (Unanswered questions uses compact answer rows and phone cards; 30-day AI handover query, FAQ/knowledge creation and permissions unchanged)
 > Last checked: 2026-11-22 (To chase uses compact filters and follow-up rows/phone cards; look-back/source/contacted rules and actions unchanged)
 > Last checked: 2026-11-22 (Needs attention uses compact two-line rows and phone cards; filters/polling/Claim/Done/response target and permissions unchanged)
@@ -141,7 +142,7 @@ The CRM & Omnichannel Messaging module manages sales leads, customer inquiries, 
 | `app/Filament/Pages/NeedsAttention.php` | Prioritized queue of AI handovers and website leads, with compact two-line rows and phone cards. Search/filter state, 15-second polling, Open inbox/Open lead, Claim, Done, response target and crm permissions are unchanged. |
 | `app/Filament/Pages/ToChase.php` | Derived prospect chasing queue for carts, unpaid checkouts and leads with no order. Compact filters and follow-up rows/phone cards; the service and mark/undo rules are unchanged. |
 | `app/Filament/Pages/UnansweredQuestions.php` | 30-day queue of questions the AI handed over with no saved answer. Compact rows with customer search and phone cards; Add FAQ / Add knowledge / Open inbox remain the only actions. |
-| `app/Filament/Pages/AiInboxReport.php` | Analytics dashboard evaluating AI reply quality, deflection rates, and handovers. |
+| `app/Filament/Pages/AiInboxReport.php` | AI inbox analytics with nine existing measures, period switch, reasons and channel breakdown; compact KPI/phone-card presentation only. |
 | `app/Filament/Pages/SmsDashboard.php` | Settings → SMS Dashboard: SMS sent / refused / skipped, parts, estimated cost (price per SMS is set on Integrations → SMS Gateway), the BulkSMSBD balance with a low-balance warning and a recharge link. Needs the manage-settings permission. |
 | `app/Filament/Pages/SalesAutomation.php` | Automation rules manager for follow-up triggers and inactivity timeouts. |
 | `app/Filament/Pages/SalesFollowUps.php` | Monitor for active and completed automated sales follow-up sequences. |
