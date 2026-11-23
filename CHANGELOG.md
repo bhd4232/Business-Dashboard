@@ -2,6 +2,10 @@
 
 ### Added
 
+- **Amazon SES uses compact provider cards and list rows.** 2026-11-23. CRM → Amazon SES keeps the same five numbered sections and all AWS actions but renders compact connection/checklist/account cards, compact identity and suppression rows, and phone-friendly full-width actions. Checklist hints moved into the shared ⓘ icon. The per-site key save/remove, AWS account facts, identities and DNS records, tracking switch, suppression list, audit logs, super-admin remove rule and Email delivery link are unchanged. No KPI or new setting was added.
+
+### Added
+
 - **Setup checklist uses a compact progress panel and checklist rows.** 2026-11-23. CRM → Setup checklist now has a compact progress card, nine compact step rows/cards, full-width Set up/Open on phones, and every step hint in the shared ⓘ icon. The existing Go live / practice-mode actions, nine completion rules, detail counts, links, company scope and crm.view permission are unchanged. No new step or KPI was added.
 
 ### Added
@@ -168,6 +172,7 @@
 
 ### Technical Notes
 
+- Amazon SES pilot: `resources/views/filament/pages/amazon-ses.blade.php` and `amazon-ses-account.blade.php` keep the five numbered sections and every AWS action but add scoped `zz-ses-*` compact cards, list rows and phone actions. Checklist hints move from grey lines to `<x-info-tip>`. No service, credential, account, identity, DNS, tracking, suppression, audit, super-admin or site-scope rule changed. Tests: `AmazonSesPilotTest` 3 passed (20 assertions); SES page regression 20 passed (245); translation/info-tip 4 passed (31,724).
 - Setup checklist pilot: `AiSetupChecklist` adds `getHeading` with the shared InfoTip; `resources/views/filament/pages/ai-setup-checklist.blade.php` keeps the nine existing steps and actions in a compact `zz-setup-*` progress/checklist layout, with each existing hint moved to `<x-info-tip>`. `theme.css` holds the scoped responsive rules. No service, completion rule, detail, link, live/practice action or permission changed. Tests: `AiSetupChecklistPilotTest` 3 passed (20 assertions); checklist/practice regression 21 passed (97); translation/info-tip 4 passed (31,724).
 - AI Inbox Report pilot: `AiInboxReport` adds `getHeading` with the shared InfoTip; `resources/views/filament/pages/ai-inbox-report.blade.php` keeps the same report array and period method but renders `zz-air-*` KPI cards, reason rows, a desktop channel table and phone channel cards. `theme.css` holds the scoped responsive rules. No service, query, KPI, period or permission rule changed. Tests: `AiInboxReportPilotTest` 3 passed (20 assertions); report regression 6 passed (43); translation/info-tip 4 passed (31,720).
 - Unanswered questions pilot: `UnansweredQuestions` adds `getHeading` with the shared InfoTip, `getPageClasses` (`zz-list-page zz-unanswered-page`), a dedicated `filament.pages.unanswered-questions` view, compact customer/question/why columns, customer search and a phone `ViewColumn` in `filament/unanswered-questions/card.blade.php`. Add FAQ / Add knowledge / Open inbox remain the same actions. Scoped `zz-unanswered-*` CSS supplies the two-line table, phone cards and phone action rows. The 30-day query, `questionFor()`, FAQ cache clearing, validation, company scope and permissions are untouched. Tests: `UnansweredQuestionsPilotTest` 3 passed (27 assertions); knowledge/Agent Desk regression 25 passed (172); translation/info-tip 4 passed (31,712).

@@ -1,5 +1,23 @@
 # Update Notes
 
+## 2026-11-23 — Amazon SES pilot
+
+What changed:
+- CRM → Amazon SES now uses compact connection, checklist, account, identity and suppression cards/lists.
+- Checklist hints moved into the shared ⓘ icon; phone action buttons are full width.
+- The five numbered sections and AWS actions remain.
+
+Verification:
+- `AmazonSesPilotTest` 3 passed (20 assertions); SES page regression 20 passed (245); translation/info-tip 4 passed (31,724); browser checks at 320/360/390/768/1366/1440 in English and Bangla; dark mode. Captures in `docs/design/amazon-ses-pilot/`.
+- `npm run build` passed.
+
+Unchanged:
+- Per-site AWS key save/remove, checklist rules, account facts, identities/DNS, tracking, suppression, Email delivery link, audit logs, super-admin remove rule and company/site scope.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
+
 ## 2026-11-23 — Setup checklist pilot
 
 What changed:
@@ -17,7 +35,6 @@ Unchanged:
 Commit status:
 - Feature branch only; `main` untouched until the owner approves.
 
-# Update Notes
 
 ## 2026-11-23 — AI Inbox Report pilot
 
@@ -36,7 +53,6 @@ Unchanged:
 Commit status:
 - Feature branch only; `main` untouched until the owner approves.
 
-# Update Notes
 
 ## 2026-11-22 — Unanswered questions pilot
 
@@ -2015,7 +2031,6 @@ Deferred:
 Commit status:
 - Ready to commit on `feature/phone-shell`; targeted suites and build are green, and the full-suite attempt hit the known qroot/libc crash with no failed assertion.
 
-
 ## 2026-11-13 (latest) - New order page: same card language as the order view
 
 Owner request: the order create page should use the same design concept as the approved order view.
@@ -2827,7 +2842,6 @@ Owner request: a signed-in reseller who opens the portal link should go to the d
 
 
 
-
 ## 2026-11-09 - Video guide in the reseller portal
 
 Owner request: (1) a Guide button in each feature's header that opens the motion for that feature; (2) a full motion video in the welcome pop-up, fast, within one minute, ending with "every feature has a video guide beside it".
@@ -3134,7 +3148,6 @@ Open points for the owner:
 - Needs Bangla review: all 37 new keys (the Bangla was written by the assistant).
 - AI cost: the website bot counts against the Auto Messaging daily run limit (separate counter), but its tokens are not added to the AI Inbox daily budget figure.
 - Status: committed on `feature/support-chat` (9db37fbc), merged to `main` 2026-11-05 on the owner's say-so.
-
 
 ## 2026-11-04 (latest) - Order page on a computer
 
@@ -4967,7 +4980,6 @@ Full plain `php artisan test` on the branch (assets built from this tree): 2,959
 
 Commit status: committed and pushed to `feature/ims-office-mobile`; not on `main` (waits for the owner's approval).
 
-
 ## 2026-10-21 - Purchases: import from CSV, and the Items layout
 
 Owner request (Bangla): add an option on Purchases so that uploading a CSV creates all the purchases, the same idea as the investor-list import; and fix the Items section, where every field was in one row. The owner shared the Stock History sheet (columns Date, Product Name, Quantity, merged date cells, mixed day/month and month/day dates).
@@ -5391,7 +5403,6 @@ Deploy: `php artisan migrate --force`; a queue worker must run; Nixpacks build a
 
 Still open (owner's questions in `IMS-V2/AGENT.md` §7): sales of one product across two projects; the old IMS's data (phase 7 waits for owner Q10 answer); 2FA for office admins.
 
-
 ## 2026-10-19 (mp-footer) - Marketplace Pro: unreadable footer and top bar
 
 Reason - owner's screenshot ("blade থিমের ui বাজে হয়েছে"): grey footer with near-invisible text, grey top bar, white header over a dark page. Cause: the top bar and footer used the admin secondary colour (mixed 72% with black) as background with fixed light text, so a light secondary gave low contrast.
@@ -5444,7 +5455,6 @@ Decisions I made that you may want to change: (1) staff enter the **net profit b
 Needs Bangla review: the 10 new strings in `lang/bn.json` — "অঙ্ক কীভাবে ঠিক হবে?", "সেলস রাজস্ব থেকে", "হাতে বসানো লাভ (সেলস লাগবে না)", "বণ্টনের নিট লাভ", "অঙ্ক ঠিক হয়েছে", "হাতে বসানো লাভ", the helper texts, and the report line "এই সাইকেলের লাভ (কোম্পানি ঘোষিত, সেলস থেকে হিসাব করা নয়)".
 
 Commit status: committed on `claude/nifty-carson-r2vpby`, merged with `main` (v2.86.4) and pushed to `main` with owner approval (2026-10-19).
-
 
 ## 2026-10-19 (names and media) - WhatsApp Web chats: names, video/audio, refresh
 
@@ -5512,7 +5522,6 @@ Not checked: other file links in the panel (order PDF, product / customer / supp
 
 Commit status: committed on `feature/report-download-links` and pushed to `main` on the owner's explicit approval (2026-10-19).
 
-
 ## 2026-10-19 - WhatsApp Web bridge: QR code never appeared
 
 Reason - owner deployed the bridge on Coolify; the ERP page showed "Reconnecting" and no QR code. The bridge reported `last_error: "Connection Terminated"`.
@@ -5532,7 +5541,6 @@ Still open (not built, owner has not asked): the page shows only "Reconnecting" 
 Tests: `npm test` in `whatsapp-bridge/` (10 passing). No PHP, Blade or lang change, so the PHP suite is not affected.
 
 Commit status: committed and pushed to `claude/whatsapp-web-login-sync-l0tdz7`, then pushed to `main` on owner approval ("কমিট এবং পুশ কর এবং মেইন এ পুশ কর", 2026-10-19); released as v2.86.2.
-
 
 ## 2026-10-18 (later) - SMS templates follow the BulkSMSBD rules
 
@@ -7292,7 +7300,6 @@ Tests: new `ResellerSettingsPageTest` (5: Super Admin saves everything; portal d
 Needs Bangla review: the new keys on the page ("টাকার নিয়ম", "রিসেলার মডিউল চালু", "নিজস্ব কুরিয়ারের অগ্রিম পেমেন্ট", …).
 
 Commit status: committed and pushed to the branch and main on owner approval ("কমিট এবং পুশ কর এবং মেইন এ পুশ কর", 2026-10-07), merged with `origin/main` v2.57.0 and v2.57.1 (separate Blade / Next.js storefront settings): the reseller settings keep using the Blade storefront row (`Company::storefrontSetting()`), as v2.57.0 intends; conflicts in CHANGELOG/UPDATE_NOTES, lang files and `PhaseFourAdminPagesTest` resolved by keeping both sides; `NextjsSiteSettingsTest` now expects no `reseller` section on the Blade site either. Full suite after the merges: **1890 passed, 1 skipped, 0 failed**.
-
 
 
 ## 2026-10-07 - Sign-up needs an SMS code (account takeover by phone number)
