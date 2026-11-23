@@ -1,5 +1,22 @@
 # Update Notes
 
+## 2026-11-23 — AI / Team Activity pilot
+
+What changed:
+- CRM → AI / Team Activity now uses compact switch rows and card-only phone cards.
+- Customer/time, Team↔AI change, source, reason/note, back-to-AI time, by and Open inbox remain available.
+- The page explanation moved into the shared ⓘ heading.
+
+Verification:
+- `ConversationActivityPilotTest` 3 passed (22 assertions); activity/mode regression 17 passed (84); translation/info-tip 4 passed (31,812); browser checks at 320/360/390/768/1366/1440 in English and Bangla; dark mode. Captures in `docs/design/conversation-activity-pilot/`.
+- `npm run build` passed.
+
+Unchanged:
+- Source/date filters, search, polling, mode/reason mapping, Open inbox, CSV export and crm.view access.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-23 — Connect WhatsApp App pilot
 
 What changed:

@@ -1881,7 +1881,13 @@ Do not leave business-critical behavior only in code or conversation history.
 - `ListKnowledgeDocuments` / `TrashedKnowledgeDocuments` use `HasListPageDesign`; `KnowledgeDocumentResource` provides the phone `ViewColumn`, and `filament/knowledge-documents/list-card.blade.php` carries the card. AI lookup, active filtering, content limits, content.delete permission and cache clearing are unchanged. No KPI strip was added.
 - Tests: `KnowledgeDocumentsPilotTest`, `KnowledgeBaseTest`, `SystemContentTrashTest`, `TranslationParityTest`, `InfoTipGuardTest`, `AdminNavigationClustersTest`.
 
-### Connect WhatsApp App pilot (2026-11-23)
+### AI / Team Activity pilot (2026-11-23)
+
+- CRM → AI / Team Activity uses compact switch rows and card-only phone cards; customer/time, change, source, reason/note, back-to-AI, by and Open inbox remain. Scoped `zz-activity-*` CSS is in `theme.css`.
+- `ConversationActivity` adds `getHeading`/`getPageClasses`; source/date filters, polling, mode labels, Open inbox and CSV export are unchanged.
+- Tests: `ConversationActivityPilotTest`, `ConversationModeTest`, `TranslationParityTest`, `InfoTipGuardTest`. Captures: `docs/design/conversation-activity-pilot/`.
+
+### Connect WhatsApp App pilot (2026-11-23)### Connect WhatsApp App pilot (2026-11-23)
 
 - CRM → Connect WhatsApp App uses compact Meta App Credentials and Connect a Number cards, two-column desktop fields, full-width phone actions, InfoTip hints and a Saved secret badge.
 - Meta Embedded Signup JS, credential save/encryption, super-admin access, callback, coexistence channel creation/reuse and notifications are unchanged. Scoped `zz-connect-wa-*` CSS is in `theme.css`.

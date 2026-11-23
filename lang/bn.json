@@ -7947,5 +7947,6 @@
     "Stored encrypted per company and used to verify inbound webhook signatures. Leave it blank to keep the saved secret.": "প্রতি কোম্পানির জন্য এনক্রিপ্ট করে সংরক্ষিত এবং ইনবাউন্ড webhook signature যাচাই করতে ব্যবহৃত হয়। সংরক্ষিত সিক্রেট রাখতে খালি রাখুন।",
     "The ID of the Meta Developer App that owns Embedded Signup.": "Embedded Signup ব্যবহারকারী Meta Developer App-এর আইডি।",
     "A shared secret you also set in the App Dashboard's Webhooks config": "একই গোপন টোকেন App Dashboard-এর Webhooks কনফিগারেশনেও দিতে হবে।",
-    "A shared secret you also set in the App Dashboard's Webhooks config.": "একই গোপন টোকেন App Dashboard-এর Webhooks কনফিগারেশনেও দিতে হবে।"
+    "A shared secret you also set in the App Dashboard's Webhooks config.": "একই গোপন টোকেন App Dashboard-এর Webhooks কনফিগারেশনেও দিতে হবে।",
+    "Every switch of a chat between the AI and the team, including automatic returns. Use the source and date filters to review a period.": "AI ও টিমের মধ্যে চ্যাট বদলের প্রতিটি ঘটনা, স্বয়ংক্রিয়ভাবে AI-তে ফেরাও 포함। নির্দিষ্ট সময় দেখতে source ও তারিখ ফিল্টার ব্যবহার করুন।"
 }

@@ -6,17 +6,20 @@ use App\Filament\Clusters\Crm;
 use App\Models\Conversation;
 use App\Models\ConversationModeEvent;
 use App\Support\CsvSafe;
+use App\Support\InfoTip;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -34,7 +37,7 @@ class ConversationActivity extends Page implements HasTable
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedArrowsRightLeft;
 
-    protected string $view = 'filament.pages.sales-automation';
+    protected string $view = 'filament.pages.conversation-activity';
 
     public static function getNavigationLabel(): string
     {
@@ -44,6 +47,19 @@ class ConversationActivity extends Page implements HasTable
     public function getTitle(): string
     {
         return __('AI / Team Activity');
+    }
+
+    public function getHeading(): string|Htmlable
+    {
+        return InfoTip::heading(
+            __('AI / Team Activity'),
+            __('Every switch of a chat between the AI and the team, including automatic returns. Use the source and date filters to review a period.'),
+        );
+    }
+
+    public function getPageClasses(): array
+    {
+        return [...parent::getPageClasses(), 'zz-list-page', 'zz-activity-page'];
     }
 
     public static function canAccess(): bool
@@ -73,19 +89,37 @@ class ConversationActivity extends Page implements HasTable
             ->defaultSort('created_at', 'desc')
             ->poll('15s')
             ->columns([
-                TextColumn::make('created_at')->label(__('Time'))->dateTime()->sortable(),
-                TextColumn::make('conversation.contact_name')->label(__('Customer'))
-                    ->formatStateUsing(fn ($state, ConversationModeEvent $record): string => $record->conversation?->profileDisplayName() ?? '—')
-                    ->searchable(),
+                TextColumn::make('customer')->label(__('Customer'))
+                    ->state(fn (ConversationModeEvent $record): string => $record->conversation?->profileDisplayName() ?? '—')
+                    ->weight('medium')
+                    ->description(fn (ConversationModeEvent $record): string => $record->created_at?->format('d M, H:i') ?? '—')
+                    ->searchable(query: fn (Builder $query, string $search): Builder => $query
+                        ->whereHas('conversation', fn (Builder $conversation): Builder => $conversation
+                            ->where('contact_name', 'like', "%{$search}%"))),
+
                 TextColumn::make('change')->label(__('Change'))
-                    ->state(fn (ConversationModeEvent $record): string => self::modeLabel($record->from_mode).' → '.self::modeLabel($record->to_mode)),
+                    ->state(fn (ConversationModeEvent $record): string => self::modeLabel($record->from_mode).' → '.self::modeLabel($record->to_mode))
+                    ->weight('medium'),
+
                 TextColumn::make('source')->label(__('Source'))->badge()
                     ->formatStateUsing(fn (string $state): string => __(ConversationModeEvent::SOURCES[$state] ?? $state)),
+
                 TextColumn::make('reason')->label(__('Reason'))
-                    ->formatStateUsing(fn (?string $state): string => $state ? __(Conversation::HANDOVER_REASONS[$state] ?? $state) : ''),
-                TextColumn::make('revert_at')->label(__('Back to AI at'))->dateTime()->placeholder('—'),
-                TextColumn::make('user.name')->label(__('By'))->placeholder('—'),
-                TextColumn::make('note')->label(__('Note'))->wrap()->limit(120),
+                    ->formatStateUsing(fn (?string $state): string => $state ? __(Conversation::HANDOVER_REASONS[$state] ?? $state) : '—')
+                    ->description(fn (ConversationModeEvent $record): ?string => $record->note)
+                    ->wrap(),
+
+                TextColumn::make('revert_at')->label(__('Back to AI at'))->dateTime('d M, H:i')->placeholder('—')
+                    ->visibleFrom('xl'),
+
+                TextColumn::make('user.name')->label(__('By'))->placeholder('—')
+                    ->visibleFrom('xl'),
+
+                ViewColumn::make('phone_card')
+                    ->view('filament.conversation-activity.card')
+                    ->label('')
+                    ->hiddenFrom('md')
+                    ->extraAttributes(['class' => 'zz-activity-card-cell']),
             ])
             ->filters([
                 SelectFilter::make('source')->label(__('Source'))
@@ -101,6 +135,9 @@ class ConversationActivity extends Page implements HasTable
             ])
             ->recordActions([
                 Action::make('inbox')->label(__('Open inbox'))
+                    ->button()
+                    ->color('gray')
+                    ->outlined()
                     ->url(fn (ConversationModeEvent $record): string => Inbox::getUrl(['conversation' => $record->conversation_id, 'status' => 'all'])),
             ]);
     }

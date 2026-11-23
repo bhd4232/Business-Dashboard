@@ -1,4 +1,5 @@
 # CRM & Omnichannel Messaging
+> Last checked: 2026-11-23 (AI / Team Activity uses compact switch rows/phone cards; filters, polling, labels, CSV and access unchanged)
 > Last checked: 2026-11-23 (Connect WhatsApp App uses compact credential/connect cards; Embedded Signup, secret encryption and superadmin access unchanged)
 > Last checked: 2026-11-23 (Amazon SES uses compact cards/lists; AWS key, identities, tracking, suppression and audit rules unchanged)
 > Last checked: 2026-11-23 (Setup checklist uses compact progress/checklist rows; step hints are InfoTips and Go live/practice rules unchanged)
