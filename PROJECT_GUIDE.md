@@ -1881,7 +1881,14 @@ Do not leave business-critical behavior only in code or conversation history.
 - `ListKnowledgeDocuments` / `TrashedKnowledgeDocuments` use `HasListPageDesign`; `KnowledgeDocumentResource` provides the phone `ViewColumn`, and `filament/knowledge-documents/list-card.blade.php` carries the card. AI lookup, active filtering, content limits, content.delete permission and cache clearing are unchanged. No KPI strip was added.
 - Tests: `KnowledgeDocumentsPilotTest`, `KnowledgeBaseTest`, `SystemContentTrashTest`, `TranslationParityTest`, `InfoTipGuardTest`, `AdminNavigationClustersTest`.
 
-### Email inbox settings pilot (2026-11-23)
+### Sales automation and follow-ups pilots (2026-11-23)
+
+- CRM → Sales automation: all 14 existing metrics remain, now bilingual and compact on phones; AI runs use two-line rows/phone cards with status, reason, model, cost and token facts. Review is primary; Open inbox/Dismiss are icons.
+- CRM → Sales follow-ups: compact due rows/phone cards with trigger, step, status, reason, sent time, Open inbox and confirmed Cancel.
+- `SalesAutomation`/`SalesFollowUps` add page classes/headings; shared `sales-automation.blade.php` gets a list wrapper; scoped `zz-sales-*` CSS lives in `theme.css`. Metrics/formulas, queries, filters, actions and crm permissions are unchanged.
+- Tests: `SalesOperationsPilotTest`, `CrmSalesAutomationTest`, `SalesFollowUpScheduleTest`, `TranslationParityTest`, `InfoTipGuardTest`. Captures: `docs/design/sales-automation-pilot/`, `docs/design/sales-followups-pilot/`.
+
+### Email inbox settings pilot (2026-11-23)### Email inbox settings pilot (2026-11-23)
 
 - CRM → Email inbox settings uses compact sections and phone-friendly label/rule actions; the page heading uses the shared ⓘ.
 - Mailbox add/switch, forwarding token/test mail, provider readiness, signature/behaviour/AI settings, labels, rules, import, AI log, validation, company scope and settings access are unchanged. Scoped `zz-mail-settings-*` CSS lives in `theme.css`.
