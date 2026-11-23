@@ -87,6 +87,9 @@ class SalesOperationsPilotTest extends TestCase
             ->assertSeeHtml('zz-sales-automation-page')
             ->assertSeeHtml('zz-sales-run-card')
             ->assertSeeHtml('zz-sales-run-head')
+            ->assertDontSee('Draft orders included; revenue requires completed orders')
+            ->assertDontSee('Company currency; excludes draft orders')
+            ->assertDontSee('Period ratio, not causal attribution')
             ->assertTableActionVisible('review', $run);
     }
 
@@ -152,6 +155,10 @@ class SalesOperationsPilotTest extends TestCase
         );
         $this->assertMatchesRegularExpression(
             '/@media \(min-width: 64rem\)\s*\{\s*\.zz-sales-automation-page \.fi-wi-stats-overview \.fi-section-content\.fi-grid\s*\{[^}]*repeat\(5,/s',
+            $theme,
+        );
+        $this->assertMatchesRegularExpression(
+            '/\.zz-sales-automation-page \.fi-wi-stats-overview \.fi-section-content\.fi-grid\s*\{[^}]*gap: 0\.5rem !important/s',
             $theme,
         );
     }

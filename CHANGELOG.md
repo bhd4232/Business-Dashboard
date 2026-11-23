@@ -2,7 +2,9 @@
 
 ### Changed
 
-- **Sales automation KPI cards use 2 phone / 5 desktop columns.** 2026-11-23. The 14 existing metrics are back in the previous vertical card design: two cards per row on phones, three on tablets and five on desktop, with five per row ending in a four-card last row. Descriptions remain on desktop and hide on smaller screens. Formula, query and permissions are unchanged; the "Handed off" status label no longer shows an underscore.
+- **Sales automation KPI cards use 2 phone / 5 desktop columns.** 2026-11-23. The 14 existing metrics are back in the previous vertical card design: two cards per row on phones, three on tablets and five on desktop, with five per row ending in a four-card last row. Descriptions are removed from the cards at every width. Formula, query and permissions are unchanged; the "Handed off" status label no longer shows an underscore.
+
+- **Sales automation KPI card gaps are tightened.** 2026-11-23. The gap between the 14 KPI cards is now 0.5rem on phones, tablets and desktop instead of the previous wider native grid gap. The inline caption lines are removed from every card, leaving only the label and value. Metrics, formulas and actions are unchanged.
 
 ### Added
 
@@ -208,6 +210,7 @@
 
 ### Technical Notes
 
+- Sales automation KPI spacing follow-up: the scoped stats grid uses `gap: 0.5rem !important`; `CrmSalesMetrics` no longer calls `->description()` for the three metrics that carried captions, so the card body is label + value only. No metric/query changed. Tests: `SalesOperationsPilotTest` 5 passed (38 assertions).
 - Sales automation KPI grid follow-up: the scoped `.zz-sales-automation-page` rules now force the stats `.fi-section-content.fi-grid` to 2 columns by default, 3 at 48–63.9375rem and 5 at 64rem+, with vertical stat cards; descriptions are hidden below 64rem. The status badge/card wording normalises underscores before translation. No metric or query changed. Tests: `SalesOperationsPilotTest` 5 passed (34 assertions).
 - Email inbox pilot: `EmailInbox` replaces the static title with bilingual `getTitle()`/`getHeading()`; no mailbox service or action changed. A scoped `@media (max-width: 760px)` rule lets `.zz-mail-read > .zz-mail-bar` wrap and hides only the spacer, so the assignee/status pickers and star remain visible. Tests: `EmailInboxPageTest`/`EmailsMenuTest` 42 passed (282 assertions); `InfoTip`/`TranslationParity` 111 (32,699). Captures: `docs/design/email-inbox-pilot/`.
 - WhatsApp Web login pilot: `WhatsAppWebLogin` adds a bilingual `getHeading()` and `zz-wa-web-page`; `whats-app-web-login.blade.php` replaces inline layout with semantic `zz-wa-*` classes and `<x-info-tip>` help. No bridge, archive, QR, logout, polling or access rule changed. Tests: `WhatsAppWebArchiveTest` 35 passed (178 assertions); `InfoTip`/`TranslationParity` 111 (32,695). Captures: `docs/design/whatsapp-web-login-pilot/`.

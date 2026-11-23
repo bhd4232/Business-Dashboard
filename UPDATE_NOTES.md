@@ -1,5 +1,22 @@
 # Update Notes
 
+## 2026-11-23 — Sales automation KPI spacing and captions
+
+What changed:
+- Reduced the gap between KPI cards to 0.5rem on phones, tablets and desktop.
+- Removed the caption/description lines from inside every KPI card.
+- Kept 2 phone / 3 tablet / 5 desktop columns and the vertical card design.
+
+Verification:
+- `SalesOperationsPilotTest` 5 passed (38 assertions); `CrmSalesAutomationTest` 46 passed (117); browser checks at 320/360/390/768/1366/1440 in English and Bangla; dark mode; no horizontal overflow. Captures updated in `docs/design/sales-automation-pilot/`.
+- `npm run build` passed.
+
+Unchanged:
+- All 14 metric definitions/formulas, AI run query/filter/actions and crm permissions.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-23 — Sales automation KPI grid follow-up
 
 What changed:

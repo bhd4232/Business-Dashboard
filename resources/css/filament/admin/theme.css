@@ -24034,6 +24034,7 @@ a.zz-ai-tool-card:hover {
 .zz-sales-automation-page .fi-wi-stats-overview .fi-section-content.fi-grid {
     --cols-default: repeat(2, minmax(0, 1fr)) !important;
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 0.5rem !important;
 }
 .zz-sales-automation-page .fi-wi-stats-overview-stat {
     display: block;
@@ -24043,7 +24044,6 @@ a.zz-ai-tool-card:hover {
 .zz-sales-automation-page .fi-wi-stats-overview-stat-content { display: block; width: auto; }
 .zz-sales-automation-page .fi-wi-stats-overview-stat-value { margin-top: 0.3rem; font-size: 1.375rem; line-height: 1.55rem; font-weight: 750; }
 .zz-sales-automation-page .fi-wi-stats-overview-stat-label { font-size: 0.75rem; line-height: 1.05rem; font-weight: 650; }
-.zz-sales-automation-page .fi-wi-stats-overview-stat-description { margin-top: 0.3rem; font-size: 0.6875rem; line-height: 1rem; }
 .zz-sales-automation-page .fi-ta-ctn { border-top: 1px solid var(--ol-line); border-radius: 1rem; box-shadow: none; }
 .zz-sales-automation-page .fi-ta-cell-phone-card,
 .zz-sales-automation-page .fi-ta-header-cell-phone-card { display: none; }
@@ -24143,9 +24143,6 @@ a.zz-ai-tool-card:hover {
         line-height: 0.95rem;
     }
 
-    .zz-sales-automation-page .fi-wi-stats-overview-stat-description {
-        display: none;
-    }
 }
 
 /* Support chat pilot: one settings card per surface, card list for chats. */

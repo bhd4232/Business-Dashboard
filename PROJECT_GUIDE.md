@@ -1883,7 +1883,7 @@ Do not leave business-critical behavior only in code or conversation history.
 
 ### Sales automation and follow-ups pilots (2026-11-23)
 
-- CRM → Sales automation: all 14 existing metrics remain, now bilingual with 2 cards per phone row, 3 on tablets and 5 per desktop row in the previous vertical card design; AI runs use two-line rows/phone cards with status, reason, model, cost and token facts. Review is primary; Open inbox/Dismiss are icons.
+- CRM → Sales automation: all 14 existing metrics remain, now bilingual with 2 cards per phone row, 3 on tablets and 5 per desktop row in the previous vertical card design, a 0.5rem gap and no caption lines inside the cards; AI runs use two-line rows/phone cards with status, reason, model, cost and token facts. Review is primary; Open inbox/Dismiss are icons.
 - CRM → Sales follow-ups: compact due rows/phone cards with trigger, step, status, reason, sent time, Open inbox and confirmed Cancel.
 - `SalesAutomation`/`SalesFollowUps` add page classes/headings; shared `sales-automation.blade.php` gets a list wrapper; scoped `zz-sales-*` CSS lives in `theme.css`. Metrics/formulas, queries, filters, actions and crm permissions are unchanged.
 - Tests: `SalesOperationsPilotTest`, `CrmSalesAutomationTest`, `SalesFollowUpScheduleTest`, `TranslationParityTest`, `InfoTipGuardTest`. Captures: `docs/design/sales-automation-pilot/`, `docs/design/sales-followups-pilot/`.
