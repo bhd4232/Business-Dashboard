@@ -2,6 +2,10 @@
 
 ### Added
 
+- **Email delivery uses compact site/provider cards.** 2026-11-23. CRM → Email delivery now wraps the site picker and provider block in compact cards, with the existing responsive Email usage report underneath. The page explanation is in the shared ⓘ heading. Provider detection, usage/cost calculations, free limit, month switch, Amazon SES tracking/Email Setup links, company scope and settings access are unchanged; no new metric was added.
+
+### Added
+
 - **AI / Team Activity uses compact switch rows and card-only phones.** 2026-11-23. CRM → AI / Team Activity now has compact two-line rows with customer/time, Team↔AI change, source, reason/note, back-to-AI time and by, plus card-only phone switch cards with Open inbox. The page explanation is in the shared ⓘ icon. Source/date filters, search, 15-second polling, mode/reason labels, CSV export and crm.view access are unchanged. No KPI was added.
 
 ### Added
@@ -180,6 +184,7 @@
 
 ### Technical Notes
 
+- Email delivery pilot: `EmailDelivery` adds `getHeading`/`getPageClasses`; `resources/views/filament/pages/email-delivery.blade.php` wraps the existing form and provider section in compact `zz-delivery-*` cards around the unchanged `email-delivery-usage` report. No service, query, usage/cost formula, provider detection, setting, link or permission changed. Tests: `EmailDeliveryPilotTest` 3 passed (17 assertions); Email delivery regression 10 passed (84); translation/info-tip 4 passed (31,816).
 - AI / Team Activity pilot: `ConversationActivity` adds `getHeading` and `getPageClasses`, a dedicated `filament.pages.conversation-activity` view, compact table columns and a phone `ViewColumn` in `filament/conversation-activity/card.blade.php`; scoped `zz-activity-*` CSS supplies the table/phone layout. Source/date filters, search, polling, `modeLabel()`, Open inbox, CSV export and access are untouched. Tests: `ConversationActivityPilotTest` 3 passed (22 assertions); mode regression 17 passed (84); translation/info-tip 4 passed (31,812).
 - Connect WhatsApp App pilot: `ConnectWhatsAppBusinessApp` translates its navigation/title and notifications; the view keeps the exact Meta SDK/message listener and all field bindings, but groups them into scoped `zz-connect-wa-*` cards with `<x-info-tip>` help. No service, validation, encryption, Embedded Signup completion, coexistence channel or super-admin rule changed. Tests: `ConnectWhatsAppPilotTest` 3 passed (19 assertions); Embedded Signup regression 7 passed (31); translation/info-tip 4 passed (31,808).
 - Amazon SES pilot: `resources/views/filament/pages/amazon-ses.blade.php` and `amazon-ses-account.blade.php` keep the five numbered sections and every AWS action but add scoped `zz-ses-*` compact cards, list rows and phone actions. Checklist hints move from grey lines to `<x-info-tip>`. No service, credential, account, identity, DNS, tracking, suppression, audit, super-admin or site-scope rule changed. Tests: `AmazonSesPilotTest` 3 passed (20 assertions); SES page regression 20 passed (245); translation/info-tip 4 passed (31,724).

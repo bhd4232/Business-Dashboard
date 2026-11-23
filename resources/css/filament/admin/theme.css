@@ -23873,3 +23873,30 @@ a.zz-ai-tool-card:hover {
         flex: 0 0 100%;
     }
 }
+
+/* Email delivery pilot: compact site/provider cards around the existing usage report. */
+.zz-delivery-page .fi-page-content {
+    gap: 1rem;
+}
+
+.zz-delivery {
+    display: grid;
+    gap: 1rem;
+}
+
+.zz-delivery-page .zz-delivery-site-card > .fi-section-content-ctn > .fi-section-content,
+.zz-delivery-page .zz-delivery-provider-card > .fi-section-content-ctn > .fi-section-content,
+.zz-delivery-page .zz-delivery-about-card > .fi-section-content-ctn > .fi-section-content {
+    padding: 0.75rem;
+}
+
+.zz-delivery-provider-card .flex.flex-wrap.items-center.justify-between > div:last-child {
+    gap: 0.375rem;
+}
+
+@media (max-width: 47.9375rem) {
+    .zz-delivery-provider-card .fi-btn {
+        width: 100%;
+        justify-content: center;
+    }
+}

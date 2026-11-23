@@ -1881,7 +1881,13 @@ Do not leave business-critical behavior only in code or conversation history.
 - `ListKnowledgeDocuments` / `TrashedKnowledgeDocuments` use `HasListPageDesign`; `KnowledgeDocumentResource` provides the phone `ViewColumn`, and `filament/knowledge-documents/list-card.blade.php` carries the card. AI lookup, active filtering, content limits, content.delete permission and cache clearing are unchanged. No KPI strip was added.
 - Tests: `KnowledgeDocumentsPilotTest`, `KnowledgeBaseTest`, `SystemContentTrashTest`, `TranslationParityTest`, `InfoTipGuardTest`, `AdminNavigationClustersTest`.
 
-### AI / Team Activity pilot (2026-11-23)
+### Email delivery pilot (2026-11-23)
+
+- CRM → Email delivery now wraps the site picker and provider block in compact cards and keeps the existing responsive usage report. The page heading uses the shared ⓘ.
+- Provider detection, usage/cost calculations, free limit, month switch, Amazon SES/Email Setup links, company scope and settings access are unchanged. Scoped `zz-delivery-*` CSS lives in `theme.css`.
+- Tests: `EmailDeliveryPilotTest`, `EmailDeliveryPageTest`, `TranslationParityTest`, `InfoTipGuardTest`. Captures: `docs/design/email-delivery-pilot/`.
+
+### AI / Team Activity pilot (2026-11-23)### AI / Team Activity pilot (2026-11-23)
 
 - CRM → AI / Team Activity uses compact switch rows and card-only phone cards; customer/time, change, source, reason/note, back-to-AI, by and Open inbox remain. Scoped `zz-activity-*` CSS is in `theme.css`.
 - `ConversationActivity` adds `getHeading`/`getPageClasses`; source/date filters, polling, mode labels, Open inbox and CSV export are unchanged.

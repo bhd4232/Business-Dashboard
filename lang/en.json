@@ -7948,5 +7948,6 @@
     "The ID of the Meta Developer App that owns Embedded Signup.": "The ID of the Meta Developer App that owns Embedded Signup.",
     "A shared secret you also set in the App Dashboard's Webhooks config": "A shared secret you also set in the App Dashboard's Webhooks config",
     "A shared secret you also set in the App Dashboard's Webhooks config.": "A shared secret you also set in the App Dashboard's Webhooks config.",
-    "Every switch of a chat between the AI and the team, including automatic returns. Use the source and date filters to review a period.": "Every switch of a chat between the AI and the team, including automatic returns. Use the source and date filters to review a period."
+    "Every switch of a chat between the AI and the team, including automatic returns. Use the source and date filters to review a period.": "Every switch of a chat between the AI and the team, including automatic returns. Use the source and date filters to review a period.",
+    "What this site's mail account sent, whichever service it uses. Usage is counted from the Email Log; delivery reports depend on the service.": "What this site's mail account sent, whichever service it uses. Usage is counted from the Email Log; delivery reports depend on the service."
 }

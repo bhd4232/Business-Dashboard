@@ -1,5 +1,21 @@
 # Update Notes
 
+## 2026-11-23 — Email delivery pilot
+
+What changed:
+- CRM → Email delivery now uses compact site and provider cards around the existing usage report.
+- The page explanation moved into the shared ⓘ heading; phone provider actions are full width.
+
+Verification:
+- `EmailDeliveryPilotTest` 3 passed (17 assertions); Email delivery regression 10 passed (84); translation/info-tip 4 passed (31,816); browser checks at 320/360/390/768/1366/1440 in English and Bangla; dark mode. Captures in `docs/design/email-delivery-pilot/`.
+- `npm run build` passed.
+
+Unchanged:
+- Provider detection, site picker, usage/cost calculations, free limit, month switch, Amazon SES tracking and Email Setup links, company scope and settings access.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-23 — AI / Team Activity pilot
 
 What changed:

@@ -7948,5 +7948,6 @@
     "The ID of the Meta Developer App that owns Embedded Signup.": "Embedded Signup ব্যবহারকারী Meta Developer App-এর আইডি।",
     "A shared secret you also set in the App Dashboard's Webhooks config": "একই গোপন টোকেন App Dashboard-এর Webhooks কনফিগারেশনেও দিতে হবে।",
     "A shared secret you also set in the App Dashboard's Webhooks config.": "একই গোপন টোকেন App Dashboard-এর Webhooks কনফিগারেশনেও দিতে হবে।",
-    "Every switch of a chat between the AI and the team, including automatic returns. Use the source and date filters to review a period.": "AI ও টিমের মধ্যে চ্যাট বদলের প্রতিটি ঘটনা, স্বয়ংক্রিয়ভাবে AI-তে ফেরাও 포함। নির্দিষ্ট সময় দেখতে source ও তারিখ ফিল্টার ব্যবহার করুন।"
+    "Every switch of a chat between the AI and the team, including automatic returns. Use the source and date filters to review a period.": "AI ও টিমের মধ্যে চ্যাট বদলের প্রতিটি ঘটনা, স্বয়ংক্রিয়ভাবে AI-তে ফেরাও 포함। নির্দিষ্ট সময় দেখতে source ও তারিখ ফিল্টার ব্যবহার করুন।",
+    "What this site's mail account sent, whichever service it uses. Usage is counted from the Email Log; delivery reports depend on the service.": "এই সাইটের মেইল অ্যাকাউন্ট যেকোনো সার্ভিস দিয়ে যা পাঠিয়েছে। ব্যবহার Email Log থেকে গোনা হয়; ডেলিভারি রিপোর্ট সার্ভিসের উপর নির্ভর করে।"
 }
