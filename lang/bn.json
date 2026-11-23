@@ -7995,5 +7995,16 @@
     "Follow-ups sent": "পাঠানো ফলো-আপ",
     "Follow-ups needing review": "পর্যালোচনা প্রয়োজন এমন ফলো-আপ",
     "Support surfaces": "সাপোর্ট সারফেস",
-    "Turn the support chat on per place, keep its phone/WhatsApp numbers and saved answers, and read only the chats your access covers.": "প্রতিটি জায়গার জন্য সাপোর্ট চ্যাট চালু করুন, ফোন/হোয়াটসঅ্যাপ নম্বর ও সংরক্ষিত উত্তর রাখুন এবং শুধু আপনার অনুমতির চ্যাট পড়ুন।"
+    "Turn the support chat on per place, keep its phone/WhatsApp numbers and saved answers, and read only the chats your access covers.": "প্রতিটি জায়গার জন্য সাপোর্ট চ্যাট চালু করুন, ফোন/হোয়াটসঅ্যাপ নম্বর ও সংরক্ষিত উত্তর রাখুন এবং শুধু আপনার অনুমতির চ্যাট পড়ুন।",
+    "Archive stays": "আর্কাইভ থাকে",
+    "Archive to Inbox": "ইনবক্সে আর্কাইভ",
+    "Bridge not configured yet": "ব্রিজ এখনো কনফিগার হয়নি",
+    "Contacts linked": "কন্টাক্ট লিংক করা",
+    "How linking works": "লিংকিং যেভাবে কাজ করে",
+    "Link a WhatsApp Business number by QR. Chats are archived into the CRM Inbox; the connection is read-only.": "QR দিয়ে WhatsApp Business নম্বর লিংক করুন। চ্যাট CRM ইনবক্সে আর্কাইভ হয়; সংযোগটি রিড-অনলি।",
+    "Link by QR": "QR দিয়ে লিংক",
+    "Read-only connection": "রিড-অনলি সংযোগ",
+    "Scan this QR code": "এই QR কোড স্ক্যান করুন",
+    "Start a bridge session, then scan the QR code with the WhatsApp Business app. The ERP never sends automatically through this connection.": "একটি ব্রিজ সেশন শুরু করুন, তারপর WhatsApp Business অ্যাপ দিয়ে QR কোড স্ক্যান করুন। এই সংযোগ দিয়ে ERP কখনো স্বয়ংক্রিয়ভাবে পাঠায় না।",
+    "The archive belongs to the ERP: logging out, deleting the channel or the number being banned never deletes saved chats or customer info. ‘Delete for everyone’ only marks a message as deleted.": "আর্কাইভটি ERP-এরই অংশ: লগ আউট, চ্যানেল মুছে ফেলা বা নম্বর নিষিদ্ধ হলেও সংরক্ষিত চ্যাট বা কাস্টমার তথ্য কখনো মুছে যায় না। ‘Delete for everyone’ শুধু বার্তাটিকে মুছে ফেলা হিসেবে চিহ্নিত করে।"
 }
