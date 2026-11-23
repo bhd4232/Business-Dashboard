@@ -24,7 +24,7 @@ use ZipArchive;
  */
 class ResellerProductPhotosController extends Controller
 {
-    public function __invoke(Request $request, Product $product): StreamedResponse
+    public function __invoke(Request $request, string $product): StreamedResponse
     {
         $reseller = Auth::guard('customer')->user();
 
@@ -32,7 +32,11 @@ class ResellerProductPhotosController extends Controller
 
         $company = app(CompanyContext::class)->company();
 
-        abort_unless($company !== null && (int) $product->company_id === (int) $company->getKey(), 404);
+        abort_unless($company !== null, 404);
+
+        // Looked up here, after the portal's domain chose the company: route model binding
+        // runs before that and would find nothing (audit SEC-18).
+        $product = Product::query()->where('company_id', $company->getKey())->findOrFail($product);
 
         // Only what the reseller's product list offers: a hidden or draft product's photos stay private.
         abort_unless($product->is_active && $product->status === Product::STATUS_AVAILABLE, 404);

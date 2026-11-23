@@ -15,10 +15,12 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use Tests\TestCase;
+use Tests\Concerns\InDefaultCompany;
 
 class PurchaseTest extends TestCase
 {
     use RefreshDatabase;
+    use InDefaultCompany;
 
     public function test_create_purchase_form_saves_items_without_null_cost_column_error(): void
     {

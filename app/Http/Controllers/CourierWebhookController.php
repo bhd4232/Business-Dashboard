@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Jobs\ProcessCourierWebhook;
 use App\Models\CourierProvider;
 use App\Models\CourierWebhookLog;
+use App\Services\CompanyContext;
 use App\Services\CourierManager;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -14,9 +15,15 @@ class CourierWebhookController extends Controller
     /** Larger bodies are not kept on a rejected call — nobody vouched for them. */
     protected const REJECTED_PAYLOAD_LIMIT = 16384;
 
-    public function __invoke(Request $request, CourierProvider $provider, CourierManager $couriers): JsonResponse
+    public function __invoke(Request $request, string $provider, CourierManager $couriers): JsonResponse
     {
-        abort_unless($provider->is_active, 404);
+        // A courier calls this with no signed-in user, so no company is chosen
+        // yet and route-model binding would not find the provider. Find it
+        // explicitly, then work inside its own company (audit SEC-18).
+        $provider = CourierProvider::withoutGlobalScopes()->find($provider);
+        abort_unless($provider !== null && $provider->is_active, 404);
+        app(CompanyContext::class)->set($provider->company);
+
         $adapter = $couriers->adapter($provider);
 
         if (! $adapter->verifyWebhookRequest($provider, $request)) {

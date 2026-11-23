@@ -115,6 +115,8 @@ class AttentionQueueTest extends TestCase
         $this->travel(20)->minutes();
         $this->artisan('crm:revert-conversations')->assertSuccessful();
 
+        // An earlier step cleared the company; look again as this company (audit SEC-18).
+        app(CompanyContext::class)->set($this->company);
         $item = AttentionItem::query()->sole();
         $this->assertSame('never_answered', $item->outcome);
         $this->assertNotNull($item->resolved_at);

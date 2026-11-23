@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Jobs\PushWooCommerceOrderStatusJob;
 use App\Models\Concerns\BelongsToCompany;
 use App\Models\Concerns\GeneratesSequentialNumber;
+use App\Services\CompanyContext;
 use App\Services\CustomerRiskService;
 use App\Services\OrderDeliveryService;
 use App\Services\OrderStatusEmailService;
@@ -308,7 +309,7 @@ class Order extends Model
 
     protected static function booted(): void
     {
-        static::creating(function (Order $order): void {
+        static::creating(static::asOrderCompany(function (Order $order): void {
             $order->order_number ??= static::nextOrderNumber($order->company);
             $order->order_date ??= now()->toDateString();
             $order->status ??= self::STATUS_DRAFT;
@@ -318,7 +319,7 @@ class Order extends Model
             // Backend-only log of when the record was really made (never the Sale Date, which can be any day).
             $order->entered_at = now();
             $order->source ??= self::SOURCE_ADMIN;
-            $order->customer_name = $order->customer?->name ?? $order->customer_name;
+            $order->customer_name = static::ownCustomerName($order) ?? $order->customer_name;
 
             // Pre-assigns the company's default courier (Courier Providers →
             // "Set as default") to every new order regardless of where it
@@ -345,14 +346,14 @@ class Order extends Model
                 $order->shipping_zone = $fee['zone'];
                 $order->shipping_fee = $fee['fee'];
             }
-        });
+        }));
 
-        static::saving(function (Order $order): void {
-            $order->customer_name = $order->customer?->name ?? $order->customer_name;
+        static::saving(static::asOrderCompany(function (Order $order): void {
+            $order->customer_name = static::ownCustomerName($order) ?? $order->customer_name;
             $order->applyDeliveryMethodRules();
-        });
+        }));
 
-        static::created(function (Order $order): void {
+        static::created(static::asOrderCompany(function (Order $order): void {
             // Seeds one OrderPayment row from whatever was typed into the
             // one-field "Paid Amount" input at creation time, so the new
             // Payments History ledger has a starting entry instead of
@@ -389,9 +390,9 @@ class Order extends Model
             } catch (Throwable $exception) {
                 report($exception);
             }
-        });
+        }));
 
-        static::updated(function (Order $order): void {
+        static::updated(static::asOrderCompany(function (Order $order): void {
             if (
                 $order->wasChanged('status')
                 && $order->source === self::SOURCE_WOOCOMMERCE
@@ -427,9 +428,9 @@ class Order extends Model
                 'source' => $order->statusTransitionSource,
                 'reason' => $order->statusTransitionReason,
             ]);
-        });
+        }));
 
-        static::saved(function (Order $order): void {
+        static::saved(static::asOrderCompany(function (Order $order): void {
             $order->syncTotalsStockAndCustomerBalance();
             app(ResellerCommissionService::class)->sync($order);
             // A cancelled own-courier order gives back what it took from the reseller's deposit.
@@ -458,14 +459,14 @@ class Order extends Model
             if ($order->wasChanged('status') && $order->isAccounted() && ! $order->isHistoricalImport() && ! $importedOpenOrder && Schema::hasTable('fraud_checks')) {
                 app(CustomerRiskService::class)->evaluateOrder($order);
             }
-        });
+        }));
 
-        static::deleted(function (Order $order): void {
+        static::deleted(static::asOrderCompany(function (Order $order): void {
             app(OrderWorkflowService::class)->deleteStockMovements($order);
             app(OrderWorkflowService::class)->syncCustomerBalance($order);
-        });
+        }));
 
-        static::deleting(function (Order $order): void {
+        static::deleting(static::asOrderCompany(function (Order $order): void {
             // Owner decision 2026-10-15: a returned (or refunded) order is never
             // trashed, or its returned-goods and damage record would be lost.
             if (! $order->isForceDeleting() && ! $order->canBeMovedToTrash()) {
@@ -473,16 +474,16 @@ class Order extends Model
                     'status' => __('A returned or refunded order cannot be moved to trash, because its returned goods and damage are counted from it.'),
                 ]);
             }
-        });
+        }));
 
-        static::restored(function (Order $order): void {
+        static::restored(static::asOrderCompany(function (Order $order): void {
             // Moving an accounted order to trash releases its stock and due
             // contribution in the deleted hook above. Restoring must rebuild
             // those business effects, not only clear the deleted_at column
             // (owner decision 2026-10-15: that includes the sale of an order
             // that was returned).
             app(OrderWorkflowService::class)->restoreFromTrash($order);
-        });
+        }));
 
         static::forceDeleting(function (Order $order): void {
             // Courier bookings intentionally use a restrictive foreign key so
@@ -564,9 +565,39 @@ class Order extends Model
         return $this->hasOne(CourierBooking::class)->latestOfMany();
     }
 
+    /**
+     * Wraps a model hook so it runs inside this order's own company when no
+     * company has been chosen yet (webhook, job, command): the stock, balance,
+     * commission and risk services it calls read company-scoped data (audit SEC-18).
+     */
+    protected static function asOrderCompany(\Closure $hook): \Closure
+    {
+        return function (Order $order) use ($hook): void {
+            app(CompanyContext::class)->runAsCompanyOf($order, fn () => $hook($order));
+        };
+    }
+
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class)->withTrashed();
+    }
+
+    /**
+     * The name of this order's own customer, whichever company is chosen right
+     * now: an order is saved from webhooks, jobs and commands that may have no
+     * company set, and the customer relation would find nothing there (audit SEC-18).
+     */
+    protected static function ownCustomerName(Order $order): ?string
+    {
+        if ($order->relationLoaded('customer')) {
+            return $order->customer?->name;
+        }
+
+        if (blank($order->customer_id)) {
+            return null;
+        }
+
+        return Customer::withoutGlobalScopes()->whereKey($order->customer_id)->value('name');
     }
 
     /**

@@ -94,4 +94,15 @@ class StaffTwoFactorTest extends TestCase
         $this->assertNull($staff->refresh()->getAppAuthenticationSecret());
         $this->assertDatabaseHas('audit_logs', ['action' => 'two_factor_reset']);
     }
+
+    #[DataProvider('staffPanels')]
+    public function test_the_owner_can_make_the_authenticator_app_required_on_every_staff_panel(string $panel): void
+    {
+        $filament = Filament::getPanel($panel);
+
+        $this->assertFalse($filament->isMultiFactorAuthenticationRequired(), 'optional by default');
+
+        config(['security.staff_two_factor_required' => true]);
+        $this->assertTrue($filament->isMultiFactorAuthenticationRequired());
+    }
 }

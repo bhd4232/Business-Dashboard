@@ -320,6 +320,8 @@ class CrmTrashTest extends TestCase
             'name' => 'Web Lead', 'phone' => '01811000030', 'external_reference' => 'WEB-77',
         ], ['Authorization' => "Bearer {$token}"])->assertCreated();
 
+        // An earlier step cleared the company; look again as this company (audit SEC-18).
+        app(CompanyContext::class)->set($this->company);
         Lead::query()->findOrFail($first->json('data.id'))->delete();
 
         // (company, external_reference) is unique: the retry must find the trashed lead, not insert a second.
@@ -329,6 +331,8 @@ class CrmTrashTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.id', $first->json('data.id'));
 
+        // The API call cleared its company when it ended; look again as this company (audit SEC-18).
+        app(CompanyContext::class)->set($this->company);
         $this->assertSame(1, Lead::withTrashed()->where('external_reference', 'WEB-77')->count());
     }
 
@@ -414,6 +418,8 @@ class CrmTrashTest extends TestCase
         $this->get($link)->assertNotFound();
 
         Artisan::call('quotations:mark-expired');
+        // An earlier step cleared the company; look again as this company (audit SEC-18).
+        app(CompanyContext::class)->set($this->company);
         $this->assertSame('sent', Quotation::withTrashed()->findOrFail($quotation->getKey())->status);
 
         $quotation->restore();
@@ -437,6 +443,8 @@ class CrmTrashTest extends TestCase
         $this->postMetaMessage($channel, 'wamid.TRASH')->assertNotFound();
         $this->assertSame(1, ConversationMessage::query()->count());
         // The channel in Trash is not even touched: no "webhook received" stamp, no diagnostic error.
+        // An earlier step cleared the company; look again as this company (audit SEC-18).
+        app(CompanyContext::class)->set($this->company);
         $trashed = ConversationChannel::withTrashed()->findOrFail($channel->getKey());
         $this->assertEquals($seenBefore, $trashed->last_webhook_at);
         $this->assertNull($trashed->last_error);

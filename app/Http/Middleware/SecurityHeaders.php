@@ -39,10 +39,14 @@ class SecurityHeaders
             $response->headers->set('Content-Security-Policy-Report-Only', "script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; object-src 'none'");
         }
 
-        // Only on HTTPS, and without includeSubDomains: company and reseller
-        // custom domains/subdomains are not all guaranteed to serve HTTPS.
+        // Only on HTTPS. `includeSubDomains` stays off until the owner has
+        // checked that every subdomain (company and reseller domains too)
+        // serves HTTPS, then sets HSTS_INCLUDE_SUBDOMAINS=true (config/security.php).
         if ($request->isSecure()) {
-            $response->headers->set('Strict-Transport-Security', 'max-age=31536000');
+            $response->headers->set(
+                'Strict-Transport-Security',
+                'max-age=31536000'.(config('security.hsts_include_subdomains') ? '; includeSubDomains' : ''),
+            );
         }
 
         return $response;

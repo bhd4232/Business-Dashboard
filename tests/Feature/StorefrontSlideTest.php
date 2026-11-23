@@ -246,6 +246,9 @@ class StorefrontSlideTest extends TestCase
             'is_published' => true,
         ]);
 
+        // The test goes on as this company's admin (audit SEC-18: nothing is read before a company is chosen).
+        app(CompanyContext::class)->set($company);
+
         return $company;
     }
 }

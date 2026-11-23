@@ -23,15 +23,18 @@ use Illuminate\Support\Facades\Log;
  */
 class ResellerOnlinePaymentReturnController extends Controller
 {
-    public function __invoke(Request $request, StorefrontPayment $payment, StorefrontPaymentService $payments): RedirectResponse
+    public function __invoke(Request $request, string $payment, StorefrontPaymentService $payments): RedirectResponse
     {
         abort_unless($request->hasValidSignatureWhileIgnoring(['invoice_number', 'trx_id', 'status', 'cancel']), 403);
 
         $company = app(CompanyContext::class)->company();
+        abort_unless($company !== null, 404);
+
+        // The portal's domain chose the company; the payment is looked up inside it (audit SEC-18).
+        $payment = StorefrontPayment::withoutGlobalScopes()->where('company_id', $company->getKey())->findOrFail($payment);
 
         abort_unless(
-            $company !== null
-            && (int) $payment->company_id === (int) $company->getKey()
+            (int) $payment->company_id === (int) $company->getKey()
             && $payment->purpose === StorefrontPayment::PURPOSE_RESELLER_ADVANCE
             && app(ResellerOwnCourierService::class)->isOnline($payment),
             404,

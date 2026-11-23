@@ -309,6 +309,8 @@ class EmailSnoozeAndTrashTest extends TestCase
         $this->artisan('email:purge-trash')->expectsOutputToContain('Deleted 1 conversation(s) from Trash.')->assertSuccessful();
 
         $this->assertNull(EmailThread::query()->find($old->getKey()));
+        // An earlier step cleared the company; look again as this company (audit SEC-18).
+        app(CompanyContext::class)->set($this->company);
         $this->assertNotNull(EmailThread::query()->find($recent->getKey()));
         $this->assertNotNull(EmailThread::query()->find($live->getKey()));
         $this->assertSame(0, EmailMessage::query()->where('thread_id', $old->getKey())->count());

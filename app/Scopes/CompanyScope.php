@@ -14,7 +14,8 @@ use Illuminate\Database\Eloquent\Scope;
  * - set(company)  → filtered to that company_id.
  * - none()        → fail-closed: returns nothing (`1 = 0`).
  * - all()         → unscoped: every company (explicit cross-company read).
- * - cleared/unset → unscoped, same as all().
+ * - cleared/unset → unscoped, same as all() — unless `security.company_scope_fail_closed`
+ *   (COMPANY_SCOPE_FAIL_CLOSED) is on, then it returns nothing, like none().
  *
  * The last case is deliberate but sharp: any query that runs before a caller
  * has explicitly set()/none()/all() the context reads across ALL companies.
@@ -42,7 +43,18 @@ class CompanyScope implements Scope
             return;
         }
 
-        if ($context->isAllCompanies() || ! $context->hasCompany()) {
+        if ($context->isAllCompanies()) {
+            return;
+        }
+
+        if (! $context->hasCompany()) {
+            // Audit SEC-18: a query that runs before anything chose a company
+            // reads every company. With the switch on it reads none instead
+            // (code that really means "all" calls CompanyContext::all()).
+            if (config('security.company_scope_fail_closed')) {
+                $builder->whereRaw('1 = 0');
+            }
+
             return;
         }
 
