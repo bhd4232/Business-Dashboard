@@ -1,5 +1,22 @@
 # Update Notes
 
+## 2026-11-23 — Sales automation and follow-ups pilots
+
+What changed:
+- Sales automation: compact bilingual KPI rows on phones, compact desktop cards and card-only AI runs; Review suggestion primary, Open inbox/Dismiss icons.
+- Sales follow-ups: compact due rows and card-only reminders; Open inbox plus confirmed Cancel.
+- Both page explanations use the shared ⓘ.
+
+Verification:
+- `SalesOperationsPilotTest` 5 passed (32 assertions); sales automation regression 51 passed (149); translation/info-tip 4 passed (31,992); browser checks at 320/360/390/768/1366/1440 in English and Bangla; dark mode. Captures in `docs/design/sales-automation-pilot/` and `docs/design/sales-followups-pilot/`.
+- `npm run build` passed.
+
+Unchanged:
+- All 14 metrics/formulas, AI run query/filter/review/dismiss, follow-up query/filter/due steps, Open inbox, guarded Cancel and crm permissions.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-23 — Email inbox settings pilot
 
 What changed:

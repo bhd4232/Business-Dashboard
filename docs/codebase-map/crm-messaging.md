@@ -1,4 +1,5 @@
 # CRM & Omnichannel Messaging
+> Last checked: 2026-11-23 (Sales automation/follow-ups use compact KPIs/rows/phone cards; metrics, queries, actions and permissions unchanged)
 > Last checked: 2026-11-23 (Email inbox settings uses compact sections/phone actions; mailbox, forwarding, labels, rules, import and AI rules unchanged)
 > Last checked: 2026-11-23 (Email Templates uses compact chip tabs/sections; placeholders, preview, test, custom templates and sending rules unchanged)
 > Last checked: 2026-11-23 (Email delivery uses compact site/provider cards around the existing usage report; all calculations/scope unchanged)

@@ -2,6 +2,12 @@
 
 ### Added
 
+- **Sales automation uses compact KPI rows and card-only AI runs.** 2026-11-23. CRM → Sales automation keeps all 14 existing metrics but makes them bilingual and horizontal on phones, with compact desktop KPI cards and two-line AI run rows. A phone card shows customer/time, status, reason, model, cost, tokens and duration; Review suggestion is primary, Open inbox/Dismiss are icon actions. Metrics, formulas, query, filter, actions and access are unchanged.
+
+- **Sales follow-ups use compact due rows and card-only reminders.** 2026-11-23. CRM → Sales follow-ups now shows customer/trigger, due/step, status, reason and sent time in compact rows, with card-only phone reminders. Open inbox remains visible and Cancel stays a confirmed icon action. The follow-up query, status filter, due/step data and crm permissions are unchanged.
+
+### Added
+
 - **Email inbox settings use compact sections and phone-friendly actions.** 2026-11-23. CRM → Email inbox settings now uses compact Connection, Sending, mailbox/form, labels, rules, import and AI-log sections. Labels/rules actions stack below their names on phones, Save changes is full width, and the page heading uses the shared ⓘ. Mailbox add/switch, one-time forwarding token, test mail, provider readiness, signature/behaviour/AI settings, labels, rules, import, AI log, validation, company scope and settings access are unchanged.
 
 ### Added
@@ -192,6 +198,7 @@
 
 ### Technical Notes
 
+- Sales automation/follow-ups pilots: `SalesAutomation`/`SalesFollowUps` add bilingual titles/headings and page classes; the existing tables reduce to two-line customer/due, status, reason and secondary facts, with phone `ViewColumn` cards in `filament/sales-automation/card.blade.php` and `filament/sales-follow-ups/card.blade.php`. `CrmSalesMetrics` labels/descriptions are bilingual; all formulas and actions are unchanged. Scoped `zz-sales-*` CSS supplies phone KPI rows, run/follow-up cards and list surfaces. Tests: `SalesOperationsPilotTest` 5 passed (32 assertions); sales automation regression 51 passed (149); translation/info-tip 4 passed (31,992).
 - Email inbox settings pilot: `EmailInboxSettings` adds `getHeading`/`getPageClasses`; the existing view keeps every Livewire binding and section while scoped `zz-mail-settings-*` CSS compacts section padding, stacks label/rule actions on phones and makes Save full width. No mailbox, forwarding, signature, behaviour, AI, label, rule, import, scope or permission rule changed. Tests: `EmailInboxSettingsPilotTest` 3 passed (19 assertions); settings regression 20 passed (153); translation/info-tip 4 passed (31,824).
 - Email Templates pilot: `EmailTemplates` adds `getHeading`/`getPageClasses`; the existing tabs, sections, repeater, preview/test actions and save method are untouched, with scoped `zz-templates-*` CSS providing chip tabs, compact section headers and a full-width phone save button. Tests: `EmailTemplatesPilotTest` 3 passed (18 assertions); Email Templates regression 26 passed (130); translation/info-tip 4 passed (31,820).
 - Email delivery pilot: `EmailDelivery` adds `getHeading`/`getPageClasses`; `resources/views/filament/pages/email-delivery.blade.php` wraps the existing form and provider section in compact `zz-delivery-*` cards around the unchanged `email-delivery-usage` report. No service, query, usage/cost formula, provider detection, setting, link or permission changed. Tests: `EmailDeliveryPilotTest` 3 passed (17 assertions); Email delivery regression 10 passed (84); translation/info-tip 4 passed (31,816).
