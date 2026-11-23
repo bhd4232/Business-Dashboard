@@ -12,6 +12,23 @@ Verification:
 Commit status:
 - Feature branch and `main` after the normal fast-forward.
 
+## 2026-11-23 (latest) — Investments tab on the investor page: Delete and Trash
+
+Owner request: an investor had two entries in the same month and the first was wrong; fixing it needs Trash. The Investments tab of the investor page (`Investors\RelationManagers\InvestmentsRelationManager`) had no Delete or Trash; only the project page's tab did. It now uses `HasTrashView`, `GuardedDelete` and the same hide rules as the project page. No new text, no new model rules. Test: `InvestmentSettlementTest::test_a_wrong_investment_goes_to_trash_from_the_investor_page_and_can_come_back`.
+
+Known limits: a row copied from a group member (`group_member_id`) has no Delete here; its member is removed from the group's Members tab. Not checked in a browser. The wider "Trash for Investors / Channel Partners / Requests" question is still open (asked, no answer).
+
+Commit status: committed and pushed to `claude/beautiful-wright-8nw87u`; not yet on `main`.
+
+## 2026-11-23 (latest) — Redesigned view pages unstyled in the IMS panels
+
+Cause: `feature/erp-pages-pilot` (now on `main`) redesigned the Investors, Groups, Projects, Settlements, Payout Batches and other pages shared by the admin and IMS panels, with the CSS only in `admin/theme.css`; the IMS panels load `ims/theme.css`, so those pages had no styles. Fix: `resources/css/filament/ims-shared-pages.css` holds the rules of `admin/theme.css` that name those pages' `zz-*` classes or `fi-resource-*` pages (extracted by selector, ~5,300 lines), imported by `ims/theme.css`. `main` was merged into the branch first.
+
+Known limits: the CSS is now in two places; a later style change to one of these pages must be made in both files. Checked in a browser (desktop) on Investor, Group and Project view pages; list pages, phone width, dark mode, Bangla and the other pages were not checked.
+
+Verification: `npm run build` passes.
+Commit status: committed and pushed to `claude/beautiful-wright-8nw87u`; not yet on `main`.
+
 ## 2026-11-23 — Merge origin/main into the ERP design branch
 
 What changed:
