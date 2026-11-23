@@ -182,8 +182,8 @@ A page's **Show on** (admin: *Site → Pages*) works the same way: pages for all
 the Next.js site are served (a page limited to the Blade storefront answers `404 page_not_found`), and menu
 or footer links to a page of the other site are left out.
 
-### The website's short content lists: `/testimonials`, `/faqs`, `/stats`, `/certifications`, `/partners`
-Five read-only lists (admin: *Site → Website content*), each `{ "data": [ ... ] }`. They send only what the owner has left
+### The website's content lists: `/testimonials`, `/faqs`, `/stats`, `/certifications`, `/partners`, `/projects`
+Six read-only lists (admin: *Site → Website content*), each `{ "data": [ ... ] }`. They send only what the owner has left
 **Active**, in the owner's order (*Sort order*, then the oldest first), never what is in Trash, and every text in the request's
 language (`?lang=bn|en`, see 2.1): a missing Bangla version falls back to the English one. A list with nothing in it is `[]`.
 Images are absolute links, `null` when there is none.
@@ -195,6 +195,8 @@ Images are absolute links, `null` when there is none.
 | `GET /stats` | `id, label, value, prefix, suffix, description`. `value` is a JSON number (`250`, `4.75`). The owner types it; it is never counted from the ERP. |
 | `GET /certifications` | `id, name, issuer, description, image_url` |
 | `GET /partners` | `id, name, logo_url, url`. A partner has no Bangla version. `url` is an `http(s)` link or `null`. |
+| `GET /projects` | `id, slug, title, client_name, location, project_type, products_supplied, capacity, completion_date, summary, image_url`. `capacity` and `completion_date` are text as the owner typed them (`"500 kWp"`, `"Q3 2024"`); `completion_date` has no Bangla version. |
+| `GET /projects/{slug}` | One project, the same fields, in `{ "data": {...} }`. `404 {"ok":false,"error":"project_not_found"}` for a slug that is switched off, in Trash, unknown, or another company's. A slug is unique per company, so two companies can both have `rooftop`. |
 
 ### The site design: `design`, `home_sections` and the footer
 

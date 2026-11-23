@@ -19,6 +19,7 @@ use App\Filament\Resources\StorefrontPages\StorefrontPageResource;
 use App\Filament\Resources\StorefrontPartners\StorefrontPartnerResource;
 use App\Filament\Resources\StorefrontPaymentMethods\Pages\CreateStorefrontPaymentMethod;
 use App\Filament\Resources\StorefrontPaymentMethods\StorefrontPaymentMethodResource;
+use App\Filament\Resources\StorefrontProjects\StorefrontProjectResource;
 use App\Filament\Resources\StorefrontSlides\StorefrontSlideResource;
 use App\Filament\Resources\StorefrontStats\StorefrontStatResource;
 use App\Filament\Resources\StorefrontTestimonials\StorefrontTestimonialResource;
@@ -34,6 +35,7 @@ use App\Models\StorefrontFaq;
 use App\Models\StorefrontPage;
 use App\Models\StorefrontPartner;
 use App\Models\StorefrontPaymentMethod;
+use App\Models\StorefrontProject;
 use App\Models\StorefrontSetting;
 use App\Models\StorefrontSlide;
 use App\Models\StorefrontStat;
@@ -88,6 +90,7 @@ class CatalogTrashTest extends TestCase
             'website statistics' => [StorefrontStatResource::class, StorefrontStat::class, 'storefront_stats'],
             'website certificates' => [StorefrontCertificationResource::class, StorefrontCertification::class, 'storefront_certifications'],
             'website partners' => [StorefrontPartnerResource::class, StorefrontPartner::class, 'storefront_partners'],
+            'website projects' => [StorefrontProjectResource::class, StorefrontProject::class, 'storefront_projects'],
             'payment methods' => [StorefrontPaymentMethodResource::class, StorefrontPaymentMethod::class, 'storefront_payment_methods'],
             'faqs' => [CompanyFaqResource::class, CompanyFaq::class, 'company_faqs'],
             'quick replies' => [QuickReplyResource::class, QuickReply::class, 'company_quick_replies'],
@@ -120,6 +123,7 @@ class CatalogTrashTest extends TestCase
             'website statistics' => [StorefrontStatResource::class],
             'website certificates' => [StorefrontCertificationResource::class],
             'website partners' => [StorefrontPartnerResource::class],
+            'website projects' => [StorefrontProjectResource::class],
             'payment methods' => [StorefrontPaymentMethodResource::class],
         ];
     }

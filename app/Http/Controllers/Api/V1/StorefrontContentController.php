@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Models\Company;
 use App\Models\StorefrontCertification;
 use App\Models\StorefrontFaq;
 use App\Models\StorefrontPartner;
+use App\Models\StorefrontProject;
 use App\Models\StorefrontStat;
 use App\Models\StorefrontTestimonial;
 use App\Services\CompanyContext;
@@ -14,10 +16,10 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Collection;
 
 /**
- * The website's short content lists (Noor Solar move, step 5a): testimonials, FAQ, statistics, certificates and
- * partners, each one `{ "data": [...] }` in the owner's order, only what is switched on, and every text in the
- * request's language (`?lang=bn|en`, falling back to the text as entered). Same key, same company scope and same
- * "Next.js site enabled" gate as the rest of /api/v1/storefront/*.
+ * The website's content lists (Noor Solar move, steps 5a and 5b): testimonials, FAQ, statistics, certificates, partners
+ * and projects, each one `{ "data": [...] }` in the owner's order, only what is switched on, and every text in the
+ * request's language (`?lang=bn|en`, falling back to the text as entered). A project is also opened by its slug.
+ * Same key, same company scope and same "Next.js site enabled" gate as the rest of /api/v1/storefront/*.
  */
 class StorefrontContentController extends Controller
 {
@@ -88,10 +90,47 @@ class StorefrontContentController extends Controller
             ]));
     }
 
+    public function projects(): JsonResponse
+    {
+        $company = $this->context->company();
+
+        return $this->list(StorefrontProject::query()->active()->inWebsiteOrder()->get()
+            ->map(fn (StorefrontProject $row): array => $this->projectPayload($row, $company)));
+    }
+
+    public function project(string $slug): JsonResponse
+    {
+        $row = StorefrontProject::query()->active()->where('slug', $slug)->first();
+
+        if (! $row) {
+            return response()->json(['ok' => false, 'error' => 'project_not_found'], 404);
+        }
+
+        return response()->json(['data' => $this->projectPayload($row, $this->context->company())]);
+    }
+
     /** @param  Collection<int, array<string, mixed>>  $rows */
     protected function list($rows): JsonResponse
     {
         return response()->json(['data' => $rows->values()->all()]);
+    }
+
+    /** @return array<string, mixed> */
+    protected function projectPayload(StorefrontProject $row, Company $company): array
+    {
+        return [
+            'id' => $row->getKey(),
+            'slug' => $row->slug,
+            'title' => $row->translated('title'),
+            'client_name' => $row->translated('client_name'),
+            'location' => $row->translated('location'),
+            'project_type' => $row->translated('project_type'),
+            'products_supplied' => $row->translated('products_supplied'),
+            'capacity' => $row->translated('capacity'),
+            'completion_date' => $row->completion_date,
+            'summary' => $row->translated('summary'),
+            'image_url' => Media::url($row->image, $company),
+        ];
     }
 
     /** 250.00 is sent as 250, 12.50 as 12.5: the number the owner typed, not a string. */

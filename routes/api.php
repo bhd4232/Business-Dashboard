@@ -123,12 +123,14 @@ Route::prefix('v1/storefront')
         Route::get('pages', [StorefrontController::class, 'pages']);
         Route::get('pages/{slug}', [StorefrontController::class, 'page']);
 
-        // The website's short content lists (Noor Solar move, step 5a).
+        // The website's content lists (Noor Solar move, steps 5a and 5b).
         Route::get('testimonials', [StorefrontContentController::class, 'testimonials']);
         Route::get('faqs', [StorefrontContentController::class, 'faqs']);
         Route::get('stats', [StorefrontContentController::class, 'stats']);
         Route::get('certifications', [StorefrontContentController::class, 'certifications']);
         Route::get('partners', [StorefrontContentController::class, 'partners']);
+        Route::get('projects', [StorefrontContentController::class, 'projects']);
+        Route::get('projects/{slug}', [StorefrontContentController::class, 'project']);
 
         // Support chat for the Next.js site (19_SUPPORT_CHAT_PLAN.md): the Next.js server sends its own visitor token.
         SupportChatController::routes(SupportSurface::WEBSITE, 'api.storefront.');

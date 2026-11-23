@@ -7,6 +7,7 @@ use App\Models\CompanyApiKey;
 use App\Models\StorefrontCertification;
 use App\Models\StorefrontFaq;
 use App\Models\StorefrontPartner;
+use App\Models\StorefrontProject;
 use App\Models\StorefrontSetting;
 use App\Models\StorefrontStat;
 use App\Models\StorefrontTestimonial;
@@ -19,8 +20,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
- * GET /testimonials, /faqs, /stats, /certifications and /partners (Noor Solar move, step 5a): the website's short
- * content lists, in the owner's order, only what is switched on, each text in the visitor's language.
+ * GET /testimonials, /faqs, /stats, /certifications, /partners and /projects (Noor Solar move, steps 5a and 5b): the
+ * website's content lists, in the owner's order, only what is switched on, each text in the visitor's language.
  */
 class StorefrontApiContentListsTest extends TestCase
 {
@@ -47,6 +48,7 @@ class StorefrontApiContentListsTest extends TestCase
             'stats' => ['stats'],
             'certifications' => ['certifications'],
             'partners' => ['partners'],
+            'projects' => ['projects'],
         ];
     }
 
@@ -207,11 +209,117 @@ class StorefrontApiContentListsTest extends TestCase
         $this->assertNull($rows[2]['logo_url']);
     }
 
+    public function test_a_project_comes_with_everything_the_website_shows_in_the_visitors_language(): void
+    {
+        $image = app(CompanyStorageService::class)->publicDirectory($this->company, 'storefront/projects').'/gazipur.webp';
+
+        StorefrontProject::query()->create([
+            'title' => '500 kWp rooftop plant',
+            'slug' => 'gazipur-rooftop',
+            'client_name' => 'Sunrise Textile',
+            'location' => 'Gazipur, Bangladesh',
+            'project_type' => 'Industrial rooftop',
+            'products_supplied' => '620W N-Type TOPCon panels (810 pcs)',
+            'capacity' => '500 kWp',
+            'completion_date' => 'Q3 2024',
+            'summary' => 'A rooftop plant for a garment factory.',
+            'image' => $image,
+            'translations' => [
+                'title' => ['bn' => '৫০০ কিলোওয়াট ছাদ প্রকল্প'],
+                'project_type' => ['bn' => 'শিল্প ছাদ প্রকল্প'],
+                'summary' => ['bn' => 'একটি পোশাক কারখানার ছাদ প্রকল্প।'],
+            ],
+        ]);
+
+        $english = $this->api('projects')->json('data.0');
+        $this->assertSame(
+            ['id', 'slug', 'title', 'client_name', 'location', 'project_type', 'products_supplied', 'capacity', 'completion_date', 'summary', 'image_url'],
+            array_keys($english),
+        );
+        $this->assertSame('500 kWp rooftop plant', $english['title']);
+        $this->assertSame('gazipur-rooftop', $english['slug']);
+        $this->assertSame('Q3 2024', $english['completion_date']);
+        $this->assertStringContainsString('gazipur.webp', $english['image_url']);
+
+        $bangla = $this->api('projects', '?lang=bn')->json('data.0');
+        $this->assertSame('৫০০ কিলোওয়াট ছাদ প্রকল্প', $bangla['title']);
+        $this->assertSame('শিল্প ছাদ প্রকল্প', $bangla['project_type']);
+        $this->assertSame('একটি পোশাক কারখানার ছাদ প্রকল্প।', $bangla['summary']);
+        // No Bangla version of these was written: the English shows rather than a blank.
+        $this->assertSame('Sunrise Textile', $bangla['client_name']);
+        $this->assertSame('500 kWp', $bangla['capacity']);
+        $this->assertSame('620W N-Type TOPCon panels (810 pcs)', $bangla['products_supplied']);
+    }
+
+    public function test_projects_are_listed_in_the_owners_order_without_what_is_switched_off_or_deleted(): void
+    {
+        StorefrontProject::query()->create(['title' => 'Second', 'slug' => 'second', 'sort_order' => 2]);
+        StorefrontProject::query()->create(['title' => 'Hidden', 'slug' => 'hidden', 'sort_order' => 0, 'is_active' => false]);
+        StorefrontProject::query()->create(['title' => 'First', 'slug' => 'first', 'sort_order' => 1]);
+        StorefrontProject::query()->create(['title' => 'Deleted', 'slug' => 'deleted', 'sort_order' => 0])->delete();
+
+        $this->assertSame(['First', 'Second'], array_column($this->api('projects')->json('data'), 'title'));
+    }
+
+    public function test_a_project_opens_by_its_slug_in_the_visitors_language(): void
+    {
+        StorefrontProject::query()->create([
+            'title' => 'Factory supply',
+            'slug' => 'factory-supply',
+            'summary' => 'Panels and inverters.',
+            'translations' => ['title' => ['bn' => 'কারখানায় সরবরাহ']],
+        ]);
+
+        $english = $this->api('projects/factory-supply')->assertOk()->json('data');
+        $this->assertSame('Factory supply', $english['title']);
+        $this->assertNull($english['image_url']);
+
+        $bangla = $this->api('projects/factory-supply', '?lang=bn')->json('data');
+        $this->assertSame('কারখানায় সরবরাহ', $bangla['title']);
+        $this->assertSame('Panels and inverters.', $bangla['summary']);
+    }
+
+    public function test_a_project_that_is_off_deleted_unknown_or_another_companys_is_not_found(): void
+    {
+        StorefrontProject::query()->create(['title' => 'Off', 'slug' => 'off', 'is_active' => false]);
+        StorefrontProject::query()->create(['title' => 'Gone', 'slug' => 'gone'])->delete();
+
+        [$other] = $this->makeSite('Other Co', 'other-co');
+        app(CompanyContext::class)->set($other);
+        StorefrontProject::query()->create(['title' => 'Theirs', 'slug' => 'theirs']);
+        app(CompanyContext::class)->set($this->company);
+
+        foreach (['off', 'gone', 'missing', 'theirs'] as $slug) {
+            $this->api('projects/'.$slug)->assertNotFound()->assertJson(['ok' => false, 'error' => 'project_not_found']);
+        }
+    }
+
+    public function test_a_project_needs_the_company_key(): void
+    {
+        StorefrontProject::query()->create(['title' => 'Mine', 'slug' => 'mine']);
+
+        $this->getJson('/api/v1/storefront/projects/mine')->assertUnauthorized();
+    }
+
+    public function test_two_companies_can_use_the_same_project_address(): void
+    {
+        StorefrontProject::query()->create(['title' => 'Mine', 'slug' => 'rooftop']);
+
+        [$other, $otherToken] = $this->makeSite('Other Co', 'other-co');
+        app(CompanyContext::class)->set($other);
+        StorefrontProject::query()->create(['title' => 'Theirs', 'slug' => 'rooftop']);
+        app(CompanyContext::class)->set($this->company);
+
+        $this->assertSame('Mine', $this->api('projects/rooftop')->json('data.title'));
+        $this->assertSame('Theirs', $this->api('projects/rooftop', '', $otherToken)->json('data.title'));
+    }
+
     public function test_another_companys_content_never_shows(): void
     {
         StorefrontFaq::query()->create(['question' => 'Mine', 'answer' => 'a']);
         StorefrontStat::query()->create(['label' => 'My stat', 'value' => 1]);
         StorefrontPartner::query()->create(['name' => 'My partner']);
+        StorefrontProject::query()->create(['title' => 'My project', 'slug' => 'mine']);
 
         [$other, $otherToken] = $this->makeSite('Other Co', 'other-co');
         app(CompanyContext::class)->set($other);
@@ -219,16 +327,19 @@ class StorefrontApiContentListsTest extends TestCase
         StorefrontTestimonial::query()->create(['quote' => 'Theirs', 'author_name' => 'Them']);
         StorefrontCertification::query()->create(['name' => 'Their certificate']);
         StorefrontPartner::query()->create(['name' => 'Their partner']);
+        StorefrontProject::query()->create(['title' => 'Their project', 'slug' => 'theirs']);
         app(CompanyContext::class)->set($this->company);
 
         $this->assertSame(['Mine'], array_column($this->api('faqs')->json('data'), 'question'));
         $this->assertSame(['My stat'], array_column($this->api('stats')->json('data'), 'label'));
         $this->assertSame(['My partner'], array_column($this->api('partners')->json('data'), 'name'));
+        $this->assertSame(['My project'], array_column($this->api('projects')->json('data'), 'title'));
         $this->assertSame([], $this->api('testimonials')->json('data'));
         $this->assertSame([], $this->api('certifications')->json('data'));
 
         $this->assertSame(['Theirs'], array_column($this->api('faqs', '', $otherToken)->json('data'), 'question'));
         $this->assertSame(['Their partner'], array_column($this->api('partners', '', $otherToken)->json('data'), 'name'));
+        $this->assertSame(['Their project'], array_column($this->api('projects', '', $otherToken)->json('data'), 'title'));
     }
 
     // ------------------------------------------------------------ helpers

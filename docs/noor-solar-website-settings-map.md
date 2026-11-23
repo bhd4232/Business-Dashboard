@@ -87,7 +87,7 @@ Answers to the open questions of step 4. Nothing here is built yet unless marked
 
 Dropped with the cutover because the ERP is now the backend: `ErpSyncLog`, `/api/sync-catalog`, `/api/erp/*`, the old admin users page, and the `UploadedFile` table (files are copied into the company's storage by the import).
 
-## 5. The content lists (step 5a done; 5b, 5c to do) and the wiring (step 7)
+## 5. The content lists (steps 5a and 5b done; 5c to do) and the wiring (step 7)
 
 Admin: **Site → Website content**. API: one read-only list each (`docs/api/storefront-api.md`). Every row belongs to a company, has *Active* and *Sort order*, goes to Trash on delete, and refreshes the website when it is saved. The English text is the base column; the Bangla text is `translations.<field>.bn`.
 
@@ -99,8 +99,10 @@ Admin: **Site → Website content**. API: one read-only list each (`docs/api/sto
 | `Certification`: `name`, `issuer`, `description` (+ `Bn`), `image`, `sortOrder`, `isActive` | `storefront_certifications` | `GET /certifications` | **step 5a** |
 | `Partner`: `name`, `logo`, `url`, `sortOrder`, `isActive` (no Bangla columns in the old table either) | `storefront_partners` | `GET /partners` | **step 5a** |
 | `isSample` (all five) | not moved: see "Seed and sample rows" below | – | decision for step 6 |
-| `Project` | to build | to build | **step 5b** |
+| `Project`: `slug`, `title`, `clientName`, `location`, `projectType`, `productsSupplied`, `capacity`, `summary` (+ `Bn` of each), `completionDate` (text, no `Bn`), `image`, `sortOrder`, `isPublished` | `storefront_projects`: `slug`, `title`, `client_name`, `location`, `project_type`, `products_supplied`, `capacity`, `summary` (+ Bangla), `completion_date`, `image`, `sort_order`, `is_active` (`isPublished` becomes **Active**) | `GET /projects`, `GET /projects/{slug}` | **step 5b** |
 | `BlogPost` | to build | to build | **step 5c** |
+
+**Project columns that are not moved.** The old `Project` table also has `gallery` (a JSON list of pictures) and `clientLogo`. The old admin form has no field for either, no page of the website reads them, and the seed leaves them empty, so the ERP does not have them. The import (step 6) lists any row where one of them holds a value, so nothing is lost without the owner seeing it. `projectType` and `capacity` are free text in the old admin ("Industrial Rooftop", "350 kWp + 600 kWh"), not a fixed list, and stay free text. The old `slug` was unique over the whole table; in the ERP it is unique per company, and a project in Trash keeps its slug.
 
 **Seed and sample rows (decision for the import, step 6).** The old site's seed file `prisma/seed-content.ts` holds FAQs, three figures (250+ projects, 180+ clients, 99% accuracy), one certificate, seven partners and testimonials with named customers, and the website shows them as a fallback when a table is empty. Every seed row is flagged `isSample: false` in that file, and the old admin sets `isSample: false` on every save, so the flag cannot tell a real row from a seed row. Whether those figures and customer quotes are true is for the owner to say, and the ERP never invents business content. So the import will never copy the website's built-in fallback, will read only the rows of the database, will list every row in the dry-run (with its flag), and will write nothing until the owner has confirmed the list. A row the owner has not confirmed is not imported.
 

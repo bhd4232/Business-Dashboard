@@ -9381,5 +9381,21 @@
     "Answer text": "উত্তর",
     "Select the company that will own this :what.": "এই :what-এর মালিক কোম্পানিটি বেছে নিন।",
     "Turn off to keep it off the website without deleting it.": "মুছে না ফেলে ওয়েবসাইট থেকে সরিয়ে রাখতে বন্ধ করুন।",
-    "The website lists the lowest number first.": "ওয়েবসাইট সবচেয়ে কম সংখ্যাটিকে আগে দেখায়।"
+    "The website lists the lowest number first.": "ওয়েবসাইট সবচেয়ে কম সংখ্যাটিকে আগে দেখায়।",
+    "Client": "ক্লায়েন্ট",
+    "Project type": "প্রজেক্টের ধরন",
+    "Products supplied": "সরবরাহ করা পণ্য",
+    "Project photo": "প্রজেক্টের ছবি",
+    "Use English letters, numbers and hyphens only.": "শুধু ইংরেজি অক্ষর, সংখ্যা ও হাইফেন ব্যবহার করুন।",
+    "A finished job the website shows as a reference. Visitors see it in the Projects list and on its own page, so write only about work you really did.": "সম্পন্ন একটি কাজ, যা ওয়েবসাইট রেফারেন্স হিসেবে দেখায়। দর্শক এটি প্রজেক্টের তালিকায় ও এর নিজস্ব পাতায় দেখেন, তাই শুধু সত্যিই করা কাজ নিয়ে লিখুন।",
+    "The name visitors see, for example \"500 kWp rooftop plant, Gazipur\".": "দর্শক যে নামটি দেখবেন, যেমন \"500 kWp rooftop plant, Gazipur\"।",
+    "The address of the project page: /projects/your-slug. English letters, numbers and hyphens only. Changing it later breaks links already shared.": "প্রজেক্ট পাতার ঠিকানা: /projects/your-slug। শুধু ইংরেজি অক্ষর, সংখ্যা ও হাইফেন চলবে। পরে বদলালে আগে শেয়ার করা লিংক কাজ করবে না।",
+    "The company or site the work was done for. Leave it empty if the client does not want to be named.": "যাদের জন্য কাজটি করা হয়েছে, সেই প্রতিষ্ঠান বা সাইট। ক্লায়েন্ট নাম প্রকাশ করতে না চাইলে খালি রাখুন।",
+    "Town or district, for example \"Gazipur, Bangladesh\".": "শহর বা জেলা, যেমন \"Gazipur, Bangladesh\"।",
+    "The kind of site, in a few words, for example \"Industrial rooftop\" or \"Commercial factory\".": "সাইটটি কী ধরনের, কয়েকটি শব্দে, যেমন \"Industrial rooftop\" বা \"Commercial factory\"।",
+    "Typed as you want it shown, for example \"500 kWp\" or \"350 kWp + 600 kWh\".": "ওয়েবসাইটে যেভাবে দেখাতে চান সেভাবে লিখুন, যেমন \"500 kWp\" বা \"350 kWp + 600 kWh\"।",
+    "Typed as you want it shown, for example \"2024\" or \"Q3 2024\".": "ওয়েবসাইটে যেভাবে দেখাতে চান সেভাবে লিখুন, যেমন \"2024\" বা \"Q3 2024\"।",
+    "What you supplied, for example \"620W N-Type TOPCon panels (810 pcs), 30 kW inverters\".": "আপনি কী সরবরাহ করেছেন, যেমন \"620W N-Type TOPCon panels (810 pcs), 30 kW inverters\"।",
+    "A few sentences about the job. The website also uses it as the description that search engines show.": "কাজটি নিয়ে কয়েকটি বাক্য। ওয়েবসাইট এটিকে সার্চ ইঞ্জিনে দেখানো বিবরণ হিসেবেও ব্যবহার করে।",
+    "The main picture of the project, shown in the list and at the top of its page.": "প্রজেক্টের প্রধান ছবি, যা তালিকায় ও এর পাতার উপরে দেখানো হয়।"
 }

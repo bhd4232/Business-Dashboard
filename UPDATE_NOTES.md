@@ -1,5 +1,32 @@
 # Update Notes
 
+## 2026-11-23 — Projects (Noor Solar move, step 5b)
+
+Step 5b gives the old site's `Project` table a home in the ERP. Blog posts (5c) are separate because they have long text, tags and the daily auto-publish.
+
+What changed:
+- New screen **Site → Website content → Projects**: title, address of the page (filled from the title, editable), client, location, kind of project, capacity, completion time, what was supplied, summary, photo. English text with a Bangla version under each (AI icon, nothing automatic); capacity and completion time are typed as they should show and the completion time has no Bangla version.
+- Same rules as the other website lists: Active switch, Sort order, Trash on delete, website refresh on save; settings managers add and edit, only a Super Admin deletes, restores and deletes permanently.
+- API: `GET /api/v1/storefront/projects` (active, in the owner's order, text in the request's language) and `GET /api/v1/storefront/projects/{slug}` (404 `project_not_found` for a switched-off, deleted, unknown or another company's slug).
+- The page address is unique per company, and a project in Trash keeps its address. Found while testing: with one company chosen the company field is hidden, so the unique rule matched nothing and a duplicate address reached the database as a 500; it now falls back to the current company. The same pattern is in the Pages screen (`StorefrontPageResource`), which I did not touch (see below).
+- `docs/noor-solar-website-settings-map.md` section 5 maps the old `Project` fields. The old `gallery` and `clientLogo` columns are not moved: the old admin had no field for them and no page reads them; the import will list any row that has a value.
+
+Decisions taken here that the owner may change:
+- Old `isPublished` becomes **Active**, the same name as the other lists.
+- `projectType` and `capacity` stay free text (the old admin had free-text boxes, not a fixed list).
+
+Verification:
+- New and changed tests: `StorefrontApiContentListsTest` 31 passed, `WebsiteContentListsFormTest` 38 passed; `TranslationParityTest`, `InfoTip`, `MigrationIdentifierLength`, `MultiCompanyIsolation`, `CatalogTrash` and the delete tests: 160 passed.
+- Four mistakes put in on purpose were each caught by a test: detail without the Active filter, no address fill from the title, no address clean-up in the model, a list field that is not translated.
+- Full suite on the final code: 5009 passed, 2 skipped, 1 failed. The failure is `UserTrashTest` (`email_mailbox_user.user_id`), which also fails on a clean `main`; not touched.
+- Not checked: a real browser at phone width, a live MySQL migration, a real `docker build`.
+
+Needs Bangla review: the 16 new keys in `lang/bn.json` (project wording follows the ERP's existing "প্রজেক্ট").
+
+Open for the owner: the Pages screen has the same hidden-company slug rule and may show a 500 for a duplicate page address. Say the word and I will check and fix it with its own test.
+
+Commit status: committed and pushed to `claude/funny-lamport-a3a61v`; not on `main`.
+
 ## 2026-11-22 (night) — Owner answers for the Noor Solar move recorded (documentation only)
 
 Reason: the owner answered the open questions of step 4 and asked what else the old site had. The answers are written down so a later session does not ask again.

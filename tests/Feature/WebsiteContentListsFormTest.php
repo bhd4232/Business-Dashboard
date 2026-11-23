@@ -12,6 +12,10 @@ use App\Filament\Resources\StorefrontFaqs\Pages\ListStorefrontFaqs;
 use App\Filament\Resources\StorefrontFaqs\StorefrontFaqResource;
 use App\Filament\Resources\StorefrontPartners\Pages\CreateStorefrontPartner;
 use App\Filament\Resources\StorefrontPartners\StorefrontPartnerResource;
+use App\Filament\Resources\StorefrontProjects\Pages\CreateStorefrontProject;
+use App\Filament\Resources\StorefrontProjects\Pages\EditStorefrontProject;
+use App\Filament\Resources\StorefrontProjects\Pages\ListStorefrontProjects;
+use App\Filament\Resources\StorefrontProjects\StorefrontProjectResource;
 use App\Filament\Resources\StorefrontStats\Pages\CreateStorefrontStat;
 use App\Filament\Resources\StorefrontStats\Pages\EditStorefrontStat;
 use App\Filament\Resources\StorefrontStats\StorefrontStatResource;
@@ -23,6 +27,7 @@ use App\Models\Company;
 use App\Models\StorefrontCertification;
 use App\Models\StorefrontFaq;
 use App\Models\StorefrontPartner;
+use App\Models\StorefrontProject;
 use App\Models\StorefrontSetting;
 use App\Models\StorefrontStat;
 use App\Models\StorefrontTestimonial;
@@ -41,9 +46,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
- * The screens of the website's short content lists (Noor Solar move, step 5a): testimonials, FAQ, statistics,
- * certificates and partners. Each text is written in English and in Bangla on its own; who may open, change and delete
- * them is the same as for the other Site screens.
+ * The screens of the website's content lists (Noor Solar move, steps 5a and 5b): projects, testimonials, FAQ,
+ * statistics, certificates and partners. Each text is written in English and in Bangla on its own; who may open,
+ * change and delete them is the same as for the other Site screens.
  */
 class WebsiteContentListsFormTest extends TestCase
 {
@@ -255,6 +260,148 @@ class WebsiteContentListsFormTest extends TestCase
         $this->assertSame(0, StorefrontPartner::query()->count());
     }
 
+    public function test_a_project_is_saved_with_its_bangla_version_its_photo_and_an_address_made_from_the_title(): void
+    {
+        Storage::fake('public');
+
+        Livewire::test(CreateStorefrontProject::class)
+            ->assertSet('data.is_active', true)
+            ->fillForm(['title' => 'Gazipur Factory Rooftop'])
+            ->assertSet('data.slug', 'gazipur-factory-rooftop')
+            ->fillForm([
+                'client_name' => 'Sunrise Textile',
+                'location' => 'Gazipur, Bangladesh',
+                'project_type' => 'Industrial rooftop',
+                'capacity' => '500 kWp',
+                'completion_date' => 'Q3 2024',
+                'products_supplied' => '620W N-Type TOPCon panels (810 pcs)',
+                'summary' => 'A rooftop plant for a garment factory.',
+                'image' => [UploadedFile::fake()->image('plant.jpg', 1200, 800)],
+                'translations' => ['title' => ['bn' => 'গাজীপুর কারখানার ছাদ'], 'project_type' => ['bn' => 'শিল্প ছাদ প্রকল্প']],
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $row = StorefrontProject::query()->firstOrFail();
+
+        $this->assertSame($this->company->getKey(), $row->company_id);
+        $this->assertSame('gazipur-factory-rooftop', $row->slug);
+        $this->assertSame('Q3 2024', $row->completion_date);
+        $this->assertSame('গাজীপুর কারখানার ছাদ', $row->translationFor('title', 'bn'));
+        $this->assertSame('শিল্প ছাদ প্রকল্প', $row->translationFor('project_type', 'bn'));
+        $this->assertNull($row->translationFor('summary', 'bn'));
+        $this->assertStringContainsString('storefront/projects', $row->image);
+        $this->assertTrue(Storage::disk('public')->exists($row->image));
+    }
+
+    public function test_an_address_typed_by_hand_is_kept_when_the_title_is_filled_in(): void
+    {
+        Livewire::test(CreateStorefrontProject::class)
+            ->fillForm(['slug' => 'my-own-address'])
+            ->fillForm(['title' => 'Something else'])
+            ->assertSet('data.slug', 'my-own-address');
+    }
+
+    public function test_a_project_needs_a_title_and_an_address_of_english_letters_numbers_and_hyphens(): void
+    {
+        Livewire::test(CreateStorefrontProject::class)
+            ->fillForm(['title' => '', 'slug' => ''])
+            ->call('create')
+            ->assertHasFormErrors(['title' => 'required', 'slug' => 'required']);
+
+        foreach (['has space', 'পাতা', 'a/b', 'a.b'] as $slug) {
+            Livewire::test(CreateStorefrontProject::class)
+                ->fillForm(['title' => 'Plant', 'slug' => $slug])
+                ->call('create')
+                ->assertHasFormErrors(['slug' => 'regex']);
+        }
+
+        $this->assertSame(0, StorefrontProject::query()->count());
+    }
+
+    public function test_a_project_address_is_used_once_per_company_and_a_project_in_trash_still_holds_it(): void
+    {
+        $first = StorefrontProject::query()->create(['title' => 'First', 'slug' => 'rooftop']);
+
+        Livewire::test(CreateStorefrontProject::class)
+            ->fillForm(['title' => 'Second', 'slug' => 'rooftop'])
+            ->call('create')
+            ->assertHasFormErrors(['slug' => 'unique']);
+
+        $first->delete();
+
+        Livewire::test(CreateStorefrontProject::class)
+            ->fillForm(['title' => 'Second', 'slug' => 'rooftop'])
+            ->call('create')
+            ->assertHasFormErrors(['slug' => 'unique']);
+
+        $this->assertSame(0, StorefrontProject::query()->count());
+    }
+
+    public function test_editing_a_project_keeps_its_own_address_and_its_bangla_version(): void
+    {
+        $row = StorefrontProject::query()->create([
+            'title' => 'Old title',
+            'slug' => 'old-title',
+            'translations' => ['title' => ['bn' => 'পুরনো শিরোনাম']],
+        ]);
+
+        Livewire::test(EditStorefrontProject::class, ['record' => $row->getRouteKey()])
+            ->assertSet('data.slug', 'old-title')
+            ->assertSet('data.translations.title.bn', 'পুরনো শিরোনাম')
+            ->fillForm(['summary' => 'Now with a summary.', 'is_active' => false, 'sort_order' => 3])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $row->refresh();
+
+        $this->assertSame('old-title', $row->slug);
+        $this->assertSame('Now with a summary.', $row->summary);
+        $this->assertFalse($row->is_active);
+        $this->assertSame('পুরনো শিরোনাম', $row->translationFor('title', 'bn'));
+    }
+
+    public function test_an_address_with_capital_letters_is_saved_in_lower_case(): void
+    {
+        $row = StorefrontProject::query()->create(['title' => 'Plant', 'slug' => 'Gazipur_Plant']);
+
+        $this->assertSame('gazipur-plant', $row->slug);
+        $this->assertSame('project', StorefrontProject::normalizeSlug(''));
+        $this->assertSame('plant-title', StorefrontProject::query()->create(['title' => 'Plant Title', 'slug' => ''])->slug);
+    }
+
+    public function test_the_ai_icon_translates_one_project_field_only_when_it_is_clicked(): void
+    {
+        Http::fake(fn () => Http::response(['data' => ['translations' => [['translatedText' => 'গাজীপুর ছাদ প্রকল্প']]]]));
+        StorefrontSetting::query()->create([
+            'company_id' => $this->company->getKey(),
+            'site_type' => StorefrontSetting::SITE_NEXTJS,
+            'is_published' => true,
+            'nextjs_site_enabled' => true,
+            'nextjs_site_domain' => 'noor.example.test',
+            'translation_credentials' => ['api_key' => 'key-a'],
+        ]);
+
+        $page = Livewire::test(CreateStorefrontProject::class)
+            ->fillForm(['title' => 'Gazipur rooftop plant', 'summary' => 'A rooftop plant.'])
+            ->assertSet('data.translations.title.bn', null);
+
+        Http::assertNothingSent();
+
+        $page->callFormComponentAction('translations.title.bn', 'translateToBanglaTitle')
+            ->assertSet('data.translations.title.bn', 'গাজীপুর ছাদ প্রকল্প')
+            ->assertSet('data.translations.summary.bn', null);
+    }
+
+    public function test_the_project_list_page_opens_and_lists_the_projects(): void
+    {
+        StorefrontProject::query()->create(['title' => 'Gazipur rooftop plant', 'slug' => 'gazipur']);
+
+        Livewire::test(ListStorefrontProjects::class)
+            ->assertSuccessful()
+            ->assertSee('Gazipur rooftop plant');
+    }
+
     public function test_editing_a_record_keeps_its_bangla_version_and_changes_what_was_typed(): void
     {
         $faq = StorefrontFaq::query()->create([
@@ -298,16 +445,18 @@ class WebsiteContentListsFormTest extends TestCase
         return [
             'testimonial' => [EditStorefrontTestimonial::class, StorefrontTestimonial::class],
             'certificate' => [EditStorefrontCertification::class, StorefrontCertification::class],
+            'project' => [EditStorefrontProject::class, StorefrontProject::class],
         ];
     }
 
     #[DataProvider('editPages')]
     public function test_the_delete_button_asks_for_the_name_and_the_record_goes_to_trash(string $page, string $model): void
     {
-        $row = $model === StorefrontTestimonial::class
-            ? StorefrontTestimonial::query()->create(['quote' => 'Great', 'author_name' => 'Rahim'])
-            : StorefrontCertification::query()->create(['name' => 'IEC 61215']);
-        $name = $row instanceof StorefrontTestimonial ? 'Rahim' : 'IEC 61215';
+        [$row, $name] = match ($model) {
+            StorefrontTestimonial::class => [StorefrontTestimonial::query()->create(['quote' => 'Great', 'author_name' => 'Rahim']), 'Rahim'],
+            StorefrontProject::class => [StorefrontProject::query()->create(['title' => 'Gazipur plant', 'slug' => 'gazipur-plant']), 'Gazipur plant'],
+            default => [StorefrontCertification::query()->create(['name' => 'IEC 61215']), 'IEC 61215'],
+        };
 
         Livewire::test($page, ['record' => $row->getRouteKey()])
             ->callAction('delete', data: ['confirmation' => 'wrong name'])
@@ -327,6 +476,7 @@ class WebsiteContentListsFormTest extends TestCase
     public static function resources(): array
     {
         return [
+            'projects' => [StorefrontProjectResource::class],
             'testimonials' => [StorefrontTestimonialResource::class],
             'faq' => [StorefrontFaqResource::class],
             'statistics' => [StorefrontStatResource::class],
@@ -366,7 +516,7 @@ class WebsiteContentListsFormTest extends TestCase
         $this->assertTrue($resource::hasPage('trash'));
     }
 
-    public function test_the_site_menu_has_one_website_content_row_followed_by_the_five_screens(): void
+    public function test_the_site_menu_has_one_website_content_row_followed_by_the_six_screens(): void
     {
         $labels = array_map(
             fn (NavigationItem $item): string => $item->getLabel(),
@@ -378,8 +528,8 @@ class WebsiteContentListsFormTest extends TestCase
         $row = array_search(__('Website Content'), $labels, true);
 
         $this->assertSame(
-            [__('Testimonials'), __('FAQ'), __('Statistics'), __('Certificates'), __('Partners')],
-            array_slice($labels, $row + 1, 5),
+            [__('Projects'), __('Testimonials'), __('FAQ'), __('Statistics'), __('Certificates'), __('Partners')],
+            array_slice($labels, $row + 1, 6),
         );
     }
 
