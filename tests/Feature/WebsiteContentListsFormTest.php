@@ -516,7 +516,7 @@ class WebsiteContentListsFormTest extends TestCase
         $this->assertTrue($resource::hasPage('trash'));
     }
 
-    public function test_the_site_menu_has_one_website_content_row_followed_by_the_six_screens(): void
+    public function test_the_site_menu_has_one_website_content_row_followed_by_the_seven_screens(): void
     {
         $labels = array_map(
             fn (NavigationItem $item): string => $item->getLabel(),
@@ -528,8 +528,8 @@ class WebsiteContentListsFormTest extends TestCase
         $row = array_search(__('Website Content'), $labels, true);
 
         $this->assertSame(
-            [__('Projects'), __('Testimonials'), __('FAQ'), __('Statistics'), __('Certificates'), __('Partners')],
-            array_slice($labels, $row + 1, 6),
+            [__('Blog posts'), __('Projects'), __('Testimonials'), __('FAQ'), __('Statistics'), __('Certificates'), __('Partners')],
+            array_slice($labels, $row + 1, 7),
         );
     }
 

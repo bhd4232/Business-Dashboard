@@ -10,7 +10,6 @@ use App\Filament\Resources\StorefrontProjects\Pages\EditStorefrontProject;
 use App\Filament\Resources\StorefrontProjects\Pages\ListStorefrontProjects;
 use App\Filament\Resources\StorefrontProjects\Pages\TrashedStorefrontProjects;
 use App\Models\StorefrontProject;
-use App\Services\CompanyContext;
 use BackedEnum;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
@@ -84,18 +83,7 @@ class StorefrontProjectResource extends Resource
                             ->columnSpanFull(),
                         'title',
                     ),
-                    TextInput::make('slug')
-                        ->label(__('Slug'))
-                        ->required()
-                        ->maxLength(120)
-                        ->regex('/^[A-Za-z0-9_-]+$/')
-                        ->unique(table: 'storefront_projects', column: 'slug', ignoreRecord: true, modifyRuleUsing: fn ($rule, Get $get) => $rule->where('company_id', $get('company_id') ?: app(CompanyContext::class)->id()))
-                        ->validationMessages([
-                            'unique' => __('This is already used, possibly by an item in Trash. Use another one, or restore or permanently delete the one in Trash.'),
-                            'regex' => __('Use English letters, numbers and hyphens only.'),
-                        ])
-                        ->infoTip(__('The address of the project page: /projects/your-slug. English letters, numbers and hyphens only. Changing it later breaks links already shared.'))
-                        ->columnSpanFull(),
+                    static::slugField('storefront_projects', 120, __('The address of the project page: /projects/your-slug. English letters, numbers and hyphens only. Changing it later breaks links already shared.')),
                     ...BanglaCompanion::pair(
                         TextInput::make('client_name')
                             ->label(__('Client'))

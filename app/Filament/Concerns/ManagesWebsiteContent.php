@@ -94,6 +94,28 @@ trait ManagesWebsiteContent
         ];
     }
 
+    /**
+     * The address part of a page of its own (a project, a blog post): English letters, numbers and hyphens, unique inside
+     * the company. A row in Trash keeps its address, so the rule counts it too. With one company chosen the company field
+     * is hidden and empty, so the current company is used: without it the rule matches nothing and a duplicate reaches the
+     * database as an error page.
+     */
+    protected static function slugField(string $table, int $maxLength, string $tip): TextInput
+    {
+        return TextInput::make('slug')
+            ->label(__('Slug'))
+            ->required()
+            ->maxLength($maxLength)
+            ->regex('/^[A-Za-z0-9_-]+$/')
+            ->unique(table: $table, column: 'slug', ignoreRecord: true, modifyRuleUsing: fn ($rule, Get $get) => $rule->where('company_id', $get('company_id') ?: app(CompanyContext::class)->id()))
+            ->validationMessages([
+                'unique' => __('This is already used, possibly by an item in Trash. Use another one, or restore or permanently delete the one in Trash.'),
+                'regex' => __('Use English letters, numbers and hyphens only.'),
+            ])
+            ->infoTip($tip)
+            ->columnSpanFull();
+    }
+
     /** A picture on the company's public disk, compressed to WebP on upload. */
     protected static function pictureUpload(string $name, string $label, string $area, ?string $tip = null): FileUpload
     {

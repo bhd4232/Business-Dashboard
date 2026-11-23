@@ -7,6 +7,7 @@ use App\Services\ContentTranslationService;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Field;
+use Filament\Forms\Components\MarkdownEditor;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\RichEditor\RichContentRenderer;
 use Filament\Forms\Components\Textarea;
@@ -36,6 +37,7 @@ final class BanglaCompanion
     {
         $companion = match (true) {
             $english instanceof RichEditor => self::richText($field),
+            $english instanceof MarkdownEditor => self::markdown($field),
             $english instanceof Textarea => self::textarea($field),
             default => self::text($field),
         };
@@ -78,6 +80,34 @@ final class BanglaCompanion
             ->infoTip(self::hint())
             ->hintAction(self::translateAction($field))
             ->columnSpanFull();
+    }
+
+    /** A Markdown box, for text the website renders from Markdown (a blog post). Same toolbar as the English box. */
+    public static function markdown(string $field): MarkdownEditor
+    {
+        return MarkdownEditor::make(self::path($field))
+            ->label(__('Bangla version'))
+            ->toolbarButtons(self::markdownToolbar())
+            ->infoTip(self::hint())
+            ->hintAction(self::translateAction($field))
+            ->columnSpanFull();
+    }
+
+    /**
+     * The Markdown toolbar without "attach files": a picture attached there would go to the default disk, not to the
+     * company's public storage, and the website could not show it.
+     *
+     * @return array<int, array<int, string>>
+     */
+    public static function markdownToolbar(): array
+    {
+        return [
+            ['bold', 'italic', 'strike', 'link'],
+            ['heading'],
+            ['blockquote', 'codeBlock', 'bulletList', 'orderedList'],
+            ['table'],
+            ['undo', 'redo'],
+        ];
     }
 
     /** The AI icon of a Bangla field. It translates the English field into this field, and only when it is clicked. */

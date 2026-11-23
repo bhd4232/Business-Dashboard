@@ -13,6 +13,7 @@ use App\Filament\Resources\ProductCarousels\ProductCarouselResource;
 use App\Filament\Resources\ProductReviews\Pages\TrashedProductReviews;
 use App\Filament\Resources\ProductReviews\ProductReviewResource;
 use App\Filament\Resources\QuickReplies\QuickReplyResource;
+use App\Filament\Resources\StorefrontBlogPosts\StorefrontBlogPostResource;
 use App\Filament\Resources\StorefrontCertifications\StorefrontCertificationResource;
 use App\Filament\Resources\StorefrontFaqs\StorefrontFaqResource;
 use App\Filament\Resources\StorefrontPages\StorefrontPageResource;
@@ -30,6 +31,7 @@ use App\Models\Product;
 use App\Models\ProductCarousel;
 use App\Models\ProductReview;
 use App\Models\QuickReply;
+use App\Models\StorefrontBlogPost;
 use App\Models\StorefrontCertification;
 use App\Models\StorefrontFaq;
 use App\Models\StorefrontPage;
@@ -91,6 +93,7 @@ class CatalogTrashTest extends TestCase
             'website certificates' => [StorefrontCertificationResource::class, StorefrontCertification::class, 'storefront_certifications'],
             'website partners' => [StorefrontPartnerResource::class, StorefrontPartner::class, 'storefront_partners'],
             'website projects' => [StorefrontProjectResource::class, StorefrontProject::class, 'storefront_projects'],
+            'website blog posts' => [StorefrontBlogPostResource::class, StorefrontBlogPost::class, 'storefront_blog_posts'],
             'payment methods' => [StorefrontPaymentMethodResource::class, StorefrontPaymentMethod::class, 'storefront_payment_methods'],
             'faqs' => [CompanyFaqResource::class, CompanyFaq::class, 'company_faqs'],
             'quick replies' => [QuickReplyResource::class, QuickReply::class, 'company_quick_replies'],
@@ -124,6 +127,7 @@ class CatalogTrashTest extends TestCase
             'website certificates' => [StorefrontCertificationResource::class],
             'website partners' => [StorefrontPartnerResource::class],
             'website projects' => [StorefrontProjectResource::class],
+            'website blog posts' => [StorefrontBlogPostResource::class],
             'payment methods' => [StorefrontPaymentMethodResource::class],
         ];
     }

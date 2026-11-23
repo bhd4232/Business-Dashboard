@@ -198,6 +198,42 @@ Images are absolute links, `null` when there is none.
 | `GET /projects` | `id, slug, title, client_name, location, project_type, products_supplied, capacity, completion_date, summary, image_url`. `capacity` and `completion_date` are text as the owner typed them (`"500 kWp"`, `"Q3 2024"`); `completion_date` has no Bangla version. |
 | `GET /projects/{slug}` | One project, the same fields, in `{ "data": {...} }`. `404 {"ok":false,"error":"project_not_found"}` for a slug that is switched off, in Trash, unknown, or another company's. A slug is unique per company, so two companies can both have `rooftop`. |
 
+### The blog: `GET /blog` and `GET /blog/{slug}`
+Admin: *Site → Website content → Blog posts*. Only **Published** posts, newest first by their publish date (the same
+moment: the later one first), in the visitor's language (§2.1). Posts of another company never appear, and a slug is
+unique per company.
+
+`GET /blog?page=1&per_page=9&tag=&q=` returns `{ "data": [card, ...], "meta": {current_page, last_page, per_page, total} }`.
+`per_page` defaults to 9 and is held between 1 and 50. `tag` lists the posts that carry that tag, `q` the posts whose title,
+summary, text or tags contain the words, both in English or Bangla and ignoring case; a `%` or `_` typed by a visitor is a plain character.
+A card is `id, slug, title, excerpt, cover_image_url, cover_alt, tags, author_name, published_at, reading_minutes`:
+`tags` is a list (the admin types them with commas), `published_at` an ISO 8601 time, `reading_minutes` the length of
+the text in the shown language at 200 words a minute (at least 1), and `excerpt` / `cover_alt` / `cover_image_url` are `null` when empty. A card has no article text.
+
+`GET /blog/{slug}` returns `{ "data": card + {content_markdown, meta_title, meta_description, has_bangla, updated_at}, "related": [card, card, card] }`.
+`content_markdown` is the article as the admin wrote it, **Markdown** (headings, lists, tables, links, bold), for the website's own Markdown renderer.
+`meta_title` and `meta_description` fall back to the title and the summary (`null` when there is no summary); `has_bangla` is true when the post has a Bangla title or text;
+`related` is the three newest other published posts. A draft, a post in Trash, an unknown slug or another company's slug is
+`404 {"ok":false,"error":"post_not_found"}`.
+
+### `POST /api/v1/blog/articles` (the daily article automation)
+Publishes one article, for the GitHub workflow that posts the files of `articles/queue/`. It needs a key of the type
+**Blog publishing** (*Settings → Integrations → Website API → Generate API key → Key type*), sent as `Authorization: Bearer <key>`.
+That key opens this one route and nothing else, and a Website key cannot publish (`403 wrong_key_scope`). At most 30 calls a minute.
+
+The body is the article file exactly as the old site took it, so the files and the program that writes them need no change
+(camel-case names, the same limits): `slug` (lower case, hyphens, 10 to 120 characters), `title` (3-200), `titleBn` (3-200),
+`excerpt` (50-400), `excerptBn` (50-400), `content` (Markdown, at least 2000 characters), `contentBn` (at least 2000), and optional
+`coverImage` (an `http(s)` address), `tags`, `tagsBn` (200), `metaTitle`, `metaTitleBn` (200), `metaDescription`, `metaDescriptionBn` (300), `authorName` (100).
+The post is **published at once**, dated now, and the website is told to refresh.
+
+| Answer | When |
+|---|---|
+| `201 {"ok":true,"id":..,"slug":".."}` | published |
+| `409 {"ok":false,"error":"slug_taken","slug":".."}` | the slug exists, even as a post in Trash; nothing is changed (the workflow reads it as "already published, skip") |
+| `422` with the field errors | a rule above is broken; nothing is saved |
+| `401` / `403` | no key, a wrong key, a revoked key / a key of another type |
+
 ### The site design: `design`, `home_sections` and the footer
 
 Everything below is set in the Next.js row's **Website Design** tab (and the Footer Builder) and is already
@@ -535,7 +571,7 @@ descriptions, collections) show up when the website's safety-net cache expires (
 
 ## 8. Not in this API yet
 
-Blog posts and projects (the old site's `BlogPost` and `Project`) are not in this API yet; they follow in step 5b / 5c of the Noor Solar move.
+Inline pictures inside a blog article: the article editor has no "attach file" button yet, so a picture in the text has to be a full web address typed in Markdown. The cover picture works.
 
 Not translated yet: the menus and footer links, the footer blocks, the homepage section texts (`home_sections`,
 `design`), the trust items and bulk-pricing rows, variation labels, and product search by a Bangla name (search

@@ -87,7 +87,7 @@ Answers to the open questions of step 4. Nothing here is built yet unless marked
 
 Dropped with the cutover because the ERP is now the backend: `ErpSyncLog`, `/api/sync-catalog`, `/api/erp/*`, the old admin users page, and the `UploadedFile` table (files are copied into the company's storage by the import).
 
-## 5. The content lists (steps 5a and 5b done; 5c to do) and the wiring (step 7)
+## 5. The content lists (steps 5a, 5b and 5c done) and the wiring (step 7)
 
 Admin: **Site → Website content**. API: one read-only list each (`docs/api/storefront-api.md`). Every row belongs to a company, has *Active* and *Sort order*, goes to Trash on delete, and refreshes the website when it is saved. The English text is the base column; the Bangla text is `translations.<field>.bn`.
 
@@ -100,7 +100,11 @@ Admin: **Site → Website content**. API: one read-only list each (`docs/api/sto
 | `Partner`: `name`, `logo`, `url`, `sortOrder`, `isActive` (no Bangla columns in the old table either) | `storefront_partners` | `GET /partners` | **step 5a** |
 | `isSample` (all five) | not moved: see "Seed and sample rows" below | – | decision for step 6 |
 | `Project`: `slug`, `title`, `clientName`, `location`, `projectType`, `productsSupplied`, `capacity`, `summary` (+ `Bn` of each), `completionDate` (text, no `Bn`), `image`, `sortOrder`, `isPublished` | `storefront_projects`: `slug`, `title`, `client_name`, `location`, `project_type`, `products_supplied`, `capacity`, `summary` (+ Bangla), `completion_date`, `image`, `sort_order`, `is_active` (`isPublished` becomes **Active**) | `GET /projects`, `GET /projects/{slug}` | **step 5b** |
-| `BlogPost` | to build | to build | **step 5c** |
+| `BlogPost`: `slug`, `title`, `excerpt`, `content`, `coverAlt`, `tags`, `metaTitle`, `metaDescription` (+ `Bn` of each), `authorName`, `coverImage`, `status` DRAFT / PUBLISHED, `publishedAt` | `storefront_blog_posts`: `slug`, `title`, `excerpt`, `content` (Markdown), `cover_alt`, `tags` (comma separated), `meta_title`, `meta_description` (+ Bangla), `author_name`, `cover_image`, `is_published`, `published_at` | `GET /blog`, `GET /blog/{slug}`, `POST /api/v1/blog/articles` | **step 5c** |
+
+**Blog notes for the import (step 6).** `content` is Markdown in the old table and stays Markdown (the website's own `MarkdownRenderer` keeps rendering it). `status` PUBLISHED becomes `is_published` on and DRAFT off; `publishedAt` is kept. The old `coverImage` is a path such as `/uploads/blog/...`, so the import copies the file into the company's storage; any other row column (`isSample`) is not moved. The old seed file `prisma/seed-blog.ts` holds 14 sample posts that the website shows when the table is empty: the import reads only database rows and never copies that built-in fallback. **The 20 files of `articles/queue/` are most likely live already:** the old workflow posts every file of that folder on each push to `main` and skips a slug that exists (409), so those articles are probably in the database as PUBLISHED. The import therefore reads the database first, and a queue file is brought in as a **draft** only when its slug is not in the database. The old admin's inline picture upload in the article text is not built in the ERP (see `docs/api/storefront-api.md` §8).
+
+**Blog auto-publish.** The old `/api/cron/publish-blog` (header `x-blog-publish-secret`) is replaced by `POST /api/v1/blog/articles` with a "Blog publishing" API key. At the cutover (step 9) the workflow `.github/workflows/daily-publish.yml` of the website repository changes its `PUBLISH_URL` and sends `Authorization: Bearer <key>` instead of the secret header; the article files stay as they are. Until then the old endpoint keeps working.
 
 **Project columns that are not moved.** The old `Project` table also has `gallery` (a JSON list of pictures) and `clientLogo`. The old admin form has no field for either, no page of the website reads them, and the seed leaves them empty, so the ERP does not have them. The import (step 6) lists any row where one of them holds a value, so nothing is lost without the owner seeing it. `projectType` and `capacity` are free text in the old admin ("Industrial Rooftop", "350 kWp + 600 kWh"), not a fixed list, and stay free text. The old `slug` was unique over the whole table; in the ERP it is unique per company, and a project in Trash keeps its slug.
 

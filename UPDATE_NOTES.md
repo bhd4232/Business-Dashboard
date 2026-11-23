@@ -1,5 +1,36 @@
 # Update Notes
 
+## 2026-11-23 (b) — Blog and daily article publishing (Noor Solar move, step 5c)
+
+Step 5c gives the old site's `BlogPost` table a home in the ERP and moves the daily article automation with it.
+
+What changed:
+- New screen **Site → Website content → Blog posts**: title, address, short summary, Markdown article text, cover picture and its description, tags, author, SEO title and description, Published switch and Publish date. English text with a Bangla version under each; the Bangla text is a Markdown box too. A new post is a draft; publishing fills the date.
+- API: `GET /api/v1/storefront/blog` (page, `per_page`, `tag`, `q`; newest first; reading minutes) and `GET /api/v1/storefront/blog/{slug}` (Markdown text, SEO fallbacks, `has_bangla`, three related posts).
+- `POST /api/v1/blog/articles` replaces `/api/cron/publish-blog`: it takes the old article file unchanged, publishes at once, answers 409 for a slug that exists. It needs the new key type **Blog publishing**, which opens only this route.
+- Shared pieces touched: `BanglaCompanion::pair()` now pairs a Markdown box (the foundation file of the translation session; a new `match` arm and two small methods, nothing existing changed), `ManagesWebsiteContent::slugField()` (projects now use it too), `CompanyApiKey` (new key type).
+- `docs/noor-solar-website-settings-map.md` section 5 maps the old `BlogPost` fields and lists the notes for the import.
+
+Decisions taken here that the owner may change:
+- The article text stays **Markdown**, the form the website's renderer and the daily files already use, so the website's design does not change. The API sends it as `content_markdown`.
+- Tags stay one comma-separated text per language, as in the old table; the API sends them as a list.
+- The old blog had no scheduled publishing and neither does this one: Published on means live now.
+- The author name is not translated (the old table had no Bangla author).
+- A picture attached inside the article text is **not built** (the Markdown toolbar has no "attach files"); the old admin had one. The old uploads were served by the website itself; here a picture would have to be on the company's public storage and shown with an absolute address. Say if you want it.
+
+Found while checking: the 20 files in `articles/queue/` are most likely live already (the old workflow posts the whole folder on every push and skips what exists), so they are probably PUBLISHED in the old database. The decision "import them as drafts" is applied in the import (step 6) only to a queue file whose slug is not in the database.
+
+Verification:
+- New tests: `StorefrontApiBlogTest` 15, `StorefrontApiBlogPublishTest` 28, `WebsiteBlogPostsFormTest` 10 passed; `WebsiteContentListsFormTest` (menu now has seven screens), `SyncApiTurnedOffTest`, translation parity, info-tip, migration-name, multi-company and Trash guards, `IntegrationsPageTest`: 235 passed in the guard run.
+- Six mistakes put in on purpose were each caught by a test: no Markdown Bangla box, no publish date, no newest-first order, no escaping of `%` and `_` in a search, the article listed among its own related posts, the Bangla tags ignored. The seventh (the "slug is in Trash" check in the publish call) is also answered by the database's unique index, so removing only that check changes nothing the caller sees.
+- A search with `%` failed on the first run: SQLite treats a backslash as a plain character, MySQL as the escape character. It now escapes with `!` and `ESCAPE '!'`, which both accept. **Not run on a real MySQL**: the search over the Bangla text uses `translations->…->bn` inside `LIKE`, which Laravel writes as `json_unquote(json_extract(…))` on MySQL.
+- Full suite on the final code: 5065 passed, 2 skipped, 1 failed. The failure is `UserTrashTest` (`email_mailbox_user.user_id`), which also fails on a clean `main`; not touched.
+- Not checked: a real browser at phone width, the Markdown box in a real browser, a live MySQL migration, a real `docker build`.
+
+Needs Bangla review: the 23 new keys in `lang/bn.json`.
+
+Commit status: committed and pushed to branch `claude/funny-lamport-a3a61v`; not on `main`.
+
 ## 2026-11-23 — Projects (Noor Solar move, step 5b)
 
 Step 5b gives the old site's `Project` table a home in the ERP. Blog posts (5c) are separate because they have long text, tags and the daily auto-publish.
