@@ -2,6 +2,10 @@
 
 ### Added
 
+- **Setup checklist uses a compact progress panel and checklist rows.** 2026-11-23. CRM → Setup checklist now has a compact progress card, nine compact step rows/cards, full-width Set up/Open on phones, and every step hint in the shared ⓘ icon. The existing Go live / practice-mode actions, nine completion rules, detail counts, links, company scope and crm.view permission are unchanged. No new step or KPI was added.
+
+### Added
+
 - **AI Inbox Report uses compact KPIs and card-only channels on phones.** 2026-11-23. CRM → AI Inbox Report keeps its nine existing measures and period switch but presents them as compact 2-column phone / 3-column desktop KPI cards. Reasons stay a compact list; By channel uses the same table on desktop and card figures on phones. The page explanation is in the shared ⓘ icon. Report values, period choices, first-reply/late calculations, channel figures, company scope and crm.view access are unchanged; no KPI was added.
 
 ### Added
@@ -164,6 +168,7 @@
 
 ### Technical Notes
 
+- Setup checklist pilot: `AiSetupChecklist` adds `getHeading` with the shared InfoTip; `resources/views/filament/pages/ai-setup-checklist.blade.php` keeps the nine existing steps and actions in a compact `zz-setup-*` progress/checklist layout, with each existing hint moved to `<x-info-tip>`. `theme.css` holds the scoped responsive rules. No service, completion rule, detail, link, live/practice action or permission changed. Tests: `AiSetupChecklistPilotTest` 3 passed (20 assertions); checklist/practice regression 21 passed (97); translation/info-tip 4 passed (31,724).
 - AI Inbox Report pilot: `AiInboxReport` adds `getHeading` with the shared InfoTip; `resources/views/filament/pages/ai-inbox-report.blade.php` keeps the same report array and period method but renders `zz-air-*` KPI cards, reason rows, a desktop channel table and phone channel cards. `theme.css` holds the scoped responsive rules. No service, query, KPI, period or permission rule changed. Tests: `AiInboxReportPilotTest` 3 passed (20 assertions); report regression 6 passed (43); translation/info-tip 4 passed (31,720).
 - Unanswered questions pilot: `UnansweredQuestions` adds `getHeading` with the shared InfoTip, `getPageClasses` (`zz-list-page zz-unanswered-page`), a dedicated `filament.pages.unanswered-questions` view, compact customer/question/why columns, customer search and a phone `ViewColumn` in `filament/unanswered-questions/card.blade.php`. Add FAQ / Add knowledge / Open inbox remain the same actions. Scoped `zz-unanswered-*` CSS supplies the two-line table, phone cards and phone action rows. The 30-day query, `questionFor()`, FAQ cache clearing, validation, company scope and permissions are untouched. Tests: `UnansweredQuestionsPilotTest` 3 passed (27 assertions); knowledge/Agent Desk regression 25 passed (172); translation/info-tip 4 passed (31,712).
 - To chase pilot: `resources/views/filament/pages/to-chase.blade.php` keeps every Livewire binding and action but groups the existing filters into a compact card and the derived rows into `zz-chase-*` rows; the filter InfoTip moves to the section heading. `theme.css` adds scoped desktop/tablet/phone layouts, source chips and phone buttons. `ToChase`/`ToChaseService` are unchanged. Tests: `ToChasePilotTest` 3 passed (23 assertions); To chase/Blade InfoTip regression 18 passed (59); translation/info-tip 4 passed (31,704).

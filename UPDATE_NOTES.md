@@ -1,5 +1,24 @@
 # Update Notes
 
+## 2026-11-23 — Setup checklist pilot
+
+What changed:
+- CRM → Setup checklist now has a compact progress panel and compact step rows/cards.
+- Step hints moved into the shared ⓘ icon; Set up/Open is full width on phones.
+- Go live / Back to practice mode actions remain in the page header.
+
+Verification:
+- `AiSetupChecklistPilotTest` 3 passed (20 assertions); checklist/practice-mode regression 21 passed (97); translation/info-tip 4 passed (31,724); browser checks at 320/360/390/768/1366/1440 in English and Bangla; dark mode. Captures in `docs/design/setup-checklist-pilot/`.
+- `npm run build` passed.
+
+Unchanged:
+- Nine steps, completion rules, detail counts, links, live/practice mode, Go live actions, company scope and `crm.view` access.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
+# Update Notes
+
 ## 2026-11-23 — AI Inbox Report pilot
 
 What changed:

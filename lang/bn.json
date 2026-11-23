@@ -7925,5 +7925,6 @@
     "Time :time": "সময় :time",
     "Questions the AI handed to the team because no saved answer matched. Add a FAQ or knowledge document so it can answer next time.": "সংরক্ষিত উত্তরের সাথে মিল না পাওয়ায় AI যে প্রশ্নগুলো টিমের কাছে হস্তান্তর করেছে। পরেরবার উত্তর দেওয়ার জন্য একটি FAQ বা নলেজ ডকুমেন্ট যোগ করুন।",
     "Report period": "রিপোর্টের সময়কাল",
-    "How much the AI handles, how often it hands chats to the team, and how quickly people answer. Response time starts at the handover.": "AI কতটা সামলাচ্ছে, কতবার টিমকে চ্যাট হস্তান্তর করছে এবং মানুষ কত দ্রুত উত্তর দিচ্ছে। উত্তর দেওয়ার সময় হস্তান্তরের মুহূর্ত থেকে গোনা হয়।"
+    "How much the AI handles, how often it hands chats to the team, and how quickly people answer. Response time starts at the handover.": "AI কতটা সামলাচ্ছে, কতবার টিমকে চ্যাট হস্তান্তর করছে এবং মানুষ কত দ্রুত উত্তর দিচ্ছে। উত্তর দেওয়ার সময় হস্তান্তরের মুহূর্ত থেকে গোনা হয়।",
+    "Finish these steps in any order. Each turns done by itself when the required data exists; Go live is the last switch.": "এই ধাপগুলো যেকোনো ক্রমে সম্পন্ন করুন। প্রয়োজনীয় তথ্য তৈরি হলে প্রতিটি ধাপ নিজে থেকেই সম্পন্ন হবে; Go live হলো শেষ সুইচ।"
 }
