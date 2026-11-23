@@ -1,0 +1,5299 @@
+/*
+ * The redesigned ("pilot") pages that the IMS office and investor panels share
+ * with the admin panel: Investors, Investor Groups, Investment Projects and
+ * Records, Project Settlements, Payout Batches, Investor Requests and Drafts,
+ * Channel Partners, Exchange Rates and Agreement Templates.
+ *
+ * Why this file exists (owner report 2026-11-23): those pages were redesigned
+ * with their styles only in admin/theme.css, so in the IMS panels (which use
+ * ims/theme.css) every view page showed as unstyled text. This file is the
+ * part of admin/theme.css that these pages use, copied by selector (every rule
+ * that names one of their zz-* classes or fi-resource-* pages). When a style of
+ * one of these pages changes in admin/theme.css, change it here too.
+ */
+
+
+/* Page header menu: see ../header-menu.css (shared with the reseller portal theme). */
+
+
+/* Purchase page (owner request 2026-11-05, design approved; markup in resources/views/filament/purchases/*.blade.php,
+   page ViewPurchase::content()). One set of blocks for every width: a header card, the main column (items, China to BD
+   costs, costs after arrival), the shipments table, the note and the side cards. On a wide screen the side cards form one
+   column that stays in view; on a phone the payment card + buttons come right under the header and document tracking /
+   trade details after the shipments (.zz-pv-ph = phone only, .zz-pv-dk = wide screen only). Colours are the panel's own
+   scales: the company colour (--primary-50..950, DynamicColorService) for the header, tiles, links and soft fills;
+   Filament's gray / success / danger / warning / info for everything else, so both themes and every company colour follow. */
+
+.zz-pv {
+    --pv-surface: #fff;
+    --pv-ink: var(--gray-950);
+    --pv-muted: var(--gray-600);
+    --pv-line: rgb(9 9 11 / 0.1);
+    --pv-hover: var(--gray-100);
+    --pv-hero: var(--primary-900);
+    --pv-heading: var(--primary-900);
+    --pv-link: var(--primary-700);
+    --pv-accent: var(--primary-600);
+    --pv-onaccent: #fff;
+    --pv-soft: var(--primary-50);
+    --pv-softink: var(--primary-800);
+    --pv-okfill: var(--success-700);
+    --pv-onok: #fff;
+    --pv-okbg: var(--success-50);
+    --pv-okink: var(--success-700);
+    --pv-warnbg: var(--warning-50);
+    --pv-warnink: var(--warning-800);
+    --pv-badbg: var(--danger-50);
+    --pv-badink: var(--danger-700);
+    --pv-infobg: var(--info-50);
+    --pv-infoink: var(--info-700);
+    color: var(--pv-ink);
+    min-width: 0;
+}
+
+
+.dark .zz-pv {
+    --pv-surface: var(--gray-900);
+    --pv-ink: var(--gray-50);
+    --pv-muted: var(--gray-400);
+    --pv-line: rgb(255 255 255 / 0.1);
+    --pv-hover: rgb(255 255 255 / 0.06);
+    --pv-heading: var(--primary-200);
+    --pv-link: var(--primary-400);
+    --pv-accent: var(--primary-500);
+    --pv-onaccent: var(--gray-950);
+    --pv-soft: color-mix(in oklab, var(--primary-500) 16%, transparent);
+    --pv-softink: var(--primary-300);
+    --pv-okfill: var(--success-500);
+    --pv-onok: var(--success-950);
+    --pv-okbg: color-mix(in oklab, var(--success-500) 16%, transparent);
+    --pv-okink: var(--success-300);
+    --pv-warnbg: color-mix(in oklab, var(--warning-500) 16%, transparent);
+    --pv-warnink: var(--warning-300);
+    --pv-badbg: color-mix(in oklab, var(--danger-500) 16%, transparent);
+    --pv-badink: var(--danger-300);
+    --pv-infobg: color-mix(in oklab, var(--info-500) 16%, transparent);
+    --pv-infoink: var(--info-300);
+}
+
+.fi-grid-col:has(> .fi-sc-component > .zz-pv) { grid-column: 1 / -1 !important; min-width: 0; }
+
+
+.zz-pv *, .zz-pv *::before, .zz-pv *::after { box-sizing: border-box; }
+
+.zz-pv [x-cloak] { display: none !important; }
+
+.zz-pv a { color: var(--pv-link); text-decoration: none; }
+
+.zz-pv a:hover { text-decoration: underline; }
+
+.zz-pv a.zz-pv-btn { color: var(--pv-ink); }
+
+.zz-pv a.zz-pv-pri { color: var(--pv-onaccent); }
+
+.zz-pv a.zz-pv-btn:hover { text-decoration: none; }
+
+.zz-pv .zz-pv-band a.zz-pv-mi, .zz-pv a.zz-pv-mi { color: var(--pv-ink); }
+
+.zz-pv-mi.zz-pv-danger, .zz-pv a.zz-pv-mi.zz-pv-danger { color: var(--pv-badink); }
+
+.zz-pv-notetext { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+
+
+/* Orders list (owner request 2026-11-06, design approved, matched to the Claude Design file on 2026-11-06; page ListOrders,
+   columns OrdersTable, cards resources/views/filament/orders/list-kpis.blade.php). Four small cards above the table, then
+   one white card that holds the status tabs, the search and filter buttons, the table and the pager; cells carry two lines
+   (invoice + date, customer + phone, total + what is owed, delivery + tracking), one action button per row with the rest in
+   the ⋯ menu, and below 768px every row is drawn as a card. The colours are the design's own (warm greys, amber accent),
+   set once as --ol-* on the page and given dark values for the dark theme. */
+
+.zz-list-page {
+    --ol-surface: #fff;
+    --ol-ink: #1c1917;
+    --ol-ink2: #3a362f;
+    --ol-muted: #6b665e;
+    --ol-line: #e4e2dc;
+    --ol-line2: #eceae5;
+    --ol-rowline: #f0eee9;
+    --ol-head: #fbfaf8;
+    --ol-hover: #f3f2ee;
+    --ol-chip: #eeede9;
+    --ol-chipink: #4a463f;
+    --ol-okbg: #e4f4ea;
+    --ol-okink: #14693a;
+    --ol-warnbg: #fdefd4;
+    --ol-warnink: #8a4b06;
+    --ol-badbg: #fde6e6;
+    --ol-badink: #a11d1d;
+    --ol-infobg: #e5eefc;
+    --ol-infoink: #1e4fa3;
+    --ol-sel: #fff8ee;
+    --ol-page: #f7f6f3;
+    --ol-accent: var(--company-color, var(--primary-600));
+    --ol-onaccent: var(--primary-foreground, #fff);
+    --ol-tab-on: #1c1917;
+    --ol-tab-onink: #fff;
+    --ol-tab-ink: #5b564e;
+}
+
+.dark .zz-list-page {
+    --ol-surface: var(--gray-900);
+    --ol-ink: var(--gray-50);
+    --ol-ink2: var(--gray-200);
+    --ol-muted: var(--gray-400);
+    --ol-line: rgb(255 255 255 / 0.12);
+    --ol-line2: rgb(255 255 255 / 0.09);
+    --ol-rowline: rgb(255 255 255 / 0.07);
+    --ol-head: rgb(255 255 255 / 0.03);
+    --ol-hover: rgb(255 255 255 / 0.07);
+    --ol-chip: rgb(255 255 255 / 0.09);
+    --ol-chipink: var(--gray-200);
+    --ol-okbg: color-mix(in oklab, var(--success-500) 16%, transparent);
+    --ol-okink: var(--success-300);
+    --ol-warnbg: color-mix(in oklab, var(--warning-500) 16%, transparent);
+    --ol-warnink: var(--warning-300);
+    --ol-badbg: color-mix(in oklab, var(--danger-500) 16%, transparent);
+    --ol-badink: var(--danger-300);
+    --ol-infobg: color-mix(in oklab, var(--info-500) 16%, transparent);
+    --ol-infoink: var(--info-300);
+    --ol-sel: color-mix(in oklab, var(--primary-500) 10%, transparent);
+    --ol-page: rgb(255 255 255 / 0.05);
+    --ol-accent: var(--company-color, var(--primary-500));
+    --ol-onaccent: var(--primary-foreground, #1c1917);
+    --ol-tab-on: var(--gray-50);
+    --ol-tab-onink: var(--gray-950);
+    --ol-tab-ink: var(--gray-400);
+}
+
+
+/* tabs and table are one white card: the tab strip is its top, the table container its body */
+
+.zz-list-page .fi-page-content > .fi-grid { row-gap: 0.75rem; }
+
+.zz-list-page .fi-grid-col:has(> .fi-sc-component > .fi-sc-tabs) {
+    background: var(--ol-surface); border: 1px solid var(--ol-line); border-bottom: 0; border-radius: 1rem 1rem 0 0;
+    padding: 0.75rem 0.875rem 0; margin-bottom: -0.75rem; min-width: 0; position: relative; z-index: 1;
+}
+
+.zz-list-page .fi-sc-tabs { margin: 0; }
+
+.zz-list-page .fi-tabs { display: flex; gap: 0.25rem; max-width: none; margin: 0; padding: 0; background: transparent; border: 0; box-shadow: none; --tw-ring-shadow: 0 0 #0000; border-radius: 0; overflow-x: auto; justify-content: flex-start; scrollbar-width: none; }
+
+.zz-list-page .fi-tabs::-webkit-scrollbar { display: none; }
+
+.zz-list-page .fi-tabs-item { flex: none; display: inline-flex; align-items: center; gap: 0.5rem; height: 2.375rem; padding: 0 0.875rem; border-radius: 0.625rem; background: transparent; color: var(--ol-tab-ink); font-size: 0.84375rem; font-weight: 600; box-shadow: none; }
+
+.zz-list-page .fi-tabs-item:hover { background: var(--ol-hover); }
+
+.zz-list-page .fi-tabs-item .fi-tabs-item-label { color: inherit; font-weight: inherit; }
+
+.zz-list-page .fi-tabs-item.fi-active { background: var(--ol-tab-on); color: var(--ol-tab-onink); }
+
+.zz-list-page .fi-tabs-item .fi-badge { min-width: 0; padding: 1px 0.5rem; border-radius: 999px; background: var(--ol-chip); color: var(--ol-chipink); font-size: 0.75rem; font-weight: 700; box-shadow: none; --tw-ring-shadow: 0 0 #0000; }
+
+.zz-list-page .fi-tabs-item.fi-active .fi-badge { background: rgb(255 255 255 / 0.18); color: var(--ol-tab-onink); }
+
+.dark .zz-list-page .fi-tabs-item.fi-active .fi-badge { background: rgb(0 0 0 / 0.12); }
+
+.zz-list-page .fi-tabs-item .fi-badge-label { color: inherit; }
+
+
+.zz-list-page .fi-ta-ctn { background: var(--ol-surface); border: 1px solid var(--ol-line); border-top: 0; border-radius: 0 0 1rem 1rem; box-shadow: none; --tw-ring-shadow: 0 0 #0000; overflow: hidden; }
+
+
+/* search, the three buttons and the column picker sit in one row inside the card: the header wrappers dissolve so every
+   control becomes an item of .fi-ta-header-ctn and the order below decides where it goes */
+
+.zz-list-page .fi-ta-header-ctn { display: flex; flex-wrap: wrap; align-items: center; gap: 0.625rem; padding: 0.875rem; border-bottom: 1px solid var(--ol-line2); background: transparent; }
+
+.zz-list-page .fi-ta-header-ctn > .fi-ta-header,
+.zz-list-page .fi-ta-header-ctn > .fi-ta-header > .fi-ta-actions,
+.zz-list-page .fi-ta-header-toolbar,
+.zz-list-page .fi-ta-header-toolbar > .fi-ta-actions,
+.zz-list-page .fi-ta-header-toolbar > div:not(.fi-ta-actions) { display: contents; }
+
+.zz-list-page .fi-ta-search-field { order: 1; flex: 1 1 20rem; max-width: 26.25rem; min-width: 0; }
+
+.zz-list-page .fi-ta-search-field .fi-input-wrp { height: 2.375rem; border-radius: 0.625rem; background: var(--ol-head); box-shadow: none; border: 1px solid var(--ol-line); --tw-ring-shadow: 0 0 #0000; }
+
+.zz-list-page .fi-ta-search-field .fi-input { font-size: 0.84375rem; color: var(--ol-ink); }
+
+.zz-list-page .fi-ta-header-ctn > .fi-ta-header > .fi-ta-actions > .fi-dropdown { order: 2; }
+
+.zz-list-page .fi-ta-filters-dropdown { order: 3; }
+
+.zz-list-page .fi-ta-header-toolbar > .fi-ta-actions > .fi-dropdown { order: 4; }
+
+.zz-list-page .fi-ta-header-toolbar > .fi-ta-actions > button { order: 6; margin-left: auto; }
+
+.zz-list-page .fi-ta-col-manager-dropdown { order: 7; margin-left: auto; }
+
+.zz-list-page .fi-ta-header-ctn:has(.fi-ta-header-toolbar > .fi-ta-actions > button) .fi-ta-col-manager-dropdown { margin-left: 0; }
+
+.zz-list-page .zz-ol-quick.fi-btn { height: 2.375rem; padding: 0 0.875rem; gap: 0.5rem; border-radius: 0.625rem; background: var(--ol-surface); border: 1px solid var(--ol-line); color: var(--ol-ink2); font-size: 0.84375rem; font-weight: 600; box-shadow: none; --tw-ring-shadow: 0 0 #0000; }
+
+.zz-list-page .zz-ol-quick.fi-btn:hover { background: var(--ol-hover); }
+
+.zz-list-page .fi-ta-header-ctn .fi-icon-btn { border-radius: 0.625rem; border: 1px solid var(--ol-line); background: var(--ol-surface); color: var(--ol-ink2); width: 2.375rem; height: 2.375rem; box-shadow: none; }
+
+.zz-list-page .fi-ta-header-ctn .fi-icon-btn:hover { background: var(--ol-hover); }
+
+.zz-list-page .fi-ta-header-toolbar > .fi-ta-actions > button.fi-btn { height: 2.375rem; border-radius: 0.625rem; background: var(--ol-surface); border: 1px solid var(--ol-line); color: var(--ol-ink2); font-size: 0.84375rem; font-weight: 600; box-shadow: none; }
+
+
+/* table */
+
+.zz-list-page .fi-ta-table { background: transparent; }
+
+.zz-list-page .fi-ta-header-cell { text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.75rem; font-weight: 600; color: var(--ol-muted); background: var(--ol-head); padding-block: 0.6875rem; }
+
+.zz-list-page .fi-ta-header-cell .fi-ta-header-cell-label { color: inherit; font-size: inherit; font-weight: inherit; }
+
+.zz-list-page .fi-ta-header-cell:last-child { text-align: right; }
+
+.zz-list-page .fi-ta-row { background: var(--ol-surface); border-color: var(--ol-rowline); }
+
+.zz-list-page .fi-ta-row:hover { background: var(--ol-hover); }
+
+.zz-list-page .fi-ta-row.fi-selected,
+.zz-list-page .fi-ta-row.fi-ta-row-selected { background: var(--ol-sel); }
+
+.zz-list-page .fi-ta-cell { vertical-align: top; color: var(--ol-ink); }
+
+.zz-list-page .fi-ta-text-item { color: inherit; }
+
+.zz-list-page .fi-ta-text-item.fi-ta-text-item-description,
+.zz-list-page .fi-ta-text-description { color: var(--ol-muted); font-size: 0.78125rem; }
+
+.zz-list-page .fi-ta-cell-items-summary .fi-ta-text-item { color: var(--ol-ink2); font-size: 0.84375rem; line-height: 1.45; }
+
+.zz-list-page .fi-ta-cell-total-amount .fi-ta-text-item { font-weight: 800; font-size: 0.9375rem; font-variant-numeric: tabular-nums; }
+
+/* the courier line (name, parcel ID with its copy icon, tracking-link copy button): phone card and computer table */
+
+.zz-list-page .zz-ol-courier { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; min-width: 0; font-size: 0.75rem; color: var(--ol-ink2); }
+
+@media (min-width: 768px) { .zz-list-page .zz-ol-courier { flex-wrap: nowrap; white-space: nowrap; } }
+
+.zz-list-page .zz-ol-courier-name { font-weight: 600; }
+
+.zz-list-page .zz-ol-courier-logo { display: block; height: 1.25rem; width: auto; max-width: 4.5rem; object-fit: contain; flex: none; }
+
+.zz-list-page .zz-ol-courier-logo + .zz-ol-parcel::before { content: none; }
+
+/* On a phone the courier's logo, parcel ID and link button are separate items of the status row: they sit in the free space beside the two pills and wrap one by one, never as a pair. */
+
+@media (max-width: 767.98px) {
+    .zz-list-page .zz-ol-courier { display: contents; }
+    .zz-list-page .zz-ol-courier-name + .zz-ol-parcel::before { content: none; }
+    .zz-list-page .zz-ol-courier-name { font-size: 0.75rem; color: var(--ol-ink2); }
+    .zz-list-page .zz-ol-parcel { font-size: 0.75rem; }
+}
+
+.zz-list-page .zz-ol-courier-name + .zz-ol-parcel::before { content: "·"; margin-right: 0.25rem; color: var(--ol-ink3, var(--ol-ink2)); }
+
+.zz-list-page .zz-ol-parcel { display: inline-flex; align-items: center; gap: 0.25rem; font-variant-numeric: tabular-nums; color: var(--ol-ink); font-weight: 600; }
+
+.zz-list-page .zz-ol-copy-i { width: 0.875rem; height: 0.875rem; flex: none; opacity: 0.7; }
+
+.zz-list-page .zz-ol-linkcopy { display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 0.375rem; border: 1px solid var(--ol-line); }
+
+.zz-list-page .zz-ol-ic { display: inline-grid; place-items: center; width: 1.375rem; height: 1.375rem; border-radius: 0.375rem; background: var(--ol-chip); color: var(--ol-chipink); }
+
+.zz-list-page .zz-ol-ic:hover { filter: brightness(0.95); }
+
+.zz-list-page .zz-ol-ic.zz-ol-ic-ok { background: var(--ol-okbg); color: var(--ol-okink); }
+
+.zz-list-page .zz-ol-ic-i { width: 0.75rem; height: 0.75rem; }
+
+
+/* the phone-only Total / Paid / Due block, and the phone-only call / WhatsApp buttons (a computer shows neither) */
+
+.zz-list-page .zz-ol-money { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; width: 100%; background: var(--ol-page); border-radius: 0.75rem; padding: 0.625rem 0.75rem; font-variant-numeric: tabular-nums; }
+
+.zz-list-page .zz-ol-money-cell { display: grid; gap: 0.125rem; min-width: 0; }
+
+.zz-list-page .zz-ol-money-l { font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ol-muted); }
+
+.zz-list-page .zz-ol-money-v { font-size: 0.9375rem; font-weight: 800; color: var(--ol-ink); overflow-wrap: anywhere; }
+
+.zz-list-page .zz-ol-contact-act { display: none !important; }
+
+
+/* chips: pills in the design's colours; the status one carries a dot */
+
+.zz-list-page .fi-ta-cell-status .fi-badge,
+.zz-list-page .fi-ta-cell-phone-status-row .fi-badge,
+.zz-list-page .fi-ta-cell-delivery-status .fi-badge { display: inline-flex; align-items: center; gap: 0.375rem; padding: 0.1875rem 0.625rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; line-height: 1.1rem; white-space: nowrap; background: var(--ol-chip); color: var(--ol-chipink); box-shadow: none; --tw-ring-shadow: 0 0 #0000; border: 0; }
+
+.zz-list-page .fi-ta-cell-status .fi-badge .fi-badge-label,
+.zz-list-page .fi-ta-cell-phone-status-row .fi-badge .fi-badge-label,
+.zz-list-page .fi-ta-cell-delivery-status .fi-badge .fi-badge-label { color: inherit; font-weight: inherit; }
+
+.zz-list-page .fi-ta-cell-status .fi-badge::before,
+.zz-list-page .fi-ta-cell-phone-status-row .zz-ol-pill-dot::before { content: ""; width: 0.375rem; height: 0.375rem; border-radius: 50%; background: currentColor; flex: none; }
+
+.zz-list-page .fi-ta-cell .fi-badge.fi-color-success { background: var(--ol-okbg); color: var(--ol-okink); }
+
+.zz-list-page .fi-ta-cell .fi-badge.fi-color-warning { background: var(--ol-warnbg); color: var(--ol-warnink); }
+
+.zz-list-page .fi-ta-cell .fi-badge.fi-color-danger { background: var(--ol-badbg); color: var(--ol-badink); }
+
+.zz-list-page .fi-ta-cell .fi-badge.fi-color-info { background: var(--ol-infobg); color: var(--ol-infoink); }
+
+.zz-list-page .fi-ta-cell .fi-badge.fi-color-gray { background: var(--ol-chip); color: var(--ol-chipink); }
+
+
+/* actions: one button, then a square ⋯ button */
+
+.zz-list-page .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions { justify-content: flex-end; flex-wrap: nowrap; align-items: center; gap: 0.375rem; }
+
+.zz-list-page .zz-ol-act { height: 2.125rem; padding: 0 0.8125rem; border-radius: 0.5625rem; font-size: 0.78125rem; font-weight: 700; gap: 0.375rem; background: var(--ol-surface); color: var(--ol-ink); border: 1px solid var(--ol-line); box-shadow: none; --tw-ring-shadow: 0 0 #0000; }
+
+.zz-list-page .zz-ol-act:hover { background: var(--ol-hover); }
+
+.zz-list-page .zz-ol-act.fi-color-primary { background: var(--ol-accent); color: var(--ol-onaccent); border-color: var(--ol-accent); }
+
+.zz-list-page .zz-ol-act.fi-color-primary:hover { filter: brightness(1.08); background: var(--ol-accent); }
+
+.zz-list-page .zz-ol-act .fi-icon { display: none; }
+
+.zz-list-page .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions > * + * { margin-left: 0.375rem; }
+
+.zz-list-page .fi-ta-cell:has(> .fi-ta-actions) .fi-dropdown-trigger .fi-icon-btn { width: 2.125rem; height: 2.125rem; border-radius: 0.5625rem; border: 1px solid var(--ol-line); background: var(--ol-surface); color: var(--ol-ink2); box-shadow: none; }
+
+.zz-list-page .fi-ta-cell:has(> .fi-ta-actions) .fi-dropdown-trigger .fi-icon-btn:hover { background: var(--ol-hover); }
+
+
+/* pager */
+
+.zz-list-page .fi-pagination { border-top: 1px solid var(--ol-line2); padding: 0.75rem 1rem; color: var(--ol-muted); font-size: 0.8125rem; }
+
+.zz-list-page .fi-pagination-overview { color: var(--ol-muted); }
+
+.zz-list-page .fi-pagination-item-btn,
+.zz-list-page .fi-pagination-previous-btn,
+.zz-list-page .fi-pagination-next-btn { border-radius: 0.5625rem; }
+
+.zz-list-page .fi-pagination-item.fi-active .fi-pagination-item-btn { background: var(--ol-tab-on); color: var(--ol-tab-onink); font-weight: 700; }
+
+
+/* each row as a card on a phone */
+
+@media (max-width: 47.999rem) {
+    .zz-list-page .fi-ta-table,
+    .zz-list-page .fi-ta-table > tbody { display: block; width: 100%; }
+    .zz-list-page .fi-ta-table > thead { display: none; }
+    .zz-list-page .fi-ta-table > tbody { display: grid; gap: 0.75rem; padding: 0.75rem; background: transparent; }
+    .zz-list-page .fi-ta-row {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        grid-template-areas: "sel num status" "cust cust cust" "items items items" "amount amount amount" "del del del" "act act act";
+        gap: 0.5rem 0.625rem;
+        align-items: start;
+        padding: 0.875rem;
+        border: 1px solid var(--ol-line);
+        border-radius: 0.875rem;
+        background: var(--ol-surface);
+       
+    }
+    .zz-list-page .fi-ta-row > td { display: block; padding: 0 !important; border: 0 !important; min-width: 0; width: auto !important; }
+    .zz-list-page .fi-ta-row > td .fi-ta-col,
+    .zz-list-page .fi-ta-row > td .fi-ta-text,
+    .zz-list-page .fi-ta-row > td .fi-ta-text-item { padding: 0 !important; }
+    .zz-list-page .fi-ta-row > td:not([class*="fi-ta-cell-"]):not(.fi-ta-selection-cell):not(:has(> .fi-ta-actions)) { grid-column: 1 / -1; }
+    .zz-list-page .fi-ta-row > .fi-ta-selection-cell { grid-area: sel; padding-top: 0.125rem !important; }
+    .zz-list-page .fi-ta-row > .fi-ta-cell-order-number { grid-area: num; }
+    .zz-list-page .fi-ta-row > .fi-ta-cell-status { grid-area: status; }
+    .zz-list-page .fi-ta-row > [class~="fi-ta-cell-customer.name"] { grid-area: cust; }
+    .zz-list-page .fi-ta-row > .fi-ta-cell-items-summary { grid-area: items; color: var(--ol-ink2); }
+    .zz-list-page .fi-ta-row > .fi-ta-cell-total-amount { grid-area: amount; }
+    .zz-list-page .fi-ta-row > .fi-ta-cell-delivery-status { grid-area: del; }
+    .zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) { grid-area: act; border-top: 1px solid var(--ol-line2) !important; padding-top: 0.625rem !important; }
+    .zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions { justify-content: flex-start; flex-wrap: wrap; }
+    .zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .zz-ol-act { flex: 1 1 8rem; justify-content: center; min-height: 2.5rem; }
+    .zz-list-page .fi-ta-row > .fi-ta-cell-total-amount .fi-ta-text { align-items: flex-start; text-align: left; }
+    .zz-list-page .fi-ta-row > .fi-ta-cell-total-amount .fi-ta-text-item { font-size: 1.125rem; }
+}
+
+
+/* phone, as in the phone design: search and the filters button first, then the status pills, then the order cards. The
+   white card around tabs and table is dissolved so each control becomes an item of the page's own grid and can be put in order. */
+
+@media (max-width: 47.999rem) {
+    .zz-list-page .fi-page-content > .fi-grid { display: flex; flex-flow: row wrap; align-items: center; gap: 0.5rem; }
+    /* Header widgets (Expense/Account category summaries) are a normal section
+       above the list; the flex list layout would collapse their grid column. */
+    .zz-list-page .fi-page-content > .fi-grid:has(.fi-wi-stats-overview) { display: block; }
+    .zz-list-page .fi-page-content > .fi-grid > .fi-grid-col:has(> .fi-sc-component > .zz-ol-cards) { order: 0; flex: 0 0 100%; margin-bottom: 0.25rem; }
+    .zz-list-page .fi-grid-col:has(> .fi-sc-component > .fi-ta),
+    .zz-list-page .fi-sc-component:has(> .fi-ta),
+    .zz-list-page .fi-ta,
+    .zz-list-page .fi-ta-ctn,
+    .zz-list-page .fi-ta-main,
+    .zz-list-page .fi-ta-header-ctn { display: contents; }
+    .zz-list-page .fi-ta-search-field { order: 1; flex: 1 1 0; max-width: none; }
+    .zz-list-page .fi-ta-search-field .fi-input-wrp { height: 2.75rem; border-radius: 0.75rem; background: var(--ol-surface); }
+    .zz-list-page .fi-ta-header-ctn > .fi-ta-header { display: none; }
+    .zz-list-page .fi-ta-col-manager-dropdown { display: none; }
+    .zz-list-page .fi-ta-filters-dropdown { order: 2; }
+    .zz-list-page .fi-ta-header-toolbar > .fi-ta-actions > .fi-dropdown { order: 3; }
+    .zz-list-page .fi-ta-header-toolbar > .fi-ta-actions > button { order: 3; margin-left: 0; }
+    .zz-list-page .fi-ta-filters-dropdown .zz-ol-quick.fi-btn,
+    .zz-list-page .fi-ta-header-toolbar > .fi-ta-actions > button.fi-btn { width: 2.75rem; height: 2.75rem; padding: 0; justify-content: center; font-size: 0; gap: 0; border-radius: 0.75rem; }
+    .zz-list-page .fi-ta-filters-dropdown .zz-ol-quick.fi-btn .fi-icon,
+    .zz-list-page .fi-ta-header-toolbar > .fi-ta-actions > button.fi-btn .fi-icon { width: 1.125rem; height: 1.125rem; }
+    .zz-list-page .fi-ta-header-toolbar > .fi-ta-actions > button.fi-btn .fi-badge { display: none; }
+    .zz-list-page .fi-ta-selection-indicator,
+    .zz-list-page .fi-ta-header-ctn > div:not(.fi-ta-header):not(.fi-ta-header-toolbar) { order: 5; flex: 0 0 100%; }
+    .zz-list-page .fi-page-content > .fi-grid > .fi-grid-col:has(> .fi-sc-component > .fi-sc-tabs) {
+        order: 4; flex: 0 0 100%; background: transparent; border: 0; border-radius: 0; padding: 0; margin: 0; min-width: 0;
+    }
+    .zz-list-page .fi-tabs { gap: 0.375rem; }
+    .zz-list-page .fi-tabs-item { height: 1.75rem; padding: 0 0.625rem; border-radius: 999px; border: 1px solid var(--ol-line); background: var(--ol-surface); color: var(--ol-ink2); gap: 0.25rem; font-size: 0.75rem; }
+    .zz-list-page .fi-tabs-item .fi-badge { padding: 0 0.3125rem; font-size: 0.625rem; line-height: 0.875rem; }
+    .zz-list-page .fi-tabs-item.fi-active { background: var(--ol-tab-on); border-color: var(--ol-tab-on); color: var(--ol-tab-onink); }
+    .zz-list-page .fi-ta-content-ctn { order: 6; flex: 0 0 100%; min-width: 0; background: transparent; border: 0; box-shadow: none; }
+    .zz-list-page .fi-ta-table > tbody { padding: 0.25rem 0 0.75rem; }
+    .zz-list-page .fi-pagination { order: 7; flex: 0 0 100%; border: 0; padding: 0.25rem 0 5rem; }
+}
+
+
+@media (max-width: 47.999rem) {
+    .zz-list-page .zz-ol-addr { display: none; }
+    .zz-list-page .fi-ta-row > .fi-ta-cell-money-summary { grid-area: amount; }
+    .zz-list-page .fi-ta-row > [class~="fi-ta-cell-customer.name"] .zz-ol-phone,
+    .zz-list-page .fi-ta-row > [class~="fi-ta-cell-customer.name"] .zz-ol-ic { display: none; }
+    .zz-list-page .fi-ta-row > [class~="fi-ta-cell-customer.name"] .fi-ta-text-item { font-weight: 700; }
+    .zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions { flex-wrap: nowrap; gap: 0.5rem; }
+    .zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions > * + * { margin-left: 0; }
+    .zz-list-page .zz-ol-contact-act { display: inline-grid !important; place-items: center; order: 0; flex: none; width: 3rem; height: 2.75rem; border-radius: 0.75rem; border: 1px solid var(--ol-line); background: var(--ol-surface); color: var(--ol-ink2); box-shadow: none; }
+    .zz-list-page .zz-ol-contact-act-ok { background: var(--ol-okbg); border-color: transparent; color: var(--ol-okink); }
+    .zz-list-page .zz-ol-contact-act .fi-icon { width: 1.125rem; height: 1.125rem; color: inherit; }
+    .zz-list-page .zz-ol-act { order: 1; flex: 1 1 0; min-height: 2.75rem; border-radius: 0.75rem; font-size: 0.84375rem; }
+    .zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-dropdown { order: 2; flex: none; }
+    .zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-dropdown-trigger .fi-icon-btn { width: 3rem; height: 2.75rem; border-radius: 0.75rem; }
+    .zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) { border-top: 0 !important; padding-top: 0 !important; }
+}
+
+
+/* tighter order card on a phone (owner request 2026-11-07, marked on a screenshot): smaller gaps between the lines, the
+   delivery state and its method sit at the right of the customer name, and the Total / Paid / Due box is shorter */
+
+@media (max-width: 47.999rem) {
+    .zz-list-page .fi-ta-row {
+        grid-template-columns: auto minmax(0, 1fr);
+        grid-template-areas: "sel num" "prow prow" "cust cust" "items items" "amount amount" "act act";
+        gap: 0.25rem 0.625rem;
+        padding: 0.75rem;
+    }
+    /* the four buttons of a card are one size: 40px tall, the three icon buttons 40px square */
+    .zz-list-page .zz-ol-contact-act,
+    .zz-list-page .zz-ol-act,
+    .zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-dropdown-trigger .fi-icon-btn { height: 2.5rem; min-height: 2.5rem; border-radius: 0.625rem; margin: 0; }
+    .zz-list-page .zz-ol-contact-act,
+    .zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-dropdown-trigger .fi-icon-btn { width: 2.5rem; }
+    .zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-dropdown { width: 2.5rem; height: 2.5rem; }
+    .zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions { align-items: center; }
+    .zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-dropdown-trigger { display: block; margin: 0; }
+    /* the order status, the courier status and the courier with its parcel ID are one row under the invoice and date;
+       the two badge columns of the computer table stay hidden here, the phone row below replaces them */
+    .zz-list-page .fi-ta-row > .fi-ta-cell-status,
+    .zz-list-page .fi-ta-row > .fi-ta-cell-delivery-status,
+    .zz-list-page .fi-ta-row > .fi-ta-cell-items-summary { display: none; }
+    .zz-list-page .fi-ta-row > .fi-ta-cell-phone-status-row { grid-area: prow; }
+    .zz-list-page .fi-ta-row > .fi-ta-cell-items-visual { grid-area: items; }
+    .zz-list-page .zz-ol-prow { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.375rem; }
+    .zz-list-page .zz-ol-pill { font-size: 0.6875rem; padding: 0.0625rem 0.5rem; }
+    .zz-list-page .zz-ol-items { display: grid; gap: 0.375rem; }
+    .zz-list-page .zz-ol-item { display: grid; grid-template-columns: 2.25rem minmax(0, 1fr) auto; align-items: center; gap: 0.5rem; }
+    .zz-list-page .zz-ol-item-img { width: 2.25rem; height: 2.25rem; border-radius: 0.5rem; overflow: hidden; background: var(--ol-chip); border: 1px solid var(--ol-line); }
+    .zz-list-page .zz-ol-item-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .zz-list-page .zz-ol-item-name { font-size: 0.8125rem; line-height: 1.125rem; color: var(--ol-ink); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+    .zz-list-page .zz-ol-item-qty { font-size: 0.8125rem; font-weight: 700; color: var(--ol-ink2); white-space: nowrap; }
+    .zz-list-page .zz-ol-item-more { font-size: 0.75rem; color: var(--ol-ink2); padding-left: 2.75rem; }
+    .zz-list-page .fi-ta-row > .fi-ta-cell-money-summary { margin-top: 0.25rem; }
+    .zz-list-page .zz-ol-money { padding: 0.375rem 0.75rem; gap: 0.25rem; border-radius: 0.625rem; }
+    .zz-list-page .zz-ol-money-cell { gap: 0; }
+    .zz-list-page .zz-ol-money-l { font-size: 0.625rem; line-height: 0.875rem; }
+    .zz-list-page .zz-ol-money-v { font-size: 0.875rem; line-height: 1.125rem; }
+}
+
+@media (max-width: 47.999rem) {
+    .zz-list-page .fi-ta-row > .fi-ta-cell-total-amount { display: none; }
+    .zz-list-page .fi-ta-row > [class~="fi-ta-cell-customer.name"] .fi-ta-text-description:not(:has(.zz-pe-chip)) { display: none; }
+}
+
+
+.zz-pf-card > .fi-section {
+    border: 1px solid var(--pv-line);
+    border-radius: 1rem;
+    background: var(--pv-surface);
+    box-shadow: none;
+    --tw-ring-shadow: 0 0 #0000;
+}
+
+.zz-pf-card .fi-section-header { padding: 0.875rem 1rem 0.5rem; }
+
+.zz-pf-card .fi-section-header .fi-section-header-heading {
+    color: var(--pv-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.zz-pf-card .fi-section-header .fi-section-header-description { display: none; }
+
+.zz-pf-card .fi-section-header > .fi-icon {
+    width: 1rem;
+    height: 1rem;
+    color: var(--pv-muted);
+}
+
+.zz-pf-card .fi-section-content-ctn { border-top: 0; }
+
+.zz-pf-card .fi-section-content-ctn > .fi-section-content { padding: 0 1rem 1rem; }
+
+.zz-pf-card .fi-fo-field-wrp-label {
+    color: var(--pv-muted);
+    font-size: 0.6875rem;
+    font-weight: 600;
+}
+
+.zz-pf-card .fi-input-wrp {
+    border-radius: 0.625rem;
+    background: var(--gray-50);
+}
+
+.dark .zz-pf-card .fi-input-wrp { background: var(--gray-800); }
+
+
+@media (max-width: 767px) {
+    .fi-resource-orders .zz-pe-head-nums { width: 100%; }
+    .fi-resource-orders .zz-pe-head-nums > div { flex: 1; min-width: 0; padding-inline-start: 0.625rem; }
+    .fi-resource-orders .zz-pe-head-nums > div:first-child { padding-inline-start: 0; }
+    .fi-resource-orders .zz-pe-head-nums dd { font-size: 0.9375rem; }
+    .zz-pf-card .fi-section-header { padding: 0.75rem 0.75rem 0.5rem; }
+    .zz-pf-card .fi-section-content-ctn > .fi-section-content { padding: 0 0.75rem 0.875rem; }
+}
+
+
+/* Customers pilot: desktop two-line rows, phone customer cards. */
+
+.fi-resource-customers.zz-list-page .zz-customer-card-cell,
+.fi-resource-customers.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-customers.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+
+@media (max-width: 767px) {
+    .fi-resource-customers.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-customers.zz-list-page .fi-ta-row {
+        display: block;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-customers.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-customers.zz-list-page .fi-ta-row > .zz-customer-card-cell,
+    .fi-resource-customers.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+
+    .fi-resource-customers.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-customers.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+}
+
+
+/* Products pilot: desktop table, phone product cards. */
+
+.fi-resource-reseller-product-prices.zz-list-page .zz-product-card-cell,
+.fi-resource-reseller-product-prices.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-reseller-product-prices.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+
+@media (max-width: 767px) {
+    .fi-resource-reseller-product-prices.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-reseller-product-prices.zz-list-page .fi-ta-row {
+        display: block;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-reseller-product-prices.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-reseller-product-prices.zz-list-page .fi-ta-row > .zz-product-card-cell,
+    .fi-resource-reseller-product-prices.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+
+    .fi-resource-reseller-product-prices.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-reseller-product-prices.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+}
+
+
+/* Product view: the approved open-card/fold language. */
+
+.zz-pd-head {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--pv-line);
+    border-inline-start: 0.25rem solid var(--pv-accent);
+    border-radius: 1rem;
+    background: var(--pv-surface);
+    box-shadow: 0 1px 2px rgb(9 9 11 / 0.05);
+}
+
+
+.zz-pd-media {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 5.5rem;
+    height: 5.5rem;
+    overflow: hidden;
+    border: 1px solid var(--pv-line);
+    border-radius: 0.875rem;
+    background: var(--pv-soft);
+    color: var(--pv-softink);
+}
+
+
+.zz-pd-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+
+.zz-pd-media:not(.is-missing-image) .zz-pd-media-empty {
+    display: none;
+}
+
+
+.zz-pd-id {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+
+.zz-pd-kicker {
+    margin: 0 0 0.1875rem;
+    color: var(--pv-muted);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.075em;
+    text-transform: uppercase;
+}
+
+
+.zz-pd-id h2 {
+    margin: 0;
+    color: var(--pv-heading);
+    font-size: 1.5rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+}
+
+
+.zz-pd-sub {
+    margin: 0.3125rem 0 0;
+    color: var(--pv-muted);
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+
+.zz-pd-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    margin-top: 0.625rem;
+}
+
+
+.zz-pd-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.1875rem 0.5rem;
+    border-radius: 999px;
+    background: var(--pv-hover);
+    color: var(--pv-muted);
+    font-size: 0.6875rem;
+    font-weight: 650;
+    white-space: nowrap;
+}
+
+
+.zz-pd-chip-ok { background: var(--pv-okbg); color: var(--pv-okink); }
+
+.zz-pd-chip-warn { background: var(--pv-warnbg); color: var(--pv-warnink); }
+
+.zz-pd-chip-bad { background: var(--pv-badbg); color: var(--pv-badink); }
+
+
+.zz-pd-facts {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.75rem;
+}
+
+
+.zz-pd-fact {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: center;
+    align-items: baseline;
+    gap: 0 0.5rem;
+    min-width: 0;
+    padding: 0.75rem 0.875rem;
+    border: 1px solid var(--pv-line);
+    border-radius: 0.75rem;
+    background: var(--pv-surface);
+}
+
+
+.zz-pd-fact > span {
+    flex: 1 0 100%;
+    color: var(--pv-muted);
+    font-size: 0.6875rem;
+    font-weight: 650;
+    letter-spacing: 0.045em;
+    text-transform: uppercase;
+}
+
+
+.zz-pd-fact b {
+    color: var(--pv-ink);
+    font-size: 1.0625rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+
+.zz-pd-fact small {
+    color: var(--pv-muted);
+    font-size: 0.6875rem;
+}
+
+
+.zz-pd-fact.is-low b {
+    color: var(--pv-badink);
+}
+
+
+.zz-pd-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+
+.zz-pd-card {
+    min-width: 0;
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--pv-line);
+    border-radius: 1rem;
+    background: var(--pv-surface);
+    box-shadow: 0 1px 2px rgb(9 9 11 / 0.05);
+}
+
+
+.zz-pd-h {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0 0 0.75rem;
+    color: var(--pv-muted);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+
+.zz-pd-hi {
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+}
+
+
+.zz-pd-kv {
+    display: grid;
+    gap: 0;
+    margin: 0;
+}
+
+
+.zz-pd-kv > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    padding: 0.5rem 0;
+    border-top: 1px solid var(--pv-line);
+}
+
+
+.zz-pd-kv > div:first-child {
+    padding-top: 0;
+    border-top: 0;
+}
+
+
+.zz-pd-kv dt {
+    flex: none;
+    color: var(--pv-muted);
+    font-size: 0.8125rem;
+}
+
+
+.zz-pd-kv dd {
+    min-width: 0;
+    margin: 0;
+    color: var(--pv-ink);
+    font-size: 0.8125rem;
+    font-weight: 650;
+    text-align: end;
+    overflow-wrap: anywhere;
+}
+
+
+.zz-pd-empty {
+    margin: 0.375rem 0 0;
+    color: var(--pv-muted);
+    font-size: 0.8125rem;
+}
+
+
+.zz-pd-fold > summary .zz-pd-h,
+.zz-pd-ledger > summary .zz-pd-h {
+    flex: 1;
+    margin: 0;
+}
+
+
+.zz-pd-description {
+    color: var(--pv-ink);
+    font-size: 0.875rem;
+    line-height: 1.65;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+
+@media (max-width: 767px) {
+    .zz-pd-head {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        align-items: start;
+        gap: 0.75rem;
+        padding: 0.75rem;
+    }
+
+    .zz-pd-media {
+        width: 100%;
+        height: auto;
+        aspect-ratio: 4 / 3;
+    }
+
+    .zz-pd-id h2 {
+        font-size: 1.25rem;
+    }
+
+    .zz-pd-facts {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.5rem;
+    }
+
+    .zz-pd-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.75rem;
+    }
+
+    .zz-pd-card {
+        padding: 0.875rem;
+    }
+
+    .zz-pd-kv > div {
+        gap: 0.75rem;
+    }
+
+    .zz-pd-variant-head {
+        display: none;
+    }
+
+    .zz-pd-variant-row {
+        grid-template-areas:
+            "label status"
+            "sku sku"
+            "price stock";
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 0.25rem 0.5rem;
+        padding: 0.625rem 0;
+    }
+
+    .zz-pd-variant-row > span:nth-child(1) { grid-area: label; }
+    .zz-pd-variant-row > span:nth-child(2) { grid-area: sku; color: var(--pv-muted); font-size: 0.75rem; }
+    .zz-pd-variant-row > b { grid-area: price; justify-self: start; }
+    .zz-pd-variant-row > span:nth-child(4) { grid-area: stock; justify-self: end; color: var(--pv-muted); font-size: 0.75rem; }
+    .zz-pd-variant-row > span:last-child { grid-area: status; justify-self: end; }
+
+    .zz-pd-fold > summary,
+    .zz-pd-ledger > summary {
+        padding-inline: 0.875rem;
+    }
+
+    .zz-pd-fold-body,
+    .zz-pd-ledger-body {
+        padding: 0.75rem 0.875rem 1rem;
+    }
+}
+
+/* Quotations pilot: desktop table, phone quotation cards. */
+
+.fi-resource-quotations.zz-list-page .zz-quotation-card-cell,
+.fi-resource-quotations.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-quotations.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+
+@media (max-width: 767px) {
+    .fi-resource-quotations.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-quotations.zz-list-page .fi-ta-row {
+        display: block;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-quotations.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-quotations.zz-list-page .fi-ta-row > .zz-quotation-card-cell,
+    .fi-resource-quotations.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+
+    .fi-resource-quotations.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-quotations.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+}
+
+
+/* The four Quotations KPI labels may wrap on a narrow phone instead of being clipped. */
+
+.fi-resource-quotations.zz-list-page .zz-ol-card-label {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    line-height: 1.2;
+}
+
+
+/* Resellers pilot: desktop table, phone reseller cards. */
+
+.fi-resource-resellers.zz-list-page .zz-reseller-card-cell,
+.fi-resource-resellers.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-resellers.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+
+@media (max-width: 767px) {
+    .fi-resource-resellers.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-resellers.zz-list-page .fi-ta-row {
+        display: block;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-resellers.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-resellers.zz-list-page .fi-ta-row > .zz-reseller-card-cell,
+    .fi-resource-resellers.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+
+    .fi-resource-resellers.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-resellers.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+}
+
+
+/* Reseller KPI labels may wrap on a narrow phone instead of being clipped. */
+
+.fi-resource-resellers.zz-list-page .zz-ol-card-label {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    line-height: 1.2;
+}
+
+
+/* Expenses pilot: desktop table, phone expense cards. */
+
+.fi-resource-expenses.zz-list-page .zz-expense-card-cell,
+.fi-resource-expenses.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-expenses.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+
+@media (max-width: 767px) {
+    .fi-resource-expenses.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-expenses.zz-list-page .fi-ta-row {
+        display: block;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-expenses.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-expenses.zz-list-page .fi-ta-row > .zz-expense-card-cell,
+    .fi-resource-expenses.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+
+    .fi-resource-expenses.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-expenses.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+}
+
+
+/* Purchases pilot: desktop table, phone purchase cards. */
+
+.fi-resource-purchases.zz-list-page .zz-purchase-card-cell,
+.fi-resource-purchases.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-purchases.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+
+@media (max-width: 767px) {
+    .fi-resource-purchases.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-purchases.zz-list-page .fi-ta-row {
+        display: block;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-purchases.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-purchases.zz-list-page .fi-ta-row > .zz-purchase-card-cell,
+    .fi-resource-purchases.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+
+    .fi-resource-purchases.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-purchases.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+}
+
+
+/* The four Quotations KPI labels may wrap on a narrow phone instead of being clipped. */
+
+.fi-resource-purchases.zz-list-page .zz-ol-card-label {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    line-height: 1.2;
+}
+
+
+.fi-resource-purchases.zz-list-page .zz-ol-card-label {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    line-height: 1.2;
+}
+
+
+/* Suppliers pilot: desktop table, phone supplier cards. */
+
+.fi-resource-suppliers.zz-list-page .zz-supplier-card-cell,
+.fi-resource-suppliers.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-suppliers.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+
+@media (max-width: 767px) {
+    .fi-resource-suppliers.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-suppliers.zz-list-page .fi-ta-row {
+        display: block;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-suppliers.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-suppliers.zz-list-page .fi-ta-row > .zz-supplier-card-cell,
+    .fi-resource-suppliers.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+
+    .fi-resource-suppliers.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-suppliers.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+}
+
+
+/* The four Quotations KPI labels may wrap on a narrow phone instead of being clipped. */
+
+.fi-resource-suppliers.zz-list-page .zz-ol-card-label {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    line-height: 1.2;
+}
+
+
+/* Purchase receipts pilot: desktop table, phone receipt cards. */
+
+.fi-resource-purchase-receipts.zz-list-page .zz-receipt-card-cell,
+.fi-resource-purchase-receipts.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-purchase-receipts.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+
+@media (max-width: 767px) {
+    .fi-resource-purchase-receipts.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-purchase-receipts.zz-list-page .fi-ta-row {
+        display: block;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-purchase-receipts.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-purchase-receipts.zz-list-page .fi-ta-row > .zz-receipt-card-cell,
+    .fi-resource-purchase-receipts.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+
+    .fi-resource-purchase-receipts.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-purchase-receipts.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+}
+
+
+/* The four Quotations KPI labels may wrap on a narrow phone instead of being clipped. */
+
+.fi-resource-purchase-receipts.zz-list-page .zz-ol-card-label {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    line-height: 1.2;
+}
+
+
+/* Supplier orders pilot: desktop table, phone supplier-order cards. */
+
+.fi-resource-supplier-orders.zz-list-page .zz-supplier-order-card-cell,
+.fi-resource-supplier-orders.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-supplier-orders.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+
+@media (max-width: 767px) {
+    .fi-resource-supplier-orders.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-supplier-orders.zz-list-page .fi-ta-row {
+        display: block;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-supplier-orders.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-supplier-orders.zz-list-page .fi-ta-row > .zz-supplier-order-card-cell,
+    .fi-resource-supplier-orders.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+
+    .fi-resource-supplier-orders.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-supplier-orders.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+}
+
+
+/* The four Quotations KPI labels may wrap on a narrow phone instead of being clipped. */
+
+.fi-resource-supplier-orders.zz-list-page .zz-ol-card-label {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    line-height: 1.2;
+}
+
+
+/* Courier bookings pilot: desktop table, phone booking cards. */
+
+.fi-resource-courier-bookings.zz-list-page .zz-courier-card-cell,
+.fi-resource-courier-bookings.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-courier-bookings.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+
+@media (max-width: 767px) {
+    .fi-resource-courier-bookings.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-courier-bookings.zz-list-page .fi-ta-row {
+        display: block;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-courier-bookings.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-courier-bookings.zz-list-page .fi-ta-row > .zz-courier-card-cell,
+    .fi-resource-courier-bookings.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+
+    .fi-resource-courier-bookings.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-courier-bookings.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+}
+
+
+/* The four Quotations KPI labels may wrap on a narrow phone instead of being clipped. */
+
+.fi-resource-courier-bookings.zz-list-page .zz-ol-card-label {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    line-height: 1.2;
+}
+
+
+/* Courier providers pilot: desktop table, phone provider cards. */
+
+.fi-resource-courier-providers.zz-list-page .zz-provider-card-cell,
+.fi-resource-courier-providers.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-courier-providers.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+
+@media (max-width: 767px) {
+    .fi-resource-courier-providers.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-courier-providers.zz-list-page .fi-ta-row {
+        display: block;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-courier-providers.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-courier-providers.zz-list-page .fi-ta-row > .zz-provider-card-cell,
+    .fi-resource-courier-providers.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+
+    .fi-resource-courier-providers.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-courier-providers.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+}
+
+
+/* The four Quotations KPI labels may wrap on a narrow phone instead of being clipped. */
+
+.fi-resource-courier-providers.zz-list-page .zz-ol-card-label {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    line-height: 1.2;
+}
+
+
+/* Complaints pilot: desktop table, phone complaint cards. */
+
+.fi-resource-storefront-complaints.zz-list-page .zz-complaint-card-cell,
+.fi-resource-storefront-complaints.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-storefront-complaints.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+
+@media (max-width: 767px) {
+    .fi-resource-storefront-complaints.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-storefront-complaints.zz-list-page .fi-ta-row {
+        display: block;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-storefront-complaints.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-storefront-complaints.zz-list-page .fi-ta-row > .zz-complaint-card-cell,
+    .fi-resource-storefront-complaints.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+
+    .fi-resource-storefront-complaints.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-storefront-complaints.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+}
+
+
+/* The four Quotations KPI labels may wrap on a narrow phone instead of being clipped. */
+
+.fi-resource-storefront-complaints.zz-list-page .zz-ol-card-label {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    line-height: 1.2;
+}
+
+
+/* Leads pilot: desktop table, phone lead cards. */
+
+.fi-resource-leads.zz-list-page .zz-lead-card-cell,
+.fi-resource-leads.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-leads.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+
+@media (max-width: 767px) {
+    .fi-resource-leads.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-leads.zz-list-page .fi-ta-row {
+        display: block;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-leads.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-leads.zz-list-page .fi-ta-row > .zz-lead-card-cell,
+    .fi-resource-leads.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+
+    .fi-resource-leads.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-leads.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+}
+
+
+/* The four Quotations KPI labels may wrap on a narrow phone instead of being clipped. */
+
+.fi-resource-leads.zz-list-page .zz-ol-card-label {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    line-height: 1.2;
+}
+
+
+/* Broadcasts pilot: desktop table, phone broadcast cards. */
+
+.fi-resource-broadcasts.zz-list-page .zz-broadcast-card-cell,
+.fi-resource-broadcasts.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-broadcasts.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+
+@media (max-width: 767px) {
+    .fi-resource-broadcasts.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-broadcasts.zz-list-page .fi-ta-row {
+        display: block;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-broadcasts.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-broadcasts.zz-list-page .fi-ta-row > .zz-broadcast-card-cell,
+    .fi-resource-broadcasts.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+
+    .fi-resource-broadcasts.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-broadcasts.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+}
+
+
+/* The four Quotations KPI labels may wrap on a narrow phone instead of being clipped. */
+
+.fi-resource-broadcasts.zz-list-page .zz-ol-card-label {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    line-height: 1.2;
+}
+
+
+/* Accounts pilot: desktop table, phone account cards. */
+
+.fi-resource-accounts.zz-list-page .zz-account-card-cell,
+.fi-resource-accounts.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-accounts.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+
+@media (max-width: 767px) {
+    .fi-resource-accounts.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-accounts.zz-list-page .fi-ta-row {
+        display: block;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-accounts.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-accounts.zz-list-page .fi-ta-row > .zz-account-card-cell,
+    .fi-resource-accounts.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+
+    .fi-resource-accounts.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-accounts.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+}
+
+
+/* The four Quotations KPI labels may wrap on a narrow phone instead of being clipped. */
+
+.fi-resource-accounts.zz-list-page .zz-ol-card-label {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    line-height: 1.2;
+}
+
+
+/* Expense Categories pilot: desktop table, phone category cards. */
+
+.fi-resource-expense-categories.zz-list-page .zz-expense-category-card-cell,
+.fi-resource-expense-categories.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-expense-categories.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+
+@media (max-width: 767px) {
+    .fi-resource-expense-categories.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-expense-categories.zz-list-page .fi-ta-row {
+        display: block;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-expense-categories.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-expense-categories.zz-list-page .fi-ta-row > .zz-expense-category-card-cell,
+    .fi-resource-expense-categories.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+
+    .fi-resource-expense-categories.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-expense-categories.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+}
+
+
+/* Smart Scans pilot: desktop table, phone scan cards. */
+
+.fi-resource-expense-scans.zz-list-page .zz-scan-card-cell,
+.fi-resource-expense-scans.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-expense-scans.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+
+@media (max-width: 767px) {
+    .fi-resource-expense-scans.zz-list-page .fi-ta-table {
+        width: 100%;
+        min-width: 0;
+        table-layout: fixed;
+    }
+
+    .fi-resource-expense-scans.zz-list-page .fi-ta-table tbody {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .fi-resource-expense-scans.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-expense-scans.zz-list-page .fi-ta-row {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-expense-scans.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-expense-scans.zz-list-page .fi-ta-row > .zz-scan-card-cell,
+    .fi-resource-expense-scans.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+
+    .fi-resource-expense-scans.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-expense-scans.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+}
+
+
+/* Transaction Ledgers pilot: flat desktop rows, phone ledger cards. */
+
+.fi-resource-transaction-ledgers.zz-list-page .zz-ledger-card-cell,
+.fi-resource-transaction-ledgers.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-transaction-ledgers.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+
+@media (max-width: 767px) {
+    .fi-resource-transaction-ledgers.zz-list-page .fi-ta-table {
+        width: 100%;
+        min-width: 0;
+        table-layout: fixed;
+    }
+
+    .fi-resource-transaction-ledgers.zz-list-page .fi-ta-table tbody {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .fi-resource-transaction-ledgers.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-transaction-ledgers.zz-list-page .fi-ta-row {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-transaction-ledgers.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-transaction-ledgers.zz-list-page .fi-ta-row > .zz-ledger-card-cell,
+    .fi-resource-transaction-ledgers.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+
+    .fi-resource-transaction-ledgers.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-transaction-ledgers.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+}
+
+
+/* Investment Projects pilot: desktop table, phone project cards. */
+
+.fi-resource-investment-projects.zz-list-page .zz-project-card-cell,
+.fi-resource-investment-projects.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-investment-projects.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+
+@media (max-width: 767px) {
+    .fi-resource-investment-projects.zz-list-page .fi-ta-table {
+        width: 100%;
+        min-width: 0;
+        table-layout: fixed;
+    }
+
+    .fi-resource-investment-projects.zz-list-page .fi-ta-table tbody {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .fi-resource-investment-projects.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-investment-projects.zz-list-page .fi-ta-row {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-investment-projects.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-investment-projects.zz-list-page .fi-ta-row > .zz-project-card-cell,
+    .fi-resource-investment-projects.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+
+    .fi-resource-investment-projects.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-investment-projects.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+}
+
+
+.zz-project-card {
+    display: grid;
+    gap: 0.375rem;
+    min-width: 0;
+}
+
+
+.zz-project-card-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+}
+
+
+.zz-project-card-identity {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    gap: 0.125rem;
+}
+
+
+.zz-project-card-identity b {
+    color: var(--ol-ink);
+    font-size: 0.9375rem;
+    font-weight: 750;
+    overflow-wrap: anywhere;
+}
+
+
+.zz-project-card-identity span {
+    color: var(--ol-muted);
+    font-size: 0.75rem;
+}
+
+
+.zz-project-card-status {
+    flex: none;
+    padding: 0.1875rem 0.5rem;
+    border-radius: 999px;
+    background: var(--ol-chip);
+    color: var(--ol-chipink);
+    font-size: 0.6875rem;
+    font-weight: 650;
+    white-space: nowrap;
+}
+
+
+.zz-project-card-status-ok { background: var(--ol-okbg); color: var(--ol-okink); }
+
+.zz-project-card-status-warn { background: var(--ol-warnbg); color: var(--ol-warnink); }
+
+.zz-project-card-status-info { background: var(--ol-infobg); color: var(--ol-infoink); }
+
+.zz-project-card-status-plain { background: var(--ol-chip); color: var(--ol-chipink); }
+
+
+.zz-project-card-party {
+    color: var(--ol-ink2);
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+
+.zz-project-card-deal {
+    color: var(--ol-muted);
+    font-size: 0.75rem;
+    overflow-wrap: anywhere;
+}
+
+
+.zz-project-card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+}
+
+
+.zz-project-card-chip {
+    padding: 0.1875rem 0.5rem;
+    border-radius: 999px;
+    background: var(--ol-chip);
+    color: var(--ol-chipink);
+    font-size: 0.6875rem;
+    font-weight: 600;
+}
+
+
+.zz-project-card-chip.is-warn { background: var(--ol-warnbg); color: var(--ol-warnink); }
+
+
+.zz-project-media {
+    align-content: center;
+    justify-content: center;
+    background: var(--pv-soft);
+    color: var(--pv-softink);
+}
+
+
+.zz-project-warning {
+    border-color: color-mix(in oklab, var(--warning-500) 45%, var(--pv-line));
+    background: var(--pv-warnbg);
+}
+
+
+.zz-project-warning .zz-pd-h {
+    color: var(--pv-warnink);
+}
+
+
+.zz-project-warning-text {
+    margin: 0;
+    color: var(--pv-ink);
+    font-size: 0.8125rem;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+}
+
+
+.zz-project-note-heading {
+    margin-top: 1rem;
+}
+
+
+/* Investment Projects relation tables become cards on phones. */
+
+@media (max-width: 767px) {
+    .zz-project-relation .fi-ta-table {
+        width: 100%;
+        min-width: 0;
+        table-layout: fixed;
+    }
+
+    .zz-project-relation .fi-ta-table tbody {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .zz-project-relation .fi-ta-table thead {
+        display: none;
+    }
+
+    .zz-project-relation .fi-ta-group-header,
+    .zz-project-relation .fi-ta-summary-header-row,
+    .zz-project-relation .fi-ta-summary-row {
+        display: none !important;
+    }
+
+    .zz-project-relation .fi-ta-row {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .zz-project-relation .fi-ta-row > td {
+        display: none;
+    }
+
+    .zz-project-relation .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+
+    .zz-project-relation .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        padding-top: 0.5rem;
+    }
+
+    .zz-project-relation .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+}
+
+
+.zz-pr-card {
+    display: grid;
+    gap: 0.375rem;
+    min-width: 0;
+}
+
+
+.zz-pr-card-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+}
+
+
+.zz-pr-card-identity {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    gap: 0.125rem;
+}
+
+
+.zz-pr-card-identity b {
+    color: var(--ol-ink);
+    font-size: 0.875rem;
+    font-weight: 750;
+    overflow-wrap: anywhere;
+}
+
+
+.zz-pr-card-identity span {
+    color: var(--ol-muted);
+    font-size: 0.75rem;
+}
+
+
+.zz-pr-card-amount {
+    flex: none;
+    color: var(--ol-ink);
+    font-size: 0.875rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+
+.zz-pr-card-chip {
+    flex: none;
+    padding: 0.1875rem 0.5rem;
+    border-radius: 999px;
+    background: var(--ol-chip);
+    color: var(--ol-chipink);
+    font-size: 0.6875rem;
+    font-weight: 650;
+    white-space: nowrap;
+}
+
+
+.zz-pr-card-chip.is-ok {
+    background: var(--ol-okbg);
+    color: var(--ol-okink);
+}
+
+
+.zz-pr-card-money {
+    color: var(--ol-ink);
+    font-size: 1rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+
+.zz-pr-card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.5rem;
+    color: var(--ol-muted);
+    font-size: 0.75rem;
+}
+
+
+.zz-pr-card-note {
+    margin: 0;
+    color: var(--ol-ink2);
+    font-size: 0.75rem;
+    overflow-wrap: anywhere;
+}
+
+
+/* Investors pilot: desktop table, phone investor cards. */
+
+.fi-resource-investors.zz-list-page .zz-investor-card-cell,
+.fi-resource-investors.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-investors.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+
+@media (max-width: 767px) {
+    .fi-resource-investors.zz-list-page .fi-ta-table {
+        width: 100%;
+        min-width: 0;
+        table-layout: fixed;
+    }
+
+    .fi-resource-investors.zz-list-page .fi-ta-table tbody {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .fi-resource-investors.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-investors.zz-list-page .fi-ta-row {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-investors.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-investors.zz-list-page .fi-ta-row > .zz-investor-card-cell,
+    .fi-resource-investors.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+
+    .fi-resource-investors.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-investors.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+}
+
+
+.zz-investor-card {
+    display: grid;
+    gap: 0.375rem;
+    min-width: 0;
+}
+
+
+.zz-investor-card-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+}
+
+
+.zz-investor-card-identity {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    gap: 0.125rem;
+}
+
+
+.zz-investor-card-identity b {
+    color: var(--ol-ink);
+    font-size: 0.9375rem;
+    font-weight: 750;
+    overflow-wrap: anywhere;
+}
+
+
+.zz-investor-card-identity span {
+    color: var(--ol-muted);
+    font-size: 0.75rem;
+    overflow-wrap: anywhere;
+}
+
+
+.zz-investor-card-status {
+    flex: none;
+    padding: 0.1875rem 0.5rem;
+    border-radius: 999px;
+    background: var(--ol-chip);
+    color: var(--ol-chipink);
+    font-size: 0.6875rem;
+    font-weight: 650;
+    white-space: nowrap;
+}
+
+
+.zz-investor-card-status-ok { background: var(--ol-okbg); color: var(--ol-okink); }
+
+.zz-investor-card-status-warn { background: var(--ol-warnbg); color: var(--ol-warnink); }
+
+.zz-investor-card-status-bad { background: var(--ol-badbg); color: var(--ol-badink); }
+
+.zz-investor-card-status-plain { background: var(--ol-chip); color: var(--ol-chipink); }
+
+
+.zz-investor-card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+}
+
+
+.zz-investor-card-chip {
+    padding: 0.1875rem 0.5rem;
+    border-radius: 999px;
+    background: var(--ol-chip);
+    color: var(--ol-chipink);
+    font-size: 0.6875rem;
+    font-weight: 600;
+}
+
+
+.zz-investor-card-chip.is-warn { background: var(--ol-warnbg); color: var(--ol-warnink); }
+
+.zz-investor-card-chip.is-bad { background: var(--ol-badbg); color: var(--ol-badink); }
+
+
+.zz-investor-card-projects {
+    color: var(--ol-ink2);
+    font-size: 0.75rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+
+.zz-investor-media {
+    align-content: center;
+    justify-content: center;
+    background: var(--pv-soft);
+    color: var(--pv-softink);
+}
+
+
+.zz-investor-checklist {
+    display: grid;
+    gap: 0.375rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--pv-ink2);
+    font-size: 0.8125rem;
+}
+
+
+.zz-investor-checklist .is-ok {
+    color: var(--ol-okink);
+}
+
+
+.zz-investor-checklist .is-missing {
+    color: var(--ol-badink);
+}
+
+
+/* Investor Groups pilot: desktop table, phone group cards. */
+
+.fi-resource-investor-groups.zz-list-page .zz-group-card-cell,
+.fi-resource-investor-groups.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-investor-groups.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+
+@media (max-width: 767px) {
+    .fi-resource-investor-groups.zz-list-page .fi-ta-table {
+        width: 100%;
+        min-width: 0;
+        table-layout: fixed;
+    }
+
+    .fi-resource-investor-groups.zz-list-page .fi-ta-table tbody {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .fi-resource-investor-groups.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-investor-groups.zz-list-page .fi-ta-row {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-investor-groups.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-investor-groups.zz-list-page .fi-ta-row > .zz-group-card-cell,
+    .fi-resource-investor-groups.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+
+    .fi-resource-investor-groups.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-investor-groups.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+}
+
+
+.zz-group-card {
+    display: grid;
+    gap: 0.375rem;
+    min-width: 0;
+}
+
+
+.zz-group-card-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+}
+
+
+.zz-group-card-identity {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    gap: 0.125rem;
+}
+
+
+.zz-group-card-identity b {
+    color: var(--ol-ink);
+    font-size: 0.9375rem;
+    font-weight: 750;
+    overflow-wrap: anywhere;
+}
+
+
+.zz-group-card-identity span {
+    color: var(--ol-muted);
+    font-size: 0.75rem;
+    overflow-wrap: anywhere;
+}
+
+
+.zz-group-card-status {
+    flex: none;
+    padding: 0.1875rem 0.5rem;
+    border-radius: 999px;
+    background: var(--ol-chip);
+    color: var(--ol-chipink);
+    font-size: 0.6875rem;
+    font-weight: 650;
+    white-space: nowrap;
+}
+
+
+.zz-group-card-status-ok { background: var(--ol-okbg); color: var(--ol-okink); }
+
+.zz-group-card-status-info { background: var(--ol-infobg); color: var(--ol-infoink); }
+
+.zz-group-card-status-plain { background: var(--ol-chip); color: var(--ol-chipink); }
+
+
+.zz-group-card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+}
+
+
+.zz-group-card-chip {
+    padding: 0.1875rem 0.5rem;
+    border-radius: 999px;
+    background: var(--ol-chip);
+    color: var(--ol-chipink);
+    font-size: 0.6875rem;
+    font-weight: 600;
+}
+
+
+.zz-group-card-date {
+    color: var(--ol-muted);
+    font-size: 0.75rem;
+}
+
+
+.zz-group-media {
+    align-content: center;
+    justify-content: center;
+    background: var(--pv-soft);
+    color: var(--pv-softink);
+}
+
+
+.zz-group-note-heading {
+    margin-top: 1rem;
+}
+
+
+/* Project Settlements pilot: flat desktop rows, phone settlement cards. */
+
+.fi-resource-project-settlements.zz-list-page .zz-settlement-card-cell,
+.fi-resource-project-settlements.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-project-settlements.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+
+@media (max-width: 767px) {
+    .fi-resource-project-settlements.zz-list-page .fi-ta-table {
+        width: 100%;
+        min-width: 0;
+        table-layout: fixed;
+    }
+
+    .fi-resource-project-settlements.zz-list-page .fi-ta-table tbody {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .fi-resource-project-settlements.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-project-settlements.zz-list-page .fi-ta-row {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-project-settlements.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-project-settlements.zz-list-page .fi-ta-row > .zz-settlement-card-cell,
+    .fi-resource-project-settlements.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+
+    .fi-resource-project-settlements.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-project-settlements.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+}
+
+
+.zz-settlement-card {
+    display: grid;
+    gap: 0.375rem;
+    min-width: 0;
+}
+
+
+.zz-settlement-card-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+}
+
+
+.zz-settlement-card-identity {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    gap: 0.125rem;
+}
+
+
+.zz-settlement-card-identity b {
+    color: var(--ol-ink);
+    font-size: 0.9375rem;
+    font-weight: 750;
+    overflow-wrap: anywhere;
+}
+
+
+.zz-settlement-card-identity span {
+    color: var(--ol-muted);
+    font-size: 0.75rem;
+}
+
+
+.zz-settlement-card-status {
+    flex: none;
+    padding: 0.1875rem 0.5rem;
+    border-radius: 999px;
+    background: var(--ol-chip);
+    color: var(--ol-chipink);
+    font-size: 0.6875rem;
+    font-weight: 650;
+    white-space: nowrap;
+}
+
+
+.zz-settlement-card-status-ok { background: var(--ol-okbg); color: var(--ol-okink); }
+
+.zz-settlement-card-status-warn { background: var(--ol-warnbg); color: var(--ol-warnink); }
+
+.zz-settlement-card-status-plain { background: var(--ol-chip); color: var(--ol-chipink); }
+
+
+.zz-settlement-card-money {
+    display: grid;
+    gap: 0.125rem;
+}
+
+
+.zz-settlement-card-money b {
+    color: var(--ol-ink);
+    font-size: 1rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+
+.zz-settlement-card-money span {
+    color: var(--ol-muted);
+    font-size: 0.6875rem;
+}
+
+
+.zz-settlement-card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+}
+
+
+.zz-settlement-card-chip {
+    padding: 0.1875rem 0.5rem;
+    border-radius: 999px;
+    background: var(--ol-chip);
+    color: var(--ol-chipink);
+    font-size: 0.6875rem;
+    font-weight: 600;
+}
+
+
+.zz-settlement-media {
+    align-content: center;
+    justify-content: center;
+    background: var(--pv-soft);
+    color: var(--pv-softink);
+}
+
+
+/* Customer Payments pilot: desktop table, phone payment cards. */
+
+.fi-resource-customer-payments.zz-list-page .zz-payment-card-cell,
+.fi-resource-customer-payments.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-customer-payments.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+
+@media (max-width: 767px) {
+    .fi-resource-customer-payments.zz-list-page .fi-ta-table {
+        width: 100%;
+        min-width: 0;
+        table-layout: fixed;
+    }
+
+    .fi-resource-customer-payments.zz-list-page .fi-ta-table tbody {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .fi-resource-customer-payments.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-customer-payments.zz-list-page .fi-ta-row {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-customer-payments.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-customer-payments.zz-list-page .fi-ta-row > .zz-payment-card-cell,
+    .fi-resource-customer-payments.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+
+    .fi-resource-customer-payments.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-customer-payments.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+}
+
+
+/* Supplier Payments pilot: desktop table, phone payment cards. */
+
+.fi-resource-supplier-payments.zz-list-page .zz-payment-card-cell,
+.fi-resource-supplier-payments.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-supplier-payments.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+
+@media (max-width: 767px) {
+    .fi-resource-supplier-payments.zz-list-page .fi-ta-table {
+        width: 100%;
+        min-width: 0;
+        table-layout: fixed;
+    }
+
+    .fi-resource-supplier-payments.zz-list-page .fi-ta-table tbody {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .fi-resource-supplier-payments.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-supplier-payments.zz-list-page .fi-ta-row {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-supplier-payments.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-supplier-payments.zz-list-page .fi-ta-row > .zz-payment-card-cell,
+    .fi-resource-supplier-payments.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+
+    .fi-resource-supplier-payments.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-supplier-payments.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+}
+
+
+/* Meta Ad Accounts pilot: desktop table, phone ad-account cards. */
+
+.fi-resource-meta-ad-accounts.zz-list-page .zz-ad-account-card-cell,
+.fi-resource-meta-ad-accounts.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-meta-ad-accounts.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+
+@media (max-width: 767px) {
+    .fi-resource-meta-ad-accounts.zz-list-page .fi-ta-table {
+        width: 100%;
+        min-width: 0;
+        table-layout: fixed;
+    }
+
+    .fi-resource-meta-ad-accounts.zz-list-page .fi-ta-table tbody {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .fi-resource-meta-ad-accounts.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-meta-ad-accounts.zz-list-page .fi-ta-row {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-meta-ad-accounts.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-meta-ad-accounts.zz-list-page .fi-ta-row > .zz-ad-account-card-cell,
+    .fi-resource-meta-ad-accounts.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+
+    .fi-resource-meta-ad-accounts.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-meta-ad-accounts.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+}
+
+
+/* Vouchers pilot: desktop table, phone voucher cards. */
+
+.fi-resource-vouchers.zz-list-page .zz-voucher-card-cell,
+.fi-resource-vouchers.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-vouchers.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+
+@media (max-width: 767px) {
+    .fi-resource-vouchers.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-vouchers.zz-list-page .fi-ta-row {
+        display: block;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-vouchers.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-vouchers.zz-list-page .fi-ta-row > .zz-voucher-card-cell,
+    .fi-resource-vouchers.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+
+    .fi-resource-vouchers.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-vouchers.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+}
+
+
+/* The Vouchers table is followed by the Fund Transfers fold, so the table's
+   own 5rem phone gap for the fixed dock would leave a hole before the fold. */
+
+@media (max-width: 767px) {
+    .fi-resource-vouchers.zz-list-page .fi-pagination {
+        padding-bottom: 0.25rem;
+    }
+}
+
+
+/* Keep each campaign form section visually separated like the other pilot forms. */
+
+.zz-mac-page .zz-pf-card > .fi-section {
+    overflow: hidden;
+    border: 1px solid var(--ol-line);
+    border-radius: 0.875rem;
+    background: var(--ol-surface);
+    box-shadow: none;
+}
+
+
+.zz-mac-page .zz-pf-card .fi-section-header {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--ol-line2);
+}
+
+
+.zz-mac-page .zz-pf-card .fi-section-content-ctn {
+    border-top: 0;
+}
+
+
+.zz-mac-page .zz-pf-card .fi-section-content-ctn > .fi-section-content {
+    padding: 0.875rem 1rem 1rem;
+}
+
+
+@media (max-width: 47.9375rem) {
+    .zz-mac-page .zz-pf-card .fi-section-header {
+        padding: 0.625rem 0.75rem;
+    }
+
+    .zz-mac-page .zz-pf-card .fi-section-content-ctn > .fi-section-content {
+        padding: 0.75rem;
+    }
+}
+
+/* Channel Partners pilot: compact desktop rows, phone partner cards. */
+
+.zz-partner-media {
+    align-content: center;
+    justify-content: center;
+    background: var(--pv-soft);
+    color: var(--pv-softink);
+}
+
+
+.zz-pd-fact.is-due b {
+    color: var(--pv-warnink);
+}
+
+
+.fi-resource-channel-partners.zz-list-page .zz-partner-card-cell,
+.fi-resource-channel-partners.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-channel-partners.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+
+@media (max-width: 767px) {
+    .fi-resource-channel-partners.zz-list-page .fi-ta-table {
+        width: 100%;
+        min-width: 0;
+        table-layout: fixed;
+    }
+
+    .fi-resource-channel-partners.zz-list-page .fi-ta-table tbody {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .fi-resource-channel-partners.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-channel-partners.zz-list-page .fi-ta-row {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-channel-partners.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-channel-partners.zz-list-page .fi-ta-row > .zz-partner-card-cell,
+    .fi-resource-channel-partners.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+
+    .fi-resource-channel-partners.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-channel-partners.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+}
+
+
+.zz-partner-card {
+    display: grid;
+    gap: 0.5rem;
+    min-width: 0;
+}
+
+
+.zz-partner-card-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+}
+
+
+.zz-partner-card-identity {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    gap: 0.125rem;
+}
+
+
+.zz-partner-card-identity b {
+    color: var(--ol-ink);
+    font-size: 0.9375rem;
+    font-weight: 750;
+    overflow-wrap: anywhere;
+}
+
+
+.zz-partner-card-identity span {
+    color: var(--ol-muted);
+    font-size: 0.75rem;
+    overflow-wrap: anywhere;
+}
+
+
+.zz-partner-card-status {
+    flex: none;
+    padding: 0.1875rem 0.5rem;
+    border-radius: 999px;
+    background: var(--ol-chip);
+    color: var(--ol-chipink);
+    font-size: 0.6875rem;
+    font-weight: 650;
+    white-space: nowrap;
+}
+
+
+.zz-partner-card-status-ok { background: var(--ol-okbg); color: var(--ol-okink); }
+
+.zz-partner-card-status-plain { background: var(--ol-chip); color: var(--ol-chipink); }
+
+
+.zz-partner-card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+}
+
+
+.zz-partner-card-chip {
+    padding: 0.1875rem 0.5rem;
+    border-radius: 999px;
+    background: var(--ol-chip);
+    color: var(--ol-chipink);
+    font-size: 0.6875rem;
+    font-weight: 600;
+}
+
+
+.zz-partner-card-chip.is-warn { background: var(--ol-warnbg); color: var(--ol-warnink); }
+
+
+.zz-partner-card-metrics {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+    padding-top: 0.125rem;
+}
+
+
+.zz-partner-card-metrics > div {
+    display: grid;
+    gap: 0.0625rem;
+    min-width: 0;
+}
+
+
+.zz-partner-card-metrics span {
+    color: var(--ol-muted);
+    font-size: 0.625rem;
+    font-weight: 650;
+    letter-spacing: 0.035em;
+    text-transform: uppercase;
+}
+
+
+.zz-partner-card-metrics b {
+    color: var(--ol-ink);
+    font-size: 0.875rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+
+.zz-partner-card-metrics b.is-due { color: var(--ol-warnink); }
+
+
+/* Investor Drafts pilot: review queue cards, compact rows and review-page footer. */
+
+.fi-resource-investor-drafts.zz-list-page .zz-draft-card-cell,
+.fi-resource-investor-drafts.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-investor-drafts.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+
+@media (max-width: 767px) {
+    .fi-resource-investor-drafts.zz-list-page .fi-ta-table {
+        width: 100%;
+        min-width: 0;
+        table-layout: fixed;
+    }
+
+    .fi-resource-investor-drafts.zz-list-page .fi-ta-table tbody {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .fi-resource-investor-drafts.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-investor-drafts.zz-list-page .fi-ta-row {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-investor-drafts.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-investor-drafts.zz-list-page .fi-ta-row > .zz-draft-card-cell,
+    .fi-resource-investor-drafts.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+
+    .fi-resource-investor-drafts.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-investor-drafts.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+}
+
+
+.zz-draft-card {
+    display: grid;
+    gap: 0.5rem;
+    min-width: 0;
+}
+
+
+.zz-draft-card-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+}
+
+
+.zz-draft-card-identity {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    gap: 0.125rem;
+}
+
+
+.zz-draft-card-identity b {
+    color: var(--ol-ink);
+    font-size: 0.9375rem;
+    font-weight: 750;
+    overflow-wrap: anywhere;
+}
+
+
+.zz-draft-card-identity span {
+    color: var(--ol-muted);
+    font-size: 0.75rem;
+    overflow-wrap: anywhere;
+}
+
+
+.zz-draft-card-status {
+    flex: none;
+    padding: 0.1875rem 0.5rem;
+    border-radius: 999px;
+    background: var(--ol-chip);
+    color: var(--ol-chipink);
+    font-size: 0.6875rem;
+    font-weight: 650;
+    white-space: nowrap;
+}
+
+
+.zz-draft-card-status-ok { background: var(--ol-okbg); color: var(--ol-okink); }
+
+.zz-draft-card-status-bad { background: var(--ol-badbg); color: var(--ol-badink); }
+
+
+.zz-draft-card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+}
+
+
+.zz-draft-card-chip {
+    padding: 0.1875rem 0.5rem;
+    border-radius: 999px;
+    background: var(--ol-chip);
+    color: var(--ol-chipink);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+
+.zz-draft-card-date {
+    color: var(--ol-muted);
+    font-size: 0.6875rem;
+}
+
+
+.zz-draft-card-investment {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-width: 0;
+    padding: 0.375rem 0.5rem;
+    border-radius: 0.5rem;
+    background: var(--ol-page);
+}
+
+
+.zz-draft-card-investment span {
+    color: var(--ol-ink2);
+    font-size: 0.75rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+
+.zz-draft-card-investment b {
+    flex: none;
+    color: var(--ol-ink);
+    font-size: 0.875rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+
+.zz-draft-card-source {
+    margin: 0;
+    color: var(--ol-muted);
+    font-size: 0.6875rem;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+
+.zz-draft-page .zz-draft-form-actions .fi-btn {
+    min-height: 2.75rem;
+}
+
+
+@media (min-width: 1024px) {
+    .zz-draft-page .zz-draft-form-actions {
+        display: none;
+    }
+}
+
+
+@media (max-width: 1023px) {
+    .zz-draft-page .fi-header-actions-ctn {
+        display: none;
+    }
+
+    .zz-draft-page .zz-draft-form-actions {
+        position: sticky;
+        bottom: 0;
+        z-index: 20;
+        flex-wrap: wrap;
+        margin-inline: -1rem;
+        padding: 0.75rem 1rem;
+        border-top: 1px solid rgb(9 9 11 / 0.1);
+        background: var(--color-white, #fff);
+    }
+
+    .dark .zz-draft-page .zz-draft-form-actions {
+        border-top-color: rgb(255 255 255 / 0.1);
+        background: var(--gray-900);
+    }
+
+    body:has(.zz-bottom-nav) .zz-draft-page .zz-draft-form-actions {
+        bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+    }
+}
+
+
+/* Investor Requests pilot: compact request queue and phone cards. */
+
+.fi-resource-investor-requests.zz-list-page .zz-request-card-cell,
+.fi-resource-investor-requests.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-investor-requests.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+
+@media (max-width: 767px) {
+    .fi-resource-investor-requests.zz-list-page .fi-ta-table {
+        width: 100%;
+        min-width: 0;
+        table-layout: fixed;
+    }
+
+    .fi-resource-investor-requests.zz-list-page .fi-ta-table tbody {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .fi-resource-investor-requests.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-investor-requests.zz-list-page .fi-ta-row {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-investor-requests.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-investor-requests.zz-list-page .fi-ta-row > .zz-request-card-cell,
+    .fi-resource-investor-requests.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+
+    .fi-resource-investor-requests.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-investor-requests.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+}
+
+
+.zz-request-card {
+    display: grid;
+    gap: 0.5rem;
+    min-width: 0;
+    white-space: normal;
+}
+
+
+.zz-request-card-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+}
+
+
+.zz-request-card-identity {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    gap: 0.125rem;
+}
+
+
+.zz-request-card-identity b {
+    color: var(--ol-ink);
+    font-size: 0.9375rem;
+    font-weight: 750;
+    overflow-wrap: anywhere;
+}
+
+
+.zz-request-card-identity span {
+    color: var(--ol-muted);
+    font-size: 0.75rem;
+    overflow-wrap: anywhere;
+}
+
+
+.zz-request-card-status {
+    flex: none;
+    padding: 0.1875rem 0.5rem;
+    border-radius: 999px;
+    background: var(--ol-chip);
+    color: var(--ol-chipink);
+    font-size: 0.6875rem;
+    font-weight: 650;
+    white-space: nowrap;
+}
+
+
+.zz-request-card-status-ok { background: var(--ol-okbg); color: var(--ol-okink); }
+
+.zz-request-card-status-warn { background: var(--ol-warnbg); color: var(--ol-warnink); }
+
+.zz-request-card-status-bad { background: var(--ol-badbg); color: var(--ol-badink); }
+
+.zz-request-card-status-plain { background: var(--ol-chip); color: var(--ol-chipink); }
+
+
+.zz-request-card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+}
+
+
+.zz-request-card-chip {
+    max-width: 100%;
+    padding: 0.1875rem 0.5rem;
+    border-radius: 999px;
+    background: var(--ol-chip);
+    color: var(--ol-chipink);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+
+.zz-request-card-date {
+    color: var(--ol-muted);
+    font-size: 0.6875rem;
+    white-space: nowrap;
+}
+
+
+.zz-request-card-details {
+    padding: 0.375rem 0.5rem;
+    border-radius: 0.5rem;
+    background: var(--ol-page);
+    color: var(--ol-ink2);
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+
+.zz-request-card-note {
+    margin: 0;
+    color: var(--ol-ink2);
+    font-size: 0.75rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+
+.zz-request-card-decision {
+    margin: 0;
+    padding-top: 0.375rem;
+    border-top: 1px solid var(--ol-line2);
+    color: var(--ol-muted);
+    font-size: 0.6875rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+
+.zz-request-card-decision span {
+    color: var(--ol-ink2);
+    font-weight: 650;
+}
+
+
+/* Table cells default to nowrap; cards must wrap their own content. */
+
+.zz-partner-card,
+.zz-draft-card,
+.zz-request-card,
+.zz-pr-card { white-space: normal; }
+
+
+/* Payout Batches pilot: compact desktop rows, phone batch cards and item cards. */
+
+.zz-batch-media {
+    align-content: center;
+    justify-content: center;
+    background: var(--pv-soft);
+    color: var(--pv-softink);
+}
+
+
+.zz-pd-chip-info { background: var(--info-100); color: var(--info-800); }
+
+.dark .zz-pd-chip-info { background: color-mix(in oklab, var(--info-500) 16%, transparent); color: var(--info-300); }
+
+
+.fi-resource-payout-batches.zz-list-page .zz-batch-card-cell,
+.fi-resource-payout-batches.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-payout-batches.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+
+@media (max-width: 767px) {
+    .fi-resource-payout-batches.zz-list-page .fi-ta-table {
+        width: 100%;
+        min-width: 0;
+        table-layout: fixed;
+    }
+
+    .fi-resource-payout-batches.zz-list-page .fi-ta-table tbody {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .fi-resource-payout-batches.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-payout-batches.zz-list-page .fi-ta-row {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-payout-batches.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-payout-batches.zz-list-page .fi-ta-row > .zz-batch-card-cell,
+    .fi-resource-payout-batches.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+
+    .fi-resource-payout-batches.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-payout-batches.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+}
+
+
+.zz-batch-card {
+    display: grid;
+    gap: 0.5rem;
+    min-width: 0;
+    white-space: normal;
+}
+
+
+.zz-batch-card-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+}
+
+
+.zz-batch-card-identity {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    gap: 0.125rem;
+}
+
+
+.zz-batch-card-identity b {
+    color: var(--ol-ink);
+    font-size: 0.9375rem;
+    font-weight: 750;
+    overflow-wrap: anywhere;
+}
+
+
+.zz-batch-card-identity span {
+    color: var(--ol-muted);
+    font-size: 0.75rem;
+    overflow-wrap: anywhere;
+}
+
+
+.zz-batch-card-status {
+    flex: none;
+    padding: 0.1875rem 0.5rem;
+    border-radius: 999px;
+    background: var(--ol-chip);
+    color: var(--ol-chipink);
+    font-size: 0.6875rem;
+    font-weight: 650;
+    white-space: nowrap;
+}
+
+
+.zz-batch-card-status-ok { background: var(--ol-okbg); color: var(--ol-okink); }
+
+.zz-batch-card-status-warn { background: var(--ol-warnbg); color: var(--ol-warnink); }
+
+.zz-batch-card-status-info { background: var(--ol-infobg); color: var(--ol-infoink); }
+
+.zz-batch-card-status-plain { background: var(--ol-chip); color: var(--ol-chipink); }
+
+
+.zz-batch-card-metrics {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+}
+
+
+.zz-batch-card-metrics > div {
+    display: grid;
+    gap: 0.0625rem;
+    min-width: 0;
+}
+
+
+.zz-batch-card-metrics span {
+    color: var(--ol-muted);
+    font-size: 0.625rem;
+    font-weight: 650;
+    letter-spacing: 0.035em;
+    text-transform: uppercase;
+}
+
+
+.zz-batch-card-metrics b {
+    color: var(--ol-ink);
+    font-size: 0.875rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+
+.zz-batch-card-meta {
+    margin: 0;
+    color: var(--ol-muted);
+    font-size: 0.6875rem;
+    overflow-wrap: anywhere;
+}
+
+
+/* Payout batch items on a phone. */
+
+.zz-batch-items .fi-ta-table {
+    width: 100%;
+    min-width: 0;
+    table-layout: fixed;
+}
+
+
+@media (max-width: 767px) {
+    .zz-batch-items .fi-ta-table tbody { grid-template-columns: minmax(0, 1fr); }
+    .zz-batch-items .fi-ta-table thead { display: none; }
+    .zz-batch-items .fi-ta-row { display: block; width: 100%; max-width: 100%; padding: 0.75rem; border-bottom: 1px solid var(--gray-200); }
+    .dark .zz-batch-items .fi-ta-row { border-bottom-color: rgb(255 255 255 / 0.09); }
+    .zz-batch-items .fi-ta-row > td { display: none; }
+    .zz-batch-items .fi-ta-row > .fi-ta-cell-phone-card { display: block; padding: 0; }
+    .zz-batch-items .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) { display: block; padding-top: 0.625rem; border-top: 1px solid var(--gray-200); }
+    .dark .zz-batch-items .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) { border-top-color: rgb(255 255 255 / 0.09); }
+    .zz-batch-items .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions { justify-content: flex-end; flex-wrap: wrap; gap: 0.375rem; }
+}
+
+
+.zz-batch-item-card {
+    display: grid;
+    gap: 0.375rem;
+    min-width: 0;
+    white-space: normal;
+}
+
+
+.zz-batch-item-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+}
+
+
+.zz-batch-item-identity {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    gap: 0.125rem;
+}
+
+
+.zz-batch-item-identity b {
+    color: var(--gray-950);
+    font-size: 0.9375rem;
+    font-weight: 750;
+    overflow-wrap: anywhere;
+}
+
+
+.dark .zz-batch-item-identity b { color: var(--gray-50); }
+
+
+.zz-batch-item-identity span,
+.zz-batch-item-account,
+.zz-batch-item-meta {
+    color: var(--gray-500);
+    font-size: 0.75rem;
+    overflow-wrap: anywhere;
+}
+
+
+.dark .zz-batch-item-identity span,
+.dark .zz-batch-item-account,
+.dark .zz-batch-item-meta { color: var(--gray-400); }
+
+
+.zz-batch-item-amount {
+    flex: none;
+    color: var(--gray-950);
+    font-size: 0.875rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+
+.dark .zz-batch-item-amount { color: var(--gray-50); }
+
+
+.zz-batch-item-account {
+    padding: 0.375rem 0.5rem;
+    border-radius: 0.5rem;
+    background: var(--gray-100);
+    color: var(--gray-700);
+}
+
+
+.dark .zz-batch-item-account { background: var(--gray-800); color: var(--gray-200); }
+
+
+.zz-batch-item-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+}
+
+
+.zz-batch-item-status {
+    padding: 0.1875rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.6875rem;
+    font-weight: 650;
+}
+
+
+.zz-batch-item-status-ok { background: var(--success-100); color: var(--success-800); }
+
+.zz-batch-item-status-warn { background: var(--warning-100); color: var(--warning-800); }
+
+.zz-batch-item-status-bad { background: var(--danger-100); color: var(--danger-800); }
+
+
+.dark .zz-batch-item-status-ok { background: color-mix(in oklab, var(--success-500) 16%, transparent); color: var(--success-300); }
+
+.dark .zz-batch-item-status-warn { background: color-mix(in oklab, var(--warning-500) 16%, transparent); color: var(--warning-300); }
+
+.dark .zz-batch-item-status-bad { background: color-mix(in oklab, var(--danger-500) 16%, transparent); color: var(--danger-300); }
+
+
+.zz-batch-item-failure {
+    margin: 0;
+    color: var(--danger-700);
+    font-size: 0.6875rem;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+
+.dark .zz-batch-item-failure { color: var(--danger-300); }
+
+
+/* Exchange Rates pilot: compact rows, phone rate cards and forms. */
+
+.fi-resource-exchange-rates.zz-list-page .zz-rate-card-cell,
+.fi-resource-exchange-rates.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-exchange-rates.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+
+@media (max-width: 767px) {
+    .fi-resource-exchange-rates.zz-list-page .fi-ta-table {
+        width: 100%;
+        min-width: 0;
+        table-layout: fixed;
+    }
+
+    .fi-resource-exchange-rates.zz-list-page .fi-ta-table tbody {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .fi-resource-exchange-rates.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-exchange-rates.zz-list-page .fi-ta-row {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-exchange-rates.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-exchange-rates.zz-list-page .fi-ta-row > .zz-rate-card-cell,
+    .fi-resource-exchange-rates.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+
+    .fi-resource-exchange-rates.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-exchange-rates.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+}
+
+
+.zz-rate-card {
+    display: grid;
+    gap: 0.5rem;
+    min-width: 0;
+    white-space: normal;
+}
+
+
+.zz-rate-card-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+}
+
+
+.zz-rate-card-identity {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    gap: 0.125rem;
+}
+
+
+.zz-rate-card-identity b {
+    color: var(--ol-ink);
+    font-size: 0.9375rem;
+    font-weight: 750;
+    overflow-wrap: anywhere;
+}
+
+
+.zz-rate-card-identity span {
+    color: var(--ol-muted);
+    font-size: 0.75rem;
+}
+
+
+.zz-rate-card-chip {
+    flex: none;
+    padding: 0.1875rem 0.5rem;
+    border-radius: 999px;
+    background: var(--ol-chip);
+    color: var(--ol-chipink);
+    font-size: 0.6875rem;
+    font-weight: 650;
+}
+
+
+.zz-rate-card-value {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-width: 0;
+    padding: 0.375rem 0.5rem;
+    border-radius: 0.5rem;
+    background: var(--ol-page);
+}
+
+
+.zz-rate-card-value b {
+    color: var(--ol-ink);
+    font-size: 1.125rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+
+.zz-rate-card-value span {
+    color: var(--ol-muted);
+    font-size: 0.6875rem;
+    text-align: end;
+}
+
+
+.zz-rate-card-note {
+    margin: 0;
+    color: var(--ol-muted);
+    font-size: 0.6875rem;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+
+/* Agreement Templates pilot: compact rows, phone agreement cards and forms. */
+
+.fi-resource-agreement-templates.zz-list-page .zz-agreement-card-cell,
+.fi-resource-agreement-templates.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-agreement-templates.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+
+@media (max-width: 767px) {
+    .fi-resource-agreement-templates.zz-list-page .fi-ta-table {
+        width: 100%;
+        min-width: 0;
+        table-layout: fixed;
+    }
+
+    .fi-resource-agreement-templates.zz-list-page .fi-ta-table tbody {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .fi-resource-agreement-templates.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-agreement-templates.zz-list-page .fi-ta-row {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-agreement-templates.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-agreement-templates.zz-list-page .fi-ta-row > .zz-agreement-card-cell,
+    .fi-resource-agreement-templates.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+
+    .fi-resource-agreement-templates.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-agreement-templates.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+}
+
+
+.zz-agreement-card {
+    display: grid;
+    gap: 0.5rem;
+    min-width: 0;
+    white-space: normal;
+}
+
+
+.zz-agreement-card-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+}
+
+
+.zz-agreement-card-identity {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    gap: 0.125rem;
+}
+
+
+.zz-agreement-card-identity b {
+    color: var(--ol-ink);
+    font-size: 0.9375rem;
+    font-weight: 750;
+    overflow-wrap: anywhere;
+}
+
+
+.zz-agreement-card-identity span {
+    color: var(--ol-muted);
+    font-size: 0.75rem;
+    overflow-wrap: anywhere;
+}
+
+
+.zz-agreement-card-status {
+    flex: none;
+    padding: 0.1875rem 0.5rem;
+    border-radius: 999px;
+    background: var(--ol-chip);
+    color: var(--ol-chipink);
+    font-size: 0.6875rem;
+    font-weight: 650;
+    white-space: nowrap;
+}
+
+
+.zz-agreement-card-status-ok { background: var(--ol-okbg); color: var(--ol-okink); }
+
+.zz-agreement-card-status-warn { background: var(--ol-warnbg); color: var(--ol-warnink); }
+
+
+.zz-agreement-card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+}
+
+
+.zz-agreement-card-chip {
+    padding: 0.1875rem 0.5rem;
+    border-radius: 999px;
+    background: var(--ol-chip);
+    color: var(--ol-chipink);
+    font-size: 0.6875rem;
+    font-weight: 600;
+}
+
+
+.zz-agreement-card-date {
+    color: var(--ol-muted);
+    font-size: 0.6875rem;
+}
+
+
+.zz-agreement-card-note {
+    margin: 0;
+    color: var(--ol-muted);
+    font-size: 0.6875rem;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+
+/* Reseller profits pilot: compact ledger rows and phone cards. */
+
+.fi-resource-reseller-commissions.zz-list-page .zz-commission-card-cell,
+.fi-resource-reseller-commissions.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-reseller-commissions.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+
+@media (max-width: 767px) {
+    .fi-resource-reseller-commissions.zz-list-page .fi-ta-table {
+        width: 100%;
+        min-width: 0;
+        table-layout: fixed;
+    }
+
+    .fi-resource-reseller-commissions.zz-list-page .fi-ta-table tbody {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .fi-resource-reseller-commissions.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-reseller-commissions.zz-list-page .fi-ta-row {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-reseller-commissions.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-reseller-commissions.zz-list-page .fi-ta-row > .zz-commission-card-cell,
+    .fi-resource-reseller-commissions.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+}
+
+
+/* Reseller deposits pilot: compact ledger rows and phone cards. */
+
+.fi-resource-reseller-deposits.zz-list-page .zz-deposit-card-cell,
+.fi-resource-reseller-deposits.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-reseller-deposits.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+
+@media (max-width: 767px) {
+    .fi-resource-reseller-deposits.zz-list-page .fi-ta-table {
+        width: 100%;
+        min-width: 0;
+        table-layout: fixed;
+    }
+
+    .fi-resource-reseller-deposits.zz-list-page .fi-ta-table tbody {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .fi-resource-reseller-deposits.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-reseller-deposits.zz-list-page .fi-ta-row {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-reseller-deposits.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-reseller-deposits.zz-list-page .fi-ta-row > .zz-deposit-card-cell,
+    .fi-resource-reseller-deposits.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+}
+
+
+/* Reseller withdrawal requests pilot: compact queue rows and phone cards. */
+
+.fi-resource-reseller-payout-requests.zz-list-page .zz-payout-card-cell,
+.fi-resource-reseller-payout-requests.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-reseller-payout-requests.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+
+@media (max-width: 767px) {
+    .fi-resource-reseller-payout-requests.zz-list-page .fi-ta-table {
+        width: 100%;
+        min-width: 0;
+        table-layout: fixed;
+    }
+
+    .fi-resource-reseller-payout-requests.zz-list-page .fi-ta-table tbody {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .fi-resource-reseller-payout-requests.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-reseller-payout-requests.zz-list-page .fi-ta-row {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-reseller-payout-requests.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-reseller-payout-requests.zz-list-page .fi-ta-row > .zz-payout-card-cell,
+    .fi-resource-reseller-payout-requests.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+
+    .fi-resource-reseller-payout-requests.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-reseller-payout-requests.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+}
+
+
+/* Reseller levels pilot: compact rows, phone level cards and modal form. */
+
+.fi-resource-reseller-levels.zz-list-page .zz-level-card-cell,
+.fi-resource-reseller-levels.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-reseller-levels.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+
+@media (max-width: 767px) {
+    .fi-resource-reseller-levels.zz-list-page .fi-ta-table {
+        width: 100%;
+        min-width: 0;
+        table-layout: fixed;
+    }
+
+    .fi-resource-reseller-levels.zz-list-page .fi-ta-table tbody {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .fi-resource-reseller-levels.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-reseller-levels.zz-list-page .fi-ta-row {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-reseller-levels.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-reseller-levels.zz-list-page .fi-ta-row > .zz-level-card-cell,
+    .fi-resource-reseller-levels.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+
+    .fi-resource-reseller-levels.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-reseller-levels.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+}
+
+
+/* Reseller product prices pilot: editable phone cards, desktop table unchanged. */
+
+.fi-resource-reseller-product-prices.zz-list-page .zz-price-card-cell,
+.fi-resource-reseller-product-prices.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-reseller-product-prices.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+
+@media (max-width: 767px) {
+    .fi-resource-reseller-product-prices.zz-list-page .fi-ta-table {
+        width: 100%;
+        min-width: 0;
+        table-layout: fixed;
+    }
+
+    .fi-resource-reseller-product-prices.zz-list-page .fi-ta-table tbody {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .fi-resource-reseller-product-prices.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-reseller-product-prices.zz-list-page .fi-ta-row {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-reseller-product-prices.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-reseller-product-prices.zz-list-page .fi-ta-row > .zz-price-card-cell,
+    .fi-resource-reseller-product-prices.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+}
+
+
+/* Reseller variation prices pilot: editable phone cards, desktop table unchanged. */
+
+.fi-resource-reseller-variation-prices.zz-list-page .zz-price-card-cell,
+.fi-resource-reseller-variation-prices.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-reseller-variation-prices.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+
+@media (max-width: 767px) {
+    .fi-resource-reseller-variation-prices.zz-list-page .fi-ta-table {
+        width: 100%;
+        min-width: 0;
+        table-layout: fixed;
+    }
+
+    .fi-resource-reseller-variation-prices.zz-list-page .fi-ta-table tbody {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .fi-resource-reseller-variation-prices.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-reseller-variation-prices.zz-list-page .fi-ta-row {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-reseller-variation-prices.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-reseller-variation-prices.zz-list-page .fi-ta-row > .zz-price-card-cell,
+    .fi-resource-reseller-variation-prices.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+}
+
+
+/* Investment record view: compact identity, facts, details and relation tabs. */
+
+.zz-investment-record-page .zz-ir-media {
+    align-content: center;
+    justify-content: center;
+    background: var(--pv-soft);
+    color: var(--pv-softink);
+}
+
+
+.zz-investment-record-page .zz-ir-stack {
+    display: grid;
+    gap: 1rem;
+    min-width: 0;
+}
+
+
+.zz-investment-record-page .zz-ir-kv {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 2rem;
+}
+
+
+.zz-investment-record-page .zz-ir-kv > div:nth-child(2) {
+    padding-top: 0;
+    border-top: 0;
+}
+
+
+.zz-investment-record-page .zz-ir-kv > .zz-ir-full {
+    grid-column: 1 / -1;
+}
+
+
+@media (max-width: 767px) {
+    .zz-investment-record-page .zz-ir-kv {
+        grid-template-columns: minmax(0, 1fr);
+        column-gap: 0;
+    }
+
+    .zz-investment-record-page .zz-ir-kv > div:nth-child(2) {
+        padding-top: 0.5rem;
+        border-top: 1px solid var(--pv-line);
+    }
+
+    .zz-investment-record-page .fi-tabs {
+        display: flex;
+        flex-wrap: nowrap;
+        justify-content: flex-start;
+        max-width: 100%;
+        gap: 0.25rem;
+        padding: 0.125rem;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .zz-investment-record-page .fi-tabs::-webkit-scrollbar {
+        display: none;
+    }
+
+    .zz-investment-record-page .fi-tabs-item {
+        flex: none;
+        height: 2rem;
+        padding: 0 0.625rem;
+        font-size: 0.75rem;
+        gap: 0.25rem;
+    }
+
+    .zz-investment-record-page .fi-tabs-item .fi-badge {
+        padding: 0 0.3125rem;
+        font-size: 0.625rem;
+        line-height: 0.875rem;
+    }
+}
+
+
+@media (min-width: 768px) {
+    .zz-investment-record-page .zz-ir-stack {
+        gap: 0.75rem;
+    }
+}
+
+
+/* Categories pilot: desktop table, phone category cards and compact view. */
+
+.fi-resource-categories.zz-list-page .zz-category-card-cell,
+.fi-resource-categories.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-categories.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+
+@media (max-width: 767px) {
+    .fi-resource-categories.zz-list-page .fi-ta-table {
+        width: 100%;
+        min-width: 0;
+        table-layout: fixed;
+    }
+
+    .fi-resource-categories.zz-list-page .fi-ta-table tbody {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .fi-resource-categories.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-categories.zz-list-page .fi-ta-row {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-categories.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-categories.zz-list-page .fi-ta-row > .zz-category-card-cell,
+    .fi-resource-categories.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+
+    .fi-resource-categories.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-categories.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+}
+
+
+/* Warehouses pilot: compact desktop rows and phone warehouse cards. */
+
+.fi-resource-warehouses.zz-list-page .zz-warehouse-card-cell,
+.fi-resource-warehouses.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-warehouses.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+
+@media (max-width: 767px) {
+    .fi-resource-warehouses.zz-list-page .fi-ta-table {
+        width: 100%;
+        min-width: 0;
+        table-layout: fixed;
+    }
+
+    .fi-resource-warehouses.zz-list-page .fi-ta-table tbody {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .fi-resource-warehouses.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-warehouses.zz-list-page .fi-ta-row {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-warehouses.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-warehouses.zz-list-page .fi-ta-row > .zz-warehouse-card-cell,
+    .fi-resource-warehouses.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+
+    .fi-resource-warehouses.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-warehouses.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+}
+
+
+/* Stock movement ledger pilot: compact rows, phone cards and view. */
+
+.fi-resource-stock-movements.zz-list-page .zz-movement-card-cell,
+.fi-resource-stock-movements.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-stock-movements.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+
+@media (max-width: 767px) {
+    .fi-resource-stock-movements.zz-list-page .fi-ta-table {
+        width: 100%;
+        min-width: 0;
+        table-layout: fixed;
+    }
+
+    .fi-resource-stock-movements.zz-list-page .fi-ta-table tbody {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .fi-resource-stock-movements.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-stock-movements.zz-list-page .fi-ta-row {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-stock-movements.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-stock-movements.zz-list-page .fi-ta-row > .zz-movement-card-cell,
+    .fi-resource-stock-movements.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+
+    .fi-resource-stock-movements.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-stock-movements.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+}
+
+
+/* Shared stock pools pilot: compact rows and phone cards. */
+
+.fi-resource-stock-pools.zz-list-page .zz-pool-card-cell,
+.fi-resource-stock-pools.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-stock-pools.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+
+@media (max-width: 767px) {
+    .fi-resource-stock-pools.zz-list-page .fi-ta-table {
+        width: 100%;
+        min-width: 0;
+        table-layout: fixed;
+    }
+
+    .fi-resource-stock-pools.zz-list-page .fi-ta-table tbody {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .fi-resource-stock-pools.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-stock-pools.zz-list-page .fi-ta-row {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-stock-pools.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-stock-pools.zz-list-page .fi-ta-row > .zz-pool-card-cell,
+    .fi-resource-stock-pools.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+
+    .fi-resource-stock-pools.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-stock-pools.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+}
+
+
+/* Offers pilot: compact rows and phone cards. */
+
+.fi-resource-offers.zz-list-page .zz-offer-card-cell,
+.fi-resource-offers.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-offers.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+
+@media (max-width: 767px) {
+    .fi-resource-offers.zz-list-page .fi-ta-table {
+        width: 100%;
+        min-width: 0;
+        table-layout: fixed;
+    }
+
+    .fi-resource-offers.zz-list-page .fi-ta-table tbody {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .fi-resource-offers.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-offers.zz-list-page .fi-ta-row {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-offers.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-offers.zz-list-page .fi-ta-row > .zz-offer-card-cell,
+    .fi-resource-offers.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+
+    .fi-resource-offers.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-offers.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+}
+
+
+/* Homepage carousels pilot: compact rows and phone cards. */
+
+.fi-resource-product-carousels.zz-list-page .zz-carousel-card-cell,
+.fi-resource-product-carousels.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-product-carousels.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+
+@media (max-width: 767px) {
+    .fi-resource-product-carousels.zz-list-page .fi-ta-table {
+        width: 100%;
+        min-width: 0;
+        table-layout: fixed;
+    }
+
+    .fi-resource-product-carousels.zz-list-page .fi-ta-table tbody {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .fi-resource-product-carousels.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-product-carousels.zz-list-page .fi-ta-row {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-product-carousels.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-product-carousels.zz-list-page .fi-ta-row > .zz-carousel-card-cell,
+    .fi-resource-product-carousels.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+
+    .fi-resource-product-carousels.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-product-carousels.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+}
+
+
+.fi-resource-products.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-products.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+
+@media (max-width: 767px) {
+    .fi-resource-products.zz-list-page .fi-ta-table {
+        width: 100%;
+        min-width: 0;
+        table-layout: fixed;
+    }
+
+    .fi-resource-products.zz-list-page .fi-ta-table tbody {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .fi-resource-products.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-products.zz-list-page .fi-ta-row {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-products.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-products.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+
+    .fi-resource-products.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-products.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+}
+
+
+.fi-resource-product-reviews.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-product-reviews.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+
+@media (max-width: 767px) {
+    .fi-resource-product-reviews.zz-list-page .fi-ta-table {
+        width: 100%;
+        min-width: 0;
+        table-layout: fixed;
+    }
+
+    .fi-resource-product-reviews.zz-list-page .fi-ta-table tbody {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .fi-resource-product-reviews.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-product-reviews.zz-list-page .fi-ta-row {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-product-reviews.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-product-reviews.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+
+    .fi-resource-product-reviews.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-product-reviews.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+}
+
+
+.fi-resource-storefront-slides.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-storefront-slides.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+
+@media (max-width: 767px) {
+    .fi-resource-storefront-slides.zz-list-page .fi-ta-table {
+        width: 100%;
+        min-width: 0;
+        table-layout: fixed;
+    }
+
+    .fi-resource-storefront-slides.zz-list-page .fi-ta-table tbody {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .fi-resource-storefront-slides.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-storefront-slides.zz-list-page .fi-ta-row {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-storefront-slides.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-storefront-slides.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+
+    .fi-resource-storefront-slides.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-storefront-slides.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+}
+
+
+.fi-resource-storefront-pages.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-storefront-pages.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+
+@media (max-width: 767px) {
+    .fi-resource-storefront-pages.zz-list-page .fi-ta-table {
+        width: 100%;
+        min-width: 0;
+        table-layout: fixed;
+    }
+
+    .fi-resource-storefront-pages.zz-list-page .fi-ta-table tbody {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .fi-resource-storefront-pages.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-storefront-pages.zz-list-page .fi-ta-row {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-storefront-pages.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-storefront-pages.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+
+    .fi-resource-storefront-pages.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-storefront-pages.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+}
+
+
+.fi-resource-company-faqs.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-company-faqs.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+
+@media (max-width: 767px) {
+    .fi-resource-company-faqs.zz-list-page .fi-ta-table {
+        width: 100%;
+        min-width: 0;
+        table-layout: fixed;
+    }
+
+    .fi-resource-company-faqs.zz-list-page .fi-ta-table tbody {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .fi-resource-company-faqs.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-company-faqs.zz-list-page .fi-ta-row {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-company-faqs.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-company-faqs.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+
+    .fi-resource-company-faqs.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-company-faqs.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+}
+
+
+.fi-resource-storefront-payment-methods.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-storefront-payment-methods.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+
+@media (max-width: 767px) {
+    .fi-resource-storefront-payment-methods.zz-list-page .fi-ta-table {
+        width: 100%;
+        min-width: 0;
+        table-layout: fixed;
+    }
+
+    .fi-resource-storefront-payment-methods.zz-list-page .fi-ta-table tbody {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .fi-resource-storefront-payment-methods.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-storefront-payment-methods.zz-list-page .fi-ta-row {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-storefront-payment-methods.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-storefront-payment-methods.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+
+    .fi-resource-storefront-payment-methods.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-storefront-payment-methods.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+}
+
+
+.fi-resource-storefront-settings.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-storefront-settings.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+
+@media (max-width: 767px) {
+    .fi-resource-storefront-settings.zz-list-page .fi-ta-table {
+        width: 100%;
+        min-width: 0;
+        table-layout: fixed;
+    }
+
+    .fi-resource-storefront-settings.zz-list-page .fi-ta-table tbody {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .fi-resource-storefront-settings.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-storefront-settings.zz-list-page .fi-ta-row {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-storefront-settings.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-storefront-settings.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+
+    .fi-resource-storefront-settings.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-storefront-settings.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+}
+
+
+.fi-resource-quick-replies.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-quick-replies.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+
+@media (max-width: 767px) {
+    .fi-resource-quick-replies.zz-list-page .fi-ta-table {
+        width: 100%;
+        min-width: 0;
+        table-layout: fixed;
+    }
+
+    .fi-resource-quick-replies.zz-list-page .fi-ta-table tbody {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .fi-resource-quick-replies.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-quick-replies.zz-list-page .fi-ta-row {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-quick-replies.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-quick-replies.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+
+    .fi-resource-quick-replies.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-quick-replies.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+}
+
+
+.fi-resource-conversation-channels.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-conversation-channels.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+
+@media (max-width: 767px) {
+    .fi-resource-conversation-channels.zz-list-page .fi-ta-table {
+        width: 100%;
+        min-width: 0;
+        table-layout: fixed;
+    }
+
+    .fi-resource-conversation-channels.zz-list-page .fi-ta-table tbody {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .fi-resource-conversation-channels.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-conversation-channels.zz-list-page .fi-ta-row {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-conversation-channels.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-conversation-channels.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+
+    .fi-resource-conversation-channels.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-conversation-channels.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+}
+
+
+.fi-resource-knowledge-documents.zz-list-page .fi-ta-cell-phone-card,
+.fi-resource-knowledge-documents.zz-list-page .fi-ta-header-cell-phone-card {
+    display: none;
+}
+
+
+@media (max-width: 767px) {
+    .fi-resource-knowledge-documents.zz-list-page .fi-ta-table {
+        width: 100%;
+        min-width: 0;
+        table-layout: fixed;
+    }
+
+    .fi-resource-knowledge-documents.zz-list-page .fi-ta-table tbody {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .fi-resource-knowledge-documents.zz-list-page .fi-ta-table thead {
+        display: none;
+    }
+
+    .fi-resource-knowledge-documents.zz-list-page .fi-ta-row {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-knowledge-documents.zz-list-page .fi-ta-row > td {
+        display: none;
+    }
+
+    .fi-resource-knowledge-documents.zz-list-page .fi-ta-row > .fi-ta-cell-phone-card {
+        display: block;
+        padding: 0;
+    }
+
+    .fi-resource-knowledge-documents.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) {
+        display: block;
+        padding-top: 0.625rem;
+        border-top: 1px solid var(--ol-line2);
+    }
+
+    .fi-resource-knowledge-documents.zz-list-page .fi-ta-row > .fi-ta-cell:has(> .fi-ta-actions) .fi-ta-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+    }
+}

@@ -206,6 +206,7 @@
 
 ### Fixed
 
+- **The redesigned view pages looked like plain unstyled text in the IMS office and investor panels.** Owner report 2026-11-23 (Investor view, and every other view page). The new page designs (Investors, Investor Groups, Investment Projects and Records, Project Settlements, Payout Batches, Investor Requests and Drafts, Channel Partners, Exchange Rates, Agreement Templates) had their styles only in the admin theme, and the IMS panels use their own theme. The styles those pages use are now also in `resources/css/filament/ims-shared-pages.css`, imported by the IMS theme.
 - **Dark-mode More and quick-create menu icons use the company colour's deep shade.** 2026-11-16. The icon tiles were hard-coded to a translucent amber, so they stayed brown whatever company colour was selected. Dark mode now uses the selected company colour's own `--primary-950` shade for the More and quick-create icon tiles, the bottom-navigation company avatar, and the active bottom-navigation icon tile; light mode keeps its existing soft `--primary-50` tiles. The order view's frozen action dock is untouched.
 
 ### Technical Notes
