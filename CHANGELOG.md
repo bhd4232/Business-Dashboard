@@ -2,6 +2,10 @@
 
 ### Added
 
+- **Email inbox settings use compact sections and phone-friendly actions.** 2026-11-23. CRM → Email inbox settings now uses compact Connection, Sending, mailbox/form, labels, rules, import and AI-log sections. Labels/rules actions stack below their names on phones, Save changes is full width, and the page heading uses the shared ⓘ. Mailbox add/switch, one-time forwarding token, test mail, provider readiness, signature/behaviour/AI settings, labels, rules, import, AI log, validation, company scope and settings access are unchanged.
+
+### Added
+
 - **Email Templates uses compact chip tabs and message cards.** 2026-11-23. CRM → Email Templates now has scrolling chip tabs, compact collapsed message sections, compact tab/InfoTip spacing and a full-width phone Save changes. The template definitions, placeholders, preview, suggested wording, test email, custom templates, sending rules, validation, audit log and access are unchanged.
 
 ### Added
@@ -188,6 +192,7 @@
 
 ### Technical Notes
 
+- Email inbox settings pilot: `EmailInboxSettings` adds `getHeading`/`getPageClasses`; the existing view keeps every Livewire binding and section while scoped `zz-mail-settings-*` CSS compacts section padding, stacks label/rule actions on phones and makes Save full width. No mailbox, forwarding, signature, behaviour, AI, label, rule, import, scope or permission rule changed. Tests: `EmailInboxSettingsPilotTest` 3 passed (19 assertions); settings regression 20 passed (153); translation/info-tip 4 passed (31,824).
 - Email Templates pilot: `EmailTemplates` adds `getHeading`/`getPageClasses`; the existing tabs, sections, repeater, preview/test actions and save method are untouched, with scoped `zz-templates-*` CSS providing chip tabs, compact section headers and a full-width phone save button. Tests: `EmailTemplatesPilotTest` 3 passed (18 assertions); Email Templates regression 26 passed (130); translation/info-tip 4 passed (31,820).
 - Email delivery pilot: `EmailDelivery` adds `getHeading`/`getPageClasses`; `resources/views/filament/pages/email-delivery.blade.php` wraps the existing form and provider section in compact `zz-delivery-*` cards around the unchanged `email-delivery-usage` report. No service, query, usage/cost formula, provider detection, setting, link or permission changed. Tests: `EmailDeliveryPilotTest` 3 passed (17 assertions); Email delivery regression 10 passed (84); translation/info-tip 4 passed (31,816).
 - AI / Team Activity pilot: `ConversationActivity` adds `getHeading` and `getPageClasses`, a dedicated `filament.pages.conversation-activity` view, compact table columns and a phone `ViewColumn` in `filament/conversation-activity/card.blade.php`; scoped `zz-activity-*` CSS supplies the table/phone layout. Source/date filters, search, polling, `modeLabel()`, Open inbox, CSV export and access are untouched. Tests: `ConversationActivityPilotTest` 3 passed (22 assertions); mode regression 17 passed (84); translation/info-tip 4 passed (31,812).

@@ -23973,3 +23973,58 @@ a.zz-ai-tool-card:hover {
         justify-content: center;
     }
 }
+
+/* Email inbox settings pilot: compact sections and phone-friendly actions. */
+.zz-mail-settings-page .fi-page-content {
+    gap: 1rem;
+}
+
+.zz-mail-settings {
+    display: grid;
+    gap: 1rem;
+}
+
+.zz-mail-settings-page .fi-section:not(.fi-section-not-contained) > .fi-section-header {
+    padding-block: 0.6875rem;
+}
+
+.zz-mail-settings-page .fi-section:not(.fi-section-not-contained) > .fi-section-content-ctn > .fi-section-content {
+    padding: 0.75rem;
+}
+
+.zz-mail-settings-save {
+    display: flex;
+}
+
+.zz-mail-settings-row-actions {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.25rem;
+}
+
+@media (max-width: 47.9375rem) {
+    .zz-mail-settings-save .fi-btn {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .zz-mail-settings-page .zz-mail-settings-row-actions,
+    .zz-mail-settings-page .zz-mail-settings-row-actions.is-rule {
+        width: 100%;
+        justify-content: flex-start;
+    }
+}
+
+@media (max-width: 47.9375rem) {
+    .zz-mail-settings-page .fi-section li:has(.zz-mail-settings-row-actions) > span:first-child {
+        flex: 1 0 100%;
+    }
+}
+
+@media (max-width: 47.9375rem) {
+    .zz-mail-settings-page .fi-section li:has(.zz-mail-settings-row-actions) {
+        flex-wrap: wrap;
+    }
+}
