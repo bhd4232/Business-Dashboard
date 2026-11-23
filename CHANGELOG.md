@@ -8,6 +8,7 @@
 
 ### Added
 
+- **A wrong investment can be moved to Trash from the investor's own page.** Owner request 2026-11-23. The Investments tab on an investor's page now has a **Delete** button on each row and a **Trash (n)** button, like the project page: Delete asks for the investor's name and the amount, the row goes to Trash, and **Restore** brings it back. The same rules as on the project page apply: a withdrawn investment, one booked with a voucher or in a settled project, and a row copied from a group member (remove the member from the group's Members tab instead) are not deleted here.
 - **Email inbox completes the mail-app polish.** 2026-11-23. CRM → Email inbox keeps its full-screen folders/list/conversation layout and every compose, reply, label, snooze, assignee, AI and Trash rule, while the page title becomes the bilingual "Email inbox" with an ⓘ summary. On phones the conversation toolbar now wraps so every action, the assignee/status pickers and the star stay reachable instead of being clipped.
 
 - **WhatsApp Web login uses compact bridge and channel cards.** 2026-11-23. CRM → WhatsApp Web Login now keeps the read-only/risk warning visible, moves the four how-it-works explanations and API-key help into ⓘ icons, stacks the bridge fields on phones and shows each linked device as a compact card with 2×2 saved facts and full-width actions. QR linking, archive, logout, status polling, name refresh, bridge settings and super-admin access are unchanged.

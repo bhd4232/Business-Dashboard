@@ -15,6 +15,7 @@ use App\Filament\Resources\InvestmentRecords\RelationManagers\SecurityInstrument
 use App\Filament\Resources\InvestmentRecords\RelationManagers\WitnessesRelationManager;
 use App\Filament\Resources\Investors\InvestorResource;
 use App\Filament\Resources\Investors\Pages\EditInvestor;
+use App\Filament\Resources\Investors\RelationManagers\InvestmentsRelationManager as InvestorInvestmentsRelationManager;
 use App\Filament\Resources\Investors\RelationManagers\WithdrawalNoticesRelationManager;
 use App\Filament\Resources\ProjectSettlements\Pages\ViewProjectSettlement;
 use App\Filament\Resources\ProjectSettlements\ProjectSettlementResource;
@@ -489,6 +490,28 @@ class InvestmentSettlementTest extends TestCase
         $closed = $this->project(['status' => 'closed']);
         $closedComponent = Livewire::test(ProjectInvestmentsRelationManager::class, ['ownerRecord' => $closed, 'pageClass' => EditInvestmentProject::class]);
         $this->assertTrue($closedComponent->instance()->isReadOnly());
+    }
+
+    public function test_a_wrong_investment_goes_to_trash_from_the_investor_page_and_can_come_back(): void
+    {
+        $project = $this->project(['status' => 'open']);
+        $investor = $this->investor('Trash Investor', '01750000099');
+        $wrong = $this->investment($project, $investor, 100000);
+        $right = $this->investment($project, $investor, 150000);
+
+        $component = Livewire::test(InvestorInvestmentsRelationManager::class, ['ownerRecord' => $investor, 'pageClass' => EditInvestor::class])
+            ->assertCanSeeTableRecords([$wrong, $right])
+            ->callTableAction('delete', $wrong, data: ['confirmation' => 'Trash Investor · 100,000'])
+            ->assertCanSeeTableRecords([$right])
+            ->assertCanNotSeeTableRecords([$wrong]);
+
+        $this->assertSoftDeleted('investments', ['id' => $wrong->id]);
+
+        $component->callTableAction('trash')
+            ->assertCanSeeTableRecords([$wrong])
+            ->callTableAction('restore', $wrong);
+
+        $this->assertNotSoftDeleted('investments', ['id' => $wrong->id]);
     }
 
     public function test_channel_partner_accounts_are_kept_on_the_partner_not_the_investors(): void
