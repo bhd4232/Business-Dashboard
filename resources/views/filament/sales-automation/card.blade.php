@@ -19,7 +19,7 @@
             <b>{{ $name }}</b>
             <span>{{ $run->created_at?->format('d M, H:i') ?? '—' }}</span>
         </div>
-        <span class="zz-sales-run-status is-{{ $run->status }}">{{ __(ucfirst((string) $run->status)) }}</span>
+        <span class="zz-sales-run-status is-{{ $run->status }}">{{ __((string) str_replace('_', ' ', ucfirst((string) $run->status))) }}</span>
     </div>
     @if ($run->reason)
         <p class="zz-sales-run-reason">{{ Str::limit($run->reason, 160) }}</p>

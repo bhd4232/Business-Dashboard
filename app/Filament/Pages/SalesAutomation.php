@@ -88,7 +88,7 @@ class SalesAutomation extends Page implements HasTable
                         ->where('contact_name', 'like', "%{$search}%"))),
 
             TextColumn::make('status')->label(__('Status'))->badge()
-                ->formatStateUsing(fn (?string $state): string => __(ucfirst((string) $state)))
+                ->formatStateUsing(fn (?string $state): string => __((string) str_replace('_', ' ', ucfirst((string) $state))))
                 ->color(fn (string $state): string => match ($state) {
                     'sent' => 'success',
                     'suggested' => 'info',
