@@ -103,8 +103,8 @@ class InvestorGroupResource extends Resource
                 DatePicker::make('running_since')
                     ->label(__('Running since'))
                     ->visible(fn (?InvestorGroup $record): bool => (bool) $record?->isRunning())
-                    ->disabled(fn (?InvestorGroup $record): bool => (bool) $record?->auto_cycle)
-                    ->infoTip(__('Project 2 starts this many months after this date. It is fixed once Automatic cycles are on.')),
+                    ->required()
+                    ->infoTip(__('Project 2 starts this many months after this date. When you change it, the dates of every project that is not settled follow it.')),
                 Toggle::make('auto_cycle')
                     ->label(__('Automatic cycles'))
                     ->visible(fn (?InvestorGroup $record): bool => (bool) $record?->isRunning())

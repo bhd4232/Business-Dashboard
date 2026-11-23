@@ -103,13 +103,20 @@ class InvestorGroup extends Model
                 }
             }
 
-            // Once automatic cycles are on for a running group, its calendar is
-            // fixed: moving the anchor or the cycle length would shift every
-            // future project date. (Before that, staff can still correct them.)
+            // Owner (2026-11-23): the start date can always be corrected. The dates of
+            // the projects not yet settled follow it (see `saved` below). Only the cycle
+            // length stays fixed once automatic cycles are on: it would shift every
+            // future project date.
             if ($group->getOriginal('status') === self::STATUS_RUNNING
                 && $group->getOriginal('auto_cycle')
-                && $group->isDirty(['running_since', 'cycle_months'])) {
-                throw ValidationException::withMessages(['running_since' => __('The start date and cycle length cannot change while automatic cycles are on.')]);
+                && $group->isDirty('cycle_months')) {
+                throw ValidationException::withMessages(['cycle_months' => __('The cycle length cannot change while automatic cycles are on.')]);
+            }
+        });
+
+        static::saved(function (self $group): void {
+            if ($group->wasChanged('running_since') && $group->isRunning() && $group->running_since) {
+                app(\App\Services\Investment\InvestorGroupService::class)->redateOpenProjects($group);
             }
         });
 

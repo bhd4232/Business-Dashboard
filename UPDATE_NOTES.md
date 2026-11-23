@@ -1,6 +1,21 @@
 # Update Notes
 
-## 2026-11-21 (latest) — Withdrawal voucher handled from the request list: Verify (ID or screenshot), Approve (account window)
+## 2026-11-23 (latest) — IMS group start date editable; one-click profit share
+
+Owner request: the running date of an IMS group's projects could not be edited; make it editable and let each project's investors get their profit in one click once the profit period ends.
+
+What changed: `InvestorGroup` no longer blocks `running_since` while automatic cycles are on (only `cycle_months` stays locked); a `saved` hook calls `InvestorGroupService::redateOpenProjects()` so every unsettled project takes its dates from the new start date. The group form field is editable. New `ProjectProfitShareService` (close if the end date came, settle by hand-entered profit, confirm) behind a **Share profit with investors** action on `ViewInvestmentProject` (permission `investments.settle`). 8 new lang keys (en + bn).
+
+Also: a Settlement date field (default today, not in the future) on Calculate & Settle and the one-click share, stored as `settled_at`; 2 more lang keys.
+
+Known limits: the net profit is typed by the owner (no invented rule); settled projects keep their old dates when the start date moves.
+
+Needs Bangla review: the 8 new keys.
+
+Verification: `InvestorGroupStartDateAndProfitShareTest`, `InvestorGroupTest`, `InvestorGroupCycleTest`, TranslationParity, InfoTip.
+Commit status: committed and pushed to `claude/beautiful-wright-8nw87u`; not on `main`.
+
+## 2026-11-21 — Withdrawal voucher handled from the request list: Verify (ID or screenshot), Approve (account window)
 
 Owner report: after Verify, Approve warned about the missing account; Edit on the voucher gave a white screen. Owner request: the voucher shows and is handled in the withdrawal request list; Verify opens a window (transaction ID or screenshot); Approve opens a window to choose the account when none is set.
 

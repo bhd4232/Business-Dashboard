@@ -153,6 +153,27 @@ class InvestorGroupService
         });
     }
 
+    /**
+     * The group's start date was corrected: every project that is not settled
+     * takes its dates from the new date. Settled projects keep theirs.
+     */
+    public function redateOpenProjects(InvestorGroup $group): int
+    {
+        $months = (int) $group->cycle_months;
+        $count = 0;
+
+        $group->projects()->where('status', '!=', 'settled')->whereNotNull('sequence_in_group')->get()
+            ->each(function (InvestmentProject $project) use ($group, $months, &$count): void {
+                $project->forceFill([
+                    'start_date' => GroupCycleCalendar::start($group->running_since, $months, (int) $project->sequence_in_group)->toDateString(),
+                    'end_date' => GroupCycleCalendar::end($group->running_since, $months, (int) $project->sequence_in_group)->toDateString(),
+                ])->saveQuietly();
+                $count++;
+            });
+
+        return $count;
+    }
+
     /** Project number `$sequence` of the group, dated from the group's anchor. Not saved twice: one project per position. */
     public function createProject(InvestorGroup $group, int $sequence): InvestmentProject
     {

@@ -9260,5 +9260,15 @@
     "This withdrawal request has no voucher waiting to be approved.": "This withdrawal request has no voucher waiting to be approved.",
     "Enter the transaction ID or add a screenshot of the payment before approving this voucher.": "Enter the transaction ID or add a screenshot of the payment before approving this voucher.",
     "Enter the transaction ID or add a screenshot of the payment before verifying this voucher.": "Enter the transaction ID or add a screenshot of the payment before verifying this voucher.",
-    "When a reseller asks to withdraw, a payout voucher is made for this person. They pay the reseller and approve the voucher, and the reseller's request then shows as paid. Only people who can verify and approve vouchers are listed. If nobody is chosen, the voucher goes to the first super admin.": "When a reseller asks to withdraw, a payout voucher is made for this person. They pay the reseller and approve the voucher, and the reseller's request then shows as paid. Only people who can verify and approve vouchers are listed. If nobody is chosen, the voucher goes to the first super admin."
+    "When a reseller asks to withdraw, a payout voucher is made for this person. They pay the reseller and approve the voucher, and the reseller's request then shows as paid. Only people who can verify and approve vouchers are listed. If nobody is chosen, the voucher goes to the first super admin.": "When a reseller asks to withdraw, a payout voucher is made for this person. They pay the reseller and approve the voucher, and the reseller's request then shows as paid. Only people who can verify and approve vouchers are listed. If nobody is chosen, the voucher goes to the first super admin.",
+    "Share profit with investors": "Share profit with investors",
+    "Share the profit of :project": "Share the profit of :project",
+    "Closes the project, works out every investor's share and confirms it in one step. Then pay the shares from the payout list.": "Closes the project, works out every investor's share and confirms it in one step. Then pay the shares from the payout list.",
+    "The profit before the split. Investors get their percentage of it, shared by capital.": "The profit before the split. Investors get their percentage of it, shared by capital.",
+    "Profit shared with the investors": "Profit shared with the investors",
+    "The profit period of this project is not over yet, or its profit was already shared.": "The profit period of this project is not over yet, or its profit was already shared.",
+    "The cycle length cannot change while automatic cycles are on.": "The cycle length cannot change while automatic cycles are on.",
+    "Project 2 starts this many months after this date. When you change it, the dates of every project that is not settled follow it.": "Project 2 starts this many months after this date. When you change it, the dates of every project that is not settled follow it.",
+    "Settlement date": "Settlement date",
+    "The day this settlement is recorded on. Choose the real day for an old settlement.": "The day this settlement is recorded on. Choose the real day for an old settlement."
 }
