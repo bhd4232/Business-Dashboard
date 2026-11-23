@@ -206,6 +206,8 @@
 
 ### Fixed
 
+- **The Purchases list shows the China-to-BD cost summary again.** 2026-11-23. The redesigned landed-cost column now prints the full "China to BD Costs" label with the amount, so the custom-cost summary is visible and the pre-existing `ReportsTest::purchase_list_shows_custom_cost_summary` failure is fixed. Amount calculation is unchanged.
+
 - **Dark-mode More and quick-create menu icons use the company colour's deep shade.** 2026-11-16. The icon tiles were hard-coded to a translucent amber, so they stayed brown whatever company colour was selected. Dark mode now uses the selected company colour's own `--primary-950` shade for the More and quick-create icon tiles, the bottom-navigation company avatar, and the active bottom-navigation icon tile; light mode keeps its existing soft `--primary-50` tiles. The order view's frozen action dock is untouched.
 
 ### Technical Notes

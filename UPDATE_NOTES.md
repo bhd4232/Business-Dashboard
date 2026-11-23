@@ -1,5 +1,17 @@
 # Update Notes
 
+## 2026-11-23 — Purchases custom-cost label fix
+
+What changed:
+- Purchases list landed-cost description now shows "China to BD Costs" plus the amount.
+- This fixes the known pre-existing `ReportsTest::purchase_list_shows_custom_cost_summary` failure.
+
+Verification:
+- The focused test now passes (2 assertions). No calculation changed.
+
+Commit status:
+- Feature branch and `main` after the normal fast-forward.
+
 ## 2026-11-23 — Merge origin/main into the ERP design branch
 
 What changed:

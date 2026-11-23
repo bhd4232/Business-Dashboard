@@ -61,7 +61,7 @@ class PurchasesTable
                     ->label(__('Landed cost'))
                     ->state(fn (Purchase $record): float => $record->landedCostTotal())
                     ->moneyWithoutTrailingZeroes('BDT')
-                    ->description(fn (Purchase $record): string => __('China :amount', ['amount' => \App\Support\MoneyFormatter::currency($record->chinaToBdCostTotal(), 'BDT')])),
+                    ->description(fn (Purchase $record): string => __('China to BD Costs').': '.\App\Support\MoneyFormatter::currency($record->chinaToBdCostTotal(), 'BDT')),
 
                 ViewColumn::make('phone_card')
                     ->view('filament.purchases.list-card')
