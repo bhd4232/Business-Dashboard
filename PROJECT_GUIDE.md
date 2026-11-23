@@ -1881,7 +1881,13 @@ Do not leave business-critical behavior only in code or conversation history.
 - `ListKnowledgeDocuments` / `TrashedKnowledgeDocuments` use `HasListPageDesign`; `KnowledgeDocumentResource` provides the phone `ViewColumn`, and `filament/knowledge-documents/list-card.blade.php` carries the card. AI lookup, active filtering, content limits, content.delete permission and cache clearing are unchanged. No KPI strip was added.
 - Tests: `KnowledgeDocumentsPilotTest`, `KnowledgeBaseTest`, `SystemContentTrashTest`, `TranslationParityTest`, `InfoTipGuardTest`, `AdminNavigationClustersTest`.
 
-### AI Inbox Report pilot (2026-11-23)
+### Setup checklist pilot (2026-11-23)
+
+- CRM → Setup checklist uses a compact progress panel and compact step rows/cards. Step hints are in the shared ⓘ; mobile Set up/Open buttons are full width.
+- `AiSetupChecklist` adds `getHeading` with the shared ⓘ; scoped `zz-setup-*` CSS is in `theme.css`. Nine steps, detail counts, links, live/practice mode and Go live actions are unchanged.
+- Tests: `AiSetupChecklistPilotTest`, `AiSetupChecklistTest`, `PracticeModeTest`, `TranslationParityTest`, `InfoTipGuardTest`. Captures: `docs/design/setup-checklist-pilot/`.
+
+### AI Inbox Report pilot (2026-11-23)### AI Inbox Report pilot (2026-11-23)
 
 - CRM → AI Inbox Report uses compact 2-column phone / 3-column desktop KPI cards, a compact reasons list and card-only channel figures on phones. The same nine measures, period switch and formulas are unchanged.
 - `AiInboxReport` adds `getHeading` with the shared ⓘ; the custom `zz-air-*` styles live in `theme.css`. Tests: `AiInboxReportPilotTest`, `AiInboxReportTest`, `TranslationParityTest`, `InfoTipGuardTest`. Captures: `docs/design/ai-inbox-report-pilot/`.

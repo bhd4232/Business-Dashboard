@@ -7925,5 +7925,6 @@
     "Time :time": "Time :time",
     "Questions the AI handed to the team because no saved answer matched. Add a FAQ or knowledge document so it can answer next time.": "Questions the AI handed to the team because no saved answer matched. Add a FAQ or knowledge document so it can answer next time.",
     "Report period": "Report period",
-    "How much the AI handles, how often it hands chats to the team, and how quickly people answer. Response time starts at the handover.": "How much the AI handles, how often it hands chats to the team, and how quickly people answer. Response time starts at the handover."
+    "How much the AI handles, how often it hands chats to the team, and how quickly people answer. Response time starts at the handover.": "How much the AI handles, how often it hands chats to the team, and how quickly people answer. Response time starts at the handover.",
+    "Finish these steps in any order. Each turns done by itself when the required data exists; Go live is the last switch.": "Finish these steps in any order. Each turns done by itself when the required data exists; Go live is the last switch."
 }
