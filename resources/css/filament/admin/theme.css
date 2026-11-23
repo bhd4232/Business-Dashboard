@@ -24291,3 +24291,20 @@ a.zz-ai-tool-card:hover {
     .zz-wa-qr { justify-content: center; }
     .zz-wa-qr img { width: min(220px, 100%); }
 }
+
+/* CRM -> Email: on a phone the conversation toolbar wraps so no action or status picker is clipped. */
+@media (max-width: 760px) {
+    .zz-mail-read > .zz-mail-bar {
+        flex-wrap: wrap;
+        row-gap: 2px;
+        padding-block: 4px;
+    }
+
+    .zz-mail-read > .zz-mail-bar .zz-mail-spacer {
+        display: none;
+    }
+
+    .zz-mail-read > .zz-mail-bar .zz-mail-sel {
+        max-width: min(180px, 46vw);
+    }
+}
