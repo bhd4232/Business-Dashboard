@@ -13,6 +13,7 @@ Production screenshots from CRM → Sales automation on `feature/erp-pages-pilot
 
 The 14 existing CrmSalesMetrics values and formulas, AI run query, status
 filter, Review suggestion/Open inbox/Dismiss actions and crm.view access are
-unchanged. KPI labels/descriptions are bilingual; descriptions stay visible
-on desktop and hide on phones/tablets to keep the 2/3-column cards compact.
-Status labels now render "Handed off" instead of "Handed_off".
+unchanged. KPI labels are bilingual. The caption/description lines inside the
+cards were removed at every width, and the card gap is 0.5rem on phones,
+tablets and desktop. Status labels now render "Handed off" instead of
+"Handed_off".
