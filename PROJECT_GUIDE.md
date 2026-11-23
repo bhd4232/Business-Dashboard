@@ -1881,7 +1881,13 @@ Do not leave business-critical behavior only in code or conversation history.
 - `ListKnowledgeDocuments` / `TrashedKnowledgeDocuments` use `HasListPageDesign`; `KnowledgeDocumentResource` provides the phone `ViewColumn`, and `filament/knowledge-documents/list-card.blade.php` carries the card. AI lookup, active filtering, content limits, content.delete permission and cache clearing are unchanged. No KPI strip was added.
 - Tests: `KnowledgeDocumentsPilotTest`, `KnowledgeBaseTest`, `SystemContentTrashTest`, `TranslationParityTest`, `InfoTipGuardTest`, `AdminNavigationClustersTest`.
 
-### Email Templates pilot (2026-11-23)
+### Email inbox settings pilot (2026-11-23)
+
+- CRM → Email inbox settings uses compact sections and phone-friendly label/rule actions; the page heading uses the shared ⓘ.
+- Mailbox add/switch, forwarding token/test mail, provider readiness, signature/behaviour/AI settings, labels, rules, import, AI log, validation, company scope and settings access are unchanged. Scoped `zz-mail-settings-*` CSS lives in `theme.css`.
+- Tests: `EmailInboxSettingsPilotTest`, `EmailInboxSettingsPageTest`, `TranslationParityTest`, `InfoTipGuardTest`. Captures: `docs/design/email-inbox-settings-pilot/`.
+
+### Email Templates pilot (2026-11-23)### Email Templates pilot (2026-11-23)
 
 - CRM → Email Templates uses scrolling chip tabs, compact collapsed message sections and a full-width phone Save changes. The page heading uses the shared ⓘ.
 - Template definitions/placeholders, preview, suggested wording, test email, custom templates, order-email rules, validation, audit log and access are unchanged. Scoped `zz-templates-*` CSS lives in `theme.css`.

@@ -1,5 +1,22 @@
 # Update Notes
 
+## 2026-11-23 — Email inbox settings pilot
+
+What changed:
+- CRM → Email inbox settings now uses compact sections and phone-friendly actions.
+- Label/rule action buttons stack below their names on phones; Save changes is full width.
+- The page heading uses the shared ⓘ.
+
+Verification:
+- `EmailInboxSettingsPilotTest` 3 passed (19 assertions); settings regression 20 passed (153); translation/info-tip 4 passed (31,824); browser checks at 320/360/390/768/1366/1440 in English and Bangla; dark mode. Captures in `docs/design/email-inbox-settings-pilot/`.
+- `npm run build` passed.
+
+Unchanged:
+- Mailbox add/switch, forwarding token/test mail, provider readiness, signature/behaviour/AI settings, labels, rules, import, AI log, validation, company scope and settings access.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-23 — Email Templates pilot
 
 What changed:
