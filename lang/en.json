@@ -7949,5 +7949,6 @@
     "A shared secret you also set in the App Dashboard's Webhooks config": "A shared secret you also set in the App Dashboard's Webhooks config",
     "A shared secret you also set in the App Dashboard's Webhooks config.": "A shared secret you also set in the App Dashboard's Webhooks config.",
     "Every switch of a chat between the AI and the team, including automatic returns. Use the source and date filters to review a period.": "Every switch of a chat between the AI and the team, including automatic returns. Use the source and date filters to review a period.",
-    "What this site's mail account sent, whichever service it uses. Usage is counted from the Email Log; delivery reports depend on the service.": "What this site's mail account sent, whichever service it uses. Usage is counted from the Email Log; delivery reports depend on the service."
+    "What this site's mail account sent, whichever service it uses. Usage is counted from the Email Log; delivery reports depend on the service.": "What this site's mail account sent, whichever service it uses. Usage is counted from the Email Log; delivery reports depend on the service.",
+    "Write the emails the system sends to customers and investors. Leave a message empty to send nothing or the built-in mail; preview and test before saving.": "Write the emails the system sends to customers and investors. Leave a message empty to send nothing or the built-in mail; preview and test before saving."
 }

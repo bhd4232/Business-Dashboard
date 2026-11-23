@@ -23900,3 +23900,76 @@ a.zz-ai-tool-card:hover {
         justify-content: center;
     }
 }
+
+/* Email Templates pilot: compact tabs and collapsed message sections. */
+.zz-templates-page .fi-page-content {
+    gap: 1rem;
+}
+
+.zz-templates-form {
+    display: grid;
+    gap: 1rem;
+}
+
+.zz-templates-page .fi-tabs {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 0.375rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.zz-templates-page .fi-tabs::-webkit-scrollbar {
+    display: none;
+}
+
+.zz-templates-page .fi-tabs-item {
+    flex: none;
+    min-height: 2rem;
+    padding-inline: 0.75rem;
+    border: 1px solid var(--gray-200);
+    border-radius: 999px;
+    color: var(--gray-700);
+    font-size: 0.8125rem;
+}
+
+.dark .zz-templates-page .fi-tabs-item {
+    border-color: rgb(255 255 255 / 0.1);
+    color: var(--gray-200);
+}
+
+.zz-templates-page .fi-tabs-item.fi-active {
+    border-color: var(--primary-600);
+    background: var(--primary-50);
+    color: var(--primary-700);
+}
+
+.dark .zz-templates-page .fi-tabs-item.fi-active {
+    border-color: var(--primary-500);
+    background: color-mix(in oklab, var(--primary-500) 16%, transparent);
+    color: var(--primary-200);
+}
+
+.zz-templates-page .fi-section:not(.fi-section-not-contained) {
+    border-radius: 0.75rem;
+}
+
+.zz-templates-page .fi-section:not(.fi-section-not-contained) > .fi-section-header {
+    padding-block: 0.625rem;
+}
+
+.zz-templates-page .fi-section:not(.fi-section-not-contained) > .fi-section-header .fi-section-header-heading {
+    font-size: 0.875rem;
+}
+
+.zz-templates-save {
+    display: flex;
+    justify-content: flex-start;
+}
+
+@media (max-width: 47.9375rem) {
+    .zz-templates-save .fi-btn {
+        width: 100%;
+        justify-content: center;
+    }
+}
