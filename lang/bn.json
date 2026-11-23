@@ -8006,5 +8006,6 @@
     "Read-only connection": "রিড-অনলি সংযোগ",
     "Scan this QR code": "এই QR কোড স্ক্যান করুন",
     "Start a bridge session, then scan the QR code with the WhatsApp Business app. The ERP never sends automatically through this connection.": "একটি ব্রিজ সেশন শুরু করুন, তারপর WhatsApp Business অ্যাপ দিয়ে QR কোড স্ক্যান করুন। এই সংযোগ দিয়ে ERP কখনো স্বয়ংক্রিয়ভাবে পাঠায় না।",
-    "The archive belongs to the ERP: logging out, deleting the channel or the number being banned never deletes saved chats or customer info. ‘Delete for everyone’ only marks a message as deleted.": "আর্কাইভটি ERP-এরই অংশ: লগ আউট, চ্যানেল মুছে ফেলা বা নম্বর নিষিদ্ধ হলেও সংরক্ষিত চ্যাট বা কাস্টমার তথ্য কখনো মুছে যায় না। ‘Delete for everyone’ শুধু বার্তাটিকে মুছে ফেলা হিসেবে চিহ্নিত করে।"
+    "The archive belongs to the ERP: logging out, deleting the channel or the number being banned never deletes saved chats or customer info. ‘Delete for everyone’ only marks a message as deleted.": "আর্কাইভটি ERP-এরই অংশ: লগ আউট, চ্যানেল মুছে ফেলা বা নম্বর নিষিদ্ধ হলেও সংরক্ষিত চ্যাট বা কাস্টমার তথ্য কখনো মুছে যায় না। ‘Delete for everyone’ শুধু বার্তাটিকে মুছে ফেলা হিসেবে চিহ্নিত করে।",
+    "The shared company mailbox: read and search every conversation, reply or forward, and label, assign, snooze or archive it.": "কোম্পানির শেয়ার্ড মেইলবক্স: প্রতিটি কথোপকথন পড়ুন ও খুঁজুন, উত্তর দিন বা ফরওয়ার্ড করুন এবং লেবেল, অ্যাসাইন, স্নুজ বা আর্কাইভ করুন।"
 }

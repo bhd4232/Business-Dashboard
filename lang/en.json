@@ -8006,5 +8006,6 @@
     "Read-only connection": "Read-only connection",
     "Scan this QR code": "Scan this QR code",
     "Start a bridge session, then scan the QR code with the WhatsApp Business app. The ERP never sends automatically through this connection.": "Start a bridge session, then scan the QR code with the WhatsApp Business app. The ERP never sends automatically through this connection.",
-    "The archive belongs to the ERP: logging out, deleting the channel or the number being banned never deletes saved chats or customer info. ‘Delete for everyone’ only marks a message as deleted.": "The archive belongs to the ERP: logging out, deleting the channel or the number being banned never deletes saved chats or customer info. ‘Delete for everyone’ only marks a message as deleted."
+    "The archive belongs to the ERP: logging out, deleting the channel or the number being banned never deletes saved chats or customer info. ‘Delete for everyone’ only marks a message as deleted.": "The archive belongs to the ERP: logging out, deleting the channel or the number being banned never deletes saved chats or customer info. ‘Delete for everyone’ only marks a message as deleted.",
+    "The shared company mailbox: read and search every conversation, reply or forward, and label, assign, snooze or archive it.": "The shared company mailbox: read and search every conversation, reply or forward, and label, assign, snooze or archive it."
 }

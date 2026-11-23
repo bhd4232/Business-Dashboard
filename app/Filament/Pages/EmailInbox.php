@@ -22,11 +22,13 @@ use App\Services\Email\Inbox\EmailMessageView;
 use App\Services\Email\Inbox\EmailThreadActions;
 use App\Services\Email\Inbox\EmailThreadQuery;
 use App\Services\StorefrontNotificationService;
+use App\Support\InfoTip;
 use BackedEnum;
 use Carbon\CarbonInterface;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
@@ -56,8 +58,6 @@ class EmailInbox extends Page
     protected static ?string $cluster = Crm::class;
 
     protected static ?int $navigationSort = 1;
-
-    protected static ?string $title = 'Email';
 
     protected static ?string $slug = 'email';
 
@@ -116,6 +116,19 @@ class EmailInbox extends Page
     public static function getNavigationLabel(): string
     {
         return __('Email inbox');
+    }
+
+    public function getTitle(): string
+    {
+        return __('Email inbox');
+    }
+
+    public function getHeading(): string|Htmlable
+    {
+        return InfoTip::heading(
+            __('Email inbox'),
+            __('The shared company mailbox: read and search every conversation, reply or forward, and label, assign, snooze or archive it.'),
+        );
     }
 
     protected static function navigationBadge(): ?string

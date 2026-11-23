@@ -2,6 +2,8 @@
 
 ### Added
 
+- **Email inbox completes the mail-app polish.** 2026-11-23. CRM → Email inbox keeps its full-screen folders/list/conversation layout and every compose, reply, label, snooze, assignee, AI and Trash rule, while the page title becomes the bilingual "Email inbox" with an ⓘ summary. On phones the conversation toolbar now wraps so every action, the assignee/status pickers and the star stay reachable instead of being clipped.
+
 - **WhatsApp Web login uses compact bridge and channel cards.** 2026-11-23. CRM → WhatsApp Web Login now keeps the read-only/risk warning visible, moves the four how-it-works explanations and API-key help into ⓘ icons, stacks the bridge fields on phones and shows each linked device as a compact card with 2×2 saved facts and full-width actions. QR linking, archive, logout, status polling, name refresh, bridge settings and super-admin access are unchanged.
 
 - **Support chat uses compact settings cards and phone chat cards.** 2026-11-23. CRM → Support chat now has surface tabs, one compact settings card at a time, two-column desktop fields that stack on phones, card rows for saved answers, a full-width phone Save and card-only recent chats with message bubbles. Phone/WhatsApp and saved-answer instructions move into ⓘ icons. Per-surface settings, validation, access filtering, handoff and chat limits are unchanged.
@@ -202,6 +204,7 @@
 
 ### Technical Notes
 
+- Email inbox pilot: `EmailInbox` replaces the static title with bilingual `getTitle()`/`getHeading()`; no mailbox service or action changed. A scoped `@media (max-width: 760px)` rule lets `.zz-mail-read > .zz-mail-bar` wrap and hides only the spacer, so the assignee/status pickers and star remain visible. Tests: `EmailInboxPageTest`/`EmailsMenuTest` 42 passed (282 assertions); `InfoTip`/`TranslationParity` 111 (32,699). Captures: `docs/design/email-inbox-pilot/`.
 - WhatsApp Web login pilot: `WhatsAppWebLogin` adds a bilingual `getHeading()` and `zz-wa-web-page`; `whats-app-web-login.blade.php` replaces inline layout with semantic `zz-wa-*` classes and `<x-info-tip>` help. No bridge, archive, QR, logout, polling or access rule changed. Tests: `WhatsAppWebArchiveTest` 35 passed (178 assertions); `InfoTip`/`TranslationParity` 111 (32,695). Captures: `docs/design/whatsapp-web-login-pilot/`.
 - Support chat pilot: `SupportChatSettings` adds a bilingual `getHeading()` and `zz-support-page`; `support-chat-settings.blade.php` replaces inline layout with semantic `zz-support-*` classes and `<x-info-tip>` help. No service, permission, validation or handoff rule changed. Tests: `SupportChatTest` 20 passed (107 assertions); `InfoTip` 109 (653). Captures: `docs/design/support-chat-pilot/`.
 - Sales automation/follow-ups pilots: `SalesAutomation`/`SalesFollowUps` add bilingual titles/headings and page classes; the existing tables reduce to two-line customer/due, status, reason and secondary facts, with phone `ViewColumn` cards in `filament/sales-automation/card.blade.php` and `filament/sales-follow-ups/card.blade.php`. `CrmSalesMetrics` labels/descriptions are bilingual; all formulas and actions are unchanged. Scoped `zz-sales-*` CSS supplies phone KPI rows, run/follow-up cards and list surfaces. Tests: `SalesOperationsPilotTest` 5 passed (32 assertions); sales automation regression 51 passed (149); translation/info-tip 4 passed (31,992).

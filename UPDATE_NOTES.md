@@ -1,5 +1,21 @@
 # Update Notes
 
+## 2026-11-23 — Email inbox pilot
+
+What changed:
+- Email inbox: bilingual page title and ⓘ summary; phone conversation toolbar wraps into reachable rows.
+- The specialised mailbox layout, message cards and Reply actions stay as designed.
+
+Verification:
+- `EmailInboxPageTest`/`EmailsMenuTest` 42 passed (282 assertions); `InfoTip`/`TranslationParity` 111 passed (32,699); browser checks at 320/360/390/768/1366/1440 in English and Bangla; dark mode; no horizontal overflow. Captures in `docs/design/email-inbox-pilot/`.
+- `npm run build` passed.
+
+Unchanged:
+- Mailbox selection, search/filters, folders, labels, compose/reply/forward, notes, snooze, scheduled send, assignee/status, AI suggestion/log, polling, bulk actions, Trash retention and permissions.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-23 — WhatsApp Web login pilot
 
 What changed:
