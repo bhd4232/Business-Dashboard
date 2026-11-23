@@ -1,0 +1,482 @@
+{
+ "format": "noor-solar-export",
+ "version": 1,
+ "exportedAt": "2026-11-23T18:00:00.000Z",
+ "withAccounts": true,
+ "tables": {
+  "Category": [
+   {
+    "id": "cmwtjkuqc00007dh8kj5svwop",
+    "slug": "solar-panels",
+    "name": "Solar Panels",
+    "nameBn": "সোলার প্যানেল",
+    "description": null,
+    "descriptionBn": null,
+    "image": "/uploads/categories/panels.jpg",
+    "sortOrder": 1,
+    "isActive": true,
+    "createdAt": "2026-11-23T17:30:49.620Z",
+    "updatedAt": "2026-11-23T17:30:49.620Z"
+   }
+  ],
+  "Product": [
+   {
+    "id": "cmwtjkuqg00027dh8a1egwp3n",
+    "slug": "jinko-620w",
+    "name": "Jinko 620W",
+    "nameBn": "জিঙ্কো ৬২০ ওয়াট",
+    "categoryId": "cmwtjkuqc00007dh8kj5svwop",
+    "shortDescription": null,
+    "shortDescriptionBn": null,
+    "description": null,
+    "descriptionBn": null,
+    "brand": "Jinko",
+    "model": "JKM620N",
+    "stockStatus": "IN_STOCK",
+    "moq": "10 pcs",
+    "moqBn": null,
+    "leadTime": null,
+    "leadTimeBn": null,
+    "priceBdt": 21000,
+    "showPrice": true,
+    "datasheetUrl": "/uploads/docs/jkm620.pdf",
+    "isFeatured": false,
+    "isActive": true,
+    "isDemo": false,
+    "sortOrder": 0,
+    "metaTitle": null,
+    "metaTitleBn": null,
+    "metaDescription": null,
+    "metaDescriptionBn": null,
+    "erpProductId": null,
+    "erpSyncedAt": null,
+    "createdAt": "2026-11-23T17:30:49.624Z",
+    "updatedAt": "2026-11-23T17:30:49.624Z"
+   },
+   {
+    "id": "cmwtjkuqj00067dh8yy2idem4",
+    "slug": "demo-inverter",
+    "name": "Demo Inverter",
+    "nameBn": null,
+    "categoryId": "cmwtjkuqc00007dh8kj5svwop",
+    "shortDescription": null,
+    "shortDescriptionBn": null,
+    "description": null,
+    "descriptionBn": null,
+    "brand": null,
+    "model": null,
+    "stockStatus": "ON_REQUEST",
+    "moq": null,
+    "moqBn": null,
+    "leadTime": null,
+    "leadTimeBn": null,
+    "priceBdt": null,
+    "showPrice": false,
+    "datasheetUrl": null,
+    "isFeatured": false,
+    "isActive": true,
+    "isDemo": true,
+    "sortOrder": 0,
+    "metaTitle": null,
+    "metaTitleBn": null,
+    "metaDescription": null,
+    "metaDescriptionBn": null,
+    "erpProductId": null,
+    "erpSyncedAt": null,
+    "createdAt": "2026-11-23T17:30:49.627Z",
+    "updatedAt": "2026-11-23T17:30:49.627Z"
+   }
+  ],
+  "ProductImage": [
+   {
+    "id": "cmwtjkuqg00037dh80wzmo1p6",
+    "productId": "cmwtjkuqg00027dh8a1egwp3n",
+    "url": "/uploads/products/jinko-1.jpg",
+    "alt": "Jinko panel",
+    "altBn": "জিঙ্কো প্যানেল",
+    "sortOrder": 0
+   }
+  ],
+  "ProductSpec": [
+   {
+    "id": "cmwtjkuqg00047dh80dc2283u",
+    "productId": "cmwtjkuqg00027dh8a1egwp3n",
+    "label": "Power",
+    "labelBn": "ক্ষমতা",
+    "value": "620 W",
+    "valueBn": "৬২০ ওয়াট",
+    "sortOrder": 0
+   }
+  ],
+  "ProductReview": [
+   {
+    "id": "cmwtjkurq000r7dh8tjz93cnn",
+    "productId": "cmwtjkuqg00027dh8a1egwp3n",
+    "authorName": "Karim",
+    "authorRole": null,
+    "company": null,
+    "rating": 5,
+    "title": null,
+    "body": "Good panel, fast delivery.",
+    "status": "APPROVED",
+    "source": "PUBLIC",
+    "createdAt": "2026-11-23T17:30:49.670Z"
+   }
+  ],
+  "QuoteRequest": [
+   {
+    "id": "cmwtjkurf000j7dh8v428ruf7",
+    "reference": "Q-2026-000001",
+    "userId": "cmwtjkurc000h7dh8wasnahbx",
+    "assignedToId": null,
+    "productId": null,
+    "name": "Rahim",
+    "company": "Rahim Textile",
+    "phone": "01711111111",
+    "email": "rahim@example.test",
+    "quantity": "2 containers",
+    "location": "Gazipur",
+    "message": "Need panels",
+    "status": "QUOTED",
+    "firstRespondedAt": "2026-10-02T05:00:00.000Z",
+    "sourcePage": "/en/products/jinko-620w",
+    "utmSource": "facebook",
+    "utmMedium": null,
+    "utmCampaign": null,
+    "erpQuoteId": null,
+    "erpSyncStatus": "PENDING",
+    "erpSyncedAt": null,
+    "erpTrackingStatus": "Shipped",
+    "trackingNumber": "TRK1",
+    "note": null,
+    "createdAt": "2026-11-23T17:30:49.659Z"
+   }
+  ],
+  "QuoteItem": [
+   {
+    "id": "cmwtjkurh000l7dh86lqw0z24",
+    "quoteId": "cmwtjkurf000j7dh8v428ruf7",
+    "productId": "cmwtjkuqg00027dh8a1egwp3n",
+    "nameSnapshot": "Jinko 620W",
+    "modelSnapshot": "JKM620N",
+    "quantity": "500",
+    "unitNote": "pcs",
+    "unitPriceBdt": 21000,
+    "sortOrder": 0,
+    "createdAt": "2026-11-23T17:30:49.662Z"
+   }
+  ],
+  "QuoteActivity": [
+   {
+    "id": "cmwtjkurk000n7dh8ozenodz9",
+    "quoteId": "cmwtjkurf000j7dh8v428ruf7",
+    "type": "STATUS_CHANGED",
+    "fromValue": "NEW",
+    "toValue": "QUOTED",
+    "message": "Quoted",
+    "actor": "staff@example.test",
+    "createdAt": "2026-11-23T17:30:49.664Z"
+   }
+  ],
+  "QuoteAttachment": [
+   {
+    "id": "cmwtjkurm000p7dh8pj2jl4th",
+    "quoteId": "cmwtjkurf000j7dh8v428ruf7",
+    "fileName": "boq.pdf",
+    "mimeType": "application/pdf",
+    "sizeBytes": 12,
+    "url": "/uploads/quotes/abc.pdf",
+    "kind": "CUSTOMER",
+    "uploadedBy": null,
+    "createdAt": "2026-11-23T17:30:49.667Z"
+   }
+  ],
+  "SiteSetting": [
+   {
+    "key": "site_config",
+    "value": "{\"companyName\":\"Noor Solar\",\"phone\":\"+8801700000000\"}"
+   }
+  ],
+  "Stat": [
+   {
+    "id": "cmwtjkuqt000a7dh895c9m42b",
+    "label": "Projects",
+    "labelBn": "প্রজেক্ট",
+    "value": 250,
+    "prefix": null,
+    "suffix": "+",
+    "description": "Delivered",
+    "descriptionBn": null,
+    "sortOrder": 0,
+    "isActive": true,
+    "isSample": true,
+    "createdAt": "2026-11-23T17:30:49.637Z",
+    "updatedAt": "2026-11-23T17:30:49.637Z"
+   }
+  ],
+  "Certification": [
+   {
+    "id": "cmwtjkuqv000b7dh8dczuvnuw",
+    "name": "BSREA",
+    "nameBn": null,
+    "issuer": "BSREA",
+    "issuerBn": null,
+    "description": "Member",
+    "descriptionBn": null,
+    "image": "/uploads/certs/bsrea.png",
+    "sortOrder": 0,
+    "isActive": true,
+    "isSample": true,
+    "createdAt": "2026-11-23T17:30:49.640Z",
+    "updatedAt": "2026-11-23T17:30:49.640Z"
+   }
+  ],
+  "Partner": [
+   {
+    "id": "cmwtjkuqy000c7dh8cfnc2inw",
+    "name": "Jinko Solar",
+    "logo": "/images/hero.png",
+    "url": "https://jinko.example",
+    "sortOrder": 0,
+    "isActive": true,
+    "isSample": true,
+    "createdAt": "2026-11-23T17:30:49.642Z",
+    "updatedAt": "2026-11-23T17:30:49.642Z"
+   }
+  ],
+  "Testimonial": [
+   {
+    "id": "cmwtjkuqo00087dh8s3t7xhms",
+    "quote": "Seed quote.",
+    "quoteBn": null,
+    "authorName": "Seed Person",
+    "authorNameBn": null,
+    "authorRole": null,
+    "authorRoleBn": null,
+    "company": null,
+    "companyBn": null,
+    "photo": null,
+    "sortOrder": 0,
+    "isActive": false,
+    "isSample": true,
+    "createdAt": "2026-11-23T17:30:49.633Z",
+    "updatedAt": "2026-11-23T17:30:49.633Z"
+   },
+   {
+    "id": "cmwtjkuqm00077dh87kn0xrci",
+    "quote": "Great panels.",
+    "quoteBn": "দারুণ প্যানেল।",
+    "authorName": "Rahim Uddin",
+    "authorNameBn": "রহিম উদ্দিন",
+    "authorRole": "CEO",
+    "authorRoleBn": null,
+    "company": "Rahim Textile",
+    "companyBn": null,
+    "photo": "/uploads/people/rahim.jpg",
+    "sortOrder": 2,
+    "isActive": true,
+    "isSample": true,
+    "createdAt": "2026-11-23T17:30:49.631Z",
+    "updatedAt": "2026-11-23T17:30:49.631Z"
+   }
+  ],
+  "FaqItem": [
+   {
+    "id": "cmwtjkuqq00097dh8medtf6ap",
+    "question": "Do you ship nationwide?",
+    "questionBn": "সারা দেশে শিপ করেন?",
+    "answer": "Yes.",
+    "answerBn": "হ্যাঁ।",
+    "sortOrder": 0,
+    "isActive": true,
+    "isSample": true,
+    "createdAt": "2026-11-23T17:30:49.635Z",
+    "updatedAt": "2026-11-23T17:30:49.635Z"
+   }
+  ],
+  "BlogPost": [
+   {
+    "id": "cmwtjkur5000f7dh8xefgasc5",
+    "slug": "commercial-rooftop-solar-fire-safety-bangladesh",
+    "title": "Fire safety (live)",
+    "titleBn": null,
+    "excerpt": null,
+    "excerptBn": null,
+    "content": "Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body ",
+    "contentBn": null,
+    "coverImage": "/uploads/blog/fire.jpg",
+    "coverAlt": null,
+    "coverAltBn": null,
+    "tags": null,
+    "tagsBn": null,
+    "status": "PUBLISHED",
+    "publishedAt": "2026-10-01T06:00:00.000Z",
+    "authorName": "Noor Solar",
+    "metaTitle": null,
+    "metaTitleBn": null,
+    "metaDescription": null,
+    "metaDescriptionBn": null,
+    "isSample": false,
+    "createdAt": "2026-11-23T17:30:49.650Z",
+    "updatedAt": "2026-11-23T17:30:49.650Z"
+   },
+   {
+    "id": "cmwtjkur8000g7dh8rce1tne0",
+    "slug": "my-draft-post",
+    "title": "My draft",
+    "titleBn": "আমার খসড়া",
+    "excerpt": null,
+    "excerptBn": null,
+    "content": "Draft body",
+    "contentBn": "খসড়া লেখা",
+    "coverImage": null,
+    "coverAlt": null,
+    "coverAltBn": null,
+    "tags": "solar, draft",
+    "tagsBn": "সোলার",
+    "status": "DRAFT",
+    "publishedAt": null,
+    "authorName": null,
+    "metaTitle": null,
+    "metaTitleBn": null,
+    "metaDescription": null,
+    "metaDescriptionBn": null,
+    "isSample": false,
+    "createdAt": "2026-11-23T17:30:49.652Z",
+    "updatedAt": "2026-11-23T17:30:49.652Z"
+   }
+  ],
+  "Project": [
+   {
+    "id": "cmwtjkur0000d7dh813jjn97u",
+    "slug": "gazipur-rooftop",
+    "title": "Gazipur Rooftop",
+    "titleBn": "গাজীপুর রুফটপ",
+    "clientName": "Rahim Textile",
+    "clientNameBn": null,
+    "location": "Gazipur",
+    "locationBn": null,
+    "projectType": null,
+    "projectTypeBn": null,
+    "productsSupplied": null,
+    "productsSuppliedBn": null,
+    "capacity": "500 kWp",
+    "capacityBn": null,
+    "completionDate": "2024",
+    "summary": "A big rooftop.",
+    "summaryBn": null,
+    "image": "/uploads/projects/g.jpg",
+    "gallery": "[\"/uploads/projects/g2.jpg\"]",
+    "clientLogo": "/uploads/projects/logo.png",
+    "sortOrder": 0,
+    "isPublished": true,
+    "isSample": false,
+    "createdAt": "2026-11-23T17:30:49.645Z",
+    "updatedAt": "2026-11-23T17:30:49.645Z"
+   },
+   {
+    "id": "cmwtjkur3000e7dh874indlj3",
+    "slug": "draft-project",
+    "title": "Draft Project",
+    "titleBn": null,
+    "clientName": null,
+    "clientNameBn": null,
+    "location": null,
+    "locationBn": null,
+    "projectType": null,
+    "projectTypeBn": null,
+    "productsSupplied": null,
+    "productsSuppliedBn": null,
+    "capacity": null,
+    "capacityBn": null,
+    "completionDate": null,
+    "summary": null,
+    "summaryBn": null,
+    "image": null,
+    "gallery": null,
+    "clientLogo": null,
+    "sortOrder": 0,
+    "isPublished": false,
+    "isSample": false,
+    "createdAt": "2026-11-23T17:30:49.647Z",
+    "updatedAt": "2026-11-23T17:30:49.647Z"
+   }
+  ],
+  "User": [
+   {
+    "id": "cmwtjkurc000h7dh8wasnahbx",
+    "name": "Rahim",
+    "email": "rahim@example.test",
+    "phone": "01711111111",
+    "companyName": "Rahim Textile",
+    "district": "Gazipur",
+    "passwordHash": "$2b$10$abcdefghijklmnopqrstuuABCDEFGHIJKLMNOPQRSTUVWXYZ01234",
+    "role": "user",
+    "emailVerified": "2026-11-23T17:30:49.656Z",
+    "createdAt": "2026-11-23T17:30:49.657Z",
+    "updatedAt": "2026-11-23T17:30:49.657Z"
+   }
+  ]
+ },
+ "files": {
+  "/images/hero.png": {
+   "contentType": "image/png",
+   "size": 18,
+   "file": "files/82bfb3fc5c93843cb35607d54fd47a91b47c53d8.bin"
+  },
+  "/uploads/blog/fire.jpg": {
+   "contentType": "image/jpeg",
+   "size": 9,
+   "file": "files/c2e19de7739f2c1e732639b12891c358885999c8.bin"
+  },
+  "/uploads/certs/bsrea.png": {
+   "contentType": "image/png",
+   "size": 7,
+   "file": "files/08d0d14b6cf3b88790f4cff16d227151377160d5.bin"
+  },
+  "/uploads/people/rahim.jpg": {
+   "contentType": "image/jpeg",
+   "size": 8,
+   "file": "files/b8dd52d1aefa574e2c25598d0a3bc6bae5b236c7.bin"
+  },
+  "/uploads/projects/g.jpg": {
+   "contentType": "image/jpeg",
+   "size": 7,
+   "file": "files/382ef35f685cb9a320a2f5a769cafad7a7687ffe.bin"
+  }
+ },
+ "queuedArticles": [
+  {
+   "file": "commercial-dc-cable-sizing-voltage-drop-rooftop-solar-bangladesh.json",
+   "slug": "commercial-dc-cable-sizing-voltage-drop-rooftop-solar-bangladesh",
+   "title": "DC Cable Sizing for Commercial Rooftop Solar in Bangladesh: Voltage Drop, Ampacity & Worked Example",
+   "titleBn": "বাংলাদেশে বাণিজ্যিক রুফটপ সোলারের ডিসি কেবল সাইজিং: ভোল্টেজ ড্রপ, অ্যামপ্যাসিটি ও কার্যকর উদাহরণ",
+   "excerpt": "Undersized DC cable silently burns 1–3% of a commercial rooftop plant's annual yield — and in Bangladesh's heat, it can fail years early. This engineering guide covers the two sizing checks (ampacity vs voltage drop per IEC 62548), EN 50618 cable construction, rooftop derating, and a worked 100 kW example.",
+   "excerptBn": "ছোট সাইজের ডিসি কেবল বাণিজ্যিক রুফটপ প্ল্যান্টের বার্ষিক উৎপাদনের ১–৩% নীরবে পুড়িয়ে দেয় — আর বাংলাদেশের গরমে নির্ধারিত সময়ের বহু আগেই ফেল করতে পারে। এই প্রকৌশল গাইডে দুটি সাইজিং পরীক্ষা (IEC 62548 অনুযায়ী অ্যামপ্যাসিটি বনাম ভোল্টেজ ড্রপ), EN 50618 কেবল গঠন, ছাদের ডিরেটিং এবং ১০০ কিলোওয়াটের কার্যকর উদাহরণ।",
+   "content": "Direct answer: Size every DC cable in a commercial rooftop solar plant with two independent checks — ampacity (current-carrying capacity after heat and grouping derating) and voltage drop (IEC 62548 caps total DC loss at 3%) — then buy the larger of the two results. Use 1500 V DC solar cable to EN 50618 (tinned copper, XLPE insulation, 90°C conductor rating), design for conduit temperatures near 55°C on a Bangladeshi rooftop, and always run the voltage-drop check on homeruns longer than 40 m, where most plants silently lose 1–3% of annual yield.\n\n## Why a thin cable taxes you every single day\n\nA DC cable is a resistor you install on purpose. Power lost as heat follows I²R, and it is lost for the full 25-year life of the plant. Take a 100 kW factory rooftop in Bangladesh producing roughly 4.2 kWh per kWp per day: about 153,000 kWh a year. A 3% DC voltage drop quietly burns around 4,600 kWh of that every year — enough electricity to run a small factory office for months — while the overheated conductor ages its insulation years ahead of schedule. The [hybrid inverter sizing guide](/blog/hybrid-solar-inverter-sizing-guide-bangladesh) treats the DC/AC ratio; this guide treats the copper that carries the DC side.\n\nUndersized DC cable causes three distinct harms: (1) daily energy loss you can never recover, (2) conductor temperatures that cook insulation and void the 25-year design life, and (3) hot terminations at MC4 connectors and combiner boxes — the most common ignition point in rooftop PV fires. All three are prevented at the design desk for the price difference between two cable sizes.\n\n## The two checks every DC circuit must pass\n\nCable sizing is two separate calculations. A cable can pass one and fail the other; you run both and buy the larger size.\n\n**Check 1 — Ampacity.** The continuous current a conductor can carry without exceeding its temperature rating. Start from the design current: for PV source circuits, take 1.25 × the string short-circuit current Isc (the NEC 690.8 approach, widely used in IEC-land EPC practice), then derate for the real installation conditions — ambient temperature and how many loaded conductors share the conduit.\n\n**Check 2 — Voltage drop.** IEC 62548 requires the total DC voltage drop from array to inverter to stay within 3%. Good C&I practice splits the budget: about 1% for the string cables (module to combiner) and 2% for the homerun (combiner to inverter). The formula for copper:\n\nS = (2 × L × I × 0.0175) / ΔV\n\nwhere S is cross-section in mm², L one-way length in metres, I design current in amps, and ΔV the allowed drop in volts. The factor 2 accounts for the positive and negative conductors, and 0.0175 Ω·mm²/m is copper resistivity at operating temperature.\n\nShort string runs (under ~20 m) are almost always governed by ampacity; long homeruns (over ~40 m) are almost always governed by voltage drop. Know which fight you are in before you calculate.\n\n## What a proper solar DC cable is\n\nDemand cable manufactured to EN 50618 (H1Z2Z2-K) or IEC 62930, and check the marking on the sheath:\n\n- **Conductor:** tinned copper, class 5 flexible — tinning matters in Bangladesh's humidity, where bare copper oxidises and contact resistance creeps up.\n- **Insulation and sheath:** cross-linked (XLPE), halogen-free, UV- and weather-resistant.\n- **Voltage rating:** 1.5 kV DC — comfortably above modern 1000–1100 V string voltages.\n- **Temperature rating:** 90°C continuous conductor temperature (120°C allowed for a limited 20,000 hours total — not a design target).\n- **Design life:** 25 years outdoors.\n\nNever substitute ordinary PVC house wire on the DC side. PVC insulation is typically rated 70°C, goes brittle in direct UV within about a year, and its ampacity collapses exactly when a Bangladeshi rooftop is hottest. The maintenance guide's [quarterly inspection checklist](/blog/rooftop-solar-maintenance-cleaning-guide-bangladesh) exists partly because of cables that should never have been installed.\n\n## Bangladesh heat: the derating step nobody does\n\nNameplate ampacity assumes civilised conditions. A commercial rooftop in Rajshahi or Chattogram in May is not civilised:\n\n- **Design ambient:** 40°C is the honest starting point for Bangladesh.\n- **Rooftop adder:** conduit strapped to a dark roof surface runs 10–17°C hotter than the air (the NEC 310.15 rooftop adder). Design for ~55°C effective ambient inside that conduit.\n- **Temperature correction** (90°C insulation column): 40°C → 0.91, 45°C → 0.87, 50°C → 0.82, 55°C ≈ 0.76, 60°C → 0.71.\n- **Grouping:** 4–6 current-carrying conductors in one conduit → 0.80; 7–9 → 0.70.\n\nMultiply them: 0.76 × 0.70 ≈ 0.53. More than half the free-air rating can vanish before you have carried a single amp. This is the step that separates a cable that survives 25 summers from one that fails in its third.\n\n## Worked example: 100 kW factory rooftop\n\nA garment factory rooftop, 100 kW DC across string inverters. One combiner box gathers 4 strings; each string is 20 × 550 Wp modules (Vmp 41.6 V → 832 V string voltage, Imp 13.2 A, Isc 13.9 A). The combiner-to-inverter homerun is 60 m one-way, in a shared conduit on the roof.\n\n**Step 1 — design current.** 4 strings × 13.9 A × 1.25 = 69.5 A → **70 A**.\n\n**Step 2 — voltage-drop sizing.** Strings already consume ~1%, so the homerun gets 2%: ΔV = 0.02 × 832 = 16.6 V.\n\nS = (2 × 60 × 70 × 0.0175) / 16.6 = 8.9 mm² → next standard size **10 mm²**. Voltage drop alone says 10 mm² is fine.\n\n**Step 3 — ampacity with real derating.** 10 mm² solar cable is rated ~98 A in free air. Effective ambient ~55°C (factor 0.76); 8 current-carrying conductors in the conduit (factor 0.70).\n\nAdjusted ampacity = 98 × 0.76 × 0.70 = **52 A < 70 A → fails.**\n\n**Step 4 — step up.** 16 mm² (~132 A free air): 132 × 0.76 × 0.70 = 70.2 A — passes, but with no margin for a heatwave. 25 mm² (~176 A free air): 176 × 0.76 × 0.70 = 93.6 A — **passes with margin**, and its voltage drop is only (2 × 60 × 70 × 0.0175)/25 = 5.9 V, i.e. 0.7%.\n\n**Verdict: 25 mm² copper per polarity.** The voltage-drop check said 10 mm² was enough; the heat check overruled it. That is the whole lesson — always take the larger of the two.\n\nFor the string cables themselves (module to combiner, typically under 20 m at 13–14 A), 4–6 mm² is standard: ampacity governs on short runs and the drop is negligible.\n\n## Copper vs aluminium for DC trunks\n\nAluminium's resistivity (0.028 Ω·mm²/m) is ~1.6× copper's, so an aluminium trunk needs roughly 1.6× the cross-section for the same loss. It is cheaper per metre and common for long DC trunks on ground-mount plants — but it demands bi-metallic lugs, antioxidant joint compound, larger glands, and disciplined torque. For rooftop plants under ~200 kW, copper's smaller bend radius, simpler termination, and lower connection-failure risk usually win on total installed cost. Whatever you choose, never land aluminium directly on copper terminals without a bi-metallic transition.\n\n## Five installation mistakes that burn plants\n\n1. **Hand-tightened or mixed-brand MC4 connectors.** A loose MC4 adds series resistance exactly where current is highest; it arcs, melts, and is the classic rooftop PV fire starter. Crimp with the calibrated tool, from one connector system.\n2. **PVC cable ties in sunlight.** They embrittle within a year and drop cables onto hot sheet metal. Use UV-stabilised ties or stainless clips.\n3. **DC and AC sharing one conduit** without separation — fault propagation and inspection headaches.\n4. **No drip loops** at combiner and inverter entries — rainwater tracks down the cable straight into the terminals.\n5. **SPD only at the inverter.** The combiner box needs its own surge protection on long DC runs; see the [lightning and surge protection guide](/blog/lightning-surge-protection-rooftop-solar-bangladesh) for placement.\n\n## Procurement checklist for EPC buyers\n\n- Sheath marked EN 50618 / IEC 62930, 1.5 kV DC, with a TÜV or equivalent certificate you can actually read.\n- Tinned copper — reject bare-copper \"solar cable\" for humid climates.\n- Verify the copper: measure DC resistance per km against the datasheet. Undersized \"4 mm²\" that is really 3.2 mm² is a classic market cheat and it fails both checks above.\n- UV-stabilised, halogen-free (LSZH) sheath.\n- Crimp with a calibrated MC4 tool — never pliers — and torque to the connector maker's spec.\n\n## FAQs\n\n### Is 4 mm² cable enough for each string?\n\nFor typical 13–14 A strings with runs under 20 m, yes — ampacity governs on short runs and 4–6 mm² is the industry standard. Run the voltage-drop formula if your string run is long or the combiner is far from the array.\n\n### Can I use aluminium DC cable on a rooftop?\n\nTechnically yes, with bi-metallic lugs and antioxidant compound at every termination. But for rooftop plants under ~200 kW, copper's smaller bend radius and far simpler, more reliable terminations usually win on total installed cost and failure risk.\n\n### Does voltage drop really matter at 800–1000 V string voltage?\n\nYes — 3% is 3% of your energy regardless of voltage. High string voltage just makes a given percentage cheaper to achieve, because current (and therefore I²R loss) is lower. The 3% IEC 62548 limit applies at any voltage.\n\n### Where should surge protection sit relative to the DC cable runs?\n\nAt both ends of long DC runs: a Type 2 SPD in the combiner box and another at the inverter DC input, with the shortest possible earth leads. Full placement rules are in the [lightning and surge protection guide](/blog/lightning-surge-protection-rooftop-solar-bangladesh).\n\n*Sources: IEC 62548 (PV array design, ≤3% DC voltage drop); EN 50618 / IEC 62930 (H1Z2Z2-K solar cable, 90°C continuous conductor temperature, 1.5 kV DC); NEC 690.8 / 310.15 (1.25× Isc design current, temperature correction and grouping factors, rooftop temperature adder); LAPP and RR Kabel H1Z2Z2-K datasheets (ampacity and thermal parameters).*",
+   "contentBn": "সরাসরি উত্তর: বাংলাদেশের বাণিজ্যিক রুফটপ সোলার প্ল্যান্টে প্রতিটি ডিসি কেবলের সাইজ নির্ধারণ করুন দুটি স্বতন্ত্র পরীক্ষায় — অ্যামপ্যাসিটি (তাপ ও গ্রুপিং ডিরেটিংয়ের পর প্রকৃত কারেন্ট বহন ক্ষমতা) এবং ভোল্টেজ ড্রপ (IEC 62548 অনুযায়ী মোট ডিসি ক্ষতি সর্বোচ্চ ৩%) — তারপর দুটির মধ্যে বড় সাইজটি কিনুন। EN 50618 মানের 1500 V ডিসি সোলার কেবল (টিন-কোটেড কপার, XLPE ইনসুলেশন, ৯০°C কন্ডাক্টর রেটিং) ব্যবহার করুন, বাংলাদেশের ছাদের কনডুইটে তাপমাত্রা ৫৫°C-এর কাছাকাছি ধরে ডিজাইন করুন, এবং ৪০ মিটারের বেশি দীর্ঘ হোমরান কেবলে অবশ্যই ভোল্টেজ-ড্রপ পরীক্ষা চালান — এখানেই বেশিরভাগ প্ল্যান্ট নীরবে বছরে ১–৩% উৎপাদন হারায়।\n\n## পাতলা কেবল কেন প্রতিদিন আপনার টাকা খায়\n\nডিসি কেবল আসলে একটি রেজিস্টর যা আপনি নিজে বসিয়েছেন। তাপ হিসেবে নষ্ট হওয়া বিদ্যুৎ I²R সূত্র মেনে চলে, আর এই ক্ষতি প্ল্যান্টের পুরো ২৫ বছরের আয়ুষ্কাল ধরে চলতে থাকে। বাংলাদেশে ১০০ কিলোওয়াটের একটি কারখানার রুফটপ প্ল্যান্ট প্রতিদিন প্রতি কিলোওয়াটে গড়ে ~৪.২ ইউনিট উৎপাদন করলে বছরে হয় প্রায় ১,৫৩,০০০ ইউনিট। ৩% ডিসি ভোল্টেজ ড্রপ মানেই প্রতি বছর ~৪,৬০০ ইউনিট নীরবে পুড়ে যাওয়া — একটি ছোট কারখানার অফিস কয়েক মাস চালানোর মতো বিদ্যুৎ — সেই সঙ্গে অতিরিক্ত গরমে কন্ডাক্টরের ইনসুলেশন নির্ধারিত সময়ের বহু আগেই নষ্ট হয়। [হাইব্রিড ইনভার্টার সাইজিং গাইডে](/blog/hybrid-solar-inverter-sizing-guide-bangladesh) ডিসি/এসি অনুপাত নিয়ে আলোচনা আছে; এই গাইডে ডিসি পক্ষের তামার তার নিয়ে।\n\nছোট সাইজের ডিসি কেবল তিন ধরনের ক্ষতি করে: (১) প্রতিদিনের শক্তি-ক্ষতি যা আর কখনো ফেরত পাবেন না, (২) কন্ডাক্টরের অতিরিক্ত তাপমাত্রা যা ইনসুলেশন পুড়িয়ে ২৫ বছরের ডিজাইন-লাইফ নষ্ট করে, এবং (৩) MC4 কানেক্টর ও কম্বাইনার বক্সে গরম টার্মিনেশন — রুফটপ সোলারে আগুনের সবচেয়ে সাধারণ উৎস। এই তিনটিই ডিজাইন টেবিলে বসে দুটি কেবল সাইজের দামের পার্থক্যে প্রতিরোধ করা যায়।\n\n## প্রতিটি ডিসি সার্কিটকে যে দুটি পরীক্ষায় পাস করতে হবে\n\nকেবল সাইজিং আসলে দুটি আলাদা হিসাব। একটি কেবল একটিতে পাস করে অন্যটিতে ফেল করতে পারে; দুটোই চালিয়ে বড় সাইজটি নিতে হয়।\n\n**পরীক্ষা ১ — অ্যামপ্যাসিটি।** তাপমাত্রা সীমা না ছাড়িয়ে একটি কন্ডাক্টর ক্রমাগত যে কারেন্ট বহন করতে পারে। ডিজাইন কারেন্ট ধরুন স্ট্রিংয়ের শর্ট-সার্কিট কারেন্ট Isc-এর ১.২৫ গুণ (NEC 690.8 পদ্ধতি, IEC-ভিত্তিক ইপিসি কাজেও বহুল ব্যবহৃত), তারপর প্রকৃত ইনস্টলেশন অবস্থা অনুযায়ী ডিরেট করুন — পরিবেশের তাপমাত্রা এবং এক কনডুইটে কতগুলো লোডেড কন্ডাক্টর একসঙ্গে আছে।\n\n**পরীক্ষা ২ — ভোল্টেজ ড্রপ।** IEC 62548 অনুযায়ী অ্যারে থেকে ইনভার্টার পর্যন্ত মোট ডিসি ভোল্টেজ ড্রপ ৩%-এর মধ্যে থাকতে হবে। ভালো বাণিজ্যিক প্র্যাকটিসে বাজেট ভাগ করা হয়: স্ট্রিং কেবলে (মডিউল থেকে কম্বাইনার) ~১% এবং হোমরানে (কম্বাইনার থেকে ইনভার্টার) ~২%। তামার তারের সূত্র:\n\nS = (2 × L × I × 0.0175) / ΔV\n\nএখানে S ক্রস-সেকশন (মিমি²), L একমুখী দৈর্ঘ্য (মিটার), I ডিজাইন কারেন্ট (অ্যাম্পিয়ার), ΔV অনুমোদিত ড্রপ (ভোল্ট)। ২ গুণ করা হয়েছে পজিটিভ ও নেগেটিভ দুটি কন্ডাক্টরের জন্য, আর ০.০১৭৫ Ω·mm²/m হলো কর্মতাপমাত্রায় তামার রেজিস্টিভিটি।\n\nছোট স্ট্রিং রানে (~২০ মিটারের কম) প্রায় সবসময় অ্যামপ্যাসিটি নির্ধারক; দীর্ঘ হোমরানে (~৪০ মিটারের বেশি) প্রায় সবসময় ভোল্টেজ ড্রপ নির্ধারক। হিসাবের আগে জেনে নিন আপনি কোন লড়াইয়ে আছেন।\n\n## সঠিক সোলার ডিসি কেবল আসলে কী\n\nEN 50618 (H1Z2Z2-K) বা IEC 62930 মানের কেবল চান, এবং কেবলের গায়ের মার্কিং পড়ে যাচাই করুন:\n\n- **কন্ডাক্টর:** টিন-কোটেড কপার, ক্লাস ৫ ফ্লেক্সিবল — বাংলাদেশের আর্দ্রতায় টিনিং জরুরি, কারণ খালি তামা অক্সিডাইজ হয়ে কন্টাক্ট রেজিস্ট্যান্স বাড়িয়ে দেয়।\n- **ইনসুলেশন ও শিথ:** ক্রস-লিংকড (XLPE), হ্যালোজেন-মুক্ত, UV ও আবহাওয়া-প্রতিরোধী।\n- **ভোল্টেজ রেটিং:** ১.৫ kV ডিসি — আধুনিক ১০০০–১১০০ V স্ট্রিং ভোল্টেজের চেয়ে নিরাপদে বেশি।\n- **তাপমাত্রা রেটিং:** ৯০°C ক্রমাগত কন্ডাক্টর তাপমাত্রা (১২০°C মোট ২০,০০০ ঘণ্টার জন্য সীমিত — এটি ডিজাইন লক্ষ্য নয়)।\n- **ডিজাইন লাইফ:** বাইরে ২৫ বছর।\n\nডিসি পক্ষে কখনো সাধারণ PVC বাড়ির তার ব্যবহার করবেন না। PVC ইনসুলেশন সাধারণত ৭০°C রেটেড, সরাসরি UV-তে প্রায় এক বছরের মধ্যে ভঙ্গুর হয়ে যায়, আর ঠিক বাংলাদেশের ছাদ যখন সবচেয়ে গরম, তখনই এর অ্যামপ্যাসিটি ভেঙে পড়ে। [রক্ষণাবেক্ষণ গাইডের](/blog/rooftop-solar-maintenance-cleaning-guide-bangladesh) ত্রৈমাসিক পরিদর্শন চেকলিস্ট আংশিকভাবে এমন কেবলের কারণেই আছে যা কখনো বসানোই উচিত ছিল না।\n\n## বাংলাদেশের গরম: যে ডিরেটিং কেউ করে না\n\nনেমপ্লেট অ্যামপ্যাসিটি ধরা হয় ভদ্র পরিবেশে। মে মাসে রাজশাহী বা চট্টগ্রামের একটি বাণিজ্যিক ছাদ ভদ্র নয়:\n\n- **ডিজাইন পরিবেশ-তাপমাত্রা:** বাংলাদেশের জন্য ৪০°C-ই সৎ সূচনা।\n- **ছাদের অতিরিক্ত তাপ:** কালো ছাদের গায়ে বাঁধা কনডুইট বাতাসের চেয়ে ১০–১৭°C বেশি গরম হয় (NEC 310.15-এর রুফটপ অ্যাডার)। কনডুইটের ভেতরে ~৫৫°C কার্যকর তাপমাত্রা ধরে ডিজাইন করুন।\n- **তাপমাত্রা সংশোধন ফ্যাক্টর** (৯০°C ইনসুলেশন কলাম): ৪০°C → ০.৯১, ৪৫°C → ০.৮৭, ৫০°C → ০.৮২, ৫৫°C ≈ ০.৭৬, ৬০°C → ০.৭১।\n- **গ্রুপিং:** এক কনডুইটে ৪–৬টি কারেন্ট-বহনকারী কন্ডাক্টর → ০.৮০; ৭–৯টি → ০.৭০।\n\nগুণ করুন: ০.৭৬ × ০.৭০ ≈ ০.৫৩। এক অ্যাম্পিয়ার বহনের আগেই ফ্রি-এয়ার রেটিংয়ের অর্ধেকের বেশি উধাও হয়ে যেতে পারে। এই ধাপটাই ২৫টি গ্রীষ্ম টিকে থাকা কেবল আর তৃতীয় বছরেই ফেল করা কেবলের পার্থক্য গড়ে।\n\n## কার্যকর উদাহরণ: ১০০ কিলোওয়াট কারখানার ছাদ\n\nএকটি গার্মেন্টস কারখানার ছাদ, স্ট্রিং ইনভার্টারে মোট ১০০ kW ডিসি। একটি কম্বাইনার বক্সে ৪টি স্ট্রিং জড়ো হয়েছে; প্রতিটি স্ট্রিংয়ে ২০টি × ৫৫০ Wp মডিউল (Vmp ৪১.৬ V → ৮৩২ V স্ট্রিং ভোল্টেজ, Imp ১৩.২ A, Isc ১৩.৯ A)। কম্বাইনার থেকে ইনভার্টার পর্যন্ত হোমরান একমুখী ৬০ মিটার, ছাদের ওপর শেয়ার্ড কনডুইটে।\n\n**ধাপ ১ — ডিজাইন কারেন্ট।** ৪টি স্ট্রিং × ১৩.৯ A × ১.২৫ = ৬৯.৫ A → **৭০ A**।\n\n**ধাপ ২ — ভোল্টেজ-ড্রপ সাইজিং।** স্ট্রিং ইতিমধ্যে ~১% নিয়েছে, তাই হোমরান পাবে ২%: ΔV = ০.০২ × ৮৩২ = ১৬.৬ V।\n\nS = (2 × 60 × 70 × 0.0175) / 16.6 = ৮.৯ মিমি² → পরের স্ট্যান্ডার্ড সাইজ **১০ মিমি²**। শুধু ভোল্টেজ ড্রপ বলছে ১০ মিমি²-ই যথেষ্ট।\n\n**ধাপ ৩ — প্রকৃত ডিরেটিংসহ অ্যামপ্যাসিটি।** ১০ মিমি² সোলার কেবলের ফ্রি-এয়ার রেটিং ~৯৮ A। কার্যকর পরিবেশ ~৫৫°C (ফ্যাক্টর ০.৭৬); কনডুইটে ৮টি কারেন্ট-বহনকারী কন্ডাক্টর (ফ্যাক্টর ০.৭০)।\n\nসমন্বিত অ্যামপ্যাসিটি = ৯৮ × ০.৭৬ × ০.৭০ = **৫২ A < ৭০ A → ফেল।**\n\n**ধাপ ৪ — সাইজ বাড়ান।** ১৬ মিমি² (~১৩২ A ফ্রি-এয়ার): ১৩২ × ০.৭৬ × ০.৭০ = ৭০.২ A — পাস, কিন্তু তাপপ্রবাহের জন্য কোনো মার্জিন নেই। ২৫ মিমি² (~১৭৬ A ফ্রি-এয়ার): ১৭৬ × ০.৭৬ × ০.৭০ = ৯৩.৬ A — **মার্জিনসহ পাস**, এবং এর ভোল্টেজ ড্রপ মাত্র (2 × 60 × 70 × 0.0175)/25 = ৫.৯ V, অর্থাৎ ০.৭%।\n\n**সিদ্ধান্ত: প্রতি পোলারিটিতে ২৫ মিমি² কপার।** ভোল্টেজ-ড্রপ পরীক্ষা বলেছিল ১০ মিমি² যথেষ্ট; গরমের পরীক্ষা তা বাতিল করে দিল। এটাই পুরো শিক্ষা — সবসময় দুটির মধ্যে বড়টি নিন।\n\nস্ট্রিং কেবলের ক্ষেত্রে (মডিউল থেকে কম্বাইনার, সাধারণত ২০ মিটারের কম, ১৩–১৪ A) ৪–৬ মিমি²-ই মান: ছোট রানে অ্যামপ্যাসিটি নির্ধারক এবং ড্রপ নগণ্য।\n\n## ডিসি ট্রাংকে কপার বনাম অ্যালুমিনিয়াম\n\nঅ্যালুমিনিয়ামের রেজিস্টিভিটি (০.০২৮ Ω·mm²/m) তামার ~১.৬ গুণ, তাই একই ক্ষতির জন্য অ্যালুমিনিয়াম ট্রাংকে প্রায় ১.৬ গুণ ক্রস-সেকশন লাগে। প্রতি মিটারে সস্তা এবং গ্রাউন্ড-মাউন্ট প্ল্যান্টের দীর্ঘ ডিসি ট্রাংকে প্রচলিত — কিন্তু প্রতিটি টার্মিনেশনে বাই-মেটালিক লাগ, অ্যান্টিঅক্সিডেন্ট জয়েন্ট কম্পাউন্ড, বড় গ্ল্যান্ড এবং নিয়মানুগ টর্ক দরকার। ~২০০ kW-এর নিচে রুফটপ প্ল্যান্টে তামার ছোট বেন্ড রেডিয়াস, সহজ টার্মিনেশন এবং কম সংযোগ-ব্যর্থতার ঝুঁকি মোট ইনস্টল খরচে সাধারণত জিতে যায়। যেটাই নিন, বাই-মেটালিক ট্রানজিশন ছাড়া কখনো অ্যালুমিনিয়াম সরাসরি কপার টার্মিনালে লাগাবেন না।\n\n## ইনস্টলেশনের পাঁচটি ভুল যা প্ল্যান্ট পোড়ায়\n\n১. **হাতে টাইট করা বা মিশ্র ব্র্যান্ডের MC4 কানেক্টর।** ঢিলা MC4 ঠিক যেখানে কারেন্ট সবচেয়ে বেশি, সেখানে সিরিজ রেজিস্ট্যান্স যোগ করে; আর্ক করে, গলে যায়, এবং এটাই রুফটপ সোলারে আগুনের ক্লাসিক উৎস। ক্যালিব্রেটেড টুলে ক্রিম্প করুন, একটিই কানেক্টর সিস্টেম থেকে।\n২. **রোদে PVC কেবল টাই।** এক বছরের মধ্যে ভঙ্গুর হয়ে তার গরম টিনের ওপর ফেলে দেয়। UV-স্ট্যাবিলাইজড টাই বা স্টেইনলেস ক্লিপ ব্যবহার করুন।\n৩. **একই কনডুইটে পৃথকীকরণ ছাড়া ডিসি ও এসি** — ফল্ট ছড়ানো ও পরিদর্শনে ঝামেলা।\n৪. **কম্বাইনার ও ইনভার্টার এন্ট্রিতে ড্রিপ লুপ নেই** — বৃষ্টির পানি কেবল বেয়ে সরাসরি টার্মিনালে ঢোকে।\n৫. **শুধু ইনভার্টারে SPD।** দীর্ঘ ডিসি রানে কম্বাইনার বক্সেও নিজস্ব সার্জ সুরক্ষা চাই; বসানোর নিয়ম [বজ্রপাত ও সার্জ সুরক্ষা গাইডে](/blog/lightning-surge-protection-rooftop-solar-bangladesh)।\n\n## ইপিসি ক্রেতাদের জন্য প্রকিউরমেন্ট চেকলিস্ট\n\n- কেবলের গায়ে EN 50618 / IEC 62930, ১.৫ kV ডিসি মার্কিং, সঙ্গে পড়ার মতো TÜV বা সমমানের সার্টিফিকেট।\n- টিন-কোটেড কপার — আর্দ্র জলবায়ুর জন্য খালি-তামার \"সোলার কেবল\" বাতিল করুন।\n- তামা যাচাই করুন: ডেটাশিটের বিপরীতে প্রতি কিলোমিটারে ডিসি রেজিস্ট্যান্স মাপুন। ছোট মাপের \"৪ মিমি²\" যা আসলে ৩.২ মিমি² — বাজারের ক্লাসিক প্রতারণা, এবং এটি ওপরের দুটি পরীক্ষাতেই ফেল করে।\n- UV-স্ট্যাবিলাইজড, হ্যালোজেন-মুক্ত (LSZH) শিথ।\n- ক্যালিব্রেটেড MC4 টুলে ক্রিম্প করুন — প্লায়ার্সে কখনো নয় — এবং কানেক্টর প্রস্তুতকারকের স্পেক অনুযায়ী টর্ক দিন।\n\n## সাধারণ জিজ্ঞাসা\n\n### প্রতিটি স্ট্রিংয়ে ৪ মিমি² কেবল কি যথেষ্ট?\n\n২০ মিটারের কম রানে সাধারণ ১৩–১৪ A স্ট্রিংয়ের জন্য হ্যাঁ — ছোট রানে অ্যামপ্যাসিটি নির্ধারক এবং ৪–৬ মিমি²-ই শিল্প-মান। স্ট্রিং রান দীর্ঘ হলে বা কম্বাইনার অ্যারে থেকে দূরে হলে ভোল্টেজ-ড্রপ সূত্রটি চালিয়ে নিন।\n\n### ছাদে অ্যালুমিনিয়াম ডিসি কেবল ব্যবহার করা যায়?\n\nকারিগরিভাবে হ্যাঁ, প্রতিটি টার্মিনেশনে বাই-মেটালিক লাগ ও অ্যান্টিঅক্সিডেন্ট কম্পাউন্ড দিয়ে। তবে ~২০০ kW-এর নিচে রুফটপ প্ল্যান্টে তামার ছোট বেন্ড রেডিয়াস এবং অনেক সহজ ও নির্ভরযোগ্য টার্মিনেশন মোট ইনস্টল খরচ ও ব্যর্থতার ঝুঁকিতে সাধারণত জিতে যায়।\n\n### ৮০০–১০০০ V স্ট্রিং ভোল্টেজে ভোল্টেজ ড্রপ কি আসলেই গুরুত্বপূর্ণ?\n\nহ্যাঁ — ৩% আপনার শক্তির ৩%, ভোল্টেজ যাই হোক। উচ্চ স্ট্রিং ভোল্টেজে শুধু নির্দিষ্ট শতাংশ অর্জন সস্তা হয়, কারণ কারেন্ট (ফলে I²R ক্ষতি) কম। ৩% IEC 62548 সীমা যেকোনো ভোল্টেজে প্রযোজ্য।\n\n### ডিসি কেবল রানের সাপেক্ষে সার্জ সুরক্ষা কোথায় বসবে?\n\nদীর্ঘ ডিসি রানের দুই প্রান্তে: কম্বাইনার বক্সে একটি টাইপ ২ SPD এবং ইনভার্টারের ডিসি ইনপুটে আরেকটি, যথাসম্ভব ছোট আর্থ লিডসহ। পূর্ণ বসানোর নিয়ম [বজ্রপাত ও সার্জ সুরক্ষা গাইডে](/blog/lightning-surge-protection-rooftop-solar-bangladesh)।\n\n*সূত্র: IEC 62548 (PV অ্যারে ডিজাইন, ডিসি ভোল্টেজ ড্রপ ≤৩%); EN 50618 / IEC 62930 (H1Z2Z2-K সোলার কেবল, ৯০°C ক্রমাগত কন্ডাক্টর তাপমাত্রা, ১.৫ kV ডিসি); NEC 690.8 / 310.15 (১.২৫× Isc ডিজাইন কারেন্ট, তাপমাত্রা সংশোধন ও গ্রুপিং ফ্যাক্টর, রুফটপ তাপমাত্রা অ্যাডার); LAPP ও RR Kabel H1Z2Z2-K ডেটাশিট (অ্যামপ্যাসিটি ও তাপীয় প্যারামিটার)।*",
+   "metaTitle": "DC Cable Sizing for Commercial Rooftop Solar in Bangladesh: Voltage Drop, Ampacity & Example",
+   "metaTitleBn": "বাংলাদেশে বাণিজ্যিক রুফটপ সোলারের ডিসি কেবল সাইজিং: ভোল্টেজ ড্রপ, অ্যামপ্যাসিটি ও উদাহরণ",
+   "metaDescription": "DC cable sizing guide for commercial rooftop solar in Bangladesh: IEC 62548 voltage drop limit, ampacity derating for rooftop heat, EN 50618 cable spec, and a worked 100 kW example.",
+   "metaDescriptionBn": "বাংলাদেশে বাণিজ্যিক রুফটপ সোলারের ডিসি কেবল সাইজিং গাইড: IEC 62548 ভোল্টেজ ড্রপ সীমা, ছাদের গরমে অ্যামপ্যাসিটি ডিরেটিং, EN 50618 কেবল স্পেক ও ১০০ কিলোওয়াটের কার্যকর উদাহরণ।",
+   "tags": "dc cable sizing, voltage drop, solar cable, en 50618, rooftop solar bangladesh",
+   "tagsBn": "ডিসি কেবল সাইজিং, ভোল্টেজ ড্রপ, সোলার কেবল, রুফটপ সোলার বাংলাদেশ"
+  },
+  {
+   "file": "commercial-rooftop-solar-fire-safety-bangladesh.json",
+   "content": "Direct answer: A rooftop solar fire almost never starts in the panel — it starts in the DC wiring. DC arc faults from loose or mismatched connectors are the leading ignition source (IEA PVPS Task 13 attributes 17% of analyzed PV fires to connectors; a multi-country dataset puts DC cables and connectors at about a quarter). Four layers — design, installation, detection, maintenance — drive commercial-plant fire risk near zero.\n\n## Why the panel is rarely the problem\n\nSolar PV is an inherently safe technology. In TÜV Rheinland's large fleet study, only 0.016% of PV systems showed any fire or heat damage — and of those, 51% traced to external causes such as lightning strikes or animal damage, 19% to DC-side errors, 12% to modules, 10% to inverters and 8% to the AC side. The panel itself is almost never the ignition source.\n\nWhat does ignite is the DC wiring around the panel. An international fault-tree analysis of PV fires (IEA PVPS Task 13 / RISE) found electrical arcing the most common cause, established an average rate of 0.0293 fires per MW of installed capacity per year, and identified the connector as the prime contributor in 17% of analyzed fires. A multi-country incident dataset found DC cables and connectors the single most common origin — about one-quarter of incidents — with DC switches and AC-side electrical units also frequent; modules and inverters were less frequently the ignition source. The pattern is consistent: human installation error causes the largest share of fires, followed by product and planning faults.\n\nInsurers are noticing. UK insurer QBE's 2025 statistics show commercial solar panel fires rose 46% between 2024 and 2025 (33 to 48 incidents), and fires at industrial properties rose 133% (6 to 14). Freedom-of-Information data for 2025 names DC cabling and connectors as the top root cause, with 49 incidents; typical failures include mixing incompatible connector brands and using the wrong crimping tools. For a factory owner, the message is blunt: the cheapest tender is often the one carrying the fire risk.\n\n## The four fire pathways on a commercial roof\n\n**1. Series DC arc at connectors and terminations.** A loose, corroded or cross-brand-mismatched MC4 contact adds series resistance exactly where current is highest. It heats, micro-arcs, and — because DC has no zero-crossing to quench the arc — keeps burning. This is the classic rooftop-solar ignition.\n\n**2. Overheated cable and undersized conductors.** I²R losses in an undersized or degraded DC run don't just waste energy — they cook insulation. See the worked example in our [DC cable sizing guide](/blog/commercial-dc-cable-sizing-voltage-drop-rooftop-solar-bangladesh), where heat derating alone forces a bigger cable on a 100 kW factory roof.\n\n**3. DC isolators and switchgear.** Cheap or AC-rated isolators, water ingress, or mounting on flammable surfaces fail under DC load. AC breakers are not suitable in DC applications: they are certified for different operating characteristics, and a DC fault current keeps flowing where an AC arc would extinguish at the next zero-crossing.\n\n**4. External causes.** Lightning is the single biggest external cause — and Bangladesh is one of the world's most lightning-prone countries, with over 3.3 million strikes a year, 62% of them between April and June. Our [lightning and surge protection guide](/blog/lightning-surge-protection-rooftop-solar-bangladesh) covers the four protection layers that keep a strike from becoming a fire.\n\n## Layer 1 — design the fire out\n\n- **One connector system, one tool.** Specify a single manufacturer's connector system for the whole plant, crimped only with its calibrated tool, torqued to the manufacturer's specification — and require torque records at handover.\n- **Real DC cable.** EN 50618 / IEC 62930 (H1Z2Z2-K), 1.5 kV DC, tinned copper, XLPE insulation, UV- and weather-resistant LSZH sheath. Never ordinary PVC house wire on the DC side.\n- **DC-rated everything.** Isolators, breakers and fuses must be rated for the actual DC voltage and current of the string — AC-rated devices are a rejection item.\n- **Arc-fault detection in the design.** Specify inverters with integrated arc-fault circuit interrupters (AFCI) or add-on detectors per IEC 63027; alarm status must reach your monitoring system.\n- **Rapid shutdown provision.** Under NEC 690.12, controlled DC conductors must fall to 30 V or less within 30 seconds of shutdown initiation (80 V or less inside the array boundary), so firefighters can work on the roof. Bangladesh has no local mandate — but writing it into the tender is cheap, and it is the single feature that makes a burning building's roof approachable.\n\n## Layer 2 — install like an insurer is watching\n\n- Never mix connector brands; cross-brand MC4 pairs are the industry's classic arc source.\n- Thermal-imaging scan at commissioning — hot terminations show up on camera years before they arc.\n- Commissioning tests per IEC 62446-1: continuity, polarity, insulation resistance, and IV-curve traces. Demand the report.\n- Cable discipline: UV-stable ties, drip loops at entries, DC and AC physically separated.\n\n## Layer 3 — detect, monitor, and plan for firefighters\n\n- Keep arc-fault detectors and SPD status windows in your monitoring (see [surge-protection status checks](/blog/lightning-surge-protection-rooftop-solar-bangladesh)); a red window or an arc-fault alarm is a maintenance emergency, not a suggestion.\n- Labeled, accessible DC disconnects; an as-built single-line diagram posted at the main entrance; array layout that leaves fire-access lanes.\n- Walk the fire service through the plant before anything burns: show them the disconnects, the shutdown procedure, and which roof areas stay energized.\n\n## Layer 4 — O&M that catches slow failures\n\n- Quarterly visual and infrared inspections — connector discoloration, melted ties, hot combiner boxes.\n- Re-torque critical terminations on schedule; re-measure earth resistance yearly.\n- Log every inspection; a slow performance decline often walks hand-in-hand with a heating fault (see our [hybrid inverter sizing guide](/blog/hybrid-solar-inverter-sizing-guide-bangladesh) for the DC/AC ratios that set your baseline expectations).\n\n## What to write into the EPC tender\n\n1. Single-manufacturer connector system; calibrated crimp tools only; torque records delivered at handover.\n2. EN 50618 / IEC 62930 1.5 kV DC cable, tinned copper, UV-stable LSZH sheath.\n3. DC-rated isolators, breakers and fuses; AC-rated devices are a rejection item.\n4. DC arc-fault detection (IEC 63027 class) with alarm routed to monitoring.\n5. Rapid-shutdown provision: controlled conductors ≤ 30 V within 30 s (NEC 690.12 class).\n6. Commissioning thermography plus IEC 62446-1 test report at handover.\n7. Labeled DC disconnects and an as-built single-line diagram at the main entrance.\n\n## FAQs\n\n### If there is a fire, can I just switch the plant off?\n\nA DC disconnect isolates the circuit — it does not stop sunlit modules from producing voltage. That is exactly why rapid shutdown exists: it reduces conductor voltage to firefighter-safe levels. Treat a PV roof as energized until proven otherwise.\n\n### Do arc-fault detectors actually work?\n\nYes, when they are listed devices. SMA was the first inverter maker listed to UL 1699B (2012), and US code has required arc-fault protection for over a decade. The devices detect the electrical signature of a series arc and open the circuit before it can ignite surrounding material. Specify IEC 63027-class detection and route alarms to monitoring.\n\n### Will my insurer cover a solar fire?\n\nInsurers are paying close attention — QBE's 2025 UK data shows commercial solar fires up 46% year-on-year. Keep commissioning reports, thermography scans and maintenance logs: documented installation quality is what separates a covered incident from a disputed one.\n\n### Is rapid shutdown mandatory in Bangladesh?\n\nNot yet — there is no local mandate. But it costs little to specify at tender stage, it directly protects firefighters, and it is the kind of provision future BNBC updates are likely to reference.\n\n*Sources: IEA PVPS Task 13 / RISE fault-tree analysis of PV fires (0.0293 fires per MW per year; connector prime contributor in 17% of cases); multi-country PV fire incident dataset via pv-magazine (DC cables and connectors ~1/4 of incidents); TÜV Rheinland fleet study via Fronius (0.016% fire/heat damage; 51% external causes, 19% DC side); TÜV Rheinland + Fraunhofer ISE via BMWK Energiewende (faulty installation the largest share); QBE Insurance 2025 statistics via Logistics Matters (commercial solar fires +46%, industrial +133%); NEC 690.11/690.12, UL 1699B, IEC 63027, IEC 62548, EN 50618 / IEC 62930.*",
+   "contentBn": "সরাসরি উত্তর: রুফটপ সোলারে আগুন প্রায় কখনো প্যানেল থেকে শুরু হয় না — শুরু হয় প্যানেলের চারপাশের ডিসি তারে। ঢিলা বা অমিল কানেক্টর থেকে সৃষ্ট ডিসি আর্ক ফল্টই প্রধান আগুনের উৎস (IEA PVPS টাস্ক ১৩-এর বিশ্লেষণে ১৭% PV অগ্নিকাণ্ডের প্রধান কারণ কানেক্টর; বহু-দেশের তথ্যে ডিসি কেবল ও কানেক্টর প্রায় এক-চতুর্থাংশ ঘটনার উৎস)। চারটি স্তর — ডিজাইন, ইনস্টলেশন, শনাক্তকরণ ও রক্ষণাবেক্ষণ — বাণিজ্যিক প্ল্যান্টের আগুনের ঝুঁকি প্রায় শূন্যে নামিয়ে আনে।\n\n## প্যানেল কেন প্রায় কখনো সমস্যা নয়\n\nসোলার PV মূলত নিরাপদ প্রযুক্তি। TÜV Rheinland-এর বড় ফ্লিট-স্টাডিতে মাত্র ০.০১৬% PV সিস্টেমে আগুন বা তাপ-ক্ষতি পাওয়া গেছে — আর সেগুলোর মধ্যে ৫১% বহিরাগত কারণে (যেমন বজ্রপাত বা প্রাণীর ক্ষতি), ১৯% ডিসি-পক্ষের ত্রুটি, ১২% মডিউল, ১০% ইনভার্টার ও ৮% এসি-পক্ষে। প্যানেল নিজে প্রায় কখনো আগুনের উৎস নয়।\n\nযা জ্বলে তা হলো প্যানেলের চারপাশের ডিসি তার। PV অগ্নিকাণ্ডের আন্তর্জাতিক ফল্ট-ট্রি বিশ্লেষণে (IEA PVPS টাস্ক ১৩ / RISE) বৈদ্যুতিক আর্কিংই সবচেয়ে সাধারণ কারণ পাওয়া গেছে, গড়ে প্রতি মেগাওয়াট স্থাপিত ক্ষমতায় বছরে ০.০২৯৩টি অগ্নিকাণ্ডের হার নির্ধারিত হয়েছে, এবং বিশ্লেষিত ঘটনার ১৭%-এ কানেক্টরকে প্রধান উৎস হিসেবে চিহ্নিত করা হয়েছে। বহু-দেশের ঘটনা-তথ্যে ডিসি কেবল ও কানেক্টর এককভাবে সবচেয়ে সাধারণ উৎস — প্রায় এক-চতুর্থাংশ ঘটনা — আর ডিসি সুইচ ও এসি-পক্ষের বৈদ্যুতিক ইউনিটও ঘনঘন; মডিউল ও ইনভার্টার তুলনামূলক কম ঘটনায় উৎস ছিল। চিত্রটি সামঞ্জস্যপূর্ণ: অগ্নিকাণ্ডের সবচেয়ে বড় অংশের কারণ মানুষের ইনস্টলেশন-ত্রুটি, তারপর পণ্য ও পরিকল্পনার ত্রুটি।\n\nবীমা কোম্পানিগুলো লক্ষ্য করছে। যুক্তরাজ্যের বীমাকারী QBE-এর ২০২৫ পরিসংখ্যানে দেখা গেছে ২০২৪ থেকে ২০২৫-এর মধ্যে বাণিজ্যিক সোলার প্যানেলে আগুন ৪৬% বেড়েছে (৩৩ থেকে ৪৮টি ঘটনা), আর শিল্প-সম্পত্তিতে আগুন বেড়েছে ১৩৩% (৬ থেকে ১৪টি)। ২০২৫-এর তথ্য-অধিকার-আইনের তথ্যে ডিসি ক্যাবলিং ও কানেক্টর শীর্ষ মূল কারণ, ৪৯টি ঘটনা; সাধারণ ব্যর্থতার মধ্যে আছে অসামঞ্জস্যপূর্ণ কানেক্টর ব্র্যান্ড মেশানো ও ভুল ক্রিম্পিং টুল ব্যবহার। কারখানা মালিকের জন্য বার্তা স্পষ্ট: সবচেয়ে সস্তা টেন্ডারই প্রায়শই আগুনের ঝুঁকি বহন করে।\n\n## বাণিজ্যিক ছাদে আগুনের চারটি পথ\n\n**১. কানেক্টর ও টার্মিনেশনে সিরিজ ডিসি আর্ক।** ঢিলা, মরিচা-ধরা বা ভিন্ন ব্র্যান্ডের অমিল MC4 সংযোগ ঠিক সেখানে সিরিজ রেজিস্ট্যান্স যোগ করে যেখানে কারেন্ট সবচেয়ে বেশি। এটি গরম হয়, মাইক্রো-আর্ক করে, আর — ডিসিতে আর্ক নেভানোর কোনো জিরো-ক্রসিং নেই বলে — জ্বলতেই থাকে। এটাই রুফটপ-সোলারের ক্লাসিক আগুনের উৎস।\n\n**২. গরম হওয়া কেবল ও ছোট সাইজের কন্ডাক্টর।** ছোট বা ক্ষয়প্রাপ্ত ডিসি রানে I²R ক্ষতি শুধু বিদ্যুৎ নষ্ট করে না — ইনসুলেশন পুড়িয়ে দেয়। আমাদের [ডিসি কেবল সাইজিং গাইডে](/blog/commercial-dc-cable-sizing-voltage-drop-rooftop-solar-bangladesh) কার্যকর উদাহরণ দেখুন, যেখানে শুধু তাপ-ডিরেটিংই ১০০ কিলোওয়াট কারখানার ছাদে বড় কেবল বাধ্য করে।\n\n**৩. ডিসি আইসোলেটর ও সুইচগিয়ার।** সস্তা বা এসি-রেটেড আইসোলেটর, পানি ঢোকা, বা দাহ্য পৃষ্ঠে বসানো ডিসি লোডে ফেল করে। এসি ব্রেকার ডিসিতে ব্যবহারের উপযোগী নয়: এগুলো ভিন্ন অপারেটিং বৈশিষ্ট্যের জন্য সার্টিফাইড, আর ডিসি ফল্ট কারেন্ট চলতেই থাকে যেখানে এসি আর্ক পরের জিরো-ক্রসিংয়ে নিভে যেত।\n\n**৪. বহিরাগত কারণ।** বজ্রপাত এককভাবে সবচেয়ে বড় বহিরাগত কারণ — আর বাংলাদেশ বিশ্বের সবচেয়ে বজ্রপাত-প্রবণ দেশগুলোর একটি, বছরে ৩৩ লাখের বেশি আঘাত, যার ৬২% এপ্রিল থেকে জুনের মধ্যে। আমাদের [বজ্রপাত ও সার্জ সুরক্ষা গাইডে](/blog/lightning-surge-protection-rooftop-solar-bangladesh) চার স্তরের সুরক্ষা আছে যা আঘাতকে আগুনে পরিণত হওয়া থেকে বাঁচায়।\n\n## প্রথম স্তর — ডিজাইনেই আগুন বাদ দিন\n\n- **একটিই কানেক্টর সিস্টেম, একটিই টুল।** পুরো প্ল্যান্টে এক প্রস্তুতকারকের কানেক্টর সিস্টেম স্পেসিফাই করুন, শুধু তার ক্যালিব্রেটেড টুলে ক্রিম্প করা, প্রস্তুতকারকের স্পেস অনুযায়ী টর্ক — এবং হ্যান্ডওভারে টর্ক রেকর্ড চান।\n- **আসল ডিসি কেবল।** EN 50618 / IEC 62930 (H1Z2Z2-K), ১.৫ kV ডিসি, টিন-কোটেড কপার, XLPE ইনসুলেশন, UV- ও আবহাওয়া-প্রতিরোধী LSZH শিথ। ডিসি পক্ষে কখনো সাধারণ PVC বাড়ির তার নয়।\n- **সবকিছু ডিসি-রেটেড।** আইসোলেটর, ব্রেকার ও ফিউজ স্ট্রিংয়ের প্রকৃত ডিসি ভোল্টেজ ও কারেন্টের জন্য রেটেড হতে হবে — এসি-রেটেড ডিভাইস বাতিলযোগ্য।\n- **ডিজাইনে আর্ক-ফল্ট শনাক্তকরণ।** ইন্টিগ্রেটেড আর্ক-ফল্ট সার্কিট ইন্টারাপ্টার (AFCI)-সহ ইনভার্টার বা IEC 63027 অনুযায়ী অ্যাড-অন ডিটেক্টর স্পেসিফাই করুন; অ্যালার্ম স্ট্যাটাস আপনার মনিটরিং সিস্টেমে পৌঁছাতে হবে।\n- **র‍্যাপিড শাটডাউন ব্যবস্থা।** NEC 690.12 অনুযায়ী, শাটডাউন শুরুর ৩০ সেকেন্ডের মধ্যে নিয়ন্ত্রিত ডিসি কন্ডাক্টর ৩০ V বা তার নিচে নামতে হবে (অ্যারে সীমানার ভেতরে ৮০ V বা নিচে), যাতে দমকলকর্মীরা ছাদে কাজ করতে পারেন। বাংলাদেশে স্থানীয় বাধ্যবাধকতা নেই — কিন্তু টেন্ডারে লিখে দেওয়া সস্তা, আর এটাই একমাত্র বৈশিষ্ট্য যা জ্বলন্ত ভবনের ছাদে যাওয়া সম্ভব করে।\n\n## দ্বিতীয় স্তর — এমনভাবে ইনস্টল করুন যেন বীমাকারী দেখছে\n\n- কখনো কানেক্টর ব্র্যান্ড মেশাবেন না; ভিন্ন ব্র্যান্ডের MC4 জোড়া শিল্পের ক্লাসিক আর্ক-উৎস।\n- কমিশনিংয়ে থার্মাল-ইমেজিং স্ক্যান — গরম টার্মিনেশন আর্ক করার বহু বছর আগেই ক্যামেরায় ধরা পড়ে।\n- IEC 62446-1 অনুযায়ী কমিশনিং পরীক্ষা: কন্টিনিউটি, পোলারিটি, ইনসুলেশন রেজিস্ট্যান্স ও IV-কার্ভ ট্রেস। রিপোর্ট চেয়ে নিন।\n- কেবল শৃঙ্খলা: UV-স্ট্যাবিলাইজড টাই, এন্ট্রিতে ড্রিপ লুপ, ডিসি ও এসি শারীরিকভাবে আলাদা।\n\n## তৃতীয় স্তর — শনাক্তকরণ, মনিটরিং ও দমকল-পরিকল্পনা\n\n- আর্ক-ফল্ট ডিটেক্টর ও SPD স্ট্যাটাস উইন্ডো মনিটরিংয়ে রাখুন (দেখুন [সার্জ-সুরক্ষা স্ট্যাটাস পরীক্ষা](/blog/lightning-surge-protection-rooftop-solar-bangladesh)); লাল উইন্ডো বা আর্ক-ফল্ট অ্যালার্ম জরুরি রক্ষণাবেক্ষণ, পরামর্শ নয়।\n- লেবেলযুক্ত, সহজে পৌঁছানো ডিসি ডিসকানেক্ট; প্রধান প্রবেশপথে টাঙানো অ্যাজ-বিল্ট সিঙ্গেল-লাইন ডায়াগ্রাম; ফায়ার-অ্যাক্সেস লেন রেখে অ্যারে বিন্যাস।\n- কিছু পোড়ার আগেই ফায়ার সার্ভিসকে প্ল্যান্ট ঘুরিয়ে দেখান: ডিসকানেক্টগুলো, শাটডাউন পদ্ধতি, এবং ছাদের কোন এলাকা বিদ্যুৎ-সহ থাকে তা দেখিয়ে দিন।\n\n## চতুর্থ স্তর — O&M যা ধীর ব্যর্থতা ধরে\n\n- ত্রৈমাসিক চাক্ষুষ ও ইনফ্রারেড পরিদর্শন — কানেক্টরের রং বদল, গলে যাওয়া টাই, গরম কম্বাইনার বক্স।\n- নির্ধারিত সময়ে গুরুত্বপূর্ণ টার্মিনেশন পুনরায় টর্ক; প্রতি বছর আর্থ রেজিস্ট্যান্স পুনরায় মাপুন।\n- প্রতিটি পরিদর্শন লগ করুন; ধীর পারফরম্যান্স-পতন প্রায়শই উত্তাপ-ত্রুটির সঙ্গী (বেসলাইন প্রত্যাশা জানতে দেখুন আমাদের [হাইব্রিড ইনভার্টার সাইজিং গাইড](/blog/hybrid-solar-inverter-sizing-guide-bangladesh))।\n\n## ইপিসি টেন্ডারে যা লিখবেন\n\n১. এক প্রস্তুতকারকের কানেক্টর সিস্টেম; শুধু ক্যালিব্রেটেড ক্রিম্প টুল; হ্যান্ডওভারে টর্ক রেকর্ড।\n২. EN 50618 / IEC 62930 ১.৫ kV ডিসি কেবল, টিন-কোটেড কপার, UV-স্ট্যাবিলাইজড LSZH শিথ।\n৩. ডিসি-রেটেড আইসোলেটর, ব্রেকার ও ফিউজ; এসি-রেটেড ডিভাইস বাতিলযোগ্য।\n৪. ডিসি আর্ক-ফল্ট শনাক্তকরণ (IEC 63027 শ্রেণি), অ্যালার্ম মনিটরিংয়ে যুক্ত।\n৫. র‍্যাপিড-শাটডাউন ব্যবস্থা: নিয়ন্ত্রিত কন্ডাক্টর ৩০ সেকেন্ডে ≤ ৩০ V (NEC 690.12 শ্রেণি)।\n৬. হ্যান্ডওভারে কমিশনিং থার্মোগ্রাফি ও IEC 62446-1 টেস্ট রিপোর্ট।\n৭. লেবেলযুক্ত ডিসি ডিসকানেক্ট ও প্রধান প্রবেশপথে অ্যাজ-বিল্ট সিঙ্গেল-লাইন ডায়াগ্রাম।\n\n## সাধারণ জিজ্ঞাসা\n\n### আগুন লাগলে কি প্ল্যান্ট বন্ধ করে দিলেই হবে?\n\nডিসি ডিসকানেক্ট সার্কিট বিচ্ছিন্ন করে — কিন্তু রোদে থাকা মডিউল ভোল্টেজ উৎপাদন বন্ধ করে না। ঠিক এই কারণেই র‍্যাপিড শাটডাউন আছে: এটি কন্ডাক্টর ভোল্টেজ দমকল-নিরাপদ স্তরে নামিয়ে আনে। প্রমাণ না হওয়া পর্যন্ত PV ছাদকে বিদ্যুৎ-সহ ধরুন।\n\n### আর্ক-ফল্ট ডিটেক্টর কি আসলেই কাজ করে?\n\nহ্যাঁ, যখন এগুলো লিস্টেড ডিভাইস। SMA প্রথম UL 1699B-তে লিস্টেড ইনভার্টার প্রস্তুতকারক (২০১২), এবং যুক্তরাষ্ট্রের কোডে এক দশকের বেশি ধরে আর্ক-ফল্ট সুরক্ষা বাধ্যতামূলক। ডিভাইসগুলো সিরিজ আর্কের বৈদ্যুতিক স্বাক্ষর শনাক্ত করে আশপাশের উপাদান জ্বলার আগেই সার্কিট খুলে দেয়। IEC 63027-শ্রেণির শনাক্তকরণ স্পেসিফাই করুন এবং অ্যালার্ম মনিটরিংয়ে যুক্ত করুন।\n\n### আমার বীমা কি সোলার আগুন কভার করবে?\n\nবীমাকারীরা খুব মনোযোগ দিচ্ছে — QBE-এর ২০২৫ যুক্তরাজ্য তথ্যে বাণিজ্যিক সোলার আগুন বছরে ৪৬% বেড়েছে। কমিশনিং রিপোর্ট, থার্মোগ্রাফি স্ক্যান ও রক্ষণাবেক্ষণ লগ রাখুন: নথিভুক্ত ইনস্টলেশন-মানই কভার করা ঘটনা আর বিতর্কিত ঘটনার পার্থক্য গড়ে।\n\n### বাংলাদেশে কি র‍্যাপিড শাটডাউন বাধ্যতামূলক?\n\nএখনো না — স্থানীয় কোনো বাধ্যবাধকতা নেই। তবে টেন্ডার পর্যায়ে স্পেসিফাই করা সস্তা, এটি সরাসরি দমকলকর্মীদের রক্ষা করে, এবং ভবিষ্যতের BNBC আপডেটে এটি উল্লেখ হওয়ার সম্ভাবনা আছে।\n\n*সূত্র: IEA PVPS টাস্ক ১৩ / RISE PV অগ্নিকাণ্ড ফল্ট-ট্রি বিশ্লেষণ (প্রতি মেগাওয়াটে বছরে ০.০২৯৩টি অগ্নিকাণ্ড; ১৭% ক্ষেত্রে কানেক্টর প্রধান উৎস); pv-magazine-এর মাধ্যমে বহু-দেশের PV অগ্নিকাণ্ড ঘটনা-তথ্য (ডিসি কেবল ও কানেক্টর ~১/৪ ঘটনা); Fronius-এর মাধ্যমে TÜV Rheinland ফ্লিট স্টাডি (০.০১৬% আগুন/তাপ-ক্ষতি; ৫১% বহিরাগত কারণ, ১৯% ডিসি পক্ষ); BMWK Energiewende-এর মাধ্যমে TÜV Rheinland + Fraunhofer ISE (ত্রুটিপূর্ণ ইনস্টলেশন সবচেয়ে বড় অংশ); Logistics Matters-এর মাধ্যমে QBE Insurance ২০২৫ পরিসংখ্যান (বাণিজ্যিক সোলার আগুন +৪৬%, শিল্প +১৩৩%); NEC 690.11/690.12, UL 1699B, IEC 63027, IEC 62548, EN 50618 / IEC 62930।*",
+   "excerpt": "DC arc faults from loose or mismatched connectors — not the panels — cause most commercial rooftop solar fires. This engineering guide maps the four fire pathways and four prevention layers: design, installation, detection and O&M, with tender-ready specs for Bangladesh.",
+   "excerptBn": "ঢিলা বা অমিল কানেক্টরের ডিসি আর্ক ফল্ট — প্যানেল নয় — বাণিজ্যিক রুফটপ সোলারে আগুনের প্রধান কারণ। এই প্রকৌশল গাইডে আগুনের চারটি পথ ও প্রতিরোধের চারটি স্তর: ডিজাইন, ইনস্টলেশন, শনাক্তকরণ ও রক্ষণাবেক্ষণ, বাংলাদেশের জন্য টেন্ডার-রেডি স্পেসিফিকেশনসহ।",
+   "metaDescription": "DC arc faults from loose connectors cause most commercial rooftop solar fires in Bangladesh. Learn the 4 fire pathways, rapid shutdown, and tender-ready prevention specs.",
+   "metaDescriptionBn": "ঢিলা কানেক্টরের ডিসি আর্ক ফল্টই বাংলাদেশে বাণিজ্যিক রুফটপ সোলারে আগুনের প্রধান কারণ। জানুন আগুনের ৪টি পথ, র‍্যাপিড শাটডাউন ও টেন্ডার-রেডি প্রতিরোধ স্পেস।",
+   "metaTitle": "Commercial Rooftop Solar Fire Safety Bangladesh: DC Arc Faults & Prevention Guide",
+   "metaTitleBn": "বাণিজ্যিক রুফটপ সোলার অগ্নি সুরক্ষা বাংলাদেশ: ডিসি আর্ক ফল্ট ও প্রতিরোধ গাইড",
+   "slug": "commercial-rooftop-solar-fire-safety-bangladesh",
+   "tags": "fire safety, DC arc fault, rapid shutdown, commercial rooftop solar, EPC procurement",
+   "tagsBn": "অগ্নি সুরক্ষা, ডিসি আর্ক ফল্ট, র‍্যাপিড শাটডাউন, বাণিজ্যিক রুফটপ সোলার, ইপিসি প্রকিউরমেন্ট",
+   "title": "Commercial Rooftop Solar Fire Safety in Bangladesh: DC Arc Faults, Rapid Shutdown & Prevention Guide",
+   "titleBn": "বাংলাদেশে বাণিজ্যিক রুফটপ সোলারের অগ্নি-সুরক্ষা: ডিসি আর্ক ফল্ট, র‍্যাপিড শাটডাউন ও প্রতিরোধ গাইড"
+  }
+ ]
+}

@@ -1,5 +1,33 @@
 # Update Notes
 
+## 2026-11-24 — The Noor Solar import, first part (step 6a)
+
+Step 6 moves the data of the website's own database into the ERP. It is built in three parts so each can be checked: **6a** (this one) the command, the export script and the short lists, projects and blog; **6b** products (categories, pictures, specs, documents, reviews); **6c** quotation requests with their items, history and files, customer accounts, and the site settings.
+
+What changed:
+- **The website exports, the ERP imports.** New `scripts/export-for-erp.ts` in the website repository writes one folder: every table the ERP takes as JSON, the pictures and documents the rows point to, and the article files of `articles/queue`. It only reads. Customer password hashes are exported only with `--with-accounts` (6c).
+- **`php artisan noorsolar:import <folder> --company=<id or slug>`** is a dry run unless `--apply` is given. The dry run is the real import inside a transaction that is rolled back, with no file written and no webhook sent, so what it reports is what a real run does (a test checks that the two give the same numbers).
+- **The owner confirms the short lists.** Testimonials, FAQ, figures, certificates and partners are never imported until each row is confirmed in the review file the dry run writes (`noor-import-review.json`): the old site's seed rows and real rows cannot be told apart by its "sample" flag.
+- **Projects and the blog** come in with their Bangla text, pictures, order and switches. Blog: the database comes first, a published post keeps its date, a queue file becomes a **draft** only when its address is in neither the database nor the ERP.
+- **A re-run is safe**: `import_records` remembers every imported row, so nothing is made twice, staff edits are not overwritten and a row put in Trash is not brought back. An address that already exists here (Trash included) is never overwritten.
+- Runbook for the owner: `docs/noor-solar-import.md`. New table `import_records`; 24 new lang keys.
+
+Decisions taken here that the owner may change:
+- **A file export instead of reading the old database directly.** The production database is not reachable from here and the ERP should not hold its password; a folder can be reviewed, copied and tested. The export script ran against a synthetic Prisma/SQLite database with the real Prisma client; the fixture in `tests/fixtures/noor-export/` is its output (no real customer data).
+- **A row flagged "sample" does not come in live:** a project comes in switched off, a blog post as a draft (the short lists need your yes anyway). The flag cannot tell seed from real, so the safe side is "not shown until you look".
+- **The old project `gallery` and `clientLogo` are listed, not imported** (the ERP has no field for them); the dry run names every project that holds one.
+- A picture that is a full web address stays as it is; a path of the old website is copied into the company's storage. A path the export does not hold is listed and left empty.
+
+Verification:
+- New `NoorImportContentTest`: 31 tests passed (dry run writes nothing and tells nobody, the confirmations, every part's mapping, the blog rules, re-runs, a bad row, a missing file, a file path pointing outside the folder, company separation, the command with a review file). Translation parity, info-tip, migration-name and multi-company tests passed (`ImportRecord` is in the isolation list).
+- Fifteen mistakes put in on purpose: fourteen were caught by a test (everything imported, no re-run guard, the dry run committing, the dry run copying files, the queue ignoring the database, all posts published, queue articles published, webhooks not muted, a path leaving the folder, a sample project shown, a bad row aborting the run, a gallery not listed, an existing address overwritten, no fallback date). The fifteenth (a blank Bangla text kept) changes nothing: the model drops blank Bangla versions when it saves.
+- Full suite on the final code: 5157 passed, 2 skipped, 2 failed. One is `UserTrashTest` (`email_mailbox_user.user_id`), which also fails on a clean `main`. The other is `CompanyEmailSetupTest`, a flaky test that is not touched here: it makes a company with the invoice prefix `'ML'.random_int(100, 999)`, which sometimes meets another random prefix of the same run (UNIQUE `companies.invoice_prefix`); it passes when run alone.
+- Not checked: the export script against the production database, a real run on MySQL, a very large export (the importer reads one file at a time, but a table of thousands of rows is read whole), the command inside the real container.
+
+Needs Bangla review: the 24 new keys in `lang/bn.json` (messages of the command and its report).
+
+Commit status: committed and pushed to branch `claude/funny-lamport-a3a61v`; not on `main`. The website repository's `scripts/export-for-erp.ts` is on its own branch `claude/funny-lamport-a3a61v` (commit `304d4ef`), also not on `main`.
+
 ## 2026-11-23 (d) — E-mail alerts, CSV export and first response (Noor Solar move, step 4d)
 
 The last three quote extras the owner chose on 2026-11-22. With this step, everything on that list is built or was already in the ERP; what remains belongs to the import (step 6) and the website (step 7).
