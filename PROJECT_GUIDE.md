@@ -1881,7 +1881,12 @@ Do not leave business-critical behavior only in code or conversation history.
 - `ListKnowledgeDocuments` / `TrashedKnowledgeDocuments` use `HasListPageDesign`; `KnowledgeDocumentResource` provides the phone `ViewColumn`, and `filament/knowledge-documents/list-card.blade.php` carries the card. AI lookup, active filtering, content limits, content.delete permission and cache clearing are unchanged. No KPI strip was added.
 - Tests: `KnowledgeDocumentsPilotTest`, `KnowledgeBaseTest`, `SystemContentTrashTest`, `TranslationParityTest`, `InfoTipGuardTest`, `AdminNavigationClustersTest`.
 
-### Unanswered questions pilot (2026-11-22)
+### AI Inbox Report pilot (2026-11-23)
+
+- CRM → AI Inbox Report uses compact 2-column phone / 3-column desktop KPI cards, a compact reasons list and card-only channel figures on phones. The same nine measures, period switch and formulas are unchanged.
+- `AiInboxReport` adds `getHeading` with the shared ⓘ; the custom `zz-air-*` styles live in `theme.css`. Tests: `AiInboxReportPilotTest`, `AiInboxReportTest`, `TranslationParityTest`, `InfoTipGuardTest`. Captures: `docs/design/ai-inbox-report-pilot/`.
+
+### Unanswered questions pilot (2026-11-22)### Unanswered questions pilot (2026-11-22)
 
 - CRM → Unanswered questions now has a compact customer search, two-line question rows with customer/time, the question and handover note, and card-only phone question cards. Add FAQ answer is primary; Add to knowledge base and Open inbox remain available.
 - The page explanation is in the shared ⓘ heading. `UnansweredQuestions` adds `getHeading`/`getPageClasses`; the dedicated view is `resources/views/filament/pages/unanswered-questions.blade.php` and the phone card is `filament/unanswered-questions/card.blade.php`; scoped `zz-unanswered-*` CSS is in `theme.css`.

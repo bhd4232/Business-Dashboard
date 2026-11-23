@@ -5,9 +5,11 @@ namespace App\Filament\Pages;
 use App\Filament\Clusters\Crm;
 use App\Models\Conversation;
 use App\Services\Crm\AiInboxReportService;
+use App\Support\InfoTip;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Contracts\Support\Htmlable;
 
 /**
  * How much the AI handles and how fast the team answers what it hands over
@@ -33,6 +35,14 @@ class AiInboxReport extends Page
     public function getTitle(): string
     {
         return __('AI Inbox Report');
+    }
+
+    public function getHeading(): string|Htmlable
+    {
+        return InfoTip::heading(
+            __('AI Inbox Report'),
+            __('How much the AI handles, how often it hands chats to the team, and how quickly people answer. Response time starts at the handover.'),
+        );
     }
 
     public static function canAccess(): bool

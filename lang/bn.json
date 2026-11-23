@@ -7923,5 +7923,7 @@
     "Opened :time": "খোলা হয়েছে :time",
     "Chats and website leads waiting for a person, how long each waited, and how it ended. An item is late after its response target passes.": "একজন মানুষের উত্তরের জন্য অপেক্ষমাণ চ্যাট ও ওয়েবসাইট লিড, কতক্ষণ অপেক্ষা করেছে এবং কীভাবে শেষ হয়েছে। উত্তর দেওয়ার লক্ষ্য সময় পার হলে আইটেমটি দেরি হিসেবে চিহ্নিত হয়।",
     "Time :time": "সময় :time",
-    "Questions the AI handed to the team because no saved answer matched. Add a FAQ or knowledge document so it can answer next time.": "সংরক্ষিত উত্তরের সাথে মিল না পাওয়ায় AI যে প্রশ্নগুলো টিমের কাছে হস্তান্তর করেছে। পরেরবার উত্তর দেওয়ার জন্য একটি FAQ বা নলেজ ডকুমেন্ট যোগ করুন।"
+    "Questions the AI handed to the team because no saved answer matched. Add a FAQ or knowledge document so it can answer next time.": "সংরক্ষিত উত্তরের সাথে মিল না পাওয়ায় AI যে প্রশ্নগুলো টিমের কাছে হস্তান্তর করেছে। পরেরবার উত্তর দেওয়ার জন্য একটি FAQ বা নলেজ ডকুমেন্ট যোগ করুন।",
+    "Report period": "রিপোর্টের সময়কাল",
+    "How much the AI handles, how often it hands chats to the team, and how quickly people answer. Response time starts at the handover.": "AI কতটা সামলাচ্ছে, কতবার টিমকে চ্যাট হস্তান্তর করছে এবং মানুষ কত দ্রুত উত্তর দিচ্ছে। উত্তর দেওয়ার সময় হস্তান্তরের মুহূর্ত থেকে গোনা হয়।"
 }

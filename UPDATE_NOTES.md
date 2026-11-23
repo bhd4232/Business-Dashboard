@@ -1,5 +1,24 @@
 # Update Notes
 
+## 2026-11-23 — AI Inbox Report pilot
+
+What changed:
+- CRM → AI Inbox Report now uses compact KPI cards: two columns on phones and three on desktop.
+- Period buttons stay at the top; handover reasons are a compact list and By channel becomes card figures on phones.
+- The page explanation moved to the shared ⓘ heading.
+
+Verification:
+- `AiInboxReportPilotTest` 3 passed (20 assertions); report regression 6 passed (43); translation/info-tip 4 passed (31,720); browser checks at 320/360/390/768/1366/1440 in English and Bangla; dark mode. Captures in `docs/design/ai-inbox-report-pilot/`.
+- `npm run build` passed.
+
+Unchanged:
+- The nine report values, periods, handover reasons, channel figures, first-reply explanation, late rule, company scope and `crm.view` access.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
+# Update Notes
+
 ## 2026-11-22 — Unanswered questions pilot
 
 What changed:
