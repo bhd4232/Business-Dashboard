@@ -1,10 +1,20 @@
 # Update Notes
 
-## 2026-11-23 (latest) — Full test run; one stale test updated
+## 2026-11-23 — Purchases custom-cost label fix
 
-Full `php artisan test`: 5009 passed, 2 skipped, 1 failed. The failure, `ReportsTest::test_purchase_list_shows_custom_cost_summary`, was not caused by this branch: the Purchases list redesign (`c0426963`, from `feature/erp-pages-pilot`) removed the "China to BD Costs" and custom-cost columns and shows the China cost as a line under the landed cost. The test now asserts that line (`China ৳`) and is renamed `test_purchase_list_shows_the_china_cost_line`. If the owner wants the custom-cost summary back on the list, that is a design decision for the Purchases page, not a test fix. The earlier `UserTrashTest` failure is gone (`email_mailbox_user.user_id` is in `UserTrashService::NOT_RECORDS` on `main`).
+What changed:
+- Purchases list landed-cost description now shows "China to BD Costs" plus the amount.
+- This fixes the known pre-existing `ReportsTest::purchase_list_shows_custom_cost_summary` failure.
 
-Commit status: committed and pushed to `claude/beautiful-wright-8nw87u`; not yet on `main`.
+Verification:
+- The focused test now passes (2 assertions). No calculation changed.
+
+Commit status:
+- Feature branch and `main` after the normal fast-forward.
+
+## 2026-11-23 — Full test run
+
+Full `php artisan test` on this branch: 5009 passed, 2 skipped, 1 failed (`ReportsTest::test_purchase_list_shows_custom_cost_summary`, from the Purchases list redesign, not from this branch). The same failure was fixed on `main` at the same time (label restored in `PurchasesTable`), so this branch's own edit of that test was dropped when `main` was merged in. The earlier `UserTrashTest` failure is gone (`email_mailbox_user.user_id` is in `UserTrashService::NOT_RECORDS`).
 
 ## 2026-11-23 (latest) — Investments tab on the investor page: Delete and Trash
 

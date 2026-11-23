@@ -395,7 +395,7 @@
         border: 1px solid var(--ol-line);
         border-radius: 0.875rem;
         background: var(--ol-surface);
-       
+
     }
     .zz-list-page .fi-ta-row > td { display: block; padding: 0 !important; border: 0 !important; min-width: 0; width: auto !important; }
     .zz-list-page .fi-ta-row > td .fi-ta-col,
