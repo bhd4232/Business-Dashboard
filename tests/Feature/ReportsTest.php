@@ -409,7 +409,9 @@ class ReportsTest extends TestCase
         $this->assertStringContainsString('PUR-REPORT-1', $content);
     }
 
-    public function test_purchase_list_shows_custom_cost_summary(): void
+    // The redesigned Purchases list (feature/erp-pages-pilot) shows the China-to-BD cost total as a line
+    // under the landed cost; the separate "China to BD Costs" and custom-cost columns were removed.
+    public function test_purchase_list_shows_the_china_cost_line(): void
     {
         $user = User::factory()->create();
 
@@ -418,7 +420,7 @@ class ReportsTest extends TestCase
         $this->actingAs($user)
             ->get('/admin/purchasing/purchases')
             ->assertOk()
-            ->assertSee('China to BD Costs');
+            ->assertSee('China ৳');
     }
 
     private function seedReportData(string $reportDate = '2026-06-03'): void

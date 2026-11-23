@@ -1,5 +1,11 @@
 # Update Notes
 
+## 2026-11-23 (latest) — Full test run; one stale test updated
+
+Full `php artisan test`: 5009 passed, 2 skipped, 1 failed. The failure, `ReportsTest::test_purchase_list_shows_custom_cost_summary`, was not caused by this branch: the Purchases list redesign (`c0426963`, from `feature/erp-pages-pilot`) removed the "China to BD Costs" and custom-cost columns and shows the China cost as a line under the landed cost. The test now asserts that line (`China ৳`) and is renamed `test_purchase_list_shows_the_china_cost_line`. If the owner wants the custom-cost summary back on the list, that is a design decision for the Purchases page, not a test fix. The earlier `UserTrashTest` failure is gone (`email_mailbox_user.user_id` is in `UserTrashService::NOT_RECORDS` on `main`).
+
+Commit status: committed and pushed to `claude/beautiful-wright-8nw87u`; not yet on `main`.
+
 ## 2026-11-23 (latest) — Investments tab on the investor page: Delete and Trash
 
 Owner request: an investor had two entries in the same month and the first was wrong; fixing it needs Trash. The Investments tab of the investor page (`Investors\RelationManagers\InvestmentsRelationManager`) had no Delete or Trash; only the project page's tab did. It now uses `HasTrashView`, `GuardedDelete` and the same hide rules as the project page. No new text, no new model rules. Test: `InvestmentSettlementTest::test_a_wrong_investment_goes_to_trash_from_the_investor_page_and_can_come_back`.
