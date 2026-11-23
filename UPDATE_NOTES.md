@@ -1,5 +1,21 @@
 # Update Notes
 
+## 2026-11-23 — Sales automation KPI grid follow-up
+
+What changed:
+- Sales automation KPI cards: 2 per row on phones, 3 on tablets, 5 on desktop; previous vertical card design restored.
+- Descriptions show on desktop and hide on phones/tablets; "Handed off" status label fixed.
+
+Verification:
+- `SalesOperationsPilotTest` 5 passed (34 assertions); `CrmSalesAutomationTest` 46 passed (117); `InfoTip`/`TranslationParity` 111 passed (32,699); browser checks at 320/360/390/768/1366/1440 in English and Bangla; dark mode; no horizontal overflow. Captures in `docs/design/sales-automation-pilot/`.
+- `npm run build` passed.
+
+Unchanged:
+- All 14 metric definitions/formulas, AI run query/filter/actions and crm permissions.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-23 — Email inbox pilot
 
 What changed:

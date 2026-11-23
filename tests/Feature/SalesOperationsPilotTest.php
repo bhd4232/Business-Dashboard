@@ -145,5 +145,14 @@ class SalesOperationsPilotTest extends TestCase
         foreach (['.zz-sales-automation-page', '.zz-sales-followups-page', '.zz-sales-run-card', '.zz-sales-followup-card'] as $selector) {
             $this->assertStringContainsString($selector, $theme);
         }
+
+        $this->assertMatchesRegularExpression(
+            '/\.zz-sales-automation-page \.fi-wi-stats-overview \.fi-section-content\.fi-grid\s*\{[^}]*repeat\(2,/s',
+            $theme,
+        );
+        $this->assertMatchesRegularExpression(
+            '/@media \(min-width: 64rem\)\s*\{\s*\.zz-sales-automation-page \.fi-wi-stats-overview \.fi-section-content\.fi-grid\s*\{[^}]*repeat\(5,/s',
+            $theme,
+        );
     }
 }

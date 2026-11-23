@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### Changed
+
+- **Sales automation KPI cards use 2 phone / 5 desktop columns.** 2026-11-23. The 14 existing metrics are back in the previous vertical card design: two cards per row on phones, three on tablets and five on desktop, with five per row ending in a four-card last row. Descriptions remain on desktop and hide on smaller screens. Formula, query and permissions are unchanged; the "Handed off" status label no longer shows an underscore.
+
 ### Added
 
 - **Email inbox completes the mail-app polish.** 2026-11-23. CRM → Email inbox keeps its full-screen folders/list/conversation layout and every compose, reply, label, snooze, assignee, AI and Trash rule, while the page title becomes the bilingual "Email inbox" with an ⓘ summary. On phones the conversation toolbar now wraps so every action, the assignee/status pickers and the star stay reachable instead of being clipped.
@@ -8,7 +12,7 @@
 
 - **Support chat uses compact settings cards and phone chat cards.** 2026-11-23. CRM → Support chat now has surface tabs, one compact settings card at a time, two-column desktop fields that stack on phones, card rows for saved answers, a full-width phone Save and card-only recent chats with message bubbles. Phone/WhatsApp and saved-answer instructions move into ⓘ icons. Per-surface settings, validation, access filtering, handoff and chat limits are unchanged.
 
-- **Sales automation uses compact KPI rows and card-only AI runs.** 2026-11-23. CRM → Sales automation keeps all 14 existing metrics but makes them bilingual and horizontal on phones, with compact desktop KPI cards and two-line AI run rows. A phone card shows customer/time, status, reason, model, cost, tokens and duration; Review suggestion is primary, Open inbox/Dismiss are icon actions. Metrics, formulas, query, filter, actions and access are unchanged.
+- **Sales automation uses compact KPI rows and card-only AI runs.** 2026-11-23. CRM → Sales automation keeps all 14 existing metrics but makes them bilingual with 2 cards per phone row and 5 per desktop row, plus two-line AI run rows. A phone card shows customer/time, status, reason, model, cost, tokens and duration; Review suggestion is primary, Open inbox/Dismiss are icon actions. Metrics, formulas, query, filter, actions and access are unchanged.
 
 - **Sales follow-ups use compact due rows and card-only reminders.** 2026-11-23. CRM → Sales follow-ups now shows customer/trigger, due/step, status, reason and sent time in compact rows, with card-only phone reminders. Open inbox remains visible and Cancel stays a confirmed icon action. The follow-up query, status filter, due/step data and crm permissions are unchanged.
 
@@ -204,6 +208,7 @@
 
 ### Technical Notes
 
+- Sales automation KPI grid follow-up: the scoped `.zz-sales-automation-page` rules now force the stats `.fi-section-content.fi-grid` to 2 columns by default, 3 at 48–63.9375rem and 5 at 64rem+, with vertical stat cards; descriptions are hidden below 64rem. The status badge/card wording normalises underscores before translation. No metric or query changed. Tests: `SalesOperationsPilotTest` 5 passed (34 assertions).
 - Email inbox pilot: `EmailInbox` replaces the static title with bilingual `getTitle()`/`getHeading()`; no mailbox service or action changed. A scoped `@media (max-width: 760px)` rule lets `.zz-mail-read > .zz-mail-bar` wrap and hides only the spacer, so the assignee/status pickers and star remain visible. Tests: `EmailInboxPageTest`/`EmailsMenuTest` 42 passed (282 assertions); `InfoTip`/`TranslationParity` 111 (32,699). Captures: `docs/design/email-inbox-pilot/`.
 - WhatsApp Web login pilot: `WhatsAppWebLogin` adds a bilingual `getHeading()` and `zz-wa-web-page`; `whats-app-web-login.blade.php` replaces inline layout with semantic `zz-wa-*` classes and `<x-info-tip>` help. No bridge, archive, QR, logout, polling or access rule changed. Tests: `WhatsAppWebArchiveTest` 35 passed (178 assertions); `InfoTip`/`TranslationParity` 111 (32,695). Captures: `docs/design/whatsapp-web-login-pilot/`.
 - Support chat pilot: `SupportChatSettings` adds a bilingual `getHeading()` and `zz-support-page`; `support-chat-settings.blade.php` replaces inline layout with semantic `zz-support-*` classes and `<x-info-tip>` help. No service, permission, validation or handoff rule changed. Tests: `SupportChatTest` 20 passed (107 assertions); `InfoTip` 109 (653). Captures: `docs/design/support-chat-pilot/`.

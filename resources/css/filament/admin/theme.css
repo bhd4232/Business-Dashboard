@@ -24029,12 +24029,21 @@ a.zz-ai-tool-card:hover {
     }
 }
 
-/* Sales automation pilot: compact KPIs, run rows and card-only phones. */
+/* Sales automation pilot: 2 KPI cards per phone row, 5 per desktop row, run rows and card-only phones. */
 .zz-sales-automation-page .fi-page-content { gap: 1rem; }
-.zz-sales-automation-page .fi-wi-stats-overview-stat { padding: 0.625rem 0.75rem; }
-.zz-sales-automation-page .fi-wi-stats-overview-stat-value { font-size: 1.125rem; line-height: 1.4rem; }
-.zz-sales-automation-page .fi-wi-stats-overview-stat-label { font-size: 0.6875rem; line-height: 1rem; }
-.zz-sales-automation-page .fi-wi-stats-overview-stat-description { font-size: 0.6875rem; line-height: 1rem; }
+.zz-sales-automation-page .fi-wi-stats-overview .fi-section-content.fi-grid {
+    --cols-default: repeat(2, minmax(0, 1fr)) !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+.zz-sales-automation-page .fi-wi-stats-overview-stat {
+    display: block;
+    height: 100%;
+    padding: 0.75rem 0.875rem;
+}
+.zz-sales-automation-page .fi-wi-stats-overview-stat-content { display: block; width: auto; }
+.zz-sales-automation-page .fi-wi-stats-overview-stat-value { margin-top: 0.3rem; font-size: 1.375rem; line-height: 1.55rem; font-weight: 750; }
+.zz-sales-automation-page .fi-wi-stats-overview-stat-label { font-size: 0.75rem; line-height: 1.05rem; font-weight: 650; }
+.zz-sales-automation-page .fi-wi-stats-overview-stat-description { margin-top: 0.3rem; font-size: 0.6875rem; line-height: 1rem; }
 .zz-sales-automation-page .fi-ta-ctn { border-top: 1px solid var(--ol-line); border-radius: 1rem; box-shadow: none; }
 .zz-sales-automation-page .fi-ta-cell-phone-card,
 .zz-sales-automation-page .fi-ta-header-cell-phone-card { display: none; }
@@ -24105,63 +24114,37 @@ a.zz-ai-tool-card:hover {
     .zz-sales-followups-page .fi-ta-filter-indicators { order: 5; flex: 0 0 100%; }
 }
 
-@media (max-width: 47.9375rem) {
-    .zz-sales-automation-page .fi-wi-stats-overview {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 0.5rem;
+@media (min-width: 48rem) and (max-width: 63.9375rem) {
+    .zz-sales-automation-page .fi-wi-stats-overview .fi-section-content.fi-grid {
+        --cols-default: repeat(3, minmax(0, 1fr)) !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
     }
+}
 
+@media (min-width: 64rem) {
+    .zz-sales-automation-page .fi-wi-stats-overview .fi-section-content.fi-grid {
+        --cols-default: repeat(5, minmax(0, 1fr)) !important;
+        grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    }
+}
+
+@media (max-width: 47.9375rem) {
     .zz-sales-automation-page .fi-wi-stats-overview-stat {
-        min-height: 0;
-        padding: 0.5rem 0.625rem;
+        padding: 0.625rem 0.6875rem;
     }
 
     .zz-sales-automation-page .fi-wi-stats-overview-stat-value {
-        font-size: 1rem;
-        line-height: 1.25rem;
+        font-size: 1.125rem;
+        line-height: 1.3rem;
     }
 
     .zz-sales-automation-page .fi-wi-stats-overview-stat-label {
-        font-size: 0.625rem;
-        line-height: 0.875rem;
+        font-size: 0.6875rem;
+        line-height: 0.95rem;
     }
 
     .zz-sales-automation-page .fi-wi-stats-overview-stat-description {
         display: none;
-    }
-}
-
-@media (max-width: 47.9375rem) {
-    .zz-sales-automation-page .fi-wi-stats-overview .fi-section-content.fi-grid {
-        --cols-default: repeat(2, minmax(0, 1fr)) !important;
-        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    }
-}
-
-@media (max-width: 47.9375rem) {
-    .zz-sales-automation-page .fi-wi-stats-overview .fi-section-content.fi-grid {
-        grid-template-columns: minmax(0, 1fr) !important;
-    }
-
-    .zz-sales-automation-page .fi-wi-stats-overview-stat {
-        display: flex;
-        align-items: baseline;
-        justify-content: space-between;
-        gap: 0.5rem;
-        padding: 0.375rem 0.625rem;
-    }
-
-    .zz-sales-automation-page .fi-wi-stats-overview-stat-content {
-        display: flex;
-        align-items: baseline;
-        justify-content: space-between;
-        width: 100%;
-        gap: 0.5rem;
-    }
-
-    .zz-sales-automation-page .fi-wi-stats-overview-stat-label-ctn {
-        min-width: 0;
     }
 }
 
