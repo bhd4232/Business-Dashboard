@@ -1881,7 +1881,13 @@ Do not leave business-critical behavior only in code or conversation history.
 - `ListKnowledgeDocuments` / `TrashedKnowledgeDocuments` use `HasListPageDesign`; `KnowledgeDocumentResource` provides the phone `ViewColumn`, and `filament/knowledge-documents/list-card.blade.php` carries the card. AI lookup, active filtering, content limits, content.delete permission and cache clearing are unchanged. No KPI strip was added.
 - Tests: `KnowledgeDocumentsPilotTest`, `KnowledgeBaseTest`, `SystemContentTrashTest`, `TranslationParityTest`, `InfoTipGuardTest`, `AdminNavigationClustersTest`.
 
-### Setup checklist pilot (2026-11-23)
+### Amazon SES pilot (2026-11-23)
+
+- CRM → Amazon SES keeps the five numbered sections but uses compact provider cards, checklist hint InfoTips, identity/suppression rows and phone-friendly actions. `zz-ses-*` styles are scoped in `theme.css`.
+- AWS key handling, per-site credentials, account facts, identity/DNS data, tracking, suppression, audit logs, super-admin removal and the Email delivery link are unchanged.
+- Tests: `AmazonSesPilotTest`, `AmazonSesPageTest`, `TranslationParityTest`, `InfoTipGuardTest`. Captures: `docs/design/amazon-ses-pilot/`.
+
+### Setup checklist pilot (2026-11-23)### Setup checklist pilot (2026-11-23)
 
 - CRM → Setup checklist uses a compact progress panel and compact step rows/cards. Step hints are in the shared ⓘ; mobile Set up/Open buttons are full width.
 - `AiSetupChecklist` adds `getHeading` with the shared ⓘ; scoped `zz-setup-*` CSS is in `theme.css`. Nine steps, detail counts, links, live/practice mode and Go live actions are unchanged.

@@ -1,4 +1,5 @@
 # CRM & Omnichannel Messaging
+> Last checked: 2026-11-23 (Amazon SES uses compact cards/lists; AWS key, identities, tracking, suppression and audit rules unchanged)
 > Last checked: 2026-11-23 (Setup checklist uses compact progress/checklist rows; step hints are InfoTips and Go live/practice rules unchanged)
 > Last checked: 2026-11-23 (AI Inbox Report uses compact KPI cards and phone channel cards; report formulas, periods, scope and access unchanged)
 > Last checked: 2026-11-22 (Unanswered questions uses compact answer rows and phone cards; 30-day AI handover query, FAQ/knowledge creation and permissions unchanged)
