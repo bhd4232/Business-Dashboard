@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\BackupDownloadController;
 use App\Http\Controllers\Admin\CompanySwitchController;
 use App\Http\Controllers\Admin\ConversationMediaController;
 use App\Http\Controllers\Admin\CustomerCsvController;
+use App\Http\Controllers\Admin\WebsiteRequestCsvController;
 use App\Http\Controllers\Admin\EmailAttachmentDownloadController;
 use App\Http\Controllers\Admin\ExpenseScanImageController;
 use App\Http\Controllers\Admin\InvestmentDocumentDownloadController;
@@ -778,6 +779,9 @@ Route::middleware('auth')->group(function (): void {
 
     Route::get('/admin/products/stock/sample', [ProductCsvController::class, 'stockSample'])
         ->name('products.stock.sample');
+
+    Route::get('/admin/leads/export/website-requests', [WebsiteRequestCsvController::class, 'export'])
+        ->name('leads.export.website-requests');
 
     Route::get('/admin/customers/export/csv', [CustomerCsvController::class, 'export'])
         ->name('customers.export.csv');

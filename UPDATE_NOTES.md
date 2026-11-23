@@ -1,5 +1,34 @@
 # Update Notes
 
+## 2026-11-23 (d) — E-mail alerts, CSV export and first response (Noor Solar move, step 4d)
+
+The last three quote extras the owner chose on 2026-11-22. With this step, everything on that list is built or was already in the ERP; what remains belongs to the import (step 6) and the website (step 7).
+
+What changed:
+- **E-mail to the buyer.** New message **Quotation request received** under CRM → Emails → Email Templates → **Quotation emails** (name, request number, items, company; *Use suggested wording* fills a short text). Same rule as the order emails: **no wording written, nothing mailed.** Skipped, with the reason in the Email Log, when the buyer gave no e-mail address, asked not to be contacted, or the company has no e-mail account.
+- **E-mail to staff.** New field **Email addresses told about a new quotation request** on the Next.js site row (Storefront Settings): up to five addresses, a bad one is refused. Each gets who asked, what for and a link to the request. Empty means no staff e-mail. CRM staff still get the bell notification either way.
+- **CSV.** **Export website requests (CSV)** on the Leads list (one row per website request, newest first; the old site's columns plus assignee, first response and the quotation). Staff without CRM rights get 403; spreadsheet formulas in typed text are made plain.
+- **First response on the request's page.** *First response* and *Answer due by* under **Website request**, read from the Needs attention clock that already existed.
+- New migration `2026_11_23_120000_add_quote_alert_emails_to_storefront_settings` (one nullable column). 28 new lang keys. Email Log gained two kinds.
+
+Decisions taken here that the owner may change:
+- **The buyer's acknowledgment starts switched off** (no built-in wording), like the order e-mails, so nobody is mailed before the owner has written it. If the owner wants it on from the start, say so and the suggested wording can become the default.
+- **Staff e-mail goes to addresses the owner lists**, not to every user with CRM rights, so a staff member's login address is never mailed without being chosen. The bell notification already reaches all CRM staff.
+- **The staff e-mail carries the buyer's name, phone, e-mail, company, place, items and the first 500 characters of the message.** It uses the existing plain-text mail layout (the one the owner digest uses).
+- **The customers CSV was not changed.** The Customers list already has Export CSV; it does not say which customers came from the website's sign-up (the `customer_source` column is in the file). Say so if a separate file of website accounts is wanted.
+- The CSV has one fixed set of columns and no filter (all website requests of the company). A date or status filter is easy to add if needed.
+
+Verification:
+- New tests: `QuoteRequestEmailTest` 21 and `LeadWebsiteRequestExportTest` 12 passed. E-mail log, e-mail templates, usage, translation parity, info-tip, migration-name, Next.js settings, Bangla admin forms and the quote-request tests passed.
+- Twenty-two mistakes put in on purpose were each caught by a test (always queue, no "no address" skip, opt-out ignored, buyer mailed twice, staff mailed twice, a Facebook lead mailed, a trashed lead mailed, long message not cut, more than five addresses, bad addresses kept, queue failure losing the request, the two form rules, no permission check, all sources exported, no formula guard, oldest first, a draft quotation exported, the oldest quotation shown, wrong minutes, the first-response line always shown, the red colour).
+- Pint was run by mistake on whole folders once; the unrelated files it changed were put back before the commit (only this step's lines remain in the diff).
+- Full suite on the final code: 5127 passed, 2 skipped, 1 failed. The failure is `UserTrashTest` (`email_mailbox_user.user_id`), which also fails on a clean `main`; not touched.
+- Not checked: a real mail server or Amazon SES send (the tests use a fake mailer), the screens in a real browser at phone width, a live MySQL run.
+
+Needs Bangla review: the 28 new keys in `lang/bn.json` (e-mail tab note, field help, the lines of the staff e-mail).
+
+Commit status: committed and pushed to branch `claude/funny-lamport-a3a61v`; not on `main`.
+
 ## 2026-11-23 (c) — The customer's side of a quotation request (Noor Solar move, step 4c)
 
 The owner chose several quote extras on 2026-11-22. This step builds the two that belong to the customer's page; the e-mail alerts, the CSV export and the first-response time on the lead page are the next step (4d).

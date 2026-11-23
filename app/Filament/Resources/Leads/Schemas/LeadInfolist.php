@@ -60,6 +60,17 @@ class LeadInfolist
                         TextEntry::make('utm_source')->label(__('Campaign source'))->placeholder('-'),
                         TextEntry::make('utm_medium')->label(__('Campaign medium'))->placeholder('-'),
                         TextEntry::make('utm_campaign')->label(__('Campaign name'))->placeholder('-'),
+                        // The first-response clock of Needs attention: when staff first answered, and by when they should.
+                        TextEntry::make('attentionItem.first_response_at')
+                            ->label(__('First response'))
+                            ->visible(fn (?Lead $record): bool => $record?->attentionItem !== null)
+                            ->dateTime()
+                            ->placeholder(fn (Lead $record): string => $record->attentionItem?->due_at?->isPast() ? __('Waiting: overdue') : __('Waiting for the first answer')),
+                        TextEntry::make('attentionItem.due_at')
+                            ->label(__('Answer due by'))
+                            ->visible(fn (?Lead $record): bool => $record?->attentionItem?->due_at !== null)
+                            ->dateTime()
+                            ->color(fn (Lead $record): ?string => $record->attentionItem?->first_response_at === null && $record->attentionItem?->due_at?->isPast() ? 'danger' : null),
                         RepeatableEntry::make('items')
                             ->label(__('Requested items'))
                             ->columnSpanFull()

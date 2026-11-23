@@ -136,6 +136,28 @@ class StorefrontSettingResource extends Resource
                         ->default(false)
                         ->visible(fn (Get $get): bool => ($get('site_type') ?: StorefrontSetting::SITE_BLADE) === StorefrontSetting::SITE_NEXTJS)
                         ->infoTip(__('Off by default. Turn on to let a visitor who is not a customer send a product review through the website. Every review still waits for your approval under Reviews before it is shown.')),
+                    TextInput::make('quote_alert_emails')
+                        ->label(__('Email addresses told about a new quotation request'))
+                        ->maxLength(500)
+                        ->visible(fn (Get $get): bool => ($get('site_type') ?: StorefrontSetting::SITE_BLADE) === StorefrontSetting::SITE_NEXTJS)
+                        ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
+                            $parts = preg_split('/[\s,;]+/', (string) $value, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+                            if (count($parts) > StorefrontSetting::MAX_QUOTE_ALERT_EMAILS) {
+                                $fail(__('Write at most :count email addresses.', ['count' => StorefrontSetting::MAX_QUOTE_ALERT_EMAILS]));
+
+                                return;
+                            }
+
+                            foreach ($parts as $address) {
+                                if (filter_var($address, FILTER_VALIDATE_EMAIL) === false) {
+                                    $fail(__(':address is not an email address.', ['address' => $address]));
+
+                                    return;
+                                }
+                            }
+                        })
+                        ->infoTip(__('Optional. When a quotation request arrives from the website, each address here gets an email with who asked and for what, and a link to the request. Separate addresses with a comma, up to :count. Leave it empty to send no email: CRM staff still get the notification in the bell. The email goes out through the email account set up in Integrations → Email Setup.', ['count' => StorefrontSetting::MAX_QUOTE_ALERT_EMAILS])),
                     TextInput::make('whatsapp_number')
                         ->tel()
                         ->maxLength(40)

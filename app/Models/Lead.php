@@ -9,6 +9,7 @@ use App\Services\WebsiteWebhookDispatcher;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Lead extends Model
@@ -152,6 +153,12 @@ class Lead extends Model
     public function activities(): HasMany
     {
         return $this->hasMany(LeadActivity::class);
+    }
+
+    /** The Needs attention item of a website request: when it opened, its due time and when staff first answered. */
+    public function attentionItem(): HasOne
+    {
+        return $this->hasOne(AttentionItem::class);
     }
 
     public function quotations(): HasMany

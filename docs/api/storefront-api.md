@@ -520,6 +520,11 @@ A line whose `product_slug` is one of the company's products is stored under the
 to it; any other line keeps the name the buyer typed. A line with a slug that matches no product and no typed
 name is left out (the request is still saved). Another company's products are never matched.
 
+E-mails (nothing for the website to do): when a request is saved the ERP may mail the buyer an acknowledgment (only
+when the owner wrote the wording under CRM → Emails → Email Templates → Quotation emails, and only when the buyer
+gave an `email`) and may mail the staff addresses the owner listed on the Next.js site row in Storefront Settings.
+A mail problem never changes the answer below.
+
 Answers: `201 {data:{reference, external_reference, status, items_count, attachments_count, created_at}}` (`200`
 with the same shape for a repeated `external_reference`), `422` with `errors` for field mistakes, `429` when one
 visitor sends too many. A refused file is `422` with `errors.attachment[0]` set to a code the website words in

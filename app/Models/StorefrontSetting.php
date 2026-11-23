@@ -471,6 +471,7 @@ class StorefrontSetting extends Model
         'favicon',
         'customer_accounts_enabled',
         'guest_reviews_enabled',
+        'quote_alert_emails',
         'whatsapp_number',
         'phone_number',
         'contact_email',
@@ -689,6 +690,28 @@ class StorefrontSetting extends Model
     public function riskPaymentCustomerMessage(): string
     {
         return trim((string) $this->risk_payment_customer_message) ?: self::DEFAULT_RISK_PAYMENT_CUSTOMER_MESSAGE;
+    }
+
+    /** The most addresses the owner can list for the new-quotation alert. */
+    public const MAX_QUOTE_ALERT_EMAILS = 5;
+
+    /**
+     * The valid, distinct addresses written in `quote_alert_emails` (separated by commas, semicolons or spaces), at
+     * most MAX_QUOTE_ALERT_EMAILS. Anything that is not an address is ignored, so a typo never stops the others.
+     *
+     * @return list<string>
+     */
+    public function quoteAlertAddresses(): array
+    {
+        $parts = preg_split('/[\s,;]+/', (string) $this->quote_alert_emails, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+        return collect($parts)
+            ->map(fn (string $address): string => mb_strtolower(trim($address)))
+            ->filter(fn (string $address): bool => filter_var($address, FILTER_VALIDATE_EMAIL) !== false)
+            ->unique()
+            ->take(self::MAX_QUOTE_ALERT_EMAILS)
+            ->values()
+            ->all();
     }
 
     public function whatsappGroupUrl(): string

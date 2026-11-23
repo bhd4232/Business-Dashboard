@@ -14,6 +14,7 @@ use App\Services\BusinessNotificationService;
 use App\Services\CompanyContext;
 use App\Services\CompanyStorageService;
 use App\Services\Crm\AttentionQueueService;
+use App\Services\QuoteRequestEmailService;
 use App\Services\StorefrontCustomerSession;
 use App\Services\StorefrontOrderTrackingService;
 use App\Support\StorefrontApi\Phone;
@@ -142,6 +143,14 @@ class StorefrontQuoteRequestController extends Controller
             app(AttentionQueueService::class)->openedForLead($lead);
         } catch (\Throwable $exception) {
             Log::warning('Website quote request could not be added to Needs attention.', ['lead_id' => $lead->getKey(), 'error' => $exception->getMessage()]);
+        }
+
+        // The acknowledgment to the buyer and the alert to staff (each only when the owner set it up). A mail
+        // problem never loses the request.
+        try {
+            app(QuoteRequestEmailService::class)->dispatchFor($lead);
+        } catch (\Throwable $exception) {
+            Log::warning('Website quote request e-mails could not be queued.', ['lead_id' => $lead->getKey(), 'error' => $exception->getMessage()]);
         }
 
         return response()->json(['data' => $this->transform($lead)], 201);
