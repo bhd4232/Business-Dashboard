@@ -9,10 +9,12 @@ use App\Services\CompanyContext;
 use App\Services\SupportChat\SupportChatAccess;
 use App\Services\SupportChat\SupportChatSettingsService;
 use App\Services\SupportChat\SupportSurface;
+use App\Support\InfoTip;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Collection;
 
 /**
@@ -49,6 +51,19 @@ class SupportChatSettings extends Page
     public function getTitle(): string
     {
         return __('Support chat');
+    }
+
+    public function getHeading(): string|Htmlable
+    {
+        return InfoTip::heading(
+            __('Support chat'),
+            __('Turn the support chat on per place, keep its phone/WhatsApp numbers and saved answers, and read only the chats your access covers.'),
+        );
+    }
+
+    public function getPageClasses(): array
+    {
+        return [...parent::getPageClasses(), 'zz-support-page'];
     }
 
     public static function canAccess(): bool

@@ -1888,6 +1888,12 @@ Do not leave business-critical behavior only in code or conversation history.
 - `SalesAutomation`/`SalesFollowUps` add page classes/headings; shared `sales-automation.blade.php` gets a list wrapper; scoped `zz-sales-*` CSS lives in `theme.css`. Metrics/formulas, queries, filters, actions and crm permissions are unchanged.
 - Tests: `SalesOperationsPilotTest`, `CrmSalesAutomationTest`, `SalesFollowUpScheduleTest`, `TranslationParityTest`, `InfoTipGuardTest`. Captures: `docs/design/sales-automation-pilot/`, `docs/design/sales-followups-pilot/`.
 
+### Support chat pilot (2026-11-23)
+
+- CRM → Support chat: surface tabs, one compact settings card, desktop two-column/phone stacked fields, card saved answers and card-only recent chats with message bubbles.
+- Phone/WhatsApp fallback help and saved-answer keyword help are ⓘ icons. `SupportChatSettings` adds a bilingual page heading and `zz-support-page`; scoped `zz-support-*` CSS lives in `theme.css`. Per-surface settings, access, handoff and limits are unchanged.
+- Tests: `SupportChatTest`, `InfoTipGuardTest`. Captures: `docs/design/support-chat-pilot/`.
+
 ### Email inbox settings pilot (2026-11-23)### Email inbox settings pilot (2026-11-23)
 
 - CRM → Email inbox settings uses compact sections and phone-friendly label/rule actions; the page heading uses the shared ⓘ.

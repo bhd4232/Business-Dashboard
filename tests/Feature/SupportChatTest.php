@@ -350,6 +350,36 @@ class SupportChatTest extends TestCase
         $page->call('save', SupportSurface::INVESTOR)->assertForbidden();
     }
 
+    public function test_the_settings_page_uses_compact_sections_and_phone_cards(): void
+    {
+        $service = app(SupportChatService::class);
+        $thread = $service->openThread($this->company, SupportSurface::WEBSITE, 'visitor:pilot');
+        $service->send($thread, 'আমার অর্ডার কোথায়?');
+        $thread->forceFill(['contact_name' => 'Pilot Customer'])->save();
+
+        $crm = User::factory()->create(['role' => 'sales_staff', 'is_active' => true]);
+        $crm->companies()->attach($this->company->getKey(), ['role' => 'sales_staff', 'is_default' => true]);
+        $this->actingAs($crm);
+
+        Livewire::test(SupportChatSettings::class)
+            ->call('toggleThread', $thread->id)
+            ->assertOk()
+            ->assertSee('Pilot Customer')
+            ->assertSeeHtml('zz-support-page')
+            ->assertSeeHtml('zz-support-fields')
+            ->assertSeeHtml('zz-support-answer')
+            ->assertSeeHtml('zz-support-thread')
+            ->assertSeeHtml('zz-support-message');
+
+        $this->app->setLocale('bn');
+        Livewire::test(SupportChatSettings::class)
+            ->assertOk()
+            ->assertSee(__('Support chat'))
+            ->assertSee(__('Saved answers for this place'))
+            ->assertSee(__('Recent chats'));
+        $this->app->setLocale('en');
+    }
+
     public function test_a_new_visitor_token_per_message_does_not_get_past_the_address_limit(): void
     {
         $limit = SupportChatController::WEBSITE_MESSAGES_PER_HOUR_PER_ADDRESS;
