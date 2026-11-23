@@ -1881,7 +1881,13 @@ Do not leave business-critical behavior only in code or conversation history.
 - `ListKnowledgeDocuments` / `TrashedKnowledgeDocuments` use `HasListPageDesign`; `KnowledgeDocumentResource` provides the phone `ViewColumn`, and `filament/knowledge-documents/list-card.blade.php` carries the card. AI lookup, active filtering, content limits, content.delete permission and cache clearing are unchanged. No KPI strip was added.
 - Tests: `KnowledgeDocumentsPilotTest`, `KnowledgeBaseTest`, `SystemContentTrashTest`, `TranslationParityTest`, `InfoTipGuardTest`, `AdminNavigationClustersTest`.
 
-### Email delivery pilot (2026-11-23)
+### Email Templates pilot (2026-11-23)
+
+- CRM → Email Templates uses scrolling chip tabs, compact collapsed message sections and a full-width phone Save changes. The page heading uses the shared ⓘ.
+- Template definitions/placeholders, preview, suggested wording, test email, custom templates, order-email rules, validation, audit log and access are unchanged. Scoped `zz-templates-*` CSS lives in `theme.css`.
+- Tests: `EmailTemplatesPilotTest`, `EmailTemplatesTest`, `TranslationParityTest`, `InfoTipGuardTest`. Captures: `docs/design/email-templates-pilot/`.
+
+### Email delivery pilot (2026-11-23)### Email delivery pilot (2026-11-23)
 
 - CRM → Email delivery now wraps the site picker and provider block in compact cards and keeps the existing responsive usage report. The page heading uses the shared ⓘ.
 - Provider detection, usage/cost calculations, free limit, month switch, Amazon SES/Email Setup links, company scope and settings access are unchanged. Scoped `zz-delivery-*` CSS lives in `theme.css`.

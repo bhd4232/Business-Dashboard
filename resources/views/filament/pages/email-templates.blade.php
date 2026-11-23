@@ -1,4 +1,4 @@
-<x-filament-panels::page>
+<x-filament-panels::page class="zz-templates-page">
     @if ($this->company())
         @unless ($this->emailReady())
             <x-filament::section>
@@ -6,10 +6,10 @@
             </x-filament::section>
         @endunless
 
-        <form wire:submit="save" class="space-y-6">
+        <form wire:submit="save" class="zz-templates-form">
             {{ $this->form }}
 
-            <div>
+            <div class="zz-templates-save">
                 <x-filament::button type="submit">
                     {{ __('Save changes') }}
                 </x-filament::button>

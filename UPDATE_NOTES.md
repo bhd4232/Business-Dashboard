@@ -1,5 +1,22 @@
 # Update Notes
 
+## 2026-11-23 — Email Templates pilot
+
+What changed:
+- CRM → Email Templates now uses scrolling chip tabs and compact collapsed message sections.
+- Save changes is full width on phones; the page heading uses the shared ⓘ.
+- Template definitions, placeholders, preview, suggested wording, test email and custom templates remain.
+
+Verification:
+- `EmailTemplatesPilotTest` 3 passed (18 assertions); Email Templates regression 26 passed (130); translation/info-tip 4 passed (31,820); browser checks at 320/360/390/768/1366/1440 in English and Bangla; dark mode. Captures in `docs/design/email-templates-pilot/`.
+- `npm run build` passed.
+
+Unchanged:
+- Template definitions/placeholders, preview/test/suggested wording, custom templates, order-email rules, validation, audit log and settings access.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-23 — Email delivery pilot
 
 What changed:
