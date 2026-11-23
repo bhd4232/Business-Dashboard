@@ -2,6 +2,10 @@
 
 ### Added
 
+- **Connect WhatsApp App uses compact credentials and connection cards.** 2026-11-23. CRM → Connect WhatsApp App now has compact Meta App Credentials and Connect a Number cards, two-column desktop fields, full-width phone actions, InfoTip field help and a Saved badge for the existing encrypted App Secret. All Meta Embedded Signup JS, credential save/encryption, super-admin access, completeEmbeddedSignup callback, coexistence channel creation/reuse and notifications are unchanged.
+
+### Added
+
 - **Amazon SES uses compact provider cards and list rows.** 2026-11-23. CRM → Amazon SES keeps the same five numbered sections and all AWS actions but renders compact connection/checklist/account cards, compact identity and suppression rows, and phone-friendly full-width actions. Checklist hints moved into the shared ⓘ icon. The per-site key save/remove, AWS account facts, identities and DNS records, tracking switch, suppression list, audit logs, super-admin remove rule and Email delivery link are unchanged. No KPI or new setting was added.
 
 ### Added
@@ -172,6 +176,7 @@
 
 ### Technical Notes
 
+- Connect WhatsApp App pilot: `ConnectWhatsAppBusinessApp` translates its navigation/title and notifications; the view keeps the exact Meta SDK/message listener and all field bindings, but groups them into scoped `zz-connect-wa-*` cards with `<x-info-tip>` help. No service, validation, encryption, Embedded Signup completion, coexistence channel or super-admin rule changed. Tests: `ConnectWhatsAppPilotTest` 3 passed (19 assertions); Embedded Signup regression 7 passed (31); translation/info-tip 4 passed (31,808).
 - Amazon SES pilot: `resources/views/filament/pages/amazon-ses.blade.php` and `amazon-ses-account.blade.php` keep the five numbered sections and every AWS action but add scoped `zz-ses-*` compact cards, list rows and phone actions. Checklist hints move from grey lines to `<x-info-tip>`. No service, credential, account, identity, DNS, tracking, suppression, audit, super-admin or site-scope rule changed. Tests: `AmazonSesPilotTest` 3 passed (20 assertions); SES page regression 20 passed (245); translation/info-tip 4 passed (31,724).
 - Setup checklist pilot: `AiSetupChecklist` adds `getHeading` with the shared InfoTip; `resources/views/filament/pages/ai-setup-checklist.blade.php` keeps the nine existing steps and actions in a compact `zz-setup-*` progress/checklist layout, with each existing hint moved to `<x-info-tip>`. `theme.css` holds the scoped responsive rules. No service, completion rule, detail, link, live/practice action or permission changed. Tests: `AiSetupChecklistPilotTest` 3 passed (20 assertions); checklist/practice regression 21 passed (97); translation/info-tip 4 passed (31,724).
 - AI Inbox Report pilot: `AiInboxReport` adds `getHeading` with the shared InfoTip; `resources/views/filament/pages/ai-inbox-report.blade.php` keeps the same report array and period method but renders `zz-air-*` KPI cards, reason rows, a desktop channel table and phone channel cards. `theme.css` holds the scoped responsive rules. No service, query, KPI, period or permission rule changed. Tests: `AiInboxReportPilotTest` 3 passed (20 assertions); report regression 6 passed (43); translation/info-tip 4 passed (31,720).

@@ -1,5 +1,22 @@
 # Update Notes
 
+## 2026-11-23 — Connect WhatsApp App pilot
+
+What changed:
+- CRM → Connect WhatsApp App now uses compact credentials and connect cards, with two-column desktop fields and full-width phone actions.
+- Field instructions moved into the shared ⓘ icons; the saved encrypted secret shows a Saved badge and stays blank.
+- Meta Embedded Signup and the connection controls remain the same.
+
+Verification:
+- `ConnectWhatsAppPilotTest` 3 passed (19 assertions); Embedded Signup regression 7 passed (31); translation/info-tip 4 passed (31,808); browser checks at 320/360/390/768/1366/1440 in English and Bangla; dark mode. Captures in `docs/design/connect-whatsapp-app-pilot/`.
+- `npm run build` passed.
+
+Unchanged:
+- App ID/secret/config/verify token save and encryption, super-admin-only access, Meta JS, Embedded Signup completion, coexistence channel creation/reuse and notifications.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-23 — Amazon SES pilot
 
 What changed:
