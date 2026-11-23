@@ -1,4 +1,5 @@
 # CRM & Omnichannel Messaging
+> Last checked: 2026-11-23 (WhatsApp Web login uses compact bridge/channel cards; archive, QR linking, logout, polling and access unchanged)
 > Last checked: 2026-11-23 (Support chat uses compact settings cards and phone chat cards; per-surface settings/access/handoff/limits unchanged)
 > Last checked: 2026-11-23 (Sales automation/follow-ups use compact KPIs/rows/phone cards; metrics, queries, actions and permissions unchanged)
 > Last checked: 2026-11-23 (Email inbox settings uses compact sections/phone actions; mailbox, forwarding, labels, rules, import and AI rules unchanged)

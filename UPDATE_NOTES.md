@@ -1,5 +1,21 @@
 # Update Notes
 
+## 2026-11-23 — WhatsApp Web login pilot
+
+What changed:
+- WhatsApp Web Login: visible read-only/risk callout, four ⓘ how-it-works tiles, compact bridge form, stacked phone fields and action buttons, channel cards with 2×2 facts.
+- API-key help moved into ⓘ; QR/link/archive/logout behavior unchanged.
+
+Verification:
+- `WhatsAppWebArchiveTest` 35 passed (178 assertions); `InfoTip`/`TranslationParity` 111 passed (32,695); browser checks at 320/360/390/768/1366/1440 in English and Bangla; dark mode; no horizontal overflow. Captures in `docs/design/whatsapp-web-login-pilot/`.
+- `npm run build` passed.
+
+Unchanged:
+- Archive permanence, QR linking, logout, bridge settings, name refresh, status polling, read-only rule and super-admin access.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-23 — Support chat pilot
 
 What changed:

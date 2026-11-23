@@ -1894,6 +1894,12 @@ Do not leave business-critical behavior only in code or conversation history.
 - Phone/WhatsApp fallback help and saved-answer keyword help are ⓘ icons. `SupportChatSettings` adds a bilingual page heading and `zz-support-page`; scoped `zz-support-*` CSS lives in `theme.css`. Per-surface settings, access, handoff and limits are unchanged.
 - Tests: `SupportChatTest`, `InfoTipGuardTest`. Captures: `docs/design/support-chat-pilot/`.
 
+### WhatsApp Web login pilot (2026-11-23)
+
+- CRM → WhatsApp Web Login: visible read-only callout, four ⓘ how-it-works tiles, compact bridge form, stacked phone fields/actions and channel cards with 2×2 saved facts.
+- `WhatsAppWebLogin` adds a bilingual page heading and `zz-wa-web-page`; scoped `zz-wa-*` CSS lives in `theme.css`. Archive, QR linking, logout, bridge settings, polling and super-admin access are unchanged.
+- Tests: `WhatsAppWebArchiveTest`, `InfoTipGuardTest`, `TranslationParityTest`. Captures: `docs/design/whatsapp-web-login-pilot/`.
+
 ### Email inbox settings pilot (2026-11-23)### Email inbox settings pilot (2026-11-23)
 
 - CRM → Email inbox settings uses compact sections and phone-friendly label/rule actions; the page heading uses the shared ⓘ.

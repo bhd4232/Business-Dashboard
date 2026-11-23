@@ -7995,5 +7995,16 @@
     "Follow-ups sent": "Follow-ups sent",
     "Follow-ups needing review": "Follow-ups needing review",
     "Support surfaces": "Support surfaces",
-    "Turn the support chat on per place, keep its phone/WhatsApp numbers and saved answers, and read only the chats your access covers.": "Turn the support chat on per place, keep its phone/WhatsApp numbers and saved answers, and read only the chats your access covers."
+    "Turn the support chat on per place, keep its phone/WhatsApp numbers and saved answers, and read only the chats your access covers.": "Turn the support chat on per place, keep its phone/WhatsApp numbers and saved answers, and read only the chats your access covers.",
+    "Archive stays": "Archive stays",
+    "Archive to Inbox": "Archive to Inbox",
+    "Bridge not configured yet": "Bridge not configured yet",
+    "Contacts linked": "Contacts linked",
+    "How linking works": "How linking works",
+    "Link a WhatsApp Business number by QR. Chats are archived into the CRM Inbox; the connection is read-only.": "Link a WhatsApp Business number by QR. Chats are archived into the CRM Inbox; the connection is read-only.",
+    "Link by QR": "Link by QR",
+    "Read-only connection": "Read-only connection",
+    "Scan this QR code": "Scan this QR code",
+    "Start a bridge session, then scan the QR code with the WhatsApp Business app. The ERP never sends automatically through this connection.": "Start a bridge session, then scan the QR code with the WhatsApp Business app. The ERP never sends automatically through this connection.",
+    "The archive belongs to the ERP: logging out, deleting the channel or the number being banned never deletes saved chats or customer info. ‘Delete for everyone’ only marks a message as deleted.": "The archive belongs to the ERP: logging out, deleting the channel or the number being banned never deletes saved chats or customer info. ‘Delete for everyone’ only marks a message as deleted."
 }
