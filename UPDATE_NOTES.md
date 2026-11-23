@@ -1,5 +1,21 @@
 # Update Notes
 
+## 2026-11-23 — Support chat pilot
+
+What changed:
+- Support chat: surface tabs, one compact settings card, stacked phone fields, card saved answers, full-width phone Save and card-only recent chats with message bubbles.
+- Phone/WhatsApp and saved-answer help text moved into ⓘ icons.
+
+Verification:
+- `SupportChatTest` 20 passed (107 assertions); `InfoTip` 109 passed (653); browser checks at 320/360/390/768/1366/1440 in English and Bangla; dark mode; no horizontal overflow. Captures in `docs/design/support-chat-pilot/`.
+- `npm run build` passed.
+
+Unchanged:
+- Per-surface settings/validation, save permissions, saved-answer rules, person handoff numbers, access filtering, thread/message limits and the only-person filter.
+
+Commit status:
+- Feature branch only; `main` untouched until the owner approves.
+
 ## 2026-11-23 — Sales automation and follow-ups pilots
 
 What changed:
