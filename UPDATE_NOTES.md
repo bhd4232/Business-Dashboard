@@ -1,5 +1,12 @@
 # Update Notes
 
+## 2026-11-23 (latest) — IMS header menu icon only on phones
+
+Cause: the shared header view prints the mobile menu, but its CSS (`header-menu.css`, which hides it on desktop and hides the buttons on phones) was imported only by the admin and reseller themes, not the IMS theme. Fix: `resources/css/filament/ims/theme.css` imports it (office and investor panels). The trade portal theme has the same gap and was left alone (it has its own phone tab bar).
+
+Verification: `npm run build` passes. Not checked in a browser.
+Commit status: committed and pushed to `claude/beautiful-wright-8nw87u`; not on `main`.
+
 ## 2026-11-23 (latest) — IMS group start date editable; one-click profit share
 
 Owner request: the running date of an IMS group's projects could not be edited; make it editable and let each project's investors get their profit in one click once the profit period ends.
