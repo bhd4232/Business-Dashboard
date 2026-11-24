@@ -1,5 +1,35 @@
 # Update Notes
 
+## 2026-11-24 — Courier operations: returns, logs, risk, handover and settlements
+
+What changed:
+- The seven remaining Courier list pages (returns, status/webhook logs, blacklists, risk events, risk profiles, risk reviews) now use the shared list layer: tabs built from real statuses, compact two-line rows, copyable IDs and phone cards. Log pages have no decorative KPI cards.
+- Blacklist create/edit use the open-card form and the sticky header save.
+- Handover sheet: compact filter bar, two live totals, dense table and phone parcel cards. The print route and row set are unchanged.
+- Payment history: curated confirmed Steadfast fields and a phone card; the live fetch/cache, refresh and payment-details modal remain.
+- Courier dashboard: recent returns and recent consignments become phone cards; Delivered COD and Margin now read `delivered_cod` / `total_margin` instead of a non-existent array key. Status cards, modal, quick links and balance actions are unchanged.
+- Risk settings: compact field labels; values, validation and save unchanged.
+- Scan parcels and Fraud checker were reviewed and keep their specialised layouts.
+
+Important files:
+- `app/Filament/Resources/{CourierReturns,CourierStatusLogs,CourierWebhookLogs,CustomerBlacklists,CustomerRiskEvents,CustomerRiskProfiles,CustomerRiskReviews}/`
+- `app/Filament/Pages/CourierHandoverSheet.php`, `CourierPaymentHistory.php`, `CourierMerchantDashboard.php`, `CustomerRiskSettings.php`
+- `resources/views/filament/courier/*`, `resources/css/filament/admin/theme.css`
+- `docs/design/courier-ops-pilot/README.md`
+
+Verification:
+- `php artisan test --filter='CourierLogsPilotTest|CourierPaymentHistoryPilotTest|CourierIntegrationTest|CourierHandoverSheetTest'` — 47 passed, 254 assertions.
+- `php artisan test --filter='InfoTip|TranslationParity'` — 111 passed.
+- `npm run build` completed with `NODE_OPTIONS=--max-old-space-size=4096`.
+- Full suite result is recorded below before handoff.
+
+Known limits:
+- No screenshots: the in-app browser did not respond here. A visual pass at 320/390/768/1440px, dark mode and Bangla is still needed.
+- The Courier list/card CSS follows the existing per-page `fi-resource-*` pattern in `theme.css`; a future shared design-system CSS would move it.
+
+Commit status:
+- Feature branch `feature/erp-pages-pilot`; not merged to `main`.
+
 ## 2026-11-23 — Purchases custom-cost label fix
 
 What changed:

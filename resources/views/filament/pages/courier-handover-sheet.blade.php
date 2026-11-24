@@ -5,80 +5,110 @@
         $money = fn (float $amount): string => \App\Support\MoneyFormatter::screenCurrency($amount, $currency);
     @endphp
 
-    <div class="space-y-6">
-        <x-filament::section>
-            <div class="flex flex-wrap items-end gap-4">
-                <label class="block text-sm">
-                    <span class="font-medium text-gray-700 dark:text-gray-200">{{ __('Courier') }}</span>
-                    <select wire:model.live="providerId" class="mt-1 block rounded-lg border-gray-300 text-sm dark:border-white/10 dark:bg-white/5">
-                        @foreach ($this->providers() as $provider)
-                            <option value="{{ $provider->id }}">{{ $provider->name }}</option>
-                        @endforeach
-                    </select>
-                </label>
-                <label class="block text-sm">
-                    <span class="font-medium text-gray-700 dark:text-gray-200">{{ __('Day') }}</span>
-                    <input type="date" wire:model.live="date" class="mt-1 block rounded-lg border-gray-300 text-sm dark:border-white/10 dark:bg-white/5">
-                </label>
-                @if ($sheet && $this->printUrl())
-                    <x-filament::button tag="a" :href="$this->printUrl()" target="_blank" rel="noopener" icon="heroicon-o-printer">{{ __('Print sheet') }}</x-filament::button>
-                @endif
-            </div>
-        </x-filament::section>
+    <div class="zz-pv zz-ho-page">
+        <div class="zz-ho-bar">
+            <label class="zz-ho-field">
+                <span>{{ __('Courier') }}</span>
+                <select wire:model.live="providerId">
+                    @foreach ($this->providers() as $provider)
+                        <option value="{{ $provider->id }}">{{ $provider->name }}</option>
+                    @endforeach
+                </select>
+            </label>
+
+            <label class="zz-ho-field">
+                <span>{{ __('Day') }}</span>
+                <input type="date" wire:model.live="date">
+            </label>
+
+            @if ($sheet && $this->printUrl())
+                <x-filament::button tag="a" :href="$this->printUrl()" target="_blank" rel="noopener" icon="heroicon-o-printer" class="zz-ho-print">
+                    {{ __('Print sheet') }}
+                </x-filament::button>
+            @endif
+        </div>
 
         @if ($sheet)
-            <x-filament::section>
-                <div class="grid gap-4 sm:grid-cols-2">
-                    <div>
-                        <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Parcels') }}</p>
-                        <p class="text-3xl font-semibold tracking-tight">{{ $sheet['parcels'] }}</p>
-                    </div>
-                    <div>
-                        <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Cash to collect') }}</p>
-                        <p class="text-3xl font-semibold tracking-tight">{{ $money($sheet['cod_total']) }}</p>
-                    </div>
+            <div class="zz-ho-stats">
+                <div class="zz-ho-stat">
+                    <span>{{ __('Parcels') }}</span>
+                    <b>{{ number_format($sheet['parcels']) }}</b>
                 </div>
-            </x-filament::section>
+                <div class="zz-ho-stat">
+                    <span>{{ __('Cash to collect') }}</span>
+                    <b>{{ $money((float) $sheet['cod_total']) }}</b>
+                </div>
+            </div>
 
-            <x-filament::section>
-                @if ($sheet['rows']->isEmpty())
-                    {{-- info-tip:keep (empty state) --}}
-                    <p class="py-6 text-center text-sm text-gray-500 dark:text-gray-400">{{ __('No parcels were booked with this courier on this day.') }}</p>
-                @else
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left text-sm">
-                            <thead class="text-xs uppercase text-gray-500 dark:text-gray-400">
+            @if ($sheet['rows']->isEmpty())
+                <div class="zz-ho-empty">
+                    <x-filament::icon icon="heroicon-o-inbox" class="h-5 w-5" />
+                    <p>{{ __('No parcels were booked with this courier on this day.') }}</p>
+                </div>
+            @else
+                <div class="zz-ho-table">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>{{ __('Invoice') }}</th>
+                                <th>{{ __('Customer') }}</th>
+                                <th>{{ __('Phone') }}</th>
+                                <th>{{ __('Address') }}</th>
+                                <th class="zz-ho-right">{{ __('Cash to collect') }}</th>
+                                <th>{{ __('Consignment / tracking') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($sheet['rows'] as $row)
                                 <tr>
-                                    <th class="py-2 pr-3">#</th>
-                                    <th class="py-2 pr-3">{{ __('Invoice') }}</th>
-                                    <th class="py-2 pr-3">{{ __('Customer') }}</th>
-                                    <th class="py-2 pr-3">{{ __('Phone') }}</th>
-                                    <th class="py-2 pr-3">{{ __('Address') }}</th>
-                                    <th class="py-2 pr-3 text-right">{{ __('Cash to collect') }}</th>
-                                    <th class="py-2">{{ __('Consignment / tracking') }}</th>
+                                    <td class="zz-ho-num">{{ $loop->iteration }}</td>
+                                    <td><b>{{ $row['invoice'] ?: '—' }}</b></td>
+                                    <td>{{ $row['name'] ?: '—' }}</td>
+                                    <td class="zz-ho-num">{{ $row['phone'] ?: '—' }}</td>
+                                    <td class="zz-ho-address">{{ $row['address'] ?: '—' }}</td>
+                                    <td class="zz-ho-right zz-ho-money">{{ $money((float) $row['cod']) }}</td>
+                                    <td class="zz-ho-ref">{{ collect([$row['consignment'], $row['tracking']])->filter()->unique()->implode(' / ') ?: '—' }}</td>
                                 </tr>
-                            </thead>
-                            <tbody>
-                                @foreach ($sheet['rows'] as $row)
-                                    <tr class="border-t border-gray-200 align-top dark:border-white/10">
-                                        <td class="py-2 pr-3">{{ $loop->iteration }}</td>
-                                        <td class="py-2 pr-3 font-medium">{{ $row['invoice'] }}</td>
-                                        <td class="py-2 pr-3">{{ $row['name'] }}</td>
-                                        <td class="py-2 pr-3">{{ $row['phone'] }}</td>
-                                        <td class="py-2 pr-3">{{ $row['address'] }}</td>
-                                        <td class="py-2 pr-3 text-right">{{ $money($row['cod']) }}</td>
-                                        <td class="py-2">{{ collect([$row['consignment'], $row['tracking']])->filter()->unique()->implode(' / ') }}</td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
-                @endif
-            </x-filament::section>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="zz-ho-cards">
+                    @foreach ($sheet['rows'] as $row)
+                        <div class="zz-cl-card zz-ho-card">
+                            <div class="zz-cl-top">
+                                <div class="zz-cl-identity">
+                                    <b>{{ $row['invoice'] ?: __('No invoice') }}</b>
+                                    <span>{{ $row['name'] ?: '—' }}@if ($row['phone']) · {{ $row['phone'] }} @endif</span>
+                                </div>
+                                <span class="zz-ho-card-money">{{ $money((float) $row['cod']) }}</span>
+                            </div>
+
+                            @if ($row['address'])
+                                <p class="zz-cl-note">{{ $row['address'] }}</p>
+                            @endif
+
+                            @if (collect([$row['consignment'], $row['tracking']])->filter()->isNotEmpty())
+                                <div class="zz-cl-meta">
+                                    @if ($row['consignment'])
+                                        <span class="zz-cl-chip">{{ $row['consignment'] }}</span>
+                                    @endif
+                                    @if ($row['tracking'])
+                                        <span class="zz-cl-chip">{{ $row['tracking'] }}</span>
+                                    @endif
+                                </div>
+                            @endif
+                        </div>
+                    @endforeach
+                </div>
+            @endif
         @else
-            <x-filament::section>
-                <p class="py-6 text-center text-sm text-gray-500 dark:text-gray-400">{{ __('Set up a courier first.') }}</p>
-            </x-filament::section>
+            <div class="zz-ho-empty">
+                <x-filament::icon icon="heroicon-o-truck" class="h-5 w-5" />
+                <p>{{ __('Set up a courier first.') }}</p>
+            </div>
         @endif
     </div>
 </x-filament-panels::page>

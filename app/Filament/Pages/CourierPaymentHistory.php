@@ -16,6 +16,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
@@ -98,19 +99,61 @@ class CourierPaymentHistory extends Page implements HasTable
         }
     }
 
+    public function getPageClasses(): array
+    {
+        return [...parent::getPageClasses(), 'zz-list-page', 'zz-pay-page'];
+    }
+
     public function table(Table $table): Table
     {
         $records = $this->records();
 
         $columns = $records === []
             ? [TextColumn::make('note')->label('')]
-            : collect(array_keys($records[0]))
-                ->map(fn (string $key): TextColumn => TextColumn::make($key)
-                    ->label(str($key)->headline())
-                    ->placeholder('-')
-                    ->wrap())
-                ->values()
-                ->all();
+            : [
+                TextColumn::make('payment_id')
+                    ->label(__('Payment ID'))
+                    ->formatStateUsing(fn ($state): string => '#'.(string) $state)
+                    ->description(fn (array $record): string => collect([
+                        data_get($record, 'method'),
+                        data_get($record, 'status_label'),
+                    ])->filter()->implode(' · ')),
+                TextColumn::make('total')
+                    ->label(__('Total'))
+                    ->moneyWithoutTrailingZeroes('BDT')
+                    ->description(fn (array $record): ?string => data_get($record, 'charges') !== null
+                        ? __('Charges').' '.\App\Support\MoneyFormatter::currency((float) data_get($record, 'charges'), 'BDT')
+                        : null),
+                TextColumn::make('due_bills')
+                    ->label(__('Due bills'))
+                    ->numeric()
+                    ->placeholder('—'),
+                TextColumn::make('paid_bills')
+                    ->label(__('Paid bills'))
+                    ->numeric()
+                    ->placeholder('—'),
+                TextColumn::make('status_label')
+                    ->label(__('Status'))
+                    ->badge()
+                    ->color(fn (?string $state): string => match (strtolower((string) $state)) {
+                        'paid' => 'success',
+                        'pending' => 'warning',
+                        default => 'gray',
+                    })
+                    ->placeholder('—'),
+                TextColumn::make('paid_at')
+                    ->label(__('Paid at'))
+                    ->dateTime('d M Y')
+                    ->placeholder('—')
+                    ->description(fn (array $record): ?string => data_get($record, 'ready_at')
+                        ? __('Ready').' '.$record['ready_at']
+                        : null),
+                ViewColumn::make('phone_card')
+                    ->view('filament.courier.payment-card')
+                    ->label('')
+                    ->hiddenFrom('md')
+                    ->extraAttributes(['class' => 'zz-pay-card-cell']),
+            ];
 
         return $table
             ->records(fn (): array => collect($records)
@@ -127,7 +170,7 @@ class CourierPaymentHistory extends Page implements HasTable
                         }
                     }),
             ])
-            ->recordActions([$this->viewPaymentDetailsAction()])
+            ->recordActions([$this->viewPaymentDetailsAction()->button()->color('primary')])
             ->paginated(false)
             ->emptyStateHeading($this->activeProvider() ? __('No payment history found') : __('No active Steadfast provider'))
             ->emptyStateDescription($this->fetchError

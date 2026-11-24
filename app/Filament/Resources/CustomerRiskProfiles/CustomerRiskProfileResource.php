@@ -9,6 +9,7 @@ use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\Auth;
@@ -30,16 +31,57 @@ class CustomerRiskProfileResource extends Resource
     public static function table(Table $table): Table
     {
         return $table->defaultSort('risk_score')->columns([
-            TextColumn::make('customer.name')->label(__('Customer'))->searchable(),
-            TextColumn::make('phone')->searchable(),
-            TextColumn::make('risk_score')->label(__('Score'))->sortable(),
-            TextColumn::make('risk_level')->badge()->formatStateUsing(fn (string $state): string => Lang::map(CustomerRiskProfile::LEVELS)[$state] ?? $state),
-            TextColumn::make('total_courier_orders')->label(__('Courier Orders'))->sortable(),
-            TextColumn::make('success_ratio')->suffix('%')->sortable(),
-            TextColumn::make('return_ratio')->suffix('%')->sortable(),
-            TextColumn::make('cancel_ratio')->suffix('%')->sortable(),
-            TextColumn::make('evaluated_at')->dateTime()->sortable(),
-        ])->filters([SelectFilter::make('risk_level')->options(Lang::map(CustomerRiskProfile::LEVELS))]);
+            TextColumn::make('customer.name')
+                ->label(__('Customer'))
+                ->searchable()
+                ->description(fn (CustomerRiskProfile $record): string => $record->phone ?: '—'),
+            TextColumn::make('phone')
+                ->label(__('Phone'))
+                ->searchable()
+                ->toggleable(isToggledHiddenByDefault: true),
+            TextColumn::make('risk_level')
+                ->label(__('Risk level'))
+                ->badge()
+                ->formatStateUsing(fn (string $state): string => __(Lang::map(CustomerRiskProfile::LEVELS)[$state] ?? $state))
+                ->color(fn (string $state): string => match ($state) {
+                    CustomerRiskProfile::LEVEL_LOW => 'success',
+                    CustomerRiskProfile::LEVEL_MEDIUM => 'warning',
+                    default => 'danger',
+                }),
+            TextColumn::make('risk_score')
+                ->label(__('Score'))
+                ->sortable()
+                ->color(fn (CustomerRiskProfile $record): string => match ($record->risk_level) {
+                    CustomerRiskProfile::LEVEL_LOW => 'success',
+                    CustomerRiskProfile::LEVEL_MEDIUM => 'warning',
+                    default => 'danger',
+                }),
+            TextColumn::make('total_courier_orders')
+                ->label(__('Courier Orders'))
+                ->sortable(),
+            TextColumn::make('success_ratio')
+                ->label(__('Success'))
+                ->suffix('%')
+                ->sortable(),
+            TextColumn::make('return_ratio')
+                ->label(__('Returns'))
+                ->suffix('%')
+                ->sortable(),
+            TextColumn::make('cancel_ratio')
+                ->label(__('Cancelled'))
+                ->suffix('%')
+                ->sortable()
+                ->toggleable(),
+            TextColumn::make('evaluated_at')
+                ->label(__('Evaluated'))
+                ->dateTime('d M Y, H:i')
+                ->sortable(),
+            ViewColumn::make('phone_card')
+                ->view('filament.courier.risk-profile-card')
+                ->label('')
+                ->hiddenFrom('md')
+                ->extraAttributes(['class' => 'zz-cl-card-cell']),
+        ])->filters([SelectFilter::make('risk_level')->label(__('Risk level'))->options(Lang::map(CustomerRiskProfile::LEVELS))]);
     }
 
     public static function canViewAny(): bool

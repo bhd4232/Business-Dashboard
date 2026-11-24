@@ -12,6 +12,7 @@ use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\Auth;
@@ -34,16 +35,41 @@ class CourierWebhookLogResource extends Resource
     public static function table(Table $table): Table
     {
         return $table->defaultSort('created_at', 'desc')->columns([
-            TextColumn::make('provider.name')->label(__('Provider')),
-            TextColumn::make('delivery_id')->label(__('Event ID'))->searchable()->limit(28),
-            TextColumn::make('event')->searchable(),
-            TextColumn::make('status')->badge()->color(fn (string $state): string => match ($state) {
-                'processed' => 'success', 'failed', 'rejected' => 'danger', 'ignored' => 'gray', default => 'warning'
-            }),
-            TextColumn::make('attempts')->numeric(),
-            TextColumn::make('error')->limit(60)->placeholder('-'),
-            TextColumn::make('processed_at')->dateTime()->placeholder('-'),
-            TextColumn::make('created_at')->dateTime()->sortable(),
+            TextColumn::make('event')
+                ->label(__('Event'))
+                ->searchable(['event', 'delivery_id'])
+                ->description(fn (CourierWebhookLog $record): string => trim(($record->provider?->name ?: __('No provider')).' · '.($record->delivery_id ?: __('No event ID')))),
+            TextColumn::make('status')
+                ->badge()
+                ->formatStateUsing(fn (string $state): string => match ($state) {
+                    'failed', 'rejected' => __('Failed'),
+                    'processed' => __('Processed'),
+                    'ignored' => __('Ignored'),
+                    default => __('Pending'),
+                })
+                ->color(fn (string $state): string => match ($state) {
+                    'processed' => 'success', 'failed', 'rejected' => 'danger', 'ignored' => 'gray', default => 'warning'
+                }),
+            TextColumn::make('attempts')
+                ->numeric()
+                ->alignCenter(),
+            TextColumn::make('error')
+                ->limit(40)
+                ->placeholder('—')
+                ->wrap()
+                ->toggleable(),
+            TextColumn::make('created_at')
+                ->label(__('Received'))
+                ->dateTime('d M Y, H:i')
+                ->sortable()
+                ->description(fn (CourierWebhookLog $record): ?string => $record->processed_at
+                    ? __('Processed').' '.$record->processed_at->format('d M Y, H:i')
+                    : null),
+            ViewColumn::make('phone_card')
+                ->view('filament.courier.webhook-log-card')
+                ->label('')
+                ->hiddenFrom('md')
+                ->extraAttributes(['class' => 'zz-cl-card-cell']),
         ])->filters([SelectFilter::make('status')->options(['pending' => __('Pending'), 'processed' => __('Processed'), 'ignored' => __('Ignored'), 'failed' => __('Failed'), 'rejected' => __('Rejected')])])
             ->recordActions([self::processNowAction()]);
     }

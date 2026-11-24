@@ -236,3 +236,13 @@ KPI **numbers and definitions are not invented here**. The owner approves the me
 4. Confirm whether the per-error Retry/Details center is required now; `DeploymentError` currently has no retry contract.
 
 No page code is changed by this audit. The next implementation step is the shared layer + Customers/Products/Vouchers pilot after decisions 1–2.
+
+## Completed since this audit
+
+- **2026-11-24 — Courier operations batch.** Handover sheet, Courier dashboard,
+  Payments, Courier returns, Courier status logs, Courier webhook logs, Customer
+  blacklists, Customer risk events, Customer risk profiles, Customer risk
+  reviews and Risk settings now use the list/form/card layer. Scan parcels and
+  Fraud checker were reviewed and keep their exception layouts. Pilot notes and
+  verification: `docs/design/courier-ops-pilot/README.md`. The remaining Courier
+  pilot work is the visual screenshot pass.

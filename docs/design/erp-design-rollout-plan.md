@@ -684,3 +684,13 @@ full suite, record the exact failing test and do not force a main push.
 
 No production code is changed by this plan file; implementation follows in the
 approved feature branch.
+
+## 17. Progress log
+
+- **2026-11-24 — Courier operations batch.** Handover sheet, Courier dashboard,
+  Payments, Courier returns, status logs, webhook logs, customer blacklists and
+  the three customer-risk pages now use the compact list/card layer; risk
+  settings uses the compact field layout. Scan parcels and fraud checker keep
+  their exception layouts. Notes and verification:
+  `docs/design/courier-ops-pilot/README.md`. Screenshots are still open because
+  the in-app browser did not respond in this environment.

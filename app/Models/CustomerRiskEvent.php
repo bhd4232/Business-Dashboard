@@ -19,6 +19,11 @@ class CustomerRiskEvent extends Model
         return $this->belongsTo(CustomerRiskProfile::class, 'customer_risk_profile_id');
     }
 
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class)->withTrashed();
+    }
+
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class);

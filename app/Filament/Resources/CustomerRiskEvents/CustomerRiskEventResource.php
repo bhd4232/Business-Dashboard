@@ -9,6 +9,8 @@ use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
@@ -28,14 +30,60 @@ class CustomerRiskEventResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn ($query) => $query->with(['customer', 'order']))
             ->defaultSort('created_at', 'desc')
             ->columns([
-                TextColumn::make('customer.name')->label(__('Customer'))->searchable()->placeholder('-'),
-                TextColumn::make('order.order_number')->label(__('Order'))->searchable()->placeholder('-'),
-                TextColumn::make('event_type')->badge()->searchable(),
-                TextColumn::make('score_change')->placeholder('0')->sortable(),
-                TextColumn::make('metadata')->label(__('Metadata'))->formatStateUsing(fn ($state): string => is_array($state) ? json_encode($state) : (string) $state)->limit(60),
-                TextColumn::make('created_at')->dateTime()->sortable(),
+                TextColumn::make('customer.name')
+                    ->label(__('Customer'))
+                    ->searchable()
+                    ->placeholder('—')
+                    ->description(fn (CustomerRiskEvent $record): string => $record->created_at?->format('d M Y, H:i') ?: ''),
+                TextColumn::make('order.order_number')
+                    ->label(__('Order'))
+                    ->searchable()
+                    ->placeholder('—')
+                    ->toggleable(),
+                TextColumn::make('event_type')
+                    ->label(__('Event'))
+                    ->badge()
+                    ->searchable()
+                    ->formatStateUsing(fn (string $state): string => __(str($state)->headline()->toString()))
+                    ->color(fn (string $state): string => match (true) {
+                        str_contains($state, 'return'), str_contains($state, 'cancel'), str_contains($state, 'fail') => 'danger',
+                        str_contains($state, 'deliver'), str_contains($state, 'approved') => 'success',
+                        str_contains($state, 'fraud'), str_contains($state, 'review') => 'warning',
+                        default => 'info',
+                    }),
+                TextColumn::make('score_change')
+                    ->label(__('Change'))
+                    ->formatStateUsing(fn ($state): string => (int) $state > 0 ? '+'.(int) $state : (string) (int) $state)
+                    ->color(fn ($state): string => (int) $state < 0 ? 'danger' : ((int) $state > 0 ? 'success' : 'gray'))
+                    ->sortable(),
+                TextColumn::make('metadata')
+                    ->label(__('Metadata'))
+                    ->formatStateUsing(fn ($state): string => is_array($state) ? json_encode($state) : (string) $state)
+                    ->limit(50)
+                    ->wrap()
+                    ->toggleable(),
+                ViewColumn::make('phone_card')
+                    ->view('filament.courier.risk-event-card')
+                    ->label('')
+                    ->hiddenFrom('md')
+                    ->extraAttributes(['class' => 'zz-cl-card-cell']),
+            ])
+            ->filters([
+                SelectFilter::make('event_type')
+                    ->label(__('Event'))
+                    ->options(fn (): array => \App\Support\ModuleGuard::run(
+                        'admin.customer-risk-events.event-types',
+                        fn (): array => CustomerRiskEvent::query()
+                            ->distinct()
+                            ->orderBy('event_type')
+                            ->pluck('event_type')
+                            ->mapWithKeys(fn (string $type): array => [$type => __(str($type)->headline()->toString())])
+                            ->all(),
+                        [],
+                    )),
             ]);
     }
 

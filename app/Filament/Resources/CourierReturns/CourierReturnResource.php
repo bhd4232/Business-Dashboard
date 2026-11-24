@@ -9,6 +9,7 @@ use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\Auth;
@@ -36,25 +37,39 @@ class CourierReturnResource extends Resource
             ->columns([
                 TextColumn::make('booking.tracking_id')
                     ->label(__('Tracking ID'))
-                    ->searchable(),
-                TextColumn::make('booking.order.order_number')
-                    ->label(__('Invoice'))
-                    ->searchable(),
+                    ->searchable(['booking.tracking_id', 'booking.order.order_number', 'provider_reference'])
+                    ->copyable()
+                    ->description(fn (CourierReturn $record): string => $record->booking?->order?->order_number
+                        ? __('Invoice').' '.$record->booking->order->order_number
+                        : __('No invoice')),
                 TextColumn::make('provider.name')
-                    ->label(__('Provider')),
-                TextColumn::make('provider_reference')
-                    ->label(__('Return Reference'))
-                    ->placeholder('-')
-                    ->searchable(),
+                    ->label(__('Provider'))
+                    ->placeholder('—')
+                    ->description(fn (CourierReturn $record): string => $record->provider_reference ?: __('No return reference')),
                 TextColumn::make('status')
                     ->badge()
-                    ->formatStateUsing(fn (?string $state): string => Lang::map(CourierReturn::STATUSES)[$state ?? ''] ?? str($state)->headline()->toString()),
+                    ->formatStateUsing(fn (?string $state): string => __(Lang::map(CourierReturn::STATUSES)[$state ?? ''] ?? str($state)->headline()->toString()))
+                    ->color(fn (?string $state): string => match ($state) {
+                        CourierReturn::STATUS_COMPLETED => 'success',
+                        CourierReturn::STATUS_APPROVED => 'info',
+                        CourierReturn::STATUS_REJECTED => 'danger',
+                        default => 'warning',
+                    }),
                 TextColumn::make('reason')
-                    ->limit(60)
-                    ->placeholder('-'),
+                    ->limit(40)
+                    ->placeholder('—')
+                    ->wrap(),
                 TextColumn::make('requested_at')
-                    ->dateTime()
-                    ->sortable(),
+                    ->dateTime('d M Y, H:i')
+                    ->sortable()
+                    ->description(fn (CourierReturn $record): ?string => $record->resolved_at
+                        ? __('Resolved').' '.$record->resolved_at->format('d M Y, H:i')
+                        : null),
+                ViewColumn::make('phone_card')
+                    ->view('filament.courier.returns-card')
+                    ->label('')
+                    ->hiddenFrom('md')
+                    ->extraAttributes(['class' => 'zz-cl-card-cell']),
             ])
             ->filters([
                 SelectFilter::make('status')

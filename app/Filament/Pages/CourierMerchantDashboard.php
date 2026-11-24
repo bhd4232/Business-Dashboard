@@ -21,6 +21,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
@@ -222,6 +223,11 @@ class CourierMerchantDashboard extends Page implements HasTable
             ->get();
     }
 
+    public function getPageClasses(): array
+    {
+        return [...parent::getPageClasses(), 'zz-list-page', 'zz-cd-page'];
+    }
+
     public function table(Table $table): Table
     {
         return $table
@@ -244,6 +250,10 @@ class CourierMerchantDashboard extends Page implements HasTable
                         default => 'gray',
                     }),
                 TextColumn::make('booked_at')->dateTime()->sortable(),
+                ViewColumn::make('phone_card')
+                    ->view('filament.courier.dashboard-booking-card')
+                    ->label('')
+                    ->hiddenFrom('md'),
             ])
             ->recordUrl(fn (CourierBooking $record): string => CourierBookingResource::getUrl('view', ['record' => $record]))
             ->paginated([5, 10, 25])

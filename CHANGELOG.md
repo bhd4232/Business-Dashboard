@@ -2,6 +2,8 @@
 
 ### Changed
 
+- **Courier operations pages use the shared compact list, card and handover design.** 2026-11-24. Courier returns, status logs, webhook logs, customer blacklists, customer risk events, risk profiles and risk reviews now have real-workflow tabs, compact two-line rows, copyable IDs and one phone card per row; the log pages keep their counts in tabs instead of decorative KPIs. Blacklist create/edit use the open-card form with the sticky save. The handover sheet has a compact filter bar, two live totals, dense rows and phone parcel cards. Payment history shows the confirmed settlement fields and phone cards instead of one column per API key. The courier dashboard gets phone cards for recent returns and consignments and now reads the real `delivered_cod` / `total_margin` values. Risk settings use compact field labels. Workflow, statuses, permissions, money rules, the print route and the live Steadfast fetch are unchanged.
+
 - **Sales automation KPI cards use 2 phone / 5 desktop columns.** 2026-11-23. The 14 existing metrics are back in the previous vertical card design: two cards per row on phones, three on tablets and five on desktop, with five per row ending in a four-card last row. Descriptions are removed from the cards at every width. Formula, query and permissions are unchanged; the "Handed off" status label no longer shows an underscore.
 
 - **Sales automation KPI card gaps are tightened.** 2026-11-23. The gap between the 14 KPI cards is now 0.5rem on phones, tablets and desktop instead of the previous wider native grid gap. The inline caption lines are removed from every card, leaving only the label and value. Metrics, formulas and actions are unchanged.

@@ -1,5 +1,5 @@
 <x-filament-panels::page>
-    <div class="space-y-6">
+    <div class="zz-pv zz-cd-page space-y-6">
         @php
             $providers = $this->providers();
         @endphp
@@ -76,7 +76,7 @@
                             </p>
                         @endunless
 
-                        <div class="grid grid-cols-3 gap-4 text-sm">
+                        <div class="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
                             <div>
                                 <p class="text-gray-500 dark:text-gray-400">{{ __('Total Bookings') }}</p>
                                 <p class="font-semibold text-base">{{ \App\Support\BanglaDigits::numberFormat($row->total) }}</p>
@@ -91,13 +91,13 @@
                             </div>
                             <div>
                                 <p class="text-gray-500 dark:text-gray-400">{{ __('Delivered COD') }}</p>
-                                <p class="font-semibold text-base">{{ \App\Support\MoneyFormatter::screenCurrency($row['amount']) }}</p>
+                                <p class="font-semibold text-base">{{ \App\Support\MoneyFormatter::screenCurrency((float) $row->delivered_cod) }}</p>
                             </div>
                             <div>
                                 <p class="text-gray-500 dark:text-gray-400">{{ __('Margin') }}</p>
                                 <p class="font-semibold text-base">
                                     @if ($row->total_margin !== null)
-                                        {{ \App\Support\MoneyFormatter::screenCurrency($row['amount']) }}
+                                        {{ \App\Support\MoneyFormatter::screenCurrency((float) $row->total_margin) }}
                                     @else
                                         &mdash;
                                     @endif
@@ -173,7 +173,7 @@
             @if ($recentReturns->isEmpty())
                 <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('No return requests yet.') }}</p>
             @else
-                <div class="overflow-x-auto">
+                <div class="zz-cd-table overflow-x-auto">
                     <table class="w-full text-sm">
                         <thead>
                             <tr class="text-left text-gray-500 dark:text-gray-400">
@@ -202,6 +202,12 @@
                             @endforeach
                         </tbody>
                     </table>
+                </div>
+
+                <div class="zz-cd-cards">
+                    @foreach ($recentReturns as $return)
+                        @include('filament.courier.returns-card', ['record' => $return])
+                    @endforeach
                 </div>
             @endif
         </x-filament::section>

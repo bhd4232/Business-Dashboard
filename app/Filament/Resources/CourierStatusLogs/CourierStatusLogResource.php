@@ -10,6 +10,7 @@ use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\Auth;
@@ -31,14 +32,47 @@ class CourierStatusLogResource extends Resource
 
     public static function table(Table $table): Table
     {
+        $statusLabel = fn (?string $state): string => __(Lang::map(CourierBooking::STATUSES)[$state ?? ''] ?? str($state)->headline()->toString());
+        $statusColor = fn (?string $state): string => match ($state) {
+            CourierBooking::STATUS_DELIVERED, CourierBooking::STATUS_PARTIAL_DELIVERED => 'success',
+            CourierBooking::STATUS_RETURNED, CourierBooking::STATUS_CANCELLED, CourierBooking::STATUS_FAILED => 'danger',
+            CourierBooking::STATUS_BOOKING_PENDING, CourierBooking::STATUS_BOOKED, CourierBooking::STATUS_PICKED_UP, CourierBooking::STATUS_IN_TRANSIT => 'warning',
+            default => 'gray',
+        };
+
         return $table->defaultSort('created_at', 'desc')->columns([
-            TextColumn::make('booking.tracking_id')->label(__('Tracking ID'))->searchable(),
-            TextColumn::make('booking.order.order_number')->label(__('Invoice'))->searchable(),
-            TextColumn::make('from_status')->placeholder(__('New'))->badge(),
-            TextColumn::make('to_status')->badge(),
-            TextColumn::make('note')->limit(60),
-            TextColumn::make('creator.name')->label(__('Changed by'))->placeholder(__('System')),
-            TextColumn::make('created_at')->dateTime()->sortable(),
+            TextColumn::make('booking.tracking_id')
+                ->label(__('Tracking ID'))
+                ->searchable(['booking.tracking_id', 'booking.order.order_number'])
+                ->copyable()
+                ->description(fn (CourierStatusLog $record): string => $record->booking?->order?->order_number
+                    ? __('Invoice').' '.$record->booking->order->order_number
+                    : __('No invoice')),
+            TextColumn::make('from_status')
+                ->label(__('From'))
+                ->placeholder(__('New'))
+                ->badge()
+                ->formatStateUsing($statusLabel)
+                ->color($statusColor),
+            TextColumn::make('to_status')
+                ->label(__('To'))
+                ->badge()
+                ->formatStateUsing($statusLabel)
+                ->color($statusColor),
+            TextColumn::make('note')
+                ->limit(40)
+                ->placeholder('—')
+                ->wrap()
+                ->toggleable(),
+            TextColumn::make('creator.name')
+                ->label(__('Changed by'))
+                ->placeholder(__('System'))
+                ->description(fn (CourierStatusLog $record): string => $record->created_at?->format('d M Y, H:i') ?: ''),
+            ViewColumn::make('phone_card')
+                ->view('filament.courier.status-log-card')
+                ->label('')
+                ->hiddenFrom('md')
+                ->extraAttributes(['class' => 'zz-cl-card-cell']),
         ])->filters([SelectFilter::make('to_status')->options(Lang::map(CourierBooking::STATUSES))]);
     }
 
