@@ -1,5 +1,10 @@
 # Update Notes
 
+## 2026-11-24 (later still) — Catch-up command for a group's old projects
+
+Owner request: a terminal command that creates all the past 2-month projects after the start date is set on the dashboard. `AdvanceInvestorGroups` gains `--catch-up`, `--group=`; each call of `InvestorGroupCycleService::advance(confirmCatchUp: true)` makes one project, so it loops until none is created. Tests: `GroupCatchUpCommandTest` (2) + `InvestorGroupCycleTest` pass.
+Commit status: committed and pushed to `claude/beautiful-wright-8nw87u`; not yet on `main`.
+
 ## 2026-11-24 (later) — Pending settlements for a group's old 2-month cycles
 
 Owner request: old group projects should have been settled every two months; make them pending so each can be checked and approved. Owner answers: group projects only, staff enter each cycle's profit, "pending" = draft settlement.
