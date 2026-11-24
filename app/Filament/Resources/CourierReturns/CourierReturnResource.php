@@ -63,12 +63,12 @@ class CourierReturnResource extends Resource
                     ->dateTime('d M Y, H:i')
                     ->sortable()
                     ->description(fn (CourierReturn $record): ?string => $record->resolved_at
-                        ? __('Resolved').' '.$record->resolved_at->format('d M Y, H:i')
+                        ? __('Resolved').' '.$record->resolved_at->localFormat('d M Y, H:i')
                         : null),
                 ViewColumn::make('phone_card')
                     ->view('filament.courier.returns-card')
                     ->label('')
-                    ->hiddenFrom('md')
+                    ->hiddenFrom('lg')
                     ->extraAttributes(['class' => 'zz-cl-card-cell']),
             ])
             ->filters([

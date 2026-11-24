@@ -20,7 +20,7 @@
     <div class="zz-cl-top">
         <div class="zz-cl-identity">
             <b>{{ $log->event ?: __('Event') }}</b>
-            <span>{{ $log->provider?->name ?: __('No provider') }} · {{ $log->created_at?->format('d M Y, H:i') ?: '—' }}</span>
+            <span>{{ $log->provider?->name ?: __('No provider') }} · {{ $log->created_at?->localFormat('d M Y, H:i') ?: '—' }}</span>
         </div>
         <span class="zz-cl-status is-{{ $tone }}">{{ $status }}</span>
     </div>
@@ -36,7 +36,7 @@
 
     @if ($log->processed_at)
         <div class="zz-cl-meta">
-            <span>{{ __('Processed') }} {{ $log->processed_at->format('d M Y, H:i') }}</span>
+            <span>{{ __('Processed') }} {{ $log->processed_at->localFormat('d M Y, H:i') }}</span>
         </div>
     @endif
 </div>

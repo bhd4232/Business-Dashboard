@@ -17,7 +17,7 @@
     <div class="zz-cl-top">
         <div class="zz-cl-identity">
             <b>{{ $booking?->tracking_id ?: __('No tracking ID') }}</b>
-            <span>{{ $booking?->order?->order_number ?: __('No invoice') }} · {{ $return->requested_at?->format('d M Y, H:i') ?: '—' }}</span>
+            <span>{{ $booking?->order?->order_number ?: __('No invoice') }} · {{ $return->requested_at?->localFormat('d M Y, H:i') ?: '—' }}</span>
         </div>
         <span class="zz-cl-status is-{{ $tone }}">{{ $status }}</span>
     </div>
@@ -35,7 +35,7 @@
 
     @if ($return->resolved_at)
         <div class="zz-cl-meta">
-            <span>{{ __('Resolved') }} {{ $return->resolved_at->format('d M Y, H:i') }}</span>
+            <span>{{ __('Resolved') }} {{ $return->resolved_at->localFormat('d M Y, H:i') }}</span>
         </div>
     @endif
 </div>

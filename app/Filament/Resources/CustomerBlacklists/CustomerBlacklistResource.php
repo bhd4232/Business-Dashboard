@@ -95,11 +95,11 @@ class CustomerBlacklistResource extends Resource
                 TextColumn::make('creator.name')
                     ->label(__('Added By'))
                     ->placeholder(__('System'))
-                    ->description(fn (CustomerBlacklist $record): string => $record->created_at?->format('d M Y, H:i') ?: ''),
+                    ->description(fn (CustomerBlacklist $record): string => $record->created_at?->localFormat('d M Y, H:i') ?: ''),
                 ViewColumn::make('phone_card')
                     ->view('filament.courier.blacklist-card')
                     ->label('')
-                    ->hiddenFrom('md')
+                    ->hiddenFrom('lg')
                     ->extraAttributes(['class' => 'zz-cl-card-cell']),
             ])
             ->filters([

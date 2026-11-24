@@ -80,13 +80,13 @@ class CustomerRiskReviewResource extends Resource
                 TextColumn::make('reviewer.name')
                     ->label(__('Reviewed by'))
                     ->placeholder('—')
-                    ->description(fn (CustomerRiskReview $record): string => $record->reviewed_at?->format('d M Y, H:i')
-                        ?: $record->created_at?->format('d M Y, H:i')
+                    ->description(fn (CustomerRiskReview $record): string => $record->reviewed_at?->localFormat('d M Y, H:i')
+                        ?: $record->created_at?->localFormat('d M Y, H:i')
                         ?: ''),
                 ViewColumn::make('phone_card')
                     ->view('filament.courier.risk-review-card')
                     ->label('')
-                    ->hiddenFrom('md')
+                    ->hiddenFrom('lg')
                     ->extraAttributes(['class' => 'zz-cl-card-cell']),
             ])
             ->filters([

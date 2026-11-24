@@ -17,7 +17,7 @@
     <div class="zz-cl-top">
         <div class="zz-cl-identity">
             <b>{{ $review->customer?->name ?: __('Customer') }}</b>
-            <span>{{ $review->order?->order_number ? __('Order').' '.$review->order->order_number : __('No order') }} · {{ $review->created_at?->format('d M Y, H:i') ?: '—' }}</span>
+            <span>{{ $review->order?->order_number ? __('Order').' '.$review->order->order_number : __('No order') }} · {{ $review->created_at?->localFormat('d M Y, H:i') ?: '—' }}</span>
         </div>
         <span class="zz-cl-status is-{{ $statusTone }}">{{ $status }}</span>
     </div>
@@ -35,7 +35,7 @@
     <div class="zz-cl-meta">
         <span>{{ $review->reviewer?->name ? __('Reviewed by').' '.$review->reviewer->name : __('Requested by').' '.($review->requester?->name ?: __('System')) }}</span>
         @if ($review->reviewed_at)
-            <span>{{ $review->reviewed_at->format('d M Y, H:i') }}</span>
+            <span>{{ $review->reviewed_at->localFormat('d M Y, H:i') }}</span>
         @endif
     </div>
 </div>

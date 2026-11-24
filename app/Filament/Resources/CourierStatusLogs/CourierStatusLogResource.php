@@ -67,11 +67,11 @@ class CourierStatusLogResource extends Resource
             TextColumn::make('creator.name')
                 ->label(__('Changed by'))
                 ->placeholder(__('System'))
-                ->description(fn (CourierStatusLog $record): string => $record->created_at?->format('d M Y, H:i') ?: ''),
+                ->description(fn (CourierStatusLog $record): string => $record->created_at?->localFormat('d M Y, H:i') ?: ''),
             ViewColumn::make('phone_card')
                 ->view('filament.courier.status-log-card')
                 ->label('')
-                ->hiddenFrom('md')
+                ->hiddenFrom('lg')
                 ->extraAttributes(['class' => 'zz-cl-card-cell']),
         ])->filters([SelectFilter::make('to_status')->options(Lang::map(CourierBooking::STATUSES))]);
     }

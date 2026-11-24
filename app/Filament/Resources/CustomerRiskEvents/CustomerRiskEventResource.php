@@ -37,7 +37,7 @@ class CustomerRiskEventResource extends Resource
                     ->label(__('Customer'))
                     ->searchable()
                     ->placeholder('—')
-                    ->description(fn (CustomerRiskEvent $record): string => $record->created_at?->format('d M Y, H:i') ?: ''),
+                    ->description(fn (CustomerRiskEvent $record): string => $record->created_at?->localFormat('d M Y, H:i') ?: ''),
                 TextColumn::make('order.order_number')
                     ->label(__('Order'))
                     ->searchable()
@@ -68,7 +68,7 @@ class CustomerRiskEventResource extends Resource
                 ViewColumn::make('phone_card')
                     ->view('filament.courier.risk-event-card')
                     ->label('')
-                    ->hiddenFrom('md')
+                    ->hiddenFrom('lg')
                     ->extraAttributes(['class' => 'zz-cl-card-cell']),
             ])
             ->filters([

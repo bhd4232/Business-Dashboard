@@ -63,12 +63,12 @@ class CourierWebhookLogResource extends Resource
                 ->dateTime('d M Y, H:i')
                 ->sortable()
                 ->description(fn (CourierWebhookLog $record): ?string => $record->processed_at
-                    ? __('Processed').' '.$record->processed_at->format('d M Y, H:i')
+                    ? __('Processed').' '.$record->processed_at->localFormat('d M Y, H:i')
                     : null),
             ViewColumn::make('phone_card')
                 ->view('filament.courier.webhook-log-card')
                 ->label('')
-                ->hiddenFrom('md')
+                ->hiddenFrom('lg')
                 ->extraAttributes(['class' => 'zz-cl-card-cell']),
         ])->filters([SelectFilter::make('status')->options(['pending' => __('Pending'), 'processed' => __('Processed'), 'ignored' => __('Ignored'), 'failed' => __('Failed'), 'rejected' => __('Rejected')])])
             ->recordActions([self::processNowAction()]);

@@ -3,12 +3,14 @@
 ## 2026-11-24 — Courier operations: returns, logs, risk, handover and settlements
 
 What changed:
-- The seven remaining Courier list pages (returns, status/webhook logs, blacklists, risk events, risk profiles, risk reviews) now use the shared list layer: tabs built from real statuses, compact two-line rows, copyable IDs and phone cards. Log pages have no decorative KPI cards.
+- The seven remaining Courier list pages (returns, status/webhook logs, blacklists, risk events, risk profiles, risk reviews) now use the shared list layer: tabs built from real statuses, compact two-line rows, copyable IDs and one card per row below 1024px. Log pages have no decorative KPI cards.
 - Blacklist create/edit use the open-card form and the sticky header save.
 - Handover sheet: compact filter bar, two live totals, dense table and phone parcel cards. The print route and row set are unchanged.
 - Payment history: curated confirmed Steadfast fields and a phone card; the live fetch/cache, refresh and payment-details modal remain.
 - Courier dashboard: recent returns and recent consignments become phone cards; Delivered COD and Margin now read `delivered_cod` / `total_margin` instead of a non-existent array key. Status cards, modal, quick links and balance actions are unchanged.
-- Risk settings: compact field labels; values, validation and save unchanged.
+- Risk settings: compact field labels and no number-input spinners; values, validation and save unchanged.
+- The risk-card fact labels wrap instead of clipping at 320px/390px, and the seven Courier list pages now use cards on tablets too instead of a cut-off table.
+- Courier list dates follow the admin language through `localFormat()`, so Bangla pages no longer mix English month names or digits.
 - Scan parcels and Fraud checker were reviewed and keep their specialised layouts.
 
 Important files:
@@ -25,7 +27,7 @@ Verification:
 - The full `php artisan test` suite was started and reached the Courier tests with no failure, but the single-process run is impractically slow in this container (stopped after 30+ minutes). CI still needs to run the full suite.
 
 Known limits:
-- No screenshots: the in-app browser did not respond here. A visual pass at 320/390/768/1440px, dark mode and Bangla is still needed.
+- Screenshots were captured with headless Chromium at 1440px, 390px, 320px and 768px, in dark mode and Bangla; they live in `docs/design/courier-ops-pilot/screenshots/`. The in-app browser itself did not respond here.
 - The Courier list/card CSS follows the existing per-page `fi-resource-*` pattern in `theme.css`; a future shared design-system CSS would move it.
 
 Commit status:

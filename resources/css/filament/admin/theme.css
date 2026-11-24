@@ -24457,7 +24457,7 @@ a.zz-ai-tool-card:hover {
 
 .zz-cl-facts {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(4.25rem, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr));
     gap: 0.5rem;
     padding: 0.5rem 0.625rem;
     border-radius: 0.625rem;
@@ -24472,14 +24472,12 @@ a.zz-ai-tool-card:hover {
 }
 
 .zz-cl-fact span {
-    overflow: hidden;
     color: var(--ol-muted);
     font-size: 0.625rem;
     font-weight: 600;
     letter-spacing: 0.05em;
-    text-overflow: ellipsis;
+    line-height: 1.2;
     text-transform: uppercase;
-    white-space: nowrap;
 }
 
 .zz-cl-fact b {
@@ -24506,6 +24504,17 @@ a.zz-ai-tool-card:hover {
     display: grid;
     gap: 0.375rem;
     min-width: 0;
+}
+
+.zz-rs-field input[type='number'] {
+    appearance: textfield;
+    -moz-appearance: textfield;
+}
+
+.zz-rs-field input[type='number']::-webkit-inner-spin-button,
+.zz-rs-field input[type='number']::-webkit-outer-spin-button {
+    margin: 0;
+    -webkit-appearance: none;
 }
 
 .zz-rs-label {
@@ -24881,7 +24890,7 @@ a.zz-ai-tool-card:hover {
     display: none;
 }
 
-@media (max-width: 767px) {
+@media (max-width: 1023.98px) {
     :is(
         .fi-resource-courier-returns,
         .fi-resource-courier-status-logs,

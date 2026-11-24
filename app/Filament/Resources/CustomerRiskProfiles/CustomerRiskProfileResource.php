@@ -79,7 +79,7 @@ class CustomerRiskProfileResource extends Resource
             ViewColumn::make('phone_card')
                 ->view('filament.courier.risk-profile-card')
                 ->label('')
-                ->hiddenFrom('md')
+                ->hiddenFrom('lg')
                 ->extraAttributes(['class' => 'zz-cl-card-cell']),
         ])->filters([SelectFilter::make('risk_level')->label(__('Risk level'))->options(Lang::map(CustomerRiskProfile::LEVELS))]);
     }
