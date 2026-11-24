@@ -9833,5 +9833,15 @@
     "Part of this deposit has already been withdrawn, so it cannot be removed.": "Part of this deposit has already been withdrawn, so it cannot be removed.",
     "The money of this deposit is already booked. You need the voucher approval permission to reverse it.": "The money of this deposit is already booked. You need the voucher approval permission to reverse it.",
     "Write why this deposit is removed.": "Write why this deposit is removed.",
-    "You are sending these pictures for the investor, as staff.": "You are sending these pictures for the investor, as staff."
+    "You are sending these pictures for the investor, as staff.": "You are sending these pictures for the investor, as staff.",
+    "Pending check": "Pending check",
+    "Prepare pending settlements": "Prepare pending settlements",
+    "Enter the net profit of each finished cycle. Each one becomes a pending (draft) settlement dated on the day its cycle ended. Nothing is paid until you check and confirm it. Leave a project blank to do it later.": "Enter the net profit of each finished cycle. Each one becomes a pending (draft) settlement dated on the day its cycle ended. Nothing is paid until you check and confirm it. Leave a project blank to do it later.",
+    "Enter the profit of at least one project.": "Enter the profit of at least one project.",
+    ":count pending settlements prepared": ":count pending settlements prepared",
+    "Open each one from Project Settlements, check it, then press Confirm Settlement.": "Open each one from Project Settlements, check it, then press Confirm Settlement.",
+    "Confirm checked settlements": "Confirm checked settlements",
+    "This locks the figures of every checked pending settlement. Payouts can then be marked paid. Only a void (before any payout is paid) can undo it.": "This locks the figures of every checked pending settlement. Payouts can then be marked paid. Only a void (before any payout is paid) can undo it.",
+    ":count settlements confirmed": ":count settlements confirmed",
+    ":count were not pending and were left as they are.": ":count were not pending and were left as they are."
 }

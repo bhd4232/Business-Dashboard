@@ -1,5 +1,13 @@
 # Update Notes
 
+## 2026-11-24 (later) — Pending settlements for a group's old 2-month cycles
+
+Owner request: old group projects should have been settled every two months; make them pending so each can be checked and approved. Owner answers: group projects only, staff enter each cycle's profit, "pending" = draft settlement.
+What changed: new `GroupPendingSettlementService` (`candidates`, `prepare`, `confirmMany`); `ProjectsRelationManager` gets the **Prepare pending settlements** header action and a Settlement column; `ProjectSettlementResource` gets the bulk **Confirm checked settlements**. Drafts use `settled_at` = the cycle's end date. Non-group old projects are not covered.
+Verification: `GroupPendingSettlementTest` (5), plus InfoTip, TranslationParity, Settlement and InvestorGroup filters (313 passed). Not exercised in a browser.
+Needs Bangla review: the 10 new keys, e.g. "Pending check", "Prepare pending settlements".
+Commit status: committed and pushed to `claude/beautiful-wright-8nw87u`; not yet on `main`.
+
 ## 2026-11-24 — KYC form in the portal staff preview
 
 Owner report: the investor portal's KYC page showed no input. Cause: the screenshot was a staff preview, and `Kyc::canSend()` is false in a preview (look-only). Owner request: staff must be able to edit/send it. `Kyc::staffMaySend()` lets a preview by a user with `investments.manage` show the form; `send()` then submits through `KycService::submit()` as `staff` with the staff user's id (same as the office's "Send KYC for the investor"). The notice says "KYC sent for review"; the form's info tip says the pictures are sent for the investor. Everything else in a preview stays look-only. 1 new lang key (en + bn; needs Bangla review). Tests: two new ones in `InvestorPortalStaffEntryTest` (form shown for a manager, hidden and 403 for staff without the permission). The actual picture upload was not exercised in a test or a browser.

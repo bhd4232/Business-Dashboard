@@ -9833,5 +9833,15 @@
     "Part of this deposit has already been withdrawn, so it cannot be removed.": "এই জমার একটি অংশ আগেই তুলে নেওয়া হয়েছে, তাই সরানো যায় না।",
     "The money of this deposit is already booked. You need the voucher approval permission to reverse it.": "এই জমার টাকা আগেই হিসাবে ঢুকে গেছে। উল্টো করতে ভাউচার অনুমোদনের অনুমতি লাগবে।",
     "Write why this deposit is removed.": "এই জমা কেন সরানো হচ্ছে তা লিখুন।",
-    "You are sending these pictures for the investor, as staff.": "আপনি স্টাফ হিসেবে বিনিয়োগকারীর হয়ে এই ছবিগুলো পাঠাচ্ছেন।"
+    "You are sending these pictures for the investor, as staff.": "আপনি স্টাফ হিসেবে বিনিয়োগকারীর হয়ে এই ছবিগুলো পাঠাচ্ছেন।",
+    "Pending check": "যাচাইয়ের অপেক্ষায়",
+    "Prepare pending settlements": "পেন্ডিং সেটেলমেন্ট তৈরি করুন",
+    "Enter the net profit of each finished cycle. Each one becomes a pending (draft) settlement dated on the day its cycle ended. Nothing is paid until you check and confirm it. Leave a project blank to do it later.": "শেষ হওয়া প্রতিটি চক্রের নিট লাভ লিখুন। প্রতিটি চক্রের শেষ তারিখে একটি পেন্ডিং (ড্রাফট) সেটেলমেন্ট তৈরি হবে। যাচাই করে কনফার্ম না করা পর্যন্ত কোনো টাকা দেওয়া হবে না। পরে করতে চাইলে প্রজেক্টটি ফাঁকা রাখুন।",
+    "Enter the profit of at least one project.": "কমপক্ষে একটি প্রজেক্টের লাভ লিখুন।",
+    ":count pending settlements prepared": ":count টি পেন্ডিং সেটেলমেন্ট তৈরি হয়েছে",
+    "Open each one from Project Settlements, check it, then press Confirm Settlement.": "Project Settlements থেকে প্রতিটি খুলে যাচাই করুন, তারপর Confirm Settlement চাপুন।",
+    "Confirm checked settlements": "চেক করা সেটেলমেন্টগুলো কনফার্ম করুন",
+    "This locks the figures of every checked pending settlement. Payouts can then be marked paid. Only a void (before any payout is paid) can undo it.": "এতে চেক করা প্রতিটি পেন্ডিং সেটেলমেন্টের অঙ্ক লক হয়ে যাবে। এরপর পেআউট পরিশোধিত চিহ্নিত করা যাবে। শুধু বাতিল (কোনো পেআউট পরিশোধের আগে) এটি ফেরাতে পারবে।",
+    ":count settlements confirmed": ":count টি সেটেলমেন্ট কনফার্ম হয়েছে",
+    ":count were not pending and were left as they are.": ":count টি পেন্ডিং ছিল না, তাই যেমন ছিল তেমনই রাখা হয়েছে।"
 }
