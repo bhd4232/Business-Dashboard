@@ -27,7 +27,7 @@
 
     @if ($this->canSend())
         <form wire:submit="send" class="flex flex-col gap-6">
-            <x-filament::section :heading="\App\Support\InfoTip::heading(__('Take three pictures'), __('Lay the card flat in good light, without glare. All four corners must be in the picture.'))">
+            <x-filament::section :heading="\App\Support\InfoTip::heading(__('Take three pictures'), __('Lay the card flat in good light, without glare. All four corners must be in the picture.').($this->isStaffPreview() ? ' '.__('You are sending these pictures for the investor, as staff.') : ''))">
                 {{ $this->form }}
             </x-filament::section>
 

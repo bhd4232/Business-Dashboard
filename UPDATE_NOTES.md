@@ -1,5 +1,10 @@
 # Update Notes
 
+## 2026-11-24 — KYC form in the portal staff preview
+
+Owner report: the investor portal's KYC page showed no input. Cause: the screenshot was a staff preview, and `Kyc::canSend()` is false in a preview (look-only). Owner request: staff must be able to edit/send it. `Kyc::staffMaySend()` lets a preview by a user with `investments.manage` show the form; `send()` then submits through `KycService::submit()` as `staff` with the staff user's id (same as the office's "Send KYC for the investor"). The notice says "KYC sent for review"; the form's info tip says the pictures are sent for the investor. Everything else in a preview stays look-only. 1 new lang key (en + bn; needs Bangla review). Tests: two new ones in `InvestorPortalStaffEntryTest` (form shown for a manager, hidden and 403 for staff without the permission). The actual picture upload was not exercised in a test or a browser.
+Commit status: committed and pushed to `claude/beautiful-wright-8nw87u`; not yet on `main`.
+
 ## 2026-11-24 — Investors list toolbar in one row
 
 The pickers were full width because `sm:w-96` / `sm:w-64` are Tailwind utilities that the IMS theme does not compile (`resources/views/filament/investors` is not in its `@source`). The toolbar now uses its own class (`zz-investor-picker`, CSS in `ims-shared-pages.css` and `admin/theme.css`). Checked in a browser on desktop (IMS office); phone width and the admin panel were not checked.

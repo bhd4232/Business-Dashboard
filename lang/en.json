@@ -9832,5 +9832,6 @@
     "A project this deposit is part of has already been settled, so the deposit cannot be removed.": "A project this deposit is part of has already been settled, so the deposit cannot be removed.",
     "Part of this deposit has already been withdrawn, so it cannot be removed.": "Part of this deposit has already been withdrawn, so it cannot be removed.",
     "The money of this deposit is already booked. You need the voucher approval permission to reverse it.": "The money of this deposit is already booked. You need the voucher approval permission to reverse it.",
-    "Write why this deposit is removed.": "Write why this deposit is removed."
+    "Write why this deposit is removed.": "Write why this deposit is removed.",
+    "You are sending these pictures for the investor, as staff.": "You are sending these pictures for the investor, as staff."
 }

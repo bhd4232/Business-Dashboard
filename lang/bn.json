@@ -9832,5 +9832,6 @@
     "A project this deposit is part of has already been settled, so the deposit cannot be removed.": "এই জমা যে প্রজেক্টের অংশ তার নিষ্পত্তি হয়ে গেছে, তাই জমাটি সরানো যায় না।",
     "Part of this deposit has already been withdrawn, so it cannot be removed.": "এই জমার একটি অংশ আগেই তুলে নেওয়া হয়েছে, তাই সরানো যায় না।",
     "The money of this deposit is already booked. You need the voucher approval permission to reverse it.": "এই জমার টাকা আগেই হিসাবে ঢুকে গেছে। উল্টো করতে ভাউচার অনুমোদনের অনুমতি লাগবে।",
-    "Write why this deposit is removed.": "এই জমা কেন সরানো হচ্ছে তা লিখুন।"
+    "Write why this deposit is removed.": "এই জমা কেন সরানো হচ্ছে তা লিখুন।",
+    "You are sending these pictures for the investor, as staff.": "আপনি স্টাফ হিসেবে বিনিয়োগকারীর হয়ে এই ছবিগুলো পাঠাচ্ছেন।"
 }
