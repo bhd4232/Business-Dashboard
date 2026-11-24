@@ -9818,5 +9818,19 @@
     "The cycle length cannot change while automatic cycles are on.": "স্বয়ংক্রিয় সাইকেল চালু থাকা অবস্থায় সাইকেলের মেয়াদ বদলানো যায় না।",
     "Project 2 starts this many months after this date. When you change it, the dates of every project that is not settled follow it.": "২ নম্বর প্রজেক্ট এই তারিখের এতগুলো মাস পরে শুরু হয়। এটি বদলালে নিষ্পত্তি না হওয়া প্রতিটি প্রজেক্টের তারিখও বদলে যায়।",
     "Settlement date": "নিষ্পত্তির তারিখ",
-    "The day this settlement is recorded on. Choose the real day for an old settlement.": "নিষ্পত্তিটি যে দিনে রেকর্ড হবে। পুরনো নিষ্পত্তির ক্ষেত্রে আসল তারিখ বেছে নিন।"
+    "The day this settlement is recorded on. Choose the real day for an old settlement.": "নিষ্পত্তিটি যে দিনে রেকর্ড হবে। পুরনো নিষ্পত্তির ক্ষেত্রে আসল তারিখ বেছে নিন।",
+    "Filter by group": "গ্রুপ অনুযায়ী ফিল্টার",
+    "All groups": "সব গ্রুপ",
+    "Several groups": "একাধিক গ্রুপ",
+    "Remove wrong deposit": "ভুল জমা সরান",
+    "Remove this deposit": "এই জমাটি সরান",
+    "The deposit and its rows in the group's projects go to Trash. If its money was already booked, an opposite voucher of the same amount is made and approved so the account balance is right again. Not possible once a project it is part of has been settled.": "জমাটি এবং গ্রুপের প্রজেক্টে এর সারিগুলো Trash-এ যাবে। এর টাকা আগেই হিসাবে ঢুকে থাকলে একই অঙ্কের একটি উল্টো ভাউচার বানিয়ে অনুমোদন করা হবে, যাতে অ্যাকাউন্টের ব্যালেন্স আগের জায়গায় ফেরে। এর কোনো প্রজেক্ট নিষ্পত্তি হয়ে গেলে এটা করা যায় না।",
+    "Deposit removed. Reversal voucher :number made.": "জমা সরানো হয়েছে। উল্টো ভাউচার :number বানানো হয়েছে।",
+    "Deposit removed.": "জমা সরানো হয়েছে।",
+    "The group is closed, so its deposits are kept as they are.": "গ্রুপ বন্ধ, তাই এর জমাগুলো যেমন আছে তেমনই থাকবে।",
+    "A member who has withdrawn is kept as a record.": "যে সদস্য টাকা তুলে নিয়েছেন তাঁর রেকর্ড রেখে দেওয়া হয়।",
+    "A project this deposit is part of has already been settled, so the deposit cannot be removed.": "এই জমা যে প্রজেক্টের অংশ তার নিষ্পত্তি হয়ে গেছে, তাই জমাটি সরানো যায় না।",
+    "Part of this deposit has already been withdrawn, so it cannot be removed.": "এই জমার একটি অংশ আগেই তুলে নেওয়া হয়েছে, তাই সরানো যায় না।",
+    "The money of this deposit is already booked. You need the voucher approval permission to reverse it.": "এই জমার টাকা আগেই হিসাবে ঢুকে গেছে। উল্টো করতে ভাউচার অনুমোদনের অনুমতি লাগবে।",
+    "Write why this deposit is removed.": "এই জমা কেন সরানো হচ্ছে তা লিখুন।"
 }

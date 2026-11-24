@@ -9818,5 +9818,19 @@
     "The cycle length cannot change while automatic cycles are on.": "The cycle length cannot change while automatic cycles are on.",
     "Project 2 starts this many months after this date. When you change it, the dates of every project that is not settled follow it.": "Project 2 starts this many months after this date. When you change it, the dates of every project that is not settled follow it.",
     "Settlement date": "Settlement date",
-    "The day this settlement is recorded on. Choose the real day for an old settlement.": "The day this settlement is recorded on. Choose the real day for an old settlement."
+    "The day this settlement is recorded on. Choose the real day for an old settlement.": "The day this settlement is recorded on. Choose the real day for an old settlement.",
+    "Filter by group": "Filter by group",
+    "All groups": "All groups",
+    "Several groups": "Several groups",
+    "Remove wrong deposit": "Remove wrong deposit",
+    "Remove this deposit": "Remove this deposit",
+    "The deposit and its rows in the group's projects go to Trash. If its money was already booked, an opposite voucher of the same amount is made and approved so the account balance is right again. Not possible once a project it is part of has been settled.": "The deposit and its rows in the group's projects go to Trash. If its money was already booked, an opposite voucher of the same amount is made and approved so the account balance is right again. Not possible once a project it is part of has been settled.",
+    "Deposit removed. Reversal voucher :number made.": "Deposit removed. Reversal voucher :number made.",
+    "Deposit removed.": "Deposit removed.",
+    "The group is closed, so its deposits are kept as they are.": "The group is closed, so its deposits are kept as they are.",
+    "A member who has withdrawn is kept as a record.": "A member who has withdrawn is kept as a record.",
+    "A project this deposit is part of has already been settled, so the deposit cannot be removed.": "A project this deposit is part of has already been settled, so the deposit cannot be removed.",
+    "Part of this deposit has already been withdrawn, so it cannot be removed.": "Part of this deposit has already been withdrawn, so it cannot be removed.",
+    "The money of this deposit is already booked. You need the voucher approval permission to reverse it.": "The money of this deposit is already booked. You need the voucher approval permission to reverse it.",
+    "Write why this deposit is removed.": "Write why this deposit is removed."
 }

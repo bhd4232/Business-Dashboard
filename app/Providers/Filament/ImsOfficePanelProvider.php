@@ -135,6 +135,11 @@ class ImsOfficePanelProvider extends PanelProvider
                     Route::get('project-reports/{report}/pdf', [ImsOfficeFileController::class, 'projectReport'])->whereNumber('report')->name('project-report');
                 });
             })
+            ->renderHook(
+                \Filament\Tables\View\TablesRenderHook::TOOLBAR_START,
+                fn (): View => view('filament.investors.list-toolbar', ['projects' => InvestorResource::projectFilterOptions(), 'groups' => InvestorResource::groupFilterOptions()]),
+                scopes: \App\Filament\Resources\Investors\Pages\ListInvestors::class,
+            )
             ->renderHook(PanelsRenderHook::BODY_START, fn (): View => view('filament.ims.icon-rail', ['rail' => OfficeNavigation::rail()]))
             // Phones and tablets: the bottom tab bar with its sheets (DESIGN.md §6.2).
             ->renderHook(PanelsRenderHook::BODY_END, fn (): View => view('filament.ims.office.mobile-nav'))

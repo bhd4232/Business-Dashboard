@@ -19,6 +19,8 @@ use App\Models\Investment;
 use App\Models\InvestmentDocument;
 use App\Models\InvestmentProject;
 use App\Models\Investor;
+use App\Models\InvestorGroup;
+use App\Models\InvestorGroupMember;
 use App\Services\CompanyContext;
 use App\Services\CompanyStorageService;
 use App\Support\CompanyScopedUnique;
@@ -306,6 +308,17 @@ class InvestorResource extends Resource
                         filled($data['values'] ?? null),
                         fn (Builder $query): Builder => $query->whereHas('investments', fn (Builder $investments) => $investments->whereIn('project_id', $data['values'])),
                     )),
+                SelectFilter::make('group')
+                    ->label(__('Group'))
+                    ->multiple()
+                    ->searchable()
+                    ->options(fn (): array => self::groupFilterOptions())
+                    ->query(fn (Builder $query, array $data): Builder => $query->when(
+                        filled($data['values'] ?? null),
+                        fn (Builder $query): Builder => $query->whereHas('groupMemberships', fn (Builder $members) => $members
+                            ->whereIn('group_id', $data['values'])
+                            ->where('status', '!=', InvestorGroupMember::STATUS_WITHDRAWN)),
+                    )),
                 SelectFilter::make('investment_status')
                     ->label(__('Status'))
                     ->options([Investor::STATUS_ACTIVE => __('Active'), Investor::STATUS_WITHDRAWN => __('Withdrawn')])
@@ -374,6 +387,20 @@ class InvestorResource extends Resource
                         ->deselectRecordsAfterCompletion(),
                 ]),
             ]);
+    }
+
+    /**
+     * Groups offered by the investor list's group filter, oldest first.
+     *
+     * @return array<int, string> group id => "G1 — Group-1"
+     */
+    public static function groupFilterOptions(): array
+    {
+        return InvestorGroup::query()
+            ->orderBy('id')
+            ->get()
+            ->mapWithKeys(fn (InvestorGroup $group): array => [$group->getKey() => trim(($group->group_code ? $group->group_code.' — ' : '').$group->name)])
+            ->all();
     }
 
     /**

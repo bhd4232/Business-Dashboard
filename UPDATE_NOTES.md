@@ -1,5 +1,18 @@
 # Update Notes
 
+## 2026-11-24 (latest) — Remove a wrong deposit from a running group; investor list group filter
+
+Owner request: an investor's deposit was entered twice in running group G1 (both vouchers approved), and no Delete existed (group rows are copies of members; a running group's Members tab allowed no delete and a voucher blocked it). Owner chose: Trash it with its voucher, reversing the money with an opposite voucher. Also: the Investors list had no group filter.
+
+What changed: new `GroupDepositCorrectionService` (refusal rules, cancel/reject of an unapproved voucher, reversal debit voucher `investor_payout` approved by the same user, rows and member to Trash, audit `investor_group_deposit_removed`); `InvestorGroupMember::$removalAllowed` lets `deleting` pass for this service only; **Remove wrong deposit** action on `MembersRelationManager`; `TypeToConfirmDelete::fields()` / `nameOf()` made public; Investors list: `group` filter, `setGroupFilter()`, group picker in `list-toolbar.blade.php`, toolbar hook also registered in `ImsOfficePanelProvider`. 17 new lang keys (en + bn).
+
+Known limits: the reversal uses the existing `investor_payout` transaction type (as a deposit withdrawal does); a removed deposit cannot be restored from Trash (the member's restore is refused once a group has run). Not checked in a browser. Later projects of the group no longer include the member.
+
+Needs Bangla review: the 17 new keys.
+
+Verification: `GroupDepositCorrectionTest` (4 tests), plus 749 tests of the Investor / Investment / InfoTip / TranslationParity / Trash families pass.
+Commit status: committed and pushed to `claude/beautiful-wright-8nw87u`; not yet on `main`.
+
 ## 2026-11-23 — Purchases custom-cost label fix
 
 What changed:

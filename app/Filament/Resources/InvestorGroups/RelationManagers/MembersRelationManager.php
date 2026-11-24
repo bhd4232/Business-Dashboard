@@ -9,9 +9,11 @@ use App\Models\Investment;
 use App\Models\Investor;
 use App\Models\InvestorGroup;
 use App\Models\InvestorGroupMember;
+use App\Services\Investment\GroupDepositCorrectionService;
 use App\Services\Investment\InvestmentWithdrawalService;
 use App\Services\Investment\InvestorGroupService;
 use App\Support\ImsPanelLinks;
+use App\Support\TypeToConfirmDelete;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
@@ -143,8 +145,44 @@ class MembersRelationManager extends RelationManager
                 $this->withdrawAction(),
                 DeleteAction::make()
                     ->visible(fn (InvestorGroupMember $record): bool => $this->mayAdd() && ! $record->isWithdrawn() && blank($record->voucher_id)),
+                $this->removeWrongDepositAction(),
                 ...$this->trashRecordActions(),
             ]);
+    }
+
+    /** A deposit entered by mistake in a group that is already running: Trash it and reverse its money. */
+    private function removeWrongDepositAction(): Action
+    {
+        return TypeToConfirmDelete::apply(Action::make('removeWrongDeposit'), permanent: false)
+            ->label(__('Remove wrong deposit'))
+            ->icon('heroicon-o-trash')
+            ->color('danger')
+            ->visible(fn (InvestorGroupMember $record): bool => ! $this->showTrash
+                && InvestorGroupResource::canManage()
+                && $this->group()->isRunning()
+                && ! $record->isWithdrawn())
+            ->modalHeading(__('Remove this deposit'))
+            ->modalDescription(__('The deposit and its rows in the group\'s projects go to Trash. If its money was already booked, an opposite voucher of the same amount is made and approved so the account balance is right again. Not possible once a project it is part of has been settled.'))
+            ->schema(fn (Action $action): array => [
+                ...TypeToConfirmDelete::fields(TypeToConfirmDelete::nameOf($action), isCount: false),
+                Textarea::make('reason')->label(__('Reason'))->rows(2)->required(),
+            ])
+            ->action(function (InvestorGroupMember $record, array $data, Action $action): void {
+                abort_unless(InvestorGroupResource::canManage(), 403);
+
+                try {
+                    $reversal = app(GroupDepositCorrectionService::class)->remove($record, (string) $data['reason'], auth()->user());
+                } catch (ValidationException $exception) {
+                    Notification::make()->danger()->title(collect($exception->errors())->flatten()->first())->send();
+                    $action->halt();
+
+                    return;
+                }
+
+                Notification::make()->success()
+                    ->title($reversal ? __('Deposit removed. Reversal voucher :number made.', ['number' => $reversal->voucher_number]) : __('Deposit removed.'))
+                    ->send();
+            });
     }
 
     private function withdrawAction(): Action
