@@ -56,6 +56,10 @@ badges instead.
 - `php artisan test --filter='CourierLogsPilotTest|CourierPaymentHistoryPilotTest|CourierIntegrationTest|CourierHandoverSheetTest'`
   — 47 passed, 255 assertions.
 - `php artisan test --filter='InfoTip|TranslationParity'` — 111 passed.
+- `php artisan test --filter=Courier` — 241 passed, 1,535 assertions.
+- The unfiltered suite was started and reached the Courier tests with no
+  failure, but was stopped after 30+ minutes; the single-process run is
+  impractically slow in this container. CI should run it in full.
 - `npm run build` passes with `NODE_OPTIONS=--max-old-space-size=4096` on this
   machine (the default Node heap ran out while compiling the theme).
 

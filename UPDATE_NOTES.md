@@ -20,15 +20,16 @@ Important files:
 Verification:
 - `php artisan test --filter='CourierLogsPilotTest|CourierPaymentHistoryPilotTest|CourierIntegrationTest|CourierHandoverSheetTest'` — 47 passed, 255 assertions.
 - `php artisan test --filter='InfoTip|TranslationParity'` — 111 passed.
+- `php artisan test --filter=Courier` — 241 passed, 1,535 assertions (all courier suites, status flow, webhooks, payments, risk and storefront courier checks).
 - `npm run build` completed with `NODE_OPTIONS=--max-old-space-size=4096`.
-- Full suite result is recorded below before handoff.
+- The full `php artisan test` suite was started and reached the Courier tests with no failure, but the single-process run is impractically slow in this container (stopped after 30+ minutes). CI still needs to run the full suite.
 
 Known limits:
 - No screenshots: the in-app browser did not respond here. A visual pass at 320/390/768/1440px, dark mode and Bangla is still needed.
 - The Courier list/card CSS follows the existing per-page `fi-resource-*` pattern in `theme.css`; a future shared design-system CSS would move it.
 
 Commit status:
-- Feature branch `feature/erp-pages-pilot`; not merged to `main`.
+- Committed locally on `feature/erp-pages-pilot`; push is blocked because this checkout has no GitHub credentials. Not merged to `main`.
 
 ## 2026-11-23 — Purchases custom-cost label fix
 
