@@ -2,6 +2,7 @@
 
 ### Changed
 
+- **Investors list toolbar redesigned.** Owner request 2026-11-24. The project and group pickers sat full width one under the other. They now share one row with the search field and the filter button, with the same height and look as the search field (a single column on a phone).
 - **Sales automation KPI cards use 2 phone / 5 desktop columns.** 2026-11-23. The 14 existing metrics are back in the previous vertical card design: two cards per row on phones, three on tablets and five on desktop, with five per row ending in a four-card last row. Descriptions are removed from the cards at every width. Formula, query and permissions are unchanged; the "Handed off" status label no longer shows an underscore.
 
 - **Sales automation KPI card gaps are tightened.** 2026-11-23. The gap between the 14 KPI cards is now 0.5rem on phones, tablets and desktop instead of the previous wider native grid gap. The inline caption lines are removed from every card, leaving only the label and value. Metrics, formulas and actions are unchanged.

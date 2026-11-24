@@ -1,5 +1,10 @@
 # Update Notes
 
+## 2026-11-24 — Investors list toolbar in one row
+
+The pickers were full width because `sm:w-96` / `sm:w-64` are Tailwind utilities that the IMS theme does not compile (`resources/views/filament/investors` is not in its `@source`). The toolbar now uses its own class (`zz-investor-picker`, CSS in `ims-shared-pages.css` and `admin/theme.css`). Checked in a browser on desktop (IMS office); phone width and the admin panel were not checked.
+Commit status: committed and pushed to `claude/beautiful-wright-8nw87u`; not yet on `main`.
+
 ## 2026-11-24 (latest) — Remove a wrong deposit from a running group; investor list group filter
 
 Owner request: an investor's deposit was entered twice in running group G1 (both vouchers approved), and no Delete existed (group rows are copies of members; a running group's Members tab allowed no delete and a voucher blocked it). Owner chose: Trash it with its voucher, reversing the money with an opposite voucher. Also: the Investors list had no group filter.
