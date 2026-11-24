@@ -9476,5 +9476,16 @@
     "Waiting for your confirmation": "Waiting for your confirmation",
     ":count files copied.": ":count files copied.",
     ":count files would be copied.": ":count files would be copied.",
-    "The rows waiting for your yes are listed in :path. Set \"confirm\": true on the ones to import, then run again with --apply --confirm=:path.": "The rows waiting for your yes are listed in :path. Set \"confirm\": true on the ones to import, then run again with --apply --confirm=:path."
+    "The rows waiting for your yes are listed in :path. Set \"confirm\": true on the ones to import, then run again with --apply --confirm=:path.": "The rows waiting for your yes are listed in :path. Set \"confirm\": true on the ones to import, then run again with --apply --confirm=:path.",
+    ":count reviews were skipped because their product is not imported (a demo product that was not confirmed, or one that failed).": ":count reviews were skipped because their product is not imported (a demo product that was not confirmed, or one that failed).",
+    "Category \":name\" already exists here (kept as it is).": "Category \":name\" already exists here (kept as it is).",
+    "Marked \"featured\" on the old site (the ERP takes featured products from Offers, so put them into one): :names": "Marked \"featured\" on the old site (the ERP takes featured products from Offers, so put them into one): :names",
+    "Product \":name\" has no category here (its category was not imported).": "Product \":name\" has no category here (its category was not imported).",
+    "Product \":name\" has the stock status \":status\", which is not known: set to \"on request\".": "Product \":name\" has the stock status \":status\", which is not known: set to \"on request\".",
+    "Product \":name\" is already here (:how): kept as it is, nothing copied.": "Product \":name\" is already here (:how): kept as it is, nothing copied.",
+    "Product \":name\" was set to show its price but has none: its price stays hidden.": "Product \":name\" was set to show its price but has none: its price stays hidden.",
+    "Product \":name\": the minimum order \":text\" could not be read as a number, so it is left empty.": "Product \":name\": the minimum order \":text\" could not be read as a number, so it is left empty.",
+    "The old site listed categories in a manual order; the ERP lists them by name, so that order is not kept.": "The old site listed categories in a manual order; the ERP lists them by name, so that order is not kept.",
+    "same address \":slug\"": "same address \":slug\"",
+    "the old ERP link \":reference\" matches SKU :sku": "the old ERP link \":reference\" matches SKU :sku"
 }

@@ -6,9 +6,12 @@ use App\Models\Company;
 use App\Services\CompanyContext;
 use App\Services\CompanyStorageService;
 use App\Services\NoorImport\Importers\BlogImporter;
+use App\Services\NoorImport\Importers\CategoryImporter;
 use App\Services\NoorImport\Importers\CertificationImporter;
 use App\Services\NoorImport\Importers\FaqImporter;
 use App\Services\NoorImport\Importers\PartnerImporter;
+use App\Services\NoorImport\Importers\ProductImporter;
+use App\Services\NoorImport\Importers\ProductReviewImporter;
 use App\Services\NoorImport\Importers\ProjectImporter;
 use App\Services\NoorImport\Importers\StatImporter;
 use App\Services\NoorImport\Importers\TestimonialImporter;
@@ -30,6 +33,9 @@ class NoorImportService
 {
     /** @var list<class-string<Importer>> in the order they run */
     public const IMPORTERS = [
+        CategoryImporter::class,
+        ProductImporter::class,
+        ProductReviewImporter::class,
         TestimonialImporter::class,
         FaqImporter::class,
         StatImporter::class,

@@ -9476,5 +9476,16 @@
     "Waiting for your confirmation": "আপনার নিশ্চিতকরণের অপেক্ষায়",
     ":count files copied.": ":count টি ফাইল কপি হয়েছে।",
     ":count files would be copied.": ":count টি ফাইল কপি হতো।",
-    "The rows waiting for your yes are listed in :path. Set \"confirm\": true on the ones to import, then run again with --apply --confirm=:path.": "আপনার সম্মতির অপেক্ষায় থাকা সারিগুলো :path-এ আছে। যেগুলো ইমপোর্ট করতে চান সেগুলোতে \"confirm\": true করুন, তারপর --apply --confirm=:path দিয়ে আবার চালান।"
+    "The rows waiting for your yes are listed in :path. Set \"confirm\": true on the ones to import, then run again with --apply --confirm=:path.": "আপনার সম্মতির অপেক্ষায় থাকা সারিগুলো :path-এ আছে। যেগুলো ইমপোর্ট করতে চান সেগুলোতে \"confirm\": true করুন, তারপর --apply --confirm=:path দিয়ে আবার চালান।",
+    ":count reviews were skipped because their product is not imported (a demo product that was not confirmed, or one that failed).": ":count টি রিভিউ বাদ গেছে, কারণ তাদের পণ্য ইমপোর্ট হয়নি (সম্মতি না পাওয়া ডেমো পণ্য, অথবা যেটি ব্যর্থ হয়েছে)।",
+    "Category \":name\" already exists here (kept as it is).": "\":name\" ক্যাটাগরি এখানে আগে থেকেই আছে (যেমন আছে তেমনই রাখা হয়েছে)।",
+    "Marked \"featured\" on the old site (the ERP takes featured products from Offers, so put them into one): :names": "পুরনো সাইটে \"ফিচার্ড\" চিহ্নিত ছিল (ERP ফিচার্ড পণ্য নেয় অফার থেকে, তাই এগুলো একটি অফারে রাখুন): :names",
+    "Product \":name\" has no category here (its category was not imported).": "\":name\" পণ্যের এখানে কোনো ক্যাটাগরি নেই (তার ক্যাটাগরি ইমপোর্ট হয়নি)।",
+    "Product \":name\" has the stock status \":status\", which is not known: set to \"on request\".": "\":name\" পণ্যের স্টক অবস্থা \":status\", যা চেনা নয়: \"অনুরোধে\" করা হয়েছে।",
+    "Product \":name\" is already here (:how): kept as it is, nothing copied.": "\":name\" পণ্য এখানে আগে থেকেই আছে (:how): যেমন আছে তেমনই রাখা হয়েছে, কিছু কপি হয়নি।",
+    "Product \":name\" was set to show its price but has none: its price stays hidden.": "\":name\" পণ্যে দাম দেখানোর সুইচ চালু ছিল কিন্তু দাম নেই: দাম লুকানো থাকবে।",
+    "Product \":name\": the minimum order \":text\" could not be read as a number, so it is left empty.": "\":name\" পণ্য: সর্বনিম্ন অর্ডার \":text\" সংখ্যা হিসেবে পড়া যায়নি, তাই ফাঁকা রাখা হয়েছে।",
+    "The old site listed categories in a manual order; the ERP lists them by name, so that order is not kept.": "পুরনো সাইটে ক্যাটাগরি হাতে সাজানো ছিল; ERP নাম অনুযায়ী সাজায়, তাই সেই ক্রম রাখা হয়নি।",
+    "same address \":slug\"": "একই address \":slug\"",
+    "the old ERP link \":reference\" matches SKU :sku": "পুরনো ERP লিংক \":reference\" SKU :sku-র সঙ্গে মেলে"
 }

@@ -17,6 +17,19 @@
     "isActive": true,
     "createdAt": "2026-11-23T17:30:49.620Z",
     "updatedAt": "2026-11-23T17:30:49.620Z"
+   },
+   {
+    "id": "cmwtjkuqc00008dh8inverters",
+    "slug": "inverters",
+    "name": "Inverters",
+    "nameBn": "ইনভার্টার",
+    "description": "Hybrid and string inverters",
+    "descriptionBn": null,
+    "image": null,
+    "sortOrder": 2,
+    "isActive": true,
+    "createdAt": "2026-11-23T17:30:49.621Z",
+    "updatedAt": "2026-11-23T17:30:49.621Z"
    }
   ],
   "Product": [
@@ -26,31 +39,31 @@
     "name": "Jinko 620W",
     "nameBn": "জিঙ্কো ৬২০ ওয়াট",
     "categoryId": "cmwtjkuqc00007dh8kj5svwop",
-    "shortDescription": null,
-    "shortDescriptionBn": null,
-    "description": null,
+    "shortDescription": "620 W N-type panel",
+    "shortDescriptionBn": "৬২০ ওয়াট প্যানেল",
+    "description": "Tier-1 N-type module.\nTen-year product warranty.",
     "descriptionBn": null,
     "brand": "Jinko",
     "model": "JKM620N",
     "stockStatus": "IN_STOCK",
     "moq": "10 pcs",
     "moqBn": null,
-    "leadTime": null,
-    "leadTimeBn": null,
+    "leadTime": "2 weeks",
+    "leadTimeBn": "২ সপ্তাহ",
     "priceBdt": 21000,
     "showPrice": true,
     "datasheetUrl": "/uploads/docs/jkm620.pdf",
-    "isFeatured": false,
+    "isFeatured": true,
     "isActive": true,
     "isDemo": false,
     "sortOrder": 0,
-    "metaTitle": null,
+    "metaTitle": "Jinko 620W",
     "metaTitleBn": null,
-    "metaDescription": null,
+    "metaDescription": "Buy Jinko 620W",
     "metaDescriptionBn": null,
     "erpProductId": null,
     "erpSyncedAt": null,
-    "createdAt": "2026-11-23T17:30:49.624Z",
+    "createdAt": "2025-03-01T09:00:00.000Z",
     "updatedAt": "2026-11-23T17:30:49.624Z"
    },
    {
@@ -85,6 +98,105 @@
     "erpSyncedAt": null,
     "createdAt": "2026-11-23T17:30:49.627Z",
     "updatedAt": "2026-11-23T17:30:49.627Z"
+   },
+   {
+    "id": "cmwtjkuqg00028dh8longi550w",
+    "slug": "longi-550w",
+    "name": "Longi 550W",
+    "nameBn": "লংই ৫৫০ ওয়াট",
+    "categoryId": "cmwtjkuqc00007dh8kj5svwop",
+    "shortDescription": null,
+    "shortDescriptionBn": null,
+    "description": null,
+    "descriptionBn": null,
+    "brand": "Longi",
+    "model": "LR5-550",
+    "stockStatus": "INCOMING",
+    "moq": "1 container (400 pcs)",
+    "moqBn": null,
+    "leadTime": "30 days",
+    "leadTimeBn": "৩০ দিন",
+    "priceBdt": null,
+    "showPrice": true,
+    "datasheetUrl": "{\"datasheet\": \"/uploads/docs/longi.pdf\", \"warranty\": \"/uploads/docs/longi-w.pdf\", \"manual\": \"#\", \"testReport\": \"https://example.com/x.pdf\", \"packingSheet\": \"https://files.example.org/pack.pdf\"}",
+    "isFeatured": true,
+    "isActive": true,
+    "isDemo": false,
+    "sortOrder": 0,
+    "metaTitle": null,
+    "metaTitleBn": null,
+    "metaDescription": null,
+    "metaDescriptionBn": null,
+    "erpProductId": null,
+    "erpSyncedAt": null,
+    "createdAt": "2026-01-10T08:00:00.000Z",
+    "updatedAt": "2026-11-23T17:30:49.630Z"
+   },
+   {
+    "id": "cmwtjkuqg00038dh8growatt10",
+    "slug": "growatt-10kw",
+    "name": "Growatt 10 kW Inverter",
+    "nameBn": null,
+    "categoryId": "cmwtjkuqc00008dh8inverters",
+    "shortDescription": null,
+    "shortDescriptionBn": null,
+    "description": null,
+    "descriptionBn": null,
+    "brand": "Growatt",
+    "model": "JKM620N",
+    "stockStatus": "WEIRD",
+    "moq": "Min. 5 sets",
+    "moqBn": null,
+    "leadTime": null,
+    "leadTimeBn": null,
+    "priceBdt": 150000,
+    "showPrice": false,
+    "datasheetUrl": null,
+    "isFeatured": false,
+    "isActive": false,
+    "isDemo": false,
+    "sortOrder": 0,
+    "metaTitle": null,
+    "metaTitleBn": null,
+    "metaDescription": null,
+    "metaDescriptionBn": null,
+    "erpProductId": "SKU-GRW",
+    "erpSyncedAt": null,
+    "createdAt": "2026-11-23T17:30:49.630Z",
+    "updatedAt": "2026-11-23T17:30:49.630Z"
+   },
+   {
+    "id": "cmwtjkuqg00048dh8erplinked",
+    "slug": "erp-linked",
+    "name": "ERP linked panel",
+    "nameBn": null,
+    "categoryId": "cmwtjkuqc00007dh8kj5svwop",
+    "shortDescription": null,
+    "shortDescriptionBn": null,
+    "description": "From the ERP",
+    "descriptionBn": null,
+    "brand": null,
+    "model": "ERP-1",
+    "stockStatus": "IN_STOCK",
+    "moq": "১০ পিস",
+    "moqBn": null,
+    "leadTime": null,
+    "leadTimeBn": null,
+    "priceBdt": 9000,
+    "showPrice": true,
+    "datasheetUrl": null,
+    "isFeatured": false,
+    "isActive": true,
+    "isDemo": false,
+    "sortOrder": 0,
+    "metaTitle": null,
+    "metaTitleBn": null,
+    "metaDescription": null,
+    "metaDescriptionBn": null,
+    "erpProductId": "ERP-100",
+    "erpSyncedAt": null,
+    "createdAt": "2026-11-23T17:30:49.630Z",
+    "updatedAt": "2026-11-23T17:30:49.630Z"
    }
   ],
   "ProductImage": [
@@ -95,6 +207,30 @@
     "alt": "Jinko panel",
     "altBn": "জিঙ্কো প্যানেল",
     "sortOrder": 0
+   },
+   {
+    "id": "img-l1",
+    "productId": "cmwtjkuqg00028dh8longi550w",
+    "url": "/uploads/products/longi-1.jpg",
+    "alt": "Longi front",
+    "altBn": null,
+    "sortOrder": 0
+   },
+   {
+    "id": "img-l2",
+    "productId": "cmwtjkuqg00028dh8longi550w",
+    "url": "/uploads/products/longi-2.jpg",
+    "alt": "Longi back",
+    "altBn": null,
+    "sortOrder": 1
+   },
+   {
+    "id": "img-l3",
+    "productId": "cmwtjkuqg00028dh8longi550w",
+    "url": "https://cdn.example.org/longi-3.jpg",
+    "alt": "Longi side",
+    "altBn": null,
+    "sortOrder": 2
    }
   ],
   "ProductSpec": [
@@ -106,6 +242,33 @@
     "value": "620 W",
     "valueBn": "৬২০ ওয়াট",
     "sortOrder": 0
+   },
+   {
+    "id": "spec-l1",
+    "productId": "cmwtjkuqg00028dh8longi550w",
+    "label": "Power",
+    "labelBn": "ক্ষমতা",
+    "value": "550 W",
+    "valueBn": "৫৫০ ওয়াট",
+    "sortOrder": 0
+   },
+   {
+    "id": "spec-l2",
+    "productId": "cmwtjkuqg00028dh8longi550w",
+    "label": "Efficiency",
+    "labelBn": null,
+    "value": "21.3 %",
+    "valueBn": null,
+    "sortOrder": 1
+   },
+   {
+    "id": "spec-l3",
+    "productId": "cmwtjkuqg00028dh8longi550w",
+    "label": "Empty value",
+    "labelBn": null,
+    "value": "",
+    "valueBn": null,
+    "sortOrder": 2
    }
   ],
   "ProductReview": [
@@ -120,7 +283,59 @@
     "body": "Good panel, fast delivery.",
     "status": "APPROVED",
     "source": "PUBLIC",
-    "createdAt": "2026-11-23T17:30:49.670Z"
+    "createdAt": "2026-02-01T10:00:00.000Z"
+   },
+   {
+    "id": "rev-2",
+    "productId": "cmwtjkuqg00028dh8longi550w",
+    "authorName": "Selim",
+    "authorRole": null,
+    "company": null,
+    "rating": 4,
+    "title": null,
+    "body": "Waiting for the first batch.",
+    "status": "PENDING",
+    "source": "PUBLIC",
+    "createdAt": "2026-03-01T10:00:00.000Z"
+   },
+   {
+    "id": "rev-3",
+    "productId": "cmwtjkuqg00027dh8a1egwp3n",
+    "authorName": "Dina Rahman",
+    "authorRole": "Engineer",
+    "company": "Rahman Solar",
+    "rating": 2,
+    "title": "Slow delivery",
+    "body": "Took a month to arrive.",
+    "status": "REJECTED",
+    "source": "PUBLIC",
+    "createdAt": "2026-03-05T10:00:00.000Z"
+   },
+   {
+    "id": "rev-4",
+    "productId": "cmwtjkuqj00067dh8yy2idem4",
+    "authorName": "Demo reviewer",
+    "authorRole": null,
+    "company": null,
+    "rating": 5,
+    "title": null,
+    "body": "A demo review.",
+    "status": "APPROVED",
+    "source": "ADMIN",
+    "createdAt": "2026-03-06T10:00:00.000Z"
+   },
+   {
+    "id": "rev-5",
+    "productId": "cmwtjkuqg00048dh8erplinked",
+    "authorName": "Hasan",
+    "authorRole": null,
+    "company": null,
+    "rating": 5,
+    "title": null,
+    "body": "Works well.",
+    "status": "APPROVED",
+    "source": "PUBLIC",
+    "createdAt": "2026-03-07T10:00:00.000Z"
    }
   ],
   "QuoteRequest": [
@@ -429,15 +644,45 @@
    "size": 9,
    "file": "files/c2e19de7739f2c1e732639b12891c358885999c8.bin"
   },
+  "/uploads/categories/panels.jpg": {
+   "contentType": "image/jpeg",
+   "size": 10,
+   "file": "files/24ecd99fc2daf39c59609555f1d36eda1757ad73.bin"
+  },
   "/uploads/certs/bsrea.png": {
    "contentType": "image/png",
    "size": 7,
    "file": "files/08d0d14b6cf3b88790f4cff16d227151377160d5.bin"
   },
+  "/uploads/docs/jkm620.pdf": {
+   "contentType": "application/pdf",
+   "size": 11,
+   "file": "files/5e36dac254e2077e69b0c209fe4f0f4c20f6500c.bin"
+  },
+  "/uploads/docs/longi-w.pdf": {
+   "contentType": "application/pdf",
+   "size": 19,
+   "file": "files/112f292e9f6105a799ea62c5f47c3b21a20517fa.bin"
+  },
+  "/uploads/docs/longi.pdf": {
+   "contentType": "application/pdf",
+   "size": 10,
+   "file": "files/477c18fc0c7244548b42181bc48cbc0e72ba74a6.bin"
+  },
   "/uploads/people/rahim.jpg": {
    "contentType": "image/jpeg",
    "size": 8,
    "file": "files/b8dd52d1aefa574e2c25598d0a3bc6bae5b236c7.bin"
+  },
+  "/uploads/products/jinko-1.jpg": {
+   "contentType": "image/jpeg",
+   "size": 9,
+   "file": "files/02376335315174423be56007df90b52ad65247d5.bin"
+  },
+  "/uploads/products/longi-1.jpg": {
+   "contentType": "image/jpeg",
+   "size": 11,
+   "file": "files/f16841fca2d6c9b5400021f8d9ed36150d8af6fe.bin"
   },
   "/uploads/projects/g.jpg": {
    "contentType": "image/jpeg",

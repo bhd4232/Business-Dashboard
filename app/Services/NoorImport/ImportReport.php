@@ -28,9 +28,13 @@ final class ImportReport
 
     private int $files = 0;
 
-    public function count(string $entity, string $outcome): void
+    public function count(string $entity, string $outcome, int $times = 1): void
     {
-        $this->counts[$entity][$outcome] = ($this->counts[$entity][$outcome] ?? 0) + 1;
+        if ($times < 1) {
+            return;
+        }
+
+        $this->counts[$entity][$outcome] = ($this->counts[$entity][$outcome] ?? 0) + $times;
     }
 
     public function note(string $entity, string $message): void

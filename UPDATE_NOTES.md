@@ -1,5 +1,36 @@
 # Update Notes
 
+## 2026-11-24 (b) — The Noor Solar import, second part: the catalogue (step 6b)
+
+Step 6b adds categories, products (with pictures, specification rows and documents) and product reviews to `php artisan noorsolar:import`, following the mapping in `docs/noor-solar-website-settings-map.md` §4. Quotation requests, customer accounts and the site settings are 6c.
+
+What changed:
+- **New importers** `CategoryImporter`, `ProductImporter` and `ProductReviewImporter` (`App\Services\NoorImport\Importers`) and the reader `MoqText`; the parts `category`, `product`, `product_review` for `--only`. The report also counts `product_image`, `product_spec` and `product_document`. `ImportReport::count()` takes how many.
+- **Product mapping.** The old `model` becomes `model_number` and, because the old table has no SKU, the SKU (a number taken in the company, Trash included, gets `-2`, `-3` ...; no model: the address). `priceBdt` becomes `price` and `sale_price` (equal, so no discount is shown). **`show_price` is set on every product from the old value**, never left at the ERP's default of on; a product that was set to show a price but has none is hidden and listed. `stockStatus` becomes `availability_mode`; an unknown value becomes "on request" and is listed. `moq` text is read only as a plain quantity (see `MoqText`); others are left empty and listed. Stock stays 0 (the label is what the website shows). A product keeps its old creation date.
+- **Pictures and documents.** First `ProductImage` = `image`, the rest `gallery_images`; the old alt text is not kept. `datasheetUrl` (one address or a JSON of up to six) becomes `product_documents` in the old order; the addresses the old site itself ignored (`#`, `example.com`, not starting with `http` or `/`) are ignored; files are copied into the company's public storage, outside addresses stay addresses.
+- **Nothing is made twice.** A product at an address that exists here (Trash included), or whose old `erpProductId` is the SKU or id of an ERP product, is left untouched and not copied, and is listed (its website fields are completed by hand); its reviews still go to it. A category is found by address, then by name.
+- **The owner's yes for demo products.** A product with `isDemo` on is imported only when confirmed in the review file (`"product": {"<id>": {"confirm": true}}` or `"*"`). Reviews of a product that was not imported are skipped and counted.
+- Not moved, listed in the notes: `isFeatured` (featured products come from Offers), `sortOrder` of products and categories (newest first / by name), `erpProductId`, `erpSyncedAt`.
+- Fixture `tests/fixtures/noor-export/` got the catalogue rows (three more products, a second category, specification rows, pictures, documents, reviews), added by hand in the export script's own format and checked to round-trip byte for byte. 11 new lang keys.
+
+Decisions taken here that the owner may change:
+- **A product already in the ERP is not changed, not even to fill gaps.** If the old site had pushed a product to the ERP, the ERP's copy is the one kept and its Bangla text, specification rows, pictures and documents are added by hand (the notes name each one). Filling only the empty fields is possible later if the owner prefers it.
+- **A product flagged "demo" waits for confirmation** and so do its reviews. The old admin turns the flag off on every save, so a product still flagged demo is most likely seed data.
+- **The minimum order is read conservatively.** "1 container (400 pcs)" or "20ft container" could mean many things, so they are listed, not guessed.
+- **Every imported product has stock 0.** The old site had no counts, only a label; with the label the product stays on the website. Real stock comes from a purchase or an adjustment in the ERP.
+- A category's old manual order is not kept (the ERP sorts by name); products show newest first.
+
+Verification:
+- New `NoorImportCatalogTest`: 59 tests (dry run writes nothing and tells nobody, same numbers as the real run, every mapping above, the demo gate, products and categories already here including Trash, the old ERP link by SKU and by id, reviews, re-runs keeping staff edits, a bad product rolled back alone, two companies, `--only`, the command with the review file, the MOQ reader on 17 texts). The 31 tests of 6a still pass.
+- Forty-six mistakes put in on purpose (demo gate, price guard, `show_price`, both prices, SKU and address checks ignoring Trash, the old ERP link, availability swap, Bangla MOQ, gallery and main image, unusable document addresses, document order, blank specs, Bangla of specs, product date, switch, category link, the counts, review status, rating, date and company, MOQ unit/digits/zero/limit/comma ...): 44 were caught at once; the two that survived (the ERP link and a category address in Trash) got a test each and are now caught.
+- Related checks passed: translation parity, info-tip, multi-company isolation, migration names.
+- Full suite on the final code: 5217 passed, 2 skipped, 1 failed. The failure is `UserTrashTest` (`email_mailbox_user.user_id`), which also fails on a clean `main`; the flaky `CompanyEmailSetupTest` passed this time.
+- Not checked: the export script against the production database, a real run on MySQL, a very large catalogue, the command in the real container, and how the pictures look on the website (step 8).
+
+Needs Bangla review: the 11 new keys in `lang/bn.json` (the import notes).
+
+Commit status: committed and pushed to branch `claude/funny-lamport-a3a61v`; not on `main`.
+
 ## 2026-11-24 — The Noor Solar import, first part (step 6a)
 
 Step 6 moves the data of the website's own database into the ERP. It is built in three parts so each can be checked: **6a** (this one) the command, the export script and the short lists, projects and blog; **6b** products (categories, pictures, specs, documents, reviews); **6c** quotation requests with their items, history and files, customer accounts, and the site settings.
