@@ -2,6 +2,25 @@
 
 This file is a working update log for changes that may become commits. Use it to decide what a pending commit contains before approving any `git commit` or push.
 
+## 2026-11-22 - Phone apps (PWA) for the ERP, reseller portal and investor portal
+
+Owner request: install the three portals on iPhone without the App Store. Approach (approved plan): manifest + Apple Home Screen tags per panel, no new service worker.
+
+What changed:
+
+- `App\Support\Pwa` (panel paths, names, theme colour, head and banner views), `PwaManifestController`, routes `pwa.manifest.admin|reseller|investor` in `routes/web.php`.
+- Head tags and a login-page install note added to `AdminPanelProvider`, `ResellerPanelProvider`, `InvestorPanelProvider`; views `filament/partials/pwa-head` and `pwa-install-banner`.
+- `CompanySettingsService`: `app_icon` company setting, `appIconUrl()` (app icon, else favicon, else logo); saved by `save()`, shown in `profile()`.
+- `CompanySettings` page: "Phone app icon" upload in Branding, loaded and saved as `app_icon`.
+- `lang/en.json` and `lang/bn.json`: 10 new keys. Test `PwaManifestTest` (6) passes.
+- Full suite 2026-11-22: 2280 passed, 8 failed (only `StorefrontPaystationPaymentTest` webhook 502 identified; unrelated, `PayStationClient` / `StorefrontPaymentService` have other uncommitted edits). The other 7 are not yet identified.
+
+Not done: push notifications for resellers and investors; offline mode; native App Store build; real-iPhone check after deploy (owner).
+
+Needs Bangla review: "আইফোন: এই পেজটি Safari-তে খুলুন…", "অ্যান্ড্রয়েড: ব্রাউজারের মেনু খুলে…", ":company ইআরপি".
+
+Commit status: **not committed**.
+
 ## 2026-11-02 - Footer light/dark look, remaining Blade texts, ERP messages follow the visitor's language
 
 Owner report: "Bangla/English and the footer are not fixed; the light version was not created." Cause: (1) the Marketplace Pro footer is forced dark in both modes (class `dark` plus a CSS override), and the Next.js footer has one background colour, so the light logo never showed; (2) the first language pass only wrapped plain text nodes, leaving text that carries a variable, attribute text, `?? 'English'` fallbacks, status words, controller flash/validation messages and Bangla written into the offer views; (3) the Next.js site's Bangla mode shows ERP-entered content in the language it was typed (plan phase 4 is not built), and the ERP wrote its own messages in English whatever the visitor chose.

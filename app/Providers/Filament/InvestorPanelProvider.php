@@ -26,6 +26,7 @@ use App\Http\Middleware\RestrictPortalHosts;
 use App\Models\Company;
 use App\Services\CompanyContext;
 use App\Services\CompanySettingsService;
+use App\Support\Pwa;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -94,6 +95,9 @@ class InvestorPanelProvider extends PanelProvider
                 Route::get('statement/print', [InvestorPortalReportController::class, 'statement'])->name('reports.statement');
             })
             ->renderHook(PanelsRenderHook::CONTENT_BEFORE, fn (): View => view('filament.investor.staff-preview-banner'))
+            // Installs as its own phone app (manifest + Apple Home Screen tags).
+            ->renderHook(PanelsRenderHook::HEAD_END, fn (): View => Pwa::head('investor'))
+            ->renderHook(PanelsRenderHook::AUTH_LOGIN_FORM_BEFORE, fn (): View => Pwa::installBanner())
             ->viteTheme('resources/css/filament/investor/theme.css')
             ->middleware([
                 RestrictPortalHosts::class,

@@ -24,6 +24,8 @@ use App\Http\Controllers\CourierHandoverSheetController;
 use App\Http\Controllers\CourierWebhookController;
 use App\Http\Controllers\DocumentationGuideController;
 use App\Http\Controllers\FirebaseServiceWorkerController;
+use App\Http\Controllers\PwaManifestController;
+use App\Http\Middleware\ResolveCompanyFromInvestorPortalDomain;
 use App\Http\Controllers\InstallController;
 use App\Http\Controllers\MetaWebhookController;
 use App\Http\Controllers\MobileCrashReportController;
@@ -547,6 +549,23 @@ Route::post('/webhooks/mobile-crash-reports', [MobileCrashReportController::clas
 // why it's rendered dynamically here instead of being a normal Vite asset.
 Route::get('/firebase-messaging-sw.js', FirebaseServiceWorkerController::class)
     ->name('firebase-messaging-sw');
+
+// Phone-app (PWA) manifests, one per panel so each installs as its own Home
+// Screen app. Public on purpose: the browser fetches a manifest without a
+// session. The portal ones run their panel's company-resolving middleware, so
+// the name/icon always belong to the host's company (and the path 404s on
+// every other host, see RestrictPortalHosts).
+Route::get('/admin/manifest.webmanifest', PwaManifestController::class)
+    ->defaults('panel', 'admin')
+    ->name('pwa.manifest.admin');
+Route::get('/portal/manifest.webmanifest', PwaManifestController::class)
+    ->defaults('panel', 'reseller')
+    ->middleware(ResolveCompanyFromResellerPortalDomain::class)
+    ->name('pwa.manifest.reseller');
+Route::get('/investor/manifest.webmanifest', PwaManifestController::class)
+    ->defaults('panel', 'investor')
+    ->middleware(ResolveCompanyFromInvestorPortalDomain::class)
+    ->name('pwa.manifest.investor');
 
 Route::middleware('auth')->get('/admin/orders/{order}/print', function (Order $order, Request $request) {
     abort_unless($request->user()?->canPerformModelAbility('view', Order::class), 403);

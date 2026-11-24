@@ -2409,5 +2409,15 @@
     "Delivery status updated": "ডেলিভারির অবস্থা আপডেট হয়েছে",
     "Order status updated": "অর্ডারের অবস্থা আপডেট হয়েছে",
     "Delivery status updated to :status.": "ডেলিভারির অবস্থা আপডেট হয়ে এখন: :status।",
-    "Order status updated to :status.": "অর্ডারের অবস্থা আপডেট হয়ে এখন: :status।"
+    "Order status updated to :status.": "অর্ডারের অবস্থা আপডেট হয়ে এখন: :status।",
+    "Phone app icon": "ফোন অ্যাপের আইকন",
+    "Icon of the phone app (Add to Home Screen) for the ERP, reseller and investor portals. Recommended: 512x512px square PNG. Falls back to the favicon, then the logo.": "ইআরপি, রিসেলার ও বিনিয়োগকারী পোর্টালের ফোন অ্যাপের (Add to Home Screen) আইকন। প্রস্তাবিত: ৫১২x৫১২ পিক্সেলের বর্গাকার PNG। না দিলে ফেভিকন, তারপর লোগো ব্যবহার হবে।",
+    ":company ERP": ":company ইআরপি",
+    ":company Reseller": ":company রিসেলার",
+    ":company Investor": ":company বিনিয়োগকারী",
+    "ERP": "ইআরপি",
+    "Dismiss": "বন্ধ করুন",
+    "Install this app on your phone": "এই অ্যাপটি আপনার ফোনে ইনস্টল করুন",
+    "iPhone: open this page in Safari, tap the Share button, then choose \"Add to Home Screen\".": "আইফোন: এই পেজটি Safari-তে খুলুন, Share বাটনে চাপ দিন, তারপর \"Add to Home Screen\" বেছে নিন।",
+    "Android: open the browser menu and choose \"Install app\" or \"Add to Home screen\".": "অ্যান্ড্রয়েড: ব্রাউজারের মেনু খুলে \"Install app\" বা \"Add to Home screen\" বেছে নিন।"
 }

@@ -148,6 +148,7 @@ class CompanySettingsService
             $settings = $company->settings ?? [];
             $settings['dark_logo'] = trim((string) ($data['dark_logo'] ?? ''));
             $settings['favicon'] = trim((string) ($data['favicon'] ?? ''));
+            $settings['app_icon'] = trim((string) ($data['app_icon'] ?? ''));
             $settings['date_format'] = trim((string) ($data['date_format'] ?? 'd M Y'));
 
             if (isset($data['shipping_zones'])) {
@@ -218,6 +219,23 @@ class CompanySettingsService
         }
 
         return null;
+    }
+
+    /**
+     * Icon of the installed phone app (Add to Home Screen) of the ERP and the
+     * reseller / investor portals. Falls back to the favicon, then the logo.
+     */
+    public function appIconUrl(?Company $company = null): ?string
+    {
+        $company ??= $this->currentCompany();
+
+        if ($company) {
+            return $this->publicUrl(((array) $company->settings)['app_icon'] ?? null, $company)
+                ?: $this->faviconUrl($company)
+                ?: $this->logoUrl($company);
+        }
+
+        return $this->logoUrl();
     }
 
     public function logoPath(?Company $company = null): ?string
@@ -349,6 +367,7 @@ class CompanySettingsService
             'logo' => $company->logo,
             'dark_logo' => $settings['dark_logo'] ?? null,
             'favicon' => $settings['favicon'] ?? null,
+            'app_icon' => $settings['app_icon'] ?? null,
             'logo_url' => $this->logoUrl($company),
             'dark_logo_url' => $this->darkLogoUrl(company: $company),
             'logo_path' => $this->logoPath($company),

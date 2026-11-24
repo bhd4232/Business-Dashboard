@@ -23,6 +23,7 @@ use App\Models\Customer;
 use App\Services\CompanyContext;
 use App\Services\CompanySettingsService;
 use App\Services\ResellerOwnCourierService;
+use App\Support\Pwa;
 use Filament\Facades\Filament;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -84,6 +85,9 @@ class ResellerPanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::USER_MENU_BEFORE, fn (): View|string => $this->depositBadge())
             // "Read the rules first" above the application form, while the guide is on.
             ->renderHook(PanelsRenderHook::AUTH_REGISTER_FORM_BEFORE, fn (): View|string => $this->guideLink())
+            // Installs as its own phone app (manifest + Apple Home Screen tags).
+            ->renderHook(PanelsRenderHook::HEAD_END, fn (): View => Pwa::head('reseller'))
+            ->renderHook(PanelsRenderHook::AUTH_LOGIN_FORM_BEFORE, fn (): View => Pwa::installBanner())
             ->viteTheme('resources/css/filament/reseller/theme.css')
             ->middleware([
                 RestrictPortalHosts::class,

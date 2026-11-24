@@ -66,6 +66,7 @@ class CompanySettings extends Page
             'logo' => $profile['logo'],
             'dark_logo' => $profile['dark_logo'],
             'favicon' => $profile['favicon'] ?? null,
+            'app_icon' => $profile['app_icon'] ?? null,
             'address' => $profile['address'],
             'phone' => $profile['phone'],
             'email' => $profile['email'],
@@ -168,6 +169,8 @@ class CompanySettings extends Page
                         $this->logoUpload('dark_logo', 'Dark logo'),
                         $this->logoUpload('favicon', 'Favicon')
                             ->helperText('Small square icon shown in the browser tab of the ERP. Recommended: 64x64px or larger square PNG.'),
+                        $this->logoUpload('app_icon', 'Phone app icon')
+                            ->helperText('Icon of the phone app (Add to Home Screen) for the ERP, reseller and investor portals. Recommended: 512x512px square PNG. Falls back to the favicon, then the logo.'),
                     ])
                     ->columns(2),
 
@@ -242,6 +245,7 @@ class CompanySettings extends Page
             'logo' => $state['logo'] ?? null,
             'dark_logo' => $state['dark_logo'] ?? null,
             'favicon' => $state['favicon'] ?? null,
+            'app_icon' => $state['app_icon'] ?? null,
             'address' => $state['address'] ?? null,
             'phone' => $state['phone'] ?? null,
             'email' => $state['email'] ?? null,

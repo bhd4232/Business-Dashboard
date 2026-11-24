@@ -2409,5 +2409,15 @@
     "Delivery status updated": "Delivery status updated",
     "Order status updated": "Order status updated",
     "Delivery status updated to :status.": "Delivery status updated to :status.",
-    "Order status updated to :status.": "Order status updated to :status."
+    "Order status updated to :status.": "Order status updated to :status.",
+    "Phone app icon": "Phone app icon",
+    "Icon of the phone app (Add to Home Screen) for the ERP, reseller and investor portals. Recommended: 512x512px square PNG. Falls back to the favicon, then the logo.": "Icon of the phone app (Add to Home Screen) for the ERP, reseller and investor portals. Recommended: 512x512px square PNG. Falls back to the favicon, then the logo.",
+    ":company ERP": ":company ERP",
+    ":company Reseller": ":company Reseller",
+    ":company Investor": ":company Investor",
+    "ERP": "ERP",
+    "Dismiss": "Dismiss",
+    "Install this app on your phone": "Install this app on your phone",
+    "iPhone: open this page in Safari, tap the Share button, then choose \"Add to Home Screen\".": "iPhone: open this page in Safari, tap the Share button, then choose \"Add to Home Screen\".",
+    "Android: open the browser menu and choose \"Install app\" or \"Add to Home screen\".": "Android: open the browser menu and choose \"Install app\" or \"Add to Home screen\"."
 }

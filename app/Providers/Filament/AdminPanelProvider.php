@@ -19,6 +19,7 @@ use App\Models\Company;
 use App\Services\AppUpdateService;
 use App\Services\CompanyContext;
 use App\Services\CompanySettingsService;
+use App\Support\Pwa;
 use App\Services\DynamicColorService;
 use App\Services\ProductSetupService;
 use Filament\Actions\Action;
@@ -96,6 +97,9 @@ class AdminPanelProvider extends PanelProvider
             ->darkModeBrandLogo(fn (): ?string => app(CompanySettingsService::class)->darkLogoUrl(company: $this->brandCompany()))
             ->favicon(fn (): ?string => app(CompanySettingsService::class)->faviconUrl($this->brandCompany()))
             ->brandLogoHeight('2.25rem')
+            // Installs as its own phone app (manifest + Apple Home Screen tags).
+            ->renderHook(PanelsRenderHook::HEAD_END, fn (): View => Pwa::head('admin'))
+            ->renderHook(PanelsRenderHook::AUTH_LOGIN_FORM_BEFORE, fn (): View => Pwa::installBanner())
             ->colors([
                 // Base/fallback palette — used for "All Companies" (no single
                 // company selected) and overridden per request below via CSS
