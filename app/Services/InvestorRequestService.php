@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Services\Investment\EmergencyWithdrawalService;
 use App\Ims\Kyc\KycService;
 use App\Models\Investment;
 use App\Models\InvestmentProject;
@@ -51,6 +52,7 @@ class InvestorRequestService
         $attributes = match ($type) {
             InvestorRequest::TYPE_TOP_UP => $this->topUpAttributes($data),
             InvestorRequest::TYPE_WITHDRAWAL => $this->withdrawalAttributes($account, $data),
+            InvestorRequest::TYPE_EMERGENCY => $this->emergencyAttributes($account, $data),
             InvestorRequest::TYPE_REINVEST => $this->reinvestAttributes($account, $data),
             InvestorRequest::TYPE_SUPPORT => $this->supportAttributes($data),
             default => throw ValidationException::withMessages(['type' => __('Choose what the request is about.')]),
@@ -60,7 +62,7 @@ class InvestorRequestService
             ->where('investor_id', $account->investor_id)
             ->where('type', $type)
             ->where('status', InvestorRequest::STATUS_PENDING)
-            ->when($type === InvestorRequest::TYPE_WITHDRAWAL || $type === InvestorRequest::TYPE_TOP_UP, fn ($query) => $query
+            ->when(in_array($type, [InvestorRequest::TYPE_WITHDRAWAL, InvestorRequest::TYPE_EMERGENCY], true) || $type === InvestorRequest::TYPE_TOP_UP, fn ($query) => $query
                 ->where('project_id', $attributes['project_id'] ?? null)
                 ->where('group_id', $attributes['group_id'] ?? null))
             ->when($type === InvestorRequest::TYPE_REINVEST, fn ($query) => $query->where('settlement_payout_id', $attributes['settlement_payout_id']))
@@ -115,6 +117,7 @@ class InvestorRequestService
                     'reason' => $request->message,
                 ]),
                 InvestorRequest::TYPE_REINVEST => $this->approveReinvest($request, $by),
+                InvestorRequest::TYPE_EMERGENCY => app(EmergencyWithdrawalService::class)->withdraw($request, $by, $data),
                 InvestorRequest::TYPE_SUPPORT => null,
             };
 
@@ -200,7 +203,7 @@ class InvestorRequestService
     /** The permission the existing flow needs: new money and notices = manage, payout choices = settle. */
     public static function permissionFor(string $type): string
     {
-        return $type === InvestorRequest::TYPE_REINVEST ? 'investments.settle' : ($type === InvestorRequest::TYPE_SUPPORT ? 'investments.portal_manage' : 'investments.manage');
+        return in_array($type, [InvestorRequest::TYPE_REINVEST, InvestorRequest::TYPE_EMERGENCY], true) ? 'investments.settle' : ($type === InvestorRequest::TYPE_SUPPORT ? 'investments.portal_manage' : 'investments.manage');
     }
 
     protected function ensurePermission(InvestorRequest $request, User $by): void
@@ -276,6 +279,16 @@ class InvestorRequestService
         }
 
         return ['project_id' => $id, 'group_id' => null];
+    }
+
+    /** Owner (2026-11-24): only an investor the owner allowed may ask; the target is chosen like a withdrawal notice. @return array<string, mixed> */
+    protected function emergencyAttributes(InvestorPortalAccount $account, array $data): array
+    {
+        if (! $account->investor?->emergency_withdrawal_allowed) {
+            throw ValidationException::withMessages(['data.type' => __('An emergency withdrawal is not open for your account. Please contact the office.')]);
+        }
+
+        return $this->withdrawalAttributes($account, $data);
     }
 
     /** @return array<string, mixed> */

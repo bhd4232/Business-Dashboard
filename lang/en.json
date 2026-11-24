@@ -9843,5 +9843,14 @@
     "Confirm checked settlements": "Confirm checked settlements",
     "This locks the figures of every checked pending settlement. Payouts can then be marked paid. Only a void (before any payout is paid) can undo it.": "This locks the figures of every checked pending settlement. Payouts can then be marked paid. Only a void (before any payout is paid) can undo it.",
     ":count settlements confirmed": ":count settlements confirmed",
-    ":count were not pending and were left as they are.": ":count were not pending and were left as they are."
+    ":count were not pending and were left as they are.": ":count were not pending and were left as they are.",
+    "Emergency withdrawal": "Emergency withdrawal",
+    "Money paid out": "Money paid out",
+    "Emergency withdrawal allowed": "Emergency withdrawal allowed",
+    "When on, this investor can ask in the portal for an emergency withdrawal: the whole capital out at once, without the 60-day notice. You still approve each request.": "When on, this investor can ask in the portal for an emergency withdrawal: the whole capital out at once, without the 60-day notice. You still approve each request.",
+    "An emergency withdrawal takes your whole capital out at once, without the 60-day notice. The profit of the running cycle is not paid. The company decides.": "An emergency withdrawal takes your whole capital out at once, without the 60-day notice. The profit of the running cycle is not paid. The company decides.",
+    "The investor leaves the group now and the whole capital is paid out through a payout voucher, without the 60-day notice. The profit of the running cycle is not paid.": "The investor leaves the group now and the whole capital is paid out through a payout voucher, without the 60-day notice. The profit of the running cycle is not paid.",
+    "This investor is not allowed to make an emergency withdrawal.": "This investor is not allowed to make an emergency withdrawal.",
+    "There is no active money of this investor to withdraw.": "There is no active money of this investor to withdraw.",
+    "An emergency withdrawal is not open for your account. Please contact the office.": "An emergency withdrawal is not open for your account. Please contact the office."
 }

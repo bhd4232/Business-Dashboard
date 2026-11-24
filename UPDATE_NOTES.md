@@ -1,5 +1,13 @@
 # Update Notes
 
+## 2026-11-24 (evening) — Emergency withdrawal for chosen investors
+
+Owner answers: full capital, investor asks and owner approves, only investors the owner allows.
+What changed: `investors.emergency_withdrawal_allowed` (migration), `InvestorRequest::TYPE_EMERGENCY`, `EmergencyWithdrawalService`, portal request form hides the type unless allowed, approval form (date, money account, method), investor edit toggle. Deciding needs `investments.settle`.
+Verification: 4 new tests in `InvestorGroupMoneyFlowsTest` (not allowed, approve pays whole capital and member leaves, permission, approve from the list); InfoTip, TranslationParity, Investor filters pass. Not exercised in a browser.
+Needs Bangla review: the 8 new keys (e.g. "Emergency withdrawal").
+Commit status: committed and pushed to `claude/beautiful-wright-8nw87u`; not yet on `main`.
+
 ## 2026-11-24 (later still) — Catch-up command for a group's old projects
 
 Owner request: a terminal command that creates all the past 2-month projects after the start date is set on the dashboard. `AdvanceInvestorGroups` gains `--catch-up`, `--group=`; each call of `InvestorGroupCycleService::advance(confirmCatchUp: true)` makes one project, so it loops until none is created. Tests: `GroupCatchUpCommandTest` (2) + `InvestorGroupCycleTest` pass.

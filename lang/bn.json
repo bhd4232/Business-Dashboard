@@ -9843,5 +9843,14 @@
     "Confirm checked settlements": "চেক করা সেটেলমেন্টগুলো কনফার্ম করুন",
     "This locks the figures of every checked pending settlement. Payouts can then be marked paid. Only a void (before any payout is paid) can undo it.": "এতে চেক করা প্রতিটি পেন্ডিং সেটেলমেন্টের অঙ্ক লক হয়ে যাবে। এরপর পেআউট পরিশোধিত চিহ্নিত করা যাবে। শুধু বাতিল (কোনো পেআউট পরিশোধের আগে) এটি ফেরাতে পারবে।",
     ":count settlements confirmed": ":count টি সেটেলমেন্ট কনফার্ম হয়েছে",
-    ":count were not pending and were left as they are.": ":count টি পেন্ডিং ছিল না, তাই যেমন ছিল তেমনই রাখা হয়েছে।"
+    ":count were not pending and were left as they are.": ":count টি পেন্ডিং ছিল না, তাই যেমন ছিল তেমনই রাখা হয়েছে।",
+    "Emergency withdrawal": "জরুরি উত্তোলন",
+    "Money paid out": "পরিশোধিত টাকা",
+    "Emergency withdrawal allowed": "জরুরি উত্তোলনের অনুমতি আছে",
+    "When on, this investor can ask in the portal for an emergency withdrawal: the whole capital out at once, without the 60-day notice. You still approve each request.": "চালু থাকলে এই ইনভেস্টর পোর্টালে জরুরি উত্তোলনের অনুরোধ করতে পারবেন: ৬০ দিনের নোটিশ ছাড়াই পুরো মূলধন একসাথে বের হবে। প্রতিটি অনুরোধ আপনি অনুমোদন করবেন।",
+    "An emergency withdrawal takes your whole capital out at once, without the 60-day notice. The profit of the running cycle is not paid. The company decides.": "জরুরি উত্তোলনে ৬০ দিনের নোটিশ ছাড়াই আপনার পুরো মূলধন একসাথে বের হয়। চলমান চক্রের লাভ দেওয়া হয় না। সিদ্ধান্ত কোম্পানির।",
+    "The investor leaves the group now and the whole capital is paid out through a payout voucher, without the 60-day notice. The profit of the running cycle is not paid.": "ইনভেস্টর এখনই গ্রুপ ছাড়বেন এবং ৬০ দিনের নোটিশ ছাড়াই পেআউট ভাউচারে পুরো মূলধন দেওয়া হবে। চলমান চক্রের লাভ দেওয়া হবে না।",
+    "This investor is not allowed to make an emergency withdrawal.": "এই ইনভেস্টরের জরুরি উত্তোলনের অনুমতি নেই।",
+    "There is no active money of this investor to withdraw.": "এই ইনভেস্টরের তোলার মতো সক্রিয় টাকা নেই।",
+    "An emergency withdrawal is not open for your account. Please contact the office.": "আপনার অ্যাকাউন্টে জরুরি উত্তোলন চালু নেই। অনুগ্রহ করে অফিসে যোগাযোগ করুন।"
 }

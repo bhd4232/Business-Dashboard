@@ -138,6 +138,7 @@ class InvestorRequestResource extends Resource
                     ->modalDescription(fn (InvestorRequest $record): string => match ($record->type) {
                         InvestorRequest::TYPE_TOP_UP => __('Approve only after the money has arrived. This adds the investor to the group as a new member, with the pending capital voucher. New money cannot join a group that has already started.'),
                         InvestorRequest::TYPE_WITHDRAWAL => __('This records a 60-day withdrawal notice from the day the investor sent the request.'),
+                        InvestorRequest::TYPE_EMERGENCY => __('The investor leaves the group now and the whole capital is paid out through a payout voucher, without the 60-day notice. The profit of the running cycle is not paid.'),
                         InvestorRequest::TYPE_REINVEST => __('This records the investor\'s choice on the payout; a reinvest also adds the new investment now.'),
                         default => __('Your answer is shown to the investor in the portal.'),
                     })
@@ -163,8 +164,17 @@ class InvestorRequestResource extends Resource
                             ]))
                             : [];
 
+                        if ($record->type === InvestorRequest::TYPE_EMERGENCY) {
+                            $moneyFields = [
+                                DatePicker::make('withdrawn_at')->label(__('Withdrawn on'))->default(now())->maxDate(now())->required(),
+                                \App\Filament\Forms\Components\FundSourceSelect::make('fund_source_id')->label(__('Paid from (fund source)'))->required(),
+                                Select::make('payment_method')->label(__('Payment method'))->options(Lang::map(Investment::PAYMENT_METHODS))->required(),
+                                TextInput::make('payment_reference')->label(__('Reference'))->maxLength(255),
+                            ];
+                        }
+
                         return array_values(array_filter([
-                            $moneyFields === [] ? null : Section::make(__('Money received'))
+                            $moneyFields === [] ? null : Section::make($record->type === InvestorRequest::TYPE_EMERGENCY ? __('Money paid out') : __('Money received'))
                                 ->icon('heroicon-o-banknotes')
                                 ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                                 ->schema($moneyFields)
@@ -238,7 +248,7 @@ class InvestorRequestResource extends Resource
 
         return match ($record->type) {
             InvestorRequest::TYPE_TOP_UP => trim(static::targetLabel($record, $portal).' · '.MoneyFormatter::screenCurrency($record->amount).' · '.(Lang::map(Investment::PAYMENT_METHODS)[$record->payload['payment_method'] ?? ''] ?? '').(filled($record->payload['payment_reference'] ?? null) ? ' · '.$record->payload['payment_reference'] : '')),
-            InvestorRequest::TYPE_WITHDRAWAL => static::targetLabel($record, $portal),
+            InvestorRequest::TYPE_WITHDRAWAL, InvestorRequest::TYPE_EMERGENCY => static::targetLabel($record, $portal),
             InvestorRequest::TYPE_REINVEST => trim($portal->projectLabel($record->payout?->settlement?->project).' · '.__(Lang::map(InvestorCycleElection::ELECTIONS)[$record->payload['election'] ?? ''] ?? '').(($record->project || $record->group) ? ' → '.static::targetLabel($record, $portal) : '').($record->amount !== null ? ' · '.MoneyFormatter::screenCurrency($record->amount) : '')),
             default => '-',
         };

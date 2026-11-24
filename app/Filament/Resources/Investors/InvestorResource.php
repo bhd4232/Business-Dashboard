@@ -116,6 +116,10 @@ class InvestorResource extends Resource
                     ->visible(fn (?Investor $record): bool => filled($record?->getOriginal('channel_partner_id')) && (auth()->user()?->hasPermission('investments.manage_channel_partner') ?? false))
                     ->columnSpanFull(),
                 Textarea::make('address')->columnSpanFull(),
+                \Filament\Forms\Components\Toggle::make('emergency_withdrawal_allowed')
+                    ->label(__('Emergency withdrawal allowed'))
+                    ->infoTip(__('When on, this investor can ask in the portal for an emergency withdrawal: the whole capital out at once, without the 60-day notice. You still approve each request.'))
+                    ->visible(fn (): bool => auth()->user()?->hasPermission('investments.settle') ?? false),
             ])->columns(['default' => 1, 'md' => 2]),
             Section::make(__('Nominee'))
                 ->icon('heroicon-o-users')

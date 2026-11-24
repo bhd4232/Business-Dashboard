@@ -35,14 +35,14 @@ class Investor extends Model
         self::KYC_REJECTED => 'Not accepted',
     ];
 
-    protected $fillable = ['company_id', 'name', 'display_name', 'guardian_name', 'date_of_birth', 'phone', 'email', 'address', 'nid_number', 'stamp_number', 'cheque_number', 'channel_partner_id', 'channel_partner_change_reason', 'nominee_name', 'nominee_nid_or_passport', 'nominee_phone', 'nominee_relation', 'nominee_address'];
+    protected $fillable = ['company_id', 'name', 'display_name', 'guardian_name', 'date_of_birth', 'phone', 'email', 'address', 'nid_number', 'stamp_number', 'cheque_number', 'channel_partner_id', 'channel_partner_change_reason', 'nominee_name', 'nominee_nid_or_passport', 'nominee_phone', 'nominee_relation', 'nominee_address', 'emergency_withdrawal_allowed'];
 
     protected $attributes = ['kyc_status' => self::KYC_NOT_SUBMITTED];
 
     // nid_number / nominee_nid_or_passport are encrypted at rest (v3 P3) --
     // same `encrypted` cast this app already uses for other sensitive
     // columns (ConversationChannel tokens, StorefrontCartRecord email).
-    protected $casts = ['date_of_birth' => 'date', 'nid_number' => 'encrypted', 'nominee_nid_or_passport' => 'encrypted', 'kyc_submitted_at' => 'datetime', 'kyc_reviewed_at' => 'datetime', 'kyc_check' => 'array', 'email_verified_at' => 'datetime'];
+    protected $casts = ['emergency_withdrawal_allowed' => 'boolean', 'date_of_birth' => 'date', 'nid_number' => 'encrypted', 'nominee_nid_or_passport' => 'encrypted', 'kyc_submitted_at' => 'datetime', 'kyc_reviewed_at' => 'datetime', 'kyc_check' => 'array', 'email_verified_at' => 'datetime'];
 
     protected static function booted(): void
     {
