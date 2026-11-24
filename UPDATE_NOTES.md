@@ -18,7 +18,7 @@ Important files:
 - `docs/design/courier-ops-pilot/README.md`
 
 Verification:
-- `php artisan test --filter='CourierLogsPilotTest|CourierPaymentHistoryPilotTest|CourierIntegrationTest|CourierHandoverSheetTest'` — 47 passed, 254 assertions.
+- `php artisan test --filter='CourierLogsPilotTest|CourierPaymentHistoryPilotTest|CourierIntegrationTest|CourierHandoverSheetTest'` — 47 passed, 255 assertions.
 - `php artisan test --filter='InfoTip|TranslationParity'` — 111 passed.
 - `npm run build` completed with `NODE_OPTIONS=--max-old-space-size=4096`.
 - Full suite result is recorded below before handoff.

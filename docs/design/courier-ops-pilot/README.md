@@ -54,7 +54,7 @@ badges instead.
 ## Verification
 
 - `php artisan test --filter='CourierLogsPilotTest|CourierPaymentHistoryPilotTest|CourierIntegrationTest|CourierHandoverSheetTest'`
-  — 47 passed, 254 assertions.
+  — 47 passed, 255 assertions.
 - `php artisan test --filter='InfoTip|TranslationParity'` — 111 passed.
 - `npm run build` passes with `NODE_OPTIONS=--max-old-space-size=4096` on this
   machine (the default Node heap ran out while compiling the theme).
