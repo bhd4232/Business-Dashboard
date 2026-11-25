@@ -208,6 +208,54 @@ class StorefrontApiProductWebsiteFieldsTest extends TestCase
         );
     }
 
+    public function test_a_listing_card_carries_the_first_two_specs_in_order_and_in_the_visitors_language(): void
+    {
+        $product = $this->product('Jinko 620W Panel', 'JKM620', ['slug' => 'jinko-620w']);
+        ProductSpec::query()->create(['product_id' => $product->getKey(), 'label' => 'Warranty', 'value' => '25 years', 'sort_order' => 3]);
+        ProductSpec::query()->create([
+            'product_id' => $product->getKey(),
+            'label' => 'Rated power',
+            'value' => '620 W',
+            'sort_order' => 1,
+            'translations' => ['label' => ['bn' => 'রেটেড পাওয়ার'], 'value' => ['bn' => '৬২০ ওয়াট']],
+        ]);
+        ProductSpec::query()->create(['product_id' => $product->getKey(), 'label' => 'Efficiency', 'value' => '22.6%', 'sort_order' => 2]);
+        $this->product('Plain Panel', 'PLAIN', ['slug' => 'plain-panel']);
+
+        $cards = collect($this->api('/api/v1/storefront/products')->assertOk()->json('data'))->keyBy('slug');
+
+        $this->assertSame(
+            [['label' => 'Rated power', 'value' => '620 W'], ['label' => 'Efficiency', 'value' => '22.6%']],
+            $cards['jinko-620w']['key_specs'],
+        );
+        $this->assertSame([], $cards['plain-panel']['key_specs']);
+        $bangla = collect($this->api('/api/v1/storefront/products?lang=bn')->json('data'))->keyBy('slug');
+        $this->assertSame(['label' => 'রেটেড পাওয়ার', 'value' => '৬২০ ওয়াট'], $bangla['jinko-620w']['key_specs'][0]);
+        // the detail answer carries them too, and still the whole table under `specs`
+        $detail = $this->api('/api/v1/storefront/products/jinko-620w')->json('data');
+        $this->assertCount(2, $detail['key_specs']);
+        $this->assertCount(3, $detail['specs']);
+    }
+
+    public function test_listing_cards_load_their_specs_in_one_query_not_one_per_product(): void
+    {
+        foreach (range(1, 6) as $i) {
+            $product = $this->product("Panel {$i}", "P{$i}", ['slug' => "panel-{$i}"]);
+            ProductSpec::query()->create(['product_id' => $product->getKey(), 'label' => 'Power', 'value' => "{$i}00 W", 'sort_order' => 1]);
+        }
+
+        $queries = 0;
+        \DB::listen(function ($query) use (&$queries): void {
+            if (str_contains($query->sql, 'product_specs')) {
+                $queries++;
+            }
+        });
+
+        $this->api('/api/v1/storefront/products')->assertOk();
+
+        $this->assertSame(1, $queries);
+    }
+
     public function test_the_downloads_have_a_public_link_and_a_title_in_the_visitors_language(): void
     {
         $product = $this->product('Jinko 620W Panel', 'JKM620', ['slug' => 'jinko-620w']);

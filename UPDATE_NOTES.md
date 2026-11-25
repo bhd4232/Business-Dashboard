@@ -1,5 +1,31 @@
 # Update Notes
 
+## 2026-11-25 (f) — Side-by-side check of the old and the new website; product cards carry their key specs (Noor Solar move, step 8)
+
+Step 8 ran the old website (its own database) and the new one (this ERP) next to each other **on the same data**: the old site's seeded database was exported with the website's `scripts/export-for-erp.ts`, imported with `noorsolar:import` (every review row confirmed) into a throwaway ERP database (never the demo database), the 14 imported sample posts were published and given their old dates, and the 19 products the old site marked "featured" were put into a *Trending* offer, as the import's notes tell the owner to do. Every one of the 146 sitemap addresses was fetched from both sites (the lists are identical), and 87 pages were photographed in both languages on a desktop (1440 px) and a phone (390 px) with a script that scrolls like a visitor, then compared by text, links, meta tags, structured data and pixels. The website's half is commit `55f0d84` (its `docs/erp-backend.md` has the same findings).
+
+What changed here:
+- `StorefrontCatalogService::card()` now has `key_specs` (the first `CARD_SPEC_COUNT` = 2 specification rows, translated); `visibleProducts()` loads `specs` with the list. `docs/api/storefront-api.md` says so. No migration, no screen, no route.
+- Tests: `StorefrontApiProductWebsiteFieldsTest` has two new tests (order, language, empty list, detail still carries the whole table; the specs of six listed products are loaded in one query).
+
+What the check showed (the website repository fixed what was its own):
+- **Identical:** the static pages to the pixel (about, contact, certifications, B2B supply, logistics, equipment, projects, reviews, quote, review-us, quotation, affiliate), the blog list and every article, the sitemap, and **the picture files of all 32 products, byte for byte and in the same order**. After the fixes a product page differs from the old one by 0.07 % of its pixels at most, except where the minimum order is involved (below).
+- **Changed on purpose:** sign-in by phone or e-mail, optional e-mail at sign-up, forgot-password by SMS code (step 7b).
+- **Fixed in the website:** an English page showed the Bangla text this ERP falls back to when a field has no English text (`HasTranslations::translated()`, by design), in the search-engine title and description and the delivery time; and the ERP's stand-in search-engine title (the product name) hid the page's own title. This ERP's rule is unchanged.
+- **Fixed here:** the listing cards lost the two key specification rows under the name (above).
+- **Depends on what the owner puts into the ERP:** the order of products and categories (hand-typed on the old site; here newest first and by name), the "Popular" ribbon and "Trending" strip (Offers → *Trending*), the "New collection" strip (Offers → *New arrivals*; the section is not drawn without one).
+
+**Open, owner's decision: the minimum order.** The old site printed the owner's free text ("31 pcs (1 Pallet)", "1 unit (Ready Stock)", "2 units") on the product page and on every card, and read its *Logistics* block ("Units per pallet", delivery) from the words "... (1 Pallet)". This ERP keeps one whole number (`moq`, default 1), the import reads only plain quantities, and the notes of the import list the rest. In the test data **all 64 product pages** differ for this reason: a product with a number above 1 prints it ("2 pcs"); every other product shows the website's own wording ("36 pcs (1 Pallet)" on a card, "Wholesale orders from 1 pallet" on the page), which is the website's default for a product without text and was never the owner's word for that product; and the *Logistics* block is gone where it was read from the text. Options: (a) a product text field "Minimum order (text)", in English and Bangla, filled by the import verbatim and printed by the website (keeps today's pages, also gives the Logistics block back); (b) print the ERP number always ("1 pcs") and drop the website's pallet wording; (c) leave it (the website's default keeps claiming 36 pieces per pallet for products that have no number). Not changed, waiting for the owner.
+
+Found, same on the old site, not changed (website code): with the visitor's system setting "reduce motion" on, several sections of a page stay empty (inline `opacity: 0`); the Bangla serif font from Google Fonts is blocked by the site's own Content-Security-Policy.
+
+Verification:
+- `StorefrontApiProductWebsiteFieldsTest`: 16 tests pass. Pint passes on the two PHP files.
+- Full suite: 5288 passed, 2 skipped, 1 failed. The failure is `UserTrashTest` (`email_mailbox_user.user_id`), which also fails on a clean `main`.
+- Not checked: production, MySQL, real photographs of the owner's real products (the test data is the old site's seed), a real SMS gateway.
+
+Commit status: committed and pushed to branch `claude/funny-lamport-a3a61v`; not on `main`.
+
 ## 2026-11-25 (e) — The website's daily article publishing and phone lines use this ERP (Noor Solar move, step 7c; documentation only here)
 
 The website repository (commit `0df572d` on its branch `claude/funny-lamport-a3a61v`) now posts its queued articles to `POST /api/v1/blog/articles` and shows this ERP's labelled phone lines. **No ERP code changed**; this entry, the storefront API doc and the settings map record it.

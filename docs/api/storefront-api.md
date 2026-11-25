@@ -122,8 +122,8 @@ Paginated product **cards**. Query:
 
 Card fields: `id, sku, slug, name, brand, model, short_description, unit, category{id,name,slug}, image_url,
 price_visible, price, sale_price, selling_price, has_discount, discount_percent, deal, stock, reorder_level,
-stock_status, availability, lead_time, is_preorder, orderable, moq, tier_prices, has_variants, collection_kinds,
-rating{average,count}, created_at`. `collection_kinds` lists the live Offers → Collection kinds the product is in (`flash_sale`, `trending`, `new_arrivals`) — the website's "New" badge.
+stock_status, availability, lead_time, key_specs[{label,value}], is_preorder, orderable, moq, tier_prices, has_variants,
+collection_kinds, rating{average,count}, created_at`. `key_specs` is the first two rows of the product's specification table (the admin's order, in the visitor's language; empty when the product has none) — the key facts a listing card prints. `collection_kinds` lists the live Offers → Collection kinds the product is in (`flash_sale`, `trending`, `new_arrivals`) — the website's "New" badge.
 
 * `stock_status` is `in_stock`, `low_stock` (the ERP's own rule: stock ≤ reorder level),
   `out_of_stock` or `preorder` (zero stock but pre-order allowed).

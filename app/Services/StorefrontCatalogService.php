@@ -37,6 +37,9 @@ class StorefrontCatalogService
         'new-arrivals' => Offer::KIND_NEW_ARRIVALS,
     ];
 
+    /** How many specification rows a product card carries (the first ones in the admin's order). */
+    public const CARD_SPEC_COUNT = 2;
+
     /** @var array<int, array<string, mixed>>|null product_id => live deal */
     protected ?array $deals = null;
 
@@ -59,7 +62,7 @@ class StorefrontCatalogService
     public function visibleProducts(): Builder
     {
         return Product::query()
-            ->with('category')
+            ->with(['category', 'specs'])
             ->where('is_active', true)
             ->where('status', Product::STATUS_AVAILABLE)
             ->listedOnWebsite()
@@ -77,6 +80,8 @@ class StorefrontCatalogService
         $isPreorder = (bool) $product->is_preorder;
         // "Show the price on the website" off: no price of any kind leaves the ERP and the product is quotation-only.
         $priceVisible = $product->showsPriceOnWebsite();
+        // Normally loaded together with the list (visibleProducts); a card built from a single model loads them here.
+        $product->loadMissing('specs');
 
         return [
             'id' => $product->getKey(),
@@ -112,6 +117,11 @@ class StorefrontCatalogService
             // (then `stock_status` above is the answer).
             'availability' => $product->hasManualAvailability() ? $product->availability_mode : null,
             'lead_time' => $product->translated('lead_time'),
+            // The first rows of the specification table, for the key facts a listing card prints under the name.
+            'key_specs' => $product->specs->take(self::CARD_SPEC_COUNT)->map(fn (ProductSpec $spec): array => [
+                'label' => $spec->translated('label'),
+                'value' => $spec->translated('value'),
+            ])->values()->all(),
             'is_preorder' => $isPreorder,
             // A variable product's stock is the sum of its active variants (see ProductVariant).
             // A quotation-only product (price hidden) is never bought through the cart.
