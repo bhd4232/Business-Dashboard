@@ -15,6 +15,7 @@ use App\Services\NoorImport\Importers\ProductImporter;
 use App\Services\NoorImport\Importers\ProductReviewImporter;
 use App\Services\NoorImport\Importers\ProjectImporter;
 use App\Services\NoorImport\Importers\QuoteRequestImporter;
+use App\Services\NoorImport\Importers\SiteSettingImporter;
 use App\Services\NoorImport\Importers\StatImporter;
 use App\Services\NoorImport\Importers\TestimonialImporter;
 use App\Services\WebsiteWebhookDispatcher;
@@ -47,6 +48,7 @@ class NoorImportService
         BlogImporter::class,
         AccountImporter::class,
         QuoteRequestImporter::class,
+        SiteSettingImporter::class,
     ];
 
     public function __construct(

@@ -707,7 +707,23 @@
   "SiteSetting": [
    {
     "key": "site_config",
-    "value": "{\"companyName\":\"Noor Solar\",\"phone\":\"+8801700000000\"}"
+    "value": "{\"companyName\": \"Noor Solar Energy\", \"tagline\": \"Direct Importer & Bulk B2B Supplier\", \"taglineBn\": \"সরাসরি আমদানিকারক\", \"description\": \"Solar panels, batteries and inverters.\", \"descriptionBn\": \"সোলার প্যানেল, ব্যাটারি ও ইনভার্টার।\", \"phone\": \"+8801728714614\", \"phoneDisplay\": \"+880 1728-714614\", \"whatsapp\": \"8801728714614\", \"whatsappDisplay\": \"+880 1728-714614\", \"email\": \"info@example.test\", \"address\": \"House 38, Uttara, Dhaka\", \"addressBn\": \"হাউস ৩৮, উত্তরা, ঢাকা\", \"hours\": \"Sat - Thu: 9:00 AM - 7:00 PM\", \"hoursBn\": \"শনি - বৃহস্পতি: সকাল ৯টা - সন্ধ্যা ৭টা\", \"heroHeadline\": \"Solar Equipment. Imported Direct.\", \"heroHeadlineBn\": \"সরাসরি আমদানিকৃত সোলার ইকুইপমেন্ট\", \"heroSubheadline\": \"N-Type modules and inverters.\", \"heroSubheadlineBn\": null, \"heroPrimaryCta\": \"Request Wholesale Quote\", \"heroPrimaryCtaBn\": \"কোটেশন নিন\", \"heroSecondaryCta\": \"View Available Stock-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\", \"heroSecondaryCtaBn\": \"স্টক দেখুন\", \"processHeadline\": \"Order in four simple steps\", \"processHeadlineBn\": \"চারটি সহজ ধাপে অর্ডার\", \"processSubheadline\": \"A straightforward workflow.\", \"processSubheadlineBn\": \"একটি সহজ প্রক্রিয়া।\", \"processSteps\": [{\"title\": \"Request a quote\", \"titleBn\": \"কোটেশনের অনুরোধ\", \"desc\": \"Tell us what you need.\", \"descBn\": \"কী লাগবে জানান।\"}, {\"title\": \"\", \"desc\": \"A step without a title is dropped\"}, {\"title\": \"Receive your quotation\", \"desc\": \"Get pricing and terms.\"}], \"closingCtaHeadline\": \"Ready to order?\", \"closingCtaHeadlineBn\": \"অর্ডার করতে চান?\", \"closingCtaSubheadline\": \"Send us your project.\", \"closingCtaSubheadlineBn\": \"আপনার প্রজেক্ট পাঠান।\", \"aboutHeadline\": \"Engineering-grade solar equipment\", \"aboutHeadlineBn\": \"ইঞ্জিনিয়ারিং-গ্রেড সোলার\", \"aboutBody\": \"We supply modules.\", \"aboutBodyBn\": \"আমরা প্যানেল সরবরাহ করি।\", \"businessPhotos\": {\"warehouse\": \"/photos/step-3-logistics.webp\", \"delivery\": \"/photos/step-4-delivery.webp\", \"productInspection\": \"/photos/about-inspection.webp\", \"team\": \"https://cdn.example.org/team.webp\"}, \"googleBusinessProfile\": \"https://maps.app.goo.gl/C1SCTbvtE7grSYG39\", \"googleReviewUrl\": \"https://g.page/r/review\", \"googlePlaceId\": \"ChIJy3hLBVfFVTcRHlJy5jX9AFY\", \"googleMapsUrl\": \"https://maps.app.goo.gl/C1SCTbvtE7grSYG39\", \"socials\": {\"facebook\": \"https://facebook.com/noorsolar\", \"twitter\": \"https://x.com/noorsolar\", \"youtube\": \"not a link\", \"linkedin\": \"\"}, \"faq\": [{\"question\": \"Q?\", \"answer\": \"A.\"}], \"futureFlag\": true}"
+   },
+   {
+    "key": "reviews.publicEnabled",
+    "value": "true"
+   },
+   {
+    "key": "quote_sla_hours",
+    "value": "4"
+   },
+   {
+    "key": "affiliate.commissionPercent",
+    "value": "5"
+   },
+   {
+    "key": "something.else",
+    "value": "x"
    }
   ],
   "Stat": [
@@ -1014,6 +1030,16 @@
    "contentType": "image/png",
    "size": 18,
    "file": "files/82bfb3fc5c93843cb35607d54fd47a91b47c53d8.bin"
+  },
+  "/photos/step-3-logistics.webp": {
+   "contentType": "image/webp",
+   "size": 13,
+   "file": "files/925bd06a4cc151c7c0fb5d8fad3a63dc5adc45ea.bin"
+  },
+  "/photos/step-4-delivery.webp": {
+   "contentType": "image/webp",
+   "size": 12,
+   "file": "files/8b8caf16c7f4fc5af7026ca0ac97d893ae02e815.bin"
   },
   "/uploads/blog/fire.jpg": {
    "contentType": "image/jpeg",

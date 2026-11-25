@@ -1,5 +1,34 @@
 # Update Notes
 
+## 2026-11-25 (b) — The Noor Solar import, third part, second half: the site settings (step 6c, step 6 complete)
+
+The settings of the old website (`SiteSetting`: the `site_config` JSON, `reviews.publicEnabled` and a few more keys) go into the company's Next.js `StorefrontSetting` row, following `docs/noor-solar-website-settings-map.md` §1 and §2. With this, every table the export script writes has an importer.
+
+What changed:
+- **`SiteSettingImporter`** (part `setting`). **Only empty parts are filled.** A "part" is one language of one field (`tagline.en`, `tagline.bn`), one plain field, the steps list, one photo slot, one social platform, or the review switch. A part the ERP already has is kept and counted as already here (and listed); a part imported once is remembered in `import_records`, so a field staff clear on purpose is not filled again by a re-run. English is the base column, Bangla goes through `setTranslation()`.
+- **What it reads:** only stored values. If the website had never saved `site_config`, nothing comes in (its defaults sit in the code and are never copied). A stored value that the old admin saved with the defaults merged in does come in: that is what the live site showed.
+- **Photos** go through the same picture copy as the other parts (`storefront/design`); the export script now also looks for files inside the settings values (`SiteSetting: ["value"]`), because the nine photos are paths inside the JSON. Text longer than its column is cut and listed. The steps are limited to the website's own maximum (`StorefrontWebsiteContent::MAX_PROCESS_STEPS`) and the rest is listed.
+- **Not imported, listed:** the printed phone forms (the ERP makes them), the FAQ inside `site_config` (the FAQ list is its own part), the old `quote_sla_hours` (the note says the old value; the ERP's *Reply target* also drives chat hand-overs, so it is not changed here), the affiliate keys, unknown keys. **The phone lines "Sales Desk" and "Owner" were in the website's code, not its database**, so they are not imported and the notes say where to enter them.
+- Fixture: a realistic `site_config` (with a too-long button text, a step without a title, a missing photo, a text link that is not a link) and four more settings rows. 12 new lang keys.
+
+Decisions taken here that the owner may change:
+- **Fill-only-empty instead of overwrite.** The Next.js row may already have been set up in the ERP; the importer never replaces a value. If the owner wants the old text to win, they clear the field and run again (a field is remembered only once something was written or kept: clearing a field that was *kept* and running again fills it, clearing one that was *filled by the import* does not).
+- **The phone lines are not copied from the website's code.** They are two lines; the owner enters them (the notes remind while the list is empty).
+- **The reply target is not changed.** It is a company-wide setting shared with chat hand-overs.
+- **The visitors-can-review switch is only turned on**, never off.
+
+Verification:
+- New `NoorImportSettingsTest`: 25 tests (every group of fields with Bangla, the cut texts, steps with their Bangla and the cap, photos by slot, a missing photo, outside addresses, social links with X, the review switch in both directions and after staff turned it off, nothing overwritten while a missing Bangla is added, kept parts counted and listed, a cleared field not refilled, a re-run changing nothing, every note, a missing Next.js row, an unreadable `site_config`, an export without settings, a failing save rolled back and reported, dry run equals real run, one website notification, two companies, the command). The 132 tests of the earlier parts still pass.
+- Forty-three mistakes put in on purpose: 37 were caught at once; the 5 that survived (and a missing check on the step cap) showed gaps in the tests, which were closed (a staff-written Bangla text, a re-run after staff switched the review switch off, ten steps, counting the kept parts, an export with no settings rows); all 43 are now caught.
+- Translation parity, info-tip, multi-company and migration-name tests passed.
+- Full suite on the final code: 5284 passed, 2 skipped, 1 failed. The failure is `UserTrashTest` (`email_mailbox_user.user_id`), which also fails on a clean `main`.
+- The website's export script (with the new `SiteSetting` file column) was run with the real Prisma client against a throwaway SQLite database: the photo named inside the settings value was exported and a missing one was listed.
+- Not checked: the script against the production database, a real run on MySQL, what the website looks like with the imported values (step 8).
+
+Needs Bangla review: the 12 new keys in `lang/bn.json`.
+
+Commit status: committed and pushed to branch `claude/funny-lamport-a3a61v`; not on `main`. The website repository's export-script change (settings files) is commit `f192538` on its branch `claude/funny-lamport-a3a61v`, also not on `main`.
+
 ## 2026-11-25 — The Noor Solar import, third part, first half: accounts and quotation requests (step 6c)
 
 Step 6c has two halves so each can be checked. This one is the **customer accounts** and the **quotation requests**; the **site settings** (`site_config`) are the second half, in its own commit.

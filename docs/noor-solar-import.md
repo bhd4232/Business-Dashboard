@@ -3,8 +3,8 @@
 The website keeps its content in its own database. This is how that content is brought into the ERP, safely and as
 often as needed. **Step 6a** covers the short lists (testimonials, FAQ, figures, certificates, partners), projects
 and the blog. **Step 6b** covers the catalogue: categories, products (with pictures, specification rows and
-documents) and product reviews. **Step 6c (first part)** covers the customer accounts and the quotation requests
-(with their items, history and files). The site settings follow in the second part of 6c, with the same command.
+documents) and product reviews. **Step 6c** covers the customer accounts, the quotation requests (with their items,
+history and files) and the website's own settings.
 
 Nothing here touches the old website or its database: the export only reads.
 
@@ -43,8 +43,8 @@ table (what would be created, what is already here, what waits for your confirma
 (files missing from the export, addresses that already exist, rows flagged as samples).
 
 `--only=project --only=blog` limits a run to some parts. The parts are `category`, `product`, `product_review`,
-`testimonial`, `faq`, `stat`, `certification`, `partner`, `project`, `blog`, `account` and `quote_request`. They run
-in that order: a product needs its category imported first, and a request needs the products and the accounts it
+`testimonial`, `faq`, `stat`, `certification`, `partner`, `project`, `blog`, `account`, `quote_request` and `setting`.
+They run in that order: a product needs its category imported first, and a request needs the products and the accounts it
 points to (in the same run or an earlier one), or it comes in without those links and the notes say so.
 
 ## 3. Say yes to the short lists
@@ -165,6 +165,23 @@ them.
     Trash) and run again.
   - **Not moved:** who a request was assigned to (the staff are not in the export; the history names them), the ERP
     sync fields and the old tracking status. Requests that carried a tracking number are listed.
+- **The website's settings** (`site_config` and the other keys of its settings table) go into the company's **Next.js
+  site row** in Storefront Settings (create the row first; if it is missing the notes say so):
+  - **Only what is empty is filled; nothing staff already wrote is overwritten.** English and Bangla count one by one,
+    so a Bangla text can be added next to an English text staff wrote. A field filled once is remembered: if staff clear
+    it on purpose, a re-run does not fill it again. The notes list the fields that were already filled and kept.
+  - What comes in: tagline, description (the search-engine text), address, opening hours, the hero headline, text and
+    both buttons, the "how it works" heading and steps, the closing call to action, the about text (each with its
+    Bangla text), the phone, WhatsApp number and e-mail, the four Google links, the nine business photos (copied into
+    the company's storage; a picture the export lacks is listed), the social links (the old *twitter* is **X**; a link
+    that is not a web address is listed) and the visitors-can-review switch (only ever turned **on**).
+  - Only values stored in the database are read. **The phone lines "Sales Desk" and "Owner" were in the website's
+    code, not its database**, so they are not imported: enter them under Website Content → Company details → Phone
+    lines (the notes say so while that list is empty). A text longer than its field is cut and listed.
+  - Not imported, listed in the notes: the printed phone forms (the ERP makes them), the FAQ inside `site_config` (the
+    FAQ list is its own part), the old reply target in hours (set the *Reply target* in the messaging AI settings
+    under Integrations if it should change: it also drives chat hand-overs), the affiliate keys (the feature is
+    dropped) and any key the ERP has no field for.
 - The English text is the base column and the Bangla text goes to the Bangla version of the same field, as everywhere
   in the ERP.
 
