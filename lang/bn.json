@@ -9487,5 +9487,16 @@
     "Product \":name\": the minimum order \":text\" could not be read as a number, so it is left empty.": "\":name\" পণ্য: সর্বনিম্ন অর্ডার \":text\" সংখ্যা হিসেবে পড়া যায়নি, তাই ফাঁকা রাখা হয়েছে।",
     "The old site listed categories in a manual order; the ERP lists them by name, so that order is not kept.": "পুরনো সাইটে ক্যাটাগরি হাতে সাজানো ছিল; ERP নাম অনুযায়ী সাজায়, তাই সেই ক্রম রাখা হয়নি।",
     "same address \":slug\"": "একই address \":slug\"",
-    "the old ERP link \":reference\" matches SKU :sku": "পুরনো ERP লিংক \":reference\" SKU :sku-র সঙ্গে মেলে"
+    "the old ERP link \":reference\" matches SKU :sku": "পুরনো ERP লিংক \":reference\" SKU :sku-র সঙ্গে মেলে",
+    ":count requests are still \"new\" on the old site: they are on Needs attention now, with their real age.": ":count টি অনুরোধ পুরনো সাইটে এখনও \"নতুন\" ছিল: সেগুলো এখন তাদের আসল বয়সসহ Needs attention-এ আছে।",
+    ":count requests were assigned to a staff member on the old site; the staff are not in the export, so no one is assigned here (the history lines name them).": "পুরনো সাইটে :count টি অনুরোধ কোনো স্টাফকে দেওয়া ছিল; স্টাফ এক্সপোর্টে নেই, তাই এখানে কাউকে দেওয়া হয়নি (ইতিহাসের লাইনে তাদের নাম আছে)।",
+    "Accounts whose e-mail address already belongs to a customer here are not imported.": "যে অ্যাকাউন্টের ইমেইল ঠিকানা এখানে আগে থেকেই কোনো কাস্টমারের, সেগুলো ইমপোর্ট হয়নি।",
+    "Accounts whose password is not a bcrypt hash are not imported: the person registers again.": "যে অ্যাকাউন্টের পাসওয়ার্ড bcrypt হ্যাশ নয়, সেগুলো ইমপোর্ট হয়নি: ব্যক্তিটি আবার রেজিস্টার করবেন।",
+    "Accounts whose phone already belongs to a customer here are not imported (the old site never proved the phone): the person signs in with a code sent to the phone.": "যে অ্যাকাউন্টের ফোন এখানে আগে থেকেই কোনো কাস্টমারের, সেগুলো ইমপোর্ট হয়নি (পুরনো সাইট ফোন যাচাই করত না): ব্যক্তিটি ফোনে পাঠানো কোড দিয়ে সাইন ইন করবেন।",
+    "Accounts with only an e-mail address are not imported (the ERP needs a phone number): the person registers again with a phone.": "যে অ্যাকাউন্টে শুধু ইমেইল ঠিকানা আছে, সেগুলো ইমপোর্ট হয়নি (ERP-তে ফোন নম্বর লাগে): ব্যক্তিটি ফোন দিয়ে আবার রেজিস্টার করবেন।",
+    "File not in the export, left out: :url": "ফাইলটি এক্সপোর্টে নেই, বাদ দেওয়া হয়েছে: :url",
+    "Request :reference has the status \":status\", which is not known: imported as \"new\".": "অনুরোধ :reference-এর অবস্থা \":status\", যা চেনা নয়: \"নতুন\" হিসেবে ইমপোর্ট হয়েছে।",
+    "Request :reference was not imported: that number is already used by another request here (a test request, or one in Trash). It is not renumbered, because the customer holds this number.": "অনুরোধ :reference ইমপোর্ট হয়নি: এই নম্বর এখানে অন্য একটি অনুরোধে আগে থেকেই আছে (টেস্ট অনুরোধ, অথবা ট্র্যাশে থাকা)। নম্বর বদলানো হয়নি, কারণ কাস্টমারের কাছে এই নম্বরটিই আছে।",
+    "Requests that carried an ERP tracking status or number on the old site (the ERP sync fields are not imported) (:count): :list": "পুরনো সাইটে যে অনুরোধগুলোতে ERP ট্র্যাকিং অবস্থা বা নম্বর ছিল (ERP সিঙ্কের ঘরগুলো ইমপোর্ট হয় না) (:count): :list",
+    "The export holds no customer accounts (it was made without --with-accounts), so no one is moved: customers register again on the new site.": "এক্সপোর্টে কোনো কাস্টমার অ্যাকাউন্ট নেই (--with-accounts ছাড়া করা হয়েছিল), তাই কাউকে আনা হয়নি: কাস্টমাররা নতুন সাইটে আবার রেজিস্টার করবেন।"
 }

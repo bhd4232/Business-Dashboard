@@ -1,5 +1,33 @@
 # Update Notes
 
+## 2026-11-25 — The Noor Solar import, third part, first half: accounts and quotation requests (step 6c)
+
+Step 6c has two halves so each can be checked. This one is the **customer accounts** and the **quotation requests**; the **site settings** (`site_config`) are the second half, in its own commit.
+
+What changed:
+- **`AccountImporter`** (part `account`). Needs the export made with `--with-accounts` (otherwise a note says nobody is moved). A customer is made through the same `CustomerAccountService::register()` the live sign-up uses, with the old hash as `password_hash` (a path that already existed there). **`$2a$`/`$2b$` are rewritten to `$2y$`**: PHP's `password_get_info` and Laravel's `Hash::check` accept only `$2y$` for bcrypt, and the algorithm is the same. A test checks it with real bcryptjs hashes of both spellings and logs in through `attemptLogin`. Company name goes to *Business name*, the district to *Address*, the account's date is kept.
+- **`QuoteRequestImporter`** (part `quote_request`; also counts `quote_item`, `quote_activity`, `quote_attachment`). A request becomes a website `Lead` under its old number; items link to imported products (a request from before items existed becomes one item from its product); the history keeps the internal note, the priced lines and every old timeline line with its date and actor (the lines of the old ERP sync and the "submitted" line are counted, not imported); files go to **private** storage through the new `ImportContext::copyPrivateFile()`. **Needs attention:** a request still new gets an item with its real `opened_at`, so its due time and lateness are true; an answered one keeps `first_response_at` (held at the time the request came in if the old value was earlier), so the lead page shows it.
+- `ImportReport::count()` gained a `$times` argument; the website's `scripts/export-for-erp.ts` now leaves out a user whose role is `admin` (checked with the real Prisma client against a throwaway database); the fixture got seven accounts and seven requests, the account hashes made by bcryptjs. 11 new lang keys.
+
+Decisions taken here that the owner may change:
+- **An account with only an e-mail address is not imported** (the ERP's phone rule stays); it is listed by name and e-mail. The old site asks for a phone when registering, so these should be few. Their old requests still come in, without the link to an account.
+- **A phone or an e-mail that already belongs to a customer here is never taken over.** Adopting the record would show that customer's orders to whoever typed the number on the old site, which never proved it. That person signs in with a code sent to the phone. (The live sign-up adopts such a record only after an SMS code.)
+- **A request number already used here is not renumbered:** that request fails and the notes say so, because the customer holds the number in an e-mail. If test requests were made on the new site, remove them (and empty their Trash) before the real run; a re-run takes only the missing ones.
+- **A request still new on the old site waits on Needs attention with its real age**, so an old one shows as late. Staff close them (Done). The notes say how many.
+- **Who a request was assigned to is not carried** (the staff are not in the export); the history lines name them by e-mail. The old tracking status and number are not imported; the requests that had them are listed.
+- **The old `WON` stays *won* with no customer or order link**, as a plain status. Nothing is invented.
+
+Verification:
+- New `NoorImportRequestsTest`: 42 tests (the hash rewrite on 12 spellings, a real login with an old password in both spellings, every skip rule, the status rules, the number kept or refused, items and the single-product fallback, history order and text, files kept private and a missing file noted, Needs attention for waiting, answered, closed, spam and unanswered requests, dry run equals real run, re-run keeping staff edits, two companies, `--only`, the command). The 31 tests of 6a and 59 of 6b still pass.
+- Sixty-two mistakes put in on purpose: 55 were caught at once; the 7 that survived pointed at fixture and test gaps (ids that happened to be in the right order, no old answer time before the request, no answered spam, utm and phone and item count not asserted) and were closed by changing the fixture and the tests; six of them are now caught. The seventh (sorting the history lines by id instead of by date) changes nothing on screen: the history table sorts by date itself and the export is already in date order, so only lines with an identical time could differ.
+- Translation parity, info-tip, multi-company and migration-name tests passed.
+- Full suite on the final code: 5259 passed, 2 skipped, 1 failed. The failure is `UserTrashTest` (`email_mailbox_user.user_id`), which also fails on a clean `main`.
+- Not checked: the export script with `--with-accounts` against the production database, a real run on MySQL, the old passwords of production accounts (only bcryptjs hashes made here), a very large request table.
+
+Needs Bangla review: the 11 new keys in `lang/bn.json`.
+
+Commit status: committed and pushed to branch `claude/funny-lamport-a3a61v`; not on `main`. The website repository's export-script fix (admin rows left out) is commit `ce61f4c` on its branch `claude/funny-lamport-a3a61v`, also not on `main`.
+
 ## 2026-11-24 (b) — The Noor Solar import, second part: the catalogue (step 6b)
 
 Step 6b adds categories, products (with pictures, specification rows and documents) and product reviews to `php artisan noorsolar:import`, following the mapping in `docs/noor-solar-website-settings-map.md` §4. Quotation requests, customer accounts and the site settings are 6c.

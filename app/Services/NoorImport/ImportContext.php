@@ -60,6 +60,36 @@ final class ImportContext
     }
 
     /**
+     * A file a buyer sent with a quotation request: copied to the company's PRIVATE storage (never a public address),
+     * returning its new path, or null when the export does not hold the file (the caller notes it). A dry run
+     * copies nothing.
+     */
+    public function copyPrivateFile(?string $url, string $area, string $entity): ?string
+    {
+        $url = trim((string) $url);
+
+        if ($url === '') {
+            return null;
+        }
+
+        $file = $this->export->file($url);
+
+        if ($file === null) {
+            $this->report->note($entity, __('File not in the export, left out: :url', ['url' => $url]));
+
+            return null;
+        }
+
+        $this->report->file();
+
+        if ($this->dryRun) {
+            return 'dry-run/'.basename($url);
+        }
+
+        return $this->storage->putPrivate($this->company, $area, Str::uuid()->toString().'.bin', $file['bytes']);
+    }
+
+    /**
      * The value to store for a picture the old row pointed to. A full web address stays as it is. A path of the old
      * website ("/uploads/blog/x.jpg") is copied into the company's public storage and its new path returned; one the
      * export does not hold is noted and left empty. A dry run copies nothing.

@@ -3,8 +3,8 @@
 The website keeps its content in its own database. This is how that content is brought into the ERP, safely and as
 often as needed. **Step 6a** covers the short lists (testimonials, FAQ, figures, certificates, partners), projects
 and the blog. **Step 6b** covers the catalogue: categories, products (with pictures, specification rows and
-documents) and product reviews. Quotation requests, customer accounts and the site settings follow in 6c, with the
-same command.
+documents) and product reviews. **Step 6c (first part)** covers the customer accounts and the quotation requests
+(with their items, history and files). The site settings follow in the second part of 6c, with the same command.
 
 Nothing here touches the old website or its database: the export only reads.
 
@@ -22,8 +22,9 @@ picture and document the rows point to, read from the website's upload table or 
 many rows and files it found and lists every file it could **not** find. The 20-odd article files of
 `articles/queue/` are included.
 
-Add `--with-accounts` only in the run that moves the customer accounts (step 6c): it also writes the customers'
-**password hashes**. Without that flag no password data leaves the website.
+Add `--with-accounts` only in the run that moves the customer accounts: it also writes the customers'
+**password hashes** (never an admin's: a row whose role is `admin` is not exported). Without that flag no password
+data leaves the website.
 
 Keep the folder private (it holds customers' names, phones and quotation messages) and delete it from the server
 when the move is finished.
@@ -42,9 +43,9 @@ table (what would be created, what is already here, what waits for your confirma
 (files missing from the export, addresses that already exist, rows flagged as samples).
 
 `--only=project --only=blog` limits a run to some parts. The parts are `category`, `product`, `product_review`,
-`testimonial`, `faq`, `stat`, `certification`, `partner`, `project` and `blog`. They run in that order; a product
-needs its category imported first (in the same run or an earlier one), or it comes in without one and the notes say
-so.
+`testimonial`, `faq`, `stat`, `certification`, `partner`, `project`, `blog`, `account` and `quote_request`. They run
+in that order: a product needs its category imported first, and a request needs the products and the accounts it
+points to (in the same run or an earlier one), or it comes in without those links and the notes say so.
 
 ## 3. Say yes to the short lists
 
@@ -130,6 +131,40 @@ them.
     keeps the date it was created), `erpProductId` and `erpSyncedAt`.
 - **Product reviews** keep their rating, title, author, role, company, text, date and status (pending stays pending,
   approved is shown, rejected stays rejected). The old "written by the admin / by a visitor" mark is not kept.
+- **Customer accounts** (only when the export was made with `--with-accounts`; otherwise nobody is moved and the notes
+  say so):
+  - A customer comes in as an ERP customer (source *Website*) who signs in with **the password they used on the old
+    site**. The old bcrypt hash is kept as it is; only its spelling changes (`$2a$` / `$2b$` become `$2y$`, the one PHP
+    accepts for the same algorithm). A hash that is not bcrypt is not imported.
+  - **The ERP's rule stays: a phone number is required.** An account with only an e-mail address is **not imported**
+    and is listed with name and e-mail, so you can decide. That person registers again with a phone; their old
+    requests still come in (without the link to an account).
+  - **A phone that already belongs to a customer here** (a CRM record, a past buyer, one in Trash) is **not taken
+    over**: the old site never proved the phone, and adopting the record would show that customer's orders to whoever
+    typed the number. That person signs in on the new site with a code sent to the phone. The same goes for an e-mail
+    address already used by a customer.
+  - Company name goes to *Business name*; the district (the only place the old account knew) goes to *Address*. An
+    admin row (`role` "admin") is never a customer.
+- **Quotation requests** become CRM leads (source *Website*) under **the same number the buyer was given**
+  (`Q-2026-000123`; the next request the new site receives is numbered after the highest imported one). They keep
+  name, phone, e-mail, company, place, quantity text, message, the page and campaign, and the date.
+  - **Status:** `CLOSED` becomes **lost**; `SPAM` goes to **Trash** (as lost, restorable); the others keep their name.
+  - **Items:** the buyer's lines with the product linked when it was imported; a request from before items existed
+    becomes one item from its product. The staff's old unit prices have no field on a request item, so they are written
+    once into the request's history.
+  - **History:** the internal note, and every old line of the timeline (status changes, notes, e-mails, quotation
+    sent, files, assignments, the customer's acceptance) with its date and who did it. The lines of the old ERP sync
+    (`ERP_SYNC`, `ERP_TRACKING`) and the "submitted" line are not imported (counted).
+  - **Files** (the buyer's file and the staff's quotation PDFs) are copied to the company's **private** storage, like a
+    file sent through the new site.
+  - **Needs attention:** a request still **new** is put on the list with its real age, so an old one shows as late; a
+    request that was answered keeps when staff first answered (shown on the lead page). The notes say how many are
+    waiting.
+  - **A number already used here** (a test request, even one in Trash) is **not renumbered**: that request fails and
+    the notes say so, because the customer holds the number in an e-mail. Remove the test requests (and empty their
+    Trash) and run again.
+  - **Not moved:** who a request was assigned to (the staff are not in the export; the history names them), the ERP
+    sync fields and the old tracking status. Requests that carried a tracking number are listed.
 - The English text is the base column and the Bangla text goes to the Bangla version of the same field, as everywhere
   in the ERP.
 

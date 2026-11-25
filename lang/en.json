@@ -9487,5 +9487,16 @@
     "Product \":name\": the minimum order \":text\" could not be read as a number, so it is left empty.": "Product \":name\": the minimum order \":text\" could not be read as a number, so it is left empty.",
     "The old site listed categories in a manual order; the ERP lists them by name, so that order is not kept.": "The old site listed categories in a manual order; the ERP lists them by name, so that order is not kept.",
     "same address \":slug\"": "same address \":slug\"",
-    "the old ERP link \":reference\" matches SKU :sku": "the old ERP link \":reference\" matches SKU :sku"
+    "the old ERP link \":reference\" matches SKU :sku": "the old ERP link \":reference\" matches SKU :sku",
+    ":count requests are still \"new\" on the old site: they are on Needs attention now, with their real age.": ":count requests are still \"new\" on the old site: they are on Needs attention now, with their real age.",
+    ":count requests were assigned to a staff member on the old site; the staff are not in the export, so no one is assigned here (the history lines name them).": ":count requests were assigned to a staff member on the old site; the staff are not in the export, so no one is assigned here (the history lines name them).",
+    "Accounts whose e-mail address already belongs to a customer here are not imported.": "Accounts whose e-mail address already belongs to a customer here are not imported.",
+    "Accounts whose password is not a bcrypt hash are not imported: the person registers again.": "Accounts whose password is not a bcrypt hash are not imported: the person registers again.",
+    "Accounts whose phone already belongs to a customer here are not imported (the old site never proved the phone): the person signs in with a code sent to the phone.": "Accounts whose phone already belongs to a customer here are not imported (the old site never proved the phone): the person signs in with a code sent to the phone.",
+    "Accounts with only an e-mail address are not imported (the ERP needs a phone number): the person registers again with a phone.": "Accounts with only an e-mail address are not imported (the ERP needs a phone number): the person registers again with a phone.",
+    "File not in the export, left out: :url": "File not in the export, left out: :url",
+    "Request :reference has the status \":status\", which is not known: imported as \"new\".": "Request :reference has the status \":status\", which is not known: imported as \"new\".",
+    "Request :reference was not imported: that number is already used by another request here (a test request, or one in Trash). It is not renumbered, because the customer holds this number.": "Request :reference was not imported: that number is already used by another request here (a test request, or one in Trash). It is not renumbered, because the customer holds this number.",
+    "Requests that carried an ERP tracking status or number on the old site (the ERP sync fields are not imported) (:count): :list": "Requests that carried an ERP tracking status or number on the old site (the ERP sync fields are not imported) (:count): :list",
+    "The export holds no customer accounts (it was made without --with-accounts), so no one is moved: customers register again on the new site.": "The export holds no customer accounts (it was made without --with-accounts), so no one is moved: customers register again on the new site."
 }

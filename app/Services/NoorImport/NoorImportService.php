@@ -5,6 +5,7 @@ namespace App\Services\NoorImport;
 use App\Models\Company;
 use App\Services\CompanyContext;
 use App\Services\CompanyStorageService;
+use App\Services\NoorImport\Importers\AccountImporter;
 use App\Services\NoorImport\Importers\BlogImporter;
 use App\Services\NoorImport\Importers\CategoryImporter;
 use App\Services\NoorImport\Importers\CertificationImporter;
@@ -13,6 +14,7 @@ use App\Services\NoorImport\Importers\PartnerImporter;
 use App\Services\NoorImport\Importers\ProductImporter;
 use App\Services\NoorImport\Importers\ProductReviewImporter;
 use App\Services\NoorImport\Importers\ProjectImporter;
+use App\Services\NoorImport\Importers\QuoteRequestImporter;
 use App\Services\NoorImport\Importers\StatImporter;
 use App\Services\NoorImport\Importers\TestimonialImporter;
 use App\Services\WebsiteWebhookDispatcher;
@@ -43,6 +45,8 @@ class NoorImportService
         PartnerImporter::class,
         ProjectImporter::class,
         BlogImporter::class,
+        AccountImporter::class,
+        QuoteRequestImporter::class,
     ];
 
     public function __construct(
