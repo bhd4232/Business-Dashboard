@@ -114,6 +114,8 @@ Admin: **Site → Website content**. API: one read-only list each (`docs/api/sto
 
 Customer accounts (`User`, password reset, email verification) follow the ERP's own sign-in. Quotations, quotation items and files, and product reviews are done (step 4a / 4b).
 
+**Website wiring status (step 7a, 2026-11-25).** The website repository now reads the ERP for everything in sections 1, 2, 4 and 5 (site settings, products and categories, the five lists, projects, the blog, a product's approved reviews and the visitors-can-review switch); `docs/erp-backend.md` of that repository says how. Two small additions to the ERP API were needed: `GET /site` → `features.guest_reviews_enabled`, and `has_bangla` on every blog card. Still on the old database until 7b / 7c: the quote form, customer sign-in and account pages, review submission, accepting a quotation, the blog publishing workflow and the labelled phone lines (`contact.lines`; the website keeps its own `CONTACT_LINES` until then).
+
 ## 6. Left in the website on purpose
 
 Text that sits inside the website's components and was never editable in the old admin stays in the website code as interface text: for example the labels of the stock status in the logistics box, button names, and links to third parties (Trustpilot review page, the developer credit in the footer). If the owner wants any of them editable, they become settings in a later round.

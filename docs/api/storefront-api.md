@@ -78,7 +78,7 @@ Everything site-wide, from the company's **Next.js** storefront settings row (ne
 (`mode`, `colors` — the resolved palette incl. contrast colours and dark-mode colours — `fonts`
 with the Google Fonts URL, `typography`, `appearance`), `contact`, `social_links`, `hero`,
 `announcement`, `utility_bar`, `campaign`, `trust_items`, `offer_countdown` (`null` once it ended),
-`business` (business-account text, bulk-pricing rows — wholesale), `features`, `menus.header` /
+`business` (business-account text, bulk-pricing rows — wholesale), `features` (`customer_accounts_enabled`, `reseller_program_enabled` and `guest_reviews_enabled`: whether a visitor without an account may review a product, §6 `POST /reviews`), `menus.header` /
 `menus.footer` (category and page ids already resolved to slugs; an inactive category or an
 unpublished page is dropped; an item of type `reseller` ("Become a reseller") carries `url`, the address of
 the reseller landing page (the portal host's front page) or of the application form when the landing page
@@ -206,13 +206,13 @@ unique per company.
 `GET /blog?page=1&per_page=9&tag=&q=` returns `{ "data": [card, ...], "meta": {current_page, last_page, per_page, total} }`.
 `per_page` defaults to 9 and is held between 1 and 50. `tag` lists the posts that carry that tag, `q` the posts whose title,
 summary, text or tags contain the words, both in English or Bangla and ignoring case; a `%` or `_` typed by a visitor is a plain character.
-A card is `id, slug, title, excerpt, cover_image_url, cover_alt, tags, author_name, published_at, reading_minutes`:
-`tags` is a list (the admin types them with commas), `published_at` an ISO 8601 time, `reading_minutes` the length of
+A card is `id, slug, title, excerpt, cover_image_url, cover_alt, tags, author_name, published_at, reading_minutes, has_bangla`:
+`has_bangla` is true when the post has a Bangla title or text (so a list or a sitemap can link the Bangla page only where it exists), `tags` is a list (the admin types them with commas), `published_at` an ISO 8601 time, `reading_minutes` the length of
 the text in the shown language at 200 words a minute (at least 1), and `excerpt` / `cover_alt` / `cover_image_url` are `null` when empty. A card has no article text.
 
-`GET /blog/{slug}` returns `{ "data": card + {content_markdown, meta_title, meta_description, has_bangla, updated_at}, "related": [card, card, card] }`.
+`GET /blog/{slug}` returns `{ "data": card + {content_markdown, meta_title, meta_description, updated_at}, "related": [card, card, card] }`.
 `content_markdown` is the article as the admin wrote it, **Markdown** (headings, lists, tables, links, bold), for the website's own Markdown renderer.
-`meta_title` and `meta_description` fall back to the title and the summary (`null` when there is no summary); `has_bangla` is true when the post has a Bangla title or text;
+`meta_title` and `meta_description` fall back to the title and the summary (`null` when there is no summary);
 `related` is the three newest other published posts. A draft, a post in Trash, an unknown slug or another company's slug is
 `404 {"ok":false,"error":"post_not_found"}`.
 

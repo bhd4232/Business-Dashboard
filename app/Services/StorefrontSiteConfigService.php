@@ -148,6 +148,8 @@ class StorefrontSiteConfigService
             'features' => [
                 'customer_accounts_enabled' => (bool) $setting->customer_accounts_enabled,
                 'reseller_program_enabled' => (bool) $setting->reseller_program_enabled,
+                // Whether a visitor without an account may review a product (the website shows its review form only then).
+                'guest_reviews_enabled' => (bool) $setting->guest_reviews_enabled,
             ],
             'menus' => [
                 'header' => $this->menu($setting->header_menu),

@@ -1,5 +1,22 @@
 # Update Notes
 
+## 2026-11-25 (c) — Two small additions to the storefront API for the website (Noor Solar move, step 7a)
+
+Step 7 wires the Next.js website to the ERP. Its first half (the website repository, commit `2f1d3e2` on its branch `claude/funny-lamport-a3a61v`) makes every public page read the ERP; while doing that two things the website needs were not in the API, so they were added here.
+
+What changed:
+- `GET /site` → `features.guest_reviews_enabled` (the Next.js row's *Visitors can review products without an account*). Before, the website could only learn it by posting a review and reading `403 guest_reviews_disabled`.
+- Every card of `GET /blog` now has `has_bangla` (it was only on `GET /blog/{slug}`), so the website's sitemap and language switch know which posts have a Bangla page without asking for each post.
+- `docs/api/storefront-api.md` and the website settings map say so. No migration, no new table, no screen.
+
+Verification:
+- `StorefrontApiBlogTest` (a new test: the card says whether the post has a Bangla title or text and agrees with the post) and `StorefrontApiSiteContentTest` (a new test: the switch is off by default, on when the owner turns it on, the other features keep their keys) pass.
+- The website was run against this ERP (the importer's fixture loaded into a throwaway database, never the demo database): product, category, projects, blog, the five lists and the site settings render in English and Bangla, a change in the ERP shows after the signed webhook, and a picture goes through the website's image optimizer.
+- Full suite: 5286 passed, 2 skipped, 1 failed. The failure is `UserTrashTest` (`email_mailbox_user.user_id`), which also fails on a clean `main`.
+- Not checked: production, MySQL, a real browser (step 8).
+
+Commit status: committed and pushed to branch `claude/funny-lamport-a3a61v`; not on `main`. The website's own half is commit `2f1d3e2` on the website repository's branch `claude/funny-lamport-a3a61v`, also not on `main`.
+
 ## 2026-11-25 (b) — The Noor Solar import, third part, second half: the site settings (step 6c, step 6 complete)
 
 The settings of the old website (`SiteSetting`: the `site_config` JSON, `reviews.publicEnabled` and a few more keys) go into the company's Next.js `StorefrontSetting` row, following `docs/noor-solar-website-settings-map.md` §1 and §2. With this, every table the export script writes has an importer.

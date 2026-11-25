@@ -53,6 +53,18 @@ class StorefrontApiSiteContentTest extends TestCase
         $this->assertArrayHasKey('heading', $data['hero']);
     }
 
+    public function test_the_features_say_whether_visitors_may_review_without_an_account(): void
+    {
+        $this->assertFalse($this->site()->assertOk()->json('data.features.guest_reviews_enabled'), 'off by default');
+
+        $this->site->update(['guest_reviews_enabled' => true]);
+
+        $this->assertTrue($this->site()->json('data.features.guest_reviews_enabled'));
+        // The other features keep their keys.
+        $this->assertArrayHasKey('customer_accounts_enabled', $this->site()->json('data.features'));
+        $this->assertArrayHasKey('reseller_program_enabled', $this->site()->json('data.features'));
+    }
+
     public function test_every_text_comes_in_the_visitors_language_with_the_english_as_fallback(): void
     {
         $this->site->update([

@@ -81,7 +81,7 @@ class StorefrontApiBlogTest extends TestCase
         $card = $this->api('blog')->json('data.0');
 
         $this->assertSame(
-            ['id', 'slug', 'title', 'excerpt', 'cover_image_url', 'cover_alt', 'tags', 'author_name', 'published_at', 'reading_minutes'],
+            ['id', 'slug', 'title', 'excerpt', 'cover_image_url', 'cover_alt', 'tags', 'author_name', 'published_at', 'reading_minutes', 'has_bangla'],
             array_keys($card),
         );
         $this->assertSame(['dc cable', 'voltage drop', 'rooftop'], $card['tags']);
@@ -227,6 +227,20 @@ class StorefrontApiBlogTest extends TestCase
 
         $this->article('No summary', '2026-02-02', ['slug' => 'no-summary']);
         $this->assertNull($this->api('blog/no-summary')->json('data.meta_description'));
+    }
+
+    public function test_a_card_says_whether_the_post_has_a_bangla_version_so_a_list_can_link_the_right_languages(): void
+    {
+        $this->article('English only', '2026-02-01', ['slug' => 'english-only']);
+        $this->article('With Bangla title', '2026-02-02', ['slug' => 'bangla-title', 'translations' => ['title' => ['bn' => 'বাংলা শিরোনাম']]]);
+        $this->article('With Bangla text', '2026-02-03', ['slug' => 'bangla-text', 'translations' => ['content' => ['bn' => 'বাংলা লেখা']]]);
+
+        $cards = collect($this->api('blog')->json('data'))->keyBy('slug');
+
+        $this->assertFalse($cards['english-only']['has_bangla']);
+        $this->assertTrue($cards['bangla-title']['has_bangla']);
+        $this->assertTrue($cards['bangla-text']['has_bangla']);
+        $this->assertSame($cards['bangla-title']['has_bangla'], $this->api('blog/bangla-title')->json('data.has_bangla'), 'the card and the post agree');
     }
 
     public function test_an_article_comes_with_the_three_newest_other_articles(): void

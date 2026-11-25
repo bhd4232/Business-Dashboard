@@ -74,7 +74,6 @@ class StorefrontBlogController extends Controller
                 'content_markdown' => (string) $post->translated('content'),
                 'meta_title' => $this->filled($post->translated('meta_title')) ?? $post->translated('title'),
                 'meta_description' => $this->filled($post->translated('meta_description')) ?? $this->filled($post->translated('excerpt')),
-                'has_bangla' => $post->translationFor('title', 'bn') !== null || $post->translationFor('content', 'bn') !== null,
                 'updated_at' => $post->updated_at?->toIso8601String(),
             ],
             'related' => $related->map(fn (StorefrontBlogPost $other): array => $this->card($other, $company))->values()->all(),
@@ -95,6 +94,8 @@ class StorefrontBlogController extends Controller
             'author_name' => $post->author_name,
             'published_at' => $post->published_at?->toIso8601String(),
             'reading_minutes' => $post->readingMinutes(),
+            // The website lists a post's Bangla page only when there is a Bangla version (its sitemap and language switch).
+            'has_bangla' => $post->translationFor('title', 'bn') !== null || $post->translationFor('content', 'bn') !== null,
         ];
     }
 
