@@ -1,5 +1,9 @@
 # Update Notes
 
+## 2026-11-25 (follow-up) — Profit share report form is compact
+
+Owner feedback: the form's lines had a big gap and the column was called "Item". The two lists are now table-style repeaters (one tight row per line, columns "Details" and "Amount BDT"). One new key "Details" (বিবরণ). Commit status: committed and pushed to `claude/beautiful-wright-8nw87u`; not yet on `main`.
+
 ## 2026-11-25 (later) — Profit share report
 
 Owner request with the Group 5 sheet (`Profit_of_investment-10-NOV-26_Group-5.xlsx`): one report per group project, same for everyone; an investor's own report shows only their line. Answers used: all lines typed by hand (no link to Cost items), payment = lakhs × rounded rate per lakh, company's profit not shown, a loss is shown and not cut from capital, headline `Project-NN, MON-YYYY, INV-GROUP-Mon-DD/YY-<total lakh>-<investors>`.

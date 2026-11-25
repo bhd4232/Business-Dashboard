@@ -82,15 +82,21 @@ class ViewInvestmentProject extends ViewRecord
                     TextInput::make('machine_name')->label(__('Machine / goods name'))->maxLength(255),
                     Repeater::make('purchase_items')->label(__('Purchase (what the investors\' money bought)'))
                         ->schema([
-                            TextInput::make('label')->label(__('Item'))->maxLength(255),
-                            TextInput::make('amount')->label(__('Amount BDT'))->numeric()->minValue(0)->prefix('৳'),
-                        ])->columns(2)->addActionLabel(__('Add a line'))->defaultItems(1)->reorderable(),
+                            TextInput::make('label')->label(__('Details'))->hiddenLabel()->maxLength(255),
+                            TextInput::make('amount')->label(__('Amount BDT'))->hiddenLabel()->numeric()->minValue(0)->prefix('৳'),
+                        ])->table([
+                            \Filament\Forms\Components\Repeater\TableColumn::make(__('Details')),
+                            \Filament\Forms\Components\Repeater\TableColumn::make(__('Amount BDT'))->width('12rem'),
+                        ])->addActionLabel(__('Add a line'))->defaultItems(1)->reorderable(),
                     TextInput::make('selling_amount')->label(__('Selling amount'))->numeric()->minValue(0)->prefix('৳')->required(),
                     Repeater::make('local_items')->label(__('Local BD expenses'))
                         ->schema([
-                            TextInput::make('label')->label(__('Item'))->maxLength(255),
-                            TextInput::make('amount')->label(__('Amount BDT'))->numeric()->minValue(0)->prefix('৳'),
-                        ])->columns(2)->addActionLabel(__('Add a line'))->defaultItems(0)->reorderable(),
+                            TextInput::make('label')->label(__('Details'))->hiddenLabel()->maxLength(255),
+                            TextInput::make('amount')->label(__('Amount BDT'))->hiddenLabel()->numeric()->minValue(0)->prefix('৳'),
+                        ])->table([
+                            \Filament\Forms\Components\Repeater\TableColumn::make(__('Details')),
+                            \Filament\Forms\Components\Repeater\TableColumn::make(__('Amount BDT'))->width('12rem'),
+                        ])->addActionLabel(__('Add a line'))->defaultItems(0)->reorderable(),
                 ])
                 ->action(function (array $data): void {
                     abort_unless(auth()->user()?->hasPermission('investments.settle') ?? false, 403);
