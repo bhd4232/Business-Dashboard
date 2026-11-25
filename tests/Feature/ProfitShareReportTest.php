@@ -176,4 +176,21 @@ class ProfitShareReportTest extends TestCase
         $this->assertCount(1, $report->purchase_items, 'a blank line is dropped');
         $this->assertSame(180000.0, app(ProfitShareReportService::class)->figures($project->fresh(), $report)['net']);
     }
+
+    public function test_settlement_buttons_of_a_group_project_show_only_after_the_report_is_saved(): void
+    {
+        $group = InvestorGroup::query()->create(['company_id' => $this->company->id]);
+        app(InvestorGroupService::class)->addMember($group, Investor::query()->create(['company_id' => $this->company->id, 'name' => 'A', 'phone' => '01710000001']), ['amount' => 500000, 'payment_method' => 'bank', 'invested_at' => '2026-09-10'], $this->admin);
+        app(InvestorGroupService::class)->startGroup($group, Carbon::parse('2026-09-10'), $this->admin);
+        $project = $group->fresh()->projects()->firstOrFail();
+        $project->update(['status' => 'closed']);
+        $page = fn () => \Livewire\Livewire::test(\App\Filament\Resources\InvestmentProjects\Pages\ViewInvestmentProject::class, ['record' => $project->getKey()]);
+
+        $page()->assertActionHidden('shareProfit')->assertActionHidden('settle')->assertActionVisible('profitReport');
+        $this->assertFalse(app(ProjectProfitShareService::class)->canShare($project));
+
+        ProjectProfitReport::query()->create(['company_id' => $this->company->id, 'project_id' => $project->id, 'purchase_items' => [['label' => 'Goods', 'amount' => 500000]], 'selling_amount' => 600000, 'local_items' => []]);
+
+        $page()->assertActionVisible('shareProfit')->assertActionVisible('settle');
+    }
 }

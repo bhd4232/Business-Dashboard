@@ -169,7 +169,7 @@ class ViewInvestmentProject extends ViewRecord
                 ->label(__('Calculate & Settle'))
                 ->icon('heroicon-o-calculator')
                 ->color('danger')
-                ->visible(fn (): bool => $this->record->status === 'closed' && (auth()->user()?->hasPermission('investments.settle') ?? false))
+                ->visible(fn (): bool => $this->record->status === 'closed' && ! $this->record->awaitsProfitReport() && (auth()->user()?->hasPermission('investments.settle') ?? false))
                 ->requiresConfirmation()
                 ->modalDescription(__('This creates a DRAFT settlement and payout schedule from the recorded direct costs. Review it, then Confirm (or Void and recalculate).'))
                 ->schema([

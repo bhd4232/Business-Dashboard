@@ -60,6 +60,12 @@ class GroupCatchUpCommandTest extends TestCase
         $this->assertSame([1, 2, 3, 4], $projects->pluck('sequence_in_group')->all());
         $this->assertSame(['closed', 'closed', 'closed', 'running'], $projects->pluck('status')->all());
         $this->assertSame('2026-10-10', $projects[3]->start_date->toDateString());
+        $this->assertSame(0, app(GroupPendingSettlementService::class)->candidates($this->group)->count(), 'a group project needs its profit share report first');
+
+        foreach ($projects as $project) {
+            \App\Models\ProjectProfitReport::query()->create(['company_id' => $project->company_id, 'project_id' => $project->id, 'purchase_items' => [['label' => 'Goods', 'amount' => 1000000]], 'selling_amount' => 1100000, 'local_items' => []]);
+        }
+
         $this->assertSame(3, app(GroupPendingSettlementService::class)->candidates($this->group)->count());
 
         // Run again: nothing more to create.

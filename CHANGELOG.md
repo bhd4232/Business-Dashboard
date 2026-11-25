@@ -2,6 +2,7 @@
 
 ### Changed
 
+- **A group project can be settled only after its profit share report is saved.** Owner request 2026-11-25. On the project page **Share profit with investors** and **Calculate & Settle** stay hidden until the report is filled in and saved; **Settle finished projects** and **Prepare pending settlements** list only group projects that have a saved report. Projects outside a group are unchanged.
 - **Profit share report form is compact.** Owner feedback 2026-11-25. The purchase and local BD expense lists are table-style repeaters (one tight row per line, columns "Details" and "Amount BDT") instead of tall cards.
 - **Investors list: the filter button is at the right end**, next to the column picker (owner request 2026-11-24). On a phone it stays beside the pickers.
 - **Investors list toolbar redesigned.** Owner request 2026-11-24. The project and group pickers sat full width one under the other. They now share one row with the search field and the filter button, with the same height and look as the search field (a single column on a phone).

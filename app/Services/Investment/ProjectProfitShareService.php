@@ -20,7 +20,7 @@ class ProjectProfitShareService
     /** The profit period is over and nothing has been shared yet. */
     public function canShare(InvestmentProject $project, ?Carbon $today = null): bool
     {
-        if ($project->settlement()->exists()) {
+        if ($project->settlement()->exists() || $project->awaitsProfitReport()) {
             return false;
         }
 

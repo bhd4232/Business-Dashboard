@@ -50,6 +50,11 @@ class GroupPendingSettlementTest extends TestCase
         $cycle = app(InvestorGroupCycleService::class);
         $cycle->advance($this->group, InvestorGroupCycleService::today(), confirmCatchUp: true);
         $cycle->advance($this->group->fresh(), InvestorGroupCycleService::today(), confirmCatchUp: true);
+
+        // A group project is settled only after its profit share report is saved.
+        foreach ($this->group->projects()->get() as $project) {
+            \App\Models\ProjectProfitReport::query()->create(['company_id' => $company->id, 'project_id' => $project->id, 'purchase_items' => [['label' => 'Goods', 'amount' => 1000000]], 'selling_amount' => 1100000, 'local_items' => []]);
+        }
     }
 
     protected function tearDown(): void

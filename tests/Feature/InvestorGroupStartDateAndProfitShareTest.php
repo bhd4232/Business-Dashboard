@@ -82,6 +82,12 @@ class InvestorGroupStartDateAndProfitShareTest extends TestCase
 
         $this->assertFalse($service->canShare($project));
 
+        // Not even after the period ends until the profit share report is saved.
+        Carbon::setTestNow('2026-03-02 10:00:00');
+        $this->assertFalse($service->canShare($project->fresh()));
+        \App\Models\ProjectProfitReport::query()->create(['company_id' => $project->company_id, 'project_id' => $project->id, 'purchase_items' => [['label' => 'Goods', 'amount' => 1000000]], 'selling_amount' => 1100000, 'local_items' => []]);
+        Carbon::setTestNow('2026-01-01 10:00:00');
+
         Carbon::setTestNow('2026-03-02 10:00:00');
         $this->assertTrue($service->canShare($project->fresh()));
 

@@ -302,6 +302,7 @@ class InvestorGroupExitTest extends TestCase
         $first = $group->projects()->where('sequence_in_group', 1)->firstOrFail();
         $second = $group->projects()->where('sequence_in_group', 2)->firstOrFail();
         ProjectCostItem::query()->create(['project_id' => $first->id, 'category' => 'landed_cost', 'label' => 'Goods', 'amount' => 600000]);
+        \App\Models\ProjectProfitReport::query()->create(['company_id' => $first->company_id, 'project_id' => $first->id, 'purchase_items' => [['label' => 'Goods', 'amount' => 1000000]], 'selling_amount' => 1100000, 'local_items' => []]);
 
         Livewire::test(ViewInvestmentProject::class, ['record' => $first->getRouteKey()])
             ->callAction('settle', ['total_revenue' => 500000, 'outcome' => 'loss_investor_borne', 'loss_reason' => 'Disaster', 'acknowledge_unproven_costs' => true])
