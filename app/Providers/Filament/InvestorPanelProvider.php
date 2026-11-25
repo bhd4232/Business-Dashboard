@@ -169,6 +169,7 @@ class InvestorPanelProvider extends PanelProvider
             ->authenticatedRoutes(function (): void {
                 Route::get('documents/{document}/download', InvestorPortalDocumentController::class)->name('documents.download');
                 Route::get('payouts/{payout}/report', [InvestorPortalReportController::class, 'payout'])->name('reports.payout');
+                Route::get('payouts/{payout}/profit-share', [InvestorPortalReportController::class, 'profitShare'])->name('reports.profit-share');
                 Route::get('statement/print', [InvestorPortalReportController::class, 'statement'])->name('reports.statement');
                 Route::post('switch-business/{company}', [InvestorBusinessSwitchController::class, 'switch'])->whereNumber('company')->middleware('throttle:20,1')->name('switch-business');
                 // IMS v2 files, checked against what this investor may see.

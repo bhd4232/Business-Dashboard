@@ -192,6 +192,11 @@ class InvestmentProject extends Model
         return $this->hasMany(ProjectCostItem::class, 'project_id');
     }
 
+    public function profitReport()
+    {
+        return $this->hasOne(ProjectProfitReport::class, 'project_id');
+    }
+
     public function settlement()
     {
         return $this->hasOne(ProjectSettlement::class, 'project_id');

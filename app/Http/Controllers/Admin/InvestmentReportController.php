@@ -80,6 +80,47 @@ class InvestmentReportController extends Controller
         ]);
     }
 
+    /** Owner (2026-11-25): the profit share report of a project, with every investor's line. */
+    public function profitShare(Request $request, int $project, CompanyContext $context, CompanySettingsService $settings): View
+    {
+        $record = InvestmentProject::withoutGlobalScopes()->withoutTrashed()->findOrFail($project);
+        $company = $this->authorizeCompany($request, $context, $record);
+
+        return self::profitShareView($record, $settings->profile($company), $request->query('print') === '1', null);
+    }
+
+    /** The same report for one investor: only that investor's name, bank and line. */
+    public function profitShareInvestor(Request $request, int $project, int $investor, CompanyContext $context, CompanySettingsService $settings): View
+    {
+        $record = InvestmentProject::withoutGlobalScopes()->withoutTrashed()->findOrFail($project);
+        $company = $this->authorizeCompany($request, $context, $record);
+
+        return self::profitShareView($record, $settings->profile($company), $request->query('print') === '1', $investor);
+    }
+
+    /** Shared with the investor portal, which checks ownership itself and passes only its own investor. */
+    public static function profitShareView(InvestmentProject $project, array $companyProfile, bool $autoPrint, ?int $onlyInvestorId): View
+    {
+        $project->loadMissing(['profitReport', 'group']);
+        abort_if($project->profitReport === null, 404);
+
+        $service = app(\App\Services\Investment\ProfitShareReportService::class);
+        $figures = $service->figures($project, $project->profitReport);
+        $lines = $service->lines($project, $figures['rate_per_lac'], $onlyInvestorId);
+        abort_if($onlyInvestorId !== null && $lines->isEmpty(), 404);
+
+        return view('investments.reports.profit-share', [
+            'company' => $companyProfile,
+            'project' => $project,
+            'report' => $project->profitReport,
+            'figures' => $figures,
+            'lines' => $lines,
+            'single' => $onlyInvestorId !== null,
+            'headline' => $service->headline($project),
+            'autoPrint' => $autoPrint,
+        ]);
+    }
+
     private function authorizeCompany(Request $request, CompanyContext $context, Model $record): Company
     {
         $user = $request->user();

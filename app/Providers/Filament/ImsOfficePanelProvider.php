@@ -125,6 +125,8 @@ class ImsOfficePanelProvider extends PanelProvider
                     Route::get('investment-documents/{document}/download', InvestmentDocumentDownloadController::class)->whereNumber('document')->name('investment-documents.download');
                     Route::get('investor-security-instruments/{instrument}/contract', InvestorContractDownloadController::class)->whereNumber('instrument')->name('investor-security-instruments.contract');
                     Route::get('settlement-payouts/{payout}/report', [InvestmentReportController::class, 'investorPayout'])->whereNumber('payout')->name('investments.reports.investor-payout');
+                    Route::get('projects/{project}/profit-share', [InvestmentReportController::class, 'profitShare'])->whereNumber('project')->name('investments.reports.profit-share');
+                    Route::get('projects/{project}/profit-share/investors/{investor}', [InvestmentReportController::class, 'profitShareInvestor'])->whereNumber(['project', 'investor'])->name('investments.reports.profit-share-investor');
                     Route::get('projects/{project}/register', [InvestmentReportController::class, 'projectRegister'])->whereNumber('project')->name('investments.reports.project-register');
                     Route::get('investor-portal/investors/{investor}/open', [InvestorPortalOpenController::class, 'investor'])->whereNumber('investor')->middleware('throttle:30,1')->name('investor-portal.open-investor');
                     Route::get('investor-portal/channel-partners/{partner}/open', [InvestorPortalOpenController::class, 'partner'])->whereNumber('partner')->middleware('throttle:30,1')->name('investor-portal.open-partner');

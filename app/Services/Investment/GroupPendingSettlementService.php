@@ -67,12 +67,16 @@ class GroupPendingSettlementService
                     $project->update(['status' => 'closed']);
                 }
 
+                // A project with a profit share report is settled from the report, not from the typed figure.
+                $fromReport = app(ProfitShareReportService::class)->settlementInputs($project->refresh());
+
                 $settlement = $this->settlements->calculateAndSettle(
-                    $project->refresh(),
+                    $project,
                     0,
                     $userId,
-                    manualNetProfit: $profit,
+                    manualNetProfit: $fromReport['net'] ?? $profit,
                     settledOn: $project->end_date,
+                    fixedRatePerLac: $fromReport['rate'] ?? null,
                 );
 
                 // One click: confirmed straight away instead of waiting as a draft.

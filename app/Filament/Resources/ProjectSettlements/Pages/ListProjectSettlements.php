@@ -36,6 +36,9 @@ class ListProjectSettlements extends ListRecords
                     fn ($project) => TextInput::make('profit_'.$project->id)
                         ->label(($project->group?->group_code ? $project->group->group_code.' · P'.$project->sequence_in_group : $project->name).' · '.$project->start_date?->format('d M Y').' → '.$project->end_date?->format('d M Y'))
                         ->numeric()->minValue(0)->prefix('৳')
+                        ->default(fn () => app(\App\Services\Investment\ProfitShareReportService::class)->settlementInputs($project)['net'] ?? null)
+                        ->readOnly(fn (): bool => $project->profitReport !== null)
+                        ->infoTip($project->profitReport ? __('This project has a profit share report. It is settled from the report, so this figure cannot be changed here.') : null)
                 )->push(Toggle::make('confirm_now')->label(__('Confirm them at once'))->default(true)
                     ->infoTip(__('On: the settlements are confirmed straight away, ready for payout. Off: they wait as pending drafts for you to check.')))->all())
                 ->action(function (array $data, Action $action) use ($service): void {

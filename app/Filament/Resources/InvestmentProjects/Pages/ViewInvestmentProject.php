@@ -6,6 +6,8 @@ use App\Filament\Resources\InvestmentProjects\InvestmentProjectResource;
 use App\Filament\Resources\ProjectSettlements\ProjectSettlementResource;
 use App\Models\InvestmentProject;
 use App\Models\ProjectSettlement;
+use App\Models\ProjectProfitReport;
+use App\Services\Investment\ProfitShareReportService;
 use App\Services\Investment\ProjectProfitShareService;
 use App\Services\Investment\SettlementService;
 use App\Support\ImsPanelLinks;
@@ -14,6 +16,7 @@ use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -61,6 +64,62 @@ class ViewInvestmentProject extends ViewRecord
                 ->button()
                 ->color('primary')
                 ->extraAttributes(['data-header-pinned' => true]),
+            Action::make('profitReport')
+                ->label(fn (): string => $this->record->profitReport ? __('Edit profit share report') : __('Profit share report'))
+                ->icon('heroicon-o-document-chart-bar')
+                ->color('gray')
+                ->visible(fn (): bool => (auth()->user()?->hasPermission('investments.settle') ?? false) && ! $this->record->settlement()->exists())
+                ->modalHeading(__('Profit share report of :project', ['project' => $this->record->name]))
+                ->modalDescription(__('Type every figure by hand. Profit, net profit, the investors\' share and the rate per lakh are worked out for you.'))
+                ->modalWidth('3xl')
+                ->fillForm(fn (): array => [
+                    'machine_name' => $this->record->profitReport?->machine_name,
+                    'purchase_items' => $this->record->profitReport?->purchase_items ?? [['label' => '', 'amount' => null]],
+                    'selling_amount' => $this->record->profitReport?->selling_amount,
+                    'local_items' => $this->record->profitReport?->local_items ?? [['label' => '', 'amount' => null]],
+                ])
+                ->schema([
+                    TextInput::make('machine_name')->label(__('Machine / goods name'))->maxLength(255),
+                    Repeater::make('purchase_items')->label(__('Purchase (what the investors\' money bought)'))
+                        ->schema([
+                            TextInput::make('label')->label(__('Item'))->maxLength(255),
+                            TextInput::make('amount')->label(__('Amount BDT'))->numeric()->minValue(0)->prefix('৳'),
+                        ])->columns(2)->addActionLabel(__('Add a line'))->defaultItems(1)->reorderable(),
+                    TextInput::make('selling_amount')->label(__('Selling amount'))->numeric()->minValue(0)->prefix('৳')->required(),
+                    Repeater::make('local_items')->label(__('Local BD expenses'))
+                        ->schema([
+                            TextInput::make('label')->label(__('Item'))->maxLength(255),
+                            TextInput::make('amount')->label(__('Amount BDT'))->numeric()->minValue(0)->prefix('৳'),
+                        ])->columns(2)->addActionLabel(__('Add a line'))->defaultItems(0)->reorderable(),
+                ])
+                ->action(function (array $data): void {
+                    abort_unless(auth()->user()?->hasPermission('investments.settle') ?? false, 403);
+
+                    $clean = fn (?array $items): array => collect($items ?? [])
+                        ->filter(fn (array $item): bool => filled($item['label'] ?? null))
+                        ->map(fn (array $item): array => ['label' => trim((string) $item['label']), 'amount' => round((float) ($item['amount'] ?? 0), 2)])
+                        ->values()->all();
+
+                    ProjectProfitReport::query()->updateOrCreate(
+                        ['project_id' => $this->record->getKey()],
+                        [
+                            'company_id' => $this->record->company_id,
+                            'machine_name' => filled($data['machine_name'] ?? null) ? trim((string) $data['machine_name']) : null,
+                            'purchase_items' => $clean($data['purchase_items'] ?? []),
+                            'selling_amount' => round((float) ($data['selling_amount'] ?? 0), 2),
+                            'local_items' => $clean($data['local_items'] ?? []),
+                        ],
+                    );
+
+                    Notification::make()->success()->title(__('Profit share report saved'))->send();
+                }),
+            Action::make('openProfitReport')
+                ->label(__('Open profit share report'))
+                ->icon('heroicon-o-printer')
+                ->color('gray')
+                ->visible(fn (): bool => $this->record->profitReport !== null)
+                ->url(fn (): string => ImsPanelLinks::route('investments.reports.profit-share', $this->record))
+                ->openUrlInNewTab(),
             Action::make('shareProfit')
                 ->label(__('Share profit with investors'))
                 ->icon('heroicon-o-banknotes')
@@ -73,6 +132,8 @@ class ViewInvestmentProject extends ViewRecord
                     TextInput::make('net_profit')
                         ->label(__('Net profit to distribute'))
                         ->numeric()->prefix('৳')->minValue(0)->required()
+                        ->default(fn () => app(ProfitShareReportService::class)->settlementInputs($this->record)['net'] ?? null)
+                        ->readOnly(fn (): bool => $this->record->profitReport !== null)
                         ->infoTip(__('The profit before the split. Investors get their percentage of it, shared by capital.')),
                     DatePicker::make('settled_on')
                         ->label(__('Settlement date'))

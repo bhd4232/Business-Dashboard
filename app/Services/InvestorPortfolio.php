@@ -211,7 +211,7 @@ class InvestorPortfolio
         foreach ($this->investorEntries($current) as $entry) {
             $company = $entry['company'];
             $payouts = $this->read($entry, fn (): array => $this->portal->payouts($entry['account'])
-                ->with(['settlement.project', 'cycleElection'])->orderByDesc('id')->get()
+                ->with(['settlement.project.profitReport', 'cycleElection'])->orderByDesc('id')->get()
                 ->map(fn (\App\Models\SettlementPayout $payout): array => [
                     'key' => $company->getKey().'-'.$payout->getKey(),
                     'company_name' => $this->settings->name($company),
@@ -230,7 +230,7 @@ class InvestorPortfolio
                     'proof_url' => $payout->payment_status === 'paid' && $payout->hasPaymentProof()
                         ? $this->link(route('filament.investor.documents.download', ['document' => $payout->paymentProof()?->getKey()]), $company, $current)
                         : null,
-                    'report_url' => $this->link(route('filament.investor.reports.payout', ['payout' => $payout->getKey()]), $company, $current),
+                    'report_url' => $this->link(route($payout->settlement?->project?->profitReport ? 'filament.investor.reports.profit-share' : 'filament.investor.reports.payout', ['payout' => $payout->getKey()]), $company, $current),
                     'sort' => ($payout->paid_at?->format('Y-m-d') ?? '9999').'|'.sprintf('%010d', $payout->getKey()),
                 ])->all());
 

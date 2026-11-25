@@ -1,5 +1,13 @@
 # Update Notes
 
+## 2026-11-25 (later) — Profit share report
+
+Owner request with the Group 5 sheet (`Profit_of_investment-10-NOV-26_Group-5.xlsx`): one report per group project, same for everyone; an investor's own report shows only their line. Answers used: all lines typed by hand (no link to Cost items), payment = lakhs × rounded rate per lakh, company's profit not shown, a loss is shown and not cut from capital, headline `Project-NN, MON-YYYY, INV-GROUP-Mon-DD/YY-<total lakh>-<investors>`.
+Rate per lakh = investors' pool ÷ (purchase total ÷ 1,00,000), rounded (sheet: 205,826.25 ÷ 63.25925 = 3253.69 → 3254). The sheet's Mamunur Rashid cell (`=H26=25*F28`) was wrong; correct is 25 × 3254 = 81,350.
+Files: migration `2026_11_25_100000_create_project_profit_reports_table`, `ProjectProfitReport`, `ProfitShareReportService`, `SettlementService` (`fixedRatePerLac`), `ViewInvestmentProject` actions, `InvestmentReportController::profitShare*`, routes (web, office, portal `reports.profit-share`), view `investments/reports/profit-share.blade.php`.
+Verification: `ProfitShareReportTest` (7) + related filters (404 passed). Not exercised in a browser. Needs Bangla review: the ~30 new keys ("Profit share report", "Profit per lakh" …).
+Commit status: committed and pushed to `claude/beautiful-wright-8nw87u`; not yet on `main`.
+
 ## 2026-11-25 — One-click settlement of finished projects
 
 Owner report: Project Settlements had no one-click settlement. Added the **Settle finished projects** header action (list page) and a **Confirm them at once** switch (also on the group tab). Tests: one new in `GroupPendingSettlementTest`; 195 related tests pass. Needs Bangla review: 3 new keys.

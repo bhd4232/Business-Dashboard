@@ -79,6 +79,9 @@ class ProjectsRelationManager extends RelationManager
                 fn ($project) => TextInput::make('profit_'.$project->id)
                     ->label('P'.$project->sequence_in_group.' · '.$project->start_date?->format('d M Y').' → '.$project->end_date?->format('d M Y'))
                     ->numeric()->minValue(0)->prefix('৳')
+                    ->default(fn () => app(\App\Services\Investment\ProfitShareReportService::class)->settlementInputs($project)['net'] ?? null)
+                    ->readOnly(fn (): bool => $project->profitReport !== null)
+                    ->infoTip($project->profitReport ? __('This project has a profit share report. It is settled from the report, so this figure cannot be changed here.') : null)
             )->push(\Filament\Forms\Components\Toggle::make('confirm_now')->label(__('Confirm them at once'))
                 ->infoTip(__('On: the settlements are confirmed straight away, ready for payout. Off: they wait as pending drafts for you to check.')))->all())
             ->action(function (array $data, Action $action) use ($group, $service): void {

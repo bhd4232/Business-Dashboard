@@ -43,7 +43,10 @@ class ProjectProfitShareService
             $project->update(['status' => 'closed']);
         }
 
-        $settlement = $this->settlements->calculateAndSettle($project->refresh(), 0, $userId, manualNetProfit: $netProfit, settledOn: $settledOn);
+        // Owner (2026-11-25): a project with a profit share report is settled from it (its net profit and whole-number rate per lakh).
+        $fromReport = app(ProfitShareReportService::class)->settlementInputs($project->refresh());
+
+        $settlement = $this->settlements->calculateAndSettle($project, 0, $userId, manualNetProfit: $fromReport['net'] ?? $netProfit, settledOn: $settledOn, fixedRatePerLac: $fromReport['rate'] ?? null);
 
         return $this->settlements->confirmSettlement($settlement, $userId);
     }
