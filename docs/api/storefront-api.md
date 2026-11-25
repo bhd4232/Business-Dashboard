@@ -224,7 +224,7 @@ That key opens this one route and nothing else, and a Website key cannot publish
 The body is the article file exactly as the old site took it, so the files and the program that writes them need no change
 (camel-case names, the same limits): `slug` (lower case, hyphens, 10 to 120 characters), `title` (3-200), `titleBn` (3-200),
 `excerpt` (50-400), `excerptBn` (50-400), `content` (Markdown, at least 2000 characters), `contentBn` (at least 2000), and optional
-`coverImage` (an `http(s)` address), `tags`, `tagsBn` (200), `metaTitle`, `metaTitleBn` (200), `metaDescription`, `metaDescriptionBn` (300), `authorName` (100).
+`coverImage` (an `http(s)` address; a website that keeps the picture in its own folder sends the full address of it, and the Noor Solar workflow adds its domain to a path like `/photos/x.webp`), `tags`, `tagsBn` (200), `metaTitle`, `metaTitleBn` (200), `metaDescription`, `metaDescriptionBn` (300), `authorName` (100).
 The post is **published at once**, dated now, and the website is told to refresh.
 
 | Answer | When |

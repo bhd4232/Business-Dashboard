@@ -1,5 +1,19 @@
 # Update Notes
 
+## 2026-11-25 (e) — The website's daily article publishing and phone lines use this ERP (Noor Solar move, step 7c; documentation only here)
+
+The website repository (commit `0df572d` on its branch `claude/funny-lamport-a3a61v`) now posts its queued articles to `POST /api/v1/blog/articles` and shows this ERP's labelled phone lines. **No ERP code changed**; this entry, the storefront API doc and the settings map record it.
+
+What was found by running the workflow's real script against a throwaway ERP with the 20 real files of `articles/queue/`:
+- **Ten of the twenty files name a cover that is a path of the website's own folder** (`"/photos/x.webp"`), and the endpoint takes only `http(s)` addresses (422). The website's workflow therefore turns such a path into a full address (its own domain plus the path) before posting, and the website turns it back into the path when it draws the post. The endpoint was left as it is on purpose: the ERP should not hold another site's relative paths.
+- A slug the ERP already has answers 409 and is skipped, so the **20 queued articles that the import brought in as drafts stay drafts**; the old site's workflow could not tell a draft from a published post either.
+- At most 30 calls a minute: twenty files in a row fit, a second run straight after hit 429; the workflow now waits 30 seconds and retries.
+- Result: first run ten published and ten skipped, a second run publishes nothing, no key and a wrong key fail with a clear message.
+
+The two repository secrets to set on the website's GitHub repository: `ERP_BLOG_PUBLISH_URL` (the full address) and `ERP_BLOG_PUBLISH_KEY` (a key of the type *Blog publishing*). Not checked: the workflow on GitHub itself, production, MySQL.
+
+Commit status: committed and pushed to branch `claude/funny-lamport-a3a61v`; not on `main`.
+
 ## 2026-11-25 (d) — The website's customers, quote form and reviews use this ERP (Noor Solar move, step 7b; documentation only here)
 
 The website repository (commit `c08bc29` on its branch `claude/funny-lamport-a3a61v`) now sends its quotation requests, customer sign-in and registration, password reset, account pages and visitor reviews to the storefront API of this ERP. **No ERP code changed**; this entry and the settings map record it.
