@@ -192,10 +192,10 @@ class InvestmentProject extends Model
         return $this->hasMany(ProjectCostItem::class, 'project_id');
     }
 
-    /** Owner (2026-11-25): a group project can be settled only once its profit share report is filled in and saved. */
+    /** Owner (2026-11-25): a project can be settled only once its profit share report is filled in and saved. */
     public function awaitsProfitReport(): bool
     {
-        return filled($this->group_id) && ! $this->profitReport()->exists();
+        return ! $this->profitReport()->exists();
     }
 
     public function profitReport()

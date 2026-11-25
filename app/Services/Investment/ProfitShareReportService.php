@@ -51,7 +51,7 @@ class ProfitShareReportService
         ];
     }
 
-    /** What a settlement of this project takes from the report (a loss pays no profit). @return array{net: float, rate: int}|null */
+    /** What a settlement of this project takes from the report (a loss is carried as a negative net and pays no profit). @return array{net: float, rate: int}|null */
     public function settlementInputs(InvestmentProject $project): ?array
     {
         $report = $project->profitReport;
@@ -62,7 +62,7 @@ class ProfitShareReportService
 
         $figures = $this->figures($project, $report);
 
-        return ['net' => max($figures['net'], 0.0), 'rate' => $figures['rate_per_lac']];
+        return ['net' => $figures['net'], 'rate' => $figures['rate_per_lac']];
     }
 
     /**

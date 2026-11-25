@@ -177,7 +177,7 @@ class ProfitShareReportTest extends TestCase
         $this->assertSame(180000.0, app(ProfitShareReportService::class)->figures($project->fresh(), $report)['net']);
     }
 
-    public function test_settlement_buttons_of_a_group_project_show_only_after_the_report_is_saved(): void
+    public function test_the_settlement_button_shows_only_after_the_report_is_saved(): void
     {
         $group = InvestorGroup::query()->create(['company_id' => $this->company->id]);
         app(InvestorGroupService::class)->addMember($group, Investor::query()->create(['company_id' => $this->company->id, 'name' => 'A', 'phone' => '01710000001']), ['amount' => 500000, 'payment_method' => 'bank', 'invested_at' => '2026-09-10'], $this->admin);
@@ -186,11 +186,23 @@ class ProfitShareReportTest extends TestCase
         $project->update(['status' => 'closed']);
         $page = fn () => \Livewire\Livewire::test(\App\Filament\Resources\InvestmentProjects\Pages\ViewInvestmentProject::class, ['record' => $project->getKey()]);
 
-        $page()->assertActionHidden('shareProfit')->assertActionHidden('settle')->assertActionVisible('profitReport');
+        $page()->assertActionHidden('shareProfit')->assertActionVisible('profitReport');
         $this->assertFalse(app(ProjectProfitShareService::class)->canShare($project));
 
         ProjectProfitReport::query()->create(['company_id' => $this->company->id, 'project_id' => $project->id, 'purchase_items' => [['label' => 'Goods', 'amount' => 500000]], 'selling_amount' => 600000, 'local_items' => []]);
 
-        $page()->assertActionVisible('shareProfit')->assertActionVisible('settle');
+        $page()->assertActionVisible('shareProfit');
+    }
+
+    public function test_a_report_with_a_loss_settles_as_a_loss_that_costs_no_capital(): void
+    {
+        [$project, $investors] = $this->projectWithInvestors();
+        $project->profitReport->update(['selling_amount' => 6000000]);
+
+        $settlement = app(ProjectProfitShareService::class)->share($project->fresh(), 0, $this->admin->id);
+
+        $this->assertEquals(-461925, $settlement->net_profit);
+        $this->assertEquals(0, $settlement->payouts()->sum('capital_loss_amount'));
+        $this->assertEquals(0, $settlement->payouts()->sum('profit_share_amount'));
     }
 }

@@ -1,5 +1,10 @@
 # Update Notes
 
+## 2026-11-25 (loss rule, one way to settle)
+
+Owner: change the loss rule (shown only, no capital cut) and keep only the new report-based settlement. Done: `SettlementService` forces `loss_manager_borne` for any negative net (no outcome/reason needed; negative manual/report net allowed); `Calculate & Settle` removed from `ViewInvestmentProject`; `awaitsProfitReport()` now applies to every project. The old capital-cut tests (`InvestmentSettlementTest`, `Ims/CapitalTest`, `InvestorGroupExitTest`) were rewritten to the new rule; the UI "Calculate & Settle" tests were removed. Note: payouts from earlier capital-cut settlements keep their `capital_loss_amount`; `CapitalCalculator` still reads them. The sales-based `calculateAndSettle` stays as a service (no button).
+Commit status: committed and pushed to `claude/beautiful-wright-8nw87u`; not yet on `main`.
+
 ## 2026-11-25 (rule) — Settle only after the report is saved
 
 Owner: the settlement button shows only once the report fields are filled and saved. Implemented as `InvestmentProject::awaitsProfitReport()` (group project with no report): `canShare()` false, `Calculate & Settle` hidden, `GroupPendingSettlementService::candidates()` skips it. Non-group projects unchanged. Four tests that settled group projects now save a report first. Note: **Calculate & Settle** (sales revenue; a loss is cut from capital by the 2026-10-19 rule) still exists for a group project that has a report, next to **Share profit** (report; no capital cut). Say if it should be hidden for group projects altogether.

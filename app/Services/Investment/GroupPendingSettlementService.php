@@ -31,8 +31,8 @@ class GroupPendingSettlementService
 
         return ($group ? $group->projects() : InvestmentProject::query())
             ->whereDoesntHave('settlement')
-            // A group project is settled only after its profit share report is saved.
-            ->where(fn ($query) => $query->whereNull('group_id')->orWhereHas('profitReport'))
+            // A project is settled only after its profit share report is saved.
+            ->whereHas('profitReport')
             ->whereIn('status', ['running', 'closed'])
             ->whereNotNull('end_date')
             ->whereDate('end_date', '<=', $today->toDateString())

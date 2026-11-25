@@ -51,10 +51,6 @@ class SettlementService
 
         $isManual = $manualNetProfit !== null;
 
-        if ($isManual && $manualNetProfit < 0) {
-            throw new RuntimeException(__('The profit to pay out cannot be negative. Settle a loss from the sales revenue.'));
-        }
-
         if (! $isManual && $totalRevenue < 0) {
             throw new RuntimeException('Total revenue cannot be negative.');
         }
@@ -116,13 +112,10 @@ class SettlementService
             $isGroupProject = filled($lockedProject->group_id);
 
             if ($netProfit < 0) {
-                if (! in_array($outcome, ['loss_investor_borne', 'loss_manager_borne'], true)) {
-                    throw new RuntimeException('Net profit is negative. Choose how the loss is borne (per the contract) and give a reason.');
-                }
-
-                if (blank($lossReason)) {
-                    throw new RuntimeException('A loss reason is required when settling a losing project.');
-                }
+                // Owner (2026-11-25): a loss is shown, never cut from the investors' capital. Whatever
+                // the caller passes, the company bears it and every investor keeps the whole principal.
+                $outcome = 'loss_manager_borne';
+                $lossReason = filled($lossReason) ? $lossReason : 'Loss shown in the profit share report.';
 
                 // Owner (2026-10-19, IMS-V2/PLAN.md Q1): the investors bear the loss × the
                 // project's investor %, taken from their capital — in a group too, where the

@@ -274,43 +274,19 @@ class InvestmentSettlementTest extends TestCase
         app(SettlementService::class)->calculateAndSettle($project->fresh(), 200000, $this->user->id, acknowledgeUnprovenCosts: true);
     }
 
-    public function test_negative_profit_without_a_loss_outcome_is_blocked(): void
+    public function test_a_loss_is_shown_and_never_cut_from_the_investors_capital_whatever_outcome_is_passed(): void
     {
-        [$project] = $this->losingProject();
-
-        $this->expectException(RuntimeException::class);
-        app(SettlementService::class)->calculateAndSettle($project, 100000, $this->user->id, acknowledgeUnprovenCosts: true);
-    }
-
-    public function test_negative_profit_requires_a_loss_reason(): void
-    {
-        [$project] = $this->losingProject();
-
-        $this->expectException(RuntimeException::class);
-        app(SettlementService::class)->calculateAndSettle($project, 100000, $this->user->id, acknowledgeUnprovenCosts: true, outcome: 'loss_investor_borne');
-    }
-
-    public function test_loss_borne_by_investors_erodes_capital_in_proportion(): void
-    {
+        // Owner (2026-11-25): a loss is shown, not taken from capital. No outcome or reason is needed.
         [$project, $investorA, $investorB] = $this->losingProject(); // A 60k, B 40k, cost 150k
 
-        $settlement = app(SettlementService::class)->calculateAndSettle(
-            $project, 100000, $this->user->id,
-            acknowledgeUnprovenCosts: true, outcome: 'loss_investor_borne', lossReason: 'Shipment sank — force majeure',
-        );
+        $settlement = app(SettlementService::class)->calculateAndSettle($project, 100000, $this->user->id, acknowledgeUnprovenCosts: true, outcome: 'loss_investor_borne');
 
         $this->assertEquals(-50000, $settlement->net_profit);
-        $this->assertSame('loss_investor_borne', $settlement->outcome);
-        // Owner (2026-10-19): investors bear loss × the project's investor % (40%):
-        // 20k of the 50k, by capital — A 12k, B 8k — taken from the capital.
-        $this->assertEquals(40, $settlement->investor_loss_percent);
-        $this->assertEquals(0, $settlement->payouts()->where('investor_id', $investorA->id)->value('profit_share_amount'));
-        $this->assertEquals(12000, $settlement->payouts()->where('investor_id', $investorA->id)->value('capital_loss_amount'));
-        $this->assertEquals(48000, $settlement->payouts()->where('investor_id', $investorA->id)->value('total_payout'));
-        $this->assertEquals(32000, $settlement->payouts()->where('investor_id', $investorB->id)->value('total_payout'));
-        $this->assertEquals(-20000, $settlement->investor_pool_amount);
-        $this->assertEquals(0, $settlement->channel_partner_amount);
-        $this->assertEquals(-30000, $settlement->company_net_amount); // the company bears the other 60%
+        $this->assertSame('loss_manager_borne', $settlement->outcome);
+        $this->assertEquals(0, $settlement->payouts()->sum('capital_loss_amount'));
+        $this->assertEquals(0, $settlement->payouts()->sum('profit_share_amount'));
+        $this->assertEquals(-50000, $settlement->company_net_amount);
+        $this->assertEquals(60000, $settlement->payouts()->where('investor_id', $investorA->id)->value('principal_returned_amount') ?? $settlement->payouts()->where('investor_id', $investorA->id)->value('total_payout'));
     }
 
     public function test_loss_borne_by_company_returns_full_principal_to_investors(): void
@@ -1033,21 +1009,6 @@ class InvestmentSettlementTest extends TestCase
 
     // --- v3 P3: polish, PII, and UI-level test coverage -----------------
 
-    public function test_settle_action_creates_a_draft_settlement_through_the_ui_form(): void
-    {
-        [$project] = $this->profitableProject();
-
-        Livewire::test(ViewInvestmentProject::class, ['record' => $project->getRouteKey()])
-            ->mountAction('settle')
-            ->setActionData(['total_revenue' => 200000, 'outcome' => 'profit', 'acknowledge_unproven_costs' => true])
-            ->callMountedAction()
-            ->assertHasNoActionErrors();
-
-        $settlement = ProjectSettlement::query()->where('project_id', $project->id)->sole();
-        $this->assertSame('draft', $settlement->status);
-        $this->assertEquals(200000.0, (float) $settlement->total_revenue);
-    }
-
     // --- Owner 2026-10-18: profit is paid every cycle, sales or not -----
 
     public function test_a_cycle_can_be_settled_from_a_profit_entered_by_hand_without_sales(): void
@@ -1082,46 +1043,14 @@ class InvestmentSettlementTest extends TestCase
         $this->assertFalse($settlement->isManualBasis());
     }
 
-    public function test_a_profit_entered_by_hand_cannot_be_negative(): void
+    public function test_a_profit_entered_by_hand_may_be_negative_and_is_then_a_loss_that_costs_no_capital(): void
     {
         [$project] = $this->profitableProject();
 
-        try {
-            app(SettlementService::class)->calculateAndSettle($project, 0, $this->user->id, manualNetProfit: -1);
-            $this->fail('A negative hand-entered profit was accepted.');
-        } catch (RuntimeException $e) {
-            $this->assertStringContainsString('cannot be negative', $e->getMessage());
-        }
+        $settlement = app(SettlementService::class)->calculateAndSettle($project, 0, $this->user->id, manualNetProfit: -1000);
 
-        $this->assertSame(0, ProjectSettlement::query()->where('project_id', $project->id)->count());
-    }
-
-    public function test_settle_action_accepts_a_profit_entered_by_hand_through_the_ui_form(): void
-    {
-        [$project] = $this->profitableProject();
-
-        Livewire::test(ViewInvestmentProject::class, ['record' => $project->getRouteKey()])
-            ->mountAction('settle')
-            ->setActionData(['basis' => ProjectSettlement::BASIS_MANUAL, 'manual_net_profit' => 50000])
-            ->callMountedAction()
-            ->assertHasNoActionErrors();
-
-        $settlement = ProjectSettlement::query()->where('project_id', $project->id)->sole();
-        $this->assertSame(ProjectSettlement::BASIS_MANUAL, $settlement->basis);
-        $this->assertEquals(50000, $settlement->net_profit);
-    }
-
-    public function test_settle_action_asks_for_the_profit_when_entering_by_hand(): void
-    {
-        [$project] = $this->profitableProject();
-
-        Livewire::test(ViewInvestmentProject::class, ['record' => $project->getRouteKey()])
-            ->mountAction('settle')
-            ->setActionData(['basis' => ProjectSettlement::BASIS_MANUAL])
-            ->callMountedAction()
-            ->assertHasActionErrors(['manual_net_profit' => 'required']);
-
-        $this->assertSame(0, ProjectSettlement::query()->where('project_id', $project->id)->count());
+        $this->assertEquals(-1000, $settlement->net_profit);
+        $this->assertEquals(0, $settlement->payouts()->sum('capital_loss_amount'));
     }
 
     public function test_investor_report_of_a_hand_entered_settlement_shows_no_selling_amount(): void
@@ -1240,7 +1169,7 @@ class InvestmentSettlementTest extends TestCase
         Auth::login($accountant);
 
         Livewire::test(ViewInvestmentProject::class, ['record' => $project->getRouteKey()])
-            ->assertActionHidden('settle');
+            ->assertActionHidden('shareProfit');
 
         Livewire::test(PayoutsRelationManager::class, ['ownerRecord' => $settlement, 'pageClass' => ViewProjectSettlement::class])
             ->assertTableActionHidden('markPaid', $payout);
