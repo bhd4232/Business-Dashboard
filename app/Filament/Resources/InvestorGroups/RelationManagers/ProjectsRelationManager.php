@@ -79,14 +79,16 @@ class ProjectsRelationManager extends RelationManager
                 fn ($project) => TextInput::make('profit_'.$project->id)
                     ->label('P'.$project->sequence_in_group.' · '.$project->start_date?->format('d M Y').' → '.$project->end_date?->format('d M Y'))
                     ->numeric()->minValue(0)->prefix('৳')
-            )->all())
+            )->push(\Filament\Forms\Components\Toggle::make('confirm_now')->label(__('Confirm them at once'))
+                ->infoTip(__('On: the settlements are confirmed straight away, ready for payout. Off: they wait as pending drafts for you to check.')))->all())
             ->action(function (array $data, Action $action) use ($group, $service): void {
                 abort_unless(auth()->user()?->hasPermission('investments.settle') ?? false, 403);
 
-                $profits = collect($data)->mapWithKeys(fn ($value, string $key): array => [(int) substr($key, 7) => $value])->all();
+                $confirm = (bool) ($data['confirm_now'] ?? false);
+                $profits = collect($data)->except('confirm_now')->mapWithKeys(fn ($value, string $key): array => [(int) substr($key, 7) => $value])->all();
 
                 try {
-                    $made = $service()->prepare($group(), $profits, (int) auth()->id());
+                    $made = $service()->prepare($group(), $profits, (int) auth()->id(), confirm: $confirm);
                 } catch (ValidationException $exception) {
                     Notification::make()->danger()->title(collect($exception->errors())->flatten()->first())->send();
                     $action->halt();
@@ -95,8 +97,8 @@ class ProjectsRelationManager extends RelationManager
                 }
 
                 Notification::make()->success()
-                    ->title(__(':count pending settlements prepared', ['count' => $made->count()]))
-                    ->body(__('Open each one from Project Settlements, check it, then press Confirm Settlement.'))
+                    ->title($confirm ? __(':count settlements confirmed', ['count' => $made->count()]) : __(':count pending settlements prepared', ['count' => $made->count()]))
+                    ->body($confirm ? null : __('Open each one from Project Settlements, check it, then press Confirm Settlement.'))
                     ->send();
             });
     }

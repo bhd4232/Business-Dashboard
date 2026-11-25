@@ -1,5 +1,10 @@
 # Update Notes
 
+## 2026-11-25 — One-click settlement of finished projects
+
+Owner report: Project Settlements had no one-click settlement. Added the **Settle finished projects** header action (list page) and a **Confirm them at once** switch (also on the group tab). Tests: one new in `GroupPendingSettlementTest`; 195 related tests pass. Needs Bangla review: 3 new keys.
+Commit status: committed and pushed to `claude/beautiful-wright-8nw87u`; not yet on `main`.
+
 ## 2026-11-24 (evening) — Emergency withdrawal for chosen investors
 
 Owner answers: full capital, investor asks and owner approves, only investors the owner allows.

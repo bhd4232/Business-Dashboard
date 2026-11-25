@@ -25,16 +25,16 @@ class GroupPendingSettlementService
      *
      * @return Collection<int, InvestmentProject>
      */
-    public function candidates(InvestorGroup $group, ?Carbon $today = null): Collection
+    public function candidates(?InvestorGroup $group = null, ?Carbon $today = null): Collection
     {
         $today = ($today ?? now())->startOfDay();
 
-        return $group->projects()
+        return ($group ? $group->projects() : InvestmentProject::query())
             ->whereDoesntHave('settlement')
             ->whereIn('status', ['running', 'closed'])
             ->whereNotNull('end_date')
             ->whereDate('end_date', '<=', $today->toDateString())
-            ->orderBy('sequence_in_group')
+            ->orderBy('start_date')->orderBy('sequence_in_group')
             ->get();
     }
 
@@ -42,9 +42,10 @@ class GroupPendingSettlementService
      * @param  array<int|string, mixed>  $profits  project id => net profit (blank = leave this project for later)
      * @return Collection<int, ProjectSettlement> the draft settlements made
      */
-    public function prepare(InvestorGroup $group, array $profits, int $userId, ?Carbon $today = null): Collection
+    public function prepare(?InvestorGroup $group, array $profits, int $userId, ?Carbon $today = null, bool $confirm = false): Collection
     {
         $projects = $this->candidates($group, $today)->keyBy('id');
+        // (older → newer, so a group's cycles are settled in order)
 
         $entered = collect($profits)
             ->filter(fn ($value, $id): bool => $value !== null && $value !== '' && $projects->has((int) $id))
@@ -58,21 +59,24 @@ class GroupPendingSettlementService
             throw ValidationException::withMessages(['profits' => __('The profit to pay out cannot be negative. Settle a loss from the sales revenue.')]);
         }
 
-        return DB::transaction(function () use ($entered, $projects, $userId): Collection {
-            return $entered->map(function (float $profit, $id) use ($projects, $userId): ProjectSettlement {
+        return DB::transaction(function () use ($entered, $projects, $userId, $confirm): Collection {
+            return $entered->map(function (float $profit, $id) use ($projects, $userId, $confirm): ProjectSettlement {
                 $project = $projects[(int) $id];
 
                 if ($project->status !== 'closed') {
                     $project->update(['status' => 'closed']);
                 }
 
-                return $this->settlements->calculateAndSettle(
+                $settlement = $this->settlements->calculateAndSettle(
                     $project->refresh(),
                     0,
                     $userId,
                     manualNetProfit: $profit,
                     settledOn: $project->end_date,
                 );
+
+                // One click: confirmed straight away instead of waiting as a draft.
+                return $confirm ? $this->settlements->confirmSettlement($settlement, $userId) : $settlement;
             })->values();
         });
     }

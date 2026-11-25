@@ -9852,5 +9852,9 @@
     "The investor leaves the group now and the whole capital is paid out through a payout voucher, without the 60-day notice. The profit of the running cycle is not paid.": "ইনভেস্টর এখনই গ্রুপ ছাড়বেন এবং ৬০ দিনের নোটিশ ছাড়াই পেআউট ভাউচারে পুরো মূলধন দেওয়া হবে। চলমান চক্রের লাভ দেওয়া হবে না।",
     "This investor is not allowed to make an emergency withdrawal.": "এই ইনভেস্টরের জরুরি উত্তোলনের অনুমতি নেই।",
     "There is no active money of this investor to withdraw.": "এই ইনভেস্টরের তোলার মতো সক্রিয় টাকা নেই।",
-    "An emergency withdrawal is not open for your account. Please contact the office.": "আপনার অ্যাকাউন্টে জরুরি উত্তোলন চালু নেই। অনুগ্রহ করে অফিসে যোগাযোগ করুন।"
+    "An emergency withdrawal is not open for your account. Please contact the office.": "আপনার অ্যাকাউন্টে জরুরি উত্তোলন চালু নেই। অনুগ্রহ করে অফিসে যোগাযোগ করুন।",
+    "Settle finished projects": "শেষ হওয়া প্রজেক্টগুলো সেটেল করুন",
+    "Every project whose period is over and that is not settled yet is listed. Type the net profit of each one you want to settle now (blank = later). Each is settled on the day its period ended.": "যে প্রজেক্টের সময় শেষ হয়েছে অথচ সেটেল হয়নি, সবই এখানে আছে। যেগুলো এখন সেটেল করতে চান তাদের নিট লাভ লিখুন (ফাঁকা = পরে)। প্রতিটি তার সময় শেষ হওয়ার দিনের তারিখে সেটেল হবে।",
+    "Confirm them at once": "সাথে সাথে কনফার্ম করুন",
+    "On: the settlements are confirmed straight away, ready for payout. Off: they wait as pending drafts for you to check.": "চালু: সেটেলমেন্ট সাথে সাথে কনফার্ম হয়ে পেআউটের জন্য তৈরি হয়। বন্ধ: যাচাইয়ের জন্য পেন্ডিং ড্রাফট হয়ে থাকে।"
 }

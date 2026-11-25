@@ -9852,5 +9852,9 @@
     "The investor leaves the group now and the whole capital is paid out through a payout voucher, without the 60-day notice. The profit of the running cycle is not paid.": "The investor leaves the group now and the whole capital is paid out through a payout voucher, without the 60-day notice. The profit of the running cycle is not paid.",
     "This investor is not allowed to make an emergency withdrawal.": "This investor is not allowed to make an emergency withdrawal.",
     "There is no active money of this investor to withdraw.": "There is no active money of this investor to withdraw.",
-    "An emergency withdrawal is not open for your account. Please contact the office.": "An emergency withdrawal is not open for your account. Please contact the office."
+    "An emergency withdrawal is not open for your account. Please contact the office.": "An emergency withdrawal is not open for your account. Please contact the office.",
+    "Settle finished projects": "Settle finished projects",
+    "Every project whose period is over and that is not settled yet is listed. Type the net profit of each one you want to settle now (blank = later). Each is settled on the day its period ended.": "Every project whose period is over and that is not settled yet is listed. Type the net profit of each one you want to settle now (blank = later). Each is settled on the day its period ended.",
+    "Confirm them at once": "Confirm them at once",
+    "On: the settlements are confirmed straight away, ready for payout. Off: they wait as pending drafts for you to check.": "On: the settlements are confirmed straight away, ready for payout. Off: they wait as pending drafts for you to check."
 }

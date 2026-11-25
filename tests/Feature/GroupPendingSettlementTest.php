@@ -116,4 +116,16 @@ class GroupPendingSettlementTest extends TestCase
         Livewire::test(ProjectsRelationManager::class, ['ownerRecord' => $this->group, 'pageClass' => \App\Filament\Resources\InvestorGroups\Pages\ViewInvestorGroup::class])
             ->assertTableActionHidden('prepareSettlements');
     }
+
+    public function test_one_click_settles_and_confirms_from_the_settlements_list(): void
+    {
+        $projects = app(GroupPendingSettlementService::class)->candidates();
+
+        Livewire::test(\App\Filament\Resources\ProjectSettlements\Pages\ListProjectSettlements::class)
+            ->callAction('settleFinished', data: ['profit_'.$projects[0]->id => 5000, 'confirm_now' => true])
+            ->assertHasNoActionErrors();
+
+        $this->assertSame('confirmed', $projects[0]->fresh()->settlement->status);
+        $this->assertFalse(app(GroupPendingSettlementService::class)->candidates()->contains('id', $projects[0]->id));
+    }
 }
