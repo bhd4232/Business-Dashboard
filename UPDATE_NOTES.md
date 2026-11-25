@@ -1,5 +1,20 @@
 # Update Notes
 
+## 2026-11-25 (d) — The website's customers, quote form and reviews use this ERP (Noor Solar move, step 7b; documentation only here)
+
+The website repository (commit `c08bc29` on its branch `claude/funny-lamport-a3a61v`) now sends its quotation requests, customer sign-in and registration, password reset, account pages and visitor reviews to the storefront API of this ERP. **No ERP code changed**; this entry and the settings map record it.
+
+What the website does with the existing API (nothing new was needed):
+- Sign-in `POST /account/login` with a phone or an e-mail, sending the visitor's `client_ip` and `client_user_agent` and the `device_token`, so `LoginGate` counts the right person; the customer token is kept in an httpOnly cookie on the website's server.
+- Registration `POST /account/register`; when the store has an SMS gateway the ERP answers `202 verification_required` and the form asks for the code. Forgot password is `POST /account/password/forgot` then `/reset`; the ERP signs the person in. No e-mail verification (the ERP has none).
+- `POST /quote-requests` (multipart, with `external_reference` per form), `GET /account/quote-requests`, `POST /account/quote-requests/{reference}/accept`, `POST /reviews`.
+
+Checked end to end with the importer's fixture in a throwaway ERP database (never the demo database), a real browser against the real API: a customer imported with a bcryptjs `$2b$` hash and one with `$2a$` sign in with their old passwords; a request imported by the importer shows on its owner's dashboard and not on another customer's; a new quote gets its `Q-` reference and is linked to the signed-in customer; a sent quotation is accepted from the dashboard (the ERP marks it accepted); a visitor review arrives pending; forgot password says clearly that no code can be sent when no SMS gateway is set up.
+
+Not checked: a real SMS gateway (the code step of sign-up and password reset was not exercised), production, MySQL, other browsers.
+
+Commit status: committed and pushed to branch `claude/funny-lamport-a3a61v`; not on `main`.
+
 ## 2026-11-25 (c) — Two small additions to the storefront API for the website (Noor Solar move, step 7a)
 
 Step 7 wires the Next.js website to the ERP. Its first half (the website repository, commit `2f1d3e2` on its branch `claude/funny-lamport-a3a61v`) makes every public page read the ERP; while doing that two things the website needs were not in the API, so they were added here.
