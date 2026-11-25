@@ -692,5 +692,9 @@ approved feature branch.
   the three customer-risk pages now use the compact list/card layer; risk
   settings uses the compact field layout. Scan parcels and fraud checker keep
   their exception layouts. Notes and verification:
-  `docs/design/courier-ops-pilot/README.md`. Screenshots are still open because
-  the in-app browser did not respond in this environment.
+  `docs/design/courier-ops-pilot/README.md`. The screenshot pass is done — 20
+  captures at 1440px, 390px, 320px and 768px, plus dark mode and Bangla, in
+  `docs/design/courier-ops-pilot/screenshots/`. It fixed a clipped risk-card
+  label at 390px, a clipped table at 768px (cards now apply below 1024px) and
+  English dates on Bangla pages. Remaining page batches are listed in
+  `erp-page-audit.md` under “Remaining after the Courier batch”.

@@ -244,5 +244,29 @@ No page code is changed by this audit. The next implementation step is the share
   blacklists, Customer risk events, Customer risk profiles, Customer risk
   reviews and Risk settings now use the list/form/card layer. Scan parcels and
   Fraud checker were reviewed and keep their exception layouts. Pilot notes and
-  verification: `docs/design/courier-ops-pilot/README.md`. The remaining Courier
-  pilot work is the visual screenshot pass.
+  verification: `docs/design/courier-ops-pilot/README.md`. The visual pass is
+  done: 20 screenshots at 1440px, 390px, 320px and 768px, plus dark mode and
+  Bangla, in `docs/design/courier-ops-pilot/screenshots/`. That pass fixed a
+  clipped risk-card label at 390px, a clipped table at 768px and English dates
+  on Bangla pages.
+
+## Remaining after the Courier batch (40 pages)
+
+Settings/System is the largest block; the rest are small list/view/form
+surfaces. Tier C pages get compact filter-first rows and section cards, not
+decorative KPIs.
+
+| Batch | Count | Pages |
+| --- | --- | --- |
+| Settings/System | 25 | Users, User roles, Login security; Audit logs, Email log, SMS log, SMS dashboard, Logs, Deployment errors, Mobile crash reports; Backups, R2 backups, Cloud storage, Deployment settings, App versions, Release notes; Integrations, Image providers, Video providers, Smart scan, Prompt enhancer, Product setup, Push notifications, Order WhatsApp card, Documentation articles. |
+| Site | 4 | Incomplete checkouts, Checkout attempts, Storefront meta events, Storefront payments. |
+| Shipping | 2 | Containers, Shipments. |
+| Company | 2 | Companies, Company settings. |
+| Purchasing | 2 | Supplier imports, Account entries. |
+| Reports | 2 | Supplier report, Supplier product account. |
+| General | 2 | Admin Dashboard, Investments view. |
+| Documentation | 1 | Documentation. |
+
+Media hub and the Settings landing page are already covered, so they are not in
+the 25. Earlier waves (Tier A, CRM, Site, Inventory, Investor, Reseller, Ads/AI,
+Finance) are recorded in their `docs/design/*-pilot/` folders.
