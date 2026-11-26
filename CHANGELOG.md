@@ -2,6 +2,7 @@
 
 ### Changed
 
+- **A project with a profit share report cannot be deleted.** `project_profit_reports` is listed in `LinkedRecordsGuard::LINKS` (the report holds the figures a settlement is made from).
 - **Loss rule changed: a loss is shown, never cut from the investors' capital.** Owner request 2026-11-25. `SettlementService` settles any negative net as a loss the company bears: investors keep their whole principal, no profit is paid, `capital_loss_amount` is 0, no outcome or reason is asked, and a hand-entered/report profit may be negative. The old "borne by investors" capital cut (2026-10-19) is gone (its branch in `allocateLoss` is no longer reachable).
 - **"Calculate & Settle" removed from the project page.** Owner request 2026-11-25: only the new report-based settlement is kept. A project (group or not) is settled from its saved profit share report; **Share profit with investors** appears once the report is saved, and **Settle finished projects** / **Prepare pending settlements** list only projects with a saved report.
 - **A group project can be settled only after its profit share report is saved.** Owner request 2026-11-25. On the project page **Share profit with investors** and **Calculate & Settle** stay hidden until the report is filled in and saved; **Settle finished projects** and **Prepare pending settlements** list only group projects that have a saved report. Projects outside a group are unchanged.
