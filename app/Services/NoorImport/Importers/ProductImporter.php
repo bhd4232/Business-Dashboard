@@ -154,6 +154,7 @@ class ProductImporter extends Importer
             'short_description' => $this->text($row['shortDescription'] ?? null),
             'description' => $this->text($row['description'] ?? null),
             'lead_time' => $this->text($row['leadTime'] ?? null, 191),
+            'moq_text' => $this->text($row['moq'] ?? null, 191),
             'availability_mode' => $this->availability($row, $name, $context),
             'show_price' => $showPrice,
             'meta_title' => $this->text($row['metaTitle'] ?? null, 191),
@@ -167,7 +168,7 @@ class ProductImporter extends Importer
             'gallery_images' => count($pictures) > 1 ? array_slice($pictures, 1) : null,
             'translations' => $this->translations($row, [
                 'name' => 'nameBn', 'short_description' => 'shortDescriptionBn', 'description' => 'descriptionBn',
-                'lead_time' => 'leadTimeBn', 'meta_title' => 'metaTitleBn', 'meta_description' => 'metaDescriptionBn',
+                'lead_time' => 'leadTimeBn', 'moq_text' => 'moqBn', 'meta_title' => 'metaTitleBn', 'meta_description' => 'metaDescriptionBn',
             ]),
         ]);
 
@@ -302,7 +303,7 @@ class ProductImporter extends Importer
         }
 
         if ($texts !== []) {
-            $context->report->note($this->entity(), __('Product ":name": the minimum order ":text" could not be read as a number, so it is left empty.', ['name' => $name, 'text' => $texts[0]]));
+            $context->report->note($this->entity(), __('Product ":name": the minimum order ":text" could not be read as a number, so the number is left empty (the text itself is kept for the website).', ['name' => $name, 'text' => $texts[0]]));
         }
 
         return null;

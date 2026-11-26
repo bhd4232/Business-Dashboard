@@ -116,8 +116,11 @@ them.
   - **Availability:** `IN_STOCK`, `INCOMING` and `ON_REQUEST` become the ERP's "In stock", "Incoming" and "On
     request" labels; any other value becomes "On request" and is listed. The ERP's stock is 0 for every imported
     product: the label is what the website shows.
-  - **Minimum order:** the old text is read only when it is a plain quantity ("10 pcs", "Min. 5 sets", "১০ পিস",
-    "10-50 pcs" reads as 10). Anything else ("1 container (400 pcs)", "20ft container") is left empty and listed.
+  - **Minimum order:** the old text (`moq`, `moqBn`) is kept **word for word** as the product's *Minimum order (text
+    for the website)* in both languages, and the website prints it. The number the cart enforces is read from it only
+    when it is a plain quantity ("10 pcs", "Min. 5 sets", "১০ পিস", "10-50 pcs" reads as 10). Anything else ("31 pcs
+    (1 Pallet)", "1 container (400 pcs)") leaves the number empty (nothing is guessed) and is listed: set the number by
+    hand if the cart must enforce a minimum.
   - **SKU:** the old table has none. The model number is used (a number already taken, even by a product in Trash,
     gets `-2`, `-3` ...), else the address.
   - **Pictures:** the first picture is the main image and the others are the gallery. The per-picture alt text is not

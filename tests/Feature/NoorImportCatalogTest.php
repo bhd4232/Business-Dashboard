@@ -274,6 +274,27 @@ class NoorImportCatalogTest extends TestCase
         $this->assertStringContainsString('1 container (400 pcs)', implode("\n", $report->notes()['product']));
     }
 
+    public function test_the_minimum_order_text_is_kept_word_for_word_even_where_the_number_cannot_be_read(): void
+    {
+        $path = $this->export(function (array &$document): void {
+            $document['tables']['Product'][0]['moq'] = '31 pcs (1 Pallet)';
+            $document['tables']['Product'][0]['moqBn'] = '৩১ টি (১ প্যালেট)';
+        });
+
+        $report = $this->import(dryRun: false, path: $path);
+
+        $jinko = Product::query()->where('slug', 'jinko-620w')->sole();
+        $this->assertSame('31 pcs (1 Pallet)', $jinko->moq_text);
+        $this->assertSame('৩১ টি (১ প্যালেট)', $jinko->translationFor('moq_text', 'bn'));
+        $this->assertNull($jinko->moq, '"(1 Pallet)" is packing, not a count: the number is not guessed');
+        $this->assertStringContainsString('the text itself is kept for the website', implode("\n", $report->notes()['product']));
+
+        // The text of a product whose number was read is kept too, as typed.
+        $this->assertSame('Min. 5 sets', Product::query()->where('slug', 'growatt-10kw')->value('moq_text'));
+        $this->assertSame('1 container (400 pcs)', Product::query()->where('slug', 'longi-550w')->value('moq_text'));
+        $this->assertNull(Product::query()->where('slug', 'demo-inverter')->value('moq_text'), 'no text typed, none made up');
+    }
+
     public function test_the_bangla_minimum_order_is_used_when_the_english_one_is_empty(): void
     {
         $path = $this->export(function (array &$document): void {

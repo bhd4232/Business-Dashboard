@@ -77,6 +77,14 @@ class ProductWebsiteSections
                         ->columnSpanFull(),
                     'lead_time',
                 ),
+                ...BanglaCompanion::pair(
+                    TextInput::make('moq_text')
+                        ->label(__('Minimum order (text for the website)'))
+                        ->maxLength(191)
+                        ->infoTip(__('The minimum order as the website prints it, for example "31 pcs (1 Pallet)". It is only text: the number the cart enforces is "Minimum order quantity (MOQ)" in the Wholesale (B2B) section. Leave empty and the website uses its own wording.'))
+                        ->columnSpanFull(),
+                    'moq_text',
+                ),
                 Toggle::make('show_price')
                     ->label(__('Show the price on the website'))
                     ->default(true)

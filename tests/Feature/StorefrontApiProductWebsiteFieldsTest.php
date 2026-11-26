@@ -84,6 +84,27 @@ class StorefrontApiProductWebsiteFieldsTest extends TestCase
         $this->assertSame('৭-১০ দিন', $card['lead_time']);
     }
 
+    public function test_the_minimum_order_text_is_sent_in_the_visitors_language_beside_the_number(): void
+    {
+        $this->product('Jinko 620W Panel', 'JKM620', [
+            'slug' => 'jinko-620w',
+            'moq' => 31,
+            'moq_text' => '31 pcs (1 Pallet)',
+            'translations' => ['moq_text' => ['bn' => '৩১ টি (১ প্যালেট)']],
+        ]);
+        $this->product('Plain Panel', 'PLAIN', ['slug' => 'plain-panel']);
+
+        $english = $this->api('/api/v1/storefront/products/jinko-620w')->assertOk()->json('data');
+        $this->assertSame('31 pcs (1 Pallet)', $english['moq_text']);
+        $this->assertSame(31, $english['moq']);
+
+        $this->assertSame('৩১ টি (১ প্যালেট)', $this->api('/api/v1/storefront/products/jinko-620w?lang=bn')->json('data.moq_text'));
+
+        $cards = collect($this->api('/api/v1/storefront/products?lang=en')->assertOk()->json('data'))->keyBy('slug');
+        $this->assertSame('31 pcs (1 Pallet)', $cards['jinko-620w']['moq_text']);
+        $this->assertNull($cards['plain-panel']['moq_text'], 'a product without text sends null, not an empty string');
+    }
+
     public function test_a_product_can_be_found_by_its_model_number(): void
     {
         $this->product('Inverter 50kW', 'INV50', ['model_number' => 'SUN2000-50KTL']);

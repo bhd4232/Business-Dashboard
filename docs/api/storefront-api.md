@@ -122,14 +122,15 @@ Paginated product **cards**. Query:
 
 Card fields: `id, sku, slug, name, brand, model, short_description, unit, category{id,name,slug}, image_url,
 price_visible, price, sale_price, selling_price, has_discount, discount_percent, deal, stock, reorder_level,
-stock_status, availability, lead_time, key_specs[{label,value}], is_preorder, orderable, moq, tier_prices, has_variants,
+stock_status, availability, lead_time, key_specs[{label,value}], is_preorder, orderable, moq, moq_text, tier_prices, has_variants,
 collection_kinds, rating{average,count}, created_at`. `key_specs` is the first two rows of the product's specification table (the admin's order, in the visitor's language; empty when the product has none) — the key facts a listing card prints. `collection_kinds` lists the live Offers → Collection kinds the product is in (`flash_sale`, `trending`, `new_arrivals`) — the website's "New" badge.
 
 * `stock_status` is `in_stock`, `low_stock` (the ERP's own rule: stock ≤ reorder level),
   `out_of_stock` or `preorder` (zero stock but pre-order allowed).
 * **Website listing fields** (admin: product form → *Website listing*; step 3 of the Noor Solar move).
-  `model` is the maker's model / part number. `short_description` and `lead_time` are plain text in the visitor's
-  language (see §2.1). `availability` is `null` while the product follows the stock (then `stock_status` is the
+  `model` is the maker's model / part number. `short_description`, `lead_time` and `moq_text` are plain text in the visitor's
+  language (see §2.1). `moq_text` is the minimum order as the owner words it ("31 pcs (1 Pallet)"), only text for the page and
+  the card: `null` when none was written; `moq` stays the whole number the cart enforces. `availability` is `null` while the product follows the stock (then `stock_status` is the
   answer) or the owner's own label `in_stock`, `incoming` or `on_request`. A labelled product **stays in every list
   with no stock** (a quotation-only product); a product that follows the stock is hidden at zero stock and no
   pre-order, as before. The label never changes `stock` or `orderable`: a product with no stock is not orderable
@@ -146,7 +147,7 @@ collection_kinds, rating{average,count}, created_at`. `key_specs` is the first t
 
 ### `GET /products/{slug}`
 A card plus: `description_html` (sanitised by the same renderer the Blade site uses, safe to
-inject), `description_text`, `weight_kg`, `gallery_urls`, `video_url`, `variants`
+inject), `description_text` (the same text on one line; a plain text with a "<" in it, like "transfer <15ms", is kept whole), `weight_kg`, `gallery_urls`, `video_url`, `variants`
 (`id, sku, options, label, price, stock, weight_kg, image_urls` — active variations only; a variation's `weight_kg` is its own weight, else the product's),
 `min_order_quantity`, `max_order_quantity` (the bounds the Blade product page and cart enforce),
 `preorder` (`{advance_percent}` or `null`), `reviews` (latest 10 approved; no customer or order ids),

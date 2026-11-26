@@ -62,7 +62,7 @@ Photo slot names: `warehouse`, `pallet_stock`, `container_unloading`, `delivery`
 | `specs[]` (label, value, + Bn) | `product_specs` |
 | `datasheetUrl` (a URL, or a JSON of six document links: datasheet, warranty, certificate, manual, testReport, packingSheet) | `product_documents`, kinds `datasheet`, `warranty`, `certificate`, `manual`, `test_report`, `packing_sheet`. The old values are links (often to `/uploads/...`); the import downloads each file into the company's public storage |
 | `images[]` (url, alt, altBn) | `image` + `gallery_images` (no alt text per image: the website uses the product name) |
-| `moq` (text such as "10 pcs") | the ERP's numeric `moq`; the import reads the number and lists what it could not read |
+| `moq` / `moqBn` (text such as "31 pcs (1 Pallet)") | `moq_text` (+ Bangla), word for word; and the ERP's numeric `moq` when the text is a plain quantity ("10 pcs"), else the number stays empty and the import lists it |
 | `priceBdt` | `price` / `sale_price` |
 | `isFeatured`, `sortOrder`, `isDemo`, `erpProductId`, `erpSyncedAt` | not moved (see `UPDATE_NOTES.md`, 2026-11-22) |
 

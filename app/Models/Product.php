@@ -19,7 +19,7 @@ class Product extends Model
     use BelongsToCompany, HasTranslations, SoftDeletes;
 
     /** Text with a Bangla version (HasTranslations). */
-    protected array $translatable = ['name', 'description', 'short_description', 'lead_time', 'meta_title', 'meta_description'];
+    protected array $translatable = ['name', 'description', 'short_description', 'lead_time', 'moq_text', 'meta_title', 'meta_description'];
 
     /**
      * Set by the website API's PATCH /products/{sku} controller right
@@ -57,6 +57,7 @@ class Product extends Model
         'model_number',
         'short_description',
         'lead_time',
+        'moq_text',
         'meta_title',
         'meta_description',
         'translations',
@@ -90,6 +91,7 @@ class Product extends Model
         'model_number',
         'short_description',
         'lead_time',
+        'moq_text',
         'availability_mode',
         'show_price',
         'meta_title',

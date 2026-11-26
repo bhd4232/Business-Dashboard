@@ -73,12 +73,14 @@ class ProductWebsiteFieldsFormTest extends TestCase
                 'availability_mode' => Product::AVAILABILITY_ON_REQUEST,
                 'short_description' => 'Three-phase string inverter.',
                 'lead_time' => '7-10 days',
+                'moq_text' => '31 pcs (1 Pallet)',
                 'show_price' => false,
                 'meta_title' => 'Buy the 50kW inverter',
                 'meta_description' => 'Best price for the 50kW inverter in Dhaka.',
                 'translations' => [
                     'short_description' => ['bn' => 'থ্রি-ফেজ স্ট্রিং ইনভার্টার।'],
                     'lead_time' => ['bn' => '৭-১০ দিন'],
+                    'moq_text' => ['bn' => '৩১ টি (১ প্যালেট)'],
                     'meta_title' => ['bn' => '৫০ কিলোওয়াট ইনভার্টার কিনুন'],
                 ],
             ])
@@ -94,6 +96,9 @@ class ProductWebsiteFieldsFormTest extends TestCase
         $this->assertSame('Three-phase string inverter.', $product->short_description);
         $this->assertSame('7-10 days', $product->lead_time);
         $this->assertSame('৭-১০ দিন', $product->translationFor('lead_time', 'bn'));
+        $this->assertSame('31 pcs (1 Pallet)', $product->moq_text);
+        $this->assertSame('৩১ টি (১ প্যালেট)', $product->translationFor('moq_text', 'bn'));
+        $this->assertNull($product->moq, 'the text does not touch the number the cart enforces');
         $this->assertSame('থ্রি-ফেজ স্ট্রিং ইনভার্টার।', $product->translationFor('short_description', 'bn'));
         $this->assertSame('৫০ কিলোওয়াট ইনভার্টার কিনুন', $product->translationFor('meta_title', 'bn'));
         $this->assertNull($product->translationFor('meta_description', 'bn'), 'a Bangla version nobody wrote stays empty');

@@ -1,5 +1,25 @@
 # Update Notes
 
+## 2026-11-26 (a) — A product's minimum order as text; a description with a "<" is no longer cut off (Noor Solar move, step 8, the owner chose option A)
+
+Step 8 left one decision open (entry 2026-11-25 (f)): the old website printed the owner's own minimum-order wording ("31 pcs (1 Pallet)", "1 unit (Ready Stock)"), this ERP keeps one whole number, and the import could not carry the wording over. The owner chose option A: **keep the wording**. The website's half is commit `00e13e5` (website repository, same branch name).
+
+What changed:
+- **New column `products.moq_text`** (`string(191)`, nullable; migration `2026_11_26_090000_add_moq_text_to_products`), a translatable field (English in the column, Bangla in `translations`). It is only text; `moq` stays the number the cart enforces and `effectiveMoq()` is unchanged. A change to it tells the website to refresh the product (`Product::WEBSITE_LISTING_FIELDS`).
+- **Product form → Website listing** has *Minimum order (text for the website)* with its Bangla companion and an ⓘ text that says where the number is.
+- **Storefront API:** `moq_text` on every card and on the product answer, in the visitor's language, `null` when none was written.
+- **Noor Solar import:** `moq` and `moqBn` are stored word for word as `moq_text` (both languages), also when the number cannot be read; the number is still read only from a plain quantity and nothing is guessed. The note for an unreadable text now says the text is kept and only the number is left empty. `docs/noor-solar-import.md` and the settings map say so. Products that were imported before this change keep no text (the import never overwrites a product that exists): fill it by hand or import again into an empty company.
+- **`RichText::text()` / `html()` (the storefront API's plain and sanitised description):** a text containing "<15ms" or "<3% THD" was cut at the "<" (PHP's `strip_tags()` takes it for a tag): "ultra-fast <15ms UPS automatic transfer" came out as "ultra-fast", also in the search-engine description made from it. Found because one product of the comparison differed. A text is now HTML only when it holds a real tag; a plain text with a "<" stays plain (paragraphs stay separate in `description_html`), an escaped `&lt;15ms` in HTML survives, and a paragraph or line break in HTML ends a word. A description stored as double-encoded HTML (`&lt;p&gt;`) now reads as the literal text it is (before it was decoded and stripped). Very common in solar texts, so this matters for real products.
+- Bangla texts for the new label, tip and import note are in `lang/bn.json`; none is uncertain.
+
+Verification:
+- The importer's fixture, the form, the API and the translation tests (`NoorImportCatalogTest`, `ProductWebsiteFieldsFormTest`, `StorefrontApiProductWebsiteFieldsTest`, `HasTranslationsTest`), the new `RichTextTest` (5 tests), `TranslationParityTest`, `InfoTip`, `MigrationIdentifierLengthTest`, and every storefront-API and Next.js-design test pass. Pint passes on every file changed.
+- **The old and the new website were compared again on the same data** (a fresh throwaway ERP database, the same export imported): of the 145 sitemap pages, **all 64 product pages now have exactly the old text** (before this change all 64 differed), 132 pages are identical in text, 8 category lists differ only in order, and 5 pages (home, products, deals in both languages) differ in what the owner has not yet put into Offers. The 32 photographs of 16 product pages (desktop and phone) differ by at most 0.002 % of their pixels, with the same height. The product page's *Logistics* block is back.
+- Full suite: 5295 passed, 2 skipped, 1 failed. The failure is `UserTrashTest` (`email_mailbox_user.user_id`), which also fails on a clean `main`.
+- Not checked: production, MySQL (the migration is one nullable `string` column), real products of the owner.
+
+Commit status: committed and pushed to branch `claude/funny-lamport-a3a61v`; not on `main`.
+
 ## 2026-11-25 (f) — Side-by-side check of the old and the new website; product cards carry their key specs (Noor Solar move, step 8)
 
 Step 8 ran the old website (its own database) and the new one (this ERP) next to each other **on the same data**: the old site's seeded database was exported with the website's `scripts/export-for-erp.ts`, imported with `noorsolar:import` (every review row confirmed) into a throwaway ERP database (never the demo database), the 14 imported sample posts were published and given their old dates, and the 19 products the old site marked "featured" were put into a *Trending* offer, as the import's notes tell the owner to do. Every one of the 146 sitemap addresses was fetched from both sites (the lists are identical), and 87 pages were photographed in both languages on a desktop (1440 px) and a phone (390 px) with a script that scrolls like a visitor, then compared by text, links, meta tags, structured data and pixels. The website's half is commit `55f0d84` (its `docs/erp-backend.md` has the same findings).

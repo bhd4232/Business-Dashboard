@@ -127,6 +127,8 @@ class StorefrontCatalogService
             // A quotation-only product (price hidden) is never bought through the cart.
             'orderable' => $priceVisible && ($stock > 0 || $isPreorder),
             'moq' => $product->effectiveMoq(),
+            // The minimum order as the owner words it ("31 pcs (1 Pallet)"), in the visitor's language; null when none was written.
+            'moq_text' => $product->translated('moq_text'),
             'tier_prices' => $priceVisible ? $product->normalizedTiers() : [],
             'has_variants' => (bool) $product->has_variants,
             // Live Offers → Collection kinds the product is in (flash_sale / trending / new_arrivals): drives the "New" badge.
