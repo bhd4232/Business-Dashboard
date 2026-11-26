@@ -1,5 +1,41 @@
 # Update Notes
 
+## 2026-11-26 — Courier dashboard redesign
+
+What changed:
+- The Courier Merchant Dashboard now opens with four live KPI cards: In Progress, Delivered, Returned and Delivered COD (with margin). The three count cards open the same status modal as the status pills.
+- A missing balance check is a one-line notice with a Providers link instead of a half-page empty card; when balances exist they stay in one compact row per provider with the existing refresh action.
+- Delivery Performance now shows success/return bars beside Delivered COD and Margin instead of five label/value pairs per provider.
+- Booking Status Summary is one responsive strip: 7 columns on a wide desktop, 4 on a tablet, 2 on a phone, with All Bookings spanning the first phone row. All seven statuses keep their existing counts and modal action.
+- Manage keeps the same five quick links and counts with tighter tiles (2 / 3 / 5 columns).
+- Recent Returns and Recent Consignments become cards below 1280px, and phones get a visible Recent Consignments heading. The 1024px check found the old desktop table forcing page-wide horizontal overflow; the new breakpoint removes it.
+- Return cards on the dashboard wrap the invoice/date line instead of truncating it at 390px.
+- No query, status, permission, balance-refresh, quick-link, modal or recent-list destination changed. `summary()` reuses the same `statusCounts()` / `performance()` data for the header.
+
+Important files:
+- `app/Filament/Pages/CourierMerchantDashboard.php`
+- `app/Filament/Pages/CourierWidgets/CourierQuickLinksWidget.php`
+- `resources/views/filament/pages/courier-merchant-dashboard.blade.php`
+- `resources/css/filament/admin/theme.css` (Courier dashboard section)
+- `lang/en.json`, `lang/bn.json` (`Balance unavailable.`)
+- `tests/Feature/BladePagesInfoTipTest.php` (dashboard fixture now seeds a courier provider so its status-card ⓘ renders)
+- `docs/design/courier-ops-pilot/README.md`, screenshots
+
+Verification:
+- `php artisan test --filter=Courier` — 241 passed, 1,535 assertions.
+- `php artisan test --filter=BladePagesInfoTipTest` — 8 passed.
+- `php artisan test --filter='CourierLogsPilotTest|CustomersAndCourierBanglaTest|TranslationParityTest'` — 16 passed, 39,532 assertions.
+- `npm run build` completed with `NODE_OPTIONS=--max-old-space-size=4096`.
+- Screenshots captured with headless Chromium at 1440px, 1024px, 768px and 390px, plus dark mode and Bangla; `dashboard-desktop`, `dashboard-phone`, `dashboard-tablet`, `dashboard-dark` and `dashboard-bangla` in `docs/design/courier-ops-pilot/screenshots/`.
+- Checked the KPI click and status-pill click open the existing status modal in the browser.
+
+Known limits:
+- The demo company has no active balance endpoint, so the compact balance-card state is covered by the method tests, not a live screenshot.
+- The full unfiltered suite remains impractical in this container; CI should run it.
+
+Commit status:
+- Ready to commit locally on `feature/erp-pages-pilot`; push is blocked because this checkout has no GitHub credentials. Not merged to `main`.
+
 ## 2026-11-24 — Courier operations: returns, logs, risk, handover and settlements
 
 What changed:

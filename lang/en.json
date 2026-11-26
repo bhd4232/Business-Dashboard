@@ -8043,6 +8043,7 @@
     "The address of an OpenAI-compatible API, for example https://api.deepseek.com or https://api.openai.com/v1. It must start with https://.": "The address of an OpenAI-compatible API, for example https://api.deepseek.com or https://api.openai.com/v1. It must start with https://.",
     "The exact model name the provider lists, for example deepseek-flash (DeepSeek) or claude-haiku-5-5 (Claude). Change it here to switch the model.": "The exact model name the provider lists, for example deepseek-flash (DeepSeek) or claude-haiku-5-5 (Claude). Change it here to switch the model.",
     "Balance statement": "Balance statement",
+    "Balance unavailable.": "Balance unavailable.",
     "Every movement of your balance in one place: money added to or taken from your deposit, profits that became withdrawable, withdrawals, and what the store took for an order or gave back. The balance after each line is your deposit and withdrawable earnings together. Profits still waiting for delivery are not part of the balance yet.": "Every movement of your balance in one place: money added to or taken from your deposit, profits that became withdrawable, withdrawals, and what the store took for an order or gave back. The balance after each line is your deposit and withdrawable earnings together. Profits still waiting for delivery are not part of the balance yet.",
     "Profit of a delivered order": "Profit of a delivered order",
     "Withdrawal paid": "Withdrawal paid",

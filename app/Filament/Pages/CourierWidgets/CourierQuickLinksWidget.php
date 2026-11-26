@@ -47,14 +47,14 @@ class CourierQuickLinksWidget extends StatsOverviewWidget
     }
 
     /**
-     * Matches the Booking Status Summary card grid above it on the
-     * dashboard (5 per row on desktop, 2 per row on mobile) instead of the
-     * base widget's auto-computed column count, so the two sections read as
-     * one consistent layout.
+     * Two compact tiles per row on a phone, three on a tablet/small laptop
+     * and five on a wide desktop, instead of the base widget's auto-computed
+     * column count. This keeps the Manage links from being squeezed when the
+     * Courier sidebar leaves less room for the page.
      */
     protected function getColumns(): int|array|null
     {
-        return ['default' => 2, 'lg' => 5];
+        return ['default' => 2, 'lg' => 3, 'xl' => 5];
     }
 
     protected function getStats(): array

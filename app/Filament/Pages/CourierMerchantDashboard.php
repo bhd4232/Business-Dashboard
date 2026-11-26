@@ -223,6 +223,28 @@ class CourierMerchantDashboard extends Page implements HasTable
             ->get();
     }
 
+    /**
+     * One read of the status counts and provider performance for the page
+     * header cards, so the four KPI values and the performance section share
+     * the same snapshot instead of querying twice.
+     *
+     * @return array{counts: array<string, int>, performance: Collection, delivered_cod: float, margin: ?float}
+     */
+    public function summary(): array
+    {
+        $counts = $this->statusCounts();
+        $performance = $this->performance();
+
+        return [
+            'counts' => $counts,
+            'performance' => $performance,
+            'delivered_cod' => (float) $performance->sum(fn ($row): float => (float) ($row->delivered_cod ?? 0)),
+            'margin' => $performance->contains(fn ($row): bool => $row->total_margin !== null)
+                ? (float) $performance->sum(fn ($row): float => (float) ($row->total_margin ?? 0))
+                : null,
+        ];
+    }
+
     public function getPageClasses(): array
     {
         return [...parent::getPageClasses(), 'zz-list-page', 'zz-cd-page'];
@@ -253,7 +275,7 @@ class CourierMerchantDashboard extends Page implements HasTable
                 ViewColumn::make('phone_card')
                     ->view('filament.courier.dashboard-booking-card')
                     ->label('')
-                    ->hiddenFrom('md'),
+                    ->hiddenFrom('xl'),
             ])
             ->recordUrl(fn (CourierBooking $record): string => CourierBookingResource::getUrl('view', ['record' => $record]))
             ->paginated([5, 10, 25])

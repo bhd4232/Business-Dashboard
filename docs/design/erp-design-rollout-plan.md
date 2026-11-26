@@ -687,6 +687,11 @@ approved feature branch.
 
 ## 17. Progress log
 
+- **2026-11-26 — Courier dashboard redesign.** Four live KPIs, a compact
+  balance/performance pair, one responsive seven-status strip, tighter Manage
+  tiles and card-only recent lists below 1280px. Counts, provider scope, status
+  modal, balance refresh, quick links and recent-list queries are unchanged.
+  Notes and screenshots: `docs/design/courier-ops-pilot/README.md`.
 - **2026-11-24 — Courier operations batch.** Handover sheet, Courier dashboard,
   Payments, Courier returns, status logs, webhook logs, customer blacklists and
   the three customer-risk pages now use the compact list/card layer; risk

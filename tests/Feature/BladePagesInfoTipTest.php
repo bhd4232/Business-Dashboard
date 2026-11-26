@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Company;
+use App\Models\CourierProvider;
 use App\Models\User;
 use App\Services\CompanyContext;
 use Filament\Facades\Filament;
@@ -56,6 +57,21 @@ class BladePagesInfoTipTest extends TestCase
             'domain_verified' => true, 'invoice_prefix' => 'SHP', 'currency' => 'BDT',
             'timezone' => 'Asia/Dhaka', 'is_active' => true,
         ])->fresh();
+
+        // The dashboard's status cards (and their ⓘ) only render once the
+        // company has a courier provider; without one the page is a setup
+        // notice. Give this screen the provider its instruction belongs to.
+        if ($path === '/admin/courier/courier-merchant-dashboard') {
+            CourierProvider::query()->create([
+                'company_id' => $company->getKey(),
+                'name' => 'Manual Courier',
+                'slug' => 'manual-courier',
+                'driver' => CourierProvider::DRIVER_MANUAL,
+                'credentials' => [],
+                'settings' => [],
+                'is_active' => true,
+            ]);
+        }
 
         Filament::setCurrentPanel(Filament::getPanel('admin'));
         $this->actingAs(User::factory()->create(['role' => 'super_admin', 'is_active' => true]))

@@ -42,11 +42,15 @@ their live counts sit in the tab badges instead.
   confirmed settlement fields (payment ID, total, due/paid bills, status, paid
   date) and a phone card instead of one column per API key; unknown fields stay
   in the details modal.
-- **Courier dashboard** keeps every balance, performance, status-summary,
-  quick-link and recent-consignment behaviour. The recent-return table becomes
-  phone cards, the recent-consignment table gets a phone card, and Delivered COD
-  and Margin now read their real query columns (`delivered_cod`,
-  `total_margin`) instead of a non-existent array key.
+- **Courier dashboard** now opens with four live KPI cards (In Progress,
+  Delivered, Returned, Delivered COD), then a compact balance strip or a
+  one-line "no balance check" notice instead of an empty half-page card. The
+  delivery-performance card shows success/return bars next to COD and margin,
+  the seven booking statuses are one compact strip, and the Manage links and
+  both recent-activity sections keep their existing actions. Below 1280px the
+  two recent tables become cards, and the phone gets its own Recent
+  Consignments heading. Every count, the provider scope, the status modal,
+  balance refresh and quick links are unchanged.
 - **Risk settings** keeps the same 13 values, validation and save action; the
   grid uses the shared compact field labels and one column on phones.
 - **Scan parcels** and **Fraud checker** keep their specialised exception
@@ -76,8 +80,11 @@ The visual pass was captured on 2026-11-24 from the demo dataset, in
 - `returns-phone`, `blacklists-phone`, `risk-profiles-phone`, `handover-phone`,
   `dashboard-phone`, `risk-settings-phone` — 390px phone, English, light.
 - `returns-tablet` — 768px, showing the card layout instead of the clipped
-  seven-column table.
+  seven-column table. `dashboard-tablet` — 1024px, the card layout with the
+  Courier sidebar open.
 - `returns-dark` — 1440px dark mode; `returns-bangla` — 1440px Bangla.
+- `dashboard-dark` and `dashboard-bangla` — the redesigned dashboard at
+  1440px.
 
 The pass found two things, both fixed here: the long `Courier Orders` fact label
 was clipped on a 390px risk card, and at 768px the seven-column returns table
@@ -89,6 +96,33 @@ well as Bangla month names.
 At 320px the cards stay readable; 768px and 1024px were spot-checked. An
 in-app-browser capture was not available in this environment, so these are
 headless Chromium screenshots from `php artisan serve`.
+
+## Dashboard redesign — 2026-11-26
+
+The Courier dashboard was rebuilt as one quiet operational screen instead of a
+stack of large stat cards:
+
+- four KPI cards at the top (In Progress, Delivered, Returned, Delivered COD);
+  each count card opens the same status modal;
+- an empty balance check no longer leaves a half-page empty card — it becomes a
+  one-line notice with a Providers link, and the performance card takes the
+  full width;
+- delivery performance uses success/return bars with COD and margin beside
+  them, instead of five label/value pairs per provider;
+- the seven statuses are compact pills in one responsive strip (7 columns on a
+  wide desktop, 4 on a tablet, 2 on a phone, with All Bookings spanning the
+  first phone row);
+- Manage stays the existing five quick links but with tighter tiles (5 / 3 / 2
+  columns), and Recent Returns/Recent Consignments become cards below 1280px,
+  with a visible Recent Consignments heading on phones.
+
+The screen was checked at 1440px, 1024px, 768px and 390px, in light, dark and
+Bangla. The 1024px pass also fixed page-wide horizontal overflow: the recent
+tables were still desktop tables there and forced the whole page wider than the
+viewport. Cards now start below 1280px, so 1024px has no horizontal scroll.
+The four KPI and seven status counts, the provider filter, the status modal,
+the balance refresh, the Manage links and both recent lists keep their existing
+queries and destinations.
 
 ## Files
 
@@ -102,6 +136,7 @@ headless Chromium screenshots from `php artisan serve`.
 - `app/Filament/Pages/CourierHandoverSheet.php` + its view
 - `app/Filament/Pages/CourierPaymentHistory.php`
 - `app/Filament/Pages/CourierMerchantDashboard.php` + its view
+- `app/Filament/Pages/CourierWidgets/CourierQuickLinksWidget.php`
 - `resources/views/filament/courier/*`
 - `resources/views/filament/pages/courier-*.blade.php`
 - `resources/css/filament/admin/theme.css` (the Courier operations section)

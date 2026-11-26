@@ -8043,6 +8043,7 @@
     "The address of an OpenAI-compatible API, for example https://api.deepseek.com or https://api.openai.com/v1. It must start with https://.": "OpenAI-সামঞ্জস্যপূর্ণ API-র ঠিকানা, যেমন https://api.deepseek.com বা https://api.openai.com/v1। https:// দিয়ে শুরু হতে হবে।",
     "The exact model name the provider lists, for example deepseek-flash (DeepSeek) or claude-haiku-5-5 (Claude). Change it here to switch the model.": "সরবরাহকারীর তালিকায় থাকা সঠিক মডেলের নাম, যেমন deepseek-flash (DeepSeek) বা claude-haiku-5-5 (Claude)। মডেল বদলাতে এখানে নাম বদলান।",
     "Balance statement": "ব্যালেন্সের স্টেটমেন্ট",
+    "Balance unavailable.": "ব্যালেন্স পাওয়া যায়নি।",
     "Every movement of your balance in one place: money added to or taken from your deposit, profits that became withdrawable, withdrawals, and what the store took for an order or gave back. The balance after each line is your deposit and withdrawable earnings together. Profits still waiting for delivery are not part of the balance yet.": "আপনার ব্যালেন্সের সব লেনদেন এক জায়গায়: ডিপোজিটে যোগ হওয়া বা কাটা টাকা, উত্তোলনযোগ্য হওয়া লাভ, উত্তোলন, আর অর্ডারের জন্য স্টোর যা কেটেছে বা ফেরত দিয়েছে। প্রতিটি লাইনের পরের ব্যালেন্স হলো আপনার ডিপোজিট আর উত্তোলনযোগ্য আয় মিলিয়ে। ডেলিভারির অপেক্ষায় থাকা লাভ এখনো ব্যালেন্সের অংশ নয়।",
     "Profit of a delivered order": "ডেলিভারি হওয়া অর্ডারের লাভ",
     "Withdrawal paid": "উত্তোলন পরিশোধ হয়েছে",
