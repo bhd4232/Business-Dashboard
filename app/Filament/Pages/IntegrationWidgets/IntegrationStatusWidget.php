@@ -21,7 +21,7 @@ use Filament\Widgets\StatsOverviewWidget\Stat;
  * duplicates or owns any of it) and links straight to the real resource.
  * Deliberately kept outside app/Filament/Widgets (which is auto-discovered
  * onto the main admin Dashboard) — embedded only into the Integrations
- * page, same reasoning as CourierWidgets\CourierQuickLinksWidget.
+ * page instead of the main dashboard.
  */
 class IntegrationStatusWidget extends StatsOverviewWidget
 {

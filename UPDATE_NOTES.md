@@ -1,36 +1,39 @@
 # Update Notes
 
-## 2026-11-26 — Courier dashboard redesign
+## 2026-11-26 — Courier dashboard: Bento layout in the panel style
 
 What changed:
-- The Courier Merchant Dashboard now opens with four live KPI cards: In Progress, Delivered, Returned and Delivered COD (with margin). The three count cards open the same status modal as the status pills.
-- A missing balance check is a one-line notice with a Providers link instead of a half-page empty card; when balances exist they stay in one compact row per provider with the existing refresh action.
-- Delivery Performance now shows success/return bars beside Delivered COD and Margin instead of five label/value pairs per provider.
-- Booking Status Summary is one responsive strip: 7 columns on a wide desktop, 4 on a tablet, 2 on a phone, with All Bookings spanning the first phone row. All seven statuses keep their existing counts and modal action.
-- Manage keeps the same five quick links and counts with tighter tiles (2 / 3 / 5 columns).
-- Recent Returns and Recent Consignments become cards below 1280px, and phones get a visible Recent Consignments heading. The 1024px check found the old desktop table forcing page-wide horizontal overflow; the new breakpoint removes it.
-- Return cards on the dashboard wrap the invoice/date line instead of truncating it at 390px.
-- No query, status, permission, balance-refresh, quick-link, modal or recent-list destination changed. `summary()` reuses the same `statusCounts()` / `performance()` data for the header.
+- The Courier Merchant Dashboard was rebuilt in the approved Bento layout but with the panel's own visual language, not the warm mock skin. Four KPI cards (In Progress, Delivered, Returned, Delivered COD) open the page; the three count cards keep the existing status modal.
+- Delivery Performance and Manage now sit side by side on a wide screen. Performance uses a success-rate ring, a success/return split bar and COD/margin per provider; Manage is a compact five-row list (Bookings, Status Logs, Returns, Webhook Logs, Payments) with the same provider-scoped counts and destinations.
+- Balances stay available without a separate block: a configured balance is a compact strip inside the performance card with the same refresh action; when no provider exposes a balance check, the page keeps the one-line notice and Providers link.
+- Booking Status Summary is one compact tinted strip: 7 columns on a wide desktop, 4 on a tablet, 2 on a phone, with All Bookings spanning the first phone row. All seven statuses keep their counts and modal action.
+- Recent Returns and Recent Consignments are two recent-activity cards showing the latest four rows each. The full searchable bookings list is the page header's new **View all bookings** action and the section's **View all** link; the old inline dashboard table was replaced by this four-row preview.
+- The page-header primary action is hidden below 640px so the phone header stays quiet.
+- Courier return and consignment dates on the dashboard use `localFormat()`, so Bangla pages no longer show English months.
+- The unused `CourierWidgets\CourierQuickLinksWidget` was removed; the Manage rows are built from `CourierMerchantDashboard::quickLinks()`.
+- No status count, provider scope, balance refresh, modal action or destination changed.
 
 Important files:
 - `app/Filament/Pages/CourierMerchantDashboard.php`
-- `app/Filament/Pages/CourierWidgets/CourierQuickLinksWidget.php`
 - `resources/views/filament/pages/courier-merchant-dashboard.blade.php`
+- `resources/views/filament/courier/dashboard-booking-card.blade.php`
 - `resources/css/filament/admin/theme.css` (Courier dashboard section)
-- `lang/en.json`, `lang/bn.json` (`Balance unavailable.`)
-- `tests/Feature/BladePagesInfoTipTest.php` (dashboard fixture now seeds a courier provider so its status-card ⓘ renders)
+- `lang/en.json`, `lang/bn.json` (`Success vs. returns, by courier`, `No returns`)
+- `tests/Feature/BladePagesInfoTipTest.php`
+- `tests/Feature/CourierIntegrationTest.php` (dashboard tests now fake the live Steadfast balance so they never make a real network call)
 - `docs/design/courier-ops-pilot/README.md`, screenshots
 
 Verification:
 - `php artisan test --filter=Courier` — 241 passed, 1,535 assertions.
-- `php artisan test --filter=BladePagesInfoTipTest` — 8 passed.
-- `php artisan test --filter='CourierLogsPilotTest|CustomersAndCourierBanglaTest|TranslationParityTest'` — 16 passed, 39,532 assertions.
+- `php artisan test tests/Feature/CourierIntegrationTest.php` — 33 passed, 163 assertions.
+- `php artisan test --filter='CourierLogsPilotTest|BladePagesInfoTipTest|CustomersAndCourierBanglaTest|TranslationParityTest'` — 24 passed, 39,558 assertions.
 - `npm run build` completed with `NODE_OPTIONS=--max-old-space-size=4096`.
-- Screenshots captured with headless Chromium at 1440px, 1024px, 768px and 390px, plus dark mode and Bangla; `dashboard-desktop`, `dashboard-phone`, `dashboard-tablet`, `dashboard-dark` and `dashboard-bangla` in `docs/design/courier-ops-pilot/screenshots/`.
-- Checked the KPI click and status-pill click open the existing status modal in the browser.
+- Screenshots at 1440px, 1024px, 768px and 390px, plus dark mode and Bangla; `dashboard-desktop`, `dashboard-phone`, `dashboard-tablet`, `dashboard-dark` and `dashboard-bangla` in `docs/design/courier-ops-pilot/screenshots/`.
+- Checked the KPI/status click opens the existing status modal in the browser.
 
 Known limits:
-- The demo company has no active balance endpoint, so the compact balance-card state is covered by the method tests, not a live screenshot.
+- The demo company has no successfully-returning balance endpoint; the compact balance strip is exercised with the Steadfast credentials-required state, not a live successful balance screenshot.
+- The dashboard's inline search/pagination moved to the existing Bookings list; this is a deliberate four-row preview, not a lost destination.
 - The full unfiltered suite remains impractical in this container; CI should run it.
 
 Commit status:

@@ -4,12 +4,19 @@ namespace App\Filament\Pages;
 
 use App\Filament\Clusters\Courier;
 use App\Filament\Resources\CourierBookings\CourierBookingResource;
+use App\Filament\Resources\CourierReturns\CourierReturnResource;
+use App\Filament\Resources\CourierStatusLogs\CourierStatusLogResource;
+use App\Filament\Resources\CourierWebhookLogs\CourierWebhookLogResource;
 use App\Models\CourierBooking;
 use App\Models\CourierProvider;
 use App\Models\CourierReturn;
+use App\Models\CourierStatusLog;
+use App\Models\CourierWebhookLog;
 use App\Services\CompanyContext;
 use App\Services\CourierManager;
 use App\Services\CourierReportService;
+use App\Support\BanglaDigits;
+use App\Support\Lang;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
@@ -20,17 +27,11 @@ use Filament\Schemas\Components\Component;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
-use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Columns\ViewColumn;
-use Filament\Tables\Concerns\InteractsWithTable;
-use Filament\Tables\Contracts\HasTable;
-use Filament\Tables\Table;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Livewire\Attributes\Url;
 use Throwable;
-use App\Support\Lang;
 
 /**
  * Single-screen "merchant dashboard" so staff never need to open any
@@ -58,10 +59,8 @@ use App\Support\Lang;
  * (via BasePage), a modal action defined directly on this page needed no
  * extra scaffolding.
  */
-class CourierMerchantDashboard extends Page implements HasTable
+class CourierMerchantDashboard extends Page
 {
-    use InteractsWithTable;
-
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleGroup;
 
     protected static ?string $cluster = Courier::class;
@@ -219,8 +218,85 @@ class CourierMerchantDashboard extends Page implements HasTable
             ->when($this->selectedProviderId(), fn ($query, int $providerId) => $query->where('courier_provider_id', $providerId))
             ->with(['booking.order', 'provider'])
             ->latest()
-            ->limit(5)
+            ->limit(4)
             ->get();
+    }
+
+    public function recentConsignments(): Collection
+    {
+        return CourierBooking::query()
+            ->when($this->selectedProviderId(), fn ($query, int $providerId) => $query->where('courier_provider_id', $providerId))
+            ->with(['order.customer', 'provider'])
+            ->latest('booked_at')
+            ->limit(4)
+            ->get();
+    }
+
+    /**
+     * The five Manage destinations, with their existing provider-scoped
+     * counts, rendered as one compact list instead of the old wide stat
+     * cards. The failed-webhook count keeps its danger signal.
+     *
+     * @return array<int, array{label: string, value: string, icon: Heroicon, url: string, tone: string}>
+     */
+    public function quickLinks(): array
+    {
+        $providerId = $this->selectedProviderId();
+
+        $bookings = CourierBooking::query()
+            ->when($providerId, fn ($query, int $id) => $query->where('courier_provider_id', $id))
+            ->count();
+
+        $statusLogs = CourierStatusLog::query()
+            ->when($providerId, fn ($query, int $id) => $query->whereHas('booking', fn ($booking) => $booking->where('courier_provider_id', $id)))
+            ->count();
+
+        $returns = CourierReturn::query()
+            ->when($providerId, fn ($query, int $id) => $query->where('courier_provider_id', $id))
+            ->count();
+
+        $failedWebhooks = CourierWebhookLog::query()
+            ->when($providerId, fn ($query, int $id) => $query->where('courier_provider_id', $id))
+            ->where('status', 'failed')
+            ->count();
+
+        return [
+            [
+                'label' => __('Bookings'),
+                'value' => BanglaDigits::numberFormat($bookings),
+                'icon' => Heroicon::OutlinedClipboardDocumentCheck,
+                'url' => CourierBookingResource::getUrl(),
+                'tone' => 'primary',
+            ],
+            [
+                'label' => __('Status Logs'),
+                'value' => BanglaDigits::numberFormat($statusLogs),
+                'icon' => Heroicon::OutlinedListBullet,
+                'url' => CourierStatusLogResource::getUrl(),
+                'tone' => 'info',
+            ],
+            [
+                'label' => __('Returns'),
+                'value' => BanglaDigits::numberFormat($returns),
+                'icon' => Heroicon::OutlinedArrowUturnLeft,
+                'url' => CourierReturnResource::getUrl(),
+                'tone' => 'warning',
+            ],
+            [
+                'label' => __('Webhook Logs'),
+                'value' => BanglaDigits::numberFormat($failedWebhooks),
+                'icon' => Heroicon::OutlinedSignal,
+                'url' => CourierWebhookLogResource::getUrl(),
+                'tone' => $failedWebhooks > 0 ? 'danger' : 'gray',
+            ],
+            [
+                'label' => __('Payments'),
+                'value' => __('View'),
+                'icon' => Heroicon::OutlinedBanknotes,
+                'url' => CourierPaymentHistory::getUrl(),
+                'tone' => 'success',
+            ],
+        ];
     }
 
     /**
@@ -250,45 +326,16 @@ class CourierMerchantDashboard extends Page implements HasTable
         return [...parent::getPageClasses(), 'zz-list-page', 'zz-cd-page'];
     }
 
-    public function table(Table $table): Table
+    protected function getHeaderActions(): array
     {
-        return $table
-            ->heading(__('Recent Consignments'))
-            ->query(CourierBooking::query()->when($this->selectedProviderId(), fn ($query, int $providerId) => $query->where('courier_provider_id', $providerId)))
-            ->modifyQueryUsing(fn ($query) => $query->with(['order.customer', 'provider'])->latest('booked_at'))
-            ->columns([
-                TextColumn::make('tracking_id')->searchable(),
-                TextColumn::make('provider.name')->label(__('Courier'))->badge()->color('gray'),
-                TextColumn::make('order.order_number')->label(__('Invoice'))->searchable(),
-                TextColumn::make('recipient_name')->searchable(),
-                TextColumn::make('cod_amount')->moneyWithoutTrailingZeroes('BDT'),
-                TextColumn::make('status')
-                    ->badge()
-                    ->formatStateUsing(fn (?string $state): string => Lang::map(CourierBooking::STATUSES)[$state ?? ''] ?? str($state)->headline()->toString())
-                    ->color(fn (?string $state): string => match ($state) {
-                        CourierBooking::STATUS_DELIVERED => 'success',
-                        CourierBooking::STATUS_RETURNED, CourierBooking::STATUS_CANCELLED, CourierBooking::STATUS_FAILED => 'danger',
-                        CourierBooking::STATUS_BOOKED, CourierBooking::STATUS_PICKED_UP, CourierBooking::STATUS_IN_TRANSIT => 'warning',
-                        default => 'gray',
-                    }),
-                TextColumn::make('booked_at')->dateTime()->sortable(),
-                ViewColumn::make('phone_card')
-                    ->view('filament.courier.dashboard-booking-card')
-                    ->label('')
-                    ->hiddenFrom('xl'),
-            ])
-            ->recordUrl(fn (CourierBooking $record): string => CourierBookingResource::getUrl('view', ['record' => $record]))
-            ->paginated([5, 10, 25])
-            ->defaultPaginationPageOption(5)
-            ->headerActions([
-                Action::make('viewAllBookings')
-                    ->label(__('View all bookings'))
-                    ->icon(Heroicon::ArrowTopRightOnSquare)
-                    ->color('gray')
-                    ->url(CourierBookingResource::getUrl()),
-            ])
-            ->emptyStateHeading(__('No consignments yet'))
-            ->emptyStateDescription(__('Courier bookings created from Orders will show up here.'));
+        return [
+            Action::make('viewAllBookings')
+                ->label(__('View all bookings'))
+                ->icon(Heroicon::OutlinedArrowTopRightOnSquare)
+                ->url(CourierBookingResource::getUrl())
+                ->color('primary')
+                ->extraAttributes(['class' => 'zz-cd-header-action']),
+        ];
     }
 
     /**
@@ -350,18 +397,13 @@ class CourierMerchantDashboard extends Page implements HasTable
     }
 
     /**
-     * Semi-transparent, Filament-palette-based card background tint —
-     * [resting classes, hover classes] — shared by this page's hand-built
-     * Booking Status Summary cards and `CourierQuickLinksWidget`'s native
-     * Manage cards, so every card gets its own distinct color instead of
-     * a uniform white/gray surface. Only Filament's default-registered
-     * color names are safe to use here (`primary`, `info`, `success`,
-     * `warning`, `danger`, `gray` — see `Filament\Support\Colors\
-     * ColorManager::$defaultColors`); anything else silently renders with
-     * no matching CSS variable. The `!` (Tailwind important) prefix is
-     * required because Filament's own `.fi-wi-stats-overview-stat` class
-     * already bakes in `bg-white`/`dark:bg-gray-900` at the same utility
-     * specificity, so an unmarked override isn't guaranteed to win.
+     * Semi-transparent, Filament-palette-based background tint —
+     * [resting classes, hover classes] — used by the compact Booking Status
+     * Summary buttons so each status keeps its own colour. Only Filament's
+     * default-registered colour names are safe here (`primary`, `info`,
+     * `success`, `warning`, `danger`, `gray` — see
+     * `Filament\Support\Colors\ColorManager::$defaultColors`); anything
+     * else silently renders with no matching CSS variable.
      *
      * @return array{0: string, 1: string}
      */

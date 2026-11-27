@@ -42,15 +42,11 @@ their live counts sit in the tab badges instead.
   confirmed settlement fields (payment ID, total, due/paid bills, status, paid
   date) and a phone card instead of one column per API key; unknown fields stay
   in the details modal.
-- **Courier dashboard** now opens with four live KPI cards (In Progress,
-  Delivered, Returned, Delivered COD), then a compact balance strip or a
-  one-line "no balance check" notice instead of an empty half-page card. The
-  delivery-performance card shows success/return bars next to COD and margin,
-  the seven booking statuses are one compact strip, and the Manage links and
-  both recent-activity sections keep their existing actions. Below 1280px the
-  two recent tables become cards, and the phone gets its own Recent
-  Consignments heading. Every count, the provider scope, the status modal,
-  balance refresh and quick links are unchanged.
+- **Courier dashboard** uses the Bento layout in the panel's own visual
+  language: four KPIs, Delivery Performance beside Manage, a compact booking
+  status strip, and Recent Returns/Recent Consignments cards. The full
+  searchable bookings list is one click away through the header action. See
+  the dashboard section below.
 - **Risk settings** keeps the same 13 values, validation and save action; the
   grid uses the shared compact field labels and one column on phones.
 - **Scan parcels** and **Fraud checker** keep their specialised exception
@@ -80,8 +76,8 @@ The visual pass was captured on 2026-11-24 from the demo dataset, in
 - `returns-phone`, `blacklists-phone`, `risk-profiles-phone`, `handover-phone`,
   `dashboard-phone`, `risk-settings-phone` — 390px phone, English, light.
 - `returns-tablet` — 768px, showing the card layout instead of the clipped
-  seven-column table. `dashboard-tablet` — 1024px, the card layout with the
-  Courier sidebar open.
+  seven-column table. `dashboard-tablet` — 1024px, the performance/manage
+  row and the 4-column status strip with the Courier sidebar open.
 - `returns-dark` — 1440px dark mode; `returns-bangla` — 1440px Bangla.
 - `dashboard-dark` and `dashboard-bangla` — the redesigned dashboard at
   1440px.
@@ -97,32 +93,39 @@ At 320px the cards stay readable; 768px and 1024px were spot-checked. An
 in-app-browser capture was not available in this environment, so these are
 headless Chromium screenshots from `php artisan serve`.
 
-## Dashboard redesign — 2026-11-26
+## Dashboard — Bento layout in the panel style — 2026-11-26
 
-The Courier dashboard was rebuilt as one quiet operational screen instead of a
-stack of large stat cards:
+The first dashboard pass was rejected by the owner as too ordinary. The approved
+direction is the Bento layout from the three design previews, rebuilt in the
+panel's own visual language (the same surfaces, 1px lines, section headings,
+muted uppercase labels and company colour as the rest of the ERP) rather than
+the warm mock skin:
 
 - four KPI cards at the top (In Progress, Delivered, Returned, Delivered COD);
-  each count card opens the same status modal;
-- an empty balance check no longer leaves a half-page empty card — it becomes a
-  one-line notice with a Providers link, and the performance card takes the
-  full width;
-- delivery performance uses success/return bars with COD and margin beside
-  them, instead of five label/value pairs per provider;
-- the seven statuses are compact pills in one responsive strip (7 columns on a
-  wide desktop, 4 on a tablet, 2 on a phone, with All Bookings spanning the
-  first phone row);
-- Manage stays the existing five quick links but with tighter tiles (5 / 3 / 2
-  columns), and Recent Returns/Recent Consignments become cards below 1280px,
-  with a visible Recent Consignments heading on phones.
+  the three count cards open the existing status modal, and the COD card uses
+  the company's soft primary tint;
+- Delivery Performance sits beside Manage on a wide screen. Performance uses a
+  success-rate ring, a split success/return bar and COD/margin per provider;
+  Manage is five flat rows (Bookings, Status Logs, Returns, Webhook Logs,
+  Payments) with the same provider-scoped counts and destinations;
+- a configured balance is a compact strip inside the performance card; when no
+  provider exposes a balance check, the page keeps the one-line notice with a
+  Providers link instead of an empty card;
+- the seven statuses are compact tinted pills in one responsive strip (7
+  columns on a wide desktop, 4 on a tablet, 2 on a phone, with All Bookings
+  spanning the first phone row);
+- Recent Returns and Recent Consignments are two recent-activity cards, each
+  showing the latest four rows. The full searchable consignments table is one
+  click away through the page header's **View all bookings** action and the
+  section's **View all** link;
+- the page header gains one primary **View all bookings** action; it is hidden
+  below 640px so the phone header stays quiet.
 
 The screen was checked at 1440px, 1024px, 768px and 390px, in light, dark and
-Bangla. The 1024px pass also fixed page-wide horizontal overflow: the recent
-tables were still desktop tables there and forced the whole page wider than the
-viewport. Cards now start below 1280px, so 1024px has no horizontal scroll.
-The four KPI and seven status counts, the provider filter, the status modal,
-the balance refresh, the Manage links and both recent lists keep their existing
-queries and destinations.
+Bangla. The four KPI and seven status counts, the provider filter, the status
+modal, the balance refresh, the full bookings destination and both recent
+queries are unchanged. The old dashboard-table search/pagination is no longer
+inline; it is the existing Bookings list opened from the header action.
 
 ## Files
 
@@ -136,7 +139,6 @@ queries and destinations.
 - `app/Filament/Pages/CourierHandoverSheet.php` + its view
 - `app/Filament/Pages/CourierPaymentHistory.php`
 - `app/Filament/Pages/CourierMerchantDashboard.php` + its view
-- `app/Filament/Pages/CourierWidgets/CourierQuickLinksWidget.php`
 - `resources/views/filament/courier/*`
 - `resources/views/filament/pages/courier-*.blade.php`
 - `resources/css/filament/admin/theme.css` (the Courier operations section)

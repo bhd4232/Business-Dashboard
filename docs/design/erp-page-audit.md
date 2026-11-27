@@ -248,10 +248,11 @@ No page code is changed by this audit. The next implementation step is the share
   done: 20 screenshots at 1440px, 390px, 320px and 768px, plus dark mode and
   Bangla, in `docs/design/courier-ops-pilot/screenshots/`. That pass fixed a
   clipped risk-card label at 390px, a clipped table at 768px and English dates
-  on Bangla pages. The Courier dashboard was then redesigned on 2026-11-26
-  around four live KPI cards, compact balance/performance, one responsive
-  status strip and card-only recent lists below 1280px; the 1024px pass also
-  removed page-wide horizontal overflow from the old desktop recent tables.
+  on Bangla pages. The Courier dashboard was then rebuilt on 2026-11-26 in
+  the Bento layout, using the panel's current visual language: four KPIs,
+  Delivery Performance beside Manage, a compact balance strip/notice, one
+  7/4/2-column status strip and two four-row recent cards. The full bookings
+  list is one click away through the header action.
 
 ## Remaining after the Courier batch (40 pages)
 

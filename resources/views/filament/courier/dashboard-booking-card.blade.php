@@ -17,7 +17,7 @@
     <div class="zz-cl-top">
         <div class="zz-cl-identity">
             <b>{{ $booking->tracking_id ?: __('No tracking ID') }}</b>
-            <span>{{ $booking->order?->order_number ?: __('No invoice') }} · {{ $booking->booked_at?->format('d M Y') ?: '—' }}</span>
+            <span>{{ $booking->order?->order_number ?: __('No invoice') }} · {{ $booking->booked_at?->localFormat('d M Y') ?: '—' }}</span>
         </div>
         <span class="zz-cl-status is-{{ $tone }}">{{ $status }}</span>
     </div>

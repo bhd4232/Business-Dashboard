@@ -651,6 +651,7 @@ class CourierIntegrationTest extends TestCase
         $user->companies()->sync([$company->getKey() => ['role' => 'sales_staff', 'is_default' => true]]);
         app(CompanyContext::class)->set($company);
         $provider = $this->steadfastProvider($company);
+        $this->fakeSteadfastBalance();
 
         $order = $this->orderForCompany($company);
 
@@ -692,6 +693,7 @@ class CourierIntegrationTest extends TestCase
         $user->companies()->sync([$company->getKey() => ['role' => 'sales_staff', 'is_default' => true]]);
         app(CompanyContext::class)->set($company);
         $provider = $this->steadfastProvider($company);
+        $this->fakeSteadfastBalance();
         $order = $this->orderForCompany($company);
 
         foreach ([CourierBooking::STATUS_DELIVERED => 'DELIVERED-CARD', CourierBooking::STATUS_CANCELLED => 'CANCELLED-CARD'] as $status => $trackingId) {
@@ -725,6 +727,7 @@ class CourierIntegrationTest extends TestCase
         app(CompanyContext::class)->set($company);
 
         $steadfast = $this->steadfastProvider($company);
+        $this->fakeSteadfastBalance();
         $pathao = $this->pathaoProvider($company);
         $order = $this->orderForCompany($company);
 
@@ -792,6 +795,7 @@ class CourierIntegrationTest extends TestCase
         app(CompanyContext::class)->set($company);
 
         $steadfast = $this->steadfastProvider($company);
+        $this->fakeSteadfastBalance();
         $pathao = $this->pathaoProvider($company);
         $order = $this->orderForCompany($company);
 
@@ -1227,6 +1231,21 @@ class CourierIntegrationTest extends TestCase
         $order->update(['status' => 'completed']);
 
         return $order->refresh();
+    }
+
+    /**
+     * The dashboard reads the live Steadfast balance on render. These tests do
+     * not exercise the balance API, and an unfaked request turns the test into
+     * a real network call, so keep it local.
+     */
+    protected function fakeSteadfastBalance(): void
+    {
+        Http::fake([
+            SteadfastCourierClient::DEFAULT_BASE_URL.'/get_balance' => Http::response([
+                'status' => 200,
+                'current_balance' => 0,
+            ], 200),
+        ]);
     }
 
     protected function steadfastProvider(Company $company): CourierProvider
