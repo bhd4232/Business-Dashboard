@@ -11,7 +11,7 @@
     <div class="zz-pr-card-top">
         <div class="zz-pr-card-identity">
             <b>{{ $investment->investor?->name ?: __('Investment') }}</b>
-            <span>{{ $investment->investor?->channelPartner?->name ?: __('Direct') }}</span>
+            <span>{{ $investment->investor?->channelPartner?->name ?: __('Direct') }}@if ($investment->co_investor_id) · {{ __('Joint with :name', ['name' => $investment->coInvestor?->name]) }}@endif</span>
         </div>
         <span class="zz-pr-card-chip">{{ InvestmentRecordResource::statusLabel($investment->status) }}</span>
     </div>

@@ -33,7 +33,7 @@ class InvestorGroupMember extends Model
     public const STATUSES = [self::STATUS_PENDING => 'Waiting for the money', self::STATUS_ACTIVE => 'Active', self::STATUS_WITHDRAWN => 'Withdrawn'];
 
     protected $fillable = [
-        'company_id', 'group_id', 'investor_id', 'amount', 'invested_at', 'payment_method', 'payment_reference',
+        'company_id', 'group_id', 'investor_id', 'co_investor_id', 'amount', 'invested_at', 'payment_method', 'payment_reference',
         'received_by', 'voucher_id', 'status', 'withdrawn_at', 'withdrawal_voucher_id', 'withdrawal_note', 'leaves_after_sequence', 'notes', 'paperwork',
         'tenor_months', 'maturity_date', 'confirmed_at', 'confirmed_by',
     ];
@@ -59,6 +59,8 @@ class InvestorGroupMember extends Model
             }
 
             $member->company_id = $group->company_id;
+
+            Investment::checkJointInvestor($member->investor_id, $member->co_investor_id, $group->company_id);
 
             if ((float) $member->amount <= 0) {
                 throw ValidationException::withMessages(['amount' => __('Enter an amount greater than zero.')]);
@@ -103,6 +105,12 @@ class InvestorGroupMember extends Model
     public function investor(): BelongsTo
     {
         return $this->belongsTo(Investor::class);
+    }
+
+    /** The second investor who holds this deposit together with `investor` (owner 2026-11-28). */
+    public function coInvestor(): BelongsTo
+    {
+        return $this->belongsTo(Investor::class, 'co_investor_id');
     }
 
     /** The per-project snapshot rows copied from this member. */

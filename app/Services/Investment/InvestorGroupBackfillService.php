@@ -123,6 +123,7 @@ class InvestorGroupBackfillService
             $member = InvestorGroupMember::query()->create([
                 'group_id' => $group->getKey(),
                 'investor_id' => $investment->investor_id,
+                'co_investor_id' => $investment->co_investor_id,
                 'amount' => $investment->amount,
                 'invested_at' => $investment->invested_at,
                 'payment_method' => $investment->payment_method,

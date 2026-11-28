@@ -45,6 +45,7 @@ class InvestorGroupService
             return InvestorGroupMember::query()->create([
                 'group_id' => $locked->getKey(),
                 'investor_id' => $investor->getKey(),
+                'co_investor_id' => filled($data['co_investor_id'] ?? null) ? (int) $data['co_investor_id'] : null,
                 'amount' => $data['amount'],
                 'invested_at' => $data['invested_at'] ?? now()->toDateString(),
                 'payment_method' => $data['payment_method'] ?? null,
@@ -229,6 +230,7 @@ class InvestorGroupService
                 'project_id' => $project->getKey(),
                 'group_member_id' => $member->getKey(),
                 'investor_id' => $member->investor_id,
+                'co_investor_id' => $member->co_investor_id,
                 'amount' => $carried,
                 'payment_method' => $member->payment_method ?: 'other',
                 'payment_reference' => $member->payment_reference,

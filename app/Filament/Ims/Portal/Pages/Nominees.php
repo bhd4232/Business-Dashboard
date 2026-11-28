@@ -6,7 +6,9 @@ use App\Filament\Investor\Concerns\InvestorPortalPage;
 use App\Filament\Resources\Investors\RelationManagers\NomineesRelationManager;
 use App\Ims\Onboarding\NomineeService;
 use App\Models\InvestorNominee;
+use App\Models\InvestorPortalAccount;
 use BackedEnum;
+use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Schema;
@@ -15,7 +17,9 @@ use Filament\Support\Icons\Heroicon;
 /** The investor's own nominees (IMS-V2/PRD.md FR-06): one to five, shares adding up to 100%. */
 class Nominees extends Page
 {
-    use InvestorPortalPage;
+    use InvestorPortalPage {
+        canAccess as protected investorRoleAllows;
+    }
 
     protected static ?string $portalRole = 'investor';
 
@@ -27,6 +31,14 @@ class Nominees extends Page
 
     /** @var array<string, mixed>|null */
     public ?array $data = [];
+
+    /** A company investor has no nominees (owner 2026-11-28). */
+    public static function canAccess(array $parameters = []): bool
+    {
+        $account = Filament::auth()->user();
+
+        return static::investorRoleAllows($parameters) && ! ($account instanceof InvestorPortalAccount && $account->investor?->isCompany());
+    }
 
     public static function getNavigationGroup(): ?string
     {
