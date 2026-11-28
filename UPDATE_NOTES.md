@@ -1,5 +1,13 @@
 # Update Notes
 
+## 2026-11-28 (later) — Investor import: bank account columns
+
+Owner asked whether the import can match bank account details (the INV 1 sheet has A/C Name, Bank, Branch, A/C Number, Routing). It could not: the five columns were "ignored". Answer chosen by the owner: **approved at once**. Done: `config/investor_import.php` aliases + sample CSV, `investor_drafts.bank_*` columns (migration `2026_11_28_110000_add_bank_account_to_investor_drafts`), `InvestorDraft::bankIssues()` (all five or none; 9-digit routing) in `blockingIssues()`, `InvestorImportService` (routing padded to 9 digits with a note, Excel-rounded account numbers flagged, notes for an existing investor, account made in `confirm()`), `InvestorBankAccountService::addImported()` / `hasAccountNumber()` / `defaultAccount()` and `approve($account, $by, $makeDefault)`, a **Bank account** section and toggleable columns on the draft review, "Import" as a source label on the Payment accounts tab.
+Decisions to confirm: an investor who already has an approved default account keeps it (the imported account is added approved but is not the default); the same account number is never added twice; a half-filled bank block stops the draft until fixed or cleared.
+Verification: the owner's real 19-row INV 1 sheet dry-run on a scratch database: 19 drafts, no ignored column, no bank problem, 8 routing numbers padded; `InvestorImportBankAccountTest` (5) plus the import/draft/translation/info-tip filters (244 passed). Full suite: 5048 passed, 2 skipped.
+Needs Bangla review: 8 new keys ("Branch name", the draft notes about routing/account numbers …). Deploy: `php artisan migrate`.
+Commit status: committed and pushed to `claude/beautiful-wright-8nw87u`; not yet on `main`.
+
 ## 2026-11-28 — Nominees, company investors, joint investors
 
 Owner request: an investor can have several nominees and they must show; one investment can have two investors; an investor can be a company or a person. Answers used: joint = **one amount, one payout to the main investor** (the second name is printed beside theirs); a company needs **trade licence and TIN (both)**, with uploads for the trade licence and TIN certificate shown only for companies; the **authorised representative's name, designation, NID and phone are required**; a company has no nominees.

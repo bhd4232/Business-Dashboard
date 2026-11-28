@@ -66,7 +66,11 @@ class BankAccountsRelationManager extends RelationManager
                     })
                     ->description(fn (InvestorBankAccount $record): ?string => $record->rejection_reason),
                 IconColumn::make('is_default')->label(__('Payments go here'))->boolean(),
-                TextColumn::make('source')->label(__('Added from'))->formatStateUsing(fn (string $state): string => $state === 'portal' ? __('Portal') : __('Office')),
+                TextColumn::make('source')->label(__('Added from'))->formatStateUsing(fn (string $state): string => match ($state) {
+                    'portal' => __('Portal'),
+                    'import' => __('Import'),
+                    default => __('Office'),
+                }),
                 TextColumn::make('created_at')->label(__('Added'))->date(),
                 ViewColumn::make('phone_card')
                     ->view('filament.investors.relation-bank-account-card')

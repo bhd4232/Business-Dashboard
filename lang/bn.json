@@ -9902,5 +9902,13 @@
     "The person who signs and communicates for the company.": "যিনি কোম্পানির পক্ষে সই করেন ও যোগাযোগ করেন।",
     "This :field already belongs to investor :name.": "এই :field ইনভেস্টর :name-এর আগে থেকেই আছে।",
     "Trade licence copy": "ট্রেড লাইসেন্সের কপি",
-    "Trade licence number": "ট্রেড লাইসেন্স নম্বর"
+    "Trade licence number": "ট্রেড লাইসেন্স নম্বর",
+    "Branch name": "ব্রাঞ্চের নাম",
+    "Read from the file's A/C Name, Bank, Branch, A/C Number and Routing columns. Confirming makes an approved payment account for the investor. Fill in all five or clear them all; the routing number has 9 digits.": "ফাইলের A/C Name, Bank, Branch, A/C Number ও Routing কলাম থেকে পড়া। কনফার্ম করলে ইনভেস্টরের জন্য একটি অ্যাপ্রুভড পেমেন্ট অ্যাকাউন্ট তৈরি হবে। পাঁচটাই পূরণ করুন, নয়তো সব মুছে দিন; রাউটিং নম্বর ৯ অঙ্কের হয়।",
+    "The account number :number looks rounded by Excel. Check it against the bank record.": "অ্যাকাউন্ট নম্বর :number এক্সেলে গোল হয়ে গেছে মনে হচ্ছে। ব্যাংকের রেকর্ডের সাথে মিলিয়ে দেখুন।",
+    "The bank account in the file differs from the payment account saved for :name. It is added as approved, but payments keep going to the saved account until you change it on their Payment accounts tab.": "ফাইলের ব্যাংক অ্যাকাউন্ট :name-এর সংরক্ষিত পেমেন্ট অ্যাকাউন্ট থেকে আলাদা। এটি অ্যাপ্রুভড হিসেবে যোগ হবে, তবে তাঁর Payment accounts ট্যাবে বদলানো পর্যন্ত পেমেন্ট সংরক্ষিত অ্যাকাউন্টেই যাবে।",
+    "The bank account is already saved for :name. It is not added again.": "এই ব্যাংক অ্যাকাউন্ট :name-এর জন্য আগে থেকেই সংরক্ষিত আছে। আবার যোগ হবে না।",
+    "The bank account is incomplete. Missing: :items. Fill them in, or clear the bank details.": "ব্যাংক অ্যাকাউন্টের তথ্য অসম্পূর্ণ। নেই: :items। পূরণ করুন, অথবা ব্যাংকের তথ্য মুছে দিন।",
+    "The routing number :old has fewer than 9 digits (Excel drops leading zeros). :new is used. Check it.": "রাউটিং নম্বর :old-এ ৯ অঙ্কের কম আছে (এক্সেল শুরুর শূন্য বাদ দেয়)। :new ধরা হয়েছে। মিলিয়ে দেখুন।",
+    "The routing number :routing must have 9 digits.": "রাউটিং নম্বর :routing ৯ অঙ্কের হতে হবে।"
 }

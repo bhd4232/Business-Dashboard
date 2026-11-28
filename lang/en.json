@@ -9902,5 +9902,13 @@
     "The person who signs and communicates for the company.": "The person who signs and communicates for the company.",
     "This :field already belongs to investor :name.": "This :field already belongs to investor :name.",
     "Trade licence copy": "Trade licence copy",
-    "Trade licence number": "Trade licence number"
+    "Trade licence number": "Trade licence number",
+    "Branch name": "Branch name",
+    "Read from the file's A/C Name, Bank, Branch, A/C Number and Routing columns. Confirming makes an approved payment account for the investor. Fill in all five or clear them all; the routing number has 9 digits.": "Read from the file's A/C Name, Bank, Branch, A/C Number and Routing columns. Confirming makes an approved payment account for the investor. Fill in all five or clear them all; the routing number has 9 digits.",
+    "The account number :number looks rounded by Excel. Check it against the bank record.": "The account number :number looks rounded by Excel. Check it against the bank record.",
+    "The bank account in the file differs from the payment account saved for :name. It is added as approved, but payments keep going to the saved account until you change it on their Payment accounts tab.": "The bank account in the file differs from the payment account saved for :name. It is added as approved, but payments keep going to the saved account until you change it on their Payment accounts tab.",
+    "The bank account is already saved for :name. It is not added again.": "The bank account is already saved for :name. It is not added again.",
+    "The bank account is incomplete. Missing: :items. Fill them in, or clear the bank details.": "The bank account is incomplete. Missing: :items. Fill them in, or clear the bank details.",
+    "The routing number :old has fewer than 9 digits (Excel drops leading zeros). :new is used. Check it.": "The routing number :old has fewer than 9 digits (Excel drops leading zeros). :new is used. Check it.",
+    "The routing number :routing must have 9 digits.": "The routing number :routing must have 9 digits."
 }
