@@ -43,6 +43,7 @@ use App\Models\Order;
 use App\Models\OrderCost;
 use App\Models\OrderItem;
 use App\Models\OrderPayment;
+use App\Models\OrderSample;
 use App\Models\PayoutBatch;
 use App\Models\PayoutBatchItem;
 use App\Models\Product;
@@ -457,6 +458,7 @@ class AppServiceProvider extends ServiceProvider
             OrderItem::class,
             OrderPayment::class,
             OrderCost::class,
+            OrderSample::class,
             Product::class,
             Purchase::class,
             PurchaseItem::class,

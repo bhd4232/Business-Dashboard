@@ -4,6 +4,7 @@ namespace App\Filament\Resources\DocumentationArticles;
 
 use App\Filament\Clusters\Settings;
 use App\Filament\Concerns\TrashFollowsDelete;
+use App\Filament\Forms\DescriptionEditor;
 use App\Filament\Resources\DocumentationArticles\Pages\CreateDocumentationArticle;
 use App\Filament\Resources\DocumentationArticles\Pages\EditDocumentationArticle;
 use App\Filament\Resources\DocumentationArticles\Pages\ListDocumentationArticles;
@@ -103,7 +104,7 @@ class DocumentationArticleResource extends Resource
                         ->numeric()
                         ->default(0)
                         ->minValue(0),
-                    RichEditor::make('content')
+                    ...DescriptionEditor::components(RichEditor::make('content')
                         ->label(__('Content'))
                         ->required()
                         ->columnSpanFull()
@@ -123,7 +124,7 @@ class DocumentationArticleResource extends Resource
                             ['table', 'attachFiles'],
                             ['undo', 'redo'],
                         ])
-                        ->hintAction(static::importMarkdownAction()),
+                        ->hintAction(static::importMarkdownAction())),
                 ])
                 ->columns(2),
         ]);

@@ -213,6 +213,28 @@ class AdminBottomNavigationTest extends TestCase
         $this->assertMatchesRegularExpression('/@media \(max-width: 359px\)[\s\S]*?3\.125rem/s', $theme);
     }
 
+    public function test_a_popup_keeps_its_buttons_above_the_bottom_bar_on_a_phone_only(): void
+    {
+        // Owner report 2026-11-28: the bar (z-index 45) is drawn over every popup (z-index 40), so the buttons of a tall
+        // popup such as Create New Order ended up under it. On a phone the popup leaves room for the bar and its button
+        // row sticks just above it; a computer is untouched (the rules sit inside the phone media query).
+        $theme = (string) file_get_contents(resource_path('css/filament/admin/theme.css'));
+
+        $start = strpos($theme, 'Popups on a phone (owner request 2026-11-28)');
+        $this->assertNotFalse($start);
+
+        $block = substr($theme, $start, 2600);
+
+        $this->assertStringContainsString('@media (max-width: 1023px)', $block);
+        $this->assertMatchesRegularExpression('/body:has\(\.zz-bottom-nav\)[^{]*\.fi-modal-window-ctn\s*\{\s*padding-bottom:\s*calc\(5\.75rem/', $block);
+        $this->assertMatchesRegularExpression('/\.fi-modal-footer[^{]*\{[^}]*position:\s*sticky;[^}]*bottom:\s*0;/s', $block);
+        // The floating notices that sit above the bar wait while a popup is open.
+        $this->assertStringContainsString('.zz-app-upgrade-notice', $block);
+        $this->assertStringContainsString('.zz-floating-save', $block);
+        // Nothing of it is outside the media query: the block ends with the query's closing brace.
+        $this->assertStringNotContainsString("}\n\nbody:has(.zz-bottom-nav) .fi-modal", $block);
+    }
+
     public function test_dark_mode_menu_icons_use_the_company_colour_deep_shade(): void
     {
         $theme = (string) file_get_contents(resource_path('css/filament/admin/theme.css'));
@@ -390,7 +412,9 @@ class AdminBottomNavigationTest extends TestCase
             ])
             ->assertNotified('Not enough stock');
 
-        $this->assertSame(0, Order::query()->count());
+        // No confirmed order was made. The popup's own draft (saved while it was filled in, 2026-11-28) stays in Orders.
+        $this->assertSame(0, Order::query()->where('status', Order::STATUS_CONFIRMED)->count());
+        $this->assertSame(0, Order::query()->where('status', '!=', Order::STATUS_DRAFT)->count());
     }
 
     public function test_a_user_who_cannot_create_a_record_cannot_open_its_popup(): void

@@ -10,6 +10,7 @@ use App\Filament\Resources\Orders\Pages\ViewOrder;
 use App\Filament\Resources\Orders\RelationManagers\CostsRelationManager;
 use App\Filament\Resources\Orders\RelationManagers\ExtraShipmentsRelationManager;
 use App\Filament\Resources\Orders\RelationManagers\PaymentsRelationManager;
+use App\Filament\Resources\Orders\RelationManagers\SamplesRelationManager;
 use App\Filament\Resources\Orders\RelationManagers\StatusTransitionsRelationManager;
 use App\Filament\Resources\Orders\Schemas\OrderForm;
 use App\Filament\Resources\Orders\Schemas\OrderInfolist;
@@ -91,6 +92,7 @@ class OrderResource extends Resource
             PaymentsRelationManager::class,
             CostsRelationManager::class,
             ExtraShipmentsRelationManager::class,
+            SamplesRelationManager::class,
             StatusTransitionsRelationManager::class,
         ];
     }

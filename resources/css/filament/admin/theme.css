@@ -4879,6 +4879,45 @@ body:has(.zz-bottom-nav) .fi-main-ctn {
     padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
 }
 
+/* Popups on a phone (owner request 2026-11-28). The bottom bar (z-index 45) is drawn over every Filament popup (z-index 40), so the
+   buttons of a tall popup (Create New Order: Cancel / Create Order) ended up under it. On a phone every popup leaves room for the
+   bar, and its button row stays in view just above the bar instead of at the very end of a long form. Phone only: the bar itself
+   is hidden from 1024px, so a computer is unchanged. */
+@media (max-width: 1023px) {
+    body:has(.zz-bottom-nav) .fi-modal:not(.fi-modal-slide-over):not(.fi-width-screen) > .fi-modal-window-ctn {
+        padding-bottom: calc(5.75rem + env(safe-area-inset-bottom, 0px));
+    }
+
+    body:has(.zz-bottom-nav) .fi-modal:not(.fi-modal-slide-over):not(.fi-width-screen) > .fi-modal-window-ctn > .fi-modal-window > .fi-modal-footer,
+    body:has(.zz-bottom-nav) .fi-modal:not(.fi-modal-slide-over):not(.fi-width-screen) > .fi-modal-window-ctn > .fi-modal-window .fi-modal-footer {
+        position: sticky;
+        bottom: 0;
+        z-index: 5;
+        padding-block: 0.75rem;
+        border-top: 1px solid var(--gray-200);
+        border-bottom-left-radius: var(--radius-xl, 0.75rem);
+        border-bottom-right-radius: var(--radius-xl, 0.75rem);
+        background-color: var(--color-white, #fff);
+    }
+
+    body:has(.zz-bottom-nav) .dark .fi-modal > .fi-modal-window-ctn > .fi-modal-window .fi-modal-footer,
+    .dark body:has(.zz-bottom-nav) .fi-modal > .fi-modal-window-ctn > .fi-modal-window .fi-modal-footer {
+        border-top-color: rgb(255 255 255 / 0.1);
+        background-color: var(--gray-900);
+    }
+
+    /* The floating notices that sit above the bar (app upgrade, Save) wait while a popup is open: they covered its buttons. */
+    body:has(.fi-modal.fi-modal-open) .zz-app-upgrade-notice,
+    body:has(.fi-modal.fi-modal-open) .zz-floating-save {
+        display: none !important;
+    }
+
+    /* A slide-over and a full-screen popup fill the screen: their window ends above the bar. */
+    body:has(.zz-bottom-nav) .fi-modal.fi-modal-slide-over > .fi-modal-window-ctn > .fi-modal-window {
+        height: calc(100dvh - 4.75rem - env(safe-area-inset-bottom, 0px));
+    }
+}
+
 /* A 320px phone keeps the same circles but a 50px diameter; labels collapse. */
 @media (max-width: 359px) {
     .zz-bottom-company-slot,
