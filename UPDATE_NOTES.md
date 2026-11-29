@@ -18,7 +18,7 @@ Verification:
 - Full suite: 5295 passed, 2 skipped, 1 failed. The failure is `UserTrashTest` (`email_mailbox_user.user_id`), which also fails on a clean `main`.
 - Not checked: production, MySQL (the migration is one nullable `string` column), real products of the owner.
 
-Commit status: committed and pushed to branch `claude/funny-lamport-a3a61v`; not on `main`.
+Commit status: committed and pushed to branch `claude/funny-lamport-a3a61v`, merged into `main` on 2026-11-29 on the owner's instruction.
 
 ## 2026-11-25 (f) — Side-by-side check of the old and the new website; product cards carry their key specs (Noor Solar move, step 8)
 
@@ -44,7 +44,7 @@ Verification:
 - Full suite: 5288 passed, 2 skipped, 1 failed. The failure is `UserTrashTest` (`email_mailbox_user.user_id`), which also fails on a clean `main`.
 - Not checked: production, MySQL, real photographs of the owner's real products (the test data is the old site's seed), a real SMS gateway.
 
-Commit status: committed and pushed to branch `claude/funny-lamport-a3a61v`; not on `main`.
+Commit status: committed and pushed to branch `claude/funny-lamport-a3a61v`, merged into `main` on 2026-11-29 on the owner's instruction.
 
 ## 2026-11-25 (e) — The website's daily article publishing and phone lines use this ERP (Noor Solar move, step 7c; documentation only here)
 
@@ -58,7 +58,7 @@ What was found by running the workflow's real script against a throwaway ERP wit
 
 The two repository secrets to set on the website's GitHub repository: `ERP_BLOG_PUBLISH_URL` (the full address) and `ERP_BLOG_PUBLISH_KEY` (a key of the type *Blog publishing*). Not checked: the workflow on GitHub itself, production, MySQL.
 
-Commit status: committed and pushed to branch `claude/funny-lamport-a3a61v`; not on `main`.
+Commit status: committed and pushed to branch `claude/funny-lamport-a3a61v`, merged into `main` on 2026-11-29 on the owner's instruction.
 
 ## 2026-11-25 (d) — The website's customers, quote form and reviews use this ERP (Noor Solar move, step 7b; documentation only here)
 
@@ -73,7 +73,7 @@ Checked end to end with the importer's fixture in a throwaway ERP database (neve
 
 Not checked: a real SMS gateway (the code step of sign-up and password reset was not exercised), production, MySQL, other browsers.
 
-Commit status: committed and pushed to branch `claude/funny-lamport-a3a61v`; not on `main`.
+Commit status: committed and pushed to branch `claude/funny-lamport-a3a61v`, merged into `main` on 2026-11-29 on the owner's instruction.
 
 ## 2026-11-25 (c) — Two small additions to the storefront API for the website (Noor Solar move, step 7a)
 
@@ -90,7 +90,7 @@ Verification:
 - Full suite: 5286 passed, 2 skipped, 1 failed. The failure is `UserTrashTest` (`email_mailbox_user.user_id`), which also fails on a clean `main`.
 - Not checked: production, MySQL, a real browser (step 8).
 
-Commit status: committed and pushed to branch `claude/funny-lamport-a3a61v`; not on `main`. The website's own half is commit `2f1d3e2` on the website repository's branch `claude/funny-lamport-a3a61v`, also not on `main`.
+Commit status: committed and pushed to branch `claude/funny-lamport-a3a61v`, merged into `main` on 2026-11-29 on the owner's instruction. The website's own half is commit `2f1d3e2` on the website repository's branch `claude/funny-lamport-a3a61v`, also not on `main`.
 
 ## 2026-11-25 (b) — The Noor Solar import, third part, second half: the site settings (step 6c, step 6 complete)
 
@@ -119,7 +119,7 @@ Verification:
 
 Needs Bangla review: the 12 new keys in `lang/bn.json`.
 
-Commit status: committed and pushed to branch `claude/funny-lamport-a3a61v`; not on `main`. The website repository's export-script change (settings files) is commit `f192538` on its branch `claude/funny-lamport-a3a61v`, also not on `main`.
+Commit status: committed and pushed to branch `claude/funny-lamport-a3a61v`, merged into `main` on 2026-11-29 on the owner's instruction. The website repository's export-script change (settings files) is commit `f192538` on its branch `claude/funny-lamport-a3a61v`, also not on `main`.
 
 ## 2026-11-25 — The Noor Solar import, third part, first half: accounts and quotation requests (step 6c)
 
@@ -147,7 +147,7 @@ Verification:
 
 Needs Bangla review: the 11 new keys in `lang/bn.json`.
 
-Commit status: committed and pushed to branch `claude/funny-lamport-a3a61v`; not on `main`. The website repository's export-script fix (admin rows left out) is commit `ce61f4c` on its branch `claude/funny-lamport-a3a61v`, also not on `main`.
+Commit status: committed and pushed to branch `claude/funny-lamport-a3a61v`, merged into `main` on 2026-11-29 on the owner's instruction. The website repository's export-script fix (admin rows left out) is commit `ce61f4c` on its branch `claude/funny-lamport-a3a61v`, also not on `main`.
 
 ## 2026-11-24 (b) — The Noor Solar import, second part: the catalogue (step 6b)
 
@@ -178,7 +178,7 @@ Verification:
 
 Needs Bangla review: the 11 new keys in `lang/bn.json` (the import notes).
 
-Commit status: committed and pushed to branch `claude/funny-lamport-a3a61v`; not on `main`.
+Commit status: committed and pushed to branch `claude/funny-lamport-a3a61v`, merged into `main` on 2026-11-29 on the owner's instruction.
 
 ## 2026-11-24 — The Noor Solar import, first part (step 6a)
 
@@ -206,7 +206,7 @@ Verification:
 
 Needs Bangla review: the 24 new keys in `lang/bn.json` (messages of the command and its report).
 
-Commit status: committed and pushed to branch `claude/funny-lamport-a3a61v`; not on `main`. The website repository's `scripts/export-for-erp.ts` is on its own branch `claude/funny-lamport-a3a61v` (commit `304d4ef`), also not on `main`.
+Commit status: committed and pushed to branch `claude/funny-lamport-a3a61v`, merged into `main` on 2026-11-29 on the owner's instruction. The website repository's `scripts/export-for-erp.ts` is on its own branch `claude/funny-lamport-a3a61v` (commit `304d4ef`), also not on `main`.
 
 ## 2026-11-23 (d) — E-mail alerts, CSV export and first response (Noor Solar move, step 4d)
 
@@ -235,7 +235,7 @@ Verification:
 
 Needs Bangla review: the 28 new keys in `lang/bn.json` (e-mail tab note, field help, the lines of the staff e-mail).
 
-Commit status: committed and pushed to branch `claude/funny-lamport-a3a61v`; not on `main`.
+Commit status: committed and pushed to branch `claude/funny-lamport-a3a61v`, merged into `main` on 2026-11-29 on the owner's instruction.
 
 ## 2026-11-23 (c) — The customer's side of a quotation request (Noor Solar move, step 4c)
 
@@ -262,7 +262,7 @@ Verification:
 
 Needs Bangla review: the three new keys in `lang/bn.json`.
 
-Commit status: committed and pushed to branch `claude/funny-lamport-a3a61v`; not on `main`.
+Commit status: committed and pushed to branch `claude/funny-lamport-a3a61v`, merged into `main` on 2026-11-29 on the owner's instruction.
 
 ## 2026-11-23 (b) — Blog and daily article publishing (Noor Solar move, step 5c)
 
@@ -293,7 +293,7 @@ Verification:
 
 Needs Bangla review: the 23 new keys in `lang/bn.json`.
 
-Commit status: committed and pushed to branch `claude/funny-lamport-a3a61v`; not on `main`.
+Commit status: committed and pushed to branch `claude/funny-lamport-a3a61v`, merged into `main` on 2026-11-29 on the owner's instruction.
 
 ## 2026-11-23 — Projects (Noor Solar move, step 5b)
 
@@ -320,7 +320,7 @@ Needs Bangla review: the 16 new keys in `lang/bn.json` (project wording follows 
 
 Open for the owner: the Pages screen has the same hidden-company slug rule and may show a 500 for a duplicate page address. Say the word and I will check and fix it with its own test.
 
-Commit status: committed and pushed to `claude/funny-lamport-a3a61v`; not on `main`.
+Commit status: committed and pushed to `claude/funny-lamport-a3a61v`, merged into `main` on 2026-11-29 on the owner's instruction.
 
 ## 2026-11-22 (night) — Owner answers for the Noor Solar move recorded (documentation only)
 
@@ -332,7 +332,7 @@ What changed:
 
 Verification: none needed (text only). Nothing was run.
 
-Commit status: committed and pushed to `claude/funny-lamport-a3a61v`; not on `main`.
+Commit status: committed and pushed to `claude/funny-lamport-a3a61v`, merged into `main` on 2026-11-29 on the owner's instruction.
 
 ## 2026-11-22 (evening) — Testimonials, FAQ, statistics, certificates and partners (Noor Solar move, step 5a)
 
@@ -357,7 +357,7 @@ Full suite on the final code: 4985 passed, 2 skipped, 3 failed. `UserTrashTest` 
 
 Needs a look by a person: the five screens and the new sidebar group were checked through Livewire tests but not yet in a browser at phone width.
 
-- Committed on `claude/funny-lamport-a3a61v`. Not on `main`.
+- Committed on `claude/funny-lamport-a3a61v`; merged into `main` on 2026-11-29 on the owner's instruction.
 
 ## 2026-11-22 (later) — Website Content settings for the Next.js site (Noor Solar move, step 2)
 
@@ -379,7 +379,7 @@ Verification: `StorefrontApiSiteContentTest` (8) and `NextjsWebsiteContentFormTe
 
 Needs a look by a person: the new tab was checked through Livewire tests but not yet in a browser at phone width.
 
-- Committed on `claude/funny-lamport-a3a61v`. Not on `main`.
+- Committed on `claude/funny-lamport-a3a61v`; merged into `main` on 2026-11-29 on the owner's instruction.
 
 ## 2026-11-22 — Product website fields: model, availability label, lead time, show-price switch, specifications, downloads, SEO text (Noor Solar move, step 3)
 
@@ -403,7 +403,7 @@ Verification: `StorefrontApiProductWebsiteFieldsTest` (13) and `ProductWebsiteFi
 
 Needs a look by a person: the new form sections were checked through Livewire tests (including the AI icon inside a specification row) but not yet in a browser at phone width.
 
-- Committed on `claude/funny-lamport-a3a61v`. Not on `main`.
+- Committed on `claude/funny-lamport-a3a61v`; merged into `main` on 2026-11-29 on the owner's instruction.
 
 ## 2026-11-21 — Merge of `origin/main` into the feature branch (translation foundation now available)
 
@@ -415,7 +415,7 @@ What was done:
 
 Verification: `php artisan test --filter='StorefrontApiQuoteRequestTest|StorefrontApiGuestReviewTest|LeadWebsiteRequestViewTest|MultiCompanyIsolationTest|TranslationParityTest|StorefrontApiTranslationTest|HasTranslationsTest|InfoTip'` — 170 passed. The full suite is run at the end of the next feature commit.
 
-- Committed on `claude/funny-lamport-a3a61v`. Not on `main`.
+- Committed on `claude/funny-lamport-a3a61v`; merged into `main` on 2026-11-29 on the owner's instruction.
 
 ## 2026-11-21 — Files, "my quotation requests" and guest reviews for the Next.js website (Noor Solar move, step 4b)
 
@@ -437,7 +437,7 @@ Needs Bangla review: "Attached files" (সংযুক্ত ফাইল), "Vis
 
 Commit status:
 
-- Committed on `claude/funny-lamport-a3a61v` (the branch this session was given). Not on `main`, and `main` is not touched without the owner's approval.
+- Committed on `claude/funny-lamport-a3a61v` (the branch this session was given); merged into `main` on 2026-11-29 on the owner's instruction.
 
 ## 2026-11-19 — Quotation requests from the Next.js website land in the CRM (Noor Solar move, step 4a)
 
@@ -456,7 +456,7 @@ Needs Bangla review: "Unit note" (ইউনিটের নোট), "Campaign me
 
 Commit status:
 
-- Committed on `claude/funny-lamport-a3a61v` (the branch this session was given). Not on `main`, and `main` is not touched without the owner's approval.
+- Committed on `claude/funny-lamport-a3a61v` (the branch this session was given); merged into `main` on 2026-11-29 on the owner's instruction.
 
 ## 2026-11-25 (loss rule, one way to settle)
 
