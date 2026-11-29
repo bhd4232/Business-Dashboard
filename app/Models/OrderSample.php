@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToCompany;
+use App\Services\OrderSampleService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -30,13 +31,28 @@ class OrderSample extends Model
         self::HANDED_OVER_OTHER => 'Other',
     ];
 
+    public const PAID_BY_NONE = 'none';
+
+    public const PAID_BY_CUSTOMER = 'customer';
+
+    public const PAID_BY_SHOP = 'shop';
+
+    public const PAID_BY = [
+        self::PAID_BY_NONE => 'No delivery charge',
+        self::PAID_BY_CUSTOMER => 'The customer paid the delivery charge',
+        self::PAID_BY_SHOP => 'We paid the delivery charge',
+    ];
+
     protected $fillable = [
-        'company_id', 'order_id', 'given_on', 'handed_over', 'taken_by', 'items', 'note', 'recorded_by',
+        'company_id', 'order_id', 'given_on', 'handed_over', 'taken_by', 'courier_name', 'tracking_id', 'tracking_link',
+        'charge_paid_by', 'delivery_charge', 'goods_cost', 'delivery_cost_id', 'goods_cost_id', 'items', 'note', 'recorded_by',
     ];
 
     protected $casts = [
         'given_on' => 'date',
         'items' => 'array',
+        'delivery_charge' => 'decimal:2',
+        'goods_cost' => 'decimal:2',
     ];
 
     protected static function booted(): void
@@ -44,6 +60,22 @@ class OrderSample extends Model
         static::creating(function (OrderSample $sample): void {
             $sample->company_id ??= $sample->order?->company_id;
             $sample->recorded_by ??= auth()->id();
+        });
+
+        // Moving a record to Trash gives its stock and costs back; restoring it takes them again (the restore is refused
+        // when the stock is no longer there). A permanent delete only removes the row: the trash already gave them back.
+        static::deleted(function (OrderSample $sample): void {
+            if (! $sample->isForceDeleting()) {
+                app(OrderSampleService::class)->revokeEffects($sample);
+            }
+        });
+
+        static::restoring(function (OrderSample $sample): void {
+            app(OrderSampleService::class)->assertStockFor($sample->order, $sample->items ?? []);
+        });
+
+        static::restored(function (OrderSample $sample): void {
+            app(OrderSampleService::class)->applyEffects($sample->order, $sample, auth()->user());
         });
     }
 
@@ -88,6 +120,12 @@ class OrderSample extends Model
         }
 
         return $items;
+    }
+
+    /** Whether it went by courier (the courier, tracking and charge fields apply). */
+    public function wasSent(): bool
+    {
+        return $this->handed_over === self::HANDED_OVER_SENT;
     }
 
     /** "Phone Stand × 2, Charger × 1": what was given, one short line. */

@@ -9883,7 +9883,6 @@
     "Taken from the office": "Taken from the office",
     "Sent to the customer": "Sent to the customer",
     "What was given": "What was given",
-    "Pick a product from the list, or type a name for something that is not in it. A sample is only a record: it does not change the stock.": "Pick a product from the list, or type a name for something that is not in it. A sample is only a record: it does not change the stock.",
     "Add another sample": "Add another sample",
     "Taken by": "Taken by",
     "The name of the person who took the sample, when it is not the customer.": "The name of the person who took the sample, when it is not the customer.",
@@ -9892,7 +9891,6 @@
     ":count samples": ":count samples",
     "Sample": "Sample",
     "Record a sample": "Record a sample",
-    "This sample record will be moved to Trash. Open Trash above this table to restore it, or to delete it permanently.": "This sample record will be moved to Trash. Open Trash above this table to restore it, or to delete it permanently.",
     "Visual": "Visual",
     "Import a file": "Import a file",
     "Import a .md or .html file": "Import a .md or .html file",
@@ -9901,5 +9899,15 @@
     "The file could not be read.": "The file could not be read.",
     "The file has no text to import.": "The file has no text to import.",
     "File imported. Look it over, then save.": "File imported. Look it over, then save.",
-    "Edit sample": "Edit sample"
+    "Edit sample": "Edit sample",
+    "Sample Delivery Cost": "Sample Delivery Cost",
+    "Sample Product Cost": "Sample Product Cost",
+    "Parcel / tracking ID": "Parcel / tracking ID",
+    "A charge we paid is added to this order's costs. A charge the customer paid is only recorded.": "A charge we paid is added to this order's costs. A charge the customer paid is only recorded.",
+    "Pick a product from the list and it leaves stock, and its cost is added to this order's costs. For something that is not in the list, such as a brochure, type a name: it is only recorded.": "Pick a product from the list and it leaves stock, and its cost is added to this order's costs. For something that is not in the list, such as a brochure, type a name: it is only recorded.",
+    "Not enough stock for this sample.": "Not enough stock for this sample.",
+    "needed :ordered, in stock :available": "needed :ordered, in stock :available",
+    "Add what was given.": "Add what was given.",
+    "The sample could not be saved": "The sample could not be saved",
+    "This sample record will be moved to Trash, and its products go back into stock and its costs are taken off the order. Open Trash above this table to restore it, or to delete it permanently.": "This sample record will be moved to Trash, and its products go back into stock and its costs are taken off the order. Open Trash above this table to restore it, or to delete it permanently."
 }

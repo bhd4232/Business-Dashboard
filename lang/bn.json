@@ -9883,7 +9883,6 @@
     "Taken from the office": "অফিস থেকে নিয়েছেন",
     "Sent to the customer": "কাস্টমারকে পাঠানো হয়েছে",
     "What was given": "কী কী দেওয়া হয়েছে",
-    "Pick a product from the list, or type a name for something that is not in it. A sample is only a record: it does not change the stock.": "তালিকা থেকে প্রোডাক্ট বেছে নিন, অথবা তালিকায় নেই এমন কিছুর নাম লিখুন। স্যাম্পল শুধু একটি রেকর্ড, এতে স্টক বদলায় না।",
     "Add another sample": "আরেকটি স্যাম্পল যোগ করুন",
     "Taken by": "যিনি নিয়েছেন",
     "The name of the person who took the sample, when it is not the customer.": "কাস্টমার নিজে না নিলে, যিনি স্যাম্পল নিয়েছেন তাঁর নাম।",
@@ -9892,7 +9891,6 @@
     ":count samples": ":countটি স্যাম্পল",
     "Sample": "স্যাম্পল",
     "Record a sample": "স্যাম্পল রেকর্ড করুন",
-    "This sample record will be moved to Trash. Open Trash above this table to restore it, or to delete it permanently.": "এই স্যাম্পল রেকর্ড ট্র্যাশে যাবে। ফিরিয়ে আনতে বা চিরতরে মুছতে টেবিলের উপরের ট্র্যাশ খুলুন।",
     "Visual": "ভিজ্যুয়াল",
     "Import a file": "ফাইল ইম্পোর্ট করুন",
     "Import a .md or .html file": ".md বা .html ফাইল ইম্পোর্ট করুন",
@@ -9901,5 +9899,15 @@
     "The file could not be read.": "ফাইলটি পড়া যায়নি।",
     "The file has no text to import.": "ফাইলে ইম্পোর্ট করার মতো লেখা নেই।",
     "File imported. Look it over, then save.": "ফাইল ইম্পোর্ট হয়েছে। দেখে নিয়ে তারপর সেভ করুন।",
-    "Edit sample": "স্যাম্পল সম্পাদনা"
+    "Edit sample": "স্যাম্পল সম্পাদনা",
+    "Sample Delivery Cost": "স্যাম্পল ডেলিভারি খরচ",
+    "Sample Product Cost": "স্যাম্পলের প্রোডাক্ট খরচ",
+    "Parcel / tracking ID": "পার্সেল / ট্র্যাকিং আইডি",
+    "A charge we paid is added to this order's costs. A charge the customer paid is only recorded.": "আমরা যে চার্জ দিয়েছি সেটা এই অর্ডারের খরচে যোগ হয়। কাস্টমার যেটা দিয়েছেন সেটা শুধু রেকর্ড থাকে।",
+    "Pick a product from the list and it leaves stock, and its cost is added to this order's costs. For something that is not in the list, such as a brochure, type a name: it is only recorded.": "তালিকা থেকে প্রোডাক্ট বেছে নিলে সেটা স্টক থেকে বেরিয়ে যায় এবং তার খরচ এই অর্ডারের খরচে যোগ হয়। তালিকায় নেই এমন কিছু (যেমন ব্রোশিওর) হলে নাম লিখুন: সেটা শুধু রেকর্ড থাকে।",
+    "Not enough stock for this sample.": "এই স্যাম্পলের জন্য যথেষ্ট স্টক নেই।",
+    "needed :ordered, in stock :available": "দরকার :ordered, স্টকে আছে :available",
+    "Add what was given.": "কী দেওয়া হয়েছে তা যোগ করুন।",
+    "The sample could not be saved": "স্যাম্পল সেভ করা যায়নি",
+    "This sample record will be moved to Trash, and its products go back into stock and its costs are taken off the order. Open Trash above this table to restore it, or to delete it permanently.": "এই স্যাম্পল রেকর্ড ট্র্যাশে যাবে, এর প্রোডাক্ট স্টকে ফিরে যাবে এবং খরচগুলো অর্ডার থেকে বাদ যাবে। ফিরিয়ে আনতে বা চিরতরে মুছতে টেবিলের উপরের ট্র্যাশ খুলুন।"
 }
