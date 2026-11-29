@@ -1,5 +1,49 @@
 # Update Notes
 
+## 2026-11-29 — Courier dashboard: Atlas operations desk
+
+This replaces the 2026-11-26 Bento dashboard at the owner's request for a
+more modern, professional and visibly interactive direction. The data,
+permissions and destinations are unchanged.
+
+What changed:
+- One dark **operations pulse** band now carries the 12 total, a six-segment proportional status pipeline and a clickable status legend. The total opens the all-bookings modal; every legend item opens the existing per-status modal. The instruction is in an ⓘ, not a visible grey line.
+- **Delivered COD and Margin** sit in a company-colour panel. The value is the same `summary()['delivered_cod']` / `['margin']` as before.
+- **Delivery performance** is a real table (courier, bookings, success, delivered COD, margin, returns) with the success/return split bar. Each row is a button that opens a modal with only that courier's bookings, even when the page is provider-scoped. Rows have hover, focus-visible and a trailing chevron.
+- The **courier wallet** lives under the table: supported balances keep their refresh action, unsupported providers explain themselves, and the empty state links to Providers. It replaces the old in-card strip plus the separate no-balance notice.
+- The **Desk** rail keeps all five destinations/counts. It is a vertical list on a wide screen, a 3-column strip below 1200px and a 2-column grid below 900px.
+- **Recent Returns** and **Recent Consignments** are flat divided rows with hover/focus, status chips and chevrons. A return row opens a read-only details modal (CourierReturn has no view page); a consignment row links to the existing ViewCourierBooking page. The View all links are unchanged.
+- The page header keeps **View all bookings** and now shows it full width on phones instead of hiding it below 640px. It also gains the subheading "Bookings, delivery performance and settlements at a glance."
+- The per-courier Margin column is hidden below 1200px (the hero still shows total margin) so courier names stay readable with an expanded sidebar. The desktop keeps the column.
+- The dashboard-only `dashboard-booking-card` partial was removed; the dashboard rows are now page-specific markup.
+
+Important files:
+- `app/Filament/Pages/CourierMerchantDashboard.php` (subheading, courier-scoped booking modal, return details modal)
+- `resources/views/filament/pages/courier-merchant-dashboard.blade.php`
+- `resources/css/filament/admin/theme.css` (Atlas section)
+- `lang/en.json`, `lang/bn.json` (21 new labels: pulse, Atlas table headings, wallet, return modal, info tip, header subheading)
+- `tests/Feature/CourierIntegrationTest.php` (3 new interaction tests)
+- `tests/Feature/CourierLogsPilotTest.php` (dashboard markup assertion updated)
+- `tests/Feature/BladePagesInfoTipTest.php` (the status instruction is now in the ⓘ)
+- `docs/design/courier-ops-pilot/README.md`, `docs/design/erp-page-audit.md`, `docs/design/erp-design-rollout-plan.md`
+- `docs/design/courier-ops-pilot/screenshots/dashboard-*`
+
+Verification:
+- `php artisan test --filter=Courier` — 244 passed, 1,543 assertions.
+- `php artisan test tests/Feature/CourierIntegrationTest.php` — 36 passed, 170 assertions.
+- `php artisan test --filter='CourierLogsPilotTest|BladePagesInfoTipTest|CustomersAndCourierBanglaTest|TranslationParityTest'` — 24 passed, 39,639 assertions.
+- `npm run build` completed with `NODE_OPTIONS=--max-old-space-size=4096`.
+- Browser checks: first performance row hover and its courier-scoped modal; first recent-return row and its details modal; a recent consignment link; 1440, 1024, 390, dark and Bangla screenshots.
+
+Known limits:
+- Returns have no resource view page, so a return row opens a read-only details modal rather than a record page.
+- Below 1200px the per-courier margin column is intentionally hidden; the total margin remains in the COD panel.
+- The phone screenshot with the fixed bottom shell is `dashboard-phone.png`; `dashboard-phone-full.png` hides that shell so the full page can be reviewed.
+- The full unfiltered suite remains impractical in this container; CI should run it.
+
+Commit status:
+- Local commit on `feature/erp-pages-pilot`; push is blocked because this checkout has no GitHub credentials. Not merged to `main`.
+
 ## 2026-11-26 — Courier dashboard: Bento layout in the panel style
 
 What changed:

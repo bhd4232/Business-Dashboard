@@ -248,11 +248,15 @@ No page code is changed by this audit. The next implementation step is the share
   done: 20 screenshots at 1440px, 390px, 320px and 768px, plus dark mode and
   Bangla, in `docs/design/courier-ops-pilot/screenshots/`. That pass fixed a
   clipped risk-card label at 390px, a clipped table at 768px and English dates
-  on Bangla pages. The Courier dashboard was then rebuilt on 2026-11-26 in
-  the Bento layout, using the panel's current visual language: four KPIs,
-  Delivery Performance beside Manage, a compact balance strip/notice, one
-  7/4/2-column status strip and two four-row recent cards. The full bookings
-  list is one click away through the header action.
+  on Bangla pages. The Courier dashboard was rebuilt on 2026-11-29 in the
+  Atlas operations layout: one dark pulse band (total plus six proportional
+  status segments, each opening the booking list), a company-colour COD and
+  margin panel, a six-column courier performance table whose rows open that
+  courier's bookings, a wallet footer, a compact Desk rail and interactive
+  recent rows (returns open a read-only details modal, consignments link to
+  their view page). The 2026-11-26 Bento pass is superseded. All counts,
+  provider scope and destinations are unchanged; no Tier A KPI was added.
+  The full bookings list remains one click away through the header action.
 
 ## Remaining after the Courier batch (40 pages)
 

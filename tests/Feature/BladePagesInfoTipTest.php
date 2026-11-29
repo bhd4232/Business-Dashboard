@@ -29,7 +29,7 @@ class BladePagesInfoTipTest extends TestCase
         return [
             'AI inbox report' => ['/admin/crm/ai-inbox-report', []],
             'courier merchant dashboard' => ['/admin/courier/courier-merchant-dashboard', [
-                'Click a card to see those bookings.',
+                'Click a status to see its bookings.',
             ]],
             'supplier report' => ['/admin/reports/supplier-report', []],
             'to chase' => ['/admin/crm/to-chase', [

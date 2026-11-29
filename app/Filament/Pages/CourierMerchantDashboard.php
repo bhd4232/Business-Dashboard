@@ -323,7 +323,12 @@ class CourierMerchantDashboard extends Page
 
     public function getPageClasses(): array
     {
-        return [...parent::getPageClasses(), 'zz-list-page', 'zz-cd-page'];
+        return [...parent::getPageClasses(), 'zz-list-page', 'zz-atlas-page'];
+    }
+
+    public function getSubheading(): ?string
+    {
+        return __('Bookings, delivery performance and settlements at a glance.');
     }
 
     protected function getHeaderActions(): array
@@ -333,8 +338,7 @@ class CourierMerchantDashboard extends Page
                 ->label(__('View all bookings'))
                 ->icon(Heroicon::OutlinedArrowTopRightOnSquare)
                 ->url(CourierBookingResource::getUrl())
-                ->color('primary')
-                ->extraAttributes(['class' => 'zz-cd-header-action']),
+                ->color('primary'),
         ];
     }
 
@@ -454,14 +458,95 @@ class CourierMerchantDashboard extends Page
     }
 
     /**
+     * A courier row in Delivery performance opens that courier's own
+     * bookings, even when the page itself is scoped to another courier.
+     */
+    public function courierBookingsAction(): Action
+    {
+        return Action::make('courierBookings')
+            ->modalHeading(function (array $arguments): string {
+                $id = (int) ($arguments['provider'] ?? 0);
+
+                return $this->providers()->firstWhere('id', $id)?->name ?? __('Bookings');
+            })
+            ->modalWidth(Width::TwoExtraLarge)
+            ->modalSubmitAction(false)
+            ->modalCancelActionLabel(__('Close'))
+            ->schema(fn (array $arguments): array => $this->bookingStatusEntries('all', (int) ($arguments['provider'] ?? 0)));
+    }
+
+    /**
+     * Recent returns have no resource view page, so the row opens this
+     * read-only modal instead of linking to the returns list.
+     */
+    public function returnDetailsAction(): Action
+    {
+        return Action::make('returnDetails')
+            ->modalHeading(__('Return details'))
+            ->modalWidth(Width::Large)
+            ->modalSubmitAction(false)
+            ->modalCancelActionLabel(__('Close'))
+            ->schema(function (array $arguments): array {
+                $return = CourierReturn::query()
+                    ->with(['booking.order', 'provider'])
+                    ->find((int) ($arguments['return'] ?? 0));
+
+                if (! $return) {
+                    return [TextEntry::make('empty')->label('')->state(__('No return request found.'))];
+                }
+
+                $status = __(Lang::map(CourierReturn::STATUSES)[$return->status] ?? str($return->status)->headline()->toString());
+
+                return [
+                    TextEntry::make('tracking_id')
+                        ->label(__('Tracking ID'))
+                        ->badge()
+                        ->color('primary')
+                        ->state($return->booking?->tracking_id ?: '—'),
+                    TextEntry::make('invoice')
+                        ->label(__('Invoice'))
+                        ->state($return->booking?->order?->order_number ?: '—'),
+                    TextEntry::make('provider')
+                        ->label(__('Courier'))
+                        ->state($return->provider?->name ?: '—'),
+                    TextEntry::make('status')
+                        ->label(__('Status'))
+                        ->badge()
+                        ->color(match ($return->status) {
+                            CourierReturn::STATUS_COMPLETED => 'success',
+                            CourierReturn::STATUS_APPROVED => 'info',
+                            CourierReturn::STATUS_REJECTED => 'danger',
+                            default => 'warning',
+                        })
+                        ->state($status),
+                    TextEntry::make('provider_reference')
+                        ->label(__('Provider Reference'))
+                        ->state($return->provider_reference ?: '—'),
+                    TextEntry::make('requested_at')
+                        ->label(__('Requested At'))
+                        ->state($return->requested_at?->localFormat('d M Y, H:i') ?: '—'),
+                    TextEntry::make('reason')
+                        ->label(__('Reason'))
+                        ->state($return->reason ?: '—')
+                        ->columnSpanFull(),
+                    TextEntry::make('resolved_at')
+                        ->label(__('Resolved At'))
+                        ->state($return->resolved_at?->localFormat('d M Y, H:i') ?: '—')
+                        ->columnSpanFull(),
+                ];
+            });
+    }
+
+    /**
      * @return array<int, Component>
      */
-    protected function bookingStatusEntries(string $key): array
+    protected function bookingStatusEntries(string $key, ?int $providerId = null): array
     {
         $statuses = $this->statusCardDefinitions()[$key]['statuses'] ?? null;
+        $providerId ??= $this->selectedProviderId();
 
         $query = CourierBooking::query()
-            ->when($this->selectedProviderId(), fn ($q, int $providerId) => $q->where('courier_provider_id', $providerId))
+            ->when($providerId, fn ($q, int $id) => $q->where('courier_provider_id', $id))
             ->when($statuses !== null, fn ($q) => $q->whereIn('status', $statuses))
             ->with(['order', 'provider']);
 

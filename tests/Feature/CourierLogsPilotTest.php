@@ -231,7 +231,7 @@ class CourierLogsPilotTest extends TestCase
             ->assertSee('zz-cl-card');
     }
 
-    public function test_merchant_dashboard_has_recent_return_cards_and_phone_booking_cards(): void
+    public function test_merchant_dashboard_has_interactive_recent_return_and_consignment_rows(): void
     {
         $booking = $this->booking(CourierBooking::STATUS_IN_TRANSIT);
 
@@ -246,10 +246,11 @@ class CourierLogsPilotTest extends TestCase
 
         $this->get('/admin/courier/courier-merchant-dashboard')
             ->assertOk()
-            ->assertSee('zz-cd-page')
-            ->assertSee('zz-cd-cards')
-            ->assertSee('Dashboard return reason')
-            ->assertSee('zz-cl-card');
+            ->assertSee('zz-atlas-page')
+            ->assertSee('zz-atlas-recents')
+            ->assertSee('zz-atlas-rrow')
+            ->assertSee('zz-atlas-rchev')
+            ->assertSee('Dashboard return reason');
     }
 
     public function test_handover_sheet_has_compact_totals_rows_and_phone_cards(): void

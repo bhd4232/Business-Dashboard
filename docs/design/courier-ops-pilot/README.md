@@ -42,11 +42,11 @@ their live counts sit in the tab badges instead.
   confirmed settlement fields (payment ID, total, due/paid bills, status, paid
   date) and a phone card instead of one column per API key; unknown fields stay
   in the details modal.
-- **Courier dashboard** uses the Bento layout in the panel's own visual
-  language: four KPIs, Delivery Performance beside Manage, a compact booking
-  status strip, and Recent Returns/Recent Consignments cards. The full
-  searchable bookings list is one click away through the header action. See
-  the dashboard section below.
+- **Courier dashboard** uses the Atlas operations desk: one dark pulse band
+  for the total and each status, a company-colour COD and margin panel, a
+  courier performance table whose rows open that courier's bookings, a compact
+  desk rail and interactive recent rows. The full searchable bookings list is
+  one click away through the header action. See the dashboard section below.
 - **Risk settings** keeps the same 13 values, validation and save action; the
   grid uses the shared compact field labels and one column on phones.
 - **Scan parcels** and **Fraud checker** keep their specialised exception
@@ -54,10 +54,10 @@ their live counts sit in the tab badges instead.
 
 ## Verification
 
-- `php artisan test --filter='CourierLogsPilotTest|CourierPaymentHistoryPilotTest|CourierIntegrationTest|CourierHandoverSheetTest'`
-  — 47 passed, 255 assertions.
-- `php artisan test --filter='InfoTip|TranslationParity'` — 111 passed.
-- `php artisan test --filter=Courier` — 241 passed, 1,535 assertions.
+- `php artisan test tests/Feature/CourierIntegrationTest.php` — 36 passed, 170 assertions.
+- `php artisan test --filter='CourierLogsPilotTest|BladePagesInfoTipTest|CustomersAndCourierBanglaTest|TranslationParityTest'`
+  — 24 passed, 39,639 assertions.
+- `php artisan test --filter=Courier` — 244 passed, 1,543 assertions.
 - The unfiltered suite was started and reached the Courier tests with no
   failure, but was stopped after 30+ minutes; the single-process run is
   impractically slow in this container. CI should run it in full.
@@ -71,16 +71,19 @@ The visual pass was captured on 2026-11-24 from the demo dataset, in
 
 - `returns-desktop`, `status-logs-desktop`, `webhook-logs-desktop`,
   `blacklists-desktop`, `risk-events-desktop`, `risk-profiles-desktop`,
-  `risk-reviews-desktop`, `handover-desktop`, `dashboard-desktop`,
-  `risk-settings-desktop`, `blacklist-create-desktop` — 1440px, English, light.
+  `risk-reviews-desktop`, `handover-desktop`, `risk-settings-desktop`,
+  `blacklist-create-desktop` — 1440px, English, light.
 - `returns-phone`, `blacklists-phone`, `risk-profiles-phone`, `handover-phone`,
-  `dashboard-phone`, `risk-settings-phone` — 390px phone, English, light.
+  `risk-settings-phone` — 390px phone, English, light.
 - `returns-tablet` — 768px, showing the card layout instead of the clipped
-  seven-column table. `dashboard-tablet` — 1024px, the performance/manage
-  row and the 4-column status strip with the Courier sidebar open.
+  seven-column table.
 - `returns-dark` — 1440px dark mode; `returns-bangla` — 1440px Bangla.
-- `dashboard-dark` and `dashboard-bangla` — the redesigned dashboard at
-  1440px.
+- `dashboard-desktop`, `dashboard-hover`, `dashboard-tablet`, `dashboard-phone`,
+  `dashboard-phone-full`, `dashboard-dark`, `dashboard-bangla` and
+  `dashboard-modal-return` — the Atlas dashboard captured 2026-11-29. The
+  phone viewport keeps the app's fixed bottom shell; `dashboard-phone-full`
+  hides that shell so the full page (including both recent panels) can be
+  reviewed. The hover and modal captures show the interactive table rows.
 
 The pass found two things, both fixed here: the long `Courier Orders` fact label
 was clipped on a 390px risk card, and at 768px the seven-column returns table
@@ -93,39 +96,50 @@ At 320px the cards stay readable; 768px and 1024px were spot-checked. An
 in-app-browser capture was not available in this environment, so these are
 headless Chromium screenshots from `php artisan serve`.
 
-## Dashboard — Bento layout in the panel style — 2026-11-26
+## Dashboard — Atlas operations desk — 2026-11-29
 
-The first dashboard pass was rejected by the owner as too ordinary. The approved
-direction is the Bento layout from the three design previews, rebuilt in the
-panel's own visual language (the same surfaces, 1px lines, section headings,
-muted uppercase labels and company colour as the rest of the ERP) rather than
-the warm mock skin:
+The 2026-11-26 Bento pass was replaced at the owner's request for a more
+modern, professional and visibly interactive direction. Atlas keeps the
+panel's own surfaces, type scale and company colour, and changes the
+composition rather than the data:
 
-- four KPI cards at the top (In Progress, Delivered, Returned, Delivered COD);
-  the three count cards open the existing status modal, and the COD card uses
-  the company's soft primary tint;
-- Delivery Performance sits beside Manage on a wide screen. Performance uses a
-  success-rate ring, a split success/return bar and COD/margin per provider;
-  Manage is five flat rows (Bookings, Status Logs, Returns, Webhook Logs,
-  Payments) with the same provider-scoped counts and destinations;
-- a configured balance is a compact strip inside the performance card; when no
-  provider exposes a balance check, the page keeps the one-line notice with a
-  Providers link instead of an empty card;
-- the seven statuses are compact tinted pills in one responsive strip (7
-  columns on a wide desktop, 4 on a tablet, 2 on a phone, with All Bookings
-  spanning the first phone row);
-- Recent Returns and Recent Consignments are two recent-activity cards, each
-  showing the latest four rows. The full searchable consignments table is one
-  click away through the page header's **View all bookings** action and the
-  section's **View all** link;
-- the page header gains one primary **View all bookings** action; it is hidden
-  below 640px so the phone header stays quiet.
+- one dark **operations pulse** band replaces the four KPI cards and the
+  separate status strip. The total opens the all-bookings modal; six
+  proportional segments show In Progress, Delivered, Partial Delivered,
+  Returned, Cancelled and Failed, and each legend label is a button for the
+  existing status modal. The instruction sits in the ⓘ, not in a visible grey
+  line;
+- the **Delivered COD / Margin** panel uses the company colour and the same
+  values as before. The amount is the page's one strong brand surface;
+- **Delivery performance** is now a real six-column table: courier, bookings,
+  success, delivered COD, margin and returns, with the success/return split
+  bar. Every row is a button that opens a modal of only that courier's
+  bookings — even when the page itself is scoped to another courier. Hover,
+  focus and a trailing chevron make the row action visible. Below 1200px the
+  per-courier Margin column is hidden (the hero still shows total margin) so
+  names stay readable in a narrow content area; the desktop keeps it;
+- the **courier wallet** sits under the table: supported providers show their
+  balance and refresh action, unsupported ones say so, and an empty state links
+  to Providers. It replaces both the old in-performance strip and the separate
+  notice;
+- the **Desk** rail keeps the five existing destinations and provider-scoped
+  counts. It is a vertical list on a wide screen, a three-column strip below
+  1200px and a two-column grid below 900px;
+- **Recent Returns** and **Recent Consignments** are now flat, divided rows
+  with hover/focus, a status chip and a chevron. A return row opens a
+  read-only details modal (CourierReturn has no view page); a consignment row
+  links to its existing ViewCourierBooking page. Both headings keep their
+  View all links;
+- the page header keeps the **View all bookings** action and now shows it full
+  width on phones instead of hiding it, and the header has the one-line
+  subheading "Bookings, delivery performance and settlements at a glance."
 
-The screen was checked at 1440px, 1024px, 768px and 390px, in light, dark and
-Bangla. The four KPI and seven status counts, the provider filter, the status
-modal, the balance refresh, the full bookings destination and both recent
-queries are unchanged. The old dashboard-table search/pagination is no longer
-inline; it is the existing Bookings list opened from the header action.
+No status count, provider scope, balance refresh, permission, money definition
+or destination changed. All numbers come from the existing `summary()` and
+`performance()` data; no Tier A KPI was added. The screen was checked at
+1440px, 1024px and 390px, in light, dark and Bangla, with the Courier sidebar
+both collapsed and expanded. Tests cover the courier-scoped performance modal,
+the return details modal and the consignment view link.
 
 ## Files
 

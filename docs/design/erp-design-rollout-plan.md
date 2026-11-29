@@ -687,6 +687,19 @@ approved feature branch.
 
 ## 17. Progress log
 
+- **2026-11-29 — Courier dashboard moved to Atlas.** The owner asked for a
+  more modern, professional and visibly interactive version after the Bento
+  pass. Atlas puts one dark operations pulse band (total, six proportional
+  status segments and clickable legend) beside a company-colour COD/margin
+  panel, a real six-column courier performance table (row opens that courier's
+  bookings) with a wallet footer, a compact Desk rail, and recent rows with
+  hover/focus, chevrons and real actions: return rows open a read-only details
+  modal, consignment rows link to their ViewCourierBooking page. The header's
+  View all bookings action stays visible on phones. Counts, provider scope,
+  balance refresh and money definitions are unchanged; no Tier A KPI was
+  added. Tests cover the new courier-scoped modal, return modal and
+  consignment link. Notes and screenshots:
+  `docs/design/courier-ops-pilot/README.md`.
 - **2026-11-26 — Courier dashboard rebuilt in the Bento layout.** The owner
   rejected the first dashboard visual pass and chose the Bento arrangement,
   rebuilt in the panel's own visual language. Four KPIs, Delivery Performance

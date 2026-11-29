@@ -4,12 +4,14 @@ namespace Tests\Feature;
 
 use App\Filament\Pages\CourierMerchantDashboard;
 use App\Filament\Pages\CourierPaymentHistory;
+use App\Filament\Resources\CourierBookings\CourierBookingResource;
 use App\Filament\Resources\CourierProviders\CourierProviderResource;
 use App\Filament\Resources\Orders\Pages\ListOrders;
 use App\Jobs\ProcessCourierWebhook;
 use App\Models\Company;
 use App\Models\CourierBooking;
 use App\Models\CourierProvider;
+use App\Models\CourierReturn;
 use App\Models\CourierStatusLog;
 use App\Models\CourierWebhookLog;
 use App\Models\Customer;
@@ -407,7 +409,7 @@ class CourierIntegrationTest extends TestCase
 
         $this->assertSame('15BAEB8A', $booking->tracking_id);
         $this->assertSame('https://steadfast.com.bd/tl/a1b2c3d4', $booking->tracking_link);
-        $this->assertSame('https://steadfast.com.bd/tl/a1b2c3d4', app(\App\Services\CourierManager::class)->adapter($provider)->trackingUrl($booking));
+        $this->assertSame('https://steadfast.com.bd/tl/a1b2c3d4', app(CourierManager::class)->adapter($provider)->trackingUrl($booking));
         $this->assertSame('1424107', $booking->provider_reference);
         $this->assertSame(CourierBooking::STATUS_BOOKING_PENDING, $booking->status);
         $this->assertSame(CourierBooking::STATUS_BOOKING_PENDING, $order->refresh()->delivery_status);
@@ -819,6 +821,112 @@ class CourierIntegrationTest extends TestCase
         Livewire::test(CourierMerchantDashboard::class)
             ->mountAction('bookingStatus', arguments: ['key' => 'delivered'])
             ->assertMountedActionModalSee(['STEADFAST-DELIVERED', 'Steadfast', 'PATHAO-DELIVERED', 'Pathao']);
+    }
+
+    public function test_courier_dashboard_performance_row_opens_only_that_couriers_bookings(): void
+    {
+        $user = User::factory()->create(['role' => 'sales_staff', 'is_active' => true]);
+        $company = Company::defaultCompany();
+        $user->companies()->sync([$company->getKey() => ['role' => 'sales_staff', 'is_default' => true]]);
+        app(CompanyContext::class)->set($company);
+
+        $steadfast = $this->steadfastProvider($company);
+        $this->fakeSteadfastBalance();
+        $pathao = $this->pathaoProvider($company);
+        $order = $this->orderForCompany($company);
+
+        foreach ([$steadfast->getKey() => 'ROW-STEADFAST', $pathao->getKey() => 'ROW-PATHAO'] as $providerId => $trackingId) {
+            CourierBooking::query()->create([
+                'company_id' => $company->getKey(),
+                'courier_provider_id' => $providerId,
+                'order_id' => $order->getKey(),
+                'tracking_id' => $trackingId,
+                'recipient_name' => 'Courier Customer',
+                'recipient_phone' => '+8801700000000',
+                'recipient_address' => 'Dhaka',
+                'cod_amount' => 500,
+                'status' => CourierBooking::STATUS_DELIVERED,
+                'booked_at' => now(),
+            ]);
+        }
+
+        $this->actingAs($user);
+
+        Livewire::test(CourierMerchantDashboard::class)
+            ->mountAction('courierBookings', arguments: ['provider' => $steadfast->getKey()])
+            ->assertMountedActionModalSee(['ROW-STEADFAST'])
+            ->assertMountedActionModalDontSee(['ROW-PATHAO']);
+    }
+
+    public function test_courier_dashboard_recent_return_row_opens_a_read_only_details_modal(): void
+    {
+        $user = User::factory()->create(['role' => 'sales_staff', 'is_active' => true]);
+        $company = Company::defaultCompany();
+        $user->companies()->sync([$company->getKey() => ['role' => 'sales_staff', 'is_default' => true]]);
+        app(CompanyContext::class)->set($company);
+
+        $provider = $this->steadfastProvider($company);
+        $this->fakeSteadfastBalance();
+        $order = $this->orderForCompany($company);
+
+        $booking = CourierBooking::query()->create([
+            'company_id' => $company->getKey(),
+            'courier_provider_id' => $provider->getKey(),
+            'order_id' => $order->getKey(),
+            'tracking_id' => 'RETURN-ROW-1',
+            'recipient_name' => 'Courier Customer',
+            'recipient_phone' => '+8801700000000',
+            'recipient_address' => 'Dhaka',
+            'cod_amount' => 500,
+            'status' => CourierBooking::STATUS_DELIVERED,
+            'booked_at' => now(),
+        ]);
+
+        $return = CourierReturn::query()->create([
+            'company_id' => $company->getKey(),
+            'courier_provider_id' => $provider->getKey(),
+            'courier_booking_id' => $booking->getKey(),
+            'provider_reference' => 'RET-MODAL-1',
+            'reason' => 'Parcel arrived damaged.',
+            'status' => CourierReturn::STATUS_REQUESTED,
+            'requested_at' => now(),
+        ]);
+
+        $this->actingAs($user);
+
+        Livewire::test(CourierMerchantDashboard::class)
+            ->mountAction('returnDetails', arguments: ['return' => $return->getKey()])
+            ->assertMountedActionModalSee(['RETURN-ROW-1', 'Parcel arrived damaged.', 'RET-MODAL-1']);
+    }
+
+    public function test_courier_dashboard_recent_consignment_row_links_to_its_view_page(): void
+    {
+        $user = User::factory()->create(['role' => 'sales_staff', 'is_active' => true]);
+        $company = Company::defaultCompany();
+        $user->companies()->sync([$company->getKey() => ['role' => 'sales_staff', 'is_default' => true]]);
+        app(CompanyContext::class)->set($company);
+
+        $provider = $this->steadfastProvider($company);
+        $this->fakeSteadfastBalance();
+        $order = $this->orderForCompany($company);
+
+        $booking = CourierBooking::query()->create([
+            'company_id' => $company->getKey(),
+            'courier_provider_id' => $provider->getKey(),
+            'order_id' => $order->getKey(),
+            'tracking_id' => 'LINK-ROW-1',
+            'recipient_name' => 'Courier Customer',
+            'recipient_phone' => '+8801700000000',
+            'recipient_address' => 'Dhaka',
+            'cod_amount' => 500,
+            'status' => CourierBooking::STATUS_BOOKED,
+            'booked_at' => now(),
+        ]);
+
+        $this->actingAs($user)
+            ->get('/admin/courier/courier-merchant-dashboard')
+            ->assertOk()
+            ->assertSee(CourierBookingResource::getUrl('view', ['record' => $booking]), false);
     }
 
     public function test_courier_merchant_dashboard_balance_section_marks_couriers_without_a_balance_endpoint_as_unsupported(): void

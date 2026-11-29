@@ -24544,36 +24544,28 @@ a.zz-ai-tool-card:hover {
     }
 }
 
-/* Courier dashboard: the Bento layout in the panel's own visual language — four live KPIs, delivery performance
-   beside Manage, one compact status strip, and two recent-activity cards. */
-.zz-cd-page {
-    --ol-ink: var(--pv-ink);
-    --ol-ink2: var(--pv-ink);
-    --ol-muted: var(--pv-muted);
-    --ol-line: var(--pv-line);
-    --ol-line2: var(--pv-line);
-    --ol-chip: var(--pv-soft);
-    --ol-chipink: var(--pv-softink);
-    --ol-page: var(--pv-soft);
-}
-
-.zz-cd-dash {
+/* Courier dashboard: the Atlas operations desk — one pulse band for the total and every status, a settlement
+   panel for COD, a real courier performance table with wallet footer, a compact desk rail and interactive
+   recent-return / recent-consignment rows. Colours come from the panel tokens; the hero is intentionally dark
+   in both themes. */
+.zz-atlas {
     display: grid;
     gap: 1rem;
+    min-width: 0;
 }
 
-.zz-cd-filter {
+.zz-atlas-filter {
     display: flex;
     justify-content: flex-end;
 }
 
-.zz-cd-filter .fi-fo-field-wrp {
+.zz-atlas-filter .fi-fo-field-wrp {
     max-width: 17rem;
+    margin: 0 0 0 auto;
     margin-bottom: 0;
-    margin-left: auto;
 }
 
-.zz-cd-filter label {
+.zz-atlas-filter label {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -24585,738 +24577,1297 @@ a.zz-ai-tool-card:hover {
     border: 0;
 }
 
-/* ---------- four live KPIs ---------- */
-.zz-cd-kpis {
+/* ---------- pulse band ---------- */
+.zz-atlas-hero {
+    position: relative;
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.625rem;
+    grid-template-columns: minmax(0, 1fr) 23.5rem;
+    overflow: hidden;
+    border-radius: 1.4rem;
+    background: #191612;
+    color: #f6f1e7;
+    box-shadow: 0 30px 70px -44px rgb(25 23 19 / 0.65);
 }
 
-@media (min-width: 1024px) {
-    .zz-cd-kpis {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
+.zz-atlas-hero::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+        radial-gradient(90% 130% at 92% -30%, rgb(242 169 47 / 0.2), transparent 55%),
+        radial-gradient(60% 100% at 10% 120%, rgb(120 96 62 / 0.16), transparent 60%);
 }
 
-.zz-cd-kpi {
-    display: grid;
-    gap: 0.1875rem;
+.dark .zz-atlas-hero {
+    background: #1e1a15;
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.055), 0 34px 80px -48px rgb(0 0 0 / 0.9);
+}
+
+.zz-atlas-hero::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.5;
+    background-image: radial-gradient(rgb(255 255 255 / 0.1) 0.6px, transparent 0.7px);
+    background-size: 17px 17px;
+    mask-image: linear-gradient(110deg, transparent 38%, #000 100%);
+    -webkit-mask-image: linear-gradient(110deg, transparent 38%, #000 100%);
+}
+
+.zz-atlas-hero-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.zz-atlas-hero .fi-info-tip {
+    color: #c5bcad;
+}
+
+.zz-atlas-pulse {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
     min-width: 0;
-    padding: 0.75rem 0.875rem;
-    border: 1px solid var(--pv-line);
-    border-radius: 0.75rem;
-    background: var(--pv-surface);
-    color: var(--pv-ink);
+    padding: 1.55rem 1.85rem 1.4rem;
+}
+
+.zz-atlas-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: #b3a998;
+    font-size: 0.59rem;
+    font-weight: 720;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+}
+
+.zz-atlas-eyebrow i {
+    width: 0.3125rem;
+    height: 0.3125rem;
+    border-radius: 2px;
+    background: var(--company-color, var(--primary-500));
+    box-shadow: 0 0 12px color-mix(in oklab, var(--company-color, var(--primary-500)) 80%, transparent);
+}
+
+.zz-atlas-figure {
+    margin: 0.9rem 0 1rem;
+}
+
+.zz-atlas-total {
+    display: flex;
+    align-items: flex-end;
+    gap: 1rem;
+    width: fit-content;
+    max-width: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: 0.7rem;
+    background: transparent;
+    color: inherit;
     font: inherit;
     text-align: left;
-}
-
-button.zz-cd-kpi {
     cursor: pointer;
-    transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
-button.zz-cd-kpi:hover {
-    border-color: color-mix(in oklab, var(--primary-500) 45%, var(--pv-line));
+.zz-atlas-total:focus-visible {
+    outline: 2px solid var(--company-color, var(--primary-500));
+    outline-offset: 0.35rem;
 }
 
-.zz-cd-kpi-head {
-    display: flex;
-    align-items: center;
-    gap: 0.375rem;
-    min-width: 0;
-}
-
-.zz-cd-kpi-icon {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    width: 1.5rem;
-    height: 1.5rem;
-    border-radius: 0.5rem;
-    background: var(--pv-soft);
-    color: var(--pv-softink);
-}
-
-.zz-cd-kpi-icon svg {
-    width: 0.875rem;
-    height: 0.875rem;
-}
-
-.zz-cd-kpi-label {
-    overflow-wrap: anywhere;
-    color: var(--pv-muted);
-    font-size: 0.6875rem;
-    font-weight: 650;
-    letter-spacing: 0.04em;
-    line-height: 1.2;
-    text-transform: uppercase;
-}
-
-.zz-cd-kpi-value {
-    color: var(--pv-ink);
-    font-size: 1.3125rem;
-    font-weight: 800;
+.zz-atlas-total > b {
+    font-size: 3.7rem;
+    font-weight: 640;
+    line-height: 0.82;
+    letter-spacing: -0.055em;
     font-variant-numeric: tabular-nums;
-    line-height: 1.15;
-    overflow-wrap: anywhere;
 }
 
-.zz-cd-kpi-note {
-    color: var(--pv-muted);
-    font-size: 0.6875rem;
-    line-height: 1.35;
-    overflow-wrap: anywhere;
+.zz-atlas-total > span {
+    margin-bottom: 0.08rem;
+    color: #aba190;
+    font-size: 0.72rem;
+    line-height: 1.5;
 }
 
-.zz-cd-kpi.is-warning .zz-cd-kpi-icon {
-    background: var(--warning-50);
-    color: var(--warning-700);
+.zz-atlas-total:hover > span {
+    color: #eee7da;
 }
 
-.zz-cd-kpi.is-success .zz-cd-kpi-icon {
-    background: var(--success-50);
-    color: var(--success-700);
-}
-
-.zz-cd-kpi.is-danger .zz-cd-kpi-icon {
-    background: var(--danger-50);
-    color: var(--danger-700);
-}
-
-.zz-cd-kpi.is-primary .zz-cd-kpi-icon {
-    background: var(--primary-50);
-    color: var(--primary-700);
-}
-
-.dark .zz-cd-kpi.is-warning .zz-cd-kpi-icon {
-    background: color-mix(in oklab, var(--warning-500) 18%, transparent);
-    color: var(--warning-300);
-}
-
-.dark .zz-cd-kpi.is-success .zz-cd-kpi-icon {
-    background: color-mix(in oklab, var(--success-500) 18%, transparent);
-    color: var(--success-300);
-}
-
-.dark .zz-cd-kpi.is-danger .zz-cd-kpi-icon {
-    background: color-mix(in oklab, var(--danger-500) 18%, transparent);
-    color: var(--danger-300);
-}
-
-.dark .zz-cd-kpi.is-primary .zz-cd-kpi-icon {
-    background: color-mix(in oklab, var(--primary-500) 18%, transparent);
-    color: var(--primary-300);
-}
-
-.zz-cd-kpi.is-cod {
-    border-color: color-mix(in oklab, var(--primary-500) 30%, var(--pv-line));
-    background: var(--pv-soft);
-}
-
-.zz-cd-kpi.is-cod .zz-cd-kpi-label {
-    color: var(--pv-softink);
-}
-
-.zz-cd-kpi.is-cod .zz-cd-kpi-icon {
-    background: color-mix(in oklab, var(--primary-500) 18%, transparent);
-    color: var(--pv-softink);
-}
-
-.zz-cd-kpi.is-cod .zz-cd-kpi-note {
-    color: var(--pv-softink);
-    opacity: 0.8;
-}
-
-/* ---------- balance notice ---------- */
-.zz-cd-notice {
+.zz-atlas-pipe {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.375rem 0.5rem;
-    padding: 0.5rem 0.75rem;
-    border: 1px solid var(--pv-line);
-    border-radius: 0.625rem;
-    background: var(--pv-soft);
-    color: var(--pv-softink);
-    font-size: 0.75rem;
-    line-height: 1.4;
+    gap: 0.1875rem;
+    height: 0.56rem;
+    margin-right: 0.15rem;
 }
 
-.zz-cd-notice-icon {
-    flex: none;
-    width: 1rem;
-    height: 1rem;
-}
-
-.zz-cd-notice a {
-    color: inherit;
-    font-weight: 650;
-    text-decoration: underline;
-}
-
-/* ---------- performance + manage ---------- */
-.zz-cd-mid {
-    display: grid;
-    gap: 1rem;
-    align-items: start;
-}
-
-@media (min-width: 1024px) {
-    .zz-cd-mid {
-        grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
-        align-items: stretch;
-    }
-}
-
-.zz-cd-performance-card,
-.zz-cd-manage,
-.zz-cd-status-card,
-.zz-cd-returns-card,
-.zz-cd-consignments-card {
-    min-width: 0;
-}
-
-.zz-cd-mid > .fi-section {
+.zz-atlas-pipe i {
+    display: block;
     height: 100%;
+    border-radius: 2px;
 }
 
-.zz-cd-balances {
-    display: grid;
-    gap: 0.375rem;
-    margin-bottom: 0.875rem;
-    padding-bottom: 0.875rem;
-    border-bottom: 1px solid var(--pv-line);
+.zz-atlas-pipe i:first-child {
+    border-radius: 99px 2px 2px 99px;
 }
 
-.zz-cd-balances-head {
-    color: var(--pv-muted);
-    font-size: 0.625rem;
-    font-weight: 700;
-    letter-spacing: 0.05em;
+.zz-atlas-pipe i:last-child {
+    border-radius: 2px 99px 99px 2px;
+}
+
+.zz-atlas-pipe .is-in_progress,
+.zz-atlas-leg.is-in_progress i {
+    background: #e8a33d;
+}
+
+.zz-atlas-pipe .is-delivered,
+.zz-atlas-leg.is-delivered i {
+    background: #4fbf8b;
+}
+
+.zz-atlas-pipe .is-partial_delivered,
+.zz-atlas-leg.is-partial_delivered i {
+    background: #7fc8c0;
+}
+
+.zz-atlas-pipe .is-returned,
+.zz-atlas-leg.is-returned i {
+    background: #9a94a8;
+}
+
+.zz-atlas-pipe .is-cancelled,
+.zz-atlas-leg.is-cancelled i {
+    background: #e0776b;
+}
+
+.zz-atlas-pipe .is-failed,
+.zz-atlas-leg.is-failed i {
+    background: #a44a44;
+}
+
+.zz-atlas-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem 0.7rem;
+    margin-top: 0.65rem;
+}
+
+.zz-atlas-leg {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.2rem 0.4rem;
+    margin: -0.2rem -0.4rem;
+    border: 0;
+    border-radius: 0.4rem;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.zz-atlas-leg:hover {
+    background: rgb(255 255 255 / 0.06);
+}
+
+.zz-atlas-leg:focus-visible {
+    outline: 2px solid var(--company-color, var(--primary-500));
+    outline-offset: 1px;
+}
+
+.zz-atlas-leg i {
+    width: 0.375rem;
+    height: 0.375rem;
+    border-radius: 2px;
+    flex: none;
+}
+
+.zz-atlas-leg span {
+    color: #c5bcad;
+    font-size: 0.66rem;
+}
+
+.zz-atlas-leg b {
+    color: #f4eee3;
+    font-size: 0.66rem;
+    font-weight: 620;
+    font-variant-numeric: tabular-nums;
+}
+
+/* ---------- money panel ---------- */
+.zz-atlas-money {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 1.5rem 1.65rem 1.35rem;
+    background: linear-gradient(
+        158deg,
+        color-mix(in oklab, var(--company-color, var(--primary-600)) 86%, #fff) 0%,
+        var(--company-color, var(--primary-600)) 58%,
+        color-mix(in oklab, var(--company-color, var(--primary-600)) 90%, #000) 100%
+    );
+    color: var(--primary-foreground, #fff);
+}
+
+.zz-atlas-money::before {
+    content: "";
+    position: absolute;
+    width: 13rem;
+    height: 13rem;
+    right: -4rem;
+    top: -5.75rem;
+    border: 1px solid color-mix(in oklab, currentColor 16%, transparent);
+    border-radius: 50%;
+    box-shadow:
+        0 0 0 1.6rem color-mix(in oklab, currentColor 5%, transparent),
+        0 0 0 3.2rem color-mix(in oklab, currentColor 3.5%, transparent);
+    pointer-events: none;
+}
+
+.zz-atlas-money-eyebrow {
+    position: relative;
+    color: color-mix(in oklab, currentColor 68%, transparent);
+    font-size: 0.59rem;
+    font-weight: 720;
+    letter-spacing: 0.15em;
     text-transform: uppercase;
 }
 
-.zz-cd-balance {
+.zz-atlas-money-amount {
+    position: relative;
+    margin: 0.9rem 0 0.2rem;
+    font-size: 2.65rem;
+    font-weight: 690;
+    line-height: 1;
+    letter-spacing: -0.05em;
+    font-variant-numeric: tabular-nums;
+}
+
+.zz-atlas-money-note {
+    position: relative;
+    color: color-mix(in oklab, currentColor 68%, transparent);
+    font-size: 0.66rem;
+}
+
+.zz-atlas-money-foot {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-top: auto;
+    padding-top: 0.85rem;
+    border-top: 1px solid color-mix(in oklab, currentColor 18%, transparent);
+}
+
+.zz-atlas-money-foot span {
+    display: block;
+    color: color-mix(in oklab, currentColor 68%, transparent);
+    font-size: 0.56rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.zz-atlas-money-foot b {
+    display: block;
+    margin-top: 0.15rem;
+    font-size: 1rem;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+}
+
+.zz-atlas-money-icon {
+    width: 1.35rem;
+    height: 1.35rem;
+    opacity: 0.45;
+}
+
+/* ---------- cards and performance ---------- */
+.zz-atlas-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 22.4rem;
+    gap: 1rem;
+    align-items: stretch;
+}
+
+.zz-atlas-card {
+    min-width: 0;
+    border: 1px solid var(--pv-line);
+    border-radius: 1.125rem;
+    background: var(--pv-surface);
+    box-shadow: 0 1px 2px rgb(25 23 19 / 0.035), 0 14px 40px -34px rgb(25 23 19 / 0.26);
+}
+
+.dark .zz-atlas-card {
+    box-shadow: 0 1px 0 rgb(255 255 255 / 0.03), 0 24px 60px -40px rgb(0 0 0 / 0.8);
+}
+
+.zz-atlas-perf {
+    display: flex;
+    flex-direction: column;
+    padding: 1.2rem 1.35rem 0.5rem;
+}
+
+.zz-atlas-card-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.8rem;
+}
+
+.zz-atlas-card-head h2 {
+    margin: 0;
+    color: var(--pv-ink);
+    font-size: 0.95rem;
+    font-weight: 660;
+    letter-spacing: -0.022em;
+}
+
+.zz-atlas-card-head p {
+    margin: 0.2rem 0 0;
+    color: var(--pv-muted);
+    font-size: 0.68rem;
+}
+
+.zz-atlas-legend-key {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-}
-
-.zz-cd-balance-main {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0.125rem 0.5rem;
-    min-width: 0;
-}
-
-.zz-cd-balance-name {
+    gap: 0.8rem;
+    padding-top: 0.1rem;
     color: var(--pv-muted);
-    font-size: 0.75rem;
-    font-weight: 600;
+    font-size: 0.6rem;
 }
 
-.zz-cd-balance-amount {
-    color: var(--pv-ink);
-    font-size: 0.9375rem;
-    font-weight: 800;
-    font-variant-numeric: tabular-nums;
-    line-height: 1.2;
-    overflow-wrap: anywhere;
+.zz-atlas-legend-key span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
 }
 
-.zz-cd-balance-note {
-    color: var(--pv-muted);
-    font-size: 0.75rem;
-    line-height: 1.4;
-    overflow-wrap: anywhere;
+.zz-atlas-legend-key i {
+    width: 0.375rem;
+    height: 0.375rem;
+    border-radius: 99px;
 }
 
-.zz-cd-perf {
-    display: flex;
-    align-items: flex-start;
-    gap: 0.75rem;
-    padding: 0.75rem 0;
+.zz-atlas-legend-key .is-ok {
+    background: var(--success-500);
 }
 
-.zz-cd-perf + .zz-cd-perf {
-    border-top: 1px solid var(--pv-line);
+.zz-atlas-legend-key .is-bad {
+    background: var(--danger-500);
 }
 
-.zz-cd-perf:last-child {
-    padding-bottom: 0;
+.zz-atlas-table {
+    margin-top: 0.7rem;
 }
 
-.zz-cd-perf-ring {
-    position: relative;
+.zz-atlas-table-head,
+.zz-atlas-prow {
     display: grid;
-    place-items: center;
-    flex: none;
-    width: 3.25rem;
-    height: 3.25rem;
-    border-radius: 50%;
-    background: conic-gradient(
-        var(--success-500) calc(var(--rate) * 1%),
-        var(--pv-line) 0
-    );
+    grid-template-columns: minmax(0, 1.55fr) 3.4rem minmax(0, 1fr) 5.4rem 4rem 4.4rem 1rem;
+    gap: 0.65rem;
+    align-items: center;
 }
 
-.zz-cd-perf-ring::before {
-    position: absolute;
-    inset: 0.3125rem;
-    border-radius: 50%;
-    background: var(--pv-surface);
-    content: "";
-}
-
-.zz-cd-perf-ring b {
-    position: relative;
-    color: var(--pv-ink);
-    font-size: 0.6875rem;
-    font-weight: 800;
-    font-variant-numeric: tabular-nums;
-    letter-spacing: -0.02em;
-    line-height: 1;
-}
-
-.zz-cd-perf-ring b span {
-    color: var(--pv-muted);
-    font-size: 0.5625rem;
-}
-
-.zz-cd-perf-main {
-    display: grid;
-    flex: 1;
-    gap: 0.5rem;
-    min-width: 0;
-}
-
-.zz-cd-perf-head {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 0.75rem;
-}
-
-.zz-cd-perf-id {
-    display: grid;
-    gap: 0.0625rem;
-    min-width: 0;
-}
-
-.zz-cd-perf-id b {
-    color: var(--pv-ink);
-    font-size: 0.875rem;
+.zz-atlas-table-head {
+    padding: 0.35rem 0.4rem 0.5rem;
+    border-bottom: 1px solid var(--pv-line);
+    color: color-mix(in oklab, var(--pv-muted) 70%, transparent);
+    font-size: 0.53rem;
     font-weight: 700;
-    line-height: 1.3;
-    overflow-wrap: anywhere;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
 }
 
-.zz-cd-perf-id span {
-    color: var(--pv-muted);
-    font-size: 0.6875rem;
-    line-height: 1.35;
-}
-
-.zz-cd-perf-money {
-    display: flex;
-    flex: none;
-    gap: 0.75rem;
-}
-
-.zz-cd-perf-money > div {
-    display: grid;
-    gap: 0.0625rem;
+.zz-atlas-table-head .is-end,
+.zz-atlas-prow .is-end {
     text-align: right;
 }
 
-.zz-cd-perf-money span {
-    color: var(--pv-muted);
-    font-size: 0.5625rem;
-    font-weight: 650;
-    letter-spacing: 0.04em;
-    line-height: 1.25;
+.zz-atlas-prow {
+    width: 100%;
+    margin: 0;
+    padding: 0.85rem 0.4rem;
+    border: 0;
+    border-bottom: 1px solid color-mix(in oklab, var(--pv-line) 60%, transparent);
+    border-radius: 0.6rem;
+    background: transparent;
+    color: var(--pv-ink);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+.zz-atlas-prow:last-of-type {
+    border-bottom: 0;
+}
+
+.zz-atlas-prow:hover {
+    background: color-mix(in oklab, var(--pv-ink) 4%, transparent);
+}
+
+.zz-atlas-prow:focus-visible {
+    outline: 2px solid var(--primary-500);
+    outline-offset: -2px;
+}
+
+.zz-atlas-courier {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-width: 0;
+}
+
+.zz-atlas-avatar {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2.1rem;
+    height: 2.1rem;
+    border: 1px solid color-mix(in oklab, var(--primary-500) 20%, var(--pv-line));
+    border-radius: 0.55rem;
+    background: color-mix(in oklab, var(--primary-500) 13%, var(--pv-surface));
+    color: color-mix(in oklab, var(--primary-700) 88%, var(--pv-ink));
+    font-size: 0.68rem;
+    font-weight: 750;
+    letter-spacing: -0.02em;
     text-transform: uppercase;
 }
 
-.zz-cd-perf-money b {
-    color: var(--pv-ink);
-    font-size: 0.8125rem;
-    font-weight: 750;
-    font-variant-numeric: tabular-nums;
-    line-height: 1.3;
-    overflow-wrap: anywhere;
+.dark .zz-atlas-avatar {
+    color: var(--primary-300);
+    background: color-mix(in oklab, var(--primary-500) 14%, var(--pv-surface));
 }
 
-.zz-cd-perf-meter {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
+.zz-atlas-courier-copy {
+    min-width: 0;
 }
 
-.zz-cd-perf-track {
-    display: flex;
-    flex: 1;
-    height: 0.375rem;
+.zz-atlas-courier-copy b {
+    display: block;
     overflow: hidden;
-    border-radius: 999px;
-    background: var(--pv-line);
+    color: var(--pv-ink);
+    font-size: 0.75rem;
+    font-weight: 630;
+    letter-spacing: -0.01em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
-.zz-cd-perf-track i {
+.zz-atlas-courier-copy small {
+    display: block;
+    overflow: hidden;
+    margin-top: 0.08rem;
+    color: var(--pv-muted);
+    font-size: 0.6rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.zz-atlas-num {
+    font-size: 0.78rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.zz-atlas-success b {
+    display: block;
+    color: var(--pv-ink);
+    font-size: 0.94rem;
+    font-weight: 660;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+}
+
+.zz-atlas-success b span {
+    color: var(--pv-muted);
+    font-size: 0.56rem;
+    font-weight: 600;
+    letter-spacing: 0;
+}
+
+.zz-atlas-sbar {
+    display: flex;
+    height: 0.22rem;
+    margin-top: 0.35rem;
+    overflow: hidden;
+    border-radius: 99px;
+    background: var(--pv-hover);
+}
+
+.zz-atlas-sbar i {
     display: block;
     height: 100%;
 }
 
-.zz-cd-perf-track .is-ok {
+.zz-atlas-sbar .is-ok {
     background: var(--success-500);
 }
 
-.zz-cd-perf-track .is-bad {
+.zz-atlas-sbar .is-bad {
     background: var(--danger-500);
 }
 
-.zz-cd-perf-chip {
-    flex: none;
-    padding: 0.15rem 0.45rem;
-    border-radius: 999px;
-    font-size: 0.625rem;
-    font-weight: 650;
-    line-height: 1.25;
+.zz-atlas-returns {
+    justify-self: end;
+}
+
+.zz-atlas-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.28rem;
+    padding: 0.18rem 0.42rem;
+    border-radius: 99px;
+    font-size: 0.55rem;
+    font-weight: 640;
+    line-height: 1.3;
     white-space: nowrap;
 }
 
-.zz-cd-perf-chip.is-ok {
+.zz-atlas-chip i {
+    width: 0.25rem;
+    height: 0.25rem;
+    border-radius: 99px;
+    background: currentColor;
+}
+
+.zz-atlas-chip.is-ok {
     background: var(--pv-okbg);
     color: var(--pv-okink);
 }
 
-.zz-cd-perf-chip.is-bad {
+.zz-atlas-chip.is-bad {
     background: var(--pv-badbg);
     color: var(--pv-badink);
 }
 
-.zz-cd-empty {
-    margin: 0;
-    color: var(--pv-muted);
-    font-size: 0.8125rem;
-    line-height: 1.45;
-}
-
-.zz-cd-mlist {
-    display: grid;
-}
-
-.zz-cd-mrow {
-    display: flex;
-    align-items: center;
-    gap: 0.55rem;
-    padding: 0.55rem 0;
-    border-top: 1px solid var(--pv-line);
-    color: inherit;
-    text-decoration: none;
-}
-
-.zz-cd-mrow:first-child {
-    padding-top: 0;
-    border-top: 0;
-}
-
-.zz-cd-mrow:last-child {
-    padding-bottom: 0;
-}
-
-.zz-cd-mico {
-    display: grid;
-    place-items: center;
-    flex: none;
-    width: 1.65rem;
-    height: 1.65rem;
-    border-radius: 0.5rem;
-    background: var(--pv-soft);
-    color: var(--pv-softink);
-}
-
-.zz-cd-mico svg {
-    width: 0.875rem;
-    height: 0.875rem;
-}
-
-.zz-cd-mico.is-info {
-    background: var(--pv-infobg);
-    color: var(--pv-infoink);
-}
-
-.zz-cd-mico.is-success {
-    background: var(--pv-okbg);
-    color: var(--pv-okink);
-}
-
-.zz-cd-mico.is-warning {
+.zz-atlas-chip.is-warn {
     background: var(--pv-warnbg);
     color: var(--pv-warnink);
 }
 
-.zz-cd-mico.is-danger {
+.zz-atlas-chip.is-info {
+    background: var(--pv-infobg);
+    color: var(--pv-infoink);
+}
+
+.zz-atlas-pchev {
+    justify-self: end;
+    color: var(--pv-muted);
+}
+
+.zz-atlas-pchev svg {
+    width: 0.8rem;
+    height: 0.8rem;
+}
+
+.zz-atlas-mchev,
+.zz-atlas-cell-label {
+    display: none;
+}
+
+.zz-atlas-empty {
+    margin: 0;
+    padding: 0.9rem 0.4rem;
+    color: var(--pv-muted);
+    font-size: 0.7rem;
+}
+
+/* ---------- courier wallet ---------- */
+.zz-atlas-wallet {
+    margin-top: auto;
+    padding-top: 0.6rem;
+    border-top: 1px solid var(--pv-line);
+}
+
+.zz-atlas-wallet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.1rem 0.1rem 0.45rem;
+    color: var(--pv-muted);
+    font-size: 0.56rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.zz-atlas-wallet-head a {
+    color: var(--pv-muted);
+    font-size: 0.6rem;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+.zz-atlas-wallet-head a:hover {
+    color: var(--pv-ink);
+    text-decoration: none;
+}
+
+.zz-atlas-wallet-empty,
+.zz-atlas-wallet-row {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.5rem 0.65rem;
+    border: 1px solid var(--pv-line);
+    border-radius: 0.6rem;
+    background: color-mix(in oklab, var(--pv-soft) 22%, var(--pv-surface));
+}
+
+.zz-atlas-wallet-empty {
+    color: var(--pv-ink);
+    text-decoration: none;
+}
+
+.zz-atlas-wallet-empty:hover {
+    background: color-mix(in oklab, var(--pv-soft) 38%, var(--pv-surface));
+    text-decoration: none;
+}
+
+.zz-atlas-wallet-row + .zz-atlas-wallet-row {
+    margin-top: 0.35rem;
+}
+
+.zz-atlas-wallet-icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 0.4rem;
+    background: color-mix(in oklab, var(--pv-ink) 6%, transparent);
+    color: var(--pv-muted);
+}
+
+.zz-atlas-wallet-icon svg {
+    width: 0.8rem;
+    height: 0.8rem;
+}
+
+.zz-atlas-wallet-empty b {
+    display: block;
+    color: var(--pv-ink);
+    font-size: 0.65rem;
+    font-weight: 620;
+}
+
+.zz-atlas-wallet-empty small {
+    display: block;
+    margin-top: 0.08rem;
+    color: var(--pv-muted);
+    font-size: 0.58rem;
+}
+
+.zz-atlas-wallet-empty > div {
+    min-width: 0;
+}
+
+.zz-atlas-wallet-chev {
+    flex: none;
+    width: 0.75rem;
+    height: 0.75rem;
+    margin-left: auto;
+    color: var(--pv-muted);
+}
+
+.zz-atlas-wallet-name {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--pv-ink);
+    font-size: 0.66rem;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.zz-atlas-wallet-amount {
+    margin-left: auto;
+    color: var(--pv-ink);
+    font-size: 0.72rem;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+}
+
+.zz-atlas-wallet-note {
+    margin-left: auto;
+    color: var(--pv-muted);
+    font-size: 0.58rem;
+    text-align: right;
+}
+
+.zz-atlas-wallet-refresh {
+    flex: none;
+}
+
+/* ---------- desk ---------- */
+.zz-atlas-desk {
+    display: flex;
+    flex-direction: column;
+    padding: 1.2rem 1.05rem 0.85rem;
+}
+
+.zz-atlas-dlist {
+    margin-top: 0.6rem;
+}
+
+.zz-atlas-drow {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 2.75rem;
+    margin: 0 -0.2rem;
+    padding: 0.3rem 0.5rem;
+    border-radius: 0.6rem;
+    color: var(--pv-ink);
+    text-decoration: none;
+}
+
+.zz-atlas-drow:hover {
+    background: color-mix(in oklab, var(--pv-ink) 4%, transparent);
+    text-decoration: none;
+}
+
+.zz-atlas-drow:focus-visible {
+    outline: 2px solid var(--primary-500);
+    outline-offset: 1px;
+}
+
+.zz-atlas-dico {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 0.5rem;
+}
+
+.zz-atlas-dico svg {
+    width: 0.85rem;
+    height: 0.85rem;
+}
+
+.zz-atlas-dico.is-primary {
+    background: color-mix(in oklab, var(--primary-500) 12%, transparent);
+    color: var(--primary-600);
+}
+
+.zz-atlas-dico.is-info {
+    background: var(--pv-infobg);
+    color: var(--pv-infoink);
+}
+
+.zz-atlas-dico.is-warning {
+    background: var(--pv-warnbg);
+    color: var(--pv-warnink);
+}
+
+.zz-atlas-dico.is-danger {
     background: var(--pv-badbg);
     color: var(--pv-badink);
 }
 
-.zz-cd-mico.is-gray {
-    background: var(--pv-line);
+.zz-atlas-dico.is-success {
+    background: var(--pv-okbg);
+    color: var(--pv-okink);
+}
+
+.zz-atlas-dico.is-gray {
+    background: var(--pv-hover);
     color: var(--pv-muted);
 }
 
-.zz-cd-mlabel {
-    flex: 1;
-    min-width: 0;
-    color: var(--pv-ink);
-    font-size: 0.8125rem;
-    font-weight: 600;
-    line-height: 1.35;
+.dark .zz-atlas-dico.is-primary {
+    color: var(--primary-300);
 }
 
-.zz-cd-mvalue {
-    flex: none;
+.zz-atlas-dlabel {
+    font-size: 0.72rem;
+    font-weight: 550;
+}
+
+.zz-atlas-dcount {
+    margin-left: auto;
     color: var(--pv-ink);
-    font-size: 0.8125rem;
-    font-weight: 750;
+    font-size: 0.75rem;
+    font-weight: 650;
     font-variant-numeric: tabular-nums;
-    line-height: 1.35;
 }
 
-.zz-cd-mchev {
-    flex: none;
+.zz-atlas-dchev {
+    margin-left: 0.1rem;
+    color: var(--pv-muted);
+}
+
+.zz-atlas-dchev svg {
     width: 0.75rem;
     height: 0.75rem;
-    color: var(--pv-muted);
 }
 
-/* ---------- compact status strip ---------- */
-.zz-cd-status-grid {
+/* ---------- recents ---------- */
+.zz-atlas-recents {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.5rem;
-}
-
-@media (min-width: 640px) {
-    .zz-cd-status-grid {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-}
-
-@media (min-width: 1280px) {
-    .zz-cd-status-grid {
-        grid-template-columns: repeat(7, minmax(0, 1fr));
-    }
-}
-
-.zz-cd-status {
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-    min-width: 0;
-    padding: 0.5rem 0.55rem;
-    border: 1px solid var(--pv-line);
-    border-radius: 0.65rem;
-    color: var(--pv-ink);
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
-}
-
-.zz-cd-status:hover {
-    border-color: color-mix(in oklab, var(--primary-500) 40%, var(--pv-line));
-}
-
-@media (max-width: 639px) {
-    .zz-cd-status.is-all {
-        grid-column: span 2;
-    }
-}
-
-.zz-cd-status.is-all {
-    border-color: color-mix(in oklab, var(--primary-500) 30%, var(--pv-line));
-}
-
-.zz-cd-status-icon {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    width: 1.15rem;
-    height: 1.15rem;
-    color: var(--pv-muted);
-}
-
-.zz-cd-status-icon svg {
-    width: 0.8125rem;
-    height: 0.8125rem;
-}
-
-.zz-cd-status.is-primary .zz-cd-status-icon { color: var(--primary-700); }
-.zz-cd-status.is-info .zz-cd-status-icon { color: var(--info-700); }
-.zz-cd-status.is-success .zz-cd-status-icon { color: var(--success-700); }
-.zz-cd-status.is-warning .zz-cd-status-icon { color: var(--warning-700); }
-.zz-cd-status.is-danger .zz-cd-status-icon { color: var(--danger-700); }
-
-.dark .zz-cd-status.is-primary .zz-cd-status-icon { color: var(--primary-300); }
-.dark .zz-cd-status.is-info .zz-cd-status-icon { color: var(--info-300); }
-.dark .zz-cd-status.is-success .zz-cd-status-icon { color: var(--success-300); }
-.dark .zz-cd-status.is-warning .zz-cd-status-icon { color: var(--warning-300); }
-.dark .zz-cd-status.is-danger .zz-cd-status-icon { color: var(--danger-300); }
-
-.zz-cd-status-label {
-    flex: 1;
-    min-width: 0;
-    color: var(--pv-ink);
-    font-size: 0.6875rem;
-    font-weight: 650;
-    line-height: 1.2;
-    overflow-wrap: anywhere;
-}
-
-.zz-cd-status-count {
-    display: inline-grid;
-    place-items: center;
-    flex: none;
-    min-width: 1.25rem;
-    height: 1.15rem;
-    padding: 0 0.3rem;
-    border-radius: 999px;
-    background: color-mix(in oklab, var(--pv-ink) 7%, transparent);
-    color: var(--pv-ink);
-    font-size: 0.6875rem;
-    font-weight: 800;
-    font-variant-numeric: tabular-nums;
-    line-height: 1;
-}
-
-/* ---------- recent activity ---------- */
-.zz-cd-recents {
-    display: grid;
+    grid-template-columns: 1fr 1fr;
     gap: 1rem;
 }
 
-@media (min-width: 1024px) {
-    .zz-cd-recents {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+.zz-atlas-recent {
+    padding: 1.2rem 1.35rem 0.4rem;
+}
+
+.zz-atlas-recent-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding-bottom: 0.55rem;
+    border-bottom: 1px solid var(--pv-line);
+}
+
+.zz-atlas-recent-title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.zz-atlas-recent-title h2 {
+    margin: 0;
+    color: var(--pv-ink);
+    font-size: 0.86rem;
+    font-weight: 660;
+    letter-spacing: -0.02em;
+}
+
+.zz-atlas-count {
+    display: grid;
+    place-items: center;
+    min-width: 1.1rem;
+    height: 1.1rem;
+    padding: 0 0.3rem;
+    border-radius: 99px;
+    background: var(--pv-hover);
+    color: var(--pv-muted);
+    font-size: 0.55rem;
+    font-weight: 650;
+}
+
+.zz-atlas-recent-head > a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    color: var(--pv-muted);
+    font-size: 0.6rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.zz-atlas-recent-head > a:hover {
+    color: var(--pv-ink);
+    text-decoration: none;
+}
+
+.zz-atlas-recent-head > a svg {
+    width: 0.7rem;
+    height: 0.7rem;
+}
+
+.zz-atlas-rrow {
+    display: block;
+    width: calc(100% + 0.6rem);
+    margin: 0 -0.3rem;
+    padding: 0.7rem 0.3rem;
+    border: 0;
+    border-bottom: 1px solid var(--pv-line);
+    border-radius: 0.4rem;
+    background: transparent;
+    color: var(--pv-ink);
+    font: inherit;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+.zz-atlas-rrow:last-child {
+    border-bottom: 0;
+}
+
+.zz-atlas-rrow:hover {
+    background: color-mix(in oklab, var(--pv-ink) 4%, transparent);
+    text-decoration: none;
+}
+
+.zz-atlas-rrow:focus-visible {
+    outline: 2px solid var(--primary-500);
+    outline-offset: -2px;
+}
+
+.zz-atlas-rtop {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.zz-atlas-rid {
+    overflow: hidden;
+    color: var(--pv-ink);
+    font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
+    font-size: 0.65rem;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.zz-atlas-rright {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    flex: none;
+}
+
+.zz-atlas-rchev {
+    color: var(--pv-muted);
+}
+
+.zz-atlas-rchev svg {
+    width: 0.75rem;
+    height: 0.75rem;
+}
+
+.zz-atlas-rmeta {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+    margin-top: 0.3rem;
+    color: var(--pv-muted);
+    font-size: 0.6rem;
+}
+
+.zz-atlas-rmeta > span {
+    overflow: hidden;
+    max-width: 100%;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.zz-atlas-rdate {
+    margin-left: auto;
+    white-space: nowrap;
+}
+
+.zz-atlas-dot {
+    width: 2px;
+    height: 2px;
+    border-radius: 99px;
+    background: currentColor;
+    opacity: 0.5;
+    flex: none;
+}
+
+.zz-atlas-rline {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-top: 0.35rem;
+    color: color-mix(in oklab, var(--pv-ink) 82%, var(--pv-muted));
+    font-size: 0.66rem;
+    line-height: 1.4;
+}
+
+.zz-atlas-rwho {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    min-width: 0;
+}
+
+.zz-atlas-rwho > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.zz-atlas-rwho > span:last-child {
+    flex: 0 1 auto;
+}
+
+.zz-atlas-rcod {
+    flex: none;
+    color: var(--pv-muted);
+    font-size: 0.6rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.zz-atlas-rcod span {
+    color: var(--pv-muted);
+    font-weight: 550;
+}
+
+/* ---------- responsive ---------- */
+@media (max-width: 1199px) {
+    .zz-atlas-hero {
+        grid-template-columns: minmax(0, 1fr) 20rem;
+    }
+
+    .zz-atlas-table-head,
+    .zz-atlas-prow {
+        grid-template-columns: minmax(0, 1.55fr) 3.4rem minmax(0, 1fr) 5.4rem 4.4rem 1rem;
+    }
+
+    .zz-atlas-table-head span:nth-child(5),
+    .zz-atlas-prow .zz-atlas-margin {
+        display: none;
+    }
+
+    .zz-atlas-recents {
+        grid-template-columns: 1fr;
+    }
+
+    .zz-atlas-pulse {
+        padding: 1.35rem 1.5rem 1.25rem;
+    }
+
+    .zz-atlas-money {
+        padding: 1.25rem 1.35rem 1.15rem;
+    }
+
+    .zz-atlas-money-amount {
+        font-size: 2.3rem;
+    }
+
+    .zz-atlas-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .zz-atlas-desk {
+        display: block;
+    }
+
+    .zz-atlas-dlist {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.25rem;
+        margin-top: 0.5rem;
+    }
+
+    .zz-atlas-drow {
+        min-height: 2.9rem;
+        margin: 0;
+        padding: 0.45rem 0.55rem;
+    }
+
+    .zz-atlas-dlabel {
+        font-size: 0.66rem;
+    }
+
+    .zz-atlas-dcount {
+        font-size: 0.7rem;
+    }
+
+    .zz-atlas-dchev {
+        display: none;
     }
 }
 
-.zz-cd-viewall {
-    color: var(--pv-muted);
-    font-size: 0.75rem;
-    text-decoration: underline;
-    text-underline-offset: 0.15rem;
-}
+@media (max-width: 899px) {
+    .zz-atlas-dlist {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
 
-.zz-cd-viewall:hover {
-    color: var(--pv-link);
-    text-decoration: underline;
-}
+    .zz-atlas-drow:nth-child(5) {
+        grid-column: 1 / -1;
+    }
 
-.zz-cd-cards {
-    display: grid;
-}
-
-.zz-cd-cards > .zz-cl-card {
-    padding: 0.65rem 0;
-    border-top: 1px solid var(--pv-line);
-}
-
-.zz-cd-cards > .zz-cl-card:first-child {
-    padding-top: 0;
-    border-top: 0;
-}
-
-.zz-cd-cards > .zz-cl-card:last-child {
-    padding-bottom: 0;
-}
-
-.zz-cd-returns-card .zz-cl-identity b {
-    font-size: 0.8125rem;
-}
-
-.zz-cd-returns-card .zz-cl-identity span {
-    font-size: 0.6875rem;
-}
-
-.zz-cd-returns-card .zz-cl-status {
-    padding: 0.15rem 0.45rem;
-    font-size: 0.625rem;
-}
-
-.zz-cd-returns-card .zz-cl-note {
-    font-size: 0.75rem;
-    -webkit-line-clamp: 1;
-}
-
-.zz-cd-returns-card .zz-cl-line {
-    font-size: 0.6875rem;
-}
-
-.zz-cd-returns-card .zz-cl-meta {
-    display: none;
-}
-
-.zz-cd-consignments-card .zz-cl-identity b {
-    font-size: 0.8125rem;
-}
-
-.zz-cd-consignments-card .zz-cl-line span + span {
-    display: none;
-}
-
-.zz-cd-consignments-card .zz-cl-identity span,
-.zz-cd-consignments-card .zz-cl-line,
-.zz-cd-consignments-card .zz-cl-meta {
-    font-size: 0.6875rem;
-}
-
-.zz-cd-consignments-card .zz-cl-status {
-    padding: 0.15rem 0.45rem;
-    font-size: 0.625rem;
-}
-
-@media (max-width: 639px) {
-    .zz-cd-header-action {
-        display: none !important;
+    .zz-atlas-dlabel {
+        font-size: 0.72rem;
     }
 }
 
 @media (max-width: 767px) {
-    .zz-cd-filter {
+    .zz-atlas-hero {
+        grid-template-columns: 1fr;
+        border-radius: 1.15rem;
+    }
+
+    .zz-atlas-pulse {
+        padding: 1.15rem 1.15rem 1rem;
+    }
+
+    .zz-atlas-total > b {
+        font-size: 3rem;
+    }
+
+    .zz-atlas-money {
+        padding: 1rem 1.15rem 0.95rem;
+    }
+
+    .zz-atlas-money-amount {
+        font-size: 2.2rem;
+    }
+
+    .zz-atlas-money-note {
+        display: none;
+    }
+
+    .zz-atlas-recents {
+        grid-template-columns: 1fr;
+    }
+
+    .zz-atlas-recent {
+        padding: 1.05rem 1.05rem 0.35rem;
+    }
+}
+
+@media (max-width: 639px) {
+    .zz-atlas-filter {
         justify-content: stretch;
     }
 
-    .zz-cd-filter .fi-fo-field-wrp {
+    .zz-atlas-filter .fi-fo-field-wrp {
         max-width: none;
         margin-left: 0;
     }
 
-    .zz-cd-returns-card .zz-cl-identity span {
-        overflow: visible;
-        text-overflow: clip;
+    .zz-atlas-legend {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.25rem 0.5rem;
+        margin: 0.6rem 0 0;
+    }
+
+    .zz-atlas-leg {
+        margin: 0;
+        padding: 0.25rem 0.3rem;
+    }
+
+    .zz-atlas-prow {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 0.65rem 0.5rem;
+        padding: 0.85rem 0;
+    }
+
+    .zz-atlas-table-head {
+        display: none;
+    }
+
+    .zz-atlas-prow .zz-atlas-courier {
+        grid-column: 1 / -1;
+        grid-row: 1;
+    }
+
+    .zz-atlas-prow .zz-atlas-success {
+        grid-column: 1 / 4;
+        grid-row: 2;
+    }
+
+    .zz-atlas-prow .zz-atlas-returns {
+        grid-column: 4 / 7;
+        grid-row: 2;
+        justify-self: start;
+        align-self: end;
+        padding-bottom: 0.1rem;
+    }
+
+    .zz-atlas-prow .zz-atlas-bookings {
+        grid-column: 1 / 3;
+        grid-row: 3;
+    }
+
+    .zz-atlas-prow .zz-atlas-cod {
+        grid-column: 3 / 5;
+        grid-row: 3;
+    }
+
+    .zz-atlas-prow .zz-atlas-margin {
+        display: block;
+        grid-column: 5 / 7;
+        grid-row: 3;
+    }
+
+    .zz-atlas-prow .is-end {
+        text-align: left;
+    }
+
+    .zz-atlas-prow .zz-atlas-pchev {
+        display: none;
+    }
+
+    .zz-atlas-cell-label {
+        display: block;
+        margin-bottom: 0.15rem;
+        color: var(--pv-muted);
+        font-size: 0.5rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+
+    .zz-atlas-mchev {
+        display: block;
+        flex: none;
+        width: 0.8rem;
+        height: 0.8rem;
+        margin-left: auto;
+        color: var(--pv-muted);
+    }
+
+    .zz-atlas-success .zz-atlas-cell-label {
+        margin-bottom: 0.2rem;
+    }
+
+    .zz-atlas-rmeta > span {
+        max-width: 100%;
+    }
+
+    .zz-atlas-rdate {
+        margin-left: 0;
+    }
+
+    .zz-atlas-rline > span:first-child {
         white-space: normal;
+    }
+
+    .zz-atlas-wallet-head {
+        padding-top: 0.35rem;
+    }
+
+    .zz-atlas-recent-head > a {
+        font-size: 0.62rem;
     }
 }
 
-@media (max-width: 479px) {
-    .zz-cd-perf-head {
-        flex-wrap: wrap;
-    }
-
-    .zz-cd-perf-money {
+/* The page header's primary action is useful on a phone too. The previous
+   dashboard hid it below 640px; Atlas keeps it, full width under the title. */
+@media (max-width: 639px) {
+    .zz-atlas-page .fi-header-actions-ctn {
         width: 100%;
-        justify-content: flex-start;
+        margin-top: 0.35rem;
     }
 
-    .zz-cd-perf-money > div {
-        text-align: left;
+    .zz-atlas-page .fi-header-actions-ctn > .fi-ac {
+        width: 100%;
+    }
+
+    .zz-atlas-page .fi-header-actions-ctn .fi-btn {
+        width: 100%;
     }
 }
 
