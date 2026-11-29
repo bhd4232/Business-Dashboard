@@ -9,16 +9,19 @@ use App\Models\AttentionItem;
 use App\Models\Conversation;
 use App\Services\Crm\AttentionQueueService;
 use App\Services\Crm\ConversationModeService;
+use App\Support\InfoTip;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 use App\Support\Lang;
 
@@ -38,7 +41,7 @@ class NeedsAttention extends Page implements HasTable
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBellAlert;
 
-    protected string $view = 'filament.pages.sales-automation';
+    protected string $view = 'filament.pages.needs-attention';
 
     public static function getNavigationLabel(): string
     {
@@ -48,6 +51,19 @@ class NeedsAttention extends Page implements HasTable
     public function getTitle(): string
     {
         return __('Needs attention');
+    }
+
+    public function getHeading(): string|Htmlable
+    {
+        return InfoTip::heading(
+            __('Needs attention'),
+            __('Chats and website leads waiting for a person, how long each waited, and how it ended. An item is late after its response target passes.'),
+        );
+    }
+
+    public function getPageClasses(): array
+    {
+        return [...parent::getPageClasses(), 'zz-list-page', 'zz-attention-page'];
     }
 
     public static function canAccess(): bool
@@ -86,15 +102,19 @@ class NeedsAttention extends Page implements HasTable
             ->defaultSort('opened_at', 'desc')
             ->poll('15s')
             ->columns([
-                TextColumn::make('opened_at')->label(__('Opened'))->dateTime()->sortable(),
                 TextColumn::make('customer')->label(__('Customer'))
                     ->state(fn (AttentionItem $record): string => $record->conversation?->profileDisplayName() ?? $record->lead?->name ?? '—')
+                    ->weight('medium')
                     ->searchable(query: fn (Builder $query, string $search): Builder => $query->where(fn (Builder $any): Builder => $any
                         ->whereHas('conversation', fn (Builder $q): Builder => $q->where('contact_name', 'like', "%{$search}%"))
-                        ->orWhereHas('lead', fn (Builder $q): Builder => $q->where('name', 'like', "%{$search}%")))),
+                        ->orWhereHas('lead', fn (Builder $q): Builder => $q->where('name', 'like', "%{$search}%"))))
+                    ->description(fn (AttentionItem $record): string => __('Opened :time', ['time' => $record->opened_at?->format('d M, H:i') ?? '—'])),
+
                 TextColumn::make('reason')->label(__('Reason'))
-                    ->formatStateUsing(fn (?string $state): string => $state ? __(Lang::map(Conversation::HANDOVER_REASONS)[$state] ?? $state) : '')
-                    ->description(fn (AttentionItem $record): ?string => $record->note),
+                    ->formatStateUsing(fn (?string $state): string => $state ? __(Conversation::HANDOVER_REASONS[$state] ?? $state) : '')
+                    ->description(fn (AttentionItem $record): ?string => $record->note)
+                    ->wrap(),
+
                 TextColumn::make('waiting')->label(__('Waited'))
                     ->state(fn (AttentionItem $record): string => __(':minutes min', ['minutes' => $record->waitMinutes()]))
                     ->badge()
@@ -104,9 +124,14 @@ class NeedsAttention extends Page implements HasTable
                         default => 'gray',
                     })
                     ->description(fn (AttentionItem $record): ?string => $record->isOverdue() ? __('Late') : null),
-                TextColumn::make('first_response_at')->label(__('First reply'))->dateTime()->placeholder('—')
-                    ->description(fn (AttentionItem $record): ?string => $record->firstResponder?->name),
-                TextColumn::make('conversation.assignedUser.name')->label(__('Handled by'))->placeholder('—'),
+
+                TextColumn::make('first_response_at')->label(__('First reply'))->dateTime('d M, H:i')->placeholder('—')
+                    ->description(fn (AttentionItem $record): ?string => $record->firstResponder?->name)
+                    ->visibleFrom('lg'),
+
+                TextColumn::make('conversation.assignedUser.name')->label(__('Handled by'))->placeholder('—')
+                    ->visibleFrom('xl'),
+
                 TextColumn::make('outcome')->label(__('Outcome'))->badge()->placeholder(__('Still open'))
                     ->formatStateUsing(fn (?string $state): string => $state ? __(Lang::map(AttentionItem::OUTCOMES)[$state] ?? $state) : '')
                     ->color(fn (?string $state): string => match ($state) {
@@ -114,7 +139,14 @@ class NeedsAttention extends Page implements HasTable
                         'never_answered' => 'danger',
                         default => 'gray',
                     }),
+
                 TextColumn::make('resolved_at')->label(__('Closed'))->dateTime()->placeholder('—')->toggleable(isToggledHiddenByDefault: true),
+
+                ViewColumn::make('phone_card')
+                    ->view('filament.needs-attention.card')
+                    ->label('')
+                    ->hiddenFrom('md')
+                    ->extraAttributes(['class' => 'zz-attention-card-cell']),
             ])
             ->filters([
                 SelectFilter::make('state')->label(__('Show'))
@@ -140,18 +172,26 @@ class NeedsAttention extends Page implements HasTable
             ])
             ->recordActions([
                 Action::make('inbox')->label(__('Open inbox'))->icon(Heroicon::OutlinedChatBubbleLeftRight)
+                    ->button()
+                    ->color('primary')
                     ->visible(fn (AttentionItem $record): bool => $record->conversation_id !== null)
                     ->url(fn (AttentionItem $record): ?string => $record->conversation_id
                         ? Inbox::getUrl(['conversation' => $record->conversation_id, 'status' => 'all'])
                         : null),
                 Action::make('lead')->label(__('Open lead'))->icon(Heroicon::OutlinedUser)
+                    ->button()
+                    ->color('primary')
                     ->visible(fn (AttentionItem $record): bool => $record->lead_id !== null && LeadResource::canViewAny())
                     ->url(fn (AttentionItem $record): ?string => $record->lead_id ? LeadResource::getUrl('view', ['record' => $record->lead_id]) : null),
                 Action::make('claim')->label(__('Claim'))->icon(Heroicon::OutlinedHandRaised)
+                    ->iconButton()
+                    ->color('gray')
                     ->visible(fn (AttentionItem $record): bool => $this->canManage() && $record->resolved_at === null
                         && $record->conversation !== null && (int) $record->conversation->assigned_to !== (int) auth()->id())
                     ->action(fn (AttentionItem $record) => $this->claim($record)),
-                Action::make('done')->label(__('Done'))->icon(Heroicon::OutlinedCheck)->color('success')
+                Action::make('done')->label(__('Done'))->icon(Heroicon::OutlinedCheck)
+                    ->iconButton()
+                    ->color('success')
                     ->visible(fn (AttentionItem $record): bool => $this->canManage() && $record->resolved_at === null)
                     ->action(fn (AttentionItem $record) => $this->markDone($record)),
             ]);

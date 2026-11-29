@@ -11,6 +11,7 @@ use Filament\Actions\DetachAction;
 use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\HtmlString;
@@ -42,7 +43,12 @@ class LinkedPurchasesRelationManager extends RelationManager
                 TextColumn::make('purchase_number')->label(__('Purchase'))->searchable(),
                 TextColumn::make('purchase_date')->label(__('Date'))->formatStateUsing(fn ($state): string => ImsNumbers::date($state)),
                 TextColumn::make('landed')->label(__('Landed cost'))->state(fn (Purchase $record): string => ImsNumbers::money($record->landedCostTotal())),
+                ViewColumn::make('phone_card')
+                    ->view('filament.investment-projects.relation-purchase-card')
+                    ->label('')
+                    ->hiddenFrom('md'),
             ])
+            ->extraAttributes(['class' => 'zz-project-relation'])
             ->headerActions([
                 AttachAction::make()
                     ->label(__('Link a purchase'))

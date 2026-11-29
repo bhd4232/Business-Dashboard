@@ -7,6 +7,7 @@ use App\Models\LeadAttachment;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use App\Support\Lang;
 
@@ -17,6 +18,9 @@ class LeadInfolist
         return $schema
             ->columns(1)
             ->components([
+                View::make('filament.leads.view-head')->columnSpanFull(),
+                View::make('filament.leads.view-facts')->columnSpanFull(),
+
                 Section::make(__('Lead'))
                     ->columnSpanFull()
                     ->schema([
@@ -100,6 +104,8 @@ class LeadInfolist
                     ->columns(2),
 
                 Section::make(__('Conversion'))
+                    ->icon('heroicon-o-arrow-path')
+                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                     ->columnSpanFull()
                     ->schema([
                         TextEntry::make('convertedCustomer.name')->label(__('Converted Customer'))->placeholder(__('Not converted')),
@@ -108,6 +114,8 @@ class LeadInfolist
                     ->columns(2),
 
                 Section::make(__('Details'))
+                    ->icon('heroicon-o-chat-bubble-left-right')
+                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                     ->columnSpanFull()
                     ->schema([
                         TextEntry::make('interest')->label(__('Interested In'))->placeholder('-'),

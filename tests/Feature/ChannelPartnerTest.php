@@ -76,6 +76,47 @@ class ChannelPartnerTest extends TestCase
             ->assertCanSeeTableRecords([$investor]);
     }
 
+    public function test_partner_screens_use_the_compact_list_and_view_layout(): void
+    {
+        $partner = ChannelPartner::query()->create([
+            'company_id' => $this->company->id,
+            'name' => 'Rafiq Partner',
+            'phone' => '01799999999',
+            'nid_number' => '1479939603',
+            'address' => 'Dhaka',
+            'payment_method' => 'bkash',
+            'account_number' => '01799999999',
+        ]);
+
+        Livewire::test(ListChannelPartners::class)
+            ->assertOk()
+            ->assertSeeHtml('zz-list-page')
+            ->assertSeeHtml('zz-partner-card')
+            ->assertSee('Rafiq Partner')
+            ->assertSee('Commission due');
+
+        Livewire::test(ListChannelPartners::class)
+            ->searchTable('01799999999')
+            ->assertCanSeeTableRecords([$partner]);
+
+        Livewire::test(ListChannelPartners::class)
+            ->searchTable('1479 939 603')
+            ->assertCanSeeTableRecords([$partner]);
+
+        Livewire::test(ViewChannelPartner::class, ['record' => $partner->getRouteKey()])
+            ->assertOk()
+            ->assertSeeHtml('zz-pd-head')
+            ->assertSeeHtml('zz-pd-facts')
+            ->assertSeeHtml('zz-pd-grid')
+            ->assertSee('Partner details')
+            ->assertSee('Payment account')
+            ->assertSee('1479939603');
+
+        Livewire::test(CreateChannelPartner::class)
+            ->assertOk()
+            ->assertSeeHtml('zz-pf-card');
+    }
+
     public function test_the_partner_id_is_the_nid_and_cannot_repeat(): void
     {
         ChannelPartner::query()->create(['company_id' => $this->company->id, 'name' => 'First', 'phone' => '01711111111', 'nid_number' => '১৪৭৯৯৩৯৬০৩']);

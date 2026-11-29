@@ -8,6 +8,7 @@ use App\Models\Conversation;
 use App\Models\ConversationModeEvent;
 use App\Models\KnowledgeDocument;
 use App\Services\CompanyContext;
+use App\Support\InfoTip;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Textarea;
@@ -16,9 +17,12 @@ use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
+use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -36,7 +40,7 @@ class UnansweredQuestions extends Page implements HasTable
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedQuestionMarkCircle;
 
-    protected string $view = 'filament.pages.sales-automation';
+    protected string $view = 'filament.pages.unanswered-questions';
 
     public static function getNavigationLabel(): string
     {
@@ -46,6 +50,19 @@ class UnansweredQuestions extends Page implements HasTable
     public function getTitle(): string
     {
         return __('Unanswered questions');
+    }
+
+    public function getHeading(): string|Htmlable
+    {
+        return InfoTip::heading(
+            __('Unanswered questions'),
+            __('Questions the AI handed to the team because no saved answer matched. Add a FAQ or knowledge document so it can answer next time.'),
+        );
+    }
+
+    public function getPageClasses(): array
+    {
+        return [...parent::getPageClasses(), 'zz-list-page', 'zz-unanswered-page'];
     }
 
     public static function canAccess(): bool
@@ -74,15 +91,34 @@ class UnansweredQuestions extends Page implements HasTable
             ->defaultSort('created_at', 'desc')
             ->emptyStateHeading(__('No unanswered questions in the last 30 days'))
             ->columns([
-                TextColumn::make('created_at')->label(__('Time'))->dateTime()->sortable(),
-                TextColumn::make('conversation.contact_name')->label(__('Customer'))
-                    ->formatStateUsing(fn ($state, ConversationModeEvent $record): string => $record->conversation?->profileDisplayName() ?? '—'),
-                TextColumn::make('question')->label(__('Customer asked'))->wrap()->limit(160)
-                    ->state(fn (ConversationModeEvent $record): ?string => $this->questionFor($record)),
-                TextColumn::make('note')->label(__('Why the AI handed over'))->wrap()->limit(120),
+                TextColumn::make('created_at')->label(__('Customer'))
+                    ->state(fn (ConversationModeEvent $record): string => $record->conversation?->profileDisplayName() ?? '—')
+                    ->weight('medium')
+                    ->description(fn (ConversationModeEvent $record): string => __('Time :time', ['time' => $record->created_at?->format('d M, H:i') ?? '—']))
+                    ->searchable(query: fn (Builder $query, string $search): Builder => $query
+                        ->whereHas('conversation', fn (Builder $conversation): Builder => $conversation
+                            ->where('contact_name', 'like', "%{$search}%"))),
+
+                TextColumn::make('question')->label(__('Customer asked'))
+                    ->state(fn (ConversationModeEvent $record): ?string => $this->questionFor($record))
+                    ->wrap()
+                    ->limit(180),
+
+                TextColumn::make('note')->label(__('Why the AI handed over'))
+                    ->wrap()
+                    ->limit(140)
+                    ->visibleFrom('lg'),
+
+                ViewColumn::make('phone_card')
+                    ->view('filament.unanswered-questions.card')
+                    ->label('')
+                    ->hiddenFrom('md')
+                    ->extraAttributes(['class' => 'zz-unanswered-card-cell']),
             ])
             ->recordActions([
                 Action::make('addFaq')->label(__('Add FAQ answer'))->icon(Heroicon::OutlinedPlusCircle)
+                    ->button()
+                    ->color('primary')
                     ->visible(fn (): bool => $this->canManage())
                     ->modalHeading(__('Add a FAQ answer'))
                     ->modalDescription(__('The answer is sent to the customer exactly as written when their message contains one of the keywords.'))
@@ -107,6 +143,8 @@ class UnansweredQuestions extends Page implements HasTable
                         Notification::make()->title(__('FAQ answer saved'))->success()->send();
                     }),
                 Action::make('addKnowledge')->label(__('Add to knowledge base'))->icon(Heroicon::OutlinedBookOpen)
+                    ->button()
+                    ->color('gray')
                     ->visible(fn (): bool => $this->canManage())
                     ->modalHeading(__('Add to knowledge base'))
                     ->modalDescription(__('The AI can find this text when a customer asks something similar. It is sent to the customer exactly as written, so use full sentences with the real numbers.'))
@@ -126,6 +164,8 @@ class UnansweredQuestions extends Page implements HasTable
                         Notification::make()->title(__('Knowledge document saved'))->success()->send();
                     }),
                 Action::make('inbox')->label(__('Open inbox'))->icon(Heroicon::OutlinedChatBubbleLeftRight)
+                    ->iconButton()
+                    ->color('gray')
                     ->url(fn (ConversationModeEvent $record): string => Inbox::getUrl(['conversation' => $record->conversation_id, 'status' => 'all'])),
             ]);
     }

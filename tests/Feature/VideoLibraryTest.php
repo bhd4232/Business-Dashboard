@@ -84,7 +84,8 @@ class VideoLibraryTest extends TestCase
         $this->actingAs($this->user($company))
             ->withSession(['current_company_id' => $company->getKey()])
             ->get($this->url)
-            ->assertOk();
+            ->assertOk()
+            ->assertSee('zz-video-library-page');
 
         $this->actingAs($this->user($company, 'sales_staff'))
             ->withSession(['current_company_id' => $company->getKey()])
@@ -121,6 +122,24 @@ class VideoLibraryTest extends TestCase
             ->filterTable('is_favorite', true)
             ->assertCanSeeTableRecords([$starred])
             ->assertCanNotSeeTableRecords([$plain]);
+    }
+
+    public function test_gallery_status_and_search_controls_filter_the_table(): void
+    {
+        $company = $this->company();
+        $user = $this->user($company);
+        $completed = $this->video($company, $user, ['prompt' => 'completed marketing clip', 'status' => GeneratedVideo::STATUS_COMPLETED]);
+        $failed = $this->video($company, $user, ['prompt' => 'failed marketing clip', 'status' => GeneratedVideo::STATUS_FAILED]);
+
+        Livewire::actingAs($user)
+            ->test(VideoLibrary::class)
+            ->set('libraryStatus', 'failed')
+            ->assertCanSeeTableRecords([$failed])
+            ->assertCanNotSeeTableRecords([$completed])
+            ->set('libraryStatus', null)
+            ->set('librarySearch', 'completed marketing')
+            ->assertCanSeeTableRecords([$completed])
+            ->assertCanNotSeeTableRecords([$failed]);
     }
 
     public function test_favourite_action_toggles_the_star(): void

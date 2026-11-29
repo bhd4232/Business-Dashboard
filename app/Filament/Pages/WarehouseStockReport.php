@@ -11,6 +11,7 @@ use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Filters\Filter;
@@ -46,6 +47,12 @@ class WarehouseStockReport extends Page implements HasTable
         return __('Stock by warehouse');
     }
 
+    /** @return array<int, string> */
+    public function getPageClasses(): array
+    {
+        return [...parent::getPageClasses(), 'zz-list-page', 'zz-stock-report-page'];
+    }
+
     public static function canAccess(): bool
     {
         return auth()->user()?->hasPermission('inventory.view') ?? false;
@@ -69,12 +76,17 @@ class WarehouseStockReport extends Page implements HasTable
                     ->label(__('Product'))
                     ->searchable()
                     ->sortable()
-                    ->wrap(),
+                    ->wrap()
+                    ->description(fn (Product $record): ?string => trim(
+                        ($record->sku ? __('SKU').': '.$record->sku : '').
+                        ($record->category ? ' · '.$record->category->name : ''),
+                        ' ·',
+                    ) ?: null),
 
                 TextColumn::make('sku')
                     ->label(__('SKU'))
                     ->searchable()
-                    ->toggleable(),
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('category.name')
                     ->label(__('Category'))
@@ -100,6 +112,12 @@ class WarehouseStockReport extends Page implements HasTable
                     ->formatStateUsing(fn (string $state): string => __(Lang::map(Product::STATUSES)[$state] ?? $state))
                     ->color(fn (string $state): string => $state === Product::STATUS_COMING_SOON ? 'warning' : 'success')
                     ->toggleable(),
+
+                ViewColumn::make('phone_card')
+                    ->view('filament.warehouse-stock-report.card')
+                    ->label('')
+                    ->hiddenFrom('md')
+                    ->extraAttributes(['class' => 'zz-stock-report-card-cell']),
             ])
             ->filters([
                 SelectFilter::make('warehouse_id')
@@ -123,7 +141,9 @@ class WarehouseStockReport extends Page implements HasTable
                     ->toggle(),
             ])
             ->defaultSort('name')
-            ->paginated([25, 50, 100]);
+            ->paginated([25, 50, 100])
+            ->emptyStateHeading(__('No products in this view'))
+            ->emptyStateDescription(__('Try another warehouse or turn off Low stock only.'));
     }
 
     /**
@@ -167,7 +187,7 @@ class WarehouseStockReport extends Page implements HasTable
         return $query->whereRaw("({$warehouseStock}) <= products.reorder_level", [$warehouseId, $warehouseId]);
     }
 
-    protected function warehouseStock(Product $product): int
+    public function warehouseStock(Product $product): int
     {
         $warehouseId = (int) ($this->tableFilters['warehouse_id']['value'] ?? 0);
 
@@ -178,7 +198,7 @@ class WarehouseStockReport extends Page implements HasTable
         return app(StockMovementService::class)->stockForProductInWarehouse((int) $product->getKey(), $warehouseId);
     }
 
-    protected function selectedWarehouse(): ?Warehouse
+    public function selectedWarehouse(): ?Warehouse
     {
         $warehouseId = (int) ($this->tableFilters['warehouse_id']['value'] ?? 0);
 

@@ -6,6 +6,7 @@ use App\Models\Supplier;
 use Filament\Infolists\Components\IconEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 
 class SupplierInfolist
@@ -15,26 +16,13 @@ class SupplierInfolist
         return $schema
             ->columns(1)
             ->components([
-                Section::make(__('Supplier'))
-                    ->columnSpanFull()
-                    ->schema([
-                        TextEntry::make('name'),
-                        TextEntry::make('company_name')->label(__('Company')),
-                        TextEntry::make('phone'),
-                        TextEntry::make('email'),
-                        IconEntry::make('is_active')->boolean(),
-                    ])
-                    ->columns(2),
-
-                Section::make(__('Balance'))
-                    ->columnSpanFull()
-                    ->schema([
-                        TextEntry::make('opening_balance')->moneyWithoutTrailingZeroes('BDT'),
-                        TextEntry::make('current_balance')->moneyWithoutTrailingZeroes('BDT'),
-                    ])
-                    ->columns(2),
+                View::make('filament.suppliers.view-head')->columnSpanFull(),
+                View::make('filament.suppliers.view-facts')->columnSpanFull(),
+                View::make('filament.suppliers.view-details')->columnSpanFull(),
 
                 Section::make(__('Supplier account'))
+                    ->icon('heroicon-o-scale')
+                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                     ->infoTip(__('What we still owe this supplier, from his goods received, the goods he took and the advance he collected. The invoice balance above is separate.'))
                     ->columnSpanFull()
                     ->visible(fn (Supplier $record): bool => $record->hasConsignmentAccount())
@@ -63,7 +51,6 @@ class SupplierInfolist
                     ])
                     ->columns(3),
 
-                TextEntry::make('address')->columnSpanFull(),
             ]);
     }
 }

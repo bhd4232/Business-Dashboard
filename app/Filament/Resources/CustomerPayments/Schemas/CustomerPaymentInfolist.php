@@ -2,8 +2,7 @@
 
 namespace App\Filament\Resources\CustomerPayments\Schemas;
 
-use Filament\Infolists\Components\TextEntry;
-use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 
 class CustomerPaymentInfolist
@@ -11,16 +10,9 @@ class CustomerPaymentInfolist
     public static function configure(Schema $schema): Schema
     {
         return $schema->columns(1)->components([
-            Section::make(__('Payment'))->columnSpanFull()->schema([
-                TextEntry::make('payment_number')->label(__('Payment Number')),
-                TextEntry::make('customer.name')->label(__('Customer')),
-                TextEntry::make('account.name')->label(__('Account')),
-                TextEntry::make('payment_date')->date(),
-                TextEntry::make('amount')->moneyWithoutTrailingZeroes('BDT'),
-                TextEntry::make('method')->badge(),
-                TextEntry::make('reference'),
-            ])->columns(2),
-            TextEntry::make('note')->columnSpanFull(),
+            View::make('filament.customer-payments.view-head')->columnSpanFull(),
+            View::make('filament.customer-payments.view-facts')->columnSpanFull(),
+            View::make('filament.customer-payments.view-details')->columnSpanFull(),
         ]);
     }
 }

@@ -5,8 +5,8 @@ namespace App\Filament\Pages;
 use App\Filament\Clusters\Crm;
 use App\Filament\Concerns\InEmailsMenu;
 use App\Filament\Pages\Concerns\ManagesEmailRules;
-use App\Models\Company;
 use App\Jobs\ImportImapMailJob;
+use App\Models\Company;
 use App\Models\EmailAiRun;
 use App\Models\EmailImport;
 use App\Models\EmailLabel;
@@ -17,6 +17,7 @@ use App\Services\Email\EmailProvider;
 use App\Services\Email\EmailUsageService;
 use App\Services\Email\Inbox\EmailAutoReplier;
 use App\Services\StorefrontNotificationService;
+use App\Support\InfoTip;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
@@ -28,6 +29,7 @@ use Filament\Pages\Page;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
@@ -83,6 +85,19 @@ class EmailInboxSettings extends Page
     public function getTitle(): string
     {
         return __('Email inbox settings');
+    }
+
+    public function getHeading(): string|Htmlable
+    {
+        return InfoTip::heading(
+            __('Email inbox settings'),
+            __('How this mailbox receives and sends, how the Inbox behaves, and its labels, rules and AI log.'),
+        );
+    }
+
+    public function getPageClasses(): array
+    {
+        return [...parent::getPageClasses(), 'zz-mail-settings-page'];
     }
 
     public static function canAccess(): bool

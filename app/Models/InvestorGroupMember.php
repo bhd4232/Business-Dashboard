@@ -81,11 +81,19 @@ class InvestorGroupMember extends Model
         });
 
         static::deleting(function (self $member): void {
+            // Only GroupDepositCorrectionService sets this (a wrong deposit removed on purpose, with its money reversed).
+            if ($member->removalAllowed) {
+                return;
+            }
+
             if (! $member->group?->isOpen() || $member->investments()->exists() || filled($member->withdrawal_voucher_id)) {
                 throw ValidationException::withMessages(['status' => __('A member is kept as a record once the group has run or the member has withdrawn.')]);
             }
         });
     }
+
+    /** Set by GroupDepositCorrectionService only; lets `deleting` pass for a removal that reverses the money. */
+    public bool $removalAllowed = false;
 
     public function group(): BelongsTo
     {

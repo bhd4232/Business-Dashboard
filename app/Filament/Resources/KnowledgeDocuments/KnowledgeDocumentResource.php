@@ -11,6 +11,7 @@ use App\Filament\Resources\KnowledgeDocuments\Pages\TrashedKnowledgeDocuments;
 use App\Models\KnowledgeDocument;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\EditAction;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Textarea;
@@ -22,8 +23,9 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
-use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
+use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
@@ -83,24 +85,27 @@ class KnowledgeDocumentResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->columns(1)->components([
-            Section::make(__('Document'))->columnSpanFull()->schema([
-                TextInput::make('title')
-                    ->label(__('Title'))
-                    ->required()
-                    ->maxLength(255),
-                Textarea::make('content')
-                    ->label(__('Content'))
-                    ->required()
-                    ->rows(16)
-                    ->maxLength(KnowledgeDocument::MAX_CONTENT)
-                    ->infoTip(__('Write one topic under each heading (a line starting with #). The AI picks a short passage of up to about 700 characters and it is sent to the customer exactly as written, so put full sentences with the real numbers here.'))
-                    ->hintAction(static::importAction()),
-                Hidden::make('source_file'),
-                Toggle::make('is_active')
-                    ->label(__('Active'))
-                    ->infoTip(__('Only active documents are used by the AI.'))
-                    ->default(true),
-            ]),
+            Section::make(__('Document'))
+                ->icon('heroicon-o-book-open')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
+                ->columnSpanFull()->schema([
+                    TextInput::make('title')
+                        ->label(__('Title'))
+                        ->required()
+                        ->maxLength(255),
+                    Textarea::make('content')
+                        ->label(__('Content'))
+                        ->required()
+                        ->rows(16)
+                        ->maxLength(KnowledgeDocument::MAX_CONTENT)
+                        ->infoTip(__('Write one topic under each heading (a line starting with #). The AI picks a short passage of up to about 700 characters and it is sent to the customer exactly as written, so put full sentences with the real numbers here.'))
+                        ->hintAction(static::importAction()),
+                    Hidden::make('source_file'),
+                    Toggle::make('is_active')
+                        ->label(__('Active'))
+                        ->infoTip(__('Only active documents are used by the AI.'))
+                        ->default(true),
+                ])->columns(['default' => 1, 'md' => 2]),
         ]);
     }
 
@@ -139,12 +144,45 @@ class KnowledgeDocumentResource extends Resource
 
     public static function table(Table $table): Table
     {
-        return $table->defaultSort('updated_at', 'desc')->columns([
-            TextColumn::make('title')->label(__('Title'))->searchable()->limit(60),
-            TextColumn::make('source_file')->label(__('File'))->placeholder('-')->limit(30),
-            IconColumn::make('is_active')->label(__('Active'))->boolean(),
-            TextColumn::make('updated_at')->label(__('Updated'))->dateTime()->sortable(),
-        ]);
+        return $table
+            ->columns([
+                TextColumn::make('title')
+                    ->label(__('Title'))
+                    ->searchable()
+                    ->sortable()
+                    ->description(fn (KnowledgeDocument $record): ?string => filled($record->source_file)
+                        ? __('File').': '.$record->source_file
+                        : null),
+
+                TextColumn::make('is_active')
+                    ->label(__('Active'))
+                    ->badge()
+                    ->formatStateUsing(fn (bool $state): string => $state ? __('Active') : __('Inactive'))
+                    ->color(fn (bool $state): string => $state ? 'success' : 'gray')
+                    ->sortable(),
+
+                TextColumn::make('updated_at')
+                    ->label(__('Updated'))
+                    ->since()
+                    ->sortable(),
+
+                ViewColumn::make('phone_card')
+                    ->view('filament.knowledge-documents.list-card')
+                    ->label('')
+                    ->hiddenFrom('md')
+                    ->extraAttributes(['class' => 'zz-knowledge-card-cell']),
+            ])
+            ->filters([
+                TernaryFilter::make('is_active')->label(__('Active status')),
+            ])
+            ->defaultSort('updated_at', 'desc')
+            ->recordActions([
+                EditAction::make()
+                    ->button()
+                    ->color('primary'),
+            ])
+            ->emptyStateHeading(__('No knowledge documents yet'))
+            ->emptyStateDescription(__('Add a document the AI can answer from.'));
     }
 
     public static function getPages(): array

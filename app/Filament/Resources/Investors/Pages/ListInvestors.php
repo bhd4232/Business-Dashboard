@@ -2,16 +2,21 @@
 
 namespace App\Filament\Resources\Investors\Pages;
 
+use App\Filament\Concerns\HasListPageDesign;
 use App\Filament\Resources\InvestorDrafts\InvestorDraftResource;
 use App\Filament\Resources\Investors\InvestorResource;
 use App\Models\InvestorDraft;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
+use Filament\Schemas\Components\EmbeddedTable;
+use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 
 class ListInvestors extends ListRecords
 {
+    use HasListPageDesign;
+
     protected static string $resource = InvestorResource::class;
 
     /**
@@ -33,6 +38,21 @@ class ListInvestors extends ListRecords
         $this->handleTableFilterUpdates();
     }
 
+    /** The group picker on the table toolbar: same idea as the project picker, writing into the "Group" filter. */
+    public function setGroupFilter(?string $groupId): void
+    {
+        $values = [];
+
+        if (filled($groupId) && array_key_exists((int) $groupId, InvestorResource::groupFilterOptions())) {
+            $values = [(string) (int) $groupId];
+        }
+
+        data_set($this->tableFilters, 'group.values', $values);
+        data_set($this->tableDeferredFilters, 'group.values', $values);
+
+        $this->handleTableFilterUpdates();
+    }
+
     protected function getHeaderActions(): array
     {
         return [
@@ -46,5 +66,12 @@ class ListInvestors extends ListRecords
                 ->url(fn (): string => InvestorDraftResource::getUrl('index')),
             CreateAction::make(),
         ];
+    }
+
+    public function content(Schema $schema): Schema
+    {
+        return parent::content($schema)->components([
+            EmbeddedTable::make(),
+        ]);
     }
 }

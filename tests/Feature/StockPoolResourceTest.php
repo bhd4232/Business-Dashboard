@@ -87,6 +87,40 @@ class StockPoolResourceTest extends TestCase
         $this->assertSame(10, $this->mirror->stock);
     }
 
+    public function test_pool_list_forms_and_trash_use_the_compact_cards(): void
+    {
+        $pool = StockPool::query()->create(['source_product_id' => $this->source->id]);
+        StockPoolResource::syncMembers($pool, [$this->mirror->id]);
+
+        $this->withSession(['current_company_id' => $this->international->getKey()]);
+
+        $this->get(StockPoolResource::getUrl('index'))
+            ->assertOk()
+            ->assertSee($this->source->name)
+            ->assertSee('zz-list-page')
+            ->assertSee('zz-pool-card', false)
+            ->assertSee(__('Link products'))
+            ->assertSee(__('Pools into'));
+
+        $this->get(StockPoolResource::getUrl('create'))
+            ->assertOk()
+            ->assertSee(__('Shared Stock'))
+            ->assertSee('zz-pv zz-pf-card', false);
+
+        $this->get(StockPoolResource::getUrl('edit', ['record' => $pool]))
+            ->assertOk()
+            ->assertSee(__('Save changes'))
+            ->assertSee('zz-pv zz-pf-card', false);
+
+        $pool->delete();
+
+        $this->get(StockPoolResource::getUrl('trash'))
+            ->assertOk()
+            ->assertSee('zz-list-page')
+            ->assertSee('zz-pool-card', false)
+            ->assertSee(__('Restore'));
+    }
+
     public function test_non_super_admin_cannot_view_or_create_pools(): void
     {
         $this->actingAs(User::factory()->create(['role' => 'sales_staff', 'is_active' => true]));

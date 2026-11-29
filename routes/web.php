@@ -851,6 +851,14 @@ Route::middleware('auth')->group(function (): void {
         ->whereNumber('payout')
         ->name('investments.reports.investor-payout');
 
+    Route::get('/admin/investments/projects/{project}/profit-share', [InvestmentReportController::class, 'profitShare'])
+        ->whereNumber('project')
+        ->name('investments.reports.profit-share');
+
+    Route::get('/admin/investments/projects/{project}/profit-share/investors/{investor}', [InvestmentReportController::class, 'profitShareInvestor'])
+        ->whereNumber(['project', 'investor'])
+        ->name('investments.reports.profit-share-investor');
+
     Route::get('/admin/investments/projects/{project}/register', [InvestmentReportController::class, 'projectRegister'])
         ->whereNumber('project')
         ->name('investments.reports.project-register');

@@ -10,14 +10,31 @@
             </p>
         </x-filament::section>
     @else
-        @if ($this->proposal())
-            <x-filament::section icon="heroicon-o-sparkles" icon-color="primary">
-                <p class="text-sm">
-                    {{ __('Prefilled from an AI recommendation — review everything below before creating the campaign.') }}
-                </p>
-            </x-filament::section>
-        @endif
+        <div class="zz-mac-form">
+            @if ($this->proposal())
+                <div class="zz-mac-ai-note">
+                    <x-filament::icon icon="heroicon-o-sparkles" class="zz-mac-ai-icon" />
+                    <div>
+                        <b>{{ __('Prefilled from an AI recommendation') }}</b>
+                        <span>{{ __('Review everything below before creating the campaign.') }}</span>
+                    </div>
+                </div>
+            @endif
 
-        {{ $this->form }}
+            {{ $this->form }}
+
+            <div class="zz-mac-footer">
+                <a href="{{ \App\Filament\Pages\MetaAdsDashboard::getUrl() }}" class="zz-mac-cancel">{{ __('Cancel') }}</a>
+                <x-filament::button
+                    wire:click="submit"
+                    wire:loading.attr="disabled"
+                    wire:target="submit"
+                    icon="heroicon-o-plus-circle"
+                    class="zz-mac-save"
+                >
+                    {{ __('Create Campaign (Paused)') }}
+                </x-filament::button>
+            </div>
+        </div>
     @endif
 </x-filament-panels::page>

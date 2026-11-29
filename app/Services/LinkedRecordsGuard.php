@@ -73,6 +73,7 @@ class LinkedRecordsGuard
             'profit_proposals' => ['project_id'],
             'project_cost_items' => ['project_id'],
             'project_milestones' => ['project_id'],
+            'project_profit_reports' => ['project_id'],
             'project_reports' => ['project_id'],
             'project_settlements' => ['project_id'],
             'project_updates' => ['project_id'],

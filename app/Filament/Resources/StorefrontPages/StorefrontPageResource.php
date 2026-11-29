@@ -30,11 +30,14 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
-use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
+use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema as SchemaFacade;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class StorefrontPageResource extends Resource
@@ -51,14 +54,29 @@ class StorefrontPageResource extends Resource
 
     protected static ?int $navigationSort = 2;
 
-    protected static ?string $navigationLabel = 'Pages';
-
     protected static ?string $recordTitleAttribute = 'title';
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Pages');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('Storefront page');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Storefront Pages');
+    }
 
     public static function form(Schema $schema): Schema
     {
         return $schema->columns(1)->components([
             Section::make(__('Page'))
+                ->icon('heroicon-o-document-text')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                 ->columnSpanFull()
                 ->infoTip(__('Create public storefront pages such as About, Return Policy, Privacy Policy, and Terms.'))
                 ->schema([
@@ -86,11 +104,13 @@ class StorefrontPageResource extends Resource
                         ->infoTip(__('Unpublished pages return a 404 publicly.')),
                     ...BanglaCompanion::pair(
                         TextInput::make('title')
+                            ->label(__('Title'))
                             ->required()
                             ->maxLength(255),
                         'title',
                     ),
                     TextInput::make('slug')
+                        ->label(__('Slug'))
                         ->required()
                         ->maxLength(120)
                         ->alphaDash()
@@ -99,14 +119,28 @@ class StorefrontPageResource extends Resource
                         ->infoTip(__('Used in the public URL: /pages/your-slug')),
                     ...BanglaCompanion::pair(
                         Textarea::make('excerpt')
+                            ->label(__('Excerpt'))
                             ->rows(2)
                             ->maxLength(500)
                             ->infoTip(__('Short subtitle shown under the page title.'))
                             ->columnSpanFull(),
                         'excerpt',
                     ),
+                    TextInput::make('sort_order')
+                        ->label(__('Sort order'))
+                        ->numeric()
+                        ->default(0)
+                        ->minValue(0),
+                ])
+                ->columns(['default' => 1, 'md' => 2]),
+
+            Section::make(__('Cover image'))
+                ->icon('heroicon-o-photo')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
+                ->columnSpanFull()
+                ->schema([
                     FileUpload::make('cover_image')
-                        ->label(__('Cover image (optional)'))
+                        ->label(__('Cover image'))
                         ->infoTip(__('Wide banner shown at the top of the page. Automatically compressed to WebP on upload.'))
                         ->image()
                         ->maxSize(2048)
@@ -118,84 +152,120 @@ class StorefrontPageResource extends Resource
                         ->disabled(fn (Get $get, ?StorefrontPage $record): bool => ! CompanyMedia::canResolve($record, $get('company_id')))
                         ->imageEditor()
                         ->saveUploadedFileUsing(static::optimizeImageUpload())
-                        ->hintAction(static::selectFromMediaHubAction())
-                        ->columnSpanFull(),
+                        ->hintAction(static::selectFromMediaHubAction()),
+                ]),
+
+            Section::make(__('Content'))
+                ->icon('heroicon-o-document-text')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
+                ->columnSpanFull()
+                ->schema([
                     ...BanglaCompanion::pair(
                         RichEditor::make('content')
+                            ->hiddenLabel()
                             ->required()
                             ->columnSpanFull(),
                         'content',
                     ),
-                    TextInput::make('sort_order')
-                        ->numeric()
-                        ->default(0)
-                        ->minValue(0),
-                ])
-                ->columns(2),
+                ]),
 
             Section::make(__('SEO'))
+                ->icon('heroicon-o-magnifying-glass')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                 ->columnSpanFull()
                 ->schema([
                     ...BanglaCompanion::pair(
                         TextInput::make('meta_title')
+                            ->label(__('Meta title'))
                             ->maxLength(70),
                         'meta_title',
                     ),
                     ...BanglaCompanion::pair(
                         Textarea::make('meta_description')
+                            ->label(__('Meta description'))
                             ->rows(3)
                             ->maxLength(160)
                             ->columnSpanFull(),
                         'meta_description',
                     ),
                 ])
-                ->columns(2),
+                ->columns(['default' => 1, 'md' => 2]),
         ]);
     }
 
     public static function table(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['company', 'storefrontSetting']))
             ->columns([
+                ViewColumn::make('cover')
+                    ->view('filament.storefront-pages.table-cover')
+                    ->label(__('Image')),
+
                 TextColumn::make('title')
+                    ->label(__('Page'))
                     ->searchable()
-                    ->sortable(),
+                    ->sortable()
+                    ->description(fn (StorefrontPage $record): ?string => $record->excerpt
+                        ? Str::limit((string) $record->excerpt, 90)
+                        : null),
+
                 TextColumn::make('slug')
+                    ->label(__('Slug'))
                     ->badge()
                     ->searchable(),
-                TextColumn::make('company.name')
-                    ->label(__('Company'))
-                    ->searchable()
-                    ->sortable(),
                 TextColumn::make('show_on')
-                    ->label(__('Show on'))
-                    ->state(fn (StorefrontPage $record): string => $record->storefrontSetting?->siteTypeLabel() ?? __('All sites'))
+                    ->label(__('Site'))
                     ->badge()
+                    ->state(fn (StorefrontPage $record): string => $record->storefrontSetting?->siteTypeLabel() ?? __('All sites'))
+                    ->description(fn (StorefrontPage $record): ?string => $record->company?->name)
                     ->color(fn (StorefrontPage $record): string => match (true) {
                         $record->storefront_setting_id === null => 'gray',
                         (bool) $record->storefrontSetting?->isNextjs() => 'success',
                         default => 'info',
                     }),
-                IconColumn::make('is_published')
+                TextColumn::make('is_published')
                     ->label(__('Published'))
-                    ->boolean()
+                    ->badge()
+                    ->formatStateUsing(fn (bool $state): string => $state ? __('Published') : __('Draft'))
+                    ->color(fn (bool $state): string => $state ? 'success' : 'gray')
                     ->sortable(),
+
                 TextColumn::make('sort_order')
+                    ->label(__('Sort order'))
                     ->sortable(),
+
                 TextColumn::make('updated_at')
+                    ->label(__('Updated'))
                     ->dateTime()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
+
+                ViewColumn::make('phone_card')
+                    ->view('filament.storefront-pages.list-card')
+                    ->label('')
+                    ->hiddenFrom('md')
+                    ->extraAttributes(['class' => 'zz-page-card-cell']),
+            ])
+            ->filters([
+                TernaryFilter::make('is_published')
+                    ->label(__('Published'))
+                    ->trueLabel(__('Published'))
+                    ->falseLabel(__('Draft')),
             ])
             ->defaultSort('sort_order')
             ->recordActions([
-                EditAction::make(),
+                EditAction::make()
+                    ->button()
+                    ->color('primary'),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
                 ]),
-            ]);
+            ])
+            ->emptyStateHeading(__('No storefront pages yet'))
+            ->emptyStateDescription(__('Create About, Return Policy, Privacy Policy and other public pages.'));
     }
 
     public static function canViewAny(): bool

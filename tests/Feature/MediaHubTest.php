@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Resources\Categories\Pages\CreateCategory;
 use App\Filament\Resources\Categories\Pages\EditCategory;
 use App\Filament\Resources\Media\MediaResource;
 use App\Filament\Resources\Media\Pages\ListMedia;
@@ -63,7 +64,7 @@ class MediaHubTest extends TestCase
         app(CompanyContext::class)->set($company);
         $this->actingAs($user);
 
-        Livewire::test(\App\Filament\Resources\Categories\Pages\CreateCategory::class)
+        Livewire::test(CreateCategory::class)
             ->fillForm([
                 'name' => 'Solar Fans',
                 'slug' => 'solar-fans',
@@ -118,8 +119,8 @@ class MediaHubTest extends TestCase
         ]);
 
         Livewire::test(ListMedia::class)
-            ->callTableAction('delete', $media, data: ['confirmation' => 'delete-me.jpg'])
-            ->assertHasNoTableActionErrors();
+            ->callTableBulkAction('delete', [$media], data: ['confirmation' => 'DELETE'])
+            ->assertHasNoTableBulkActionErrors();
 
         $this->assertModelMissing($media);
         $this->assertFalse(Storage::disk('public')->exists($path));

@@ -20,6 +20,8 @@ class AdvanceInvestorGroups extends Command
 {
     protected $signature = 'investments:advance-groups
         {--company= : Company id (default: every active company)}
+        {--catch-up : Create every missing past project of a running group in one go (also when Automatic cycles are off)}
+        {--group= : Group id or group code (default: every running group)}
         {--dry-run : Show what would happen and change nothing}';
 
     protected $description = 'Close finished group projects and start the next one (every 2 calendar months), for groups with Automatic cycles on.';
@@ -53,13 +55,22 @@ class AdvanceInvestorGroups extends Command
         $today = InvestorGroupCycleService::today($company->timezone);
         $dryRun = (bool) $this->option('dry-run');
 
+        $catchUp = (bool) $this->option('catch-up');
+
         $groups = InvestorGroup::query()
             ->where('status', InvestorGroup::STATUS_RUNNING)
-            ->where('auto_cycle', true)
+            ->when(! $catchUp, fn ($query) => $query->where('auto_cycle', true))
+            ->when($this->option('group'), fn ($query, $key) => $query->where(fn ($q) => $q->whereKey(is_numeric($key) ? (int) $key : 0)->orWhere('group_code', $key)))
             ->orderBy('id')
             ->get();
 
         foreach ($groups as $group) {
+            if ($catchUp) {
+                $this->catchUp($cycles, $group, $today, $company->name, $dryRun);
+
+                continue;
+            }
+
             $decision = $dryRun ? $cycles->decide($group, $today) : $cycles->advance($group, $today);
             $label = "{$company->name} / {$group->group_code}";
 
@@ -70,6 +81,41 @@ class AdvanceInvestorGroups extends Command
                 default => null,
             };
         }
+    }
+
+    /**
+     * Owner (2026-11-24): old data is being entered, so a group whose start date is in the past
+     * gets every missing 2-month project at once (each earlier one closed, the current one running).
+     */
+    private function catchUp(InvestorGroupCycleService $cycles, InvestorGroup $group, \Carbon\CarbonInterface $today, string $company, bool $dryRun): void
+    {
+        $label = "{$company} / {$group->group_code}";
+
+        if ($dryRun) {
+            $decision = $cycles->decide($group, $today);
+            $missing = in_array($decision['action'], [InvestorGroupCycleService::BEHIND, InvestorGroupCycleService::ADVANCE], true) ? $decision['behind_by'] + 1 : 0;
+            $this->info("{$label}: would create {$missing} project(s).");
+
+            return;
+        }
+
+        $created = 0;
+
+        for ($i = 0; $i < 120; $i++) {
+            $decision = $cycles->advance($group->refresh(), $today, confirmCatchUp: true);
+
+            if ($decision['created'] === null) {
+                if ($decision['action'] === InvestorGroupCycleService::NO_MEMBERS) {
+                    $this->warn("{$label}: a project is over but no active member is left. Stopped.");
+                }
+
+                break;
+            }
+
+            $created++;
+        }
+
+        $this->info("{$label}: {$created} project(s) created.");
     }
 
     /** @param  array<string, mixed>  $decision */

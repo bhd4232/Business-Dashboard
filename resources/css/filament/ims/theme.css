@@ -1,5 +1,7 @@
 @import '../../../../vendor/filament/filament/resources/css/theme.css';
 @import '../anek-bangla.css';
+@import '../header-menu.css';
+@import '../ims-shared-pages.css';
 
 /*
  * IMS v2's own Filament theme, shared by the investor portal and the IMS

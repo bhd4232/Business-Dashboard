@@ -30,6 +30,7 @@ use App\Support\StorefrontThemeRegistry;
 use BackedEnum;
 use Closure;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -49,9 +50,9 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
-use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
@@ -74,9 +75,22 @@ class StorefrontSettingResource extends Resource
 
     protected static ?int $navigationSort = 1;
 
-    protected static ?string $navigationLabel = 'Site Theme';
-
     protected static ?string $recordTitleAttribute = 'company.name';
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Site Theme');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('Storefront setting');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Storefront Settings');
+    }
 
     public static function form(Schema $schema): Schema
     {
@@ -1689,22 +1703,21 @@ class StorefrontSettingResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['company']))
             ->columns([
                 ImageColumn::make('logo')
+                    ->label('')
                     ->state(fn (StorefrontSetting $record): ?string => CompanyMedia::publicUrl($record->logo, $record))
                     ->height(36)
                     ->square()
                     ->toggleable(),
+
                 TextColumn::make('company.name')
-                    ->label(__('Company'))
-                    ->searchable()
-                    ->sortable(),
-                TextColumn::make('site_type')
                     ->label(__('Site'))
-                    ->state(fn (StorefrontSetting $record): string => $record->siteTypeLabel())
-                    ->badge()
-                    ->color(fn (StorefrontSetting $record): string => $record->isNextjs() ? 'success' : 'info')
-                    ->sortable(),
+                    ->searchable()
+                    ->sortable()
+                    ->description(fn (StorefrontSetting $record): string => $record->siteTypeLabel()),
+
                 TextColumn::make('site_domain')
                     ->label(__('Domain'))
                     ->state(fn (StorefrontSetting $record): ?string => $record->siteDomain())
@@ -1713,82 +1726,107 @@ class StorefrontSettingResource extends Resource
                             ->where('nextjs_site_domain', 'like', "%{$search}%")
                             ->orWhereHas('company', fn (Builder $company): Builder => $company->where('domain', 'like', "%{$search}%")),
                     ))
-                    ->placeholder('-'),
-                IconColumn::make('site_domain_verified')
-                    ->label(__('Domain Verified'))
-                    ->state(fn (StorefrontSetting $record): bool => $record->isNextjs() ? (bool) $record->nextjs_site_domain_verified : (bool) $record->company?->domain_verified)
-                    ->boolean()
-                    ->toggleable(),
-                IconColumn::make('is_published')
-                    ->label(__('Published'))
-                    ->boolean()
-                    ->sortable(),
+                    ->placeholder('—')
+                    ->description(fn (StorefrontSetting $record): string => $record->isNextjs()
+                        ? ($record->nextjs_site_domain_verified ? __('Verified') : __('Not verified'))
+                        : ($record->company?->domain_verified ? __('Verified') : __('Not verified'))),
+
                 TextColumn::make('storefront_theme')
                     ->label(__('Theme'))
+                    ->badge()
                     ->formatStateUsing(fn (?string $state): string => StorefrontThemeRegistry::themeOptions()[StorefrontThemeRegistry::normalizeTheme($state)])
-                    ->badge()
+                    ->description(fn (StorefrontSetting $record): string => StorefrontThemeRegistry::templateOptions($record->storefrontTheme())[$record->homepageTemplate()])
                     ->sortable(),
-                TextColumn::make('homepage_template')
-                    ->label(__('Homepage'))
-                    ->formatStateUsing(fn (?string $state, StorefrontSetting $record): string => StorefrontThemeRegistry::templateOptions($record->storefrontTheme())[$record->homepageTemplate()])
+
+                TextColumn::make('is_published')
+                    ->label(__('Published'))
                     ->badge()
-                    ->toggleable(),
+                    ->formatStateUsing(fn (bool $state): string => $state ? __('Published') : __('Draft'))
+                    ->color(fn (bool $state): string => $state ? 'success' : 'gray')
+                    ->sortable(),
+
                 TextColumn::make('launch_readiness')
                     ->label(__('Launch Readiness'))
                     ->state(fn (StorefrontSetting $record): string => self::readinessSummary($record))
                     ->badge()
-                    ->color(fn (StorefrontSetting $record): string => self::readinessColor($record)),
+                    ->color(fn (StorefrontSetting $record): string => self::readinessColor($record))
+                    ->description(fn (StorefrontSetting $record): ?string => self::missingSetup($record) ?: null),
+
                 TextColumn::make('storefront_products_count')
                     ->label(__('Products'))
                     ->state(fn (StorefrontSetting $record): int => self::productCount($record))
                     ->badge()
-                    ->toggleable(),
+                    ->toggleable(isToggledHiddenByDefault: true),
+
                 TextColumn::make('storefront_pages_count')
                     ->label(__('Pages'))
                     ->state(fn (StorefrontSetting $record): int => self::pageCount($record))
                     ->badge()
-                    ->toggleable(),
+                    ->toggleable(isToggledHiddenByDefault: true),
+
                 TextColumn::make('missing_setup')
                     ->label(__('Missing Setup'))
                     ->state(fn (StorefrontSetting $record): string => self::missingSetup($record))
                     ->wrap()
-                    ->toggleable(),
+                    ->toggleable(isToggledHiddenByDefault: true),
+
                 TextColumn::make('theme_color')
-                    ->badge(),
+                    ->label(__('Theme colour'))
+                    ->badge()
+                    ->toggleable(isToggledHiddenByDefault: true),
+
                 TextColumn::make('whatsapp_number')
-                    ->placeholder('-')
-                    ->toggleable(),
+                    ->label(__('WhatsApp'))
+                    ->placeholder('—')
+                    ->toggleable(isToggledHiddenByDefault: true),
+
                 TextColumn::make('updated_at')
+                    ->label(__('Updated'))
                     ->dateTime()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
+
+                ViewColumn::make('phone_card')
+                    ->view('filament.storefront-settings.list-card')
+                    ->label('')
+                    ->hiddenFrom('md')
+                    ->extraAttributes(['class' => 'zz-storefront-setting-card-cell']),
             ])
             ->recordActions([
-                EditAction::make(),
-                Action::make('preview')
-                    ->label(__('Preview'))
-                    ->icon('heroicon-o-eye')
-                    ->url(fn (StorefrontSetting $record): string => self::previewUrl($record))
-                    ->openUrlInNewTab()
-                    ->visible(fn (StorefrontSetting $record): bool => $record->isBlade()),
-                Action::make('openSite')
-                    ->label(__('Open Site'))
-                    ->icon('heroicon-o-arrow-top-right-on-square')
-                    ->url(fn (StorefrontSetting $record): string => self::publicUrl($record))
-                    ->openUrlInNewTab()
-                    ->visible(fn (StorefrontSetting $record): bool => $record->isBlade() && filled($record->company?->domain)),
-                Action::make('openNextjsSite')
-                    ->label(__('Open Next.js site'))
-                    ->icon('heroicon-o-computer-desktop')
-                    ->url(fn (StorefrontSetting $record): string => 'https://'.$record->nextjs_site_domain)
-                    ->openUrlInNewTab()
-                    ->visible(fn (StorefrontSetting $record): bool => $record->isNextjs() && filled($record->nextjs_site_domain)),
+                EditAction::make()
+                    ->button()
+                    ->color('primary'),
+                ActionGroup::make([
+                    Action::make('preview')
+                        ->label(__('Preview'))
+                        ->icon('heroicon-o-eye')
+                        ->url(fn (StorefrontSetting $record): string => self::previewUrl($record))
+                        ->openUrlInNewTab()
+                        ->visible(fn (StorefrontSetting $record): bool => $record->isBlade()),
+                    Action::make('openSite')
+                        ->label(__('Open Site'))
+                        ->icon('heroicon-o-arrow-top-right-on-square')
+                        ->url(fn (StorefrontSetting $record): string => self::publicUrl($record))
+                        ->openUrlInNewTab()
+                        ->visible(fn (StorefrontSetting $record): bool => $record->isBlade() && filled($record->company?->domain)),
+                    Action::make('openNextjsSite')
+                        ->label(__('Open Next.js site'))
+                        ->icon('heroicon-o-computer-desktop')
+                        ->url(fn (StorefrontSetting $record): string => 'https://'.$record->nextjs_site_domain)
+                        ->openUrlInNewTab()
+                        ->visible(fn (StorefrontSetting $record): bool => $record->isNextjs() && filled($record->nextjs_site_domain)),
+                ])
+                    ->icon('heroicon-o-ellipsis-horizontal')
+                    ->color('gray')
+                    ->iconButton(),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
                 ]),
-            ]);
+            ])
+            ->emptyStateHeading(__('No storefront sites yet'))
+            ->emptyStateDescription(__('Create a Blade or Next.js site for a company.'));
     }
 
     public static function getEloquentQuery(): Builder

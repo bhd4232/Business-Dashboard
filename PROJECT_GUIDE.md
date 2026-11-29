@@ -309,6 +309,32 @@ tests/Feature/OrderStatusWorkflowTest.php
 
 ### Meta Ads Manager (Phase A: integration/sync/dashboard; Phase B: Pause/Resume + budget editing; Phase C: create Campaign/Ad Set/Ad; Phase D: AI Marketing Assistant; Phase E: Events Manager — Pixel Health + Audiences)
 
+- Image Generation now uses the approved compact workspace: a small composed form and recent-generation thumbnail rows, with a 56px reference-image preview and compact per-output actions; labels/options are translated.
+
+- Image Library now uses a compact gallery with search, status chips, context/filter controls and 4-column desktop / 2-column phone cards; Reuse prompt, favourite, video-reference and review actions are unchanged.
+
+- Video Generation now uses the same compact workspace: a New video composer, small starting-image preview, poster-style result rows with play/duration and compact attach/download actions; labels/options are translated.
+
+- Video Library now uses a gallery grid with status chips, search, context/filter controls and compact poster cards; Play, Reuse, favourite, Drive and review actions are unchanged.
+
+- Video Governance now uses compact limit/approval cards with a usage summary; desktop Save stays in the header and phones get a Save footer above the app bar. Caps, review rules, usage figures and super-admin access are unchanged.
+
+- Image Governance now mirrors that compact layout: limit/approval cards and a usage summary, with desktop Save in the header and a phone Save footer; caps, review rules, usage figures and super-admin access are unchanged.
+
+- AI Tools menu now uses compact tool cards with an available/coming-soon distinction and translated labels; the cluster still redirects to Tool Menu, and governance/provider configuration is unchanged.
+
+- Ads cluster root is now a module launcher with cards for the Meta Ads Dashboard, Ad Accounts, AI Assistant, Events Manager and New Campaign; no counts are fabricated and each card keeps its destination permissions.
+
+- New Meta Ad Campaign is now a compact carded form: AI prefill notice, Campaign/Audience/Ad sections, product/copy fields, and a phone Create/Cancel bar; creation, validation, always-paused Meta writes and proposal handoff are unchanged.
+
+- Meta Events Manager now uses a compact Pixel Health card and audience cards on phones; filters sit two-up, audiences keep type/size/delivery/origin/last-sync, and delete stays under `⋯`.
+
+- Meta Ads AI Assistant list now uses compact recommendation cards on phones; generation, guardrails, Review & Launch, dismissal and permissions are unchanged.
+
+- Meta Ads Dashboard now keeps Ad Account and Sync Window in one row on phones and desktop, uses compact two-column phone stats and phone campaign/ad-set/ad cards; its account selection, drill-down, Meta sync/write-back, budget editing and permissions are unchanged.
+
+- Meta Ad Accounts list/create/edit/Trash now use the compact card language; encrypted credentials, sync data, default-account rules, AI guardrails and permissions are unchanged.
+
 - Real integration with Meta's Marketing (Graph) API — not the separate Meta Pixel/Conversions API feature (`MetaCapiSettings`, Site cluster), which only sends storefront events *to* Meta and has no campaign data. A company can connect one or more `MetaAdAccount` rows (App ID, App Secret, Access Token, Ad Account ID — encrypted `credentials`, same `text` column + `encrypted:array` cast shape as `CourierProvider`, for the same reason: encrypted ciphertext is not valid JSON) under **Ads → Ad Accounts**, with a **Test Connection** action. Unlike `CourierProvider`, `credentials` is Eloquent-`$hidden` (kept out of Filament's default form fill, which would otherwise send the real App Secret/Access Token to the browser as plaintext) — `EditMetaAdAccount::mutateFormDataBeforeFill()`/`mutateFormDataBeforeSave()` re-include the non-secret sub-fields and apply the same "blank means keep the existing value" pattern already used by `EditConversationChannel` for the two actual secrets.
 - `MetaMarketingApiClient` wraps the real endpoints: `campaigns()`/`adSets()`/`ads()` (each requests the object's own fields plus a nested `insights.date_preset(...)` edge in the same call — spend/impressions/clicks/ctr/cpc/reach/actions — to avoid an extra round trip per row) and `verifyCredentials()`. `MetaAdsSyncService` pulls Campaigns → Ad Sets → Ads for one account and upserts local `meta_ad_campaigns`/`meta_ad_sets`/`meta_ads` rows by `meta_id`, stamping `last_synced_at`/`last_sync_error`/`sync_failure_count` on the account — a failing account never throws or blocks the rest, same shape as `SyncCourierStatuses`. The `meta-ads:sync` artisan command loops every active account per company (not wired into a Laravel `Schedule::` — this repo has none; invoke it the same external way `couriers:sync-statuses` is invoked).
 - **Ads → Meta Ads Dashboard** (`MetaAdsDashboard`, a `Page implements HasTable` mirroring `BulkUpdateStock`): an account selector (only shown with >1 account), a Sync Window (`date_preset`: today/yesterday/last_7d/last_30d/this_month/last_month — Meta's own presets) that applies the *next* time **Sync Data** is clicked, Spend/Impressions/Clicks/CTR/CPC stat cards (CTR/CPC recomputed as weighted aggregates across the account's campaigns, never a naive average of each row's own ratio), and one table that drills **Campaigns → Ad Sets → Ads** in place via `#[Url]`-bound `campaignId`/`adSetId` properties with a clickable breadcrumb — same URL-state approach as `BulkUpdateStock`/`CourierMerchantDashboard`, chosen because this Filament install doesn't apply `?tableFilters=...` from a cold GET.
@@ -660,6 +686,15 @@ Current behavior:
 - Pre-order: products with `is_preorder = true` can be ordered beyond current stock ("Pre-order now" button/badge replaces "Out of stock"). The per-product `preorder_advance_percent` (default 100) of any pre-order quantity beyond stock feeds the unified checkout-advance decision; checkout is blocked when an advance is required but the company's active online payment gateway is not configured (`App\Services\PaymentGatewayResolver::isConfigured()` checks the *selected* gateway's own credentials, not "any gateway ever configured"). No Customer or Order is created before exact server-side gateway verification (ZiniPay `/v1/payment/verify`, PayStation `/retrive-transaction`; each gateway's webhook route is CSRF-exempt and amount-matched). Gateway credentials: storefront settings **Online Payments** section (`online_payment_enabled` + `online_payment_gateway` + encrypted `payment_credentials`).
 - **Offers module** (Filament **Offers**/**Reviews** resources, Storefront cluster; public `/offers` funnel): `App\Models\Offer` is `single` or `combo`, with `offer_items` rows (product + optional variant + quantity) shared by both types. `App\Services\OfferPricingService` computes `componentsSubtotal()` (sum of each component's `Product::$selling_price`/`ProductVariant::effectiveSalePrice()` × quantity), `finalPrice()` (`auto_sum` or a `manual_price` base, then an optional percent/flat discount, floored at 0), and `explodeToOrderLines()` — a combo order becomes N plain `OrderItem` rows (one per component, quantity = component qty × ordered qty, price allocated proportionally to each component's normal-price share of the subtotal) so the existing stock/accounting pipeline (`OrderWorkflowService`, `StockMovementService`) needs zero changes; it has no idea "combo" exists. Each offer has its own landing page built from a `blocks` JSON array (`hero`, `product_gallery`, `usp_list`, `how_to_buy`, `faq`, `testimonials`, `rich_text`), editable as a Filament `Repeater` and optionally AI-drafted (`App\Services\OfferLandingPageAiGenerator`, reusing the same per-company `AiSettingsService`/`AiLlmClient` credential already used by the CRM WhatsApp assistant — the AI only ever writes marketing copy, never a price/stock/delivery number; malformed AI output throws without touching existing blocks). The public funnel (`/offers`, tab-filterable Single/Combo; `/offers/{slug}`) renders those blocks and a **separate, standalone** one-product-line checkout (`App\Http\Controllers\Storefront\OfferCheckoutController` — not the cart/`CheckoutController` flow) that validates name/phone/email/address/quantity/payment method, calls `assertInStock()`, explodes the combo, and auto-registers a storefront login for a new phone via the existing `CustomerAccountService::register()`; the generated password is flashed through session and shown exactly once on a **signed** thank-you URL (`storefront.offers.thank-you`), never placed in a URL or sent by SMS/WhatsApp. Orders from this funnel carry `Order::SOURCE_OFFER` and are included everywhere `SOURCE_STOREFRONT` orders are shown to the customer (My Orders, tracking, checkout order-limit counting) — but deliberately excluded from the three Meta CAPI/Pixel dispatch checks, since this checkout doesn't collect Meta browser-tracking context. A new customer-review system lets a logged-in customer rate+comment on any product from their own **completed** orders (`/account/orders/{orderNumber}/review`, one review per customer+product+order via a unique index); every review starts `pending` and only becomes publicly visible — including in an offer's `testimonials` block, which defaults to the offer's own component products' top-rated `approved` reviews when no specific ones are picked — after an admin approves it from the Filament **Reviews** list (row/bulk Approve, Reject, Delete). Verify with `php artisan test tests/Unit/Services/OfferPricingServiceTest.php tests/Feature/OfferCheckoutTest.php tests/Feature/ProductReviewTest.php tests/Feature/OfferLandingPageAiGeneratorTest.php tests/Feature/MultiCompanyIsolationTest.php`.
 - Reseller applications: public `/reseller` page (preview: `/storefront/{company-slug}/reseller`) creates/updates a company-scoped Customer with `reseller_status = pending`, `business_name`, `reseller_note`. Admin approves from the Customer form's Reseller section; the Customers table shows a reseller badge. Approved customers keep their status if they re-apply. Wholesale price gating per reseller is intentionally deferred until a customer login/OTP system exists — tier prices are currently public.
+- Resellers admin list/view/edit/Trash use the compact card language: four live KPIs, real-status tabs, phone cards, conditional Approve/Open primary action, identity/facts view and Restore-first Trash. The reseller portal and money/status rules are unchanged; screenshots in `docs/design/resellers-pilot/`.
+- Reseller profits use the compact read-only ledger with phone cards; purchase/order-driven commission creation, statuses, filters and module access are unchanged.
+- Reseller deposits use compact read-only ledger cards with card-styled Add/Deduct dialogs; balances, adjustment reasons, audit logging, approved-reseller rules and module access are unchanged.
+- Reseller withdrawal requests use the compact queue and card-styled Mark paid/Reject dialogs; approve/pay/reject, balance hold/release, Finance vouchers, SMS notification and module access are unchanged.
+- Reseller levels use compact list/phone cards and one card-styled create/edit modal; ordering, lower-amount rules, company fallbacks, Trash and permissions are unchanged.
+- Reseller product selling prices use the existing desktop quick table and editable phone cards; suggested-price fallback, wholesale rate, bulk actions, filters and permissions are unchanged.
+- Reseller variation selling prices use the existing desktop quick table and editable phone cards; wholesale price, suggested-price rule, bulk actions, filters and permissions are unchanged.
+- Reseller Sales Report now uses compact KPI cards and phone reseller cards; the sales, paid-out, period, filter, company-scope and module-gate rules are unchanged.
+- Reseller Settings now uses compact section cards, desktop header Save and a phone Save bar; every setting, validation, Super Admin lock, settings permission and portal-domain rule is unchanged.
 - **Headless Next.js storefront** (owner decisions 2026-10-03; contract in `docs/api/storefront-api.md`): the rebuilt zamzamint.com website (repo `sajiduzzaman-im/zamzam-international`, working fork `bhd4232/zamzamint-new-website-theme`, Next.js 14, hosted on Coolify) has no backend of its own — this ERP is it. The Blade storefront is **not** retired: it is the **reseller store**, the Next.js site is the **main storefront**, and each has **its own row** in Site → Storefront Settings (`storefront_settings.site_type` = `blade` | `nextjs`, unique per company and type; owner decision 2026-10-07). The Next.js row holds the switch (`nextjs_site_enabled`, default off), the domain (`nextjs_site_domain`, unique across companies, reseller store domains and other Next.js sites) and its verified flag; the Blade domain stays on `companies.domain`; the list shows one row per site with a **Site** badge and its own domain. A new Next.js site can start as a copy of the Blade settings. `$company->storefrontSetting` is still the Blade row (Blade storefront, reseller store, Blade carts); the Next.js row is `$company->nextjsSetting` and what the API reads; WooCommerce, CRM messaging and lead reminders read `StorefrontSetting::primaryFor()` (Next.js row, else Blade); hero slides and pages have a **Show on** site (NULL = all); orders/payments from the Next.js site keep `storefront_setting_id` (NULL = Blade) so webhooks and Meta use that site's keys. `routes/api.php` → `v1/storefront/*` (`site`, `categories`, `products`, `products/{slug}`, `slides`, `collections`, `pages`, `pages/{slug}`) is read-only, uses the company API key (`ResolveCompanyFromApiKey`), is gated by `EnsureNextjsSiteEnabled` and rate limited per key (`storefront-api`). `StorefrontCatalogService` mirrors the Blade visibility rules (active + available products, approved reviews only, active variations) and adds wholesale data (`moq`, `tier_prices`); `StorefrontSiteConfigService` exposes the same resolved theme palette/fonts/appearance, menus and Footer Builder the Blade site uses. Flash Sale / Trending / New Arrivals are **Offers of type Collection** (`Offer::TYPE_COLLECTION`, `collection_kind`, `starts_at`/`ends_at`, `offer_items.deal_price`): live while Published and inside the window; never shown as landing pages or sold through the offer checkout. The key must stay in the Next.js *server* environment. Verify with `php artisan test --filter='StorefrontApiTest|OfferCollectionTest|NextjsSiteSettingsTest'`. **Checkout (phase 2, built 2026-10-04):** `POST v1/storefront/checkout/quote`, `POST …/checkout`, `POST …/checkout/payments/{payment}/finalize`, `GET …/orders/{order_number}?token=` (`Api\V1\StorefrontCheckoutController`). Every rule lives in `StorefrontCheckoutService::process()`, which the Blade `Storefront\CheckoutController` also calls — delivery area/fee, VAT, checkout policy, pre-order / new-customer-delivery / courier-risk advance, ZiniPay/PayStation (advance or full online payment), COD, manual send-money. Cart lines come in as `{slug, quantity, variant_id}` and are priced by `StorefrontApiCartResolver` + `StorefrontCatalogService::unitPrice()` (variation price → live deal price → wholesale tier → selling price; owner decision 2026-10-04); a browser price is never read, `expected_total` guards against drift, `client_request_id` makes retries safe, `return_url`/`cancel_url` must be https on `nextjs_site_domain`, the visitor IP is forwarded as `client_ip`, and a hosted-payment order is created only after the gateway verifies (payment `ref` / order `token` are HMACs from `APP_KEY`, see `Support\StorefrontApi\Signing`). Verify with `php artisan test --filter='StorefrontApiCheckoutTest|StorefrontApiTest'` plus the Blade checkout tests (`php artisan test --filter=Storefront`). Not yet built (next phases): customer login/order tracking/reviews, Meta events for the Next.js site, DNS cut-over. **Customer accounts, tracking and reviews (phase 3, built 2026-10-06):** `storefront_customer_tokens` + `X-Customer-Token`, `Api\V1\StorefrontAccountAuthController`/`StorefrontAccountController`/`StorefrontOrderTrackingController`, shared `StorefrontOrderTrackingService`; see `docs/api/storefront-api.md` §6.
 - **Product website fields (Noor Solar move, step 3, 2026-11-22):** the product form has *Website listing*, *Specifications*, *Downloads* and *Search engine text* sections (`Filament\Resources\Products\Schemas\ProductWebsiteSections`), all texts with a Bangla version (`HasTranslations`). `products` gained `model_number`, `short_description`, `lead_time`, `availability_mode` (`auto` | `in_stock` | `incoming` | `on_request`), `show_price`, `meta_title`, `meta_description`; `product_specs` (`ProductSpec`) and `product_documents` (`ProductDocument`, public disk) are company-owned child rows. `availability_mode` other than `auto` keeps a product listed with no stock (`Product::scopeListedOnWebsite()`, used by the Next.js API only) and never changes stock or checkout; `show_price` off removes every price of the product from the API, sorts it last by price and makes the cart refuse it (`quote_only`). Changes tell the website to refresh the product (`product.updated`). Contract: `docs/api/storefront-api.md` §3 and §5. **Step 8 (2026-11-26):** `products.moq_text` is the minimum order as text ("31 pcs (1 Pallet)", Bangla in `translations`), edited in *Website listing* and sent as `moq_text` next to the numeric `moq` the cart enforces; every storefront card also carries `key_specs` (the first two specification rows).
 - **Website Content tab of the Next.js row (Noor Solar move, step 2, 2026-11-22):** Storefront Settings → Next.js row → **Website Content** (`Filament\Resources\StorefrontSettings\Schemas\NextjsContentSections`, tab key `nextjs_content`) holds the company-wide text, photos and links the old Noor Solar backend kept in one `site_config` value: tagline, address, labelled phone lines (`contact_lines`), the hero's second button, the *How it works* steps, the closing call to action, the About text, nine business photo slots (`StorefrontSetting::BUSINESS_PHOTO_SLOTS`), the Google links and the three warranty/support sentences. Plain columns on `storefront_settings` with their Bangla text in `translations`; the lists are JSON and each item keeps its own `translations`. Served by `GET /site` as `content` and `contact` (`StorefrontWebsiteContent`, `PhoneDisplay`). Old-setting map: `docs/noor-solar-website-settings-map.md`.
@@ -916,6 +951,27 @@ Stock behavior:
 Purchase behavior:
 
 - Each purchase names the destination **Warehouse** (the company default is preselected). The Purchase report, Supplier report (screen and PDF) and the dashboard's purchase drilldowns show that warehouse.
+- Suppliers list/view/create/edit/Trash now use the compact card language (Tier B, no invented KPI strip); supplier balance/bank fields are unchanged.
+- Courier Bookings list/view now use the compact card language with four KPIs, phase tabs and phone cards; courier workflow rules are unchanged.
+- Courier Providers list/create/edit now use the compact card language; the optional Steadfast balance action remains, and partner, fee and API rules are unchanged.
+- Storefront Complaints list/edit now use the compact card language; issue, Telegram delivery and resolution rules are unchanged.
+- Leads list/view/create/edit/Trash now use the compact card language; lead conversion, activities, quotations and follow-up rules are unchanged.
+- Broadcasts list/create/edit now use the compact card language; test-before-send and messaging rules are unchanged.
+- Accounts list/view/create/edit/Trash now use the compact card language; system-account protection, opening balances and ledger rules are unchanged.
+- Expense Categories list/view/create/edit/Trash now use the compact card language; slug uniqueness, active state, expense guard rules and permissions are unchanged.
+- Inventory Categories list/view/create/edit/Trash now use the compact card language; image/icon/tagline/description, storefront fallback, slug uniqueness, product links, Trash rules and permissions are unchanged.
+- Inventory Warehouses list/create/edit/Trash now use the compact card language; the one-default rule, delete/history guards, code rules, filters, stock links, Trash rules and permissions are unchanged.
+- Inventory Stock Movements now use the compact ledger cards and phone cards; the immutable no-delete ledger, transfer validation, damage source, stock rules and permissions are unchanged.
+- Inventory Shared Stock Pools and the Bulk link products tool now use compact cards and phone matching cards; source/member stock sync, delete/release/restore, superadmin access and bulk-link validation are unchanged.
+- Inventory Stock by warehouse uses compact report rows and phone cards; warehouse filtering, low-stock SQL, stock calculations and the read-only permission are unchanged.
+- Inventory Transfer history uses compact report rows and phone transfer cards; filters, paired transfer-leg query and the read-only permission are unchanged.
+- Storefront Offers list/create/edit/Trash now use compact offer cards and phone cards; collection/Next.js behavior, pricing, schedules, AI landing pages, Preview/Open actions and permissions are unchanged.
+- Storefront Homepage Carousels list/create/edit/Trash now use compact cards; product visibility, ordering, company scope, Delete → Trash and permissions are unchanged.
+- Smart Scans list/view/create/review now use the compact card language; AI configuration, private photo storage, all-or-nothing publishing and permissions are unchanged.
+- Transaction Ledgers list/view now use the compact flat-row/phone-card language; the ledger is read-only and its amounts, references and note are unchanged.
+- Supplier Orders list/view/create/edit now use the compact card language; deleting an order still returns stock or is refused when the pieces were sold.
+- Goods Receipts list/view/create/edit now use the compact card language; deleting a receipt still returns stock or is refused when the goods were sold.
+- Purchases list now uses the compact card language: four live KPIs, phase tabs, phone cards and a Restore-first Trash; the approved view/create wizard/edit form and money rules are unchanged.
 - The Dashboard's **Purchases in progress** card counts purchases that have left Draft and are still walking the eight-step flow; its drilldown lists supplier, status, warehouse and amount.
 - The import flow has eight steps after Draft: **China purchased → Factory pickup → China port shipped → Chittagong arrived → Chittagong unload / truck loading → On the way to warehouse → Warehouse unloaded → Received**. `draft` and `cancelled` remain outside the eight steps.
 - The View Purchase page has **Move to :status** for the next step, an optional note, and a status history. Steps cannot be skipped.
@@ -1086,6 +1142,7 @@ Money behavior:
 - Customer payments create ledger entries with direction `in`.
 - Supplier payments create ledger entries with direction `out`.
 - Expenses create ledger entries with direction `out`.
+- Expenses admin list/view/create/edit/Trash now use the shared compact card language; the live category-summary cards, money rules and permissions are unchanged. Review captures: `docs/design/expenses-pilot/`.
 - Expense Number is generated automatically by the `Expense` model, is hidden on create/edit forms, and cannot be changed after creation.
 - Overpayments are blocked.
 - Supplier payments and expenses are blocked if account balance would become negative.
@@ -1188,6 +1245,7 @@ app/Services/ReportExportService.php   (CSV, Excel, print data)
 Each report is one `ReportDefinition` class (columns + rows) listed in `ReportRegistry`. The screen table, CSV (UTF-8 BOM), Excel (openspout), PDF and the printable page all read the same definition, so they cannot differ. To add a report: write the definition, add it to `ReportRegistry`, add its labels to `lang/en.json` and `lang/bn.json`. A definition can have an account block (`summary()`), an "as of" date (`usesAsOfDate()`) and require a supplier (`requiresSupplier()`).
 
 The Reports page uses native Filament filter inputs, date presets, tabs, metric sections, a totals strip and a dynamic Filament table. Export buttons (CSV, Excel, Print, PDF) are table header actions and need `reports.export`; the Blade view contains no page-local CSS.
+- Reports page KPIs now use a compact two-column grid on phones, and dense report tables scroll horizontally rather than clipping; the Blade view remains page-local-CSS-free.
 
 Available reports (`report_type`):
 
@@ -1318,8 +1376,22 @@ The company-scoped Mudarabah module lives under **Investments** in the Filament 
 - **Projects** (`InvestmentProject`) hold the deal/purchase link, trade-cycle dates, target, status, and configurable profit split. The current default is Investor 40%, Channel Partner 10%, Company 50%. The form shows a live total with a success/error callout, blocks submission unless the split is exactly 100%, and the model repeats the same financial guard.
 - Every Create/Edit Investment Project field has a Filament-default information icon. Its accessible tooltip and modal explain what to enter and whether the field affects funding progress, annualized reporting, or settlement calculations.
 - **Investors** (`Investor`) hold legal identity and optional channel-partner assignment. Once assigned, a channel partner can only be changed by a Super Admin and a written reason is required and audited.
+- Investors list/view/create/edit now use the compact card language; the project picker, portal actions, paper copies, channel-partner bulk action and permissions are unchanged.
+- Investor Groups list/view/create/edit now use the compact card language; start/close/cycle actions, member deposits, projects and permissions are unchanged.
+- Channel Partners list/view/create/edit now use the compact card language; partner ID/NID uniqueness, portal invite/open actions, documents, payment accounts, commission figures and permissions are unchanged.
+- Investor Drafts list/review/Trash now use the compact card language; import parsing, blocking issues, confirmation, reject/discard, portal documents and permissions are unchanged.
+- Investor Requests now uses the compact request queue and decision dialogs; Approve/Answer and Reject workflows, permissions, filters and money rules are unchanged.
+- Payout Batches list/view/new-batch now use the compact card language; approval by a different user, exports, item failures, paid recording, vouchers and permissions are unchanged.
+- Investor Portal Settings now uses compact cards with desktop header Save and a sticky phone Save footer; portal domain, IMS domain, validation, audit logging and permissions are unchanged.
+- Exchange Rates list/forms/Trash now use compact cards; timestamp uniqueness, allowed currencies, newest-rate lookup, permissions and Trash behaviour are unchanged.
+- Portal Agreements list/forms/Trash now use compact cards; published versions stay immutable, new versions keep their number, and publishing/acceptance/permissions are unchanged.
+- Project Settlements list/view now use the compact card language; settlement confirmation/void, payout completion and permissions are unchanged.
+- Customer Payments list/view/create/edit/Trash now use the compact card language; account/customer balance updates, test-payment Trash rules, filters and permissions are unchanged.
+- Supplier Payments list/view/create/edit/Trash now use the compact card language; account/supplier balance updates, supplier-account advances, test-payment Trash rules, filters and permissions are unchanged.
 - Project lists show a Filament funding badge with the invested/target amount and percentage. Project View also shows the current funding percentage.
+- Investment Projects list/view/create/edit/Trash now use the compact card language; on phones the five project relation managers become compact cards. Funding, settlement, direct-cost and permission rules are unchanged.
 - **Investments** belong to a project and investor, record receipt details, and currently enforce at most one channel partner per project. Each project investment row shows its security-record count and has a direct **View** action. Signed contracts, security cheque, and guarantor data are managed from that investment view; contract files use company-private storage and the authenticated download route `investor-security-instruments.contract`. The hidden investment resource sends its breadcrumb back to the Investment Projects list instead of requiring a nonexistent index page.
+- Investment record View uses a compact identity/facts/details card, a withdrawal card once withdrawn, and compact Security Instruments / Deed Witnesses tables with phone cards; their card-styled forms keep the same private contract, cheque, guarantor, Trash and permission rules.
 - **Direct Costs** (`ProjectCostItem`) are itemized as landed cost or local expense and may link to an existing purchase. The project cost table is grouped by category and shows category subtotals plus a grand total. Project View and Settlement View show Total Landed Cost, Total Local Expense, and Total Direct Cost separately. Settlement cost is always calculated from these items; ordinary business overhead is not entered here.
 - **Settlement** is available only for a closed project and only to a Super Admin. `SettlementService` locks the project, blocks duplicate/loss settlements, calculates investor payouts by invested-capital ratio, and writes immutable confirmed amounts. Channel share is paid only for the proportion of capital referred by the project's single channel partner; any unallocated channel share is added to Company Net.
 - Investor payouts aggregate multiple deposits by the same investor. The rounding remainder is assigned to the final investor so the payout schedule equals the configured investor pool exactly. Payout recipient/bank details may be completed before **Mark as Paid**.
@@ -1811,7 +1883,192 @@ Do not leave business-critical behavior only in code or conversation history.
 - Product list uses `ProductListData::cards()` + `filament/products/list-kpis.blade.php`, tabs in `ListProducts::getTabs()`, and `filament/products/list-card.blade.php` for phone cards. `ProductStatsOverview` remains available but is no longer the list header widget.
 - Product form sections use `zz-pv zz-pf-card` with consistent icons; all existing fields, validation, stock and saving rules stay in `ProductForm`.
 - Product view (`ViewProduct`) uses the same identity/fact/card/fold language: image + category/status chips, sale/cost/stock/value facts, product and wholesale cards, variations, media gallery and description; Stock Movement History and Videos are stacked folds instead of tabs. Values and rules stay in `ProductViewData`.
-- Tests: `ProductsPilotTest`, `ProductViewDesignTest`, `ProductStatsOverviewTest`, `TranslationParityTest`, `InfoTipGuardTest`.
+- Product media follow-up (2026-11-22): the list shows a 40px thumbnail in desktop rows and a 44px image in phone cards, with an initial-tile fallback; the phone list is card-only with no duplicate desktop cells. The view keeps an 88px desktop thumbnail and uses a full-width 4:3 image on phones. `ProductsTable` uses `filament/products/table-thumbnail.blade.php`, and `filament/products/list-card.blade.php` carries the card media.
+- Tests: `ProductsPilotTest`, `ProductViewDesignTest`, `ProductQuickEditTest`, `ProductTrashTest`, `ProductHeaderActionsResponsiveTest`, `ProductStatsOverviewTest`, `TranslationParityTest`, `InfoTipGuardTest`.
+
+### Knowledge Base pilot (2026-11-22)
+
+- CRM → Knowledge Base now has pinned New knowledge document, search, an Active filter, compact desktop rows with title/file, active state and updated time, and card-only phone documents with content excerpt and Edit primary.
+- Create/edit use one Document card; the existing Import file action, content InfoTip and dirty-only save flow remain. Test a question and Trash remain in the header; Trash uses Restore primary and permanent delete under `⋯`.
+- `ListKnowledgeDocuments` / `TrashedKnowledgeDocuments` use `HasListPageDesign`; `KnowledgeDocumentResource` provides the phone `ViewColumn`, and `filament/knowledge-documents/list-card.blade.php` carries the card. AI lookup, active filtering, content limits, content.delete permission and cache clearing are unchanged. No KPI strip was added.
+- Tests: `KnowledgeDocumentsPilotTest`, `KnowledgeBaseTest`, `SystemContentTrashTest`, `TranslationParityTest`, `InfoTipGuardTest`, `AdminNavigationClustersTest`.
+
+### Sales automation and follow-ups pilots (2026-11-23)
+
+- CRM → Sales automation: all 14 existing metrics remain, now bilingual with 2 cards per phone row, 3 on tablets and 5 per desktop row in the previous vertical card design, a 0.5rem gap and no caption lines inside the cards; AI runs use two-line rows/phone cards with status, reason, model, cost and token facts. Review is primary; Open inbox/Dismiss are icons.
+- CRM → Sales follow-ups: compact due rows/phone cards with trigger, step, status, reason, sent time, Open inbox and confirmed Cancel.
+- `SalesAutomation`/`SalesFollowUps` add page classes/headings; shared `sales-automation.blade.php` gets a list wrapper; scoped `zz-sales-*` CSS lives in `theme.css`. Metrics/formulas, queries, filters, actions and crm permissions are unchanged.
+- Tests: `SalesOperationsPilotTest`, `CrmSalesAutomationTest`, `SalesFollowUpScheduleTest`, `TranslationParityTest`, `InfoTipGuardTest`. Captures: `docs/design/sales-automation-pilot/`, `docs/design/sales-followups-pilot/`.
+
+### Support chat pilot (2026-11-23)
+
+- CRM → Support chat: surface tabs, one compact settings card, desktop two-column/phone stacked fields, card saved answers and card-only recent chats with message bubbles.
+- Phone/WhatsApp fallback help and saved-answer keyword help are ⓘ icons. `SupportChatSettings` adds a bilingual page heading and `zz-support-page`; scoped `zz-support-*` CSS lives in `theme.css`. Per-surface settings, access, handoff and limits are unchanged.
+- Tests: `SupportChatTest`, `InfoTipGuardTest`. Captures: `docs/design/support-chat-pilot/`.
+
+### WhatsApp Web login pilot (2026-11-23)
+
+- CRM → WhatsApp Web Login: visible read-only callout, four ⓘ how-it-works tiles, compact bridge form, stacked phone fields/actions and channel cards with 2×2 saved facts.
+- `WhatsAppWebLogin` adds a bilingual page heading and `zz-wa-web-page`; scoped `zz-wa-*` CSS lives in `theme.css`. Archive, QR linking, logout, bridge settings, polling and super-admin access are unchanged.
+- Tests: `WhatsAppWebArchiveTest`, `InfoTipGuardTest`, `TranslationParityTest`. Captures: `docs/design/whatsapp-web-login-pilot/`.
+
+### Email inbox pilot (2026-11-23)
+
+- CRM → Email inbox: bilingual page title/ⓘ summary; the existing full-screen mailbox keeps folders, list and conversation together on desktop and one pane on phones.
+- Phone conversation toolbar wraps so actions, assignee/status and star are never clipped. Scoped mail overrides live at the end of `theme.css`; page title/help are in `EmailInbox`.
+- Tests: `EmailInboxPageTest`, `EmailsMenuTest`, `InfoTipGuardTest`, `TranslationParityTest`. Captures: `docs/design/email-inbox-pilot/`.
+
+### Email inbox settings pilot (2026-11-23)### Email inbox settings pilot (2026-11-23)
+
+- CRM → Email inbox settings uses compact sections and phone-friendly label/rule actions; the page heading uses the shared ⓘ.
+- Mailbox add/switch, forwarding token/test mail, provider readiness, signature/behaviour/AI settings, labels, rules, import, AI log, validation, company scope and settings access are unchanged. Scoped `zz-mail-settings-*` CSS lives in `theme.css`.
+- Tests: `EmailInboxSettingsPilotTest`, `EmailInboxSettingsPageTest`, `TranslationParityTest`, `InfoTipGuardTest`. Captures: `docs/design/email-inbox-settings-pilot/`.
+
+### Email Templates pilot (2026-11-23)### Email Templates pilot (2026-11-23)
+
+- CRM → Email Templates uses scrolling chip tabs, compact collapsed message sections and a full-width phone Save changes. The page heading uses the shared ⓘ.
+- Template definitions/placeholders, preview, suggested wording, test email, custom templates, order-email rules, validation, audit log and access are unchanged. Scoped `zz-templates-*` CSS lives in `theme.css`.
+- Tests: `EmailTemplatesPilotTest`, `EmailTemplatesTest`, `TranslationParityTest`, `InfoTipGuardTest`. Captures: `docs/design/email-templates-pilot/`.
+
+### Email delivery pilot (2026-11-23)### Email delivery pilot (2026-11-23)
+
+- CRM → Email delivery now wraps the site picker and provider block in compact cards and keeps the existing responsive usage report. The page heading uses the shared ⓘ.
+- Provider detection, usage/cost calculations, free limit, month switch, Amazon SES/Email Setup links, company scope and settings access are unchanged. Scoped `zz-delivery-*` CSS lives in `theme.css`.
+- Tests: `EmailDeliveryPilotTest`, `EmailDeliveryPageTest`, `TranslationParityTest`, `InfoTipGuardTest`. Captures: `docs/design/email-delivery-pilot/`.
+
+### AI / Team Activity pilot (2026-11-23)### AI / Team Activity pilot (2026-11-23)
+
+- CRM → AI / Team Activity uses compact switch rows and card-only phone cards; customer/time, change, source, reason/note, back-to-AI, by and Open inbox remain. Scoped `zz-activity-*` CSS is in `theme.css`.
+- `ConversationActivity` adds `getHeading`/`getPageClasses`; source/date filters, polling, mode labels, Open inbox and CSV export are unchanged.
+- Tests: `ConversationActivityPilotTest`, `ConversationModeTest`, `TranslationParityTest`, `InfoTipGuardTest`. Captures: `docs/design/conversation-activity-pilot/`.
+
+### Connect WhatsApp App pilot (2026-11-23)### Connect WhatsApp App pilot (2026-11-23)
+
+- CRM → Connect WhatsApp App uses compact Meta App Credentials and Connect a Number cards, two-column desktop fields, full-width phone actions, InfoTip hints and a Saved secret badge.
+- Meta Embedded Signup JS, credential save/encryption, super-admin access, callback, coexistence channel creation/reuse and notifications are unchanged. Scoped `zz-connect-wa-*` CSS is in `theme.css`.
+- Tests: `ConnectWhatsAppPilotTest`, `EmbeddedSignupTest`, `TranslationParityTest`, `InfoTipGuardTest`. Captures: `docs/design/connect-whatsapp-app-pilot/`.
+
+### Amazon SES pilot (2026-11-23)### Amazon SES pilot (2026-11-23)
+
+- CRM → Amazon SES keeps the five numbered sections but uses compact provider cards, checklist hint InfoTips, identity/suppression rows and phone-friendly actions. `zz-ses-*` styles are scoped in `theme.css`.
+- AWS key handling, per-site credentials, account facts, identity/DNS data, tracking, suppression, audit logs, super-admin removal and the Email delivery link are unchanged.
+- Tests: `AmazonSesPilotTest`, `AmazonSesPageTest`, `TranslationParityTest`, `InfoTipGuardTest`. Captures: `docs/design/amazon-ses-pilot/`.
+
+### Setup checklist pilot (2026-11-23)### Setup checklist pilot (2026-11-23)
+
+- CRM → Setup checklist uses a compact progress panel and compact step rows/cards. Step hints are in the shared ⓘ; mobile Set up/Open buttons are full width.
+- `AiSetupChecklist` adds `getHeading` with the shared ⓘ; scoped `zz-setup-*` CSS is in `theme.css`. Nine steps, detail counts, links, live/practice mode and Go live actions are unchanged.
+- Tests: `AiSetupChecklistPilotTest`, `AiSetupChecklistTest`, `PracticeModeTest`, `TranslationParityTest`, `InfoTipGuardTest`. Captures: `docs/design/setup-checklist-pilot/`.
+
+### AI Inbox Report pilot (2026-11-23)### AI Inbox Report pilot (2026-11-23)
+
+- CRM → AI Inbox Report uses compact 2-column phone / 3-column desktop KPI cards, a compact reasons list and card-only channel figures on phones. The same nine measures, period switch and formulas are unchanged.
+- `AiInboxReport` adds `getHeading` with the shared ⓘ; the custom `zz-air-*` styles live in `theme.css`. Tests: `AiInboxReportPilotTest`, `AiInboxReportTest`, `TranslationParityTest`, `InfoTipGuardTest`. Captures: `docs/design/ai-inbox-report-pilot/`.
+
+### Unanswered questions pilot (2026-11-22)### Unanswered questions pilot (2026-11-22)
+
+- CRM → Unanswered questions now has a compact customer search, two-line question rows with customer/time, the question and handover note, and card-only phone question cards. Add FAQ answer is primary; Add to knowledge base and Open inbox remain available.
+- The page explanation is in the shared ⓘ heading. `UnansweredQuestions` adds `getHeading`/`getPageClasses`; the dedicated view is `resources/views/filament/pages/unanswered-questions.blade.php` and the phone card is `filament/unanswered-questions/card.blade.php`; scoped `zz-unanswered-*` CSS is in `theme.css`.
+- The 30-day out-of-scope query, last-message lookup, FAQ/knowledge creation, validation, FAQ cache clearing, Open inbox, company scope and crm permissions are unchanged. No KPI strip or create/edit page was added.
+- Tests: `UnansweredQuestionsPilotTest`, `KnowledgeBaseTest`, `AgentDeskTest`, `TranslationParityTest`, `InfoTipGuardTest`. Captures: `docs/design/unanswered-questions-pilot/`.
+
+### To chase pilot (2026-11-22)
+
+- CRM → To chase now uses a compact Filters card and two-line follow-up rows. Phones use card-only rows with initials, name/phone, source chips, last activity/detail, contacted state and full-width Mark contacted; desktop keeps Call/WhatsApp/Mark contacted or Undo on the right.
+- The filter explanation is in the shared ⓘ heading. `resources/views/filament/pages/to-chase.blade.php` keeps all existing Livewire bindings and actions; `theme.css` holds scoped `zz-chase-*` rules.
+- Look-back/source/contacted filters, ordered-after-interest exclusion, one row per phone, the contacted hide/return rule, Call/WhatsApp, mark/undo, company scope and crm permissions are unchanged. No KPI strip or create/edit page was added.
+- Tests: `ToChasePilotTest`, `ToChaseListTest`, `BladePagesInfoTipTest`, `TranslationParityTest`, `InfoTipGuardTest`. Captures: `docs/design/to-chase-pilot/`.
+
+### Needs attention pilot (2026-11-22)
+
+- CRM → Needs attention now has compact desktop rows with customer/opened time, reason/note, waited/Late, first reply, handled by and outcome. Phones use card-only items with the same facts, Open inbox/Open lead primary and Claim/Done direct icon actions.
+- The page heading uses the shared ⓘ for the queue explanation. Search is first on phones, followed by the filter control, active filters and cards.
+- `NeedsAttention` adds `getHeading` and `getPageClasses`; `resources/views/filament/pages/needs-attention.blade.php` is the page view and `filament/needs-attention/card.blade.php` is the phone card. Scoped `zz-attention-*` CSS is in `theme.css`.
+- Search/filter queries, 15-second polling, Open inbox/Open lead, Claim, Done, response target, company scope and `crm.view`/`crm.manage` permissions are unchanged. No KPI strip, create/edit page or Trash was added.
+- Tests: `NeedsAttentionPilotTest`, `AttentionQueueTest`, `AiHandoverRulesTest`, `CrmTrashTest`, `AdminNavigationClustersTest`, `TranslationParityTest`, `InfoTipGuardTest`. Captures: `docs/design/needs-attention-pilot/`.
+
+### Agent Desk pilot (2026-11-22)
+
+- CRM → Agent Desk now uses a compact Instructions card, Test chat card and version history. On desktop About/Voice sit side by side and Test chat is beside the editor; phones stack them and make the test controls full width.
+- The three block hints moved from grey lines to the shared ⓘ icon. The draft save/discard state stays in the Instructions footer; versions use compact Live/meta rows with Open in editor and confirmed Make live again.
+- `resources/views/filament/pages/agent-desk.blade.php` carries the `zz-agent-*` layout and `theme.css` holds its scoped desktop/phone rules. `AgentDesk` only tightens the textarea row counts; no service, model, validation, rate limit, publish/restore, test-chat or permission rule changed. No KPI strip was added.
+- Tests: `AgentDeskPilotTest`, `AgentDeskTest`, `AdminSettingsPagesInfoTipTest`, `AdminNavigationClustersTest`, `TranslationParityTest`, `InfoTipGuardTest`. Captures: `docs/design/agent-desk-pilot/`.
+
+### Inbox pilot (2026-11-22)
+
+- CRM → Inbox remains a layout exception: the three-pane chat workspace, message bubbles, composer, polling, filters, AI controls and order links are unchanged. The shared header now leaves **Use AI suggestion** as the only primary action; the channel selector and test-chat control are neutral.
+- A selected conversation is a quiet tinted row with a primary left edge. On phones the thread heading spans the first line and the back control, status and reply-window badges move underneath; the below-1280px rule is scoped in `resources/css/filament/admin/theme.css`.
+- `resources/views/filament/pages/inbox.blade.php` adds bilingual chrome around the existing workspace without moving the grid, poll, message log or composer. `app/Filament/Pages/Inbox.php` translates the page title/navigation and action notifications.
+- Search, status/unread/assignment filters, manual conversation, send/retry, internal notes, order links, quick replies, reply windows, read state, assignment, conversation state, AI takeover/practice mode, read-only access, company scope and permissions are unchanged. No KPI strip, record cards, table or Trash was added.
+- Tests: `InboxPilotTest`, `InboxPageTest`, `InboxSmoothnessTest`, `ConversationModeTest`, `PracticeModeTest`, `CrmTrashTest`, `AdminNavigationClustersTest`, `TranslationParityTest`, `InfoTipGuardTest`. Captures: `docs/design/inbox-pilot/`.
+
+### Chat Channels pilot (2026-11-22)
+
+- CRM → Chat Channels now has pinned New chat channel, search, Provider/Active filters, compact desktop rows with channel/company/provider, external ID, diagnostics, active state and conversations, and card-only phone channels with last webhook and Edit/`⋯`. Test & Subscribe sits under `⋯`.
+- Create/edit use Chat Channel and Credentials & Webhook Setup cards. Secret fields stay blank until replaced; the existing conditional validation, InfoTips and secret-preservation logic remain.
+- `ListConversationChannels` / `TrashedConversationChannels` use `HasListPageDesign`; `ConversationChannelResource` provides the phone `ViewColumn`, and `filament/conversation-channels/list-card.blade.php` carries the card. Trash uses Restore primary and permanent delete under `⋯`.
+- Meta credentials/Test & Subscribe, provider/external-ID uniqueness, superadmin-only access, Trash/webhook behavior, company scope and permissions are unchanged. No KPI strip was added.
+- Tests: `ChatChannelsPilotTest`, `ConversationChannelResourceTest`, `CrmTrashTest`, `AdminNavigationClustersTest`, `TranslationParityTest`, `InfoTipGuardTest`.
+
+### Quick Replies pilot (2026-11-22)
+
+- CRM → Quick Replies now has pinned New quick reply, search, an Active filter, compact desktop rows with shortcut/body excerpt, active state and updated time, and card-only phone quick replies with a bookmark tile and Edit primary.
+- Create/edit use one Quick Reply card; the existing Shortcut/Body InfoTips and dirty-only save flow remain. Trash uses Restore primary and permanent delete under `⋯`.
+- `ListQuickReplies` / `TrashedQuickReplies` use `HasListPageDesign`; `QuickReplyResource` provides the phone `ViewColumn`, and `filament/quick-replies/list-card.blade.php` carries the card. Inbox insertion, active filtering, company scope, Delete → Trash and permissions are unchanged. No KPI strip was added.
+- Tests: `QuickRepliesPilotTest`, `QuickReplyTest`, `CatalogTrashTest`, `TranslationParityTest`, `InfoTipGuardTest`, `AdminNavigationClustersTest`.
+
+### Storefront Settings pilot (2026-11-22)
+
+- The list now has pinned New site, compact desktop site rows with company/site type, domain/verification, theme/homepage, Published/Draft and launch readiness, and card-only phone site cards with missing setup and Edit/`⋯` actions. Preview/Open sit under `⋯`.
+- Create/edit keep the existing section-navigation settings page, sticky save and all sections/rules. `ListStorefrontSettings` uses `HasListPageDesign`; `StorefrontSettingResource` supplies the compact table and `filament/storefront-settings/list-card.blade.php` supplies the phone card.
+- Blade/Next.js rules, readiness, domain verification, settings fields/sections, Preview/Open, company scope and permissions are unchanged. No KPI strip or Trash was added.
+- Tests: `StorefrontSettingsPilotTest`, `PhaseFourAdminPagesTest`, `StorefrontClusterInfoTipTest`, `AdminNavigationClustersTest`, `TranslationParityTest`, `InfoTipGuardTest`.
+
+### Media Hub pilot (2026-11-22)
+
+- Settings → Media Hub now renders a responsive gallery with five cards per row on wide desktops and two per row on phones. Each card has a square thumbnail, filename, size/uploaded time and company context when viewing all companies.
+- Individual cards have no Delete button. Selecting images reveals the bulk action control in the section header; **Bulk actions** opens **Delete selected**, with the existing permanent-delete confirmation. Select all/Deselect all and the selected count remain visible.
+- Upload Images stays pinned; search, Media Hub picker reuse, per-company scoping, bulk delete, upload compression/validation and access rules are unchanged. There is still no create/edit page or Trash because media deletion permanently removes the file.
+- `MediaResource` uses a Filament `Stack` + content-grid layout and `filament/media/card.blade.php`; no model or delete rule changed.
+- Tests: `MediaHubPilotTest`, `MediaHubTest`, `MediaHubBackfillTest`, `ResourceAccessGuardTest`, `TranslationParityTest`, `InfoTipGuardTest`, `AdminNavigationClustersTest`.
+
+### Payment Methods pilot (2026-11-22)
+
+- The list has pinned New payment method, search, Type and Active filters, compact desktop rows with method/account, type, company, active state and sort order, and card-only phone methods with type icons and instruction excerpts. Existing sort reorder stays.
+- Create/edit use Payment Method and conditional Manual transfer details cards; type/name validation, COD / online-gateway uniqueness including Trash, InfoTips and the dirty-only save flow remain. The Edit header has Save changes and Delete.
+- `ListStorefrontPaymentMethods` / `TrashedStorefrontPaymentMethods` use `HasListPageDesign`; `StorefrontPaymentMethodResource` provides the phone `ViewColumn`, and `filament/storefront-payment-methods/list-card.blade.php` carries the card. Trash uses Restore primary and permanent delete under `⋯`.
+- Reseller-only filtering, checkout visibility, account/instructions, company scope and permissions are unchanged. No KPI strip was added.
+- Tests: `StorefrontPaymentMethodsPilotTest`, `ResellerPaymentMethodsTest`, `CatalogTrashTest`, `TranslationParityTest`, `InfoTipGuardTest`, `AdminNavigationClustersTest`.
+
+### FAQs pilot (2026-11-22)
+
+- CRM → FAQs now has pinned New FAQ, search, an Active filter, compact desktop rows with question/answer excerpt, keywords, active state and updated time, and card-only phone FAQs with keyword chips and Edit primary.
+- Create/edit use FAQ and Matching cards; the existing answer/keyword InfoTips and dirty-only save flow remain. Trash uses Restore primary and permanent delete under `⋯`.
+- These are the same company FAQs used by the storefront contact page and the keyword-based AI auto-reply shortcut. Question/answer text, matching, active state, Delete → Trash, company scope and permissions are unchanged. No KPI strip was added.
+- Tests: `CompanyFaqsPilotTest`, `CatalogTrashTest`, `ResourceAccessGuardTest`, `TranslationParityTest`, `InfoTipGuardTest`, `AdminNavigationClustersTest`.
+
+### Storefront Pages pilot (2026-11-22)
+
+- The list has pinned New page, search, a Published/Draft filter, compact desktop rows with cover thumbnails and card-only phone pages. Each card shows title, slug, excerpt, site, published/draft state, sort order and updated time; Edit is primary.
+- Create/edit use Page, Cover image, Content and SEO cards. The existing rich editor, image upload/editor, Media Hub picker, InfoTips, slug validation and dirty-only save flow remain; the Edit header has Save changes and Delete.
+- `ListStorefrontPages` / `TrashedStorefrontPages` use `HasListPageDesign`; `StorefrontPageResource` provides the cover/phone `ViewColumn`s, and `filament/storefront-pages/list-card.blade.php` carries the mobile card. Trash uses Restore primary and permanent delete under `⋯`.
+- Site scope, publishing/404 behavior, slug uniqueness including Trash, SEO, media, Delete → Trash, company scope and `canManageSettings` access are unchanged. No KPI strip was added.
+- Tests: `StorefrontPagesPilotTest`, `StorefrontSiteContentTest`, `PhaseFourAdminPagesTest`, `CatalogTrashTest`, `TranslationParityTest`, `InfoTipGuardTest`, `AdminNavigationClustersTest`.
+
+### Hero Slides pilot (2026-11-22)
+
+- The list has a pinned New hero slide, search, an Active filter, compact desktop rows with a cover thumbnail and card-only phone banners. Each card shows heading/eyebrow/subheading, active status, site/company, theme, sort order, destination and optional schedule; Edit is primary.
+- Create/edit use Slide, Images, Content and Schedule cards. The existing image upload/editor, Media Hub picker, Fit-to-frame toggle, InfoTips, theme/template/site controls and dirty-only save flow remain; the Edit header has Save changes and Delete.
+- `ListStorefrontSlides` / `TrashedStorefrontSlides` use `HasListPageDesign`; `StorefrontSlideResource` provides the cover/phone `ViewColumn`s, and `filament/storefront-slides/list-card.blade.php` carries the mobile card. Trash uses Restore primary and permanent delete under `⋯`.
+- Banner pagination display, theme/template tagging, site scope, scheduling, image specs, Delete → Trash, company scope and `canManageSettings` access are unchanged. No KPI strip was added.
+- Tests: `StorefrontSlidesPilotTest`, `StorefrontSlideTest`, `CatalogTrashTest`, `TranslationParityTest`, `InfoTipGuardTest`, `AdminNavigationClustersTest`.
+
+### Product Reviews moderation pilot (2026-11-22)
+
+- The desktop list shows product, customer/order, rating stars, comment, status and submitted time in compact rows; phones show card-only review cards with a rating tile, quoted comment, Approve primary and Reject under `⋯`.
+- `ListProductReviews` / `TrashedProductReviews` use `HasListPageDesign`; `ProductReviewResource` feeds the compact table and `filament/product-reviews/list-card.blade.php` supplies the phone card. Trash uses Restore primary and permanent delete under `⋯`.
+- Search, status filter, bulk Approve/Reject, Delete → Trash, company scope and `canManageSettings` access are unchanged. No create/edit/view page or KPI strip was added.
+- Tests: `ProductReviewsPilotTest`, `ProductReviewTest`, `CatalogTrashTest`, `TranslationParityTest`, `InfoTipGuardTest`, `AdminNavigationClustersTest`.
 
 ### Vouchers list and form pilot (2026-11-14)
 

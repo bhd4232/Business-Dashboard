@@ -112,6 +112,16 @@ class Inbox extends Page
         return Auth::user()?->hasPermission('crm.view') ?? false;
     }
 
+    public static function getNavigationLabel(): string
+    {
+        return __('Inbox');
+    }
+
+    public function getTitle(): string
+    {
+        return __('Inbox');
+    }
+
     protected function getHeaderActions(): array
     {
         $channels = $this->channels;
@@ -121,7 +131,7 @@ class Inbox extends Page
                 ->label(__('All channels'))
                 ->icon(Heroicon::OutlinedSquares2x2)
                 ->badge(fn (): ?string => $this->allUnreadCount > 0 ? (string) $this->allUnreadCount : null)
-                ->color(fn (): string => $this->channelId === null ? 'primary' : 'gray')
+                ->color('gray')
                 ->action(function (): void {
                     $this->setChannelFilter(null);
                 }),
@@ -143,7 +153,7 @@ class Inbox extends Page
                     default => Heroicon::OutlinedPencilSquare,
                 })
                 ->badge($channel->unread_total > 0 ? (string) $channel->unread_total : null)
-                ->color(fn (): string => $this->channelId === $channel->getKey() ? 'primary' : 'gray')
+                ->color('gray')
                 ->action(function () use ($channel): void {
                     $this->setChannelFilter((int) $channel->getKey());
                 });
@@ -205,6 +215,7 @@ class Inbox extends Page
                     };
                 })
                 ->button()
+                ->color('gray')
                 ->dropdownPlacement('bottom-end')
                 ->tooltip(__('Select conversation channel'))
                 ->extraAttributes([
@@ -733,13 +744,13 @@ class Inbox extends Page
             'replyBody' => ['required', 'string', 'max:4096'],
             'composerMode' => ['required', 'in:reply,note'],
         ], [
-            'replyBody.required' => 'Write a message before sending.',
-            'replyBody.max' => 'Keep the message within 4,096 characters.',
+            'replyBody.required' => __('Write a message before sending.'),
+            'replyBody.max' => __('Keep the message within 4,096 characters.'),
         ]);
         $body = trim($validated['replyBody']);
 
         if ($body === '') {
-            $this->addError('replyBody', 'Write a message before sending.');
+            $this->addError('replyBody', __('Write a message before sending.'));
 
             return;
         }
@@ -768,7 +779,7 @@ class Inbox extends Page
                 if ($message->delivery_status === 'failed') {
                     Notification::make()
                         ->title(__('Message saved, but the channel rejected it'))
-                        ->body((string) data_get($message->raw_payload, 'error.message', 'Check the channel connection, token, and reply window, then retry.'))
+                        ->body((string) data_get($message->raw_payload, 'error.message', __('Check the channel connection, token, and reply window, then retry.')))
                         ->warning()
                         ->send();
                 }
@@ -778,10 +789,10 @@ class Inbox extends Page
             $this->resetValidation('replyBody');
             $this->dispatch('inbox-scroll-bottom');
         } catch (ValidationException $exception) {
-            $this->addError('replyBody', collect($exception->errors())->flatten()->first() ?: 'The message could not be sent.');
+            $this->addError('replyBody', collect($exception->errors())->flatten()->first() ?: __('The message could not be sent.'));
         } catch (Throwable $exception) {
             report($exception);
-            $this->addError('replyBody', 'The message could not be sent. Test the channel connection and try again.');
+            $this->addError('replyBody', __('The message could not be sent. Test the channel connection and try again.'));
         }
 
         $this->forgetInboxComputedProperties();
@@ -805,9 +816,9 @@ class Inbox extends Page
             $message = app(ConversationMessengerService::class)->retry($message, Auth::user());
 
             $notification = Notification::make()
-                ->title($message->delivery_status === 'failed' ? 'Retry failed' : 'Message sent')
+                ->title($message->delivery_status === 'failed' ? __('Retry failed') : __('Message sent'))
                 ->body($message->delivery_status === 'failed'
-                    ? (string) data_get($message->raw_payload, 'error.message', 'Test the channel connection and try again.')
+                    ? (string) data_get($message->raw_payload, 'error.message', __('Test the channel connection and try again.'))
                     : null);
 
             if ($message->delivery_status === 'failed') {
@@ -864,7 +875,7 @@ class Inbox extends Page
         $product = $this->selectedProduct;
 
         if (! $conversation || ! $product) {
-            $this->addError('orderFormProductId', 'Select a product first.');
+            $this->addError('orderFormProductId', __('Select a product first.'));
 
             return;
         }
@@ -926,12 +937,12 @@ class Inbox extends Page
 
             $notification = Notification::make()
                 ->title(match ($message->delivery_status) {
-                    'failed' => 'Order link saved, but delivery failed',
-                    'internal' => 'Order link added as internal activity',
-                    default => 'Order link sent',
+                    'failed' => __('Order link saved, but delivery failed'),
+                    'internal' => __('Order link added as internal activity'),
+                    default => __('Order link sent'),
                 })
                 ->body($message->delivery_status === 'failed'
-                    ? (string) data_get($message->raw_payload, 'error.message', 'Copy the link from the thread or retry the message.')
+                    ? (string) data_get($message->raw_payload, 'error.message', __('Copy the link from the thread or retry the message.'))
                     : null);
 
             if ($message->delivery_status === 'failed') {

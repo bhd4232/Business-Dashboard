@@ -12,6 +12,10 @@ class ViewCustomerPayment extends ViewRecord
 
     protected function getHeaderActions(): array
     {
-        return [EditAction::make()];
+        return [
+            EditAction::make()
+                ->button()
+                ->color('primary'),
+        ];
     }
 }

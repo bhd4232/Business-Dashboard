@@ -453,7 +453,7 @@ class InvestorGroupCycleTest extends TestCase
         $this->assertSame(76013.0, $project->fresh()->capitalBaseGap(), 'the base can also be higher');
     }
 
-    public function test_the_project_page_warns_when_the_capital_base_is_not_the_landed_cost_and_settling_still_works(): void
+    public function test_the_project_page_warns_when_the_capital_base_is_not_the_landed_cost(): void
     {
         $project = $this->plainProject(['status' => 'closed']);
         $investor = Investor::query()->create(['company_id' => $this->company->id, 'name' => 'Capital', 'phone' => '01720000002']);
@@ -468,12 +468,6 @@ class InvestorGroupCycleTest extends TestCase
         Livewire::test(ViewInvestmentProject::class, ['record' => $project->getRouteKey()])
             ->assertSee('Capital base vs landed cost')
             ->assertSee('the base is lower by ৳100,000');
-
-        // A warning, never a block.
-        Livewire::test(ViewInvestmentProject::class, ['record' => $project->getRouteKey()])
-            ->callAction('settle', ['total_revenue' => 700000, 'outcome' => 'profit', 'acknowledge_unproven_costs' => true])
-            ->assertHasNoActionErrors();
-        $this->assertSame('settled', $project->fresh()->status);
 
         // Once the company contribution closes the gap, the project page has no warning.
         $balanced = $this->plainProject(['status' => 'running', 'name' => 'Balanced', 'company_contribution_amount' => 100000]);

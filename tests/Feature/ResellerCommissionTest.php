@@ -210,6 +210,8 @@ class ResellerCommissionTest extends TestCase
         $this->actingAs(User::factory()->create(['role' => 'super_admin', 'is_active' => true]));
 
         Livewire::test(ListResellerPayoutRequests::class)
+            ->assertSeeHtml('zz-list-page')
+            ->assertSeeHtml('zz-payout-card')
             ->assertCanSeeTableRecords([$paid, $rejected])
             ->callTableAction('markPaid', $paid, data: [
                 'payment_reference' => 'TRX123',
@@ -287,6 +289,23 @@ class ResellerCommissionTest extends TestCase
 
         app(CompanyContext::class)->set($companyB);
         $this->assertSame(0, ResellerPayoutRequest::query()->count());
+    }
+
+    public function test_the_profit_ledger_uses_compact_rows_and_phone_cards(): void
+    {
+        [$company, , $product] = $this->setUpStore('profit-cards.example.test', resellerPrice: 550);
+        $this->placeResellerOrder('profit-cards.example.test', $product);
+        $this->actingAs(User::factory()->create(['role' => 'super_admin', 'is_active' => true]))
+            ->withSession(['current_company_id' => $company->getKey()]);
+        app(CompanyContext::class)->set($company);
+
+        Livewire::test(ListResellerCommissions::class)
+            ->assertOk()
+            ->assertSeeHtml('zz-list-page')
+            ->assertSeeHtml('zz-commission-card')
+            ->assertSee('Margin Shop')
+            ->assertSee('300')
+            ->assertSee('Pending delivery');
     }
 
     /** @return array{0: Company, 1: Customer, 2: Product} */

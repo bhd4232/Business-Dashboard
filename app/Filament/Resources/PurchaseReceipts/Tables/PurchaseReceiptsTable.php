@@ -2,15 +2,15 @@
 
 namespace App\Filament\Resources\PurchaseReceipts\Tables;
 
-use App\Filament\Resources\PurchaseReceipts\PurchaseReceiptResource;
 use App\Models\PurchaseReceipt;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DatePicker;
-use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -26,48 +26,39 @@ class PurchaseReceiptsTable
             ->defaultSort('received_on', 'desc')
             ->columns([
                 TextColumn::make('receipt_number')
-                    ->label(__('Receipt Number'))
+                    ->label(__('Receipt'))
                     ->searchable()
-                    ->sortable(),
+                    ->sortable()
+                    ->description(fn (PurchaseReceipt $record): string => trim(($record->received_on?->format('d M Y') ?? '').' · '.trans_choice(':count line|:count lines', $record->items->count(), ['count' => $record->items->count()]))),
 
                 TextColumn::make('supplier.name')
                     ->label(__('Supplier'))
                     ->searchable()
-                    ->sortable(),
-
-                TextColumn::make('received_on')
-                    ->label(__('Received On'))
-                    ->date()
-                    ->sortable(),
-
-                TextColumn::make('reference')
-                    ->label(__('Supplier Challan / Reference'))
-                    ->searchable()
-                    ->toggleable(),
+                    ->sortable()
+                    ->placeholder('—')
+                    ->description(fn (PurchaseReceipt $record): string => $record->reference ?: __('No reference')),
 
                 TextColumn::make('total_pieces')
-                    ->label(__('Received (pcs)'))
-                    ->getStateUsing(fn (PurchaseReceipt $record): int => $record->totalPieces())
+                    ->label(__('Pieces'))
+                    ->state(fn (PurchaseReceipt $record): int => $record->totalPieces())
                     ->numeric()
-                    ->alignEnd(),
+                    ->description(fn (PurchaseReceipt $record): string => $record->is_opening ? __('Opening receipt') : __('Goods received')),
 
                 TextColumn::make('total_value')
                     ->label(__('Value'))
-                    ->getStateUsing(fn (PurchaseReceipt $record): float => $record->totalValue())
-                    ->moneyWithoutTrailingZeroes('BDT')
-                    ->alignEnd(),
+                    ->state(fn (PurchaseReceipt $record): float => $record->totalValue())
+                    ->moneyWithoutTrailingZeroes('BDT'),
 
-                IconColumn::make('is_opening')
-                    ->label(__('Opening receipt'))
-                    ->boolean()
-                    ->toggleable(isToggledHiddenByDefault: true),
+                ViewColumn::make('phone_card')
+                    ->view('filament.purchase-receipts.list-card')
+                    ->label('')
+                    ->hiddenFrom('md'),
             ])
             ->filters([
                 SelectFilter::make('supplier_id')
                     ->label(__('Supplier'))
                     ->relationship('supplier', 'name')
                     ->searchable(),
-
                 Filter::make('received_on')
                     ->label(__('Received On'))
                     ->schema([
@@ -79,14 +70,19 @@ class PurchaseReceiptsTable
                         ->when($data['until'] ?? null, fn (Builder $query, string $date): Builder => $query->whereDate('received_on', '<=', $date))),
             ])
             ->recordActions([
-                ViewAction::make(),
-                EditAction::make(),
+                ViewAction::make()->button()->color('primary'),
+                ActionGroup::make([
+                    EditAction::make(),
+                ])
+                    ->icon('heroicon-o-ellipsis-horizontal')
+                    ->color('gray')
+                    ->iconButton(),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make()
                         ->using(fn (Collection $records) => $records->each(
-                            fn ($record): bool => PurchaseReceiptResource::deleteSafely($record)
+                            fn ($record): bool => \App\Filament\Resources\PurchaseReceipts\PurchaseReceiptResource::deleteSafely($record)
                         )),
                 ]),
             ]);

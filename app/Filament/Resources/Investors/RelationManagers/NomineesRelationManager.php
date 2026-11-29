@@ -12,6 +12,7 @@ use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
 
@@ -42,7 +43,12 @@ class NomineesRelationManager extends RelationManager
                 TextColumn::make('relation')->label(__('Relation'))->placeholder('—'),
                 TextColumn::make('phone')->label(__('Phone'))->placeholder('—'),
                 TextColumn::make('share_percent')->label(__('Share'))->formatStateUsing(fn ($state): string => ImsNumbers::percent($state)),
+                ViewColumn::make('phone_card')
+                    ->view('filament.investors.relation-nominee-card')
+                    ->label('')
+                    ->hiddenFrom('md'),
             ])
+            ->extraAttributes(['class' => 'zz-project-relation'])
             ->headerActions([
                 Action::make('editNominees')
                     ->label(__('Edit nominees'))

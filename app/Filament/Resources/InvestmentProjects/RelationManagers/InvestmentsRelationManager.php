@@ -22,6 +22,7 @@ use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\Summarizers\Sum;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Table;
 use App\Support\Lang;
 
@@ -117,7 +118,11 @@ class InvestmentsRelationManager extends RelationManager
                     ->badge()
                     ->placeholder('-')
                     ->url(fn (Investment $record): ?string => $record->voucher_id ? ImsPanelLinks::voucher($record->voucher_id) : null),
-            ])->headerActions([
+                ViewColumn::make('phone_card')
+                    ->view('filament.investment-projects.relation-investment-card')
+                    ->label('')
+                    ->hiddenFrom('md'),
+            ])->extraAttributes(['class' => 'zz-project-relation'])->headerActions([
                 $this->trashToggleAction(),
                 CreateAction::make()
                     ->hidden(fn (): bool => $this->showTrash || $this->isGroupProject())

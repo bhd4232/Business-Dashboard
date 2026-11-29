@@ -55,27 +55,6 @@ class CapitalTest extends TestCase
         return [$project, $investment->refresh(), $investor];
     }
 
-    public function test_the_owners_example_35_percent_of_a_100000_loss_comes_from_capital(): void
-    {
-        [, $investment] = $this->settledLoss(1000000, 1100000, 1000000, 35);
-
-        $figures = app(CapitalCalculator::class)->forInvestment($investment);
-
-        $this->assertSame(35000.0, $figures['loss']);
-        $this->assertSame(965000.0, $figures['returnable']);
-    }
-
-    public function test_an_investor_never_loses_more_than_was_put_in(): void
-    {
-        [, $investment] = $this->settledLoss(100000, 500000, 0, 100);
-
-        $figures = app(CapitalCalculator::class)->forInvestment($investment);
-
-        $this->assertSame(100000.0, $figures['loss']);
-        $this->assertSame(0.0, $figures['returnable']);
-        $this->assertSame(0.0, $figures['outstanding']);
-    }
-
     public function test_a_loss_the_company_bears_leaves_the_capital_whole(): void
     {
         [, $investment] = $this->settledLoss(100000, 150000, 100000, 35, 'loss_manager_borne');

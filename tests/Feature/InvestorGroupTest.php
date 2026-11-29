@@ -120,7 +120,7 @@ class InvestorGroupTest extends TestCase
         $group->forceFill(['status' => InvestorGroup::STATUS_OPEN])->save();
     }
 
-    public function test_the_start_date_and_cycle_length_are_locked_once_automatic_cycles_are_on(): void
+    public function test_only_the_cycle_length_is_locked_once_automatic_cycles_are_on(): void
     {
         $group = $this->runningGroup();
 
@@ -129,12 +129,14 @@ class InvestorGroupTest extends TestCase
 
         $group->update(['auto_cycle' => true]);
 
-        foreach (['running_since' => '2026-03-05', 'cycle_months' => 3] as $field => $value) {
-            try {
-                $group->fresh()->update([$field => $value]);
-                $this->fail("{$field} must be locked while automatic cycles are on.");
-            } catch (ValidationException) {
-            }
+        // The start date stays correctable (owner, 2026-11-23); the cycle length does not.
+        $group->fresh()->update(['running_since' => '2026-03-05']);
+        $this->assertSame('2026-03-05', $group->fresh()->running_since->toDateString());
+
+        try {
+            $group->fresh()->update(['cycle_months' => 3]);
+            $this->fail('cycle_months must be locked while automatic cycles are on.');
+        } catch (ValidationException) {
         }
     }
 

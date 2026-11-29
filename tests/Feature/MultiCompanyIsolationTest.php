@@ -211,7 +211,7 @@ class MultiCompanyIsolationTest extends TestCase
             ChaseMark::class, ChatOrderLink::class, CompanyFaq::class, KnowledgeDocument::class, QuickReply::class,
             CompanyApiKey::class, StorefrontCustomerToken::class, SupportChatThread::class, SupportChatMessage::class,
             InvestmentProject::class, Investor::class, InvestorDraft::class, InvestorPortalAccount::class, InvestorBankAccount::class, AgreementTemplate::class, AgreementAcceptance::class, InvestorRequest::class, PayoutBatch::class, PayoutBatchItem::class, InvestorGroup::class, InvestorGroupMember::class,
-            Investment::class, ProjectCostItem::class, ExchangeRate::class,
+            Investment::class, ProjectCostItem::class, \App\Models\ProjectProfitReport::class, ExchangeRate::class,
             InvestorSecurityInstrument::class, InvestmentWitness::class, InvestmentDocument::class,
             InvestorCycleElection::class, InvestmentWithdrawalNotice::class, ProjectSettlement::class,
             SettlementPayout::class, ChannelPartner::class, ChannelPartnerPayout::class,

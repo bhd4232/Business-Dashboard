@@ -8,6 +8,7 @@ use App\Filament\Resources\Investors\Pages\CreateInvestor;
 use App\Filament\Resources\Investors\Pages\EditInvestor;
 use App\Filament\Resources\Investors\Pages\ListInvestors;
 use App\Filament\Resources\Investors\Pages\ViewInvestor;
+use App\Filament\Resources\Investors\Schemas\InvestorInfolist;
 use App\Filament\Resources\Investors\RelationManagers\BankAccountsRelationManager;
 use App\Filament\Resources\Investors\RelationManagers\InvestmentsRelationManager;
 use App\Filament\Resources\Investors\RelationManagers\NomineesRelationManager;
@@ -18,12 +19,15 @@ use App\Models\Investment;
 use App\Models\InvestmentDocument;
 use App\Models\InvestmentProject;
 use App\Models\Investor;
+use App\Models\InvestorGroup;
+use App\Models\InvestorGroupMember;
 use App\Services\CompanyContext;
 use App\Services\CompanyStorageService;
 use App\Support\CompanyScopedUnique;
 use App\Support\InvestorIdentity;
 use BackedEnum;
 use Closure;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\EditAction;
@@ -33,13 +37,13 @@ use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
-use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -59,10 +63,28 @@ class InvestorResource extends Resource
 
     protected static ?int $navigationSort = 2;
 
+    public static function getNavigationLabel(): string
+    {
+        return __('Investors');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('investor');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('investors');
+    }
+
     public static function form(Schema $schema): Schema
     {
         return $schema->columns(1)->components([
-            Section::make(__('Investor Identity'))->schema([
+            Section::make(__('Investor Identity'))
+                ->icon('heroicon-o-user')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
+                ->schema([
                 TextInput::make('name')->required(),
                 TextInput::make('display_name')
                     ->label(__('Display / Pseudonym'))
@@ -94,8 +116,14 @@ class InvestorResource extends Resource
                     ->visible(fn (?Investor $record): bool => filled($record?->getOriginal('channel_partner_id')) && (auth()->user()?->hasPermission('investments.manage_channel_partner') ?? false))
                     ->columnSpanFull(),
                 Textarea::make('address')->columnSpanFull(),
-            ])->columns(2),
+                \Filament\Forms\Components\Toggle::make('emergency_withdrawal_allowed')
+                    ->label(__('Emergency withdrawal allowed'))
+                    ->infoTip(__('When on, this investor can ask in the portal for an emergency withdrawal: the whole capital out at once, without the 60-day notice. You still approve each request.'))
+                    ->visible(fn (): bool => auth()->user()?->hasPermission('investments.settle') ?? false),
+            ])->columns(['default' => 1, 'md' => 2]),
             Section::make(__('Nominee'))
+                ->icon('heroicon-o-users')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                 ->infoTip(__('Under clause 10 of the agreement every investor names one nominee.'))
                 ->schema([
                     TextInput::make('nominee_name'),
@@ -103,16 +131,20 @@ class InvestorResource extends Resource
                     TextInput::make('nominee_phone')->tel(),
                     TextInput::make('nominee_relation')->label(__('Relation to Investor'))->placeholder(__('Wife / son / brother ...')),
                     Textarea::make('nominee_address')->columnSpanFull(),
-                ])->columns(2)->collapsible(),
+                ])->columns(['default' => 1, 'md' => 2])->collapsible(),
             Section::make(__('Security Documents'))
+                ->icon('heroicon-o-shield-check')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                 ->infoTip(__('Number of the Tk 100 stamp of the deed paper and of the security cheque.'))
                 ->schema([
                     TextInput::make('stamp_number')
                         ->label(__('Stamp No.'))
                         ->infoTip(__('Serial number of the Tk 100 stamp — separate them with commas if there are several.')),
                     TextInput::make('cheque_number')->label(__('Cheque No.')),
-                ])->columns(2)->collapsible(),
+                ])->columns(['default' => 1, 'md' => 2])->collapsible(),
             Section::make(__('Paper copies'))
+                ->icon('heroicon-o-document-arrow-up')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                 ->infoTip(__('Scanned copies are kept in private storage and only users who can manage investments can see them. Files uploaded here are added to the Documents tab; nothing already there is replaced.'))
                 ->visible(fn (): bool => auth()->user()?->hasPermission('investments.manage') ?? false)
                 ->schema(collect(self::PAPER_COPY_UPLOADS)
@@ -183,43 +215,7 @@ class InvestorResource extends Resource
 
     public static function infolist(Schema $schema): Schema
     {
-        return $schema->columns(1)->components([
-            Section::make(__('Investor Summary'))->schema([
-                TextEntry::make('name'),
-                TextEntry::make('display_name')->label(__('Display / Pseudonym'))->placeholder('-'),
-                TextEntry::make('guardian_name')->placeholder('-'),
-                TextEntry::make('date_of_birth')->date()->placeholder('-'),
-                TextEntry::make('phone'),
-                TextEntry::make('email')->placeholder('-'),
-                TextEntry::make('nid_number')->label(__('NID / Passport (Investor ID)'))->formatStateUsing(fn (?string $state): string => InvestorIdentity::normalize($state) ?? '-')->placeholder('-'),
-                TextEntry::make('channelPartner.name')->label(__('Channel Partner'))->placeholder(__('Direct investor')),
-                TextEntry::make('lifetime_invested')->state(fn (Investor $record): float => $record->totalInvestedLifetime())->moneyWithoutTrailingZeroes('BDT'),
-                TextEntry::make('lifetime_profit')->state(fn (Investor $record): float => $record->totalProfitReceivedLifetime())->moneyWithoutTrailingZeroes('BDT'),
-                TextEntry::make('address')->columnSpanFull()->placeholder('-'),
-            ])->columns(2),
-            Section::make(__('Nominee'))->schema([
-                TextEntry::make('nominee_name')->placeholder('-'),
-                TextEntry::make('nominee_nid_or_passport')->label(__('Nominee NID / Passport'))->placeholder('-'),
-                TextEntry::make('nominee_phone')->placeholder('-'),
-                TextEntry::make('nominee_relation')->label(__('Relation'))->placeholder('-'),
-                TextEntry::make('nominee_address')->columnSpanFull()->placeholder('-'),
-            ])->columns(2),
-            Section::make(__('Security Documents'))->schema([
-                TextEntry::make('stamp_number')->label(__('Stamp No.'))->placeholder('-'),
-                TextEntry::make('cheque_number')->label(__('Cheque No.'))->placeholder('-'),
-            ])->columns(2),
-            Section::make(__('Paper copies'))
-                ->infoTip(__('Upload them on the investor\'s edit page or in the Documents tab below.'))
-                ->visible(fn (): bool => auth()->user()?->hasPermission('investments.manage') ?? false)
-                ->schema([
-                    TextEntry::make('document_checklist')
-                        ->hiddenLabel()
-                        ->state(fn (Investor $record): array => collect($record->documentChecklist())
-                            ->map(fn (bool $onFile, string $label): string => ($onFile ? '✓ ' : '✗ ').$label.($onFile ? '' : ' — '.__('missing')))
-                            ->values()->all())
-                        ->listWithLineBreaks(),
-                ]),
-        ]);
+        return InvestorInfolist::configure($schema);
     }
 
     public static function table(Table $table): Table
@@ -227,17 +223,33 @@ class InvestorResource extends Resource
         return $table->modifyQueryUsing(fn ($query) => $query->withSum('investments', 'amount')->with('investments.project:id,project_code,name'))
             // An NID typed with spaces ("1479 939 603") is one search term.
             ->splitSearchTerms(false)
+            ->defaultSort('name')
             ->columns([
-                TextColumn::make('name')->searchable()->sortable(),
-                TextColumn::make('phone')->searchable(),
+                TextColumn::make('name')
+                    ->label(__('Investor'))
+                    ->searchable()
+                    ->sortable()
+                    ->description(fn (Investor $record): string => $record->phone ?: '—'),
+
+                TextColumn::make('display_name')
+                    ->label(__('Display / Pseudonym'))
+                    ->placeholder('—')
+                    ->toggleable(isToggledHiddenByDefault: true),
+
                 // nid_number is encrypted at rest (v3 P3), so search goes through
                 // the keyed nid_hash of the exact (normalised) number instead.
                 TextColumn::make('nid_number')
                     ->label(__('Investor ID (NID / Passport)'))
                     ->formatStateUsing(fn (?string $state): ?string => InvestorIdentity::normalize($state))
                     ->placeholder(__('NID missing'))
-                    ->searchable(query: fn (Builder $query, string $search): Builder => $query->where('nid_hash', InvestorIdentity::hash($search) ?? '-')),
-                TextColumn::make('channelPartner.name')->label(__('Channel Partner'))->placeholder(__('Direct')),
+                    ->searchable(query: fn (Builder $query, string $search): Builder => $query->where('nid_hash', InvestorIdentity::hash($search) ?? '-'))
+                    ->toggleable(isToggledHiddenByDefault: true),
+
+                TextColumn::make('channelPartner.name')
+                    ->label(__('Channel Partner'))
+                    ->placeholder(__('Direct'))
+                    ->toggleable(),
+
                 TextColumn::make('investment_projects')
                     ->label(__('Projects'))
                     ->badge()
@@ -245,7 +257,11 @@ class InvestorResource extends Resource
                         ->map(fn ($investment): ?string => $investment->project?->project_code ?: $investment->project?->name)
                         ->filter()->unique()->values()->all())
                     ->placeholder('-'),
-                TextColumn::make('investments_sum_amount')->label(__('Lifetime Invested'))->moneyWithoutTrailingZeroes('BDT'),
+
+                TextColumn::make('investments_sum_amount')
+                    ->label(__('Lifetime invested'))
+                    ->moneyWithoutTrailingZeroes('BDT'),
+
                 TextColumn::make('investment_status')
                     ->label(__('Status'))
                     ->badge()
@@ -260,12 +276,14 @@ class InvestorResource extends Resource
                         Investor::STATUS_ACTIVE => 'success',
                         default => 'warning',
                     }),
+
                 TextColumn::make('kyc_status')
                     ->label(__('KYC'))
                     ->badge()
                     ->formatStateUsing(fn (?string $state): string => Investor::kycStatusLabel($state))
                     ->color(fn (?string $state): string => Investor::kycStatusColor($state))
                     ->toggleable(),
+
                 TextColumn::make('documents_status')
                     ->label(__('Paper copies'))
                     ->badge()
@@ -277,7 +295,13 @@ class InvestorResource extends Resource
                         return $missing === [] ? __('Complete') : __('Missing: :items', ['items' => implode(', ', $missing)]);
                     })
                     ->color(fn (string $state): string => $state === __('Complete') ? 'success' : 'warning')
-                    ->wrap(),
+                    ->wrap()
+                    ->toggleable(isToggledHiddenByDefault: true),
+
+                ViewColumn::make('phone_card')
+                    ->view('filament.investors.list-card')
+                    ->label('')
+                    ->hiddenFrom('md'),
             ])->filters([
                 SelectFilter::make('project')
                     ->label(__('Project'))
@@ -287,6 +311,17 @@ class InvestorResource extends Resource
                     ->query(fn (Builder $query, array $data): Builder => $query->when(
                         filled($data['values'] ?? null),
                         fn (Builder $query): Builder => $query->whereHas('investments', fn (Builder $investments) => $investments->whereIn('project_id', $data['values'])),
+                    )),
+                SelectFilter::make('group')
+                    ->label(__('Group'))
+                    ->multiple()
+                    ->searchable()
+                    ->options(fn (): array => self::groupFilterOptions())
+                    ->query(fn (Builder $query, array $data): Builder => $query->when(
+                        filled($data['values'] ?? null),
+                        fn (Builder $query): Builder => $query->whereHas('groupMemberships', fn (Builder $members) => $members
+                            ->whereIn('group_id', $data['values'])
+                            ->where('status', '!=', InvestorGroupMember::STATUS_WITHDRAWN)),
                     )),
                 SelectFilter::make('investment_status')
                     ->label(__('Status'))
@@ -305,7 +340,16 @@ class InvestorResource extends Resource
                     ->label(__('Paper copies missing'))
                     ->visible(fn (): bool => auth()->user()?->hasPermission('investments.manage') ?? false)
                     ->query(fn (Builder $query): Builder => $query->missingDocuments()),
-            ])->recordActions([ViewAction::make(), EditAction::make()])
+            ])->recordActions([
+                ViewAction::make()->button()->color('primary'),
+                ActionGroup::make([
+                    EditAction::make()->visible(fn (Investor $record): bool => static::canEdit($record)),
+                ])
+                    ->icon('heroicon-o-ellipsis-horizontal')
+                    ->color('gray')
+                    ->iconButton()
+                    ->visible(fn (Investor $record): bool => static::canEdit($record)),
+            ])
             ->toolbarActions([
                 BulkActionGroup::make([
                     BulkAction::make('assignChannelPartner')
@@ -347,6 +391,20 @@ class InvestorResource extends Resource
                         ->deselectRecordsAfterCompletion(),
                 ]),
             ]);
+    }
+
+    /**
+     * Groups offered by the investor list's group filter, oldest first.
+     *
+     * @return array<int, string> group id => "G1 — Group-1"
+     */
+    public static function groupFilterOptions(): array
+    {
+        return InvestorGroup::query()
+            ->orderBy('id')
+            ->get()
+            ->mapWithKeys(fn (InvestorGroup $group): array => [$group->getKey() => trim(($group->group_code ? $group->group_code.' — ' : '').$group->name)])
+            ->all();
     }
 
     /**

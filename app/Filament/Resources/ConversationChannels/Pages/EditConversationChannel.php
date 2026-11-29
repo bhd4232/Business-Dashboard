@@ -2,12 +2,15 @@
 
 namespace App\Filament\Resources\ConversationChannels\Pages;
 
+use App\Filament\Concerns\HasStickyHeaderFormActions;
 use App\Filament\Resources\ConversationChannels\ConversationChannelResource;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
 
 class EditConversationChannel extends EditRecord
 {
+    use HasStickyHeaderFormActions;
+
     protected static string $resource = ConversationChannelResource::class;
 
     protected function mutateFormDataBeforeFill(array $data): array
@@ -33,6 +36,7 @@ class EditConversationChannel extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            $this->getStickySaveFormAction(),
             DeleteAction::make(),
         ];
     }

@@ -588,4 +588,66 @@ class InvestorGroupMoneyFlowsTest extends TestCase
 
         return [$settlement->payouts()->where('investor_id', $a->id)->firstOrFail(), $a];
     }
+
+    // ------------------------------------------------- emergency withdrawal
+
+    private function emergencyGroup(bool $allowed): array
+    {
+        $group = $this->group();
+        $leaver = $this->investor('Emergency', '01830000099');
+        $leaver->forceFill(['emergency_withdrawal_allowed' => $allowed])->save();
+        $this->member($group, 150000, $leaver);
+        $this->member($group, 50000);
+        app(InvestorGroupService::class)->startGroup($group, Carbon::parse('2026-03-10'), $this->staff);
+
+        return [$group->fresh(), $leaver, $this->activeAccount($leaver)];
+    }
+
+    public function test_an_investor_who_is_not_allowed_cannot_ask_for_an_emergency_withdrawal(): void
+    {
+        [$group, , $account] = $this->emergencyGroup(false);
+
+        $this->expectException(ValidationException::class);
+        app(InvestorRequestService::class)->create($account, InvestorRequest::TYPE_EMERGENCY, ['target' => 'g'.$group->id]);
+    }
+
+    public function test_an_approved_emergency_withdrawal_pays_the_whole_capital_and_the_investor_leaves_now(): void
+    {
+        [$group, $leaver, $account] = $this->emergencyGroup(true);
+        $service = app(InvestorRequestService::class);
+        $request = $service->create($account, InvestorRequest::TYPE_EMERGENCY, ['target' => 'g'.$group->id, 'message' => 'Hospital bill']);
+
+        $service->approve($request, $this->staff, [
+            'withdrawn_at' => '2026-03-11',
+            'fund_source_id' => $this->fundSource->id,
+            'payment_method' => 'bank',
+        ]);
+
+        $request->refresh();
+        $this->assertSame(InvestorRequest::STATUS_APPROVED, $request->status);
+        $voucher = Voucher::query()->findOrFail($request->result_id);
+        $this->assertSame(150000.0, (float) $voucher->amount);
+        $this->assertSame('investor_payout', $voucher->transaction_type);
+
+        $member = $group->members()->where('investor_id', $leaver->id)->firstOrFail();
+        $this->assertSame(InvestorGroupMember::STATUS_WITHDRAWN, $member->status);
+        $this->assertSame(0, InvestmentWithdrawalNotice::query()->count(), 'no 60-day notice is needed');
+    }
+
+    public function test_deciding_an_emergency_request_needs_the_settle_permission(): void
+    {
+        $this->assertSame('investments.settle', InvestorRequestService::permissionFor(InvestorRequest::TYPE_EMERGENCY));
+    }
+
+    public function test_staff_approve_an_emergency_request_from_the_requests_list(): void
+    {
+        [$group, , $account] = $this->emergencyGroup(true);
+        $request = app(InvestorRequestService::class)->create($account, InvestorRequest::TYPE_EMERGENCY, ['target' => 'g'.$group->id]);
+
+        \Livewire\Livewire::test(\App\Filament\Resources\InvestorRequests\Pages\ListInvestorRequests::class)
+            ->callTableAction('approve', $request, data: ['withdrawn_at' => '2026-03-10', 'fund_source_id' => $this->fundSource->account_id, 'payment_method' => 'bank'])
+            ->assertHasNoTableActionErrors();
+
+        $this->assertSame(InvestorRequest::STATUS_APPROVED, $request->fresh()->status);
+    }
 }

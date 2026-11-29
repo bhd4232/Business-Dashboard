@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\KnowledgeDocuments\Pages;
 
+use App\Filament\Concerns\HasListPageDesign;
 use App\Filament\Resources\KnowledgeDocuments\KnowledgeDocumentResource;
 use App\Filament\Resources\Pages\TrashedRecords;
 use App\Services\CompanyContext;
@@ -11,12 +12,28 @@ use Filament\Actions\CreateAction;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
+use Filament\Schemas\Components\EmbeddedTable;
+use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\HtmlString;
 
 class ListKnowledgeDocuments extends ListRecords
 {
+    use HasListPageDesign;
+
     protected static string $resource = KnowledgeDocumentResource::class;
+
+    public function getTitle(): string
+    {
+        return __('Knowledge base');
+    }
+
+    public function content(Schema $schema): Schema
+    {
+        return parent::content($schema)->components([
+            EmbeddedTable::make(),
+        ]);
+    }
 
     protected function getHeaderActions(): array
     {
@@ -44,7 +61,9 @@ class ListKnowledgeDocuments extends ListRecords
                     $body = collect($found)->map(fn (array $passage): string => '<strong>'.e($passage['title']).'</strong><br>'.nl2br(e($passage['text'])))->implode('<br><br>');
                     Notification::make()->success()->title(__(':count passages found', ['count' => count($found)]))->body(new HtmlString($body))->persistent()->send();
                 }),
-            CreateAction::make(),
+            CreateAction::make()
+                ->label(__('New knowledge document'))
+                ->extraAttributes(['data-header-pinned' => true]),
         ];
     }
 }
