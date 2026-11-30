@@ -25252,19 +25252,51 @@ a.zz-ai-tool-card:hover {
 .zz-atlas-table-head,
 .zz-atlas-prow {
     display: grid;
-    grid-template-columns: minmax(0, 1.55fr) 3.4rem minmax(0, 1fr) 5.4rem 4rem 4.4rem 1rem;
+    grid-template-columns: minmax(0, 1.55fr) 4.6rem minmax(0, 1fr) 6.5rem 4.2rem 4.4rem 1rem;
     gap: 0.65rem;
     align-items: center;
 }
 
 .zz-atlas-table-head {
-    padding: 0.35rem 0.4rem 0.5rem;
-    border-bottom: 1px solid var(--pv-line);
-    color: color-mix(in oklab, var(--pv-muted) 70%, transparent);
-    font-size: 0.53rem;
+    padding: 0.55rem 0.65rem;
+    border-radius: 0.55rem 0.55rem 0 0;
+    background: #201d19;
+    box-shadow: inset 0 -2px 0 var(--company-color, var(--primary-600));
+    color: #b9b1a3;
+    font-size: 0.65625rem;
     font-weight: 700;
     letter-spacing: 0.1em;
     text-transform: uppercase;
+}
+
+.dark .zz-atlas-table-head {
+    background: #0d0b0a;
+}
+
+/* The compact table rail shared by the Desk list and the two recent-record
+   cards. Same ink, tracked labels and brand edge as the list pages, so the
+   dashboard's marked lists read as part of the table system. */
+.zz-atlas-drail,
+.zz-atlas-rrail {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.55rem 0.65rem;
+    border-radius: 0.55rem 0.55rem 0 0;
+    background: #201d19;
+    box-shadow: inset 0 -2px 0 var(--company-color, var(--primary-600));
+    color: #b9b1a3;
+    font-size: 0.65625rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    line-height: 1;
+    text-transform: uppercase;
+}
+
+.dark .zz-atlas-drail,
+.dark .zz-atlas-rrail {
+    background: #0d0b0a;
 }
 
 .zz-atlas-table-head .is-end,
@@ -25275,16 +25307,16 @@ a.zz-ai-tool-card:hover {
 .zz-atlas-prow {
     width: 100%;
     margin: 0;
-    padding: 0.85rem 0.4rem;
+    padding: 0.9rem 0.65rem;
     border: 0;
-    border-bottom: 1px solid color-mix(in oklab, var(--pv-line) 60%, transparent);
-    border-radius: 0.6rem;
+    border-bottom: 1px solid color-mix(in oklab, var(--pv-line) 70%, transparent);
+    border-radius: 0;
     background: transparent;
     color: var(--pv-ink);
     font: inherit;
     text-align: left;
     cursor: pointer;
-    transition: background-color 0.15s ease;
+    transition: background-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .zz-atlas-prow:last-of-type {
@@ -25292,7 +25324,12 @@ a.zz-ai-tool-card:hover {
 }
 
 .zz-atlas-prow:hover {
-    background: color-mix(in oklab, var(--pv-ink) 4%, transparent);
+    background: #fbf7ee;
+    box-shadow: inset 3px 0 0 var(--company-color, var(--primary-600));
+}
+
+.dark .zz-atlas-prow:hover {
+    background: rgb(255 255 255 / 0.045);
 }
 
 .zz-atlas-prow:focus-visible {
@@ -25602,26 +25639,41 @@ a.zz-ai-tool-card:hover {
     margin-top: 0.6rem;
 }
 
+.zz-atlas-drail {
+    margin-bottom: 0;
+}
+
 .zz-atlas-drow {
     display: flex;
     align-items: center;
     gap: 0.6rem;
     min-height: 2.75rem;
-    margin: 0 -0.2rem;
-    padding: 0.3rem 0.5rem;
-    border-radius: 0.6rem;
+    margin: 0;
+    padding: 0.55rem 0.65rem;
+    border-bottom: 1px solid color-mix(in oklab, var(--pv-line) 70%, transparent);
+    border-radius: 0;
     color: var(--pv-ink);
     text-decoration: none;
+    transition: background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.zz-atlas-drow:last-child {
+    border-bottom: 0;
 }
 
 .zz-atlas-drow:hover {
-    background: color-mix(in oklab, var(--pv-ink) 4%, transparent);
+    background: #fbf7ee;
+    box-shadow: inset 3px 0 0 var(--company-color, var(--primary-600));
     text-decoration: none;
+}
+
+.dark .zz-atlas-drow:hover {
+    background: rgb(255 255 255 / 0.045);
 }
 
 .zz-atlas-drow:focus-visible {
     outline: 2px solid var(--primary-500);
-    outline-offset: 1px;
+    outline-offset: -2px;
 }
 
 .zz-atlas-dico {
@@ -25712,7 +25764,7 @@ a.zz-ai-tool-card:hover {
     justify-content: space-between;
     gap: 0.75rem;
     padding-bottom: 0.55rem;
-    border-bottom: 1px solid var(--pv-line);
+    border-bottom: 0;
 }
 
 .zz-atlas-recent-title {
@@ -25762,21 +25814,28 @@ a.zz-ai-tool-card:hover {
     height: 0.7rem;
 }
 
+.zz-atlas-rrail {
+    margin-top: 0;
+}
+
 .zz-atlas-rrow {
-    display: block;
-    width: calc(100% + 0.6rem);
-    margin: 0 -0.3rem;
-    padding: 0.7rem 0.3rem;
+    display: grid;
+    grid-template-columns: 1.9rem minmax(0, 1fr) 0.85rem;
+    align-items: start;
+    gap: 0.7rem;
+    width: 100%;
+    margin: 0;
+    padding: 0.85rem 0.65rem;
     border: 0;
     border-bottom: 1px solid var(--pv-line);
-    border-radius: 0.4rem;
+    border-radius: 0;
     background: transparent;
     color: var(--pv-ink);
     font: inherit;
     text-align: left;
     text-decoration: none;
     cursor: pointer;
-    transition: background-color 0.15s ease;
+    transition: background-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .zz-atlas-rrow:last-child {
@@ -25784,13 +25843,44 @@ a.zz-ai-tool-card:hover {
 }
 
 .zz-atlas-rrow:hover {
-    background: color-mix(in oklab, var(--pv-ink) 4%, transparent);
+    background: #fbf7ee;
+    box-shadow: inset 3px 0 0 var(--company-color, var(--primary-600));
     text-decoration: none;
+}
+
+.dark .zz-atlas-rrow:hover {
+    background: rgb(255 255 255 / 0.045);
 }
 
 .zz-atlas-rrow:focus-visible {
     outline: 2px solid var(--primary-500);
     outline-offset: -2px;
+}
+
+.zz-atlas-record {
+    display: grid;
+    place-items: center;
+    width: 1.9rem;
+    height: 1.9rem;
+    border-radius: 0.55rem;
+    background: var(--pv-soft);
+    color: var(--pv-softink);
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--pv-line) 80%, transparent);
+}
+
+.dark .zz-atlas-record {
+    background: rgb(255 255 255 / 0.05);
+    color: var(--pv-accent);
+    box-shadow: none;
+}
+
+.zz-atlas-record svg {
+    width: 0.85rem;
+    height: 0.85rem;
+}
+
+.zz-atlas-rbody {
+    min-width: 0;
 }
 
 .zz-atlas-rtop {
@@ -25801,6 +25891,7 @@ a.zz-ai-tool-card:hover {
 }
 
 .zz-atlas-rid {
+    min-width: 0;
     overflow: hidden;
     color: var(--pv-ink);
     font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
@@ -25819,6 +25910,7 @@ a.zz-ai-tool-card:hover {
 }
 
 .zz-atlas-rchev {
+    align-self: center;
     color: var(--pv-muted);
 }
 
@@ -25907,7 +25999,7 @@ a.zz-ai-tool-card:hover {
 
     .zz-atlas-table-head,
     .zz-atlas-prow {
-        grid-template-columns: minmax(0, 1.55fr) 3.4rem minmax(0, 1fr) 5.4rem 4.4rem 1rem;
+        grid-template-columns: minmax(0, 1.7fr) 4.3rem minmax(0, 1fr) 6.3rem 4.4rem 1rem;
     }
 
     .zz-atlas-table-head span:nth-child(5),
@@ -25939,6 +26031,10 @@ a.zz-ai-tool-card:hover {
         display: block;
     }
 
+    .zz-atlas-drail {
+        display: none;
+    }
+
     .zz-atlas-dlist {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -25950,6 +26046,8 @@ a.zz-ai-tool-card:hover {
         min-height: 2.9rem;
         margin: 0;
         padding: 0.45rem 0.55rem;
+        border-bottom: 0;
+        border-radius: 0.6rem;
     }
 
     .zz-atlas-dlabel {
@@ -25970,7 +26068,7 @@ a.zz-ai-tool-card:hover {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    .zz-atlas-drow:nth-child(5) {
+    .zz-atlas-drow:last-child {
         grid-column: 1 / -1;
     }
 
@@ -26129,6 +26227,18 @@ a.zz-ai-tool-card:hover {
 
     .zz-atlas-recent-head > a {
         font-size: 0.62rem;
+    }
+
+    .zz-atlas-rrow {
+        grid-template-columns: 1.75rem minmax(0, 1fr) 0.75rem;
+        gap: 0.55rem;
+        padding: 0.8rem 0.55rem;
+    }
+
+    .zz-atlas-record {
+        width: 1.75rem;
+        height: 1.75rem;
+        border-radius: 0.5rem;
     }
 }
 

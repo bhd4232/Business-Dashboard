@@ -32,6 +32,12 @@ destination.
   brand edge, hairline rows and warm hover as the Filament lists.
 - **Payment History empty state.** With no records the table no longer renders
   a blank column header; the empty state owns the card.
+- **Courier dashboard.** The owner marked the Delivery performance table, the
+  Desk rail and both recent-record cards. They now use the same ink rail,
+  hairline rows, warm hover and brand bar: Delivery performance gets the full
+  column rail; Desk gets Queue / Open; Recent returns and Recent consignments
+  get Return / Status and Consignment / Status plus a record icon tile and a
+  trailing chevron. See `docs/design/courier-ops-pilot/README.md`.
 
 ## Files
 
@@ -49,6 +55,9 @@ destination.
   nothing to show.
 - `resources/views/filament/pages/courier-handover-sheet.blade.php` is
   unchanged; its existing table picks up the new rules.
+- `resources/views/filament/pages/courier-merchant-dashboard.blade.php` — the
+  dashboard rails and recent-record tiles.
+- `lang/en.json`, `lang/bn.json` — Queue and Consignment.
 
 ## Screenshots
 
@@ -61,15 +70,18 @@ destination.
 
 The Courier page screenshots (desktop, hover, dark, Bangla, tablet and phone)
 live in `docs/design/courier-ops-pilot/screenshots/`; the list was recaptured
-on 2026-11-30.
+on 2026-11-30, including the dashboard's performance, Desk and recent-record
+rails.
 
 ## Verification
 
-- `php artisan test --filter=Courier` — 244 passed, 1,543 assertions.
+- `php artisan test --filter=Courier` — 244 passed, 1,549 assertions.
 - `php artisan test tests/Feature/CourierPaymentHistoryPilotTest.php` — 1
   passed.
 - `php artisan test --filter='CourierIntegrationTest|CourierLogsPilotTest|BladePagesInfoTipTest|TranslationParityTest'`
-  — 55 passed, 39,709 assertions.
+  — 55 passed, 39,723 assertions.
+- `php artisan test tests/Unit/TranslationParityTest.php` — 2 passed, 39,462
+  assertions (after adding Queue and Consignment to both files).
 - `npm run build` with `NODE_OPTIONS=--max-old-space-size=4096`.
 - Browser pass at 1440px, 1024px, 768px and 390px, light, dark and Bangla:
   row hover, the Courier identity tiles, the handover sheet with parcels, the
@@ -77,9 +89,10 @@ on 2026-11-30.
 
 ## Limits
 
-- The ink rail is reserved for pages that have joined the shared list-page
-  layer. The remaining admin pages get the quieter base card until their batch
-  is piloted; this keeps embedded relation managers and view-page tables calm.
+- The ink rail is used by the shared list-page layer and by the Courier
+  dashboard's marked lists. The remaining admin pages get the quieter base
+  card until their batch is piloted; this keeps embedded relation managers and
+  view-page tables calm.
 - Phone card layouts are unchanged; the table itself is hidden below 1024px on
   the Courier pages.
 - At 1024px the returns Reason column wraps to three lines rather than dropping

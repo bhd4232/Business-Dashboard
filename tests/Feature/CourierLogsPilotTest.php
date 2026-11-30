@@ -248,8 +248,14 @@ class CourierLogsPilotTest extends TestCase
             ->assertOk()
             ->assertSee('zz-atlas-page')
             ->assertSee('zz-atlas-recents')
+            ->assertSee('zz-atlas-table-head')
+            ->assertSee('zz-atlas-drail')
+            ->assertSee('zz-atlas-rrail')
+            ->assertSee('zz-atlas-record')
             ->assertSee('zz-atlas-rrow')
             ->assertSee('zz-atlas-rchev')
+            ->assertSee('Queue')
+            ->assertSee('Consignment')
             ->assertSee('Dashboard return reason');
     }
 

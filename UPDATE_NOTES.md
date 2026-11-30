@@ -1,5 +1,38 @@
 # Update Notes
 
+## 2026-11-30 — Courier dashboard: the marked lists get the ledger rails
+
+Owner feedback: the Delivery performance table, Desk and the two recent-record
+cards still read as plain cards. This pass changes their surface only; no
+count, filter, permission, money definition, destination or Tier A KPI changed.
+
+What changed:
+- Delivery performance uses the shared ink column rail: tracked 10.5px uppercase labels, a 2px company-colour edge, hairline rows and a warm hover with a 3px brand bar. The tablet column widths were retuned so a long courier name stays whole at 1024px.
+- Desk gets a small Queue / Open rail over its five links, with the same hairlines and hover bar. Below 1200px the rail hides and the links keep their three- and two-column strip.
+- Recent returns and Recent consignments get Return / Status and Consignment / Status rails, a record icon tile before the tracking number, hairline rows, a trailing chevron and the same warm hover and brand bar. The return-details modal and consignment view links are unchanged.
+- `Queue` and `Consignment` were added to both language files so the rails translate in Bangla.
+
+Important files:
+- `resources/views/filament/pages/courier-merchant-dashboard.blade.php`
+- `resources/css/filament/admin/theme.css` — the Atlas dashboard section.
+- `lang/en.json`, `lang/bn.json`
+- `docs/design/courier-ops-pilot/README.md` and `docs/design/courier-ops-pilot/screenshots/dashboard-*.png`
+- `docs/design/table-system/README.md`
+
+Verification:
+- `php artisan test --filter=Courier` — 244 passed, 1,549 assertions.
+- `php artisan test tests/Unit/TranslationParityTest.php` — 2 passed, 39,462 assertions.
+- `npm run build` with `NODE_OPTIONS=--max-old-space-size=4096`.
+- Browser checks at 1440px, 1024px and 390px, in light, dark and Bangla: performance hover, a recent-return hover, a Desk-link hover, the return modal and the phone card layout.
+
+Known limits:
+- The Dashboard rail is a surface treatment, not a new table: the dashboard cards keep their existing card layout below 1024px, and the Desk rail is hidden when its links become a strip.
+- At 1024px the courier name now stays whole; the performance table still hides the per-courier Margin column below 1200px (the hero shows total margin).
+- The phone viewport keeps the app's fixed bottom navigation; `dashboard-phone-full` hides it for documentation only.
+
+Commit status:
+- Local commit on `feature/erp-pages-pilot`; push is blocked because this checkout has no GitHub credentials. Not merged to `main`.
+
 ## 2026-11-30 — Admin tables: the shared ledger surface
 
 Owner feedback: the tables still read as generic grids. This pass changes the
@@ -28,9 +61,9 @@ Important files:
 - `docs/design/table-system/README.md` and `docs/design/table-system/screenshots/`
 
 Verification:
-- `php artisan test --filter=Courier` — 244 passed, 1,543 assertions.
+- `php artisan test --filter=Courier` — 244 passed, 1,549 assertions.
 - `php artisan test tests/Feature/CourierPaymentHistoryPilotTest.php` — 1 passed.
-- `php artisan test --filter='CourierIntegrationTest|CourierLogsPilotTest|BladePagesInfoTipTest|TranslationParityTest'` — 55 passed, 39,709 assertions.
+- `php artisan test --filter='CourierIntegrationTest|CourierLogsPilotTest|BladePagesInfoTipTest|TranslationParityTest'` — 55 passed, 39,723 assertions.
 - `npm run build` completed with `NODE_OPTIONS=--max-old-space-size=4096`.
 - Browser checks at 1440px, 1024px, 768px and 390px, in light, dark and Bangla: row hover, identity tiles, handover sheet with four parcels, payment empty state, and the base tables on Users, Products and Purchases.
 
@@ -72,7 +105,7 @@ Important files:
 - `docs/design/courier-ops-pilot/screenshots/dashboard-*`
 
 Verification:
-- `php artisan test --filter=Courier` — 244 passed, 1,543 assertions.
+- `php artisan test --filter=Courier` — 244 passed, 1,549 assertions.
 - `php artisan test tests/Feature/CourierIntegrationTest.php` — 36 passed, 170 assertions.
 - `php artisan test --filter='CourierLogsPilotTest|BladePagesInfoTipTest|CustomersAndCourierBanglaTest|TranslationParityTest'` — 24 passed, 39,639 assertions.
 - `npm run build` completed with `NODE_OPTIONS=--max-old-space-size=4096`.

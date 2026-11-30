@@ -72,10 +72,10 @@ destination changed. The app-wide rules and cross-page screenshots are in
 - `php artisan test --filter='CourierLogsPilotTest|BladePagesInfoTipTest|CustomersAndCourierBanglaTest|TranslationParityTest'`
   — 24 passed, 39,639 assertions.
 - `php artisan test --filter='CourierIntegrationTest|CourierLogsPilotTest|BladePagesInfoTipTest|TranslationParityTest'`
-  — 55 passed, 39,709 assertions.
+  — 55 passed, 39,723 assertions.
 - `php artisan test tests/Feature/CourierPaymentHistoryPilotTest.php` — 1
   passed (empty state and payment rows).
-- `php artisan test --filter=Courier` — 244 passed, 1,543 assertions.
+- `php artisan test --filter=Courier` — 244 passed, 1,549 assertions.
 - The unfiltered suite was started and reached the Courier tests with no
   failure, but was stopped after 30+ minutes; the single-process run is
   impractically slow in this container. CI should run it in full.
@@ -85,7 +85,8 @@ destination changed. The app-wide rules and cross-page screenshots are in
 ## Screenshots
 
 The visual pass was first captured on 2026-11-24 from the demo dataset and
-recaptured on 2026-11-30 after the table refresh, in `screenshots/`:
+recaptured on 2026-11-30 after the table and dashboard ledger refreshes, in
+`screenshots/`:
 
 - `returns-desktop`, `returns-hover`, `status-logs-desktop`,
   `webhook-logs-desktop`, `blacklists-desktop`, `risk-events-desktop`,
@@ -97,12 +98,15 @@ recaptured on 2026-11-30 after the table refresh, in `screenshots/`:
 - `returns-tablet` — 768px, showing the card layout instead of the clipped
   seven-column table.
 - `returns-dark` — 1440px dark mode; `returns-bangla` — 1440px Bangla.
-- `dashboard-desktop`, `dashboard-hover`, `dashboard-tablet`, `dashboard-phone`,
+- `dashboard-desktop`, `dashboard-hover`, `dashboard-hover-return`,
+  `dashboard-hover-desk`, `dashboard-tablet`, `dashboard-phone`,
   `dashboard-phone-full`, `dashboard-dark`, `dashboard-bangla` and
-  `dashboard-modal-return` — the Atlas dashboard captured 2026-11-29. The
-  phone viewport keeps the app's fixed bottom shell; `dashboard-phone-full`
-  hides that shell so the full page (including both recent panels) can be
-  reviewed. The hover and modal captures show the interactive table rows.
+  `dashboard-modal-return` — the Atlas dashboard captured 2026-11-29 and
+  recaptured 2026-11-30 after the ledger rails. The phone viewport keeps the
+  app's fixed bottom shell; `dashboard-phone-full` hides that shell so the
+  full page (including both recent panels) can be reviewed. The hover
+  captures show the performance row, a recent return row and a Desk link;
+  the modal capture shows the return details.
 
 The pass found two things, both fixed here: the long `Courier Orders` fact label
 was clipped on a 390px risk card, and at 768px the seven-column returns table
@@ -160,6 +164,30 @@ or destination changed. All numbers come from the existing `summary()` and
 both collapsed and expanded. Tests cover the courier-scoped performance modal,
 the return details modal and the consignment view link.
 
+## Dashboard ledger rails — 2026-11-30
+
+The owner marked the Delivery performance table, the Desk rail and the two
+recent-record cards as the last parts of the dashboard that still read as plain
+cards. They now carry the same table surface as the admin lists:
+
+- **Delivery performance** uses the ink column rail, tracked 10.5px labels and
+  the 2px company-colour edge. Rows are airy hairlines with a warm hover wash
+  and a 3px brand bar; no column, count or modal changed. The tablet columns
+  were retuned so "Demo Steadfast (sandbox)" stays whole at 1024px.
+- **Desk** gets a small Queue / Open rail over its five links; every link has
+  the same hairline rhythm and hover bar. Below 1200px the rail is hidden and
+  the strip keeps its three- and two-column layouts.
+- **Recent returns** and **Recent consignments** get Return / Status and
+  Consignment / Status rails, a record icon tile (return arrow / parcel),
+  hairline rows, a trailing chevron and the same warm hover and brand bar. The
+  existing return-details modal and booking view links are unchanged.
+- `Queue` and `Consignment` were added to both language files so the rails
+  translate in Bangla. No count, filter, search, permission, money definition,
+  destination or Tier A KPI changed.
+
+Screenshots at 1440px, 1024px and 390px, dark and Bangla, were recaptured. The
+hover captures cover a performance row, a return row and a Desk link.
+
 ## Files
 
 - `app/Filament/Resources/CourierReturns/*`
@@ -174,4 +202,6 @@ the return details modal and the consignment view link.
 - `app/Filament/Pages/CourierMerchantDashboard.php` + its view
 - `resources/views/filament/courier/*`
 - `resources/views/filament/pages/courier-*.blade.php`
-- `resources/css/filament/admin/theme.css` (the Courier operations section)
+- `resources/css/filament/admin/theme.css` (the Courier operations and Atlas
+  dashboard sections)
+- `lang/en.json`, `lang/bn.json` (Queue, Consignment)

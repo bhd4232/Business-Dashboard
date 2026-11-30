@@ -267,6 +267,15 @@ No page code is changed by this audit. The next implementation step is the share
   quieter warm card and search-left toolbar until its page joins the list-page
   layer. No count, filter, permission, money definition, destination or Tier A
   KPI changed. Notes and screenshots: `docs/design/table-system/README.md`.
+- **2026-11-30 — Courier dashboard ledger rails.** The owner marked the
+  Delivery performance table, the Desk rail and both recent-record cards. They
+  now carry the same ink rail, tracked labels and brand edge as the admin
+  lists: performance gets the full column rail, Desk gets Queue / Open, and the
+  recent cards get Return / Status and Consignment / Status with a record icon
+  tile and trailing chevron. Rows use hairlines and a warm hover with the brand
+  bar. Queue and Consignment were added to both language files. No count,
+  filter, permission, money definition, destination or Tier A KPI changed.
+  Screenshots recaptured in `docs/design/courier-ops-pilot/`.
 
 ## Remaining after the Courier batch (40 pages)
 

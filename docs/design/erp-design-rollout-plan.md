@@ -687,6 +687,15 @@ approved feature branch.
 
 ## 17. Progress log
 
+- **2026-11-30 — Courier dashboard ledger rails.** Owner feedback marked the
+  Delivery performance table, Desk and both recent-record cards. The dashboard
+  now uses the shared ink rail, tracked labels and 2px brand edge on the
+  performance table, a Queue / Open rail on Desk, and Return / Status and
+  Consignment / Status rails on the recent cards. Recent rows gained a record
+  icon tile and trailing chevron; all rows use hairlines and a warm hover with
+  a 3px brand bar. Queue and Consignment were added to both language files.
+  No data, count, filter, permission, money definition, destination or Tier A
+  KPI changed. Screenshots at 1440/1024/390, dark and Bangla were recaptured.
 - **2026-11-30 — Table system refresh.** Owner feedback: the tables still read
   as generic grids. Main list pages now use a warm ink column rail with a 2px
   company-colour edge, airy hairline rows and a warm hover with a 3px brand

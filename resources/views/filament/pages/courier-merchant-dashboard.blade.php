@@ -255,6 +255,10 @@
                     </header>
 
                     <div class="zz-atlas-dlist">
+                        <div class="zz-atlas-drail" aria-hidden="true">
+                            <span>{{ __('Queue') }}</span>
+                            <span>{{ __('Open') }}</span>
+                        </div>
                         @foreach ($quickLinks as $link)
                             <a href="{{ $link['url'] }}" class="zz-atlas-drow">
                                 <span class="zz-atlas-dico is-{{ $link['tone'] }}">
@@ -287,6 +291,10 @@
                     @if ($recentReturns->isEmpty())
                         <p class="zz-atlas-empty">{{ __('No return requests yet.') }}</p>
                     @else
+                        <div class="zz-atlas-rrail" aria-hidden="true">
+                            <span>{{ __('Return') }}</span>
+                            <span>{{ __('Status') }}</span>
+                        </div>
                         @foreach ($recentReturns as $return)
                             @php
                                 $returnBooking = $return->booking;
@@ -304,26 +312,31 @@
                                 wire:click="mountAction('returnDetails', { return: {{ $return->id }} })"
                                 aria-label="{{ __('Return details') }}: {{ $returnBooking?->tracking_id ?: __('No tracking ID') }}"
                             >
-                                <span class="zz-atlas-rtop">
-                                    <span class="zz-atlas-rid">{{ $returnBooking?->tracking_id ?: __('No tracking ID') }}</span>
-                                    <span class="zz-atlas-rright">
-                                        <span class="zz-atlas-chip is-{{ $returnTone }}"><i></i>{{ $returnStatus }}</span>
-                                        <span class="zz-atlas-rchev" aria-hidden="true"><x-filament::icon icon="heroicon-o-chevron-right" /></span>
+                                <span class="zz-atlas-record" aria-hidden="true">
+                                    <x-filament::icon icon="heroicon-o-arrow-uturn-left" />
+                                </span>
+                                <span class="zz-atlas-rbody">
+                                    <span class="zz-atlas-rtop">
+                                        <span class="zz-atlas-rid">{{ $returnBooking?->tracking_id ?: __('No tracking ID') }}</span>
+                                        <span class="zz-atlas-rright">
+                                            <span class="zz-atlas-chip is-{{ $returnTone }}"><i></i>{{ $returnStatus }}</span>
+                                        </span>
+                                    </span>
+                                    <span class="zz-atlas-rmeta">
+                                        <span>{{ $returnBooking?->order?->order_number ?: __('No invoice') }}</span>
+                                        <i class="zz-atlas-dot"></i>
+                                        <span>{{ $return->provider?->name ?: __('No provider') }}</span>
+                                        @if (filled($return->provider_reference))
+                                            <i class="zz-atlas-dot"></i>
+                                            <span>{{ $return->provider_reference }}</span>
+                                        @endif
+                                        <span class="zz-atlas-rdate">{{ $return->requested_at?->localFormat('d M Y, H:i') ?: '—' }}</span>
+                                    </span>
+                                    <span class="zz-atlas-rline">
+                                        <span>{{ filled($return->reason) ? $return->reason : '—' }}</span>
                                     </span>
                                 </span>
-                                <span class="zz-atlas-rmeta">
-                                    <span>{{ $returnBooking?->order?->order_number ?: __('No invoice') }}</span>
-                                    <i class="zz-atlas-dot"></i>
-                                    <span>{{ $return->provider?->name ?: __('No provider') }}</span>
-                                    @if (filled($return->provider_reference))
-                                        <i class="zz-atlas-dot"></i>
-                                        <span>{{ $return->provider_reference }}</span>
-                                    @endif
-                                    <span class="zz-atlas-rdate">{{ $return->requested_at?->localFormat('d M Y, H:i') ?: '—' }}</span>
-                                </span>
-                                <span class="zz-atlas-rline">
-                                    <span>{{ filled($return->reason) ? $return->reason : '—' }}</span>
-                                </span>
+                                <span class="zz-atlas-rchev" aria-hidden="true"><x-filament::icon icon="heroicon-o-chevron-right" /></span>
                             </button>
                         @endforeach
                     @endif
@@ -344,6 +357,10 @@
                     @if ($recentConsignments->isEmpty())
                         <p class="zz-atlas-empty">{{ __('No consignments yet') }}</p>
                     @else
+                        <div class="zz-atlas-rrail" aria-hidden="true">
+                            <span>{{ __('Consignment') }}</span>
+                            <span>{{ __('Status') }}</span>
+                        </div>
                         @foreach ($recentConsignments as $booking)
                             @php
                                 $bookingStatus = __(\App\Support\Lang::map(\App\Models\CourierBooking::STATUSES)[$booking->status] ?? str($booking->status)->headline()->toString());
@@ -357,28 +374,33 @@
                                 href="{{ \App\Filament\Resources\CourierBookings\CourierBookingResource::getUrl('view', ['record' => $booking]) }}"
                                 class="zz-atlas-rrow"
                             >
-                                <span class="zz-atlas-rtop">
-                                    <span class="zz-atlas-rid">{{ $booking->tracking_id ?: __('No tracking ID') }}</span>
-                                    <span class="zz-atlas-rright">
-                                        <span class="zz-atlas-chip is-{{ $bookingTone }}"><i></i>{{ $bookingStatus }}</span>
-                                        <span class="zz-atlas-rchev" aria-hidden="true"><x-filament::icon icon="heroicon-o-chevron-right" /></span>
+                                <span class="zz-atlas-record" aria-hidden="true">
+                                    <x-filament::icon icon="heroicon-o-cube" />
+                                </span>
+                                <span class="zz-atlas-rbody">
+                                    <span class="zz-atlas-rtop">
+                                        <span class="zz-atlas-rid">{{ $booking->tracking_id ?: __('No tracking ID') }}</span>
+                                        <span class="zz-atlas-rright">
+                                            <span class="zz-atlas-chip is-{{ $bookingTone }}"><i></i>{{ $bookingStatus }}</span>
+                                        </span>
+                                    </span>
+                                    <span class="zz-atlas-rmeta">
+                                        <span>{{ $booking->order?->order_number ?: __('No invoice') }}</span>
+                                        <i class="zz-atlas-dot"></i>
+                                        <span>{{ $booking->booked_at?->localFormat('d M Y') ?: '—' }}</span>
+                                    </span>
+                                    <span class="zz-atlas-rline">
+                                        <span class="zz-atlas-rwho">
+                                            <span>{{ $booking->recipient_name ?: '—' }}</span>
+                                            @if ($booking->provider?->name)
+                                                <i class="zz-atlas-dot" aria-hidden="true"></i>
+                                                <span>{{ $booking->provider->name }}</span>
+                                            @endif
+                                        </span>
+                                        <span class="zz-atlas-rcod"><span>{{ __('COD') }}</span> {{ $money((float) $booking->cod_amount) }}</span>
                                     </span>
                                 </span>
-                                <span class="zz-atlas-rmeta">
-                                    <span>{{ $booking->order?->order_number ?: __('No invoice') }}</span>
-                                    <i class="zz-atlas-dot"></i>
-                                    <span>{{ $booking->booked_at?->localFormat('d M Y') ?: '—' }}</span>
-                                </span>
-                                <span class="zz-atlas-rline">
-                                    <span class="zz-atlas-rwho">
-                                        <span>{{ $booking->recipient_name ?: '—' }}</span>
-                                        @if ($booking->provider?->name)
-                                            <i class="zz-atlas-dot" aria-hidden="true"></i>
-                                            <span>{{ $booking->provider->name }}</span>
-                                        @endif
-                                    </span>
-                                    <span class="zz-atlas-rcod"><span>{{ __('COD') }}</span> {{ $money((float) $booking->cod_amount) }}</span>
-                                </span>
+                                <span class="zz-atlas-rchev" aria-hidden="true"><x-filament::icon icon="heroicon-o-chevron-right" /></span>
                             </a>
                         @endforeach
                     @endif
