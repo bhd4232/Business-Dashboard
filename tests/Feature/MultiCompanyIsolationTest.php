@@ -84,6 +84,8 @@ use App\Models\KnowledgeDocument;
 use App\Models\LandedCostLine;
 use App\Models\LcFile;
 use App\Models\Lead;
+use App\Models\LeadAttachment;
+use App\Models\LeadItem;
 use App\Models\MachineSerial;
 use App\Models\Media;
 use App\Models\MetaAd;
@@ -105,7 +107,9 @@ use App\Models\PayoutBatch;
 use App\Models\PayoutBatchItem;
 use App\Models\Product;
 use App\Models\ProductCarousel;
+use App\Models\ProductDocument;
 use App\Models\ProductReview;
+use App\Models\ProductSpec;
 use App\Models\ProductVariantWarehouseStock;
 use App\Models\ProductVideo;
 use App\Models\ProfitProposal;
@@ -135,16 +139,24 @@ use App\Models\SmsLog;
 use App\Models\SmsTemplate;
 use App\Models\StatementDispatch;
 use App\Models\StockMovement;
+use App\Models\ImportRecord;
+use App\Models\StorefrontBlogPost;
 use App\Models\StorefrontCartRecord;
+use App\Models\StorefrontCertification;
 use App\Models\StorefrontCheckoutAttempt;
 use App\Models\StorefrontCustomerToken;
+use App\Models\StorefrontFaq;
 use App\Models\StorefrontMetaAttribution;
 use App\Models\StorefrontMetaEvent;
 use App\Models\StorefrontPage;
+use App\Models\StorefrontPartner;
 use App\Models\StorefrontPayment;
 use App\Models\StorefrontPaymentMethod;
+use App\Models\StorefrontProject;
 use App\Models\StorefrontSetting;
 use App\Models\StorefrontSlide;
+use App\Models\StorefrontStat;
+use App\Models\StorefrontTestimonial;
 use App\Models\Supplier;
 use App\Models\SupplierAccountAdjustment;
 use App\Models\SupplierImport;
@@ -193,9 +205,9 @@ class MultiCompanyIsolationTest extends TestCase
             StorefrontMetaAttribution::class, StorefrontMetaEvent::class,
             FundSource::class, Voucher::class,
             VoucherAttachment::class, FundTransfer::class,
-            StorefrontSlide::class, SmsTemplate::class, SmsLog::class, EmailLog::class, EmailTemplate::class,
+            StorefrontSlide::class, StorefrontTestimonial::class, StorefrontFaq::class, StorefrontStat::class, StorefrontCertification::class, StorefrontPartner::class, StorefrontProject::class, StorefrontBlogPost::class, ImportRecord::class, SmsTemplate::class, SmsLog::class, EmailLog::class, EmailTemplate::class,
             EmailMailbox::class, EmailThread::class, EmailMessage::class, EmailAttachment::class, EmailLabel::class, EmailRule::class, EmailAiRun::class, EmailImport::class,
-            Lead::class, Quotation::class, QuotationItem::class,
+            Lead::class, LeadItem::class, LeadAttachment::class, ProductSpec::class, ProductDocument::class, Quotation::class, QuotationItem::class,
             AiInstructionVersion::class, AttentionItem::class, Conversation::class, ConversationChannel::class, ConversationModeEvent::class,
             ChaseMark::class, ChatOrderLink::class, CompanyFaq::class, KnowledgeDocument::class, QuickReply::class,
             CompanyApiKey::class, StorefrontCustomerToken::class, SupportChatThread::class, SupportChatMessage::class,

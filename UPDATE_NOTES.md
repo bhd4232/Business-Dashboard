@@ -12,6 +12,463 @@ Owner (Bangla): (1) the user edit page shows no Save bar after choosing an e-mai
 - Tests: `OrderPopupDraftTest` (10), `OrderSampleTest` (16), `DescriptionEditorTest` (7), `DescriptionFormatsTest` (9), `PageHeaderMobileMenuTest` (+1), `AdminBottomNavigationTest` (+1). Bilingual keys added to `lang/en.json` and `lang/bn.json` (about 40).
 - **Needs Bangla review:** the new texts under "Samples", "Import a file", "Saved as a draft" (written by the assistant, not checked by the owner).
 Commit status: committed and pushed to the feature branch `claude/order-management-features-nafks7`; not on `main` yet (needs the owner's approval).
+## 2026-11-26 (a) — A product's minimum order as text; a description with a "<" is no longer cut off (Noor Solar move, step 8, the owner chose option A)
+
+Step 8 left one decision open (entry 2026-11-25 (f)): the old website printed the owner's own minimum-order wording ("31 pcs (1 Pallet)", "1 unit (Ready Stock)"), this ERP keeps one whole number, and the import could not carry the wording over. The owner chose option A: **keep the wording**. The website's half is commit `00e13e5` (website repository, same branch name).
+
+What changed:
+- **New column `products.moq_text`** (`string(191)`, nullable; migration `2026_11_26_090000_add_moq_text_to_products`), a translatable field (English in the column, Bangla in `translations`). It is only text; `moq` stays the number the cart enforces and `effectiveMoq()` is unchanged. A change to it tells the website to refresh the product (`Product::WEBSITE_LISTING_FIELDS`).
+- **Product form → Website listing** has *Minimum order (text for the website)* with its Bangla companion and an ⓘ text that says where the number is.
+- **Storefront API:** `moq_text` on every card and on the product answer, in the visitor's language, `null` when none was written.
+- **Noor Solar import:** `moq` and `moqBn` are stored word for word as `moq_text` (both languages), also when the number cannot be read; the number is still read only from a plain quantity and nothing is guessed. The note for an unreadable text now says the text is kept and only the number is left empty. `docs/noor-solar-import.md` and the settings map say so. Products that were imported before this change keep no text (the import never overwrites a product that exists): fill it by hand or import again into an empty company.
+- **`RichText::text()` / `html()` (the storefront API's plain and sanitised description):** a text containing "<15ms" or "<3% THD" was cut at the "<" (PHP's `strip_tags()` takes it for a tag): "ultra-fast <15ms UPS automatic transfer" came out as "ultra-fast", also in the search-engine description made from it. Found because one product of the comparison differed. A text is now HTML only when it holds a real tag; a plain text with a "<" stays plain (paragraphs stay separate in `description_html`), an escaped `&lt;15ms` in HTML survives, and a paragraph or line break in HTML ends a word. A description stored as double-encoded HTML (`&lt;p&gt;`) now reads as the literal text it is (before it was decoded and stripped). Very common in solar texts, so this matters for real products.
+- Bangla texts for the new label, tip and import note are in `lang/bn.json`; none is uncertain.
+
+Verification:
+- The importer's fixture, the form, the API and the translation tests (`NoorImportCatalogTest`, `ProductWebsiteFieldsFormTest`, `StorefrontApiProductWebsiteFieldsTest`, `HasTranslationsTest`), the new `RichTextTest` (5 tests), `TranslationParityTest`, `InfoTip`, `MigrationIdentifierLengthTest`, and every storefront-API and Next.js-design test pass. Pint passes on every file changed.
+- **The old and the new website were compared again on the same data** (a fresh throwaway ERP database, the same export imported): of the 145 sitemap pages, **all 64 product pages now have exactly the old text** (before this change all 64 differed), 132 pages are identical in text, 8 category lists differ only in order, and 5 pages (home, products, deals in both languages) differ in what the owner has not yet put into Offers. The 32 photographs of 16 product pages (desktop and phone) differ by at most 0.002 % of their pixels, with the same height. The product page's *Logistics* block is back.
+- Full suite: 5295 passed, 2 skipped, 1 failed. The failure is `UserTrashTest` (`email_mailbox_user.user_id`), which also fails on a clean `main`.
+- Not checked: production, MySQL (the migration is one nullable `string` column), real products of the owner.
+
+Commit status: committed and pushed to branch `claude/funny-lamport-a3a61v`, merged into `main` on 2026-11-29 on the owner's instruction.
+
+## 2026-11-25 (f) — Side-by-side check of the old and the new website; product cards carry their key specs (Noor Solar move, step 8)
+
+Step 8 ran the old website (its own database) and the new one (this ERP) next to each other **on the same data**: the old site's seeded database was exported with the website's `scripts/export-for-erp.ts`, imported with `noorsolar:import` (every review row confirmed) into a throwaway ERP database (never the demo database), the 14 imported sample posts were published and given their old dates, and the 19 products the old site marked "featured" were put into a *Trending* offer, as the import's notes tell the owner to do. Every one of the 146 sitemap addresses was fetched from both sites (the lists are identical), and 87 pages were photographed in both languages on a desktop (1440 px) and a phone (390 px) with a script that scrolls like a visitor, then compared by text, links, meta tags, structured data and pixels. The website's half is commit `55f0d84` (its `docs/erp-backend.md` has the same findings).
+
+What changed here:
+- `StorefrontCatalogService::card()` now has `key_specs` (the first `CARD_SPEC_COUNT` = 2 specification rows, translated); `visibleProducts()` loads `specs` with the list. `docs/api/storefront-api.md` says so. No migration, no screen, no route.
+- Tests: `StorefrontApiProductWebsiteFieldsTest` has two new tests (order, language, empty list, detail still carries the whole table; the specs of six listed products are loaded in one query).
+
+What the check showed (the website repository fixed what was its own):
+- **Identical:** the static pages to the pixel (about, contact, certifications, B2B supply, logistics, equipment, projects, reviews, quote, review-us, quotation, affiliate), the blog list and every article, the sitemap, and **the picture files of all 32 products, byte for byte and in the same order**. After the fixes a product page differs from the old one by 0.07 % of its pixels at most, except where the minimum order is involved (below).
+- **Changed on purpose:** sign-in by phone or e-mail, optional e-mail at sign-up, forgot-password by SMS code (step 7b).
+- **Fixed in the website:** an English page showed the Bangla text this ERP falls back to when a field has no English text (`HasTranslations::translated()`, by design), in the search-engine title and description and the delivery time; and the ERP's stand-in search-engine title (the product name) hid the page's own title. This ERP's rule is unchanged.
+- **Fixed here:** the listing cards lost the two key specification rows under the name (above).
+- **Depends on what the owner puts into the ERP:** the order of products and categories (hand-typed on the old site; here newest first and by name), the "Popular" ribbon and "Trending" strip (Offers → *Trending*), the "New collection" strip (Offers → *New arrivals*; the section is not drawn without one).
+
+**Open, owner's decision: the minimum order.** The old site printed the owner's free text ("31 pcs (1 Pallet)", "1 unit (Ready Stock)", "2 units") on the product page and on every card, and read its *Logistics* block ("Units per pallet", delivery) from the words "... (1 Pallet)". This ERP keeps one whole number (`moq`, default 1), the import reads only plain quantities, and the notes of the import list the rest. In the test data **all 64 product pages** differ for this reason: a product with a number above 1 prints it ("2 pcs"); every other product shows the website's own wording ("36 pcs (1 Pallet)" on a card, "Wholesale orders from 1 pallet" on the page), which is the website's default for a product without text and was never the owner's word for that product; and the *Logistics* block is gone where it was read from the text. Options: (a) a product text field "Minimum order (text)", in English and Bangla, filled by the import verbatim and printed by the website (keeps today's pages, also gives the Logistics block back); (b) print the ERP number always ("1 pcs") and drop the website's pallet wording; (c) leave it (the website's default keeps claiming 36 pieces per pallet for products that have no number). Not changed, waiting for the owner.
+
+Found, same on the old site, not changed (website code): with the visitor's system setting "reduce motion" on, several sections of a page stay empty (inline `opacity: 0`); the Bangla serif font from Google Fonts is blocked by the site's own Content-Security-Policy.
+
+Verification:
+- `StorefrontApiProductWebsiteFieldsTest`: 16 tests pass. Pint passes on the two PHP files.
+- Full suite: 5288 passed, 2 skipped, 1 failed. The failure is `UserTrashTest` (`email_mailbox_user.user_id`), which also fails on a clean `main`.
+- Not checked: production, MySQL, real photographs of the owner's real products (the test data is the old site's seed), a real SMS gateway.
+
+Commit status: committed and pushed to branch `claude/funny-lamport-a3a61v`, merged into `main` on 2026-11-29 on the owner's instruction.
+
+## 2026-11-25 (e) — The website's daily article publishing and phone lines use this ERP (Noor Solar move, step 7c; documentation only here)
+
+The website repository (commit `0df572d` on its branch `claude/funny-lamport-a3a61v`) now posts its queued articles to `POST /api/v1/blog/articles` and shows this ERP's labelled phone lines. **No ERP code changed**; this entry, the storefront API doc and the settings map record it.
+
+What was found by running the workflow's real script against a throwaway ERP with the 20 real files of `articles/queue/`:
+- **Ten of the twenty files name a cover that is a path of the website's own folder** (`"/photos/x.webp"`), and the endpoint takes only `http(s)` addresses (422). The website's workflow therefore turns such a path into a full address (its own domain plus the path) before posting, and the website turns it back into the path when it draws the post. The endpoint was left as it is on purpose: the ERP should not hold another site's relative paths.
+- A slug the ERP already has answers 409 and is skipped, so the **20 queued articles that the import brought in as drafts stay drafts**; the old site's workflow could not tell a draft from a published post either.
+- At most 30 calls a minute: twenty files in a row fit, a second run straight after hit 429; the workflow now waits 30 seconds and retries.
+- Result: first run ten published and ten skipped, a second run publishes nothing, no key and a wrong key fail with a clear message.
+
+The two repository secrets to set on the website's GitHub repository: `ERP_BLOG_PUBLISH_URL` (the full address) and `ERP_BLOG_PUBLISH_KEY` (a key of the type *Blog publishing*). Not checked: the workflow on GitHub itself, production, MySQL.
+
+Commit status: committed and pushed to branch `claude/funny-lamport-a3a61v`, merged into `main` on 2026-11-29 on the owner's instruction.
+
+## 2026-11-25 (d) — The website's customers, quote form and reviews use this ERP (Noor Solar move, step 7b; documentation only here)
+
+The website repository (commit `c08bc29` on its branch `claude/funny-lamport-a3a61v`) now sends its quotation requests, customer sign-in and registration, password reset, account pages and visitor reviews to the storefront API of this ERP. **No ERP code changed**; this entry and the settings map record it.
+
+What the website does with the existing API (nothing new was needed):
+- Sign-in `POST /account/login` with a phone or an e-mail, sending the visitor's `client_ip` and `client_user_agent` and the `device_token`, so `LoginGate` counts the right person; the customer token is kept in an httpOnly cookie on the website's server.
+- Registration `POST /account/register`; when the store has an SMS gateway the ERP answers `202 verification_required` and the form asks for the code. Forgot password is `POST /account/password/forgot` then `/reset`; the ERP signs the person in. No e-mail verification (the ERP has none).
+- `POST /quote-requests` (multipart, with `external_reference` per form), `GET /account/quote-requests`, `POST /account/quote-requests/{reference}/accept`, `POST /reviews`.
+
+Checked end to end with the importer's fixture in a throwaway ERP database (never the demo database), a real browser against the real API: a customer imported with a bcryptjs `$2b$` hash and one with `$2a$` sign in with their old passwords; a request imported by the importer shows on its owner's dashboard and not on another customer's; a new quote gets its `Q-` reference and is linked to the signed-in customer; a sent quotation is accepted from the dashboard (the ERP marks it accepted); a visitor review arrives pending; forgot password says clearly that no code can be sent when no SMS gateway is set up.
+
+Not checked: a real SMS gateway (the code step of sign-up and password reset was not exercised), production, MySQL, other browsers.
+
+Commit status: committed and pushed to branch `claude/funny-lamport-a3a61v`, merged into `main` on 2026-11-29 on the owner's instruction.
+
+## 2026-11-25 (c) — Two small additions to the storefront API for the website (Noor Solar move, step 7a)
+
+Step 7 wires the Next.js website to the ERP. Its first half (the website repository, commit `2f1d3e2` on its branch `claude/funny-lamport-a3a61v`) makes every public page read the ERP; while doing that two things the website needs were not in the API, so they were added here.
+
+What changed:
+- `GET /site` → `features.guest_reviews_enabled` (the Next.js row's *Visitors can review products without an account*). Before, the website could only learn it by posting a review and reading `403 guest_reviews_disabled`.
+- Every card of `GET /blog` now has `has_bangla` (it was only on `GET /blog/{slug}`), so the website's sitemap and language switch know which posts have a Bangla page without asking for each post.
+- `docs/api/storefront-api.md` and the website settings map say so. No migration, no new table, no screen.
+
+Verification:
+- `StorefrontApiBlogTest` (a new test: the card says whether the post has a Bangla title or text and agrees with the post) and `StorefrontApiSiteContentTest` (a new test: the switch is off by default, on when the owner turns it on, the other features keep their keys) pass.
+- The website was run against this ERP (the importer's fixture loaded into a throwaway database, never the demo database): product, category, projects, blog, the five lists and the site settings render in English and Bangla, a change in the ERP shows after the signed webhook, and a picture goes through the website's image optimizer.
+- Full suite: 5286 passed, 2 skipped, 1 failed. The failure is `UserTrashTest` (`email_mailbox_user.user_id`), which also fails on a clean `main`.
+- Not checked: production, MySQL, a real browser (step 8).
+
+Commit status: committed and pushed to branch `claude/funny-lamport-a3a61v`, merged into `main` on 2026-11-29 on the owner's instruction. The website's own half is commit `2f1d3e2` on the website repository's branch `claude/funny-lamport-a3a61v`, also not on `main`.
+
+## 2026-11-25 (b) — The Noor Solar import, third part, second half: the site settings (step 6c, step 6 complete)
+
+The settings of the old website (`SiteSetting`: the `site_config` JSON, `reviews.publicEnabled` and a few more keys) go into the company's Next.js `StorefrontSetting` row, following `docs/noor-solar-website-settings-map.md` §1 and §2. With this, every table the export script writes has an importer.
+
+What changed:
+- **`SiteSettingImporter`** (part `setting`). **Only empty parts are filled.** A "part" is one language of one field (`tagline.en`, `tagline.bn`), one plain field, the steps list, one photo slot, one social platform, or the review switch. A part the ERP already has is kept and counted as already here (and listed); a part imported once is remembered in `import_records`, so a field staff clear on purpose is not filled again by a re-run. English is the base column, Bangla goes through `setTranslation()`.
+- **What it reads:** only stored values. If the website had never saved `site_config`, nothing comes in (its defaults sit in the code and are never copied). A stored value that the old admin saved with the defaults merged in does come in: that is what the live site showed.
+- **Photos** go through the same picture copy as the other parts (`storefront/design`); the export script now also looks for files inside the settings values (`SiteSetting: ["value"]`), because the nine photos are paths inside the JSON. Text longer than its column is cut and listed. The steps are limited to the website's own maximum (`StorefrontWebsiteContent::MAX_PROCESS_STEPS`) and the rest is listed.
+- **Not imported, listed:** the printed phone forms (the ERP makes them), the FAQ inside `site_config` (the FAQ list is its own part), the old `quote_sla_hours` (the note says the old value; the ERP's *Reply target* also drives chat hand-overs, so it is not changed here), the affiliate keys, unknown keys. **The phone lines "Sales Desk" and "Owner" were in the website's code, not its database**, so they are not imported and the notes say where to enter them.
+- Fixture: a realistic `site_config` (with a too-long button text, a step without a title, a missing photo, a text link that is not a link) and four more settings rows. 12 new lang keys.
+
+Decisions taken here that the owner may change:
+- **Fill-only-empty instead of overwrite.** The Next.js row may already have been set up in the ERP; the importer never replaces a value. If the owner wants the old text to win, they clear the field and run again (a field is remembered only once something was written or kept: clearing a field that was *kept* and running again fills it, clearing one that was *filled by the import* does not).
+- **The phone lines are not copied from the website's code.** They are two lines; the owner enters them (the notes remind while the list is empty).
+- **The reply target is not changed.** It is a company-wide setting shared with chat hand-overs.
+- **The visitors-can-review switch is only turned on**, never off.
+
+Verification:
+- New `NoorImportSettingsTest`: 25 tests (every group of fields with Bangla, the cut texts, steps with their Bangla and the cap, photos by slot, a missing photo, outside addresses, social links with X, the review switch in both directions and after staff turned it off, nothing overwritten while a missing Bangla is added, kept parts counted and listed, a cleared field not refilled, a re-run changing nothing, every note, a missing Next.js row, an unreadable `site_config`, an export without settings, a failing save rolled back and reported, dry run equals real run, one website notification, two companies, the command). The 132 tests of the earlier parts still pass.
+- Forty-three mistakes put in on purpose: 37 were caught at once; the 5 that survived (and a missing check on the step cap) showed gaps in the tests, which were closed (a staff-written Bangla text, a re-run after staff switched the review switch off, ten steps, counting the kept parts, an export with no settings rows); all 43 are now caught.
+- Translation parity, info-tip, multi-company and migration-name tests passed.
+- Full suite on the final code: 5284 passed, 2 skipped, 1 failed. The failure is `UserTrashTest` (`email_mailbox_user.user_id`), which also fails on a clean `main`.
+- The website's export script (with the new `SiteSetting` file column) was run with the real Prisma client against a throwaway SQLite database: the photo named inside the settings value was exported and a missing one was listed.
+- Not checked: the script against the production database, a real run on MySQL, what the website looks like with the imported values (step 8).
+
+Needs Bangla review: the 12 new keys in `lang/bn.json`.
+
+Commit status: committed and pushed to branch `claude/funny-lamport-a3a61v`, merged into `main` on 2026-11-29 on the owner's instruction. The website repository's export-script change (settings files) is commit `f192538` on its branch `claude/funny-lamport-a3a61v`, also not on `main`.
+
+## 2026-11-25 — The Noor Solar import, third part, first half: accounts and quotation requests (step 6c)
+
+Step 6c has two halves so each can be checked. This one is the **customer accounts** and the **quotation requests**; the **site settings** (`site_config`) are the second half, in its own commit.
+
+What changed:
+- **`AccountImporter`** (part `account`). Needs the export made with `--with-accounts` (otherwise a note says nobody is moved). A customer is made through the same `CustomerAccountService::register()` the live sign-up uses, with the old hash as `password_hash` (a path that already existed there). **`$2a$`/`$2b$` are rewritten to `$2y$`**: PHP's `password_get_info` and Laravel's `Hash::check` accept only `$2y$` for bcrypt, and the algorithm is the same. A test checks it with real bcryptjs hashes of both spellings and logs in through `attemptLogin`. Company name goes to *Business name*, the district to *Address*, the account's date is kept.
+- **`QuoteRequestImporter`** (part `quote_request`; also counts `quote_item`, `quote_activity`, `quote_attachment`). A request becomes a website `Lead` under its old number; items link to imported products (a request from before items existed becomes one item from its product); the history keeps the internal note, the priced lines and every old timeline line with its date and actor (the lines of the old ERP sync and the "submitted" line are counted, not imported); files go to **private** storage through the new `ImportContext::copyPrivateFile()`. **Needs attention:** a request still new gets an item with its real `opened_at`, so its due time and lateness are true; an answered one keeps `first_response_at` (held at the time the request came in if the old value was earlier), so the lead page shows it.
+- `ImportReport::count()` gained a `$times` argument; the website's `scripts/export-for-erp.ts` now leaves out a user whose role is `admin` (checked with the real Prisma client against a throwaway database); the fixture got seven accounts and seven requests, the account hashes made by bcryptjs. 11 new lang keys.
+
+Decisions taken here that the owner may change:
+- **An account with only an e-mail address is not imported** (the ERP's phone rule stays); it is listed by name and e-mail. The old site asks for a phone when registering, so these should be few. Their old requests still come in, without the link to an account.
+- **A phone or an e-mail that already belongs to a customer here is never taken over.** Adopting the record would show that customer's orders to whoever typed the number on the old site, which never proved it. That person signs in with a code sent to the phone. (The live sign-up adopts such a record only after an SMS code.)
+- **A request number already used here is not renumbered:** that request fails and the notes say so, because the customer holds the number in an e-mail. If test requests were made on the new site, remove them (and empty their Trash) before the real run; a re-run takes only the missing ones.
+- **A request still new on the old site waits on Needs attention with its real age**, so an old one shows as late. Staff close them (Done). The notes say how many.
+- **Who a request was assigned to is not carried** (the staff are not in the export); the history lines name them by e-mail. The old tracking status and number are not imported; the requests that had them are listed.
+- **The old `WON` stays *won* with no customer or order link**, as a plain status. Nothing is invented.
+
+Verification:
+- New `NoorImportRequestsTest`: 42 tests (the hash rewrite on 12 spellings, a real login with an old password in both spellings, every skip rule, the status rules, the number kept or refused, items and the single-product fallback, history order and text, files kept private and a missing file noted, Needs attention for waiting, answered, closed, spam and unanswered requests, dry run equals real run, re-run keeping staff edits, two companies, `--only`, the command). The 31 tests of 6a and 59 of 6b still pass.
+- Sixty-two mistakes put in on purpose: 55 were caught at once; the 7 that survived pointed at fixture and test gaps (ids that happened to be in the right order, no old answer time before the request, no answered spam, utm and phone and item count not asserted) and were closed by changing the fixture and the tests; six of them are now caught. The seventh (sorting the history lines by id instead of by date) changes nothing on screen: the history table sorts by date itself and the export is already in date order, so only lines with an identical time could differ.
+- Translation parity, info-tip, multi-company and migration-name tests passed.
+- Full suite on the final code: 5259 passed, 2 skipped, 1 failed. The failure is `UserTrashTest` (`email_mailbox_user.user_id`), which also fails on a clean `main`.
+- Not checked: the export script with `--with-accounts` against the production database, a real run on MySQL, the old passwords of production accounts (only bcryptjs hashes made here), a very large request table.
+
+Needs Bangla review: the 11 new keys in `lang/bn.json`.
+
+Commit status: committed and pushed to branch `claude/funny-lamport-a3a61v`, merged into `main` on 2026-11-29 on the owner's instruction. The website repository's export-script fix (admin rows left out) is commit `ce61f4c` on its branch `claude/funny-lamport-a3a61v`, also not on `main`.
+
+## 2026-11-24 (b) — The Noor Solar import, second part: the catalogue (step 6b)
+
+Step 6b adds categories, products (with pictures, specification rows and documents) and product reviews to `php artisan noorsolar:import`, following the mapping in `docs/noor-solar-website-settings-map.md` §4. Quotation requests, customer accounts and the site settings are 6c.
+
+What changed:
+- **New importers** `CategoryImporter`, `ProductImporter` and `ProductReviewImporter` (`App\Services\NoorImport\Importers`) and the reader `MoqText`; the parts `category`, `product`, `product_review` for `--only`. The report also counts `product_image`, `product_spec` and `product_document`. `ImportReport::count()` takes how many.
+- **Product mapping.** The old `model` becomes `model_number` and, because the old table has no SKU, the SKU (a number taken in the company, Trash included, gets `-2`, `-3` ...; no model: the address). `priceBdt` becomes `price` and `sale_price` (equal, so no discount is shown). **`show_price` is set on every product from the old value**, never left at the ERP's default of on; a product that was set to show a price but has none is hidden and listed. `stockStatus` becomes `availability_mode`; an unknown value becomes "on request" and is listed. `moq` text is read only as a plain quantity (see `MoqText`); others are left empty and listed. Stock stays 0 (the label is what the website shows). A product keeps its old creation date.
+- **Pictures and documents.** First `ProductImage` = `image`, the rest `gallery_images`; the old alt text is not kept. `datasheetUrl` (one address or a JSON of up to six) becomes `product_documents` in the old order; the addresses the old site itself ignored (`#`, `example.com`, not starting with `http` or `/`) are ignored; files are copied into the company's public storage, outside addresses stay addresses.
+- **Nothing is made twice.** A product at an address that exists here (Trash included), or whose old `erpProductId` is the SKU or id of an ERP product, is left untouched and not copied, and is listed (its website fields are completed by hand); its reviews still go to it. A category is found by address, then by name.
+- **The owner's yes for demo products.** A product with `isDemo` on is imported only when confirmed in the review file (`"product": {"<id>": {"confirm": true}}` or `"*"`). Reviews of a product that was not imported are skipped and counted.
+- Not moved, listed in the notes: `isFeatured` (featured products come from Offers), `sortOrder` of products and categories (newest first / by name), `erpProductId`, `erpSyncedAt`.
+- Fixture `tests/fixtures/noor-export/` got the catalogue rows (three more products, a second category, specification rows, pictures, documents, reviews), added by hand in the export script's own format and checked to round-trip byte for byte. 11 new lang keys.
+
+Decisions taken here that the owner may change:
+- **A product already in the ERP is not changed, not even to fill gaps.** If the old site had pushed a product to the ERP, the ERP's copy is the one kept and its Bangla text, specification rows, pictures and documents are added by hand (the notes name each one). Filling only the empty fields is possible later if the owner prefers it.
+- **A product flagged "demo" waits for confirmation** and so do its reviews. The old admin turns the flag off on every save, so a product still flagged demo is most likely seed data.
+- **The minimum order is read conservatively.** "1 container (400 pcs)" or "20ft container" could mean many things, so they are listed, not guessed.
+- **Every imported product has stock 0.** The old site had no counts, only a label; with the label the product stays on the website. Real stock comes from a purchase or an adjustment in the ERP.
+- A category's old manual order is not kept (the ERP sorts by name); products show newest first.
+
+Verification:
+- New `NoorImportCatalogTest`: 59 tests (dry run writes nothing and tells nobody, same numbers as the real run, every mapping above, the demo gate, products and categories already here including Trash, the old ERP link by SKU and by id, reviews, re-runs keeping staff edits, a bad product rolled back alone, two companies, `--only`, the command with the review file, the MOQ reader on 17 texts). The 31 tests of 6a still pass.
+- Forty-six mistakes put in on purpose (demo gate, price guard, `show_price`, both prices, SKU and address checks ignoring Trash, the old ERP link, availability swap, Bangla MOQ, gallery and main image, unusable document addresses, document order, blank specs, Bangla of specs, product date, switch, category link, the counts, review status, rating, date and company, MOQ unit/digits/zero/limit/comma ...): 44 were caught at once; the two that survived (the ERP link and a category address in Trash) got a test each and are now caught.
+- Related checks passed: translation parity, info-tip, multi-company isolation, migration names.
+- Full suite on the final code: 5217 passed, 2 skipped, 1 failed. The failure is `UserTrashTest` (`email_mailbox_user.user_id`), which also fails on a clean `main`; the flaky `CompanyEmailSetupTest` passed this time.
+- Not checked: the export script against the production database, a real run on MySQL, a very large catalogue, the command in the real container, and how the pictures look on the website (step 8).
+
+Needs Bangla review: the 11 new keys in `lang/bn.json` (the import notes).
+
+Commit status: committed and pushed to branch `claude/funny-lamport-a3a61v`, merged into `main` on 2026-11-29 on the owner's instruction.
+
+## 2026-11-24 — The Noor Solar import, first part (step 6a)
+
+Step 6 moves the data of the website's own database into the ERP. It is built in three parts so each can be checked: **6a** (this one) the command, the export script and the short lists, projects and blog; **6b** products (categories, pictures, specs, documents, reviews); **6c** quotation requests with their items, history and files, customer accounts, and the site settings.
+
+What changed:
+- **The website exports, the ERP imports.** New `scripts/export-for-erp.ts` in the website repository writes one folder: every table the ERP takes as JSON, the pictures and documents the rows point to, and the article files of `articles/queue`. It only reads. Customer password hashes are exported only with `--with-accounts` (6c).
+- **`php artisan noorsolar:import <folder> --company=<id or slug>`** is a dry run unless `--apply` is given. The dry run is the real import inside a transaction that is rolled back, with no file written and no webhook sent, so what it reports is what a real run does (a test checks that the two give the same numbers).
+- **The owner confirms the short lists.** Testimonials, FAQ, figures, certificates and partners are never imported until each row is confirmed in the review file the dry run writes (`noor-import-review.json`): the old site's seed rows and real rows cannot be told apart by its "sample" flag.
+- **Projects and the blog** come in with their Bangla text, pictures, order and switches. Blog: the database comes first, a published post keeps its date, a queue file becomes a **draft** only when its address is in neither the database nor the ERP.
+- **A re-run is safe**: `import_records` remembers every imported row, so nothing is made twice, staff edits are not overwritten and a row put in Trash is not brought back. An address that already exists here (Trash included) is never overwritten.
+- Runbook for the owner: `docs/noor-solar-import.md`. New table `import_records`; 24 new lang keys.
+
+Decisions taken here that the owner may change:
+- **A file export instead of reading the old database directly.** The production database is not reachable from here and the ERP should not hold its password; a folder can be reviewed, copied and tested. The export script ran against a synthetic Prisma/SQLite database with the real Prisma client; the fixture in `tests/fixtures/noor-export/` is its output (no real customer data).
+- **A row flagged "sample" does not come in live:** a project comes in switched off, a blog post as a draft (the short lists need your yes anyway). The flag cannot tell seed from real, so the safe side is "not shown until you look".
+- **The old project `gallery` and `clientLogo` are listed, not imported** (the ERP has no field for them); the dry run names every project that holds one.
+- A picture that is a full web address stays as it is; a path of the old website is copied into the company's storage. A path the export does not hold is listed and left empty.
+
+Verification:
+- New `NoorImportContentTest`: 31 tests passed (dry run writes nothing and tells nobody, the confirmations, every part's mapping, the blog rules, re-runs, a bad row, a missing file, a file path pointing outside the folder, company separation, the command with a review file). Translation parity, info-tip, migration-name and multi-company tests passed (`ImportRecord` is in the isolation list).
+- Fifteen mistakes put in on purpose: fourteen were caught by a test (everything imported, no re-run guard, the dry run committing, the dry run copying files, the queue ignoring the database, all posts published, queue articles published, webhooks not muted, a path leaving the folder, a sample project shown, a bad row aborting the run, a gallery not listed, an existing address overwritten, no fallback date). The fifteenth (a blank Bangla text kept) changes nothing: the model drops blank Bangla versions when it saves.
+- Full suite on the final code: 5157 passed, 2 skipped, 2 failed. One is `UserTrashTest` (`email_mailbox_user.user_id`), which also fails on a clean `main`. The other is `CompanyEmailSetupTest`, a flaky test that is not touched here: it makes a company with the invoice prefix `'ML'.random_int(100, 999)`, which sometimes meets another random prefix of the same run (UNIQUE `companies.invoice_prefix`); it passes when run alone.
+- Not checked: the export script against the production database, a real run on MySQL, a very large export (the importer reads one file at a time, but a table of thousands of rows is read whole), the command inside the real container.
+
+Needs Bangla review: the 24 new keys in `lang/bn.json` (messages of the command and its report).
+
+Commit status: committed and pushed to branch `claude/funny-lamport-a3a61v`, merged into `main` on 2026-11-29 on the owner's instruction. The website repository's `scripts/export-for-erp.ts` is on its own branch `claude/funny-lamport-a3a61v` (commit `304d4ef`), also not on `main`.
+
+## 2026-11-23 (d) — E-mail alerts, CSV export and first response (Noor Solar move, step 4d)
+
+The last three quote extras the owner chose on 2026-11-22. With this step, everything on that list is built or was already in the ERP; what remains belongs to the import (step 6) and the website (step 7).
+
+What changed:
+- **E-mail to the buyer.** New message **Quotation request received** under CRM → Emails → Email Templates → **Quotation emails** (name, request number, items, company; *Use suggested wording* fills a short text). Same rule as the order emails: **no wording written, nothing mailed.** Skipped, with the reason in the Email Log, when the buyer gave no e-mail address, asked not to be contacted, or the company has no e-mail account.
+- **E-mail to staff.** New field **Email addresses told about a new quotation request** on the Next.js site row (Storefront Settings): up to five addresses, a bad one is refused. Each gets who asked, what for and a link to the request. Empty means no staff e-mail. CRM staff still get the bell notification either way.
+- **CSV.** **Export website requests (CSV)** on the Leads list (one row per website request, newest first; the old site's columns plus assignee, first response and the quotation). Staff without CRM rights get 403; spreadsheet formulas in typed text are made plain.
+- **First response on the request's page.** *First response* and *Answer due by* under **Website request**, read from the Needs attention clock that already existed.
+- New migration `2026_11_23_120000_add_quote_alert_emails_to_storefront_settings` (one nullable column). 28 new lang keys. Email Log gained two kinds.
+
+Decisions taken here that the owner may change:
+- **The buyer's acknowledgment starts switched off** (no built-in wording), like the order e-mails, so nobody is mailed before the owner has written it. If the owner wants it on from the start, say so and the suggested wording can become the default.
+- **Staff e-mail goes to addresses the owner lists**, not to every user with CRM rights, so a staff member's login address is never mailed without being chosen. The bell notification already reaches all CRM staff.
+- **The staff e-mail carries the buyer's name, phone, e-mail, company, place, items and the first 500 characters of the message.** It uses the existing plain-text mail layout (the one the owner digest uses).
+- **The customers CSV was not changed.** The Customers list already has Export CSV; it does not say which customers came from the website's sign-up (the `customer_source` column is in the file). Say so if a separate file of website accounts is wanted.
+- The CSV has one fixed set of columns and no filter (all website requests of the company). A date or status filter is easy to add if needed.
+
+Verification:
+- New tests: `QuoteRequestEmailTest` 21 and `LeadWebsiteRequestExportTest` 12 passed. E-mail log, e-mail templates, usage, translation parity, info-tip, migration-name, Next.js settings, Bangla admin forms and the quote-request tests passed.
+- Twenty-two mistakes put in on purpose were each caught by a test (always queue, no "no address" skip, opt-out ignored, buyer mailed twice, staff mailed twice, a Facebook lead mailed, a trashed lead mailed, long message not cut, more than five addresses, bad addresses kept, queue failure losing the request, the two form rules, no permission check, all sources exported, no formula guard, oldest first, a draft quotation exported, the oldest quotation shown, wrong minutes, the first-response line always shown, the red colour).
+- Pint was run by mistake on whole folders once; the unrelated files it changed were put back before the commit (only this step's lines remain in the diff).
+- Full suite on the final code: 5127 passed, 2 skipped, 1 failed. The failure is `UserTrashTest` (`email_mailbox_user.user_id`), which also fails on a clean `main`; not touched.
+- Not checked: a real mail server or Amazon SES send (the tests use a fake mailer), the screens in a real browser at phone width, a live MySQL run.
+
+Needs Bangla review: the 28 new keys in `lang/bn.json` (e-mail tab note, field help, the lines of the staff e-mail).
+
+Commit status: committed and pushed to branch `claude/funny-lamport-a3a61v`, merged into `main` on 2026-11-29 on the owner's instruction.
+
+## 2026-11-23 (c) — The customer's side of a quotation request (Noor Solar move, step 4c)
+
+The owner chose several quote extras on 2026-11-22. This step builds the two that belong to the customer's page; the e-mail alerts, the CSV export and the first-response time on the lead page are the next step (4d).
+
+What changed:
+- `GET /api/v1/storefront/account/quote-requests` now returns, for every request, `quotation` (the newest quotation staff shared: number, status, valid-until, discount, total, lines, `can_accept`, a signed `view_url`) and `tracking` (after staff made an order from it: order stage, delivery status, courier tracking id). A draft quotation is never shown.
+- New `POST /api/v1/storefront/account/quote-requests/{reference}/accept`: the signed-in customer accepts the newest sent quotation of their own request. The quotation becomes Accepted, the request's timeline gets a line, staff with CRM rights get a bell notification. Accepting twice is harmless; expired, rejected or missing quotations answer 409.
+- Three new lang keys (the bell text and its button). No migration, no screen change.
+
+Found in the ERP and not rebuilt (checked in the code): staff assignment of a lead (form field and filter), the lead activity timeline with notes, the page and campaign fields (shown under *Website request*), and the first-response clock: Needs attention keeps the opening time, the due time and the first-response time of every website lead, with an overdue filter. The old `quote_sla_hours` is the company's *Reply target for handed-over chats (minutes)* on the Integrations page.
+
+Decisions taken here that the owner may change:
+- **Accepting does not make the lead *won*.** In the ERP the lead becomes won when staff convert the accepted quotation to an order (Quotations → Accepted → Convert to Order). The old site marked WON at once. The website should show the quotation as accepted and the request as being prepared until `tracking` appears.
+- **A quotation is valid through its valid-until day**, the rule the nightly expiry command already uses, so the customer can accept on that day and not after it.
+- **The customer sees the quotation's prices** (lines, discount, total) and can open the same signed page staff send on WhatsApp; the old site showed quotation PDFs. This is the buyer's own quotation; the lead's estimated value, notes and assignee stay private.
+- **There is no "production" stage in the ERP's orders** (confirmed, processing, shipping, delivered, completed, cancelled, returned, refunded). The website shows *processing* where the old text said production. Say so if a separate production stage is wanted.
+
+Verification:
+- New `StorefrontApiQuoteAcceptTest`: 29 tests passed (own request only, guest and trash and other-company cases, the validity day, expiry, repeat accept, the bell reaching only CRM staff of the same company, an alert failure not undoing the acceptance, the signed link opening and an unsigned one refused, tracking with and without a courier, nothing of the order's money in `tracking`). The older quote-request, account, lead-view, multi-company, sync-key, translation-parity and info-tip tests passed.
+- Nine mistakes put in on purpose (no owner check, no expiry, a closed quotation accepted, a draft shown, the validity day excluded, no staff alert, an alert on every repeat, the oldest quotation chosen, a view link for a closed quotation) were each caught by a test.
+- Full suite on the final code: 5094 passed, 2 skipped, 1 failed. The failure is `UserTrashTest` (`email_mailbox_user.user_id`), which also fails on a clean `main`; not touched.
+- Not checked: the website's own page (step 7), a real WhatsApp/e-mail send (none is made here), a live MySQL run.
+
+Needs Bangla review: the three new keys in `lang/bn.json`.
+
+Commit status: committed and pushed to branch `claude/funny-lamport-a3a61v`, merged into `main` on 2026-11-29 on the owner's instruction.
+
+## 2026-11-23 (b) — Blog and daily article publishing (Noor Solar move, step 5c)
+
+Step 5c gives the old site's `BlogPost` table a home in the ERP and moves the daily article automation with it.
+
+What changed:
+- New screen **Site → Website content → Blog posts**: title, address, short summary, Markdown article text, cover picture and its description, tags, author, SEO title and description, Published switch and Publish date. English text with a Bangla version under each; the Bangla text is a Markdown box too. A new post is a draft; publishing fills the date.
+- API: `GET /api/v1/storefront/blog` (page, `per_page`, `tag`, `q`; newest first; reading minutes) and `GET /api/v1/storefront/blog/{slug}` (Markdown text, SEO fallbacks, `has_bangla`, three related posts).
+- `POST /api/v1/blog/articles` replaces `/api/cron/publish-blog`: it takes the old article file unchanged, publishes at once, answers 409 for a slug that exists. It needs the new key type **Blog publishing**, which opens only this route.
+- Shared pieces touched: `BanglaCompanion::pair()` now pairs a Markdown box (the foundation file of the translation session; a new `match` arm and two small methods, nothing existing changed), `ManagesWebsiteContent::slugField()` (projects now use it too), `CompanyApiKey` (new key type).
+- `docs/noor-solar-website-settings-map.md` section 5 maps the old `BlogPost` fields and lists the notes for the import.
+
+Decisions taken here that the owner may change:
+- The article text stays **Markdown**, the form the website's renderer and the daily files already use, so the website's design does not change. The API sends it as `content_markdown`.
+- Tags stay one comma-separated text per language, as in the old table; the API sends them as a list.
+- The old blog had no scheduled publishing and neither does this one: Published on means live now.
+- The author name is not translated (the old table had no Bangla author).
+- A picture attached inside the article text is **not built** (the Markdown toolbar has no "attach files"); the old admin had one. The old uploads were served by the website itself; here a picture would have to be on the company's public storage and shown with an absolute address. Say if you want it.
+
+Found while checking: the 20 files in `articles/queue/` are most likely live already (the old workflow posts the whole folder on every push and skips what exists), so they are probably PUBLISHED in the old database. The decision "import them as drafts" is applied in the import (step 6) only to a queue file whose slug is not in the database.
+
+Verification:
+- New tests: `StorefrontApiBlogTest` 15, `StorefrontApiBlogPublishTest` 28, `WebsiteBlogPostsFormTest` 10 passed; `WebsiteContentListsFormTest` (menu now has seven screens), `SyncApiTurnedOffTest`, translation parity, info-tip, migration-name, multi-company and Trash guards, `IntegrationsPageTest`: 235 passed in the guard run.
+- Six mistakes put in on purpose were each caught by a test: no Markdown Bangla box, no publish date, no newest-first order, no escaping of `%` and `_` in a search, the article listed among its own related posts, the Bangla tags ignored. The seventh (the "slug is in Trash" check in the publish call) is also answered by the database's unique index, so removing only that check changes nothing the caller sees.
+- A search with `%` failed on the first run: SQLite treats a backslash as a plain character, MySQL as the escape character. It now escapes with `!` and `ESCAPE '!'`, which both accept. **Not run on a real MySQL**: the search over the Bangla text uses `translations->…->bn` inside `LIKE`, which Laravel writes as `json_unquote(json_extract(…))` on MySQL.
+- Full suite on the final code: 5065 passed, 2 skipped, 1 failed. The failure is `UserTrashTest` (`email_mailbox_user.user_id`), which also fails on a clean `main`; not touched.
+- Not checked: a real browser at phone width, the Markdown box in a real browser, a live MySQL migration, a real `docker build`.
+
+Needs Bangla review: the 23 new keys in `lang/bn.json`.
+
+Commit status: committed and pushed to branch `claude/funny-lamport-a3a61v`, merged into `main` on 2026-11-29 on the owner's instruction.
+
+## 2026-11-23 — Projects (Noor Solar move, step 5b)
+
+Step 5b gives the old site's `Project` table a home in the ERP. Blog posts (5c) are separate because they have long text, tags and the daily auto-publish.
+
+What changed:
+- New screen **Site → Website content → Projects**: title, address of the page (filled from the title, editable), client, location, kind of project, capacity, completion time, what was supplied, summary, photo. English text with a Bangla version under each (AI icon, nothing automatic); capacity and completion time are typed as they should show and the completion time has no Bangla version.
+- Same rules as the other website lists: Active switch, Sort order, Trash on delete, website refresh on save; settings managers add and edit, only a Super Admin deletes, restores and deletes permanently.
+- API: `GET /api/v1/storefront/projects` (active, in the owner's order, text in the request's language) and `GET /api/v1/storefront/projects/{slug}` (404 `project_not_found` for a switched-off, deleted, unknown or another company's slug).
+- The page address is unique per company, and a project in Trash keeps its address. Found while testing: with one company chosen the company field is hidden, so the unique rule matched nothing and a duplicate address reached the database as a 500; it now falls back to the current company. The same pattern is in the Pages screen (`StorefrontPageResource`), which I did not touch (see below).
+- `docs/noor-solar-website-settings-map.md` section 5 maps the old `Project` fields. The old `gallery` and `clientLogo` columns are not moved: the old admin had no field for them and no page reads them; the import will list any row that has a value.
+
+Decisions taken here that the owner may change:
+- Old `isPublished` becomes **Active**, the same name as the other lists.
+- `projectType` and `capacity` stay free text (the old admin had free-text boxes, not a fixed list).
+
+Verification:
+- New and changed tests: `StorefrontApiContentListsTest` 31 passed, `WebsiteContentListsFormTest` 38 passed; `TranslationParityTest`, `InfoTip`, `MigrationIdentifierLength`, `MultiCompanyIsolation`, `CatalogTrash` and the delete tests: 160 passed.
+- Four mistakes put in on purpose were each caught by a test: detail without the Active filter, no address fill from the title, no address clean-up in the model, a list field that is not translated.
+- Full suite on the final code: 5009 passed, 2 skipped, 1 failed. The failure is `UserTrashTest` (`email_mailbox_user.user_id`), which also fails on a clean `main`; not touched.
+- Not checked: a real browser at phone width, a live MySQL migration, a real `docker build`.
+
+Needs Bangla review: the 16 new keys in `lang/bn.json` (project wording follows the ERP's existing "প্রজেক্ট").
+
+Open for the owner: the Pages screen has the same hidden-company slug rule and may show a 500 for a duplicate page address. Say the word and I will check and fix it with its own test.
+
+Commit status: committed and pushed to `claude/funny-lamport-a3a61v`, merged into `main` on 2026-11-29 on the owner's instruction.
+
+## 2026-11-22 (night) — Owner answers for the Noor Solar move recorded (documentation only)
+
+Reason: the owner answered the open questions of step 4 and asked what else the old site had. The answers are written down so a later session does not ask again.
+
+What changed:
+- `docs/noor-solar-website-settings-map.md`: section 4a (decisions) and the `quote_sla_hours` row now say "wanted".
+- Decided: CLOSED = lost and SPAM = Trash; phone stays required; first-response time, accept-quotation button, e-mail alerts, assignment with notes, CSV export, UTM tracking, customer-page tracking are all wanted; the customer's own-file download link is not; the daily blog auto-publish moves to the ERP (20 queued articles come in as drafts); the Docker commit stays on its branch.
+
+Verification: none needed (text only). Nothing was run.
+
+Commit status: committed and pushed to `claude/funny-lamport-a3a61v`, merged into `main` on 2026-11-29 on the owner's instruction.
+
+## 2026-11-22 (evening) — Testimonials, FAQ, statistics, certificates and partners (Noor Solar move, step 5a)
+
+Step 5 of the move gives the old site's content tables a home in the ERP. This part covers the five short lists; projects (5b) and blog posts (5c) are separate because they have images, galleries, slugs and long text.
+
+What changed:
+- New sidebar group **Site → Website content** with five screens: Testimonials, FAQ, Statistics, Certificates, Partners. Every item: Active switch, Sort order, Trash on delete, website refresh on save. Texts are English with a Bangla version under each (AI icon, nothing automatic); a partner has no Bangla version. Pictures are compressed to WebP on the company's public disk.
+- Same permissions as hero slides and pages: whoever manages settings adds and edits; only a Super Admin deletes, restores and deletes permanently.
+- API: `GET /api/v1/storefront/testimonials`, `/faqs`, `/stats`, `/certifications`, `/partners`; only active items, in the owner's order, each text in the request's language with the English as fallback; another company's rows never appear.
+- `docs/noor-solar-website-settings-map.md` section 5 now maps each old table field to its new column.
+
+Decisions taken here that the owner may want to change:
+- These are new models (`Storefront*`), not the CRM's `CompanyFaq`: that list answers a chat message by keyword and has no sort order or Bangla text. Reusing it would have mixed the chat's answers with the website's.
+- No "Show on" (Blade or Next.js) switch: the Blade storefront has no pages for these lists, so the choice would do nothing.
+- A statistic is typed, never counted from the ERP; its prefix and suffix are symbols and are not translated.
+- The old rows' `isSample` flag is not moved. The old seed file marks every seed row `isSample: false` and the old admin sets it on every save, so it cannot tell a real row from a seed row. The import (step 6) will list every row for the owner to confirm and will not copy the website's built-in fallback (figures such as "250+ projects" and the named customer quotes are the owner's to confirm). Details in the settings map.
+- `storefront:translate-drafts` (another session's command) does not list the five new models yet; add them there when the owner wants machine drafts of new content.
+
+Verification: `StorefrontApiContentListsTest` (22) and `WebsiteContentListsFormTest` (26) pass; `CatalogTrashTest` (Trash, and who may delete), `MultiCompanyIsolationTest`, `AdminNavigationClustersTest`, `TranslationParityTest` and the info-tip guard pass. Three deliberate bugs were put into the API one at a time and the tests failed each time: an inactive item shown, a missing ORDER BY, and a non-web link sent.
+
+Full suite on the final code: 4985 passed, 2 skipped, 3 failed. `UserTrashTest` (`email_mailbox_user.user_id`) is the failure that is also on a clean `origin/main`. Two `EmailsMenuTest` tests failed because they counted every submenu row on the page and the sidebar now has a second one (Website Content); they now count the Emails group only (same checks, scoped by the group's `data-zz-submenu` key) and pass.
+
+Needs a look by a person: the five screens and the new sidebar group were checked through Livewire tests but not yet in a browser at phone width.
+
+- Committed on `claude/funny-lamport-a3a61v`; merged into `main` on 2026-11-29 on the owner's instruction.
+
+## 2026-11-22 (later) — Website Content settings for the Next.js site (Noor Solar move, step 2)
+
+Step 2 of the move: every setting of the old Noor Solar backend must exist in the ERP, Bangla and English as separate fields. The old backend kept almost everything in one JSON setting, `site_config`. I listed its keys (and the other `SiteSetting` keys, and the wording that sat in the website's code) and compared them with what the Next.js row already had. The full result is `docs/noor-solar-website-settings-map.md`.
+
+What changed:
+- Already in the ERP and reused: company name, phone, WhatsApp, email, support hours, social links, SEO description, hero heading / subheading / first button. They were not duplicated.
+- New columns on `storefront_settings` and a new tab **Website Content** (Next.js row only): tagline, address, labelled phone lines (call + WhatsApp), the hero's second button, *How it works* (heading, text, ordered steps), closing call to action, About us, nine business photo slots, Google profile / map / review links and place ID, and the three warranty and support sentences. Each text has its Bangla version under it (AI icon on click, like the rest of the ERP). The support hours and the second hero button got a Bangla version too.
+- `GET /site` serves them as `content` and `contact.address` / `phone_display` / `whatsapp_display` / `lines` and `hero.secondary_cta_label`; the old keys did not change. The printed phone form (`+880 1728-714614`) is made from the number, so it cannot disagree with it.
+- Also fixed from step 3: the old site had **six** document links per product (datasheet, warranty, certificate, manual, test report, packing sheet); the ERP had four kinds. Now seven with `other`.
+
+Not done here, on purpose:
+- `quote_sla_hours` (hours before a quotation counts as late): waiting for the owner's answer on whether a first-response measure is wanted.
+- FAQ, stats, certifications, partners, testimonials, projects, blog: step 5.
+- Customer sign-in and customer accounts: still open from step 4.
+- Wording that is inside the website's components and was never editable in the old admin (stock labels in the logistics box, button names, the Trustpilot link, the developer credit) stays in the website code (listed in the map, section 6).
+
+Verification: `StorefrontApiSiteContentTest` (8) and `NextjsWebsiteContentFormTest` (8) pass, including the cross-company checks (another company's photo path and content never show), the Blade row not getting the tab, and the AI icon inside a list item. The storefront regression run (`--filter='Storefront|Nextjs|Bangla|InfoTip|Translation|MultiCompany|HasTranslations'`) passed, 791 tests. Full suite (`php artisan test`, 891 s): 4928 passed, 2 skipped, 1 failed. The failure is `UserTrashTest` (`email_mailbox_user.user_id`), the one that already fails on a clean `origin/main` (see the entry below); nothing from this work.
+
+Needs a look by a person: the new tab was checked through Livewire tests but not yet in a browser at phone width.
+
+- Committed on `claude/funny-lamport-a3a61v`; merged into `main` on 2026-11-29 on the owner's instruction.
+
+## 2026-11-22 — Product website fields: model, availability label, lead time, show-price switch, specifications, downloads, SEO text (Noor Solar move, step 3)
+
+Owner decision (2026-11-17..19): the Noor Solar site keeps its Next.js frontend and its backend moves into this ERP, with every current setting present, Bangla and English as separate fields. The old backend's product had fields the ERP product did not (model, stock status In Stock / Incoming / On Request, lead time, show-price switch, spec table, datasheet, SEO text). This step adds them to the ERP product and to the storefront API. The translation foundation from the other session (`HasTranslations`, `BanglaCompanion`) was merged in first and is used as it is: base column = English as typed, `translations.<field>.bn` = Bangla.
+
+What changed:
+- Product form (`ProductWebsiteSections`): **Website listing** (model number, short description, lead time, availability, show the price), **Specifications** (rows of label + value, each with a Bangla version, drag to order), **Downloads** (datasheet / manual / warranty / other; PDF, Word, Excel, ZIP or a picture up to 10 MB on the public disk; link text with a Bangla version) and **Search engine text** (page title, description).
+- `availability_mode`: `auto` (default, today's rule) or the owner's own label `in_stock` / `incoming` / `on_request`. A labelled product stays on the website with no stock. It never changes stock, `orderable` or checkout.
+- `show_price` (default on). Off: the API sends no price of the product at all (price, sale price, tiers, deal, variation prices), price sort and the sale filter put/leave it out so its price cannot be guessed, and the cart drops it with the issue code `quote_only`.
+- API: product card and detail carry `model`, `short_description`, `price_visible`, `availability`, `lead_time`; the detail also `specs`, `documents` and an own `seo`. Search finds a model number. Contract in `docs/api/storefront-api.md`.
+- A change to these fields, or to a spec row or a file, sends `product.updated` so the website refreshes the product.
+
+Decisions taken here that the owner may want to change (each is one line of code):
+- A product whose price is hidden cannot be bought through the cart (`quote_only`). The old site had no cart at all, so this is the only safe reading of "price hidden"; without it a visitor could order at a price the site never showed.
+- `isFeatured`, `sortOrder`, `isDemo`, `erpProductId` and `erpSyncedAt` of the old product are **not** added: featured / trending / new products come from the Offers section (CLAUDE.md rule), `isDemo` and the ERP sync fields are meaningless once the ERP is the backend. Product order on the site is "latest first".
+- The old site's text MOQ ("10 pcs") has no new field: the ERP's own numeric MOQ stays. The import (step 6) will read the number and report what it could not read.
+- Image alt text per image is not stored: the website can use the product name.
+- The product CSV import/export and the product view page do not show the new fields yet.
+
+Verification: `StorefrontApiProductWebsiteFieldsTest` (13) and `ProductWebsiteFieldsFormTest` (8) pass; the rules were broken on purpose one by one (listing rule, price hiding, cart refusal, price sort) and the matching tests failed each time. `TranslationParityTest`, `InfoTip*`, `MultiCompanyIsolationTest` pass. Full suite (`php artisan test`, 849 s): 4909 passed, 2 skipped, 2 failed. One failure was this change (`HasTranslationsTest` pinned Product's translatable fields; the expected list was updated, the test now passes). The other, `UserTrashTest` ("every column that points at users…", `email_mailbox_user.user_id`), is **not** from this work: it fails the same way on a clean `origin/main` (the mailbox-access table added with "limit a staff member to some mailboxes" was not entered in `UserTrashService`). It was left alone: whether those rows are records or not is the owner's call.
+
+Needs a look by a person: the new form sections were checked through Livewire tests (including the AI icon inside a specification row) but not yet in a browser at phone width.
+
+- Committed on `claude/funny-lamport-a3a61v`; merged into `main` on 2026-11-29 on the owner's instruction.
+
+## 2026-11-21 — Merge of `origin/main` into the feature branch (translation foundation now available)
+
+Why: `main` had moved 64 commits ahead of this branch, among them the Bangla translation foundation built in another session (`HasTranslations`, `translations` JSON columns on products / categories / offers / pages / slides / settings, `BanglaCompanion`, `ContentTranslationService`, `?lang=` on the storefront API). The next steps of the Noor Solar move (product fields, Website Settings page, content types) build on it.
+
+What was done:
+- Normal merge, no history rewriting. Seven conflicts, all "keep both sides": `CHANGELOG.md`, `UPDATE_NOTES.md`, `docs/codebase-map/api-integrations.md`, `lang/en.json`, `lang/bn.json` (both blocks of new keys kept; the duplicate `Model` key removed, same text), `LeadInfolist` and `ProductReviewResource` (my "Website request" section and the review role/company line kept; `main`'s `__()` around the existing labels kept).
+- `public/build` is not tracked: the Vite assets were rebuilt in this container (`npm run build`) because `main` added the entry `resources/js/android-app-update.js`; without it every panel page answered 500 in tests.
+
+Verification: `php artisan test --filter='StorefrontApiQuoteRequestTest|StorefrontApiGuestReviewTest|LeadWebsiteRequestViewTest|MultiCompanyIsolationTest|TranslationParityTest|StorefrontApiTranslationTest|HasTranslationsTest|InfoTip'` — 170 passed. The full suite is run at the end of the next feature commit.
+
+- Committed on `claude/funny-lamport-a3a61v`; merged into `main` on 2026-11-29 on the owner's instruction.
+
+## 2026-11-21 — Files, "my quotation requests" and guest reviews for the Next.js website (Noor Solar move, step 4b)
+
+Next slice of the agreed order (see the 2026-11-19 note). The owner said "do the next task" without answering the two open questions of step 4a, so only what does not need them was built, and no business rule was invented.
+
+What changed:
+- **File with a quotation request:** `POST /api/v1/storefront/quote-requests` takes one optional multipart `attachment`. Same rules the website's own form had: pdf, xlsx, xls, csv, jpg, jpeg, png, webp, 10 MB, and the first bytes must match the type (`Support\StorefrontApi\QuoteDocument`). Stored on the company's private storage under a random name as `lead_attachments` (`LeadAttachment`); staff download it from the lead page through `lead-attachments.download` (`crm.view`, same company, always sent as a download with `nosniff`, because the file comes from a stranger). A refused file is `422 errors.attachment` with a code; a storage failure never loses the request; a repeated `external_reference` does not store the file twice; a lead removed for good removes its files.
+- **"My quotation requests":** a signed-in customer's `X-Customer-Token` on the quote request sets `leads.submitted_by_customer_id`; `GET /account/quote-requests` lists only that customer's own requests (no staff notes, assignee or value; no file download link).
+- **Guest reviews:** `POST /api/v1/storefront/reviews` (`StorefrontReviewController`): a pending `ProductReview` with no order or customer, plus `title`, `author_role`, `company_name`; limiter `storefront-review` (5 in 10 minutes per visitor, the limit the website had); off until the new site switch `guest_reviews_enabled` (Next.js row of Storefront Settings, default off) is turned on. Approved reviews now carry `title`, `author_role`, `company` in `GET /products/{slug}`.
+- Migration `2026_11_21_090000_…`, 4 new lang keys in both files, `docs/api/storefront-api.md` §6.0, `PROJECT_GUIDE.md`, three codebase maps.
+
+**Sign-up with e-mail only is NOT changed here, on purpose.** The ERP lets a customer sign in with an e-mail **or** a phone, and a customer record may have no phone, so the website's e-mail-only customers can be carried over (their bcrypt hashes verify in PHP) and keep signing in with their e-mail. But the ERP's **registration** requires a phone (verified by SMS) because orders and couriers need one, and that rule is shared with the ZamZam sites. Whether the Noor Solar site may register by e-mail only is the owner's decision; nothing was built for it.
+
+**Still waiting for the owner:** (1) the website's statuses CLOSED and SPAM have no ERP equivalent (proposal: CLOSED → lost, SPAM → Trash); (2) whether the "first response within N hours" measure is wanted in the ERP; (3) the customer "accept this quotation" button of the website's dashboard (it moves a quote from QUOTED to WON) maps to a business action on an ERP Quotation, so it is not built; (4) whether a customer should get a download link for the file they sent (not built).
+
+Verification: new `StorefrontApiGuestReviewTest` (11), extended `StorefrontApiQuoteRequestTest` (21) and `LeadWebsiteRequestViewTest` (5) pass; the file-type check and the `crm.view` check were each removed on purpose once and the matching test failed, then restored. With the guard suites (isolation, translation parity, migration names, ⓘ, trash, linked records, every `StorefrontApi*`) 432 passed. Pint is clean. Full suite: 4714 passed, 2 skipped, no failures.
+
+Needs Bangla review: "Attached files" (সংযুক্ত ফাইল), "Visitors can review products without an account" and its ⓘ text, "Review title" (রিভিউয়ের শিরোনাম).
+
+Commit status:
+
+- Committed on `claude/funny-lamport-a3a61v` (the branch this session was given); merged into `main` on 2026-11-29 on the owner's instruction.
+
+## 2026-11-19 — Quotation requests from the Next.js website land in the CRM (Noor Solar move, step 4a)
+
+Owner decision (2026-11-17..19): the Noor Solar website (noorsolaren.com, a separate company in the ERP) stops having its own backend (its own database and `/admin`) and uses this ERP like the ZamZam Next.js site does; the frontend stays Next.js so the design does not change. Agreed order of work: (1) Bangla/English fields for admin content (the owner does this in another session, not here), (2) a Website Settings page with every setting the site has today, (3) product extensions, (4) quotation requests, guest reviews and customer accounts, (5) new content types (stats, certifications, partners, testimonials, FAQ, projects, blog), (6) data import command, (7) the website's data layer switched to the API, (8) side-by-side screenshot check, (9) cut-over. This note is **step 4a: quotation requests**. Owner answers: customer sign-in stays whatever the ERP offers (it accepts e-mail or phone as the identifier); the affiliate form is dropped; Bangla/English storage is not built here.
+
+What changed:
+- `POST /api/v1/storefront/quote-requests` (`StorefrontQuoteRequestController`): creates a website Lead and its `LeadItem` lines, opens it on Needs attention, answers `201 {reference, status, items_count, …}`. `external_reference` makes a retry return the first request. New limiter `storefront-lead` (10 a minute per visitor `client_ip`).
+- Migration `2026_11_19_090000_…`: `leads.reference` (unique per company, `Q-<year>-<serial>`, same format as the website's own numbers so history can carry over), `company_name`, `location`, `quantity_note`, `source_page`, `utm_*`; new table `lead_items`.
+- `Lead` (`GeneratesSequentialNumber`, `nextReference()`, `items()`), new `LeadItem`, `LeadInfolist` "Website request" section, 9 new keys in `lang/en.json` and `lang/bn.json`, `docs/api/storefront-api.md` §6.0, `PROJECT_GUIDE.md`, the CRM and API codebase maps.
+
+Not in this step (next, same area): attachments (the website lets a buyer attach a BOQ file up to 10 MB), the customer's "my quote requests" list, guest product reviews, and the e-mail-or-phone sign-up rule (the ERP requires a phone to register; the website's accounts may have none). Also **needs the owner's answer before it is built:** how the website's statuses map to the ERP's (the ERP has new / contacted / quoted / won / lost; the website also has CLOSED and SPAM), and whether the "first response within N hours" measure the website keeps is wanted in the ERP.
+
+Verification: `StorefrontApiQuoteRequestTest` (10) and `LeadWebsiteRequestViewTest` (3) pass; with `MultiCompanyIsolationTest`, `TranslationParityTest`, `MigrationIdentifierLengthTest`, the ⓘ tests, `WebsiteApiLeadTest`, `CrmTrashTest`, `FinanceTrashTest` and every `StorefrontApi*` test the run was 282 passed. Full suite: see the commit status below.
+
+Needs Bangla review: "Unit note" (ইউনিটের নোট), "Campaign medium" (ক্যাম্পেইন মাধ্যম).
+
+Commit status:
+
+- Committed on `claude/funny-lamport-a3a61v` (the branch this session was given); merged into `main` on 2026-11-29 on the owner's instruction.
 
 ## 2026-11-25 (loss rule, one way to settle)
 

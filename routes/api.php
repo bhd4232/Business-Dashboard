@@ -6,9 +6,14 @@ use App\Http\Controllers\Api\V1\OrderController;
 use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\StorefrontAccountAuthController;
 use App\Http\Controllers\Api\V1\StorefrontAccountController;
+use App\Http\Controllers\Api\V1\StorefrontBlogArticleController;
+use App\Http\Controllers\Api\V1\StorefrontBlogController;
 use App\Http\Controllers\Api\V1\StorefrontCheckoutController;
+use App\Http\Controllers\Api\V1\StorefrontContentController;
 use App\Http\Controllers\Api\V1\StorefrontController;
 use App\Http\Controllers\Api\V1\StorefrontOrderTrackingController;
+use App\Http\Controllers\Api\V1\StorefrontQuoteRequestController;
+use App\Http\Controllers\Api\V1\StorefrontReviewController;
 use App\Http\Controllers\Api\V1\SupplierImportController;
 use App\Http\Controllers\Api\V1\SupplierImportMediaController;
 use App\Http\Controllers\Api\V1\SupplierImportPairController;
@@ -20,6 +25,7 @@ use App\Http\Middleware\EnsureStorefrontAccountsEnabled;
 use App\Http\Middleware\ForceJsonResponse;
 use App\Http\Middleware\ResolveCompanyFromApiKey;
 use App\Http\Middleware\SetStorefrontApiLocale;
+use App\Models\CompanyApiKey;
 use App\Services\SupportChat\SupportSurface;
 use Illuminate\Support\Facades\Route;
 
@@ -120,6 +126,19 @@ Route::prefix('v1/storefront')
         Route::get('pages', [StorefrontController::class, 'pages']);
         Route::get('pages/{slug}', [StorefrontController::class, 'page']);
 
+        // The website's content lists (Noor Solar move, steps 5a and 5b).
+        Route::get('testimonials', [StorefrontContentController::class, 'testimonials']);
+        Route::get('faqs', [StorefrontContentController::class, 'faqs']);
+        Route::get('stats', [StorefrontContentController::class, 'stats']);
+        Route::get('certifications', [StorefrontContentController::class, 'certifications']);
+        Route::get('partners', [StorefrontContentController::class, 'partners']);
+        Route::get('projects', [StorefrontContentController::class, 'projects']);
+        Route::get('projects/{slug}', [StorefrontContentController::class, 'project']);
+
+        // The blog (Noor Solar move, step 5c).
+        Route::get('blog', [StorefrontBlogController::class, 'index']);
+        Route::get('blog/{slug}', [StorefrontBlogController::class, 'show']);
+
         // Support chat for the Next.js site (19_SUPPORT_CHAT_PLAN.md): the Next.js server sends its own visitor token.
         SupportChatController::routes(SupportSurface::WEBSITE, 'api.storefront.');
 
@@ -128,6 +147,12 @@ Route::prefix('v1/storefront')
         Route::post('checkout', [StorefrontCheckoutController::class, 'place']);
         Route::post('checkout/payments/{payment}/finalize', [StorefrontCheckoutController::class, 'finalizePayment']);
         Route::get('orders/{order_number}', [StorefrontCheckoutController::class, 'order']);
+
+        // Quotation requests from the site's quote form: a CRM Lead with the products the buyer listed.
+        Route::post('quote-requests', [StorefrontQuoteRequestController::class, 'store'])->middleware('throttle:storefront-lead');
+
+        // A product review from a visitor with no account (off until the owner allows it; always moderated).
+        Route::post('reviews', [StorefrontReviewController::class, 'store'])->middleware('throttle:storefront-review');
 
         // Order tracking for visitors who are not signed in (Phase 3).
         Route::post('orders/track', [StorefrontOrderTrackingController::class, 'track']);
@@ -150,10 +175,28 @@ Route::prefix('v1/storefront')
                 Route::patch('profile', [StorefrontAccountController::class, 'updateProfile']);
                 Route::put('password', [StorefrontAccountController::class, 'updatePassword']);
                 Route::get('activity', [StorefrontAccountController::class, 'activity']);
+                Route::get('quote-requests', [StorefrontQuoteRequestController::class, 'index']);
+                Route::post('quote-requests/{reference}/accept', [StorefrontQuoteRequestController::class, 'accept'])->middleware('throttle:storefront-auth');
                 Route::get('orders', [StorefrontAccountController::class, 'orders']);
                 Route::get('orders/{order_number}', [StorefrontAccountController::class, 'order']);
                 Route::post('orders/{order_number}/reorder', [StorefrontAccountController::class, 'reorder']);
                 Route::post('orders/{order_number}/reviews', [StorefrontAccountController::class, 'storeReview']);
             });
         });
+    });
+
+/*
+|--------------------------------------------------------------------------
+| Blog publishing (Noor Solar move, step 5c)
+|--------------------------------------------------------------------------
+|
+| The daily article automation (a GitHub workflow) posts finished articles here. It needs a key of its own, made under
+| Settings → Integrations → Website API with the type "Blog publishing": that key opens this one route and nothing else,
+| and a Website key cannot publish. See docs/api/storefront-api.md.
+*/
+
+Route::prefix('v1/blog')
+    ->middleware(['throttle:30,1', ForceJsonResponse::class, ResolveCompanyFromApiKey::class.':'.CompanyApiKey::SCOPE_BLOG_PUBLISH])
+    ->group(function (): void {
+        Route::post('articles', [StorefrontBlogArticleController::class, 'store']);
     });

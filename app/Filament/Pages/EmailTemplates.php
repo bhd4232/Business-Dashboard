@@ -161,6 +161,12 @@ class EmailTemplates extends Page
                                 InfoTip::note(__('Mailed to the customer when their order is placed and when it reaches a stage. A message you leave empty sends nothing, so write only the ones you want. Not sent for imported past orders, reseller store orders, or customers with no email address.')),
                                 ...$this->sectionsFor($templates, EmailTemplateService::GROUP_ORDER),
                             ]),
+                        Tab::make(__('Quotation emails'))
+                            ->icon(Heroicon::OutlinedClipboardDocumentList)
+                            ->schema([
+                                InfoTip::note(__('Mailed to the buyer when a quotation request arrives from the website. A message you leave empty sends nothing, so write it only if you want it. Not sent when the buyer left no email address or asked not to be contacted. The email that tells your staff about a new request is switched on by listing their addresses on the website row in Storefront Settings.')),
+                                ...$this->sectionsFor($templates, EmailTemplateService::GROUP_QUOTE),
+                            ]),
                         Tab::make(__('Codes & password reset'))
                             ->icon(Heroicon::OutlinedKey)
                             ->schema([

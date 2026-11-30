@@ -6,12 +6,14 @@ use App\Http\Controllers\Admin\BackupDownloadController;
 use App\Http\Controllers\Admin\CompanySwitchController;
 use App\Http\Controllers\Admin\ConversationMediaController;
 use App\Http\Controllers\Admin\CustomerCsvController;
+use App\Http\Controllers\Admin\WebsiteRequestCsvController;
 use App\Http\Controllers\Admin\EmailAttachmentDownloadController;
 use App\Http\Controllers\Admin\ExpenseScanImageController;
 use App\Http\Controllers\Admin\InvestmentDocumentDownloadController;
 use App\Http\Controllers\Admin\InvestmentReportController;
 use App\Http\Controllers\Admin\InvestorContractDownloadController;
 use App\Http\Controllers\Admin\InvestorPortalOpenController;
+use App\Http\Controllers\Admin\LeadAttachmentDownloadController;
 use App\Http\Controllers\Admin\LegacyAdminClusterRedirectController;
 use App\Http\Controllers\Admin\NotificationOpenController;
 use App\Http\Controllers\Admin\OrderPdfController;
@@ -778,6 +780,9 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/admin/products/stock/sample', [ProductCsvController::class, 'stockSample'])
         ->name('products.stock.sample');
 
+    Route::get('/admin/leads/export/website-requests', [WebsiteRequestCsvController::class, 'export'])
+        ->name('leads.export.website-requests');
+
     Route::get('/admin/customers/export/csv', [CustomerCsvController::class, 'export'])
         ->name('customers.export.csv');
 
@@ -804,6 +809,10 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/admin/email-attachments/{attachment}/download', EmailAttachmentDownloadController::class)
         ->whereNumber('attachment')
         ->name('email-attachments.download');
+
+    Route::get('/admin/lead-attachments/{attachment}/download', LeadAttachmentDownloadController::class)
+        ->whereNumber('attachment')
+        ->name('lead-attachments.download');
 
     Route::get('/admin/expense-scans/{scan}/images/{index}', ExpenseScanImageController::class)
         ->whereNumber(['scan', 'index'])
