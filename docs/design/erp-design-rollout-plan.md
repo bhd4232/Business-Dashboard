@@ -687,6 +687,19 @@ approved feature branch.
 
 ## 17. Progress log
 
+- **2026-11-30 — Table system refresh.** Owner feedback: the tables still read
+  as generic grids. Main list pages now use a warm ink column rail with a 2px
+  company-colour edge, airy hairline rows and a warm hover with a 3px brand
+  bar. Courier lists put a record icon in a soft tile before the first value
+  (returns, status logs, webhooks, blacklists, risk events/profiles/reviews);
+  row actions are compact neutral pills and primary actions a soft tinted pill.
+  Status chips are smaller and dotted. The handover sheet's custom table
+  matches the rail. All other Filament tables get a quieter warm card,
+  uppercase rail and search-left toolbar until their page joins the list-page
+  layer. Payment History no longer draws a blank header when it has no rows.
+  No count, filter, search, permission, money definition or destination
+  changed; no Tier A KPI was added. Notes and screenshots:
+  `docs/design/table-system/README.md`; Courier screenshots recaptured.
 - **2026-11-29 — Courier dashboard moved to Atlas.** The owner asked for a
   more modern, professional and visibly interactive version after the Bento
   pass. Atlas puts one dark operations pulse band (total, six proportional

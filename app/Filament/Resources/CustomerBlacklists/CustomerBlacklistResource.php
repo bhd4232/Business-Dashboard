@@ -73,13 +73,15 @@ class CustomerBlacklistResource extends Resource
                 TextColumn::make('phone')
                     ->label(__('Phone'))
                     ->searchable(['phone', 'email', 'ip_address'])
+                    ->icon(Heroicon::OutlinedPhone)
+                    ->extraCellAttributes(['class' => 'zz-identity-cell'])
                     ->copyable()
                     ->placeholder('—')
-                    ->description(fn (CustomerBlacklist $record): string => collect([
+                    ->description(fn (CustomerBlacklist $record): ?string => collect([
                         $record->email,
                         $record->ip_address,
                         filled($record->address) ? str($record->address)->limit(60)->toString() : null,
-                    ])->filter()->first() ?: '—'),
+                    ])->filter()->first()),
                 TextColumn::make('company.name')
                     ->label(__('Scope'))
                     ->placeholder(__('All Companies')),

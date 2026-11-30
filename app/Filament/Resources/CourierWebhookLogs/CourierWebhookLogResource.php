@@ -38,6 +38,8 @@ class CourierWebhookLogResource extends Resource
             TextColumn::make('event')
                 ->label(__('Event'))
                 ->searchable(['event', 'delivery_id'])
+                ->icon(Heroicon::OutlinedBolt)
+                ->extraCellAttributes(['class' => 'zz-identity-cell'])
                 ->description(fn (CourierWebhookLog $record): string => trim(($record->provider?->name ?: __('No provider')).' · '.($record->delivery_id ?: __('No event ID')))),
             TextColumn::make('status')
                 ->badge()

@@ -6,6 +6,7 @@ use App\Filament\Clusters\Courier;
 use App\Models\CourierProvider;
 use App\Services\CompanyContext;
 use App\Services\SteadfastCourierClient;
+use App\Support\MoneyFormatter;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Infolists\Components\RepeatableEntry;
@@ -109,7 +110,7 @@ class CourierPaymentHistory extends Page implements HasTable
         $records = $this->records();
 
         $columns = $records === []
-            ? [TextColumn::make('note')->label('')]
+            ? []
             : [
                 TextColumn::make('payment_id')
                     ->label(__('Payment ID'))
@@ -122,7 +123,7 @@ class CourierPaymentHistory extends Page implements HasTable
                     ->label(__('Total'))
                     ->moneyWithoutTrailingZeroes('BDT')
                     ->description(fn (array $record): ?string => data_get($record, 'charges') !== null
-                        ? __('Charges').' '.\App\Support\MoneyFormatter::currency((float) data_get($record, 'charges'), 'BDT')
+                        ? __('Charges').' '.MoneyFormatter::currency((float) data_get($record, 'charges'), 'BDT')
                         : null),
                 TextColumn::make('due_bills')
                     ->label(__('Due bills'))

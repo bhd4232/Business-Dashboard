@@ -1,5 +1,48 @@
 # Update Notes
 
+## 2026-11-30 — Admin tables: the shared ledger surface
+
+Owner feedback: the tables still read as generic grids. This pass changes the
+table design only; no count, filter, permission, money definition, destination
+or Tier A KPI changed.
+
+What changed:
+- Main list tables (the shared `.zz-list-page` layer) now use a warm ink column rail with tracked 10.5px uppercase labels and a 2px company-colour edge. Rows are airy, divided by hairlines, and hover to a warm wash with a 3px brand bar at the left.
+- Courier tables put a record icon in a soft square before the first value: parcel for returns/status logs, phone for blacklists, person for risk events/profiles, order/clipboard for risk reviews and bolt for webhook logs. The value, copy button and search behaviour are unchanged.
+- Row buttons are compact neutral pills; a primary row action is a soft company-tinted pill that fills on hover. Orders keeps its approved `.zz-ol-act` buttons.
+- Status chips are smaller, dotted and use tabular labels; count badges stay plain tinted chips.
+- Every other Filament table (relation managers, view pages, not-yet-piloted lists) gets a warm rounded card, a quiet cream rail, hairline rows, the same hover and the search on the left of the toolbar.
+- The Handover sheet's custom table now uses the same ink rail, brand edge and hover.
+- Payment History no longer renders a blank column header when it has no records; the empty state owns the card.
+
+Important files:
+- `resources/css/filament/admin/theme.css` — "Shared table surface", the table block in `.zz-list-page`, identity tiles and the handover sheet table.
+- `app/Filament/Resources/CourierReturns/CourierReturnResource.php`
+- `app/Filament/Resources/CourierStatusLogs/CourierStatusLogResource.php`
+- `app/Filament/Resources/CourierWebhookLogs/CourierWebhookLogResource.php`
+- `app/Filament/Resources/CustomerBlacklists/CustomerBlacklistResource.php`
+- `app/Filament/Resources/CustomerRiskEvents/CustomerRiskEventResource.php`
+- `app/Filament/Resources/CustomerRiskProfiles/CustomerRiskProfileResource.php`
+- `app/Filament/Resources/CustomerRiskReviews/CustomerRiskReviewResource.php`
+- `app/Filament/Pages/CourierPaymentHistory.php`
+- `docs/design/table-system/README.md` and `docs/design/table-system/screenshots/`
+
+Verification:
+- `php artisan test --filter=Courier` — 244 passed, 1,543 assertions.
+- `php artisan test tests/Feature/CourierPaymentHistoryPilotTest.php` — 1 passed.
+- `php artisan test --filter='CourierIntegrationTest|CourierLogsPilotTest|BladePagesInfoTipTest|TranslationParityTest'` — 55 passed, 39,709 assertions.
+- `npm run build` completed with `NODE_OPTIONS=--max-old-space-size=4096`.
+- Browser checks at 1440px, 1024px, 768px and 390px, in light, dark and Bangla: row hover, identity tiles, handover sheet with four parcels, payment empty state, and the base tables on Users, Products and Purchases.
+
+Known limits:
+- The ink rail is reserved for pages that have joined the shared list-page layer. Remaining admin pages get the quieter base table until their batch is piloted.
+- Phone card layouts are unchanged; the table is hidden below 1024px on Courier pages.
+- At 1024px the returns Reason column wraps to three lines rather than dropping information.
+- Rows do not navigate; actions stay explicit buttons so a row never looks clickable unless it is.
+
+Commit status:
+- Local commit on `feature/erp-pages-pilot`; push is blocked because this checkout has no GitHub credentials. Not merged to `main`.
+
 ## 2026-11-29 — Courier dashboard: Atlas operations desk
 
 This replaces the 2026-11-26 Bento dashboard at the owner's request for a

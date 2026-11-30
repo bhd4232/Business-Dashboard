@@ -5,6 +5,7 @@ namespace App\Filament\Resources\CustomerRiskEvents;
 use App\Filament\Clusters\Courier;
 use App\Filament\Resources\CustomerRiskEvents\Pages\ListCustomerRiskEvents;
 use App\Models\CustomerRiskEvent;
+use App\Support\ModuleGuard;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
@@ -36,6 +37,8 @@ class CustomerRiskEventResource extends Resource
                 TextColumn::make('customer.name')
                     ->label(__('Customer'))
                     ->searchable()
+                    ->icon(Heroicon::OutlinedUser)
+                    ->extraCellAttributes(['class' => 'zz-identity-cell'])
                     ->placeholder('—')
                     ->description(fn (CustomerRiskEvent $record): string => $record->created_at?->localFormat('d M Y, H:i') ?: ''),
                 TextColumn::make('order.order_number')
@@ -74,7 +77,7 @@ class CustomerRiskEventResource extends Resource
             ->filters([
                 SelectFilter::make('event_type')
                     ->label(__('Event'))
-                    ->options(fn (): array => \App\Support\ModuleGuard::run(
+                    ->options(fn (): array => ModuleGuard::run(
                         'admin.customer-risk-events.event-types',
                         fn (): array => CustomerRiskEvent::query()
                             ->distinct()

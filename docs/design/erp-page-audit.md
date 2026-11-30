@@ -257,6 +257,16 @@ No page code is changed by this audit. The next implementation step is the share
   their view page). The 2026-11-26 Bento pass is superseded. All counts,
   provider scope and destinations are unchanged; no Tier A KPI was added.
   The full bookings list remains one click away through the header action.
+- **2026-11-30 — Table system refresh.** The owner said the tables still read
+  as generic grids. Main list tables now use the shared ink column rail with a
+  company-colour edge, airy hairline rows and a warm hover with a brand bar.
+  Courier tables add a record icon tile before the first value, row actions are
+  compact neutral pills, and status chips are smaller and dotted. The handover
+  sheet's custom table uses the same rail, the Payment History empty state no
+  longer draws a blank header, and every remaining Filament table gets the
+  quieter warm card and search-left toolbar until its page joins the list-page
+  layer. No count, filter, permission, money definition, destination or Tier A
+  KPI changed. Notes and screenshots: `docs/design/table-system/README.md`.
 
 ## Remaining after the Courier batch (40 pages)
 

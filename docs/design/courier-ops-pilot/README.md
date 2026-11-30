@@ -54,9 +54,27 @@ their live counts sit in the tab badges instead.
 
 ## Verification
 
+## Table refresh — 2026-11-30
+
+After the owner said the tables still read as generic grids, the shared table
+layer was rebuilt: main list tables now use a warm ink column rail with a
+company-colour edge, airy hairline rows and a warm hover with a brand bar.
+Courier tables carry a record icon in a soft tile before the first value, row
+actions are compact neutral pills, and status chips are smaller and dotted.
+The handover sheet's custom table uses the same rail and hover, and the
+Payment History empty state no longer draws a blank column header.
+
+No count, filter, search, copy action, permission, money definition or
+destination changed. The app-wide rules and cross-page screenshots are in
+`docs/design/table-system/README.md`.
+
 - `php artisan test tests/Feature/CourierIntegrationTest.php` — 36 passed, 170 assertions.
 - `php artisan test --filter='CourierLogsPilotTest|BladePagesInfoTipTest|CustomersAndCourierBanglaTest|TranslationParityTest'`
   — 24 passed, 39,639 assertions.
+- `php artisan test --filter='CourierIntegrationTest|CourierLogsPilotTest|BladePagesInfoTipTest|TranslationParityTest'`
+  — 55 passed, 39,709 assertions.
+- `php artisan test tests/Feature/CourierPaymentHistoryPilotTest.php` — 1
+  passed (empty state and payment rows).
 - `php artisan test --filter=Courier` — 244 passed, 1,543 assertions.
 - The unfiltered suite was started and reached the Courier tests with no
   failure, but was stopped after 30+ minutes; the single-process run is
@@ -66,13 +84,14 @@ their live counts sit in the tab badges instead.
 
 ## Screenshots
 
-The visual pass was captured on 2026-11-24 from the demo dataset, in
-`screenshots/`:
+The visual pass was first captured on 2026-11-24 from the demo dataset and
+recaptured on 2026-11-30 after the table refresh, in `screenshots/`:
 
-- `returns-desktop`, `status-logs-desktop`, `webhook-logs-desktop`,
-  `blacklists-desktop`, `risk-events-desktop`, `risk-profiles-desktop`,
-  `risk-reviews-desktop`, `handover-desktop`, `risk-settings-desktop`,
-  `blacklist-create-desktop` — 1440px, English, light.
+- `returns-desktop`, `returns-hover`, `status-logs-desktop`,
+  `webhook-logs-desktop`, `blacklists-desktop`, `risk-events-desktop`,
+  `risk-profiles-desktop`, `risk-reviews-desktop`, `handover-desktop`,
+  `risk-settings-desktop`, `blacklist-create-desktop` — 1440px, English,
+  light; `returns-hover` is the second row with the hover wash and brand bar.
 - `returns-phone`, `blacklists-phone`, `risk-profiles-phone`, `handover-phone`,
   `risk-settings-phone` — 390px phone, English, light.
 - `returns-tablet` — 768px, showing the card layout instead of the clipped

@@ -5,6 +5,7 @@ namespace App\Filament\Resources\CourierReturns;
 use App\Filament\Clusters\Courier;
 use App\Filament\Resources\CourierReturns\Pages\ListCourierReturns;
 use App\Models\CourierReturn;
+use App\Support\Lang;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
@@ -13,7 +14,6 @@ use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\Auth;
-use App\Support\Lang;
 
 class CourierReturnResource extends Resource
 {
@@ -37,6 +37,8 @@ class CourierReturnResource extends Resource
             ->columns([
                 TextColumn::make('booking.tracking_id')
                     ->label(__('Tracking ID'))
+                    ->icon(Heroicon::OutlinedTruck)
+                    ->extraCellAttributes(['class' => 'zz-identity-cell'])
                     ->searchable(['booking.tracking_id', 'booking.order.order_number', 'provider_reference'])
                     ->copyable()
                     ->description(fn (CourierReturn $record): string => $record->booking?->order?->order_number

@@ -8,6 +8,7 @@ use App\Models\CustomerRiskProfile;
 use App\Models\CustomerRiskReview;
 use App\Models\User;
 use App\Services\CustomerRiskService;
+use App\Support\Lang;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -20,7 +21,6 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
-use App\Support\Lang;
 
 class CustomerRiskReviewResource extends Resource
 {
@@ -43,6 +43,8 @@ class CustomerRiskReviewResource extends Resource
                     ->label(__('Order'))
                     ->searchable()
                     ->sortable()
+                    ->icon(Heroicon::OutlinedClipboardDocumentCheck)
+                    ->extraCellAttributes(['class' => 'zz-identity-cell'])
                     ->description(fn (CustomerRiskReview $record): string => $record->customer?->name ?: __('Customer')),
                 TextColumn::make('customer.name')
                     ->label(__('Customer'))

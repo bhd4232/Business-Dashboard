@@ -4151,6 +4151,254 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
     .zz-cv-acts .zz-cv-btn { flex: 1; }
 }
 
+/* Shared table surface (owner feedback 2026-11-30: tables read as generic).
+   Every Filament table gets the warm card, the quiet uppercase column rail and
+   the same row rhythm. Main list pages opt into the stronger ink rail and the
+   identity tiles through .zz-list-page below; this base keeps relation
+   managers, view pages and not-yet-piloted lists in the same family. */
+.fi-ta-ctn {
+    border: 1px solid #e7e2d8;
+    border-radius: 1rem;
+    background: #fffdf9;
+    box-shadow: 0 22px 45px -42px rgb(28 25 23 / 0.45);
+    --tw-ring-shadow: 0 0 #0000;
+}
+
+.dark .fi-ta-ctn {
+    border-color: rgb(255 255 255 / 0.1);
+    background: var(--gray-900);
+    box-shadow: none;
+}
+
+.fi-ta-header-ctn {
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid #efebe2;
+    background: #fffdf9;
+}
+
+.fi-ta-header-toolbar {
+    justify-content: flex-start;
+    gap: 0.75rem;
+    padding: 0.25rem 0;
+    border-bottom: 0;
+}
+
+/* the search belongs on the left in the base tables too; the page actions
+   keep the right edge */
+.fi-ta-header-toolbar > :nth-child(2) {
+    order: -1;
+    margin-inline-start: 0;
+    min-width: 0;
+}
+
+.fi-ta-header-toolbar > .fi-ta-actions {
+    margin-inline-start: auto;
+}
+
+.fi-ta-header-toolbar .fi-ta-search-field {
+    width: 18rem;
+    max-width: 100%;
+}
+
+@media (max-width: 39.999rem) {
+    .fi-ta-header-toolbar {
+        flex-wrap: wrap;
+    }
+
+    .fi-ta-header-toolbar > :nth-child(2) {
+        width: 100%;
+        order: -1;
+    }
+
+    .fi-ta-header-toolbar .fi-ta-search-field {
+        width: 100%;
+    }
+}
+
+.dark .fi-ta-header-ctn {
+    border-color: rgb(255 255 255 / 0.08);
+    background: var(--gray-900);
+}
+
+.fi-ta-search-field .fi-input-wrp {
+    border: 1px solid #eae5da;
+    border-radius: 0.625rem;
+    background: #f7f4ed;
+    box-shadow: none;
+    --tw-ring-shadow: 0 0 #0000;
+}
+
+.dark .fi-ta-search-field .fi-input-wrp {
+    border-color: rgb(255 255 255 / 0.1);
+    background: rgb(255 255 255 / 0.04);
+}
+
+.fi-ta-header-cell {
+    padding: 0.6875rem 0.875rem;
+    border: 0;
+    background: #faf7f0;
+    color: #8a8477;
+    font-size: 0.65625rem;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+}
+
+.fi-ta-header-cell .fi-ta-header-cell-label {
+    color: inherit;
+    font-size: inherit;
+    font-weight: inherit;
+    letter-spacing: inherit;
+}
+
+.fi-ta-header-cell .fi-icon {
+    color: #b3ab9c;
+}
+
+.dark .fi-ta-header-cell {
+    background: #23201c;
+    color: #a8a092;
+}
+
+.dark .fi-ta-header-cell .fi-icon {
+    color: #7c7569;
+}
+
+.fi-ta-table > thead > tr {
+    background: #faf7f0;
+}
+
+.dark .fi-ta-table > thead > tr {
+    background: #23201c;
+}
+
+.fi-ta-row {
+    background: transparent;
+}
+
+.fi-ta-row > .fi-ta-cell {
+    border-bottom: 1px solid #f2eee6;
+    transition: background-color 140ms ease;
+}
+
+.dark .fi-ta-row > .fi-ta-cell {
+    border-color: rgb(255 255 255 / 0.06);
+}
+
+.fi-ta-row:last-child > .fi-ta-cell {
+    border-bottom: 0;
+}
+
+.fi-ta-row:hover > .fi-ta-cell {
+    background: #fbf7ee;
+}
+
+.dark .fi-ta-row:hover > .fi-ta-cell {
+    background: rgb(255 255 255 / 0.035);
+}
+
+.fi-ta-text {
+    padding: 0.875rem;
+}
+
+.fi-ta-text-item {
+    font-size: 0.875rem;
+    letter-spacing: -0.005em;
+}
+
+.fi-ta-text-description,
+.fi-ta-text-item.fi-ta-text-item-description {
+    margin-top: 0.0625rem;
+    color: #8a8477;
+    font-size: 0.75rem;
+    letter-spacing: 0;
+}
+
+.dark .fi-ta-text-description,
+.dark .fi-ta-text-item.fi-ta-text-item-description {
+    color: var(--gray-400);
+}
+
+.fi-ta-cell .fi-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3125rem;
+    padding: 0.1875rem 0.5625rem;
+    border-radius: 999px;
+    font-size: 0.6875rem;
+    font-weight: 650;
+    line-height: 1rem;
+    box-shadow: none;
+    --tw-ring-shadow: 0 0 #0000;
+}
+
+.fi-ta-cell .fi-ta-actions .fi-btn {
+    height: 2rem;
+    padding-inline: 0.6875rem;
+    border-radius: 0.5rem;
+    font-size: 0.75rem;
+    font-weight: 650;
+    box-shadow: none;
+    --tw-ring-shadow: 0 0 #0000;
+}
+
+.fi-ta-cell .fi-ta-actions .fi-btn:not(.fi-color-primary) {
+    border: 1px solid #e4ded1;
+    background: transparent;
+    color: #4a453c;
+}
+
+.dark .fi-ta-cell .fi-ta-actions .fi-btn:not(.fi-color-primary) {
+    border-color: rgb(255 255 255 / 0.12);
+    color: var(--gray-200);
+}
+
+.fi-ta-cell .fi-ta-actions .fi-btn:not(.fi-color-primary):hover {
+    background: #f3eee3;
+}
+
+.dark .fi-ta-cell .fi-ta-actions .fi-btn:not(.fi-color-primary):hover {
+    background: rgb(255 255 255 / 0.06);
+}
+
+.fi-ta-cell .fi-ta-actions .fi-btn.fi-color-primary:not(.zz-ol-act) {
+    border: 1px solid transparent;
+    background: color-mix(in oklab, var(--company-color, var(--primary-600)) 13%, white);
+    color: color-mix(in oklab, var(--company-color, var(--primary-600)) 66%, #201d19);
+    box-shadow: none;
+}
+
+.fi-ta-cell .fi-ta-actions .fi-btn.fi-color-primary:not(.zz-ol-act) .fi-icon {
+    color: inherit;
+}
+
+.fi-ta-cell .fi-ta-actions .fi-btn.fi-color-primary:not(.zz-ol-act):hover {
+    background: var(--company-color, var(--primary-600));
+    color: var(--primary-foreground, #fff);
+}
+
+.dark .fi-ta-cell .fi-ta-actions .fi-btn.fi-color-primary:not(.zz-ol-act) {
+    background: rgb(255 255 255 / 0.07);
+    color: var(--gray-100);
+}
+
+.dark .fi-ta-cell .fi-ta-actions .fi-btn.fi-color-primary:not(.zz-ol-act):hover {
+    background: var(--company-color, var(--primary-500));
+    color: var(--primary-foreground, #fff);
+}
+
+.fi-pagination {
+    padding: 0.65rem 1rem;
+    border-top: 1px solid #efebe2;
+    color: #8a8477;
+    font-size: 0.78125rem;
+}
+
+.dark .fi-pagination {
+    border-color: rgb(255 255 255 / 0.08);
+    color: var(--gray-400);
+}
+
 /* Orders list (owner request 2026-11-06, design approved, matched to the Claude Design file on 2026-11-06; page ListOrders,
    columns OrdersTable, cards resources/views/filament/orders/list-kpis.blade.php). Four small cards above the table, then
    one white card that holds the status tabs, the search and filter buttons, the table and the pager; cells carry two lines
@@ -4270,21 +4518,54 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
 .zz-list-page .fi-ta-header-ctn .fi-icon-btn:hover { background: var(--ol-hover); }
 .zz-list-page .fi-ta-header-toolbar > .fi-ta-actions > button.fi-btn { height: 2.375rem; border-radius: 0.625rem; background: var(--ol-surface); border: 1px solid var(--ol-line); color: var(--ol-ink2); font-size: 0.84375rem; font-weight: 600; box-shadow: none; }
 
-/* table */
+/* table: the ink column rail is the shared list-page signature; rows stay
+   light, airy and divided by hairlines, and the brand edge enters on hover */
 .zz-list-page .fi-ta-table { background: transparent; }
-.zz-list-page .fi-ta-header-cell { text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.75rem; font-weight: 600; color: var(--ol-muted); background: var(--ol-head); padding-block: 0.6875rem; }
-.zz-list-page .fi-ta-header-cell .fi-ta-header-cell-label { color: inherit; font-size: inherit; font-weight: inherit; }
+.zz-list-page .fi-ta-table > thead { background: #201d19; box-shadow: inset 0 -2px 0 var(--ol-accent); }
+.zz-list-page .fi-ta-table > thead > tr { background: transparent; }
+.dark .zz-list-page .fi-ta-table > thead { background: #0d0b0a; box-shadow: inset 0 -2px 0 var(--ol-accent); }
+.zz-list-page .fi-ta-header-cell { text-transform: uppercase; letter-spacing: 0.1em; font-size: 0.65625rem; font-weight: 700; color: #b9b1a3; background: transparent; padding: 0.75rem 0.875rem; border: 0; }
+.zz-list-page .fi-ta-header-cell .fi-ta-header-cell-label { color: inherit; font-size: inherit; font-weight: inherit; letter-spacing: inherit; }
+.zz-list-page .fi-ta-header-cell .fi-icon { color: #8e8677; }
+.zz-list-page .fi-ta-header-cell .fi-ta-header-cell-sort-btn:hover { color: #fff; }
 .zz-list-page .fi-ta-header-cell:last-child { text-align: right; }
-.zz-list-page .fi-ta-row { background: var(--ol-surface); border-color: var(--ol-rowline); }
-.zz-list-page .fi-ta-row:hover { background: var(--ol-hover); }
-.zz-list-page .fi-ta-row.fi-selected,
-.zz-list-page .fi-ta-row.fi-ta-row-selected { background: var(--ol-sel); }
+.zz-list-page .fi-ta-table > tbody > tr + tr { border-top: 1px solid var(--ol-rowline); }
+.zz-list-page .fi-ta-row { background: transparent; border-color: transparent; }
+.zz-list-page .fi-ta-row > .fi-ta-cell { border-bottom: 0; transition: background-color 140ms ease; }
+.zz-list-page .fi-ta-row:hover > .fi-ta-cell { background: #fbf7ee; }
+.dark .zz-list-page .fi-ta-row:hover > .fi-ta-cell { background: rgb(255 255 255 / 0.045); }
+.zz-list-page .fi-ta-row:hover > .fi-ta-cell:first-child { box-shadow: inset 3px 0 0 var(--ol-accent); }
+.zz-list-page .fi-ta-row.fi-selected > .fi-ta-cell,
+.zz-list-page .fi-ta-row.fi-ta-row-selected > .fi-ta-cell { background: var(--ol-sel); }
+.zz-list-page .fi-ta-row.fi-selected > .fi-ta-cell:first-child,
+.zz-list-page .fi-ta-row.fi-ta-row-selected > .fi-ta-cell:first-child { box-shadow: inset 3px 0 0 var(--ol-accent); }
 .zz-list-page .fi-ta-cell { vertical-align: top; color: var(--ol-ink); }
-.zz-list-page .fi-ta-text-item { color: inherit; }
+.zz-list-page .fi-ta-text { padding: 1rem 0.875rem; }
+.zz-list-page .fi-ta-text-item { color: inherit; font-size: 0.875rem; letter-spacing: -0.005em; }
 .zz-list-page .fi-ta-text-item.fi-ta-text-item-description,
-.zz-list-page .fi-ta-text-description { color: var(--ol-muted); font-size: 0.78125rem; }
+.zz-list-page .fi-ta-text-description { color: var(--ol-muted); font-size: 0.75rem; letter-spacing: 0; }
 .zz-list-page .fi-ta-cell-items-summary .fi-ta-text-item { color: var(--ol-ink2); font-size: 0.84375rem; line-height: 1.45; }
 .zz-list-page .fi-ta-cell-total-amount .fi-ta-text-item { font-weight: 800; font-size: 0.9375rem; font-variant-numeric: tabular-nums; }
+
+/* identity tile: the first column of a Courier list carries its record icon in
+   a soft square, so a row has a face before it is read */
+.zz-list-page .fi-ta-cell.zz-identity-cell .fi-ta-text { position: relative; padding-left: 3.5rem; }
+.zz-list-page .fi-ta-cell.zz-identity-cell .fi-copyable > svg:first-child,
+.zz-list-page .fi-ta-cell.zz-identity-cell .fi-ta-text-item > svg:first-child {
+    position: absolute;
+    left: 0;
+    top: 0.9375rem;
+    width: 2rem;
+    height: 2rem;
+    padding: 0.5rem;
+    border-radius: 0.625rem;
+    background: var(--ol-head);
+    color: var(--ol-accent);
+    box-shadow: inset 0 0 0 1px var(--ol-line2);
+}
+.zz-list-page .fi-ta-cell.zz-identity-cell .fi-copyable > svg:first-child { top: 0.9375rem; }
+.dark .zz-list-page .fi-ta-cell.zz-identity-cell .fi-copyable > svg:first-child,
+.dark .zz-list-page .fi-ta-cell.zz-identity-cell .fi-ta-text-item > svg:first-child { background: rgb(255 255 255 / 0.05); box-shadow: none; }
 
 .zz-ol-cust { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 0.5rem; }
 .zz-ol-phone { font-variant-numeric: tabular-nums; }
@@ -4328,15 +4609,12 @@ html:not(.zz-sidebar-navigation-ready) .zz-sidebar-menu-parent.fi-sidebar-route-
 .zz-list-page .zz-ol-money-v { font-size: 0.9375rem; font-weight: 800; color: var(--ol-ink); overflow-wrap: anywhere; }
 .zz-list-page .zz-ol-contact-act { display: none !important; }
 
-/* chips: pills in the design's colours; the status one carries a dot */
-.zz-list-page .fi-ta-cell-status .fi-badge,
-.zz-list-page .fi-ta-cell-phone-status-row .fi-badge,
-.zz-list-page .fi-ta-cell-delivery-status .fi-badge { display: inline-flex; align-items: center; gap: 0.375rem; padding: 0.1875rem 0.625rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; line-height: 1.1rem; white-space: nowrap; background: var(--ol-chip); color: var(--ol-chipink); box-shadow: none; --tw-ring-shadow: 0 0 #0000; border: 0; }
-.zz-list-page .fi-ta-cell-status .fi-badge .fi-badge-label,
-.zz-list-page .fi-ta-cell-phone-status-row .fi-badge .fi-badge-label,
-.zz-list-page .fi-ta-cell-delivery-status .fi-badge .fi-badge-label { color: inherit; font-weight: inherit; }
-.zz-list-page .fi-ta-cell-status .fi-badge::before,
-.zz-list-page .fi-ta-cell-phone-status-row .zz-ol-pill-dot::before { content: ""; width: 0.375rem; height: 0.375rem; border-radius: 50%; background: currentColor; flex: none; }
+/* chips: small tinted pills in the design's colours; every status dot is a
+   shape as well as a colour */
+.zz-list-page .fi-ta-cell .fi-badge { display: inline-flex; align-items: center; gap: 0.3125rem; padding: 0.1875rem 0.5625rem; border-radius: 999px; font-size: 0.6875rem; font-weight: 650; line-height: 1rem; white-space: nowrap; background: var(--ol-chip); color: var(--ol-chipink); box-shadow: none; --tw-ring-shadow: 0 0 #0000; border: 0; }
+.zz-list-page .fi-ta-cell .fi-badge .fi-badge-label { color: inherit; font-weight: inherit; }
+.zz-list-page .fi-ta-cell .fi-badge::before { content: ""; width: 0.3125rem; height: 0.3125rem; border-radius: 50%; background: currentColor; flex: none; }
+.zz-list-page .fi-ta-cell .fi-badge:not(.fi-color-success):not(.fi-color-warning):not(.fi-color-danger):not(.fi-color-info):not(.fi-color-gray)::before { display: none; }
 .zz-list-page .fi-ta-cell .fi-badge.fi-color-success { background: var(--ol-okbg); color: var(--ol-okink); }
 .zz-list-page .fi-ta-cell .fi-badge.fi-color-warning { background: var(--ol-warnbg); color: var(--ol-warnink); }
 .zz-list-page .fi-ta-cell .fi-badge.fi-color-danger { background: var(--ol-badbg); color: var(--ol-badink); }
@@ -25965,8 +26243,9 @@ a.zz-ai-tool-card:hover {
 .zz-ho-table {
     overflow: auto;
     border: 1px solid var(--pv-line);
-    border-radius: 0.875rem;
+    border-radius: 1rem;
     background: var(--pv-surface);
+    box-shadow: 0 22px 45px -42px rgb(28 25 23 / 0.45);
 }
 
 .zz-ho-table table {
@@ -25977,22 +26256,43 @@ a.zz-ai-tool-card:hover {
 }
 
 .zz-ho-table th {
-    padding: 0.625rem 0.75rem;
-    border-bottom: 1px solid var(--pv-line);
-    background: var(--pv-soft);
-    color: var(--pv-softink);
-    font-size: 0.6875rem;
+    padding: 0.75rem 0.875rem;
+    border: 0;
+    border-bottom: 2px solid var(--pv-accent);
+    background: #201d19;
+    color: #b9b1a3;
+    font-size: 0.65625rem;
     font-weight: 700;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.1em;
     text-transform: uppercase;
     white-space: nowrap;
 }
 
+.dark .zz-ho-table th {
+    background: #0d0b0a;
+}
+
 .zz-ho-table td {
-    padding: 0.625rem 0.75rem;
+    padding: 0.875rem;
     border-bottom: 1px solid var(--pv-line);
     color: var(--pv-ink);
     vertical-align: top;
+}
+
+.zz-ho-table tbody tr {
+    transition: background-color 140ms ease;
+}
+
+.zz-ho-table tbody tr:hover td {
+    background: #fbf7ee;
+}
+
+.zz-ho-table tbody tr:hover td:first-child {
+    box-shadow: inset 3px 0 0 var(--pv-accent);
+}
+
+.dark .zz-ho-table tbody tr:hover td {
+    background: rgb(255 255 255 / 0.045);
 }
 
 .zz-ho-table tr:last-child td {

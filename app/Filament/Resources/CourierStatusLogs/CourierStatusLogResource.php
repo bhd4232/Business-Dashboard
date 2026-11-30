@@ -6,6 +6,7 @@ use App\Filament\Clusters\Courier;
 use App\Filament\Resources\CourierStatusLogs\Pages\ListCourierStatusLogs;
 use App\Models\CourierBooking;
 use App\Models\CourierStatusLog;
+use App\Support\Lang;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
@@ -14,7 +15,6 @@ use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\Auth;
-use App\Support\Lang;
 
 class CourierStatusLogResource extends Resource
 {
@@ -44,6 +44,8 @@ class CourierStatusLogResource extends Resource
             TextColumn::make('booking.tracking_id')
                 ->label(__('Tracking ID'))
                 ->searchable(['booking.tracking_id', 'booking.order.order_number'])
+                ->icon(Heroicon::OutlinedSignal)
+                ->extraCellAttributes(['class' => 'zz-identity-cell'])
                 ->copyable()
                 ->description(fn (CourierStatusLog $record): string => $record->booking?->order?->order_number
                     ? __('Invoice').' '.$record->booking->order->order_number

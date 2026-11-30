@@ -5,6 +5,7 @@ namespace App\Filament\Resources\CustomerRiskProfiles;
 use App\Filament\Clusters\Courier;
 use App\Filament\Resources\CustomerRiskProfiles\Pages\ListCustomerRiskProfiles;
 use App\Models\CustomerRiskProfile;
+use App\Support\Lang;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
@@ -14,7 +15,6 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
-use App\Support\Lang;
 
 class CustomerRiskProfileResource extends Resource
 {
@@ -34,7 +34,9 @@ class CustomerRiskProfileResource extends Resource
             TextColumn::make('customer.name')
                 ->label(__('Customer'))
                 ->searchable()
-                ->description(fn (CustomerRiskProfile $record): string => $record->phone ?: '—'),
+                ->icon(Heroicon::OutlinedUser)
+                ->extraCellAttributes(['class' => 'zz-identity-cell'])
+                ->description(fn (CustomerRiskProfile $record): ?string => $record->phone),
             TextColumn::make('phone')
                 ->label(__('Phone'))
                 ->searchable()
