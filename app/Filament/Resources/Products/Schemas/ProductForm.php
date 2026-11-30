@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Products\Schemas;
 use App\Filament\Concerns\OptimizesUploadedImages;
 use App\Filament\Concerns\SelectableFromMediaHub;
 use App\Filament\Forms\BanglaCompanion;
+use App\Filament\Forms\DescriptionEditor;
 use App\Filament\Forms\Components\AttachedVideoPreview;
 use App\Filament\Resources\Categories\Schemas\CategoryForm;
 use App\Filament\Resources\Resellers\ResellerResource;
@@ -402,7 +403,7 @@ class ProductForm
                     ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                     ->columnSpanFull()
                     ->schema([
-                        ...BanglaCompanion::pair(
+                        ...DescriptionEditor::pair(
                             RichEditor::make('description')
                                 ->label(__('Description'))
                                 ->required(false)
@@ -414,6 +415,9 @@ class ProductForm
                     ])
                     ->collapsible()
                     ->persistCollapsed(),
+
+                // Listing facts, specification table, downloads and SEO text for the Next.js website.
+                ...ProductWebsiteSections::sections(),
             ]);
     }
 

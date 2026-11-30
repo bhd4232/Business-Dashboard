@@ -195,16 +195,18 @@ class EmailsMenuTest extends TestCase
         $xpath = new \DOMXPath($document);
         $has = fn (string $class): string => 'contains(concat(" ", normalize-space(@class), " "), " '.$class.' ")';
 
+        // The sidebar has more than one submenu (Site → Website Content too), so only the Emails group is looked at.
+        $emails = '@data-zz-submenu="'.substr(md5(__('Emails')), 0, 8).'"';
         $active = [];
 
-        foreach ($xpath->query("//li[{$has('zz-sidebar-grandchild-item')} and {$has('fi-active')}]//span[{$has('fi-sidebar-item-label')}]") as $label) {
+        foreach ($xpath->query("//li[{$has('zz-sidebar-grandchild-item')} and {$emails} and {$has('fi-active')}]//span[{$has('fi-sidebar-item-label')}]") as $label) {
             $active[] = trim($label->textContent);
         }
 
         return [
-            'rowOpen' => $xpath->query("//li[{$has('zz-sidebar-submenu-toggle')} and {$has('zz-sidebar-submenu-open')}]")->length === 1,
-            'pages' => $xpath->query("//li[{$has('zz-sidebar-grandchild-item')}]")->length,
-            'pagesOpen' => $xpath->query("//li[{$has('zz-sidebar-grandchild-item')} and {$has('zz-sidebar-grandchild-open')}]")->length,
+            'rowOpen' => $xpath->query("//li[{$has('zz-sidebar-submenu-toggle')} and {$emails} and {$has('zz-sidebar-submenu-open')}]")->length === 1,
+            'pages' => $xpath->query("//li[{$has('zz-sidebar-grandchild-item')} and {$emails}]")->length,
+            'pagesOpen' => $xpath->query("//li[{$has('zz-sidebar-grandchild-item')} and {$emails} and {$has('zz-sidebar-grandchild-open')}]")->length,
             'active' => $active,
         ];
     }

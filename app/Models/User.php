@@ -406,6 +406,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
     public const MODEL_MODULES = [
         Customer::class => 'sales',
         Order::class => 'sales',
+        OrderSample::class => 'sales',
         CustomerPayment::class => 'sales',
         ResellerCommission::class => 'sales',
         ResellerPayoutRequest::class => 'sales',

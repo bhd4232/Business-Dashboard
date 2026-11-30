@@ -7,6 +7,7 @@ use App\Filament\Concerns\OptimizesUploadedImages;
 use App\Filament\Concerns\SelectableFromMediaHub;
 use App\Filament\Concerns\TrashFollowsDelete;
 use App\Filament\Forms\BanglaCompanion;
+use App\Filament\Forms\DescriptionEditor;
 use App\Filament\Resources\StorefrontPages\Pages\CreateStorefrontPage;
 use App\Filament\Resources\StorefrontPages\Pages\EditStorefrontPage;
 use App\Filament\Resources\StorefrontPages\Pages\ListStorefrontPages;
@@ -160,7 +161,7 @@ class StorefrontPageResource extends Resource
                 ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                 ->columnSpanFull()
                 ->schema([
-                    ...BanglaCompanion::pair(
+                    ...DescriptionEditor::pair(
                         RichEditor::make('content')
                             ->hiddenLabel()
                             ->required()

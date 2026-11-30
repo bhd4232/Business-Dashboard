@@ -69,6 +69,6 @@ class HasTranslationsTest extends TestCase
 
     public function test_the_translatable_fields_come_from_the_model(): void
     {
-        $this->assertSame(['name', 'description'], (new Product)->translatableFields());
+        $this->assertSame(['name', 'description', 'short_description', 'lead_time', 'moq_text', 'meta_title', 'meta_description'], (new Product)->translatableFields());
     }
 }

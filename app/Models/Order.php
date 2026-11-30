@@ -149,6 +149,13 @@ class Order extends Model
      */
     public ?int $initialPaymentAccountId = null;
 
+    /**
+     * Set by OrderPopupDraftService when it saves the half-filled "Create New Order" popup as a draft (owner request
+     * 2026-11-28). Such a draft is a work in progress, so the customer is not told an order was placed: the real
+     * order made when the popup is finished does that.
+     */
+    public bool $suppressPlacedNotifications = false;
+
     public const DELIVERY_STATUSES = [
         CourierBooking::STATUS_NOT_BOOKED => 'Not Booked',
         CourierBooking::STATUS_BOOKING_PENDING => 'Booking Pending',
@@ -375,7 +382,11 @@ class Order extends Model
 
             // The customer hears about the new order right away (SMS with the owner's wording, and the
             // summary card on WhatsApp). Both wait a little in the queue so the items are saved first, and
-            // a failure here must never undo the order.
+            // a failure here must never undo the order. An autosaved popup draft stays silent.
+            if ($order->suppressPlacedNotifications) {
+                return;
+            }
+
             try {
                 if (Schema::hasTable('sms_templates')) {
                     app(OrderStatusSmsService::class)->dispatchForOrderPlaced($order);
@@ -527,6 +538,12 @@ class Order extends Model
     public function costs(): HasMany
     {
         return $this->hasMany(OrderCost::class);
+    }
+
+    /** Samples the customer took with this order (see OrderSample): a record only, no stock or money. */
+    public function samples(): HasMany
+    {
+        return $this->hasMany(OrderSample::class)->orderByDesc('given_on')->orderByDesc('id');
     }
 
     /** Things sent to the customer after the order: a missing item, a bag, a gift (see OrderExtraShipment). */

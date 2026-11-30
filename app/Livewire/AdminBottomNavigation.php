@@ -14,6 +14,7 @@ use App\Models\Product;
 use App\Models\Purchase;
 use App\Services\CompanyContext;
 use App\Services\CompanySettingsService;
+use App\Services\OrderPopupDraftService;
 use App\Services\OrderStockCheckService;
 use App\Support\CompanySwitcher;
 use App\Support\MailApp;
@@ -33,7 +34,9 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\HtmlString;
 use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
+use Throwable;
 
 /**
  * The phone-width bottom bar of the admin panel (owner request 2026-11-01).
@@ -53,6 +56,7 @@ class AdminBottomNavigation extends Component implements HasActions, HasSchemas
 {
     use InteractsWithActions {
         callMountedAction as protected callMountedActionWithoutReporting;
+        mountAction as protected mountActionWithoutDraftReset;
     }
     use InteractsWithSchemas;
 
@@ -60,6 +64,17 @@ class AdminBottomNavigation extends Component implements HasActions, HasSchemas
 
     /** Which tab is the page being viewed (dashboard / orders / products), fixed when the page loads. */
     public string $activeTab = '';
+
+    /**
+     * The draft order the open "Create New Order" popup keeps saved (owner request 2026-11-28; OrderPopupDraftService).
+     * Locked: the browser can never point it at another order.
+     */
+    #[Locked]
+    public ?int $autosavedOrderId = null;
+
+    /** What the saved draft held when it was last written, so the popup saves again only when something changed. */
+    #[Locked]
+    public string $autosavedOrderFingerprint = '';
 
     public function mount(): void
     {
@@ -399,6 +414,68 @@ class AdminBottomNavigation extends Component implements HasActions, HasSchemas
      * Show those errors as a notification; errors that belong to a form field
      * stay on the field.
      */
+    /** A freshly opened "Create New Order" popup starts a new draft; the one of the popup closed before is left in Orders. */
+    public function mountAction(string $name, array $arguments = [], array $context = []): mixed
+    {
+        if ($name === 'createOrder') {
+            $this->autosavedOrderId = null;
+            $this->autosavedOrderFingerprint = '';
+        }
+
+        return $this->mountActionWithoutDraftReset($name, $arguments, $context);
+    }
+
+    /**
+     * After every round trip: while the order popup is open and has a customer and a product, keep it saved as a
+     * draft order, so closing the popup by mistake does not lose it. Never breaks the popup: a failure is reported
+     * (Deploy Error Logs) and the popup carries on.
+     */
+    public function dehydrate(): void
+    {
+        if (($this->mountedActions[0]['name'] ?? null) !== 'createOrder') {
+            return;
+        }
+
+        try {
+            if (! OrderResource::canCreate()) {
+                return;
+            }
+
+            $drafts = app(OrderPopupDraftService::class);
+            $state = (array) ($this->mountedActions[0]['data'] ?? []);
+
+            if (! $drafts->isReady($state)) {
+                return;
+            }
+
+            $fingerprint = $drafts->fingerprint($state);
+
+            if ($this->autosavedOrderId !== null && $fingerprint === $this->autosavedOrderFingerprint) {
+                return;
+            }
+
+            $isFirstSave = $this->autosavedOrderId === null;
+            $order = $drafts->save($state, $this->autosavedOrderId);
+
+            if (! $order) {
+                return;
+            }
+
+            $this->autosavedOrderId = (int) $order->getKey();
+            $this->autosavedOrderFingerprint = $fingerprint;
+
+            if ($isFirstSave) {
+                Notification::make()
+                    ->title(__('Saved as a draft'))
+                    ->body(__('This order is saved as a draft while you fill it in. If you close this window, find it in Orders with the status Draft.'))
+                    ->success()
+                    ->send();
+            }
+        } catch (Throwable $exception) {
+            report($exception);
+        }
+    }
+
     public function callMountedAction(array $arguments = []): mixed
     {
         try {
@@ -439,6 +516,11 @@ class AdminBottomNavigation extends Component implements HasActions, HasSchemas
                 $this->haltWhenStockIsShort($action);
             })
             ->using(function (array $data, string $model): Model {
+                // The popup's own draft goes first: the order made now is the real one, with the form's own data.
+                app(OrderPopupDraftService::class)->discard($this->autosavedOrderId);
+                $this->autosavedOrderId = null;
+                $this->autosavedOrderFingerprint = '';
+
                 /** @var Order $record */
                 $record = new $model($data);
 
