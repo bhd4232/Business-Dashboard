@@ -402,46 +402,92 @@ class Purchase extends Model
     }
 
     /**
-     * PI's "Payment Terms" / CI's "Terms & Conditions" text. Uses this
-     * purchase's own override when set, otherwise falls back to the
-     * company-wide default from Company Settings (Purchase Documents).
+     * The CI's "Terms & Conditions" list. Uses this purchase's own override when set, otherwise the company-wide
+     * default from Company Settings (Purchase Documents). The {placeholders} are filled from this purchase.
      */
     public function termsConditionsText(): string
     {
-        if (filled($this->terms_conditions)) {
-            return $this->terms_conditions;
-        }
-
-        return app(CompanySettingsService::class)->purchaseDocuments($this->company)['ci_terms_conditions'] ?? '';
+        return $this->fillDocumentTokens(
+            filled($this->terms_conditions) ? $this->terms_conditions : $this->documentSetting('ci_terms_conditions')
+        );
     }
 
-    public function paymentTermsText(): string
+    /** The PI's "Terms & Conditions" list (same override rule as the CI's). */
+    public function piTermsText(): string
     {
-        if (filled($this->terms_conditions)) {
-            return $this->terms_conditions;
-        }
+        return $this->fillDocumentTokens(
+            filled($this->terms_conditions) ? $this->terms_conditions : $this->documentSetting('pi_payment_terms')
+        );
+    }
 
-        return app(CompanySettingsService::class)->purchaseDocuments($this->company)['pi_payment_terms'] ?? '';
+    /** The PI line under the loading port ("capital machinery for 100% export textile industry"). */
+    public function piEndUseText(): string
+    {
+        return $this->fillDocumentTokens($this->documentSetting('pi_end_use_declaration'));
+    }
+
+    /** The second line of the PI item table's "DESCRIPTION OF GOODS" heading. */
+    public function piGoodsHeadingText(): string
+    {
+        return $this->fillDocumentTokens($this->documentSetting('pi_goods_heading'));
+    }
+
+    /** The second line of the CI item table's "DESCRIPTION OF GOODS -" heading. */
+    public function ciGoodsHeadingText(): string
+    {
+        return $this->fillDocumentTokens($this->documentSetting('ci_goods_heading'));
+    }
+
+    /** The PI "Declaration" paragraph. */
+    public function piDeclarationText(): string
+    {
+        return $this->fillDocumentTokens($this->documentSetting('pi_declaration'));
+    }
+
+    /** The clauses printed at the very bottom of the CI, after the bank details. */
+    public function ciFooterClausesText(): string
+    {
+        return $this->fillDocumentTokens($this->documentSetting('ci_footer_clauses'));
+    }
+
+    /** The words after the quantity on the Packing List's "TOTAL : 8 SET ..." line. */
+    public function plTotalSuffixText(): string
+    {
+        return $this->fillDocumentTokens($this->documentSetting('pl_total_suffix'));
     }
 
     /**
-     * PL's certification paragraph. Uses this purchase's own override when
-     * set, otherwise the company default template with {country_of_origin},
-     * {pi_number}, and {pi_date} tokens substituted from this purchase's
-     * own data.
+     * PL's certification paragraph. Uses this purchase's own override when set, otherwise the company default
+     * template; either way the {placeholders} are filled from this purchase's own data.
      */
     public function plCertificationNoteText(): string
     {
-        if (filled($this->pl_certification_note)) {
-            return $this->pl_certification_note;
-        }
+        return $this->fillDocumentTokens(
+            filled($this->pl_certification_note) ? $this->pl_certification_note : $this->documentSetting('pl_certification_note')
+        );
+    }
 
-        $template = app(CompanySettingsService::class)->purchaseDocuments($this->company)['pl_certification_note'] ?? '';
+    protected function documentSetting(string $key): string
+    {
+        return (string) (app(CompanySettingsService::class)->purchaseDocuments($this->company)[$key] ?? '');
+    }
 
-        return strtr($template, [
-            '{country_of_origin}' => $this->country_of_origin ?: '-',
-            '{pi_number}' => $this->pi_number ?: '-',
-            '{pi_date}' => $this->pi_date?->format('d M Y') ?: '-',
+    /**
+     * Fills {country_of_origin}, {port_of_loading}, {port_of_discharge}, {delivery_terms}, {pi_number} and
+     * {pi_date} in a document text. The trade papers print these in capitals; the PI date is written 2026.08.11
+     * as on the supplier's own papers.
+     */
+    protected function fillDocumentTokens(string $text): string
+    {
+        $caps = fn (?string $value): string => filled($value) ? mb_strtoupper(trim((string) $value)) : '-';
+
+        return strtr($text, [
+            '{country_of_origin}' => $caps($this->country_of_origin),
+            '{port_of_loading}' => $caps($this->port_of_loading),
+            '{port_of_discharge}' => $caps($this->port_of_discharge),
+            '{delivery_terms}' => $caps($this->delivery_terms),
+            '{pi_number}' => $caps($this->pi_number),
+            '{pi_date}' => $this->pi_date?->format('Y.m.d') ?: '-',
         ]);
     }
 

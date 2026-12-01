@@ -250,13 +250,44 @@ class CompanySettings extends Page
                 Section::make(__('Purchase Documents'))
                     ->infoTip(__('Default wording for the Purchase module\'s printed PI / CI / Packing List. A purchase can override these per document; when left blank there, these company-wide defaults print instead.'))
                     ->schema([
+                        Textarea::make('purchase_documents.pi_end_use_declaration')
+                            ->label(__('PI — End-use Declaration'))
+                            ->infoTip(__('Printed under the loading port on the Proforma Invoice. Leave empty to print nothing.'))
+                            ->rows(2)
+                            ->columnSpanFull(),
+                        Textarea::make('purchase_documents.pi_goods_heading')
+                            ->label(__('PI — Goods Heading'))
+                            ->infoTip(__('Printed under "DESCRIPTION OF GOODS" in the item table heading of the Proforma Invoice.'))
+                            ->rows(1)
+                            ->columnSpanFull(),
                         Textarea::make('purchase_documents.pi_payment_terms')
-                            ->label(__('PI — Payment Terms'))
-                            ->rows(3)
+                            ->label(__('PI — Terms & Conditions'))
+                            ->infoTip(__('One line per row. Supports {country_of_origin}, {port_of_loading}, {port_of_discharge}, {delivery_terms}, {pi_number}, and {pi_date} placeholders, filled in from each purchase.'))
+                            ->rows(8)
+                            ->columnSpanFull(),
+                        Textarea::make('purchase_documents.pi_declaration')
+                            ->label(__('PI — Declaration'))
+                            ->rows(2)
                             ->columnSpanFull(),
                         Textarea::make('purchase_documents.ci_terms_conditions')
                             ->label(__('CI — Terms & Conditions'))
-                            ->rows(5)
+                            ->infoTip(__('One line per row. Supports {country_of_origin}, {port_of_loading}, {port_of_discharge}, {delivery_terms}, {pi_number}, and {pi_date} placeholders, filled in from each purchase.'))
+                            ->rows(6)
+                            ->columnSpanFull(),
+                        Textarea::make('purchase_documents.ci_goods_heading')
+                            ->label(__('CI — Goods Heading'))
+                            ->infoTip(__('Printed under "DESCRIPTION OF GOODS -" in the item table heading of the Commercial Invoice.'))
+                            ->rows(1)
+                            ->columnSpanFull(),
+                        Textarea::make('purchase_documents.ci_footer_clauses')
+                            ->label(__('CI — Closing Clauses'))
+                            ->infoTip(__('Printed at the bottom of the Commercial Invoice, after the bank details. One clause per row.'))
+                            ->rows(4)
+                            ->columnSpanFull(),
+                        Textarea::make('purchase_documents.pl_total_suffix')
+                            ->label(__('Packing List — Total Line Ending'))
+                            ->infoTip(__('Printed after the quantity on the Packing List total line, e.g. "TOTAL : 8 SET & ALL ACCESSORIES". Leave empty to print only the quantity.'))
+                            ->rows(1)
                             ->columnSpanFull(),
                         Textarea::make('purchase_documents.pl_certification_note')
                             ->label(__('Packing List — Certification Note'))

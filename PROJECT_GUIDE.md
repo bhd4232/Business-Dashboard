@@ -998,6 +998,11 @@ Owner request 2026-11-10; Amazon/multi-site support 2026-11-12. **Purchases → 
 - **On receipt:** the eight-step purchase flow books stock. Only when **Received** and stock > 0 does `PurchaseWorkflowService` turn the product to `available`, `is_preorder = false`.
 - Extension install/use: `browser-extension/README.md`. Server contract: `docs/api/purchase-import-api.md`. The **Pair browser extension** popup on the Supplier imports page has the one-click **Download extension (.zip)** button (`admin.supplier-import.extension`); page headers no longer repeat it.
 
+### Purchase PI / CI / Packing List (printed like the supplier's papers)
+
+Purchasing → a purchase → **Generate PI / CI / PL** opens a PDF (`GET /admin/purchases/{purchase}/documents/{type}`, `PurchaseDocumentController`). The three views `resources/views/purchases/documents/{pi,ci,pl}.blade.php` copy the owner's sample papers (Proforma Invoice and Commercial Invoice on Letter, Packing List on A4): the same header, colours, table, totals, bank block and signature place. Nothing is typed into the views: the supplier (name, address, phone, e-mail, bank), the company (BIN / IRC / TIN, stamp and signature), the purchase (numbers, dates, ports, delivery terms, payment, freight, items with HS code, unit, FOB price, weights) and the LC file's bank branch fill them; the fixed wording comes from **Company Settings → Purchase Documents** (PI end-use declaration, goods headings, PI / CI terms, PI declaration, CI closing clauses, Packing List total line ending and certification note, with the `{country_of_origin}` / `{port_of_loading}` / `{port_of_discharge}` / `{delivery_terms}` / `{pi_number}` / `{pi_date}` placeholders). A purchase's own *Payment Terms / Terms & Conditions* and *Packing List Certification Note* still override the company text. The items are FOB prices; freight is added to get the CFR figure, and the `SAY USD$ : … ONLY.` line is the CFR amount.
+How to verify: `php artisan test --filter=PurchaseDocumentTest`; open a purchase that has a supplier, an item, delivery terms and both ports, press **Generate PI / CI / PL** and compare with the sample PDF.
+
 ### China to BD Purchase Costing
 
 The app includes dedicated China-to-Bangladesh wholesale purchase cost fields on the Purchase form.

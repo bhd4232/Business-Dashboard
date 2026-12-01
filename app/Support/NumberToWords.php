@@ -74,6 +74,24 @@ class NumberToWords
         return $words.' Only';
     }
 
+    /**
+     * The "SAY USD$ : ... ONLY." line of the trade papers: capitals, no currency name (the "USD$" before it
+     * already says it), e.g. 29850 => "TWENTY NINE THOUSAND EIGHT HUNDRED FIFTY ONLY."
+     */
+    public static function sayAmount(float $amount, string $fractionUnit = 'Cent'): string
+    {
+        $whole = (int) floor(round($amount, 2));
+        $fraction = (int) round((round($amount, 2) - $whole) * 100);
+
+        $words = self::convert($whole);
+
+        if ($fraction > 0) {
+            $words .= ' And '.self::convert($fraction).' '.self::pluralize($fractionUnit, $fraction);
+        }
+
+        return mb_strtoupper($words.' Only').'.';
+    }
+
     protected static function convertChunk(int $chunk): string
     {
         $hundreds = intdiv($chunk, 100);

@@ -1,4 +1,5 @@
 # Catalog & Inventory
+> Last checked: 2026-12-01, branch `claude/peaceful-gauss-n1tx5d` (purchase PI / CI / Packing List laid out like the supplier's sample papers: `PurchaseDocumentController::PAPER`, `Purchase` text helpers, `NumberToWords::sayAmount()`, new `purchase_documents` settings keys; no table or route change)
 > Last checked: 2026-11-22, branch `claude/funny-lamport-a3a61v` (product website fields: `ProductSpec`, `ProductDocument`, `ProductWebsiteSections`, `availability_mode`, `show_price`)
 > Last checked: 2026-11-22, branch `feature/erp-pages-pilot` (Media Hub uses a responsive 5/2-card gallery; per-card Delete removed in favour of header bulk actions; permanent file deletion, upload, picker reuse, scoping and permissions unchanged)
 > Last checked: 2026-11-22, branch `feature/erp-pages-pilot` (Product Reviews use compact moderation rows/phone cards; Approve primary, Reject under `⋯`, Restore-first Trash; no model, visibility, bulk-action or permission change)
@@ -153,7 +154,7 @@ The Catalog & Inventory module manages products, variants, categories, digital m
 | `app/Http/Controllers/Admin/SupplierReportPdfController.php` | Generates downloadable PDF statements for selected suppliers. |
 | `app/Http/Controllers/Api/V1/SupplierImportController.php` | Receives a capture; attaches the extension's uploaded media ids and stores the original URLs as the fallback. |
 | `app/Http/Controllers/Api/V1/SupplierImportMediaController.php` | `POST /api/v1/purchase-import/media`: validates and stores one browser-uploaded image/video privately for the paired company. |
-| `app/Http/Controllers/Admin/PurchaseDocumentController.php` | `GET /admin/purchases/{purchase}/documents/{type}` (`purchases.documents`, `pi` / `ci` / `pl`): streams the Proforma Invoice, Commercial Invoice or Packing List PDF; buttons from `Purchases/Support/PurchaseDocumentActions` (numbers filled by `PurchaseWorkflowService::ensureDocumentNumber()`, amounts in words by `App\Support\NumberToWords`). |
+| `app/Http/Controllers/Admin/PurchaseDocumentController.php` | `GET /admin/purchases/{purchase}/documents/{type}` (`purchases.documents`, `pi` / `ci` / `pl`): streams the Proforma Invoice, Commercial Invoice (both Letter) or Packing List (A4) PDF (`PAPER`); buttons from `Purchases/Support/PurchaseDocumentActions` (numbers filled by `PurchaseWorkflowService::ensureDocumentNumber()`, the `SAY USD$ : … ONLY.` line by `App\Support\NumberToWords::sayAmount()`; wording by `Purchase::piTermsText()` / `ciFooterClausesText()` / … from Company Settings → Purchase Documents). |
 
 ### Console Commands
 | Path | What it does |
@@ -165,7 +166,7 @@ The Catalog & Inventory module manages products, variants, categories, digital m
 | --- | --- |
 | `resources/views/filament/pages/product-setup.blade.php` | Blade view for product setup and onboarding settings. |
 | `resources/views/filament/pages/supplier-report.blade.php` | Blade view for generating supplier financial reports. |
-| `resources/views/purchases/documents/{pi,ci,pl}.blade.php` | The printed trade documents (English on purpose: they go to suppliers and banks). Company trade fields (BIN/IRC/TIN, signatory) and supplier bank fields fill the buyer and seller blocks; default wording from Company Settings → Purchase Documents. |
+| `resources/views/purchases/documents/{pi,ci,pl}.blade.php` | The printed trade documents (English on purpose: they go to suppliers and banks), each laid out like the owner's sample paper (own inline styles; `partials/styles.blade.php` stays for `trade/lc/*`). Company trade fields (BIN/IRC/TIN, signatory) and supplier bank fields fill the buyer and seller blocks; the wording comes from Company Settings → Purchase Documents. |
 
 ### Migrations (name pattern only)
 - Find a table's migrations by searching `database/migrations/` for the table name: several tables are created together in one migration, so the file name does not always match the table.

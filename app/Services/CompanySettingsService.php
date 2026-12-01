@@ -204,6 +204,24 @@ class CompanySettingsService
      * blank, the printed document falls back to this default.
      */
     public const PURCHASE_DOCUMENT_DEFAULTS = [
+        'pi_end_use_declaration' => 'capital machinery for 100% export textile industry',
+        'pi_goods_heading' => 'ELECTRONICS GOOGDS & OTHERS',
+        'pi_payment_terms' => "COUNTRY OF ORIGIN: {country_of_origin}\nSHIPMENT: {port_of_loading}\nPARTIAL SHIPMENT ALLOWED,TRANS SHIPMENT ALLOWED.\n01. L/C should be irrevocable at sight payment.\n02. Tolerance Limit : 10% + / - acceptable on Value and Quantity\n03. Negotiation period : 21 days from the shipment date.\n04. Partial and Transshipment Allowed.\n05. L/C Should state that minor discrepancies in the documents are acceptable.\n06.PI validity:30 days.",
+        'pi_declaration' => 'We declare that this invoice shows the actual price of the goods described and that all particulars are true and correct.',
+        'ci_terms_conditions' => "1. COUNTRY OF ORIGIN: {country_of_origin}\n2. DELIVERY TIME: IN 30 DAYS AFTER RECEIVING 100% CLEAN LC AT SIGHT.\n3. VALIDITY TIME: 45 DAYS.\n4. PARTIAL SHIPMENT: ALLOWED.\n5. PAYMENT:100% IRREVOCABLE L/C AT SIGHT",
+        'ci_goods_heading' => 'CAPITAL MACHINERIES',
+        'ci_footer_clauses' => "8. CERTIFICATE OF ORIGIN ISSUED BY THE COMPETENT AUTHORITY.\n9. PRE- SHIPMENT INSPECTION FOR QUANTITY , QUALITY, DESCRIPTION, CLASSIFICATION AUDITED BY SGS/ITS/ BV AND PRESENTING INSPECTION REPORT TO THE EFFECT THAT MACHIENS HAVE 10 (TEN) YEARS ECONOMIC LIFE FROM THE DATE OF SHIPMENT.",
+        'pl_total_suffix' => '& ALL ACCESSORIES',
+        'pl_certification_note' => "WE HEREBY TO CERTIFYING THAT THE MERCHANDISE TO BE OF {country_of_origin} ORIGIN AND THE PACKING OF GOODS TO BE PACKED IN EXPORT STANDARD SEA WORTHY PACKING.\n\nWE HERE BY TO CERTIFYING THAT THE EFFECT THAT THE GOODS SUPPLIER ARE STRICTLY AS PER ABOVE MENTIONED PROFORMA INVOICE NO: {pi_number} DATE: {pi_date}",
+    ];
+
+    /**
+     * The wording this feature shipped with before the PI / CI / PL layouts were matched to the owner's sample
+     * documents (2026-12-01). A company that never edited a text (its stored copy is still exactly this) gets the
+     * new default instead, so a company that only ever pressed Save in Company Settings does not keep the old
+     * wording — nor print the CI closing clauses twice. A text the company did edit is never touched.
+     */
+    protected const LEGACY_PURCHASE_DOCUMENT_DEFAULTS = [
         'pi_payment_terms' => "1. 100% TT in advance.\n2. PI validity 30 days.",
         'ci_terms_conditions' => "1. DELIVERY TIME: IN 30 DAYS AFTER RECEIVING 100% CLEAN LC AT SIGHT.\n2. VALIDITY TIME: 45 DAYS.\n3. PARTIAL SHIPMENT: ALLOWED.\n4. PAYMENT: 100% IRREVOCABLE L/C AT SIGHT.\n5. CERTIFICATE OF ORIGIN ISSUED BY THE COMPETENT AUTHORITY.\n6. PRE-SHIPMENT INSPECTION FOR QUANTITY, QUALITY, DESCRIPTION, CLASSIFICATION AUDITED BY SGS/ITS/BV AND PRESENTING INSPECTION REPORT TO THE EFFECT THAT MACHINES HAVE 10 (TEN) YEARS ECONOMIC LIFE FROM THE DATE OF SHIPMENT.",
         'pl_certification_note' => "WE HEREBY CERTIFY THAT THE MERCHANDISE TO BE OF {country_of_origin} ORIGIN AND THE PACKING OF GOODS TO BE PACKED IN EXPORT STANDARD SEA WORTHY PACKING.\n\nWE HEREBY CERTIFY THAT THE GOODS SUPPLIED ARE STRICTLY AS PER THE ABOVE MENTIONED PROFORMA INVOICE NO: {pi_number} DATE: {pi_date}.",
@@ -212,9 +230,18 @@ class CompanySettingsService
     public function purchaseDocuments(?Company $company = null): array
     {
         $company ??= $this->currentCompany();
-        $stored = (array) (((array) $company?->settings)['purchase_documents'] ?? []);
+        $stored = array_intersect_key(
+            (array) (((array) $company?->settings)['purchase_documents'] ?? []),
+            self::PURCHASE_DOCUMENT_DEFAULTS,
+        );
 
-        return array_merge(self::PURCHASE_DOCUMENT_DEFAULTS, array_intersect_key($stored, self::PURCHASE_DOCUMENT_DEFAULTS));
+        foreach (self::LEGACY_PURCHASE_DOCUMENT_DEFAULTS as $key => $legacy) {
+            if (($stored[$key] ?? null) === $legacy) {
+                unset($stored[$key]);
+            }
+        }
+
+        return array_merge(self::PURCHASE_DOCUMENT_DEFAULTS, $stored);
     }
 
     public function savePurchaseDocuments(array $data, ?Company $company = null): void
@@ -227,8 +254,10 @@ class CompanySettingsService
 
         $purchaseDocuments = self::PURCHASE_DOCUMENT_DEFAULTS;
 
+        // A text left empty on the form stays empty (that line is not printed); only a key the form did not send
+        // at all keeps its default.
         foreach ($purchaseDocuments as $key => $default) {
-            $purchaseDocuments[$key] = trim((string) ($data[$key] ?? $default));
+            $purchaseDocuments[$key] = array_key_exists($key, $data) ? trim((string) $data[$key]) : $default;
         }
 
         $settings = $company->settings ?? [];
