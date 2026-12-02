@@ -1,5 +1,19 @@
 # Update Notes
 
+## 2026-12-02 (e) — The website's export script carries the staff app's tables; what is not moved and why (Noor Solar move; documentation here)
+
+Fifth and last slice of the website's columns and tables of 2026-12-01. **No ERP code changed in this entry**; the website repository's `scripts/export-for-erp.ts` (commit `9fd4ee8` on its branch `claude/funny-lamport-a3a61v`) now writes `StockMovement`, `ContactLog`, `FormLead`, `BlogComment` and `BlogSubscriber`, and skips them (with a line) on a database that has none, so an older database still exports. The new columns of `Product`, `QuoteRequest` and `BlogPost` were already in the rows the script writes. `docs/noor-solar-import.md` lists the parts (`blog_comment`, `blog_subscriber`, `form_capture`, `contact_log`) and what is not moved.
+
+Checked end to end on the real new schema (a SQLite copy of the website's `main` with `prisma db push`, the old demo seed plus a row in each staff-app table): export → a fresh throwaway ERP database → `noorsolar:import --apply` after confirming the review rows. Arrived: the stock and unit and limit and buying price and "automatic" mode of two products (12 pcs from a ledger of three lines that adds up; 7 sets from a count with no ledger as one opening movement, with the *Out of stock* label), the lead's last contact, tries and follow-up with its history lines (including the contact-log line), the unfinished form, the blog counters, two comments with the reply linked, and the subscriber. No push token and no password hash is in the export file.
+
+**Not moved, and why (decided here; the owner can overrule):** `AdminUser` (staff accounts, as before: staff are the ERP's own users), `MobileSession` and `MobileDevice` (a phone's sign-in and its push token are sessions, not data), `EmailThread`, `EmailMessage` and `MailboxCursor` (the staff app's own e-mail: the ERP has its own shared mailbox; the old threads would need a mailbox to be put in, so they are a separate piece of work if the owner has mail to keep).
+
+**Open for the owner:** the staff app itself (`/api/mobile/v1/*`, an Android app) works on the website's own database; the ERP already has the CRM, stock and inbox screens it mirrors. And the website's calls that write likes, comments, subscribers and unfinished forms must be pointed at the ERP's storefront API at the cutover (step 9).
+
+Not checked: production data; MySQL.
+
+Commit status: committed and pushed to branch `claude/funny-lamport-a3a61v`; not pushed to `main` (the owner has not asked for it).
+
 ## 2026-12-02 (d) — The website's blog engagement comes into the ERP: likes, views, comments, newsletter, scheduled articles (Noor Solar move)
 
 Fourth slice of the website's tables and columns of 2026-12-01: `BlogPost.likesCount` / `viewsCount` / status `SCHEDULED`, `BlogComment`, `BlogSubscriber`. The ERP's blog had none of it.

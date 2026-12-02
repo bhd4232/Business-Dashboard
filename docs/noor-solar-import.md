@@ -104,6 +104,11 @@ them.
 - **Projects:** `isPublished` becomes Active; one flagged as a sample comes in switched off. The old `gallery` and
   `clientLogo` have no field in the ERP: any project that holds one is listed in the notes so nothing is lost
   unseen.
+- **Not moved from the staff app's tables (website main of 2026-12-01), and why:** `AdminUser` (staff accounts: as before,
+  staff are the ERP's own users), `MobileSession` and `MobileDevice` (a phone's sign-in and its push token are sessions,
+  not data; staff sign in to the ERP and the ERP has its own push devices), and `EmailThread`, `EmailMessage` and
+  `MailboxCursor` (the staff app's own e-mail: the ERP has its own shared mailbox, which keeps its own mail). If the
+  old threads hold mail that must be kept, say so: it needs a mailbox to put them in and is a separate piece of work.
 - **An address that already exists in the ERP** (a project or post with the same address, even in Trash) is left as
   it is and reported.
 - **Pictures:** a full web address stays as it is; a path of the old website (`/uploads/...`, `/images/...`) is
