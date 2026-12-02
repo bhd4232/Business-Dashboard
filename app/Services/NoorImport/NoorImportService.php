@@ -9,6 +9,7 @@ use App\Services\NoorImport\Importers\AccountImporter;
 use App\Services\NoorImport\Importers\BlogImporter;
 use App\Services\NoorImport\Importers\CategoryImporter;
 use App\Services\NoorImport\Importers\CertificationImporter;
+use App\Services\NoorImport\Importers\ContactLogImporter;
 use App\Services\NoorImport\Importers\FaqImporter;
 use App\Services\NoorImport\Importers\PartnerImporter;
 use App\Services\NoorImport\Importers\ProductImporter;
@@ -48,6 +49,7 @@ class NoorImportService
         BlogImporter::class,
         AccountImporter::class,
         QuoteRequestImporter::class,
+        ContactLogImporter::class,
         SiteSettingImporter::class,
     ];
 

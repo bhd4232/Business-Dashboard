@@ -44,11 +44,14 @@ class Lead extends Model
         'note', 'created_by',
         'qualification', 'temperature', 'qualification_score', 'qualification_summary',
         'temperature_locked',
+        'last_contacted_at', 'last_contacted_by', 'contact_attempts',
     ];
 
     protected $casts = [
         'next_follow_up_at' => 'datetime',
         'follow_up_reminded_at' => 'datetime',
+        'last_contacted_at' => 'datetime',
+        'contact_attempts' => 'integer',
         'opted_out_at' => 'datetime',
         'estimated_value' => 'decimal:2',
         'qualification' => 'array',

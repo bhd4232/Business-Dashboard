@@ -166,6 +166,14 @@ them.
   - **History:** the internal note, and every old line of the timeline (status changes, notes, e-mails, quotation
     sent, files, assignments, the customer's acceptance) with its date and who did it. The lines of the old ERP sync
     (`ERP_SYNC`, `ERP_TRACKING`) and the "submitted" line are not imported (counted).
+  - **Outreach (staff app, website main of 2026-12-01):** the follow-up date becomes the lead's *Next follow-up* (a
+    reminder that already went out is not sent again, one that is due is sent by the ERP as usual); the last contact (when
+    and who), and the count of tries with no answer, become the lead's *Last contacted*, *Contacted by* and *Tries with no
+    answer*. The staff app's own history lines (reached, no answer, follow-up set or cleared) become history lines of the
+    right kind (call, message, meeting, note). The **contact log** (`ContactLog`) becomes history lines of the request it
+    is about (channel, who was written to, the subject, whether it failed, who did it). An e-mail that was SENT is not
+    copied (the request's history already has it); lines about customer accounts, affiliates, e-mail threads and unfinished
+    forms are counted and listed. An export from before these columns still imports.
   - **Files** (the buyer's file and the staff's quotation PDFs) are copied to the company's **private** storage, like a
     file sent through the new site.
   - **Needs attention:** a request still **new** is put on the list with its real age, so an old one shows as late; a

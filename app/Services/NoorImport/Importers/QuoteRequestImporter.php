@@ -58,6 +58,14 @@ class QuoteRequestImporter extends Importer
 
     private const NOT_IMPORTED_ACTIVITIES = ['SUBMITTED', 'ERP_SYNC', 'ERP_TRACKING'];
 
+    /** The staff app's outreach channel => the ERP activity type. */
+    private const CHANNEL_TYPES = [
+        'call' => 'call',
+        'whatsapp' => 'message',
+        'email' => 'message',
+        'visit' => 'meeting',
+    ];
+
     private const LIST_LIMIT = 40;
 
     public function entity(): string
@@ -179,7 +187,17 @@ class QuoteRequestImporter extends Importer
             'utm_medium' => $this->text($row['utmMedium'] ?? null, 120),
             'utm_campaign' => $this->text($row['utmCampaign'] ?? null, 120),
             'submitted_by_customer_id' => $customer?->record_id,
+            // The staff app's outreach tracking: the follow-up reminder and the last contact.
+            'next_follow_up_at' => $this->date($row['followUpAt'] ?? null),
+            'last_contacted_at' => $this->date($row['lastContactAt'] ?? null),
+            'last_contacted_by' => $this->text($row['lastContactBy'] ?? null, 191),
+            'contact_attempts' => max(0, min(65535, (int) ($row['contactAttempts'] ?? 0))),
         ]);
+        // The reminder already went out on the old site: it is not sent again here.
+        if (($row['followUpNotified'] ?? false) === true && $lead->next_follow_up_at !== null) {
+            $lead->follow_up_reminded_at = $lead->next_follow_up_at;
+        }
+
         $lead->created_at = $createdAt;
         $lead->save();
 
@@ -315,6 +333,28 @@ class QuoteRequestImporter extends Importer
 
             $message = $this->text($activity['message'] ?? null);
             $actor = $this->text($activity['actor'] ?? null);
+
+            // The staff app's own history lines: a contact attempt (the channel is in `toValue`) and the follow-up date.
+            if (in_array($type, ['CONTACT_REACHED', 'CONTACT_NO_ANSWER'], true)) {
+                $channel = strtolower(trim((string) ($activity['toValue'] ?? ''))) ?: 'call';
+                $add(
+                    self::CHANNEL_TYPES[$channel] ?? 'call',
+                    ($type === 'CONTACT_REACHED' ? 'Reached' : 'No answer').' ('.$channel.')'.($message !== null ? ': '.$message : '').($actor !== null ? ' ['.$actor.']' : ''),
+                    $this->date($activity['createdAt'] ?? null) ?? $createdAt,
+                );
+
+                continue;
+            }
+
+            if (in_array($type, ['FOLLOW_UP_SET', 'FOLLOW_UP_CLEARED'], true)) {
+                $add(
+                    'note',
+                    ($type === 'FOLLOW_UP_SET' ? 'Follow-up set for '.($this->date($activity['toValue'] ?? null)?->format('Y-m-d H:i') ?? '?') : 'Follow-up cleared').($actor !== null ? ' ['.$actor.']' : ''),
+                    $this->date($activity['createdAt'] ?? null) ?? $createdAt,
+                );
+
+                continue;
+            }
 
             $text = $type === 'STATUS_CHANGED'
                 ? 'Status changed from '.($activity['fromValue'] ?: '?').' to '.($activity['toValue'] ?: '?').($message !== null ? ': '.$message : '')

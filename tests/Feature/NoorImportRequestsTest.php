@@ -40,7 +40,7 @@ class NoorImportRequestsTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const PARTS = ['category', 'product', 'account', 'quote_request'];
+    private const PARTS = ['category', 'product', 'account', 'quote_request', 'contact_log'];
 
     protected Company $company;
 
@@ -395,14 +395,97 @@ class NoorImportRequestsTest extends TestCase
         $this->assertStringNotContainsString('Synced', $texts);
         $this->assertStringNotContainsString('Shipped', $texts);
         $this->assertSame(3, $report->total('quote_activity', ImportReport::SKIPPED));
-        $this->assertSame(10, $report->total('quote_activity', ImportReport::CREATED), 'request 1: its priced line and a status change; 2: its internal note; 5: the priced lines and six timeline lines');
+        $this->assertSame(14, $report->total('quote_activity', ImportReport::CREATED), 'request 1: its priced line, a status change and the staff app\'s "reached" line; 2: its internal note and three staff app lines; 5: the priced lines and six timeline lines');
+    }
+
+    // ------------------------------------------------------------ the staff app's outreach tracking (Noor Solar move, step 8)
+
+    public function test_the_follow_up_the_last_contact_and_the_count_of_tries_are_kept(): void
+    {
+        $this->import(dryRun: false);
+
+        $first = Lead::query()->where('reference', 'Q-2026-000001')->sole();
+        $this->assertSame('2026-12-10 05:00', $first->next_follow_up_at->utc()->format('Y-m-d H:i'));
+        $this->assertNull($first->follow_up_reminded_at, 'no reminder went out on the old site: the ERP sends it when it is due');
+        $this->assertSame('2026-11-22 10:00', $first->last_contacted_at->utc()->format('Y-m-d H:i'));
+        $this->assertSame('sales@noorsolaren.com', $first->last_contacted_by);
+        $this->assertSame(0, $first->contact_attempts);
+
+        $second = Lead::query()->where('reference', 'Q-2026-000002')->sole();
+        $this->assertSame(3, $second->contact_attempts);
+        $this->assertNull($second->last_contacted_at);
+        $this->assertEquals($second->next_follow_up_at, $second->follow_up_reminded_at, 'the reminder had already gone out: it is not sent twice');
+    }
+
+    public function test_the_staff_apps_own_history_lines_become_history_lines(): void
+    {
+        $this->import(dryRun: false);
+
+        $reached = Lead::query()->where('reference', 'Q-2026-000001')->sole()->activities()->where('note', 'like', 'Reached%')->sole();
+        $this->assertSame('message', $reached->type, 'a WhatsApp contact is a message');
+        $this->assertSame('Reached (whatsapp): Asked for the container price [sales@noorsolaren.com]', $reached->note);
+        $this->assertSame('2026-11-22', $reached->created_at->utc()->format('Y-m-d'));
+
+        $second = Lead::query()->where('reference', 'Q-2026-000002')->sole()->activities()->pluck('type', 'note');
+        $this->assertSame('call', $second['No answer (call) [sales@noorsolaren.com]']);
+        $this->assertTrue($second->has('Follow-up set for 2026-11-25 05:00 [sales@noorsolaren.com]'));
+        $this->assertTrue($second->has('Follow-up cleared [sales@noorsolaren.com]'));
+    }
+
+    public function test_the_contact_log_becomes_history_lines_of_the_requests_it_is_about(): void
+    {
+        $report = $this->import(dryRun: false);
+
+        $first = Lead::query()->where('reference', 'Q-2026-000001')->sole()->activities()->pluck('type', 'note');
+        $this->assertSame('call', $first['Call to 01711111111 (opened on the staff app) [sales@noorsolaren.com]']);
+        $this->assertSame('message', $first['WhatsApp to 01711111111 (opened on the staff app) [sales@noorsolaren.com]']);
+
+        $second = Lead::query()->where('reference', 'Q-2026-000002')->sole()->activities()->pluck('type', 'note');
+        $this->assertTrue($second->has('E-mail to old@example.test — Hello (failed: Mailbox full) [sales@noorsolaren.com]'));
+
+        // The e-mail that was SENT is not copied (the request's own history has it), the others have no history here.
+        $this->assertFalse($first->keys()->contains(fn (string $note): bool => str_contains($note, 'Your quotation')));
+        $this->assertSame(3, $report->total('contact_log', ImportReport::CREATED));
+        $this->assertSame(4, $report->total('contact_log', ImportReport::SKIPPED));
+        $this->assertStringContainsString('2 contact log lines were not imported', implode("\n", $report->notes()['contact_log']));
+    }
+
+    public function test_a_second_run_copies_no_contact_twice_and_a_dry_run_none(): void
+    {
+        $this->import(dryRun: true);
+        $this->assertSame(0, LeadActivity::query()->count());
+
+        $this->import(dryRun: false);
+        $count = LeadActivity::query()->count();
+
+        $again = $this->import(dryRun: false);
+
+        $this->assertSame($count, LeadActivity::query()->count());
+        $this->assertSame(0, $again->total('contact_log', ImportReport::CREATED));
+    }
+
+    public function test_an_export_from_before_the_outreach_columns_still_imports(): void
+    {
+        $path = $this->export(function (array &$document): void {
+            foreach ($document['tables']['QuoteRequest'] as &$request) {
+                unset($request['lastContactAt'], $request['lastContactBy'], $request['contactAttempts'], $request['followUpAt'], $request['followUpNotified']);
+            }
+            unset($request, $document['tables']['ContactLog']);
+        });
+
+        $this->import(dryRun: false, path: $path);
+
+        $lead = Lead::query()->where('reference', 'Q-2026-000001')->sole();
+        $this->assertNull($lead->next_follow_up_at);
+        $this->assertNull($lead->last_contacted_at);
+        $this->assertSame(0, $lead->contact_attempts);
     }
 
     public function test_the_internal_note_of_a_request_is_kept_as_a_note_in_its_history(): void
     {
         $this->import(dryRun: false);
 
-        $note = Lead::query()->where('reference', 'Q-2026-000002')->sole()->activities()->sole();
+        $note = Lead::query()->where('reference', 'Q-2026-000002')->sole()->activities()->where('note', 'like', 'Internal note%')->sole();
         $this->assertSame('note', $note->type);
         $this->assertSame('Internal note from the old website: Call back Sunday', $note->note);
         $this->assertSame('Price for Longi?', Lead::query()->where('reference', 'Q-2026-000002')->value('note'), 'the buyers message stays the lead note');

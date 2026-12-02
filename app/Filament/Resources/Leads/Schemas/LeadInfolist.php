@@ -4,12 +4,12 @@ namespace App\Filament\Resources\Leads\Schemas;
 
 use App\Models\Lead;
 use App\Models\LeadAttachment;
+use App\Support\Lang;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
-use App\Support\Lang;
 
 class LeadInfolist
 {
@@ -48,6 +48,17 @@ class LeadInfolist
                             ->dateTime()
                             ->placeholder('-')
                             ->color(fn ($state) => $state?->isPast() ? 'danger' : null),
+                        TextEntry::make('last_contacted_at')
+                            ->label(__('Last contacted'))
+                            ->dateTime()
+                            ->placeholder('-'),
+                        TextEntry::make('last_contacted_by')
+                            ->label(__('Contacted by'))
+                            ->placeholder('-'),
+                        TextEntry::make('contact_attempts')
+                            ->label(__('Tries with no answer'))
+                            ->badge()
+                            ->color(fn ($state): string => (int) $state > 0 ? 'warning' : 'gray'),
                     ])
                     ->columns(2),
 

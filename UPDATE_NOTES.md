@@ -1,5 +1,23 @@
 # Update Notes
 
+## 2026-12-02 (b) — Lead "reached out" tracking comes into the ERP: last contact, tries with no answer, Record contact, contact log import (Noor Solar move)
+
+Second slice of the website's staff-app columns of 2026-12-01. The website's `QuoteRequest` got `lastContactAt`, `lastContactBy`, `contactAttempts`, `followUpAt`, `followUpNotified` and a table `ContactLog`; its history got four new types (`CONTACT_REACHED`, `CONTACT_NO_ANSWER`, `FOLLOW_UP_SET`, `FOLLOW_UP_CLEARED`).
+
+What the ERP had: `leads.next_follow_up_at` and `follow_up_reminded_at` (= `followUpAt` and `followUpNotified`), the lead history (`LeadActivity`: call, message, note, meeting, status change). What it lacked, and now has:
+- Migration `2026_12_02_090000_add_contact_tracking_to_leads`: `last_contacted_at`, `last_contacted_by` (the name as shown), `contact_attempts` (default 0). The lead page shows them.
+- `LeadContactService::record()` (one rule, used by the page): *reached* moves a **new** lead to contacted (the existing `updated` hook then takes it off Needs attention), stamps the contact and resets the count; *no answer* adds one; a follow-up date, when given, replaces `next_follow_up_at` (the model's own hook makes the reminder fire again); a history line is written (call → call, WhatsApp and e-mail → message, visit → meeting), in plain English like the CRM's other lines. An unknown result is refused.
+- The lead page's **Record contact** action (result, how, note, follow-up date; ⓘ texts; hidden on won and lost leads and without the edit right). 13 bilingual keys.
+- `QuoteRequestImporter` reads the five columns (a reminder that had gone out is stored as already reminded, so it is not sent twice; a due one is sent by the ERP as usual) and the four new history types as history lines of the right kind. New `ContactLogImporter` (entity `contact_log`, after the requests): a line about a request becomes a history line of its lead with its own date; an e-mail that was **sent** is not copied (the old site wrote it into the history too); lines about customer accounts, affiliates, e-mail threads and unfinished forms are counted and listed (unfinished forms follow in their own entry).
+- Docs: `docs/noor-solar-import.md`, the CRM code map. The fixture has the new columns, history lines and seven contact-log rows (one sent e-mail, one failed, one for an unknown request, two for accounts/threads).
+
+Verification:
+- `LeadContactTest` (8 tests: service rules, follow-up, no answer, a lead further on, unknown result, the page action, Needs attention, hidden on won/lost); `NoorImportRequestsTest` 47 tests (5 new: columns, history lines, contact log, second run and dry run, an export from before). The ⓘ, translation and lead page tests pass; Pint passes (it also put two imports of the lead files in order).
+- Full suite: run once after the last slice.
+- Not checked: production data; MySQL (one migration, three simple columns).
+
+Commit status: committed to branch `claude/funny-lamport-a3a61v`; not pushed to `main` (the owner has not asked for it).
+
 ## 2026-12-02 (a) — The staff app's stock fields of the website come into the ERP: two availability modes, stock, unit, limit, buying price and the stock ledger (Noor Solar move)
 
 The website's `main` of 2026-12-01 (staff app, PR #7 and others) added columns and tables to its database. Owner: bring every new column and field into the ERP. This is the first slice (product stock); the lead tracking, the unfinished-form log and the blog engagement follow as their own entries.

@@ -389,7 +389,12 @@
     "erpTrackingStatus": "Shipped",
     "trackingNumber": "TRK1",
     "note": null,
-    "createdAt": "2026-10-02T03:00:00.000Z"
+    "createdAt": "2026-10-02T03:00:00.000Z",
+    "lastContactAt": "2026-11-22T10:00:00.000Z",
+    "lastContactBy": "sales@noorsolaren.com",
+    "contactAttempts": 0,
+    "followUpAt": "2026-12-10T05:00:00.000Z",
+    "followUpNotified": false
    },
    {
     "id": "quote-2",
@@ -416,7 +421,12 @@
     "erpTrackingStatus": null,
     "trackingNumber": null,
     "note": "Call back Sunday",
-    "createdAt": "2026-11-20T09:00:00.000Z"
+    "createdAt": "2026-11-20T09:00:00.000Z",
+    "lastContactAt": null,
+    "lastContactBy": null,
+    "contactAttempts": 3,
+    "followUpAt": "2026-11-25T05:00:00.000Z",
+    "followUpNotified": true
    },
    {
     "id": "quote-3",
@@ -443,7 +453,12 @@
     "erpTrackingStatus": null,
     "trackingNumber": null,
     "note": null,
-    "createdAt": "2026-11-02T08:00:00.000Z"
+    "createdAt": "2026-11-02T08:00:00.000Z",
+    "lastContactAt": null,
+    "lastContactBy": null,
+    "contactAttempts": 0,
+    "followUpAt": null,
+    "followUpNotified": false
    },
    {
     "id": "quote-4",
@@ -470,7 +485,12 @@
     "erpTrackingStatus": null,
     "trackingNumber": null,
     "note": null,
-    "createdAt": "2026-11-03T08:00:00.000Z"
+    "createdAt": "2026-11-03T08:00:00.000Z",
+    "lastContactAt": null,
+    "lastContactBy": null,
+    "contactAttempts": 0,
+    "followUpAt": null,
+    "followUpNotified": false
    },
    {
     "id": "quote-5",
@@ -497,7 +517,12 @@
     "erpTrackingStatus": null,
     "trackingNumber": null,
     "note": null,
-    "createdAt": "2026-11-04T08:00:00.000Z"
+    "createdAt": "2026-11-04T08:00:00.000Z",
+    "lastContactAt": null,
+    "lastContactBy": null,
+    "contactAttempts": 0,
+    "followUpAt": null,
+    "followUpNotified": false
    },
    {
     "id": "quote-6",
@@ -524,7 +549,12 @@
     "erpTrackingStatus": null,
     "trackingNumber": null,
     "note": null,
-    "createdAt": "2026-11-05T08:00:00.000Z"
+    "createdAt": "2026-11-05T08:00:00.000Z",
+    "lastContactAt": null,
+    "lastContactBy": null,
+    "contactAttempts": 0,
+    "followUpAt": null,
+    "followUpNotified": false
    },
    {
     "id": "quote-7",
@@ -551,7 +581,12 @@
     "erpTrackingStatus": null,
     "trackingNumber": null,
     "note": null,
-    "createdAt": "2026-11-06T08:00:00.000Z"
+    "createdAt": "2026-11-06T08:00:00.000Z",
+    "lastContactAt": null,
+    "lastContactBy": null,
+    "contactAttempts": 0,
+    "followUpAt": null,
+    "followUpNotified": false
    }
   ],
   "QuoteItem": [
@@ -692,6 +727,46 @@
     "message": "quotation.pdf",
     "actor": "staff@example.test",
     "createdAt": "2026-11-04T12:00:00.000Z"
+   },
+   {
+    "id": "act-new-1",
+    "quoteId": "cmwtjkurf000j7dh8v428ruf7",
+    "type": "CONTACT_REACHED",
+    "fromValue": null,
+    "toValue": "WHATSAPP",
+    "message": "Asked for the container price",
+    "actor": "sales@noorsolaren.com",
+    "createdAt": "2026-11-22T10:00:00.000Z"
+   },
+   {
+    "id": "act-new-2",
+    "quoteId": "quote-2",
+    "type": "CONTACT_NO_ANSWER",
+    "fromValue": null,
+    "toValue": "CALL",
+    "message": null,
+    "actor": "sales@noorsolaren.com",
+    "createdAt": "2026-11-21T09:00:00.000Z"
+   },
+   {
+    "id": "act-new-3",
+    "quoteId": "quote-2",
+    "type": "FOLLOW_UP_SET",
+    "fromValue": null,
+    "toValue": "2026-11-25T05:00:00.000Z",
+    "message": null,
+    "actor": "sales@noorsolaren.com",
+    "createdAt": "2026-11-21T09:01:00.000Z"
+   },
+   {
+    "id": "act-new-4",
+    "quoteId": "quote-2",
+    "type": "FOLLOW_UP_CLEARED",
+    "fromValue": null,
+    "toValue": null,
+    "message": null,
+    "actor": "sales@noorsolaren.com",
+    "createdAt": "2026-11-22T09:01:00.000Z"
    }
   ],
   "QuoteAttachment": [
@@ -1133,6 +1208,92 @@
     "note": null,
     "actor": "staff@noorsolaren.com",
     "createdAt": "2026-11-04T04:00:00.000Z"
+   }
+  ],
+  "ContactLog": [
+   {
+    "id": "clog-1",
+    "targetType": "QUOTE",
+    "targetId": "cmwtjkurf000j7dh8v428ruf7",
+    "channel": "CALL",
+    "to": "01711111111",
+    "subject": null,
+    "status": "OPENED_APP",
+    "error": null,
+    "actor": "sales@noorsolaren.com",
+    "createdAt": "2026-11-22T09:55:00.000Z"
+   },
+   {
+    "id": "clog-2",
+    "targetType": "QUOTE",
+    "targetId": "cmwtjkurf000j7dh8v428ruf7",
+    "channel": "WHATSAPP",
+    "to": "01711111111",
+    "subject": null,
+    "status": "OPENED_APP",
+    "error": null,
+    "actor": "sales@noorsolaren.com",
+    "createdAt": "2026-11-22T09:58:00.000Z"
+   },
+   {
+    "id": "clog-3",
+    "targetType": "QUOTE",
+    "targetId": "cmwtjkurf000j7dh8v428ruf7",
+    "channel": "EMAIL",
+    "to": "rahim@example.test",
+    "subject": "Your quotation",
+    "status": "SENT",
+    "error": null,
+    "actor": "sales@noorsolaren.com",
+    "createdAt": "2026-11-23T11:00:00.000Z"
+   },
+   {
+    "id": "clog-4",
+    "targetType": "QUOTE",
+    "targetId": "quote-2",
+    "channel": "EMAIL",
+    "to": "old@example.test",
+    "subject": "Hello",
+    "status": "FAILED",
+    "error": "Mailbox full",
+    "actor": "sales@noorsolaren.com",
+    "createdAt": "2026-11-21T10:00:00.000Z"
+   },
+   {
+    "id": "clog-5",
+    "targetType": "QUOTE",
+    "targetId": "not-a-request",
+    "channel": "CALL",
+    "to": "0170000",
+    "subject": null,
+    "status": "OPENED_APP",
+    "error": null,
+    "actor": "sales@noorsolaren.com",
+    "createdAt": "2026-11-21T10:00:00.000Z"
+   },
+   {
+    "id": "clog-6",
+    "targetType": "USER",
+    "targetId": "some-user",
+    "channel": "EMAIL",
+    "to": "u@example.test",
+    "subject": null,
+    "status": "SENT",
+    "error": null,
+    "actor": "sales@noorsolaren.com",
+    "createdAt": "2026-11-21T10:00:00.000Z"
+   },
+   {
+    "id": "clog-7",
+    "targetType": "THREAD",
+    "targetId": "some-thread",
+    "channel": "EMAIL",
+    "to": "t@example.test",
+    "subject": null,
+    "status": "SENT",
+    "error": null,
+    "actor": "sales@noorsolaren.com",
+    "createdAt": "2026-11-21T10:00:00.000Z"
    }
   ]
  },
