@@ -1,5 +1,23 @@
 # Update Notes
 
+## 2026-12-02 (d) — The website's blog engagement comes into the ERP: likes, views, comments, newsletter, scheduled articles (Noor Solar move)
+
+Fourth slice of the website's tables and columns of 2026-12-01: `BlogPost.likesCount` / `viewsCount` / status `SCHEDULED`, `BlogComment`, `BlogSubscriber`. The ERP's blog had none of it.
+
+What was added:
+- Migration `2026_12_02_110000_add_engagement_to_storefront_blog`: `likes_count` and `views_count` on `storefront_blog_posts` (not fillable: only a visitor's like or view moves them, by one atomic query), `storefront_blog_comments` (company-owned; author, optional e-mail kept for staff, company, text, likes, `parent_id`, status shown / waiting / hidden) and `storefront_blog_subscribers` (company-owned, unique per company and e-mail, `unsubscribed_at`). Both new models are in `MultiCompanyIsolationTest`; index names are written out.
+- `StorefrontBlogEngagementController` and six routes (see `docs/api/storefront-api.md`, "What visitors do with the blog"); four limiters with the old site's numbers (like 30 a minute, view 60, comment 8 in 10 minutes, subscribe 5 in 10 minutes, per visitor). Only a live post takes part; a reply must answer a shown comment of the same post; a hidden comment cannot be liked; the commenter's e-mail is never returned. `GET /blog/{slug}` also carries `likes_count`, `views_count` and `comments_count`.
+- **Scheduled articles.** The old site had a status `SCHEDULED` (a future date) and showed a `PUBLISHED` post only once its date had come. `StorefrontBlogPost::scopeLive()` now needs `published_at` to be empty or past, so a published post with a future date is not listed and 404s until its moment (before this it went live at once). The post form's ⓘ says so and the list marks a scheduled post. The import turns `SCHEDULED` into published-with-its-date.
+- Screens: **Blog comments** (tabs, Hide, Show on the website) and **Newsletter subscribers** (Mark as unsubscribed, Subscribe again, CSV export of the people still subscribed); no Create, Edit or Delete, because a hidden comment and an unsubscribed address are kept and the delete-and-Trash rules therefore do not apply; opened with `settings.manage` (new Gate rule next to Media Hub). The blog post form and list show likes and views. 22 bilingual keys.
+- Importers: `BlogImporter` carries the counters and the scheduled status; new `BlogCommentImporter` (post by id, else by address; replies linked in a second pass; a comment of an article that is not here is counted) and `BlogSubscriberImporter` (e-mail in lower case, language, date; an address already here is kept as it is).
+
+Verification:
+- `StorefrontApiBlogEngagementTest` (17 tests: like and unlike floor, views and that a counter cannot be mass-assigned, only a live post, comment shown at once and e-mail never returned, bad input, replies, hidden comments and comment likes, counters on the post answer, comment limit per visitor, newsletter incl. coming back, per company, key needed, scheduled article by date, the post screen, hide and show, unsubscribe and export, rights); `NoorImportContentTest` (6 new: counters, scheduled post by date, comments with replies out of order, subscribers, second run and unsubscribed kept, dry run and old export). Isolation, ⓘ, translation, badge and migration-name guards pass.
+- Full suite: run once after the last slice.
+- Not checked: a real browser calling the blog calls (the website side comes with its wiring); MySQL (`GREATEST` is not used: the unlike is a guarded decrement).
+
+Commit status: committed to branch `claude/funny-lamport-a3a61v`; not pushed to `main` (the owner has not asked for it).
+
 ## 2026-12-02 (c) — The website's unfinished-form log comes into the ERP: CRM → Unfinished forms, API, 15-minute rule, alerts, import (Noor Solar move)
 
 Third slice of the website's staff-app tables of 2026-12-01: `FormLead` ("unsubmitted form capture"). The ERP had nothing like it, so it gets a table, an API call, a screen and a scheduled job, with the old site's rules kept as they were.

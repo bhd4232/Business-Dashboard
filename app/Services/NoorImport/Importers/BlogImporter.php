@@ -54,27 +54,39 @@ class BlogImporter extends Importer
                 $context->report->note($this->entity(), __('Post ":slug" is flagged as a sample: imported as a draft.', ['slug' => $slug]));
             }
 
-            $published = ($row['status'] ?? 'DRAFT') === 'PUBLISHED' && ! $sample;
+            // A post the old site had scheduled (status SCHEDULED, its date still to come) is published with that date: the
+            // ERP shows a published post from its date, so it appears when the old site would have shown it.
+            $published = in_array($row['status'] ?? 'DRAFT', ['PUBLISHED', 'SCHEDULED'], true) && ! $sample;
 
-            $this->create($context, $id, fn (): StorefrontBlogPost => StorefrontBlogPost::query()->create([
-                'title' => Str::limit($title, 255, ''),
-                'slug' => $slug,
-                'excerpt' => $this->text($row['excerpt'] ?? null),
-                'content' => (string) ($row['content'] ?? ''),
-                'cover_image' => $context->copyPublicFile($row['coverImage'] ?? null, 'storefront/blog', $this->entity()),
-                'cover_alt' => $this->text($row['coverAlt'] ?? null, 255),
-                'tags' => $this->text($row['tags'] ?? null, 255),
-                'author_name' => $this->text($row['authorName'] ?? null, 100),
-                'meta_title' => $this->text($row['metaTitle'] ?? null, 255),
-                'meta_description' => $this->text($row['metaDescription'] ?? null, 500),
-                'translations' => $this->translations($row, [
-                    'title' => 'titleBn', 'excerpt' => 'excerptBn', 'content' => 'contentBn', 'cover_alt' => 'coverAltBn',
-                    'tags' => 'tagsBn', 'meta_title' => 'metaTitleBn', 'meta_description' => 'metaDescriptionBn',
-                ]),
-                'is_published' => $published,
-                // A published post keeps the date the old site printed; one that never had a date takes the day it was written.
-                'published_at' => $published ? $this->date($row['publishedAt'] ?? null) ?? $this->date($row['createdAt'] ?? null) : null,
-            ]));
+            $this->create($context, $id, function () use ($context, $row, $title, $slug, $published): StorefrontBlogPost {
+                $post = StorefrontBlogPost::query()->create([
+                    'title' => Str::limit($title, 255, ''),
+                    'slug' => $slug,
+                    'excerpt' => $this->text($row['excerpt'] ?? null),
+                    'content' => (string) ($row['content'] ?? ''),
+                    'cover_image' => $context->copyPublicFile($row['coverImage'] ?? null, 'storefront/blog', $this->entity()),
+                    'cover_alt' => $this->text($row['coverAlt'] ?? null, 255),
+                    'tags' => $this->text($row['tags'] ?? null, 255),
+                    'author_name' => $this->text($row['authorName'] ?? null, 100),
+                    'meta_title' => $this->text($row['metaTitle'] ?? null, 255),
+                    'meta_description' => $this->text($row['metaDescription'] ?? null, 500),
+                    'translations' => $this->translations($row, [
+                        'title' => 'titleBn', 'excerpt' => 'excerptBn', 'content' => 'contentBn', 'cover_alt' => 'coverAltBn',
+                        'tags' => 'tagsBn', 'meta_title' => 'metaTitleBn', 'meta_description' => 'metaDescriptionBn',
+                    ]),
+                    'is_published' => $published,
+                    // A published post keeps the date the old site printed; one that never had a date takes the day it was written.
+                    'published_at' => $published ? $this->date($row['publishedAt'] ?? null) ?? $this->date($row['createdAt'] ?? null) : null,
+                ]);
+
+                // The counters are not fillable: only a visitor's like or view changes them.
+                $post->forceFill([
+                    'likes_count' => max(0, (int) ($row['likesCount'] ?? 0)),
+                    'views_count' => max(0, (int) ($row['viewsCount'] ?? 0)),
+                ])->saveQuietly();
+
+                return $post;
+            });
         }
 
         $this->queuedArticles($context, $seen);

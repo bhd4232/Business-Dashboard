@@ -72,6 +72,9 @@ class StorefrontBlogController extends Controller
         return response()->json([
             'data' => $this->card($post, $company) + [
                 'content_markdown' => (string) $post->translated('content'),
+                'likes_count' => (int) $post->likes_count,
+                'views_count' => (int) $post->views_count,
+                'comments_count' => $post->comments()->shown()->count(),
                 'meta_title' => $this->filled($post->translated('meta_title')) ?? $post->translated('title'),
                 'meta_description' => $this->filled($post->translated('meta_description')) ?? $this->filled($post->translated('excerpt')),
                 'updated_at' => $post->updated_at?->toIso8601String(),

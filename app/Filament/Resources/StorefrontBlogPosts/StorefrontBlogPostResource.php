@@ -163,7 +163,19 @@ class StorefrontBlogPostResource extends Resource
                     DateTimePicker::make('published_at')
                         ->label(__('Publish date'))
                         ->seconds(false)
-                        ->infoTip(__('The date the website prints on the article. When empty, the time you publish is used.')),
+                        ->infoTip(__('The date the website prints on the article. When empty, the time you publish is used. A date in the future schedules the article: it appears on the website from that moment.')),
+                    TextInput::make('likes_count')
+                        ->label(__('Likes'))
+                        ->disabled()
+                        ->dehydrated(false)
+                        ->visibleOn('edit')
+                        ->infoTip(__('How many visitors liked the article on the website. It counts by itself.')),
+                    TextInput::make('views_count')
+                        ->label(__('Views'))
+                        ->disabled()
+                        ->dehydrated(false)
+                        ->visibleOn('edit')
+                        ->infoTip(__('How many times the article was opened on the website. It counts by itself.')),
                 ])
                 ->columns(2),
         ]);
@@ -185,7 +197,16 @@ class StorefrontBlogPostResource extends Resource
                 TextColumn::make('published_at')
                     ->label(__('Publish date'))
                     ->date()
-                    ->sortable(),
+                    ->sortable()
+                    ->description(fn (StorefrontBlogPost $record): ?string => $record->isScheduled() ? __('Scheduled: appears on the website on this date') : null),
+                TextColumn::make('likes_count')
+                    ->label(__('Likes'))
+                    ->sortable()
+                    ->toggleable(),
+                TextColumn::make('views_count')
+                    ->label(__('Views'))
+                    ->sortable()
+                    ->toggleable(),
                 TextColumn::make('tags')
                     ->label(__('Tags'))
                     ->limit(40)

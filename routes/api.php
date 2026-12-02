@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V1\StorefrontAccountAuthController;
 use App\Http\Controllers\Api\V1\StorefrontAccountController;
 use App\Http\Controllers\Api\V1\StorefrontBlogArticleController;
 use App\Http\Controllers\Api\V1\StorefrontBlogController;
+use App\Http\Controllers\Api\V1\StorefrontBlogEngagementController;
 use App\Http\Controllers\Api\V1\StorefrontCheckoutController;
 use App\Http\Controllers\Api\V1\StorefrontContentController;
 use App\Http\Controllers\Api\V1\StorefrontController;
@@ -139,6 +140,14 @@ Route::prefix('v1/storefront')
         // The blog (Noor Solar move, step 5c).
         Route::get('blog', [StorefrontBlogController::class, 'index']);
         Route::get('blog/{slug}', [StorefrontBlogController::class, 'show']);
+
+        // What visitors do with the blog: likes, views, comments and the newsletter (Noor Solar move).
+        Route::post('blog/subscribe', [StorefrontBlogEngagementController::class, 'subscribe'])->middleware('throttle:storefront-blog-subscribe');
+        Route::post('blog/comments/{comment}/like', [StorefrontBlogEngagementController::class, 'likeComment'])->whereNumber('comment')->middleware('throttle:storefront-blog-like');
+        Route::get('blog/{slug}/engagement', [StorefrontBlogEngagementController::class, 'show']);
+        Route::post('blog/{slug}/like', [StorefrontBlogEngagementController::class, 'like'])->middleware('throttle:storefront-blog-like');
+        Route::post('blog/{slug}/view', [StorefrontBlogEngagementController::class, 'view'])->middleware('throttle:storefront-blog-view');
+        Route::post('blog/{slug}/comments', [StorefrontBlogEngagementController::class, 'comment'])->middleware('throttle:storefront-blog-comment');
 
         // Support chat for the Next.js site (19_SUPPORT_CHAT_PLAN.md): the Next.js server sends its own visitor token.
         SupportChatController::routes(SupportSurface::WEBSITE, 'api.storefront.');

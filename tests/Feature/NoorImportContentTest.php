@@ -5,7 +5,9 @@ namespace Tests\Feature;
 use App\Jobs\DispatchWebsiteWebhookJob;
 use App\Models\Company;
 use App\Models\ImportRecord;
+use App\Models\StorefrontBlogComment;
 use App\Models\StorefrontBlogPost;
+use App\Models\StorefrontBlogSubscriber;
 use App\Models\StorefrontCertification;
 use App\Models\StorefrontFaq;
 use App\Models\StorefrontPartner;
@@ -18,6 +20,7 @@ use App\Services\NoorImport\ExportFile;
 use App\Services\NoorImport\ImportReport;
 use App\Services\NoorImport\NoorImportService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Queue;
@@ -69,7 +72,7 @@ class NoorImportContentTest extends TestCase
 
         // ... but it found what a real run would do.
         $this->assertSame(2, $report->total('project', ImportReport::CREATED));
-        $this->assertSame(3, $report->total('blog', ImportReport::CREATED) + $report->total('queued_article', ImportReport::CREATED));
+        $this->assertSame(4, $report->total('blog', ImportReport::CREATED) + $report->total('queued_article', ImportReport::CREATED), 'two posts, the scheduled one and the queued article');
     }
 
     public function test_a_dry_run_and_the_real_run_that_follows_give_the_same_numbers(): void
@@ -377,7 +380,7 @@ class NoorImportContentTest extends TestCase
         $this->assertSame('Edited by staff', StorefrontProject::query()->where('slug', 'gazipur-rooftop')->sole()->title);
         $this->assertSame(0, StorefrontTestimonial::query()->where('author_name', 'Rahim Uddin')->count(), 'a row staff put in Trash is not brought back');
         $this->assertSame(1, StorefrontTestimonial::query()->onlyTrashed()->count());
-        $this->assertSame(3, StorefrontBlogPost::query()->count());
+        $this->assertSame(4, StorefrontBlogPost::query()->count(), 'the published post, the draft, the scheduled one and the queued article');
     }
 
     // -------------------------------------------------------- bad input, safety
@@ -419,6 +422,103 @@ class NoorImportContentTest extends TestCase
 
         $this->assertNull(StorefrontTestimonial::query()->where('author_name', 'Rahim Uddin')->sole()->photo);
         $this->assertNotEmpty($report->notes()['testimonial']);
+    }
+
+    // ------------------------------------------------------------ the website's blog engagement (Noor Solar move, step 8)
+
+    public function test_the_likes_and_views_of_a_post_come_in(): void
+    {
+        $this->import(dryRun: false);
+
+        $post = StorefrontBlogPost::query()->where('slug', 'commercial-rooftop-solar-fire-safety-bangladesh')->sole();
+        $this->assertSame(12, (int) $post->likes_count);
+        $this->assertSame(340, (int) $post->views_count);
+        $this->assertSame(0, (int) StorefrontBlogPost::query()->where('slug', 'my-draft-post')->value('likes_count'));
+    }
+
+    public function test_a_post_the_old_site_had_scheduled_is_published_with_its_date_and_appears_on_that_date(): void
+    {
+        $this->travelTo(Carbon::parse('2029-12-01 10:00:00'));
+        $this->import(dryRun: false);
+
+        $post = StorefrontBlogPost::query()->where('slug', 'scheduled-solar-guide')->sole();
+        $this->assertTrue($post->is_published);
+        $this->assertTrue($post->isScheduled());
+        $this->assertSame('2030-01-15', $post->published_at->utc()->format('Y-m-d'));
+        $this->assertNull(StorefrontBlogPost::query()->live()->where('slug', 'scheduled-solar-guide')->first(), 'not yet');
+
+        $this->travelTo(Carbon::parse('2030-01-15 06:01:00'));
+        $this->assertNotNull(StorefrontBlogPost::query()->live()->where('slug', 'scheduled-solar-guide')->first(), 'from its date on');
+    }
+
+    public function test_the_comments_come_in_with_their_status_replies_likes_and_dates(): void
+    {
+        $report = $this->import(dryRun: false);
+
+        $this->assertSame(6, $report->total('blog_comment', ImportReport::CREATED));
+        $this->assertSame(1, $report->total('blog_comment', ImportReport::SKIPPED), 'its article is not here');
+
+        $first = StorefrontBlogComment::query()->where('author_name', 'Karim Hossain')->sole();
+        $this->assertSame('Very useful guide, thank you.', $first->content);
+        $this->assertSame(['karim@example.test', 'Karim Textile', 3], [$first->author_email, $first->company_name, (int) $first->likes_count]);
+        $this->assertSame('approved', $first->status);
+        $this->assertSame('2026-10-05', $first->created_at->utc()->format('Y-m-d'));
+        $this->assertSame(StorefrontBlogPost::query()->where('slug', 'commercial-rooftop-solar-fire-safety-bangladesh')->value('id'), $first->storefront_blog_post_id);
+
+        $this->assertSame('hidden', StorefrontBlogComment::query()->where('author_name', 'Spammer')->value('status'));
+        $this->assertNotNull(StorefrontBlogComment::query()->where('author_name', 'By Slug')->first(), 'a row with only the article address finds its article');
+        $this->assertNull(StorefrontBlogComment::query()->where('author_name', 'Lost')->first());
+
+        // A reply points at the comment it answered, also when it comes first in the file.
+        $reply = StorefrontBlogComment::query()->where('author_name', 'Noor Solar Team')->sole();
+        $this->assertSame($first->getKey(), $reply->parent_id);
+        $early = StorefrontBlogComment::query()->where('author_name', 'Early Writer')->sole();
+        $this->assertSame($early->getKey(), StorefrontBlogComment::query()->where('author_name', 'Late Reply')->value('parent_id'));
+    }
+
+    public function test_the_subscribers_come_in_once_each_with_their_language(): void
+    {
+        $report = $this->import(dryRun: false);
+
+        $this->assertSame(2, StorefrontBlogSubscriber::query()->count(), 'the same address in other letters, and a bad one, are not copied');
+        $this->assertSame(1, $report->total('blog_subscriber', ImportReport::EXISTING));
+        $reader = StorefrontBlogSubscriber::query()->where('email', 'reader@example.test')->sole();
+        $this->assertSame('bn', $reader->locale);
+        $this->assertSame('2026-10-10', $reader->created_at->utc()->format('Y-m-d'));
+        $this->assertTrue($reader->isSubscribed());
+    }
+
+    public function test_a_subscriber_staff_unsubscribed_is_not_changed_and_a_second_run_copies_nothing(): void
+    {
+        $this->import(dryRun: false);
+        StorefrontBlogSubscriber::query()->where('email', 'second@example.test')->update(['unsubscribed_at' => now()]);
+        $comments = StorefrontBlogComment::query()->count();
+
+        $again = $this->import(dryRun: false);
+
+        $this->assertSame($comments, StorefrontBlogComment::query()->count());
+        $this->assertSame(0, $again->total('blog_comment', ImportReport::CREATED));
+        $this->assertSame(0, $again->total('blog_subscriber', ImportReport::CREATED));
+        $this->assertNotNull(StorefrontBlogSubscriber::query()->where('email', 'second@example.test')->value('unsubscribed_at'));
+    }
+
+    public function test_a_dry_run_and_an_old_export_for_the_blog(): void
+    {
+        $this->import(dryRun: true);
+        $this->assertSame(0, StorefrontBlogComment::query()->count());
+        $this->assertSame(0, StorefrontBlogSubscriber::query()->count());
+
+        $path = $this->export(function (array &$document): void {
+            unset($document['tables']['BlogComment'], $document['tables']['BlogSubscriber']);
+            foreach ($document['tables']['BlogPost'] as &$post) {
+                unset($post['likesCount'], $post['viewsCount']);
+            }
+            unset($post);
+        });
+        $this->import(dryRun: false, path: $path);
+
+        $this->assertSame(0, StorefrontBlogComment::query()->count());
+        $this->assertSame(0, (int) StorefrontBlogPost::query()->where('slug', 'commercial-rooftop-solar-fire-safety-bangladesh')->value('likes_count'));
     }
 
     public function test_only_limits_the_run_to_the_parts_asked_for(): void
@@ -468,7 +568,7 @@ class NoorImportContentTest extends TestCase
         app(CompanyContext::class)->set($this->company);
         $this->assertSame(2, StorefrontProject::query()->count());
         $this->assertSame(2, StorefrontProject::query()->withoutGlobalScopes()->where('company_id', $other->getKey())->count());
-        $this->assertSame(10, ImportRecord::query()->withoutGlobalScopes()->whereIn('entity', ['project', 'blog', 'queued_article'])->count());
+        $this->assertSame(12, ImportRecord::query()->withoutGlobalScopes()->whereIn('entity', ['project', 'blog', 'queued_article'])->count(), 'six rows for each of the two companies');
         $this->assertSame(0, StorefrontTestimonial::query()->withoutGlobalScopes()->count(), 'nothing was confirmed anywhere');
     }
 

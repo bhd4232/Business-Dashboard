@@ -6,7 +6,9 @@ use App\Models\Company;
 use App\Services\CompanyContext;
 use App\Services\CompanyStorageService;
 use App\Services\NoorImport\Importers\AccountImporter;
+use App\Services\NoorImport\Importers\BlogCommentImporter;
 use App\Services\NoorImport\Importers\BlogImporter;
+use App\Services\NoorImport\Importers\BlogSubscriberImporter;
 use App\Services\NoorImport\Importers\CategoryImporter;
 use App\Services\NoorImport\Importers\CertificationImporter;
 use App\Services\NoorImport\Importers\ContactLogImporter;
@@ -48,6 +50,8 @@ class NoorImportService
         PartnerImporter::class,
         ProjectImporter::class,
         BlogImporter::class,
+        BlogCommentImporter::class,
+        BlogSubscriberImporter::class,
         AccountImporter::class,
         QuoteRequestImporter::class,
         FormCaptureImporter::class,

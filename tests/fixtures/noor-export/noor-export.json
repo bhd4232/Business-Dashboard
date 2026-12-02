@@ -947,7 +947,9 @@
     "metaDescriptionBn": null,
     "isSample": false,
     "createdAt": "2026-11-23T17:30:49.650Z",
-    "updatedAt": "2026-11-23T17:30:49.650Z"
+    "updatedAt": "2026-11-23T17:30:49.650Z",
+    "likesCount": 12,
+    "viewsCount": 340
    },
    {
     "id": "cmwtjkur8000g7dh8rce1tne0",
@@ -972,7 +974,36 @@
     "metaDescriptionBn": null,
     "isSample": false,
     "createdAt": "2026-11-23T17:30:49.652Z",
-    "updatedAt": "2026-11-23T17:30:49.652Z"
+    "updatedAt": "2026-11-23T17:30:49.652Z",
+    "likesCount": 0,
+    "viewsCount": 0
+   },
+   {
+    "id": "blog-sched-1",
+    "slug": "scheduled-solar-guide",
+    "title": "Scheduled solar guide",
+    "titleBn": null,
+    "excerpt": null,
+    "excerptBn": null,
+    "content": "Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body Live body ",
+    "contentBn": null,
+    "coverImage": null,
+    "coverAlt": null,
+    "coverAltBn": null,
+    "tags": null,
+    "tagsBn": null,
+    "status": "SCHEDULED",
+    "publishedAt": "2030-01-15T06:00:00.000Z",
+    "authorName": "Noor Solar",
+    "metaTitle": null,
+    "metaTitleBn": null,
+    "metaDescription": null,
+    "metaDescriptionBn": null,
+    "isSample": false,
+    "createdAt": "2026-11-30T06:00:00.000Z",
+    "updatedAt": "2026-11-30T06:00:00.000Z",
+    "likesCount": 0,
+    "viewsCount": 0
    }
   ],
   "Project": [
@@ -1488,6 +1519,125 @@
     "note": null,
     "createdAt": "2026-12-01T06:00:00.000Z",
     "updatedAt": "2026-12-01T06:00:00.000Z"
+   }
+  ],
+  "BlogComment": [
+   {
+    "id": "bc-1",
+    "postSlug": "commercial-rooftop-solar-fire-safety-bangladesh",
+    "postId": "cmwtjkur5000f7dh8xefgasc5",
+    "authorName": "Karim Hossain",
+    "authorEmail": "karim@example.test",
+    "company": "Karim Textile",
+    "content": "Very useful guide, thank you.",
+    "likesCount": 3,
+    "status": "APPROVED",
+    "parentId": null,
+    "createdAt": "2026-10-05T10:00:00.000Z"
+   },
+   {
+    "id": "bc-2",
+    "postSlug": "commercial-rooftop-solar-fire-safety-bangladesh",
+    "postId": "cmwtjkur5000f7dh8xefgasc5",
+    "authorName": "Noor Solar Team",
+    "authorEmail": null,
+    "company": null,
+    "content": "Thank you Karim!",
+    "likesCount": 0,
+    "status": "APPROVED",
+    "parentId": "bc-1",
+    "createdAt": "2026-10-05T11:00:00.000Z"
+   },
+   {
+    "id": "bc-3",
+    "postSlug": "commercial-rooftop-solar-fire-safety-bangladesh",
+    "postId": "cmwtjkur5000f7dh8xefgasc5",
+    "authorName": "Spammer",
+    "authorEmail": null,
+    "company": null,
+    "content": "Buy cheap watches http://spam.example",
+    "likesCount": 0,
+    "status": "HIDDEN",
+    "parentId": null,
+    "createdAt": "2026-10-06T10:00:00.000Z"
+   },
+   {
+    "id": "bc-4",
+    "postSlug": "commercial-rooftop-solar-fire-safety-bangladesh",
+    "postId": null,
+    "authorName": "By Slug",
+    "authorEmail": null,
+    "company": null,
+    "content": "The old row only had the slug",
+    "likesCount": 0,
+    "status": "APPROVED",
+    "parentId": null,
+    "createdAt": "2026-10-07T10:00:00.000Z"
+   },
+   {
+    "id": "bc-5",
+    "postSlug": "no-such-post",
+    "postId": null,
+    "authorName": "Lost",
+    "authorEmail": null,
+    "company": null,
+    "content": "Comment of an article that is gone",
+    "likesCount": 0,
+    "status": "APPROVED",
+    "parentId": null,
+    "createdAt": "2026-10-08T10:00:00.000Z"
+   },
+   {
+    "id": "bc-6",
+    "postSlug": "commercial-rooftop-solar-fire-safety-bangladesh",
+    "postId": "cmwtjkur5000f7dh8xefgasc5",
+    "authorName": "Late Reply",
+    "authorEmail": null,
+    "company": null,
+    "content": "Reply that comes first in the file",
+    "likesCount": 0,
+    "status": "APPROVED",
+    "parentId": "bc-7",
+    "createdAt": "2026-10-09T10:00:00.000Z"
+   },
+   {
+    "id": "bc-7",
+    "postSlug": "commercial-rooftop-solar-fire-safety-bangladesh",
+    "postId": "cmwtjkur5000f7dh8xefgasc5",
+    "authorName": "Early Writer",
+    "authorEmail": null,
+    "company": null,
+    "content": "Written first, listed last",
+    "likesCount": 0,
+    "status": "APPROVED",
+    "parentId": null,
+    "createdAt": "2026-10-04T10:00:00.000Z"
+   }
+  ],
+  "BlogSubscriber": [
+   {
+    "id": "bs-1",
+    "email": "Reader@Example.test",
+    "locale": "bn",
+    "createdAt": "2026-10-10T10:00:00.000Z"
+   },
+   {
+    "id": "bs-2",
+    "email": "second@example.test",
+    "locale": "en",
+    "createdAt": "2026-10-11T10:00:00.000Z"
+   },
+   {
+    "id": "bs-3",
+    "email": "reader@example.test",
+    "locale": "en",
+    "createdAt": "2026-10-12T10:00:00.000Z"
+   },
+   {
+    "id": "bs-4",
+    "email": "not-an-email",
+    "locale": "en",
+    "createdAt": "2026-10-12T10:00:00.000Z"
    }
   ]
  },

@@ -59,6 +59,8 @@ use App\Models\WebsiteFormCapture;
 use App\Models\ResellerDepositEntry;
 use App\Models\SettlementPayout;
 use App\Models\StockMovement;
+use App\Models\StorefrontBlogComment;
+use App\Models\StorefrontBlogSubscriber;
 use App\Models\StorefrontPage;
 use App\Models\StorefrontSetting;
 use App\Models\Supplier;
@@ -211,6 +213,21 @@ class AppServiceProvider extends ServiceProvider
         // the Noor Solar website had before it moved onto the ERP.
         RateLimiter::for('storefront-capture', fn (Request $request): Limit => Limit::perMinutes(10, 30)->by(
             'storefront-capture:'.sha1((string) $request->bearerToken()).':'.($request->input('client_ip') ?: $request->ip())
+        ));
+
+        // The blog's likes (30 a minute for one post), views (60 a minute), comments (8 in 10 minutes) and newsletter
+        // sign-ups (5 in 10 minutes), per VISITOR (client_ip): the limits the Noor Solar website had before it moved.
+        RateLimiter::for('storefront-blog-like', fn (Request $request): Limit => Limit::perMinute(30)->by(
+            'storefront-blog-like:'.sha1((string) $request->bearerToken()).':'.($request->input('client_ip') ?: $request->ip()).':'.$request->path()
+        ));
+        RateLimiter::for('storefront-blog-view', fn (Request $request): Limit => Limit::perMinute(60)->by(
+            'storefront-blog-view:'.sha1((string) $request->bearerToken()).':'.($request->input('client_ip') ?: $request->ip()).':'.$request->path()
+        ));
+        RateLimiter::for('storefront-blog-comment', fn (Request $request): Limit => Limit::perMinutes(10, 8)->by(
+            'storefront-blog-comment:'.sha1((string) $request->bearerToken()).':'.($request->input('client_ip') ?: $request->ip())
+        ));
+        RateLimiter::for('storefront-blog-subscribe', fn (Request $request): Limit => Limit::perMinutes(10, 5)->by(
+            'storefront-blog-subscribe:'.sha1((string) $request->bearerToken()).':'.($request->input('client_ip') ?: $request->ip())
         ));
 
         // A product review from a visitor with no account: 5 in 10 minutes per VISITOR (client_ip), the limit the
@@ -415,7 +432,7 @@ class AppServiceProvider extends ServiceProvider
             $openModelPermission = match (true) {
                 in_array($modelClass, [Lead::class, LeadActivity::class, Quotation::class, WebsiteFormCapture::class], true) => in_array($ability, ['view', 'viewAny'], true) ? 'crm.view' : 'crm.manage',
                 in_array($modelClass, [CompanyFaq::class, QuickReply::class], true) => 'crm.manage',
-                $modelClass === Media::class => 'settings.manage',
+                in_array($modelClass, [Media::class, StorefrontBlogComment::class, StorefrontBlogSubscriber::class], true) => 'settings.manage',
                 default => null,
             };
 

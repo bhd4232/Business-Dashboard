@@ -43,7 +43,8 @@ table (what would be created, what is already here, what waits for your confirma
 (files missing from the export, addresses that already exist, rows flagged as samples).
 
 `--only=project --only=blog` limits a run to some parts. The parts are `category`, `product`, `product_review`,
-`testimonial`, `faq`, `stat`, `certification`, `partner`, `project`, `blog`, `account`, `quote_request` and `setting`.
+`testimonial`, `faq`, `stat`, `certification`, `partner`, `project`, `blog`, `blog_comment`, `blog_subscriber`, `account`,
+`quote_request`, `form_capture`, `contact_log` and `setting`.
 They run in that order: a product needs its category imported first, and a request needs the products and the accounts it
 points to (in the same run or an earlier one), or it comes in without those links and the notes say so.
 
@@ -92,7 +93,14 @@ them.
 - **Blog:** the database comes first. A post keeps its date (a published post that has none takes the day it was
   written); a draft stays a draft. A file of `articles/queue/` comes in as a **draft** only when its address is not
   already in the database or the ERP (the daily workflow has most likely published the others). A post flagged as a
-  sample comes in as a draft.
+  sample comes in as a draft. The post's **likes and views** come with it. A post the old site had **scheduled**
+  (`SCHEDULED`) is published with its date: the ERP shows a published post from its date on, so it appears when the old
+  site would have shown it.
+- **Blog comments and subscribers (website main of 2026-12-01):** a comment keeps its author, company, text, likes, date
+  and status (shown, waiting, hidden); a comment points at its article by the old id, else by the article's address; a
+  comment of an article that is not here is counted, not imported; a reply is linked to the comment it answered, whatever
+  the order of the rows. A subscriber keeps the e-mail (written in lower case), language and date; an address that is
+  already here (even one staff unsubscribed) is left as it is; a bad address is skipped.
 - **Projects:** `isPublished` becomes Active; one flagged as a sample comes in switched off. The old `gallery` and
   `clientLogo` have no field in the ERP: any project that holds one is listed in the notes so nothing is lost
   unseen.

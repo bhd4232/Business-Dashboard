@@ -201,8 +201,9 @@ Images are absolute links, `null` when there is none.
 | `GET /projects/{slug}` | One project, the same fields, in `{ "data": {...} }`. `404 {"ok":false,"error":"project_not_found"}` for a slug that is switched off, in Trash, unknown, or another company's. A slug is unique per company, so two companies can both have `rooftop`. |
 
 ### The blog: `GET /blog` and `GET /blog/{slug}`
-Admin: *Site → Website content → Blog posts*. Only **Published** posts, newest first by their publish date (the same
-moment: the later one first), in the visitor's language (§2.1). Posts of another company never appear, and a slug is
+Admin: *Site → Website content → Blog posts*. Only **Published** posts whose publish date has come, newest first by their
+publish date (the same moment: the later one first), in the visitor's language (§2.1). **A published post with a date in
+the future is scheduled**: it is not listed, and its page is `404`, until that moment (the old website's "scheduled" status). Posts of another company never appear, and a slug is
 unique per company.
 
 `GET /blog?page=1&per_page=9&tag=&q=` returns `{ "data": [card, ...], "meta": {current_page, last_page, per_page, total} }`.
@@ -212,11 +213,24 @@ A card is `id, slug, title, excerpt, cover_image_url, cover_alt, tags, author_na
 `has_bangla` is true when the post has a Bangla title or text (so a list or a sitemap can link the Bangla page only where it exists), `tags` is a list (the admin types them with commas), `published_at` an ISO 8601 time, `reading_minutes` the length of
 the text in the shown language at 200 words a minute (at least 1), and `excerpt` / `cover_alt` / `cover_image_url` are `null` when empty. A card has no article text.
 
-`GET /blog/{slug}` returns `{ "data": card + {content_markdown, meta_title, meta_description, updated_at}, "related": [card, card, card] }`.
+`GET /blog/{slug}` returns `{ "data": card + {content_markdown, likes_count, views_count, comments_count, meta_title, meta_description, updated_at}, "related": [card, card, card] }`.
 `content_markdown` is the article as the admin wrote it, **Markdown** (headings, lists, tables, links, bold), for the website's own Markdown renderer.
 `meta_title` and `meta_description` fall back to the title and the summary (`null` when there is no summary);
 `related` is the three newest other published posts. A draft, a post in Trash, an unknown slug or another company's slug is
 `404 {"ok":false,"error":"post_not_found"}`.
+
+### What visitors do with the blog (likes, views, comments, newsletter)
+For a live post only (a draft, a scheduled or unknown slug is `404 post_not_found`). Send the visitor's address as `client_ip`:
+the limits count per visitor. Admin: *Site → Website content → Blog comments* and *Newsletter subscribers*.
+
+| Call | Body | Answer |
+|---|---|---|
+| `GET /blog/{slug}/engagement` | | `data: {likes_count, views_count, comments_count, comments: [{id, author_name, company, content, likes_count, parent_id, created_at}]}`, comments newest first, only the ones staff have not hidden; the commenter's e-mail is never sent |
+| `POST /blog/{slug}/like` | `action`: `like` (default) or `unlike` | `data: {likes_count}`; never below 0; 30 a minute per visitor and post |
+| `POST /blog/{slug}/view` | | `data: {views_count}`; 60 a minute per visitor and post |
+| `POST /blog/{slug}/comments` | `author_name` (2-80), `author_email?`, `company?` (100), `content` (3-2000), `parent_id?` | `201 data: the comment`. Shown at once (staff hide the ones that should not stay). A `parent_id` must be a shown comment of the same post (else `422 parent_not_found`). 8 in 10 minutes per visitor |
+| `POST /blog/comments/{id}/like` | `action` as above | `data: {likes_count}`; a hidden comment is `404 comment_not_found` |
+| `POST /blog/subscribe` | `email`, `locale?` (`en` or `bn`) | `201 data: {already_subscribed: false}`, or `200` with `true` when the address is already on the list. Subscribing again also brings back an address staff had marked as unsubscribed. 5 in 10 minutes per visitor |
 
 ### `POST /api/v1/blog/articles` (the daily article automation)
 Publishes one article, for the GitHub workflow that posts the files of `articles/queue/`. It needs a key of the type

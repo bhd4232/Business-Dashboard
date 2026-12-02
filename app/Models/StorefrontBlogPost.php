@@ -7,6 +7,7 @@ use App\Models\Concerns\HasTranslations;
 use App\Models\Concerns\NotifiesWebsiteOfStorefrontChanges;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 
@@ -62,10 +63,17 @@ class StorefrontBlogPost extends Model
         });
     }
 
-    /** What the website lists: published posts, newest first (the same time: the later one first). */
+    /**
+     * What the website lists: published posts whose publish date has come, newest first (the same time: the later one
+     * first). A published post with a date in the future is scheduled: it appears from that moment (the old website's
+     * "scheduled" status).
+     */
     public function scopeLive(Builder $query): Builder
     {
         return $query->where($this->qualifyColumn('is_published'), true)
+            ->where(fn (Builder $due) => $due
+                ->whereNull($this->qualifyColumn('published_at'))
+                ->orWhere($this->qualifyColumn('published_at'), '<=', now()))
             ->orderByDesc($this->qualifyColumn('published_at'))
             ->orderByDesc($this->qualifyColumn('id'));
     }
@@ -78,6 +86,17 @@ class StorefrontBlogPost extends Model
             ->slug()
             ->limit(200, '')
             ->toString() ?: 'post';
+    }
+
+    /** Published, but not yet live: its date is still to come. */
+    public function isScheduled(): bool
+    {
+        return $this->is_published && $this->published_at !== null && $this->published_at->isFuture();
+    }
+
+    public function comments(): HasMany
+    {
+        return $this->hasMany(StorefrontBlogComment::class);
     }
 
     /**
