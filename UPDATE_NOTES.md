@@ -27,10 +27,10 @@ What was added:
 
 Verification:
 - `StorefrontApiBlogEngagementTest` (17 tests: like and unlike floor, views and that a counter cannot be mass-assigned, only a live post, comment shown at once and e-mail never returned, bad input, replies, hidden comments and comment likes, counters on the post answer, comment limit per visitor, newsletter incl. coming back, per company, key needed, scheduled article by date, the post screen, hide and show, unsubscribe and export, rights); `NoorImportContentTest` (6 new: counters, scheduled post by date, comments with replies out of order, subscribers, second run and unsubscribed kept, dry run and old export). Isolation, ⓘ, translation, badge and migration-name guards pass.
-- Full suite: run once after the last slice.
+- Full suite (after all five slices): 5600 passed, 2 skipped, 0 failed.
 - Not checked: a real browser calling the blog calls (the website side comes with its wiring); MySQL (`GREATEST` is not used: the unlike is a guarded decrement).
 
-Commit status: committed to branch `claude/funny-lamport-a3a61v`; not pushed to `main` (the owner has not asked for it).
+Commit status: committed and pushed to branch `claude/funny-lamport-a3a61v`; not on `main` (the owner has not asked for it).
 
 ## 2026-12-02 (c) — The website's unfinished-form log comes into the ERP: CRM → Unfinished forms, API, 15-minute rule, alerts, import (Noor Solar move)
 
@@ -45,10 +45,10 @@ What was added:
 
 Verification:
 - `FormCaptureTest` (14 tests: what is kept, the same tab, a handled row, bots and bad input, a late beacon, sending the quote form, per-company, the 15-minute rule and one alert, known people, retention, the lead, the screen and its actions, rights, all companies); `NoorImportRequestsTest` (3 new: rows and links, the contact log of a form, second run and an old export); `MultiCompanyIsolationTest`, ⓘ, translation, badge and migration-name guards pass. Pint on my files (shared files only got my own lines).
-- Full suite: run once after the last slice.
+- Full suite (after all five slices): 5600 passed, 2 skipped, 0 failed.
 - Not checked: a real browser sending the beacon (the website side comes with its wiring); MySQL.
 
-Commit status: committed to branch `claude/funny-lamport-a3a61v`; not pushed to `main` (the owner has not asked for it).
+Commit status: committed and pushed to branch `claude/funny-lamport-a3a61v`; not on `main` (the owner has not asked for it).
 
 ## 2026-12-02 (b) — Lead "reached out" tracking comes into the ERP: last contact, tries with no answer, Record contact, contact log import (Noor Solar move)
 
@@ -63,10 +63,10 @@ What the ERP had: `leads.next_follow_up_at` and `follow_up_reminded_at` (= `foll
 
 Verification:
 - `LeadContactTest` (8 tests: service rules, follow-up, no answer, a lead further on, unknown result, the page action, Needs attention, hidden on won/lost); `NoorImportRequestsTest` 47 tests (5 new: columns, history lines, contact log, second run and dry run, an export from before). The ⓘ, translation and lead page tests pass; Pint passes (it also put two imports of the lead files in order).
-- Full suite: run once after the last slice.
+- Full suite (after all five slices): 5600 passed, 2 skipped, 0 failed.
 - Not checked: production data; MySQL (one migration, three simple columns).
 
-Commit status: committed to branch `claude/funny-lamport-a3a61v`; not pushed to `main` (the owner has not asked for it).
+Commit status: committed and pushed to branch `claude/funny-lamport-a3a61v`; not on `main` (the owner has not asked for it).
 
 ## 2026-12-02 (a) — The staff app's stock fields of the website come into the ERP: two availability modes, stock, unit, limit, buying price and the stock ledger (Noor Solar move)
 
@@ -85,7 +85,7 @@ Verification:
 - Full suite: run once after the last slice (see the last entry of this series).
 - Not checked: a real production ledger; MySQL.
 
-Commit status: committed to branch `claude/funny-lamport-a3a61v`; not pushed to `main` (the owner has not asked for it).
+Commit status: committed and pushed to branch `claude/funny-lamport-a3a61v`; not on `main` (the owner has not asked for it).
 
 ## 2026-11-28 (later) — Investor import: bank account columns
 
