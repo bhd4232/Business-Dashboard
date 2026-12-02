@@ -113,9 +113,17 @@ them.
     discount is shown. `showPrice` was **off** by default on the old site and is **on** by default in the ERP, so the
     old value is set on every product explicitly. A product that was set to show a price but has none stays hidden
     (a price of 0 is never published) and is listed.
-  - **Availability:** `IN_STOCK`, `INCOMING` and `ON_REQUEST` become the ERP's "In stock", "Incoming" and "On
-    request" labels; any other value becomes "On request" and is listed. The ERP's stock is 0 for every imported
-    product: the label is what the website shows.
+  - **Availability:** `IN_STOCK`, `INCOMING`, `ON_REQUEST` and `OUT_OF_STOCK` become the ERP's "In stock", "Incoming",
+    "On request" and "Out of stock" labels; any other value becomes "On request" and is listed. A product whose
+    `websiteStockMode` is `AUTO` (the staff app's automatic mode: follow the real stock, "On request" when it is empty)
+    becomes "Follow the stock, 'On request' when empty"; `MANUAL` and `PINNED` keep their label.
+  - **Stock (staff app, website main of 2026-12-01):** `stockQty`, `stockUnit`, `lowStockAt` and `costPriceBdt` become the
+    product's stock, unit, low-stock limit (*reorder level*) and buying price. The old stock ledger (`StockMovement`:
+    IN, SALE, RETURN, ADJUST) becomes ERP stock movements (purchase, sale, return, adjustment) with their own dates, so
+    the ERP's stock is what the old site counted; the customer, price and staff name of a row stay readable in the
+    movement's note. A ledger that does not add up to the stock count (or a count with no ledger) gets one opening
+    movement, or one negative adjustment, to close the gap, and the notes list it. **A product that was already here is
+    never touched**, its stock included. An export from before these columns still imports (no stock, as before).
   - **Minimum order:** the old text (`moq`, `moqBn`) is kept **word for word** as the product's *Minimum order (text
     for the website)* in both languages, and the website prints it. The number the cart enforces is read from it only
     when it is a plain quantity ("10 pcs", "Min. 5 sets", "১০ পিস", "10-50 pcs" reads as 10). Anything else ("31 pcs

@@ -139,6 +139,36 @@ class StorefrontApiProductWebsiteFieldsTest extends TestCase
         $this->api('/api/v1/storefront/products/'.Product::query()->where('sku', 'AUTO1')->value('slug'))->assertNotFound();
     }
 
+    public function test_out_of_stock_is_a_label_that_keeps_the_product_listed(): void
+    {
+        $this->product('Sold out but shown', 'OOS1', ['stock' => 0, 'availability_mode' => Product::AVAILABILITY_OUT_OF_STOCK]);
+
+        $card = collect($this->api('/api/v1/storefront/products')->assertOk()->json('data'))->keyBy('sku')['OOS1'];
+
+        $this->assertSame('out_of_stock', $card['availability']);
+        $this->assertSame('out_of_stock', $card['stock_status']);
+        $this->assertFalse($card['orderable'], 'the label never makes it buyable');
+    }
+
+    public function test_follow_the_stock_with_on_request_when_empty_shows_the_stock_while_there_is_some(): void
+    {
+        $this->product('Has stock', 'AUTOREQ-IN', ['stock' => 8, 'availability_mode' => Product::AVAILABILITY_AUTO_ON_REQUEST]);
+        $this->product('Has no stock', 'AUTOREQ-OUT', ['stock' => 0, 'availability_mode' => Product::AVAILABILITY_AUTO_ON_REQUEST]);
+        $this->product('Pre-order', 'AUTOREQ-PRE', ['stock' => 0, 'is_preorder' => true, 'availability_mode' => Product::AVAILABILITY_AUTO_ON_REQUEST]);
+        $this->product('Plain follow', 'FOLLOW', ['stock' => 0]);
+
+        $listed = collect($this->api('/api/v1/storefront/products')->assertOk()->json('data'))->keyBy('sku');
+
+        // Listed even when empty, unlike the plain "follow the stock" product.
+        $this->assertEqualsCanonicalizing(['AUTOREQ-IN', 'AUTOREQ-OUT', 'AUTOREQ-PRE'], $listed->keys()->all());
+        $this->assertNull($listed['AUTOREQ-IN']['availability'], 'with stock the stock speaks');
+        $this->assertSame('in_stock', $listed['AUTOREQ-IN']['stock_status']);
+        $this->assertTrue($listed['AUTOREQ-IN']['orderable']);
+        $this->assertSame('on_request', $listed['AUTOREQ-OUT']['availability']);
+        $this->assertFalse($listed['AUTOREQ-OUT']['orderable']);
+        $this->assertNull($listed['AUTOREQ-PRE']['availability'], 'a pre-order is open, so it is not "on request"');
+    }
+
     public function test_the_category_count_includes_labelled_products(): void
     {
         $category = Category::query()->create(['name' => 'Inverters', 'slug' => 'inverters', 'is_active' => true]);

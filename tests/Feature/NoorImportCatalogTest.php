@@ -10,6 +10,7 @@ use App\Models\Product;
 use App\Models\ProductDocument;
 use App\Models\ProductReview;
 use App\Models\ProductSpec;
+use App\Models\StockMovement;
 use App\Models\StorefrontSetting;
 use App\Services\CompanyContext;
 use App\Services\NoorImport\ExportFile;
@@ -211,14 +212,15 @@ class NoorImportCatalogTest extends TestCase
         $this->assertSame('২ সপ্তাহ', $jinko->translated('lead_time', 'bn'));
         $this->assertSame('Jinko 620W', $jinko->meta_title);
         $this->assertSame('Buy Jinko 620W', $jinko->meta_description);
-        $this->assertSame(Product::AVAILABILITY_IN_STOCK, $jinko->availability_mode);
+        // Its stock mode on the old site is AUTO (follow the real stock, "On request" when empty), whatever its label says.
+        $this->assertSame(Product::AVAILABILITY_AUTO_ON_REQUEST, $jinko->availability_mode);
         $this->assertSame(10, $jinko->moq);
         $this->assertTrue($jinko->is_active);
         $this->assertSame('2025-03-01', $jinko->created_at->format('Y-m-d'));
         $this->assertSame(Category::query()->where('slug', 'solar-panels')->value('id'), $jinko->category_id);
         $this->assertSame('JKM620N', $jinko->sku);
         $this->assertSame(Product::STATUS_AVAILABLE, $jinko->status);
-        $this->assertSame(0, (int) $jinko->stock);
+        $this->assertSame(12, (int) $jinko->stock, 'the stock the old site counted (its ledger is imported)');
     }
 
     public function test_the_one_old_price_becomes_the_list_and_the_sale_price_so_no_discount_shows(): void
@@ -262,6 +264,132 @@ class NoorImportCatalogTest extends TestCase
         $this->import(dryRun: false);
 
         $this->assertFalse(Product::query()->where('slug', 'growatt-10kw')->sole()->is_active);
+    }
+
+    // ------------------------------------------------------------ the staff app's stock fields (Noor Solar move, step 8)
+
+    public function test_the_unit_the_buying_price_and_the_low_stock_limit_are_kept(): void
+    {
+        $this->import(dryRun: false);
+
+        $jinko = Product::query()->where('slug', 'jinko-620w')->sole();
+        $this->assertSame('pcs', $jinko->unit);
+        $this->assertEquals(17500, $jinko->cost_price);
+        $this->assertSame(5, $jinko->reorder_level);
+
+        $growatt = Product::query()->where('slug', 'growatt-10kw')->sole();
+        $this->assertSame('sets', $growatt->unit);
+        $this->assertEquals(0, $growatt->cost_price, 'no buying price on the old site: the ERP default');
+        $this->assertSame(0, $growatt->reorder_level);
+    }
+
+    public function test_the_old_automatic_stock_mode_and_the_out_of_stock_label_have_their_own_availability(): void
+    {
+        $path = $this->export(function (array &$document): void {
+            $document['tables']['Product'][3]['stockStatus'] = 'OUT_OF_STOCK'; // growatt-10kw, MANUAL
+        });
+
+        $this->import(dryRun: false, path: $path);
+
+        $this->assertSame(Product::AVAILABILITY_AUTO_ON_REQUEST, Product::query()->where('slug', 'jinko-620w')->value('availability_mode'));
+        $this->assertSame(Product::AVAILABILITY_OUT_OF_STOCK, Product::query()->where('slug', 'growatt-10kw')->value('availability_mode'));
+        // PINNED is a fixed label: it follows the old status (INCOMING), not the stock.
+        $this->assertSame(Product::AVAILABILITY_INCOMING, Product::query()->where('slug', 'longi-550w')->value('availability_mode'));
+    }
+
+    public function test_the_old_stock_ledger_becomes_stock_movements_and_the_stock_is_what_the_old_site_counted(): void
+    {
+        $report = $this->import(dryRun: false);
+
+        $jinko = Product::query()->where('slug', 'jinko-620w')->sole();
+        $movements = StockMovement::query()->where('product_id', $jinko->getKey())->orderBy('created_at')->get();
+
+        $this->assertSame(['purchase', 'sale', 'return', 'adjustment'], $movements->pluck('type')->all());
+        $this->assertSame([20, 5, 1, -4], $movements->pluck('quantity')->all());
+        $this->assertSame(12, (int) $jinko->fresh()->stock, '20 - 5 + 1 - 4');
+        $this->assertSame('2026-11-10', $movements[1]->created_at->format('Y-m-d'), 'each movement keeps its own date');
+
+        // What the ERP has no column for stays readable in the note; an adjustment has its reason.
+        $this->assertStringContainsString('Customer: Rahim Traders, 01711111111', $movements[1]->note);
+        $this->assertStringContainsString('Unit price: BDT 21,000', $movements[1]->note);
+        $this->assertStringContainsString('Recorded by staff@noorsolaren.com on the old website', $movements[1]->note);
+        $this->assertSame('Four panels cracked in the warehouse', $movements[3]->reason);
+
+        $this->assertSame(9, $report->total('stock_movement', ImportReport::CREATED), 'jinko 4, longi 3 (two and the adjustment), growatt 1 opening, plus nothing for the other products');
+    }
+
+    public function test_a_product_with_a_stock_count_but_no_ledger_gets_one_opening_movement(): void
+    {
+        $this->import(dryRun: false);
+
+        $growatt = Product::query()->where('slug', 'growatt-10kw')->sole();
+        $movements = StockMovement::query()->where('product_id', $growatt->getKey())->get();
+
+        $this->assertCount(1, $movements);
+        $this->assertSame('opening', $movements[0]->type);
+        $this->assertSame(7, (int) $growatt->fresh()->stock);
+    }
+
+    public function test_a_ledger_that_does_not_add_up_is_matched_to_the_stock_count_and_listed(): void
+    {
+        $report = $this->import(dryRun: false);
+
+        $longi = Product::query()->where('slug', 'longi-550w')->sole();
+
+        // IN 10, SALE 3 = 7, but the old site counted 2: one adjustment of -5 closes the gap.
+        $this->assertSame(2, (int) $longi->fresh()->stock);
+        $adjustment = StockMovement::query()->where('product_id', $longi->getKey())->where('type', 'adjustment')->sole();
+        $this->assertSame(-5, $adjustment->quantity);
+        $this->assertNotEmpty($adjustment->reason);
+        $this->assertStringContainsString('added up to 7 but the old stock count was 2', implode("\n", $report->notes()['product']));
+    }
+
+    public function test_the_stock_of_a_product_that_was_already_here_is_never_touched(): void
+    {
+        $erp = Product::query()->create(['name' => 'ERP original', 'sku' => 'ERP-100', 'price' => 5, 'sale_price' => 5, 'stock' => 3]);
+
+        $this->import(dryRun: false);
+
+        $this->assertSame(3, (int) $erp->fresh()->stock, 'the old count of 9 is not added');
+        $this->assertSame(0, StockMovement::query()->where('product_id', $erp->getKey())->count());
+    }
+
+    public function test_a_second_run_makes_no_stock_movement_twice(): void
+    {
+        $this->import(dryRun: false);
+        $count = StockMovement::query()->count();
+        $stock = (int) Product::query()->where('slug', 'jinko-620w')->value('stock');
+
+        $this->import(dryRun: false);
+
+        $this->assertGreaterThan(0, $count);
+        $this->assertSame($count, StockMovement::query()->count());
+        $this->assertSame($stock, (int) Product::query()->where('slug', 'jinko-620w')->value('stock'));
+    }
+
+    public function test_an_export_from_before_the_stock_fields_still_imports_without_stock(): void
+    {
+        $path = $this->export(function (array &$document): void {
+            foreach ($document['tables']['Product'] as &$product) {
+                unset($product['stockQty'], $product['stockUnit'], $product['lowStockAt'], $product['costPriceBdt'], $product['websiteStockMode']);
+            }
+            unset($product);
+            unset($document['tables']['StockMovement']);
+        });
+
+        $this->import(dryRun: false, path: $path);
+
+        $this->assertSame(0, StockMovement::query()->count());
+        $this->assertSame(0, (int) Product::query()->where('slug', 'jinko-620w')->value('stock'));
+        $this->assertSame(Product::AVAILABILITY_IN_STOCK, Product::query()->where('slug', 'jinko-620w')->value('availability_mode'));
+    }
+
+    public function test_a_dry_run_writes_no_stock_movement(): void
+    {
+        $report = $this->import(dryRun: true);
+
+        $this->assertSame(0, StockMovement::query()->count());
+        $this->assertSame(9, $report->total('stock_movement', ImportReport::CREATED));
     }
 
     public function test_the_minimum_order_is_read_and_the_ones_that_cannot_be_read_are_listed(): void

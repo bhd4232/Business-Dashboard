@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductDocument;
 use App\Models\ProductSpec;
+use App\Models\StockMovement;
 use App\Services\NoorImport\ImportContext;
 use App\Services\NoorImport\Importer;
 use App\Services\NoorImport\ImportReport;
@@ -34,6 +35,15 @@ class ProductImporter extends Importer
         'IN_STOCK' => Product::AVAILABILITY_IN_STOCK,
         'INCOMING' => Product::AVAILABILITY_INCOMING,
         'ON_REQUEST' => Product::AVAILABILITY_ON_REQUEST,
+        'OUT_OF_STOCK' => Product::AVAILABILITY_OUT_OF_STOCK,
+    ];
+
+    /** Old stock-ledger type => the ERP's stock movement type. */
+    private const MOVEMENT_TYPES = [
+        'IN' => 'purchase',
+        'SALE' => 'sale',
+        'RETURN' => 'return',
+        'ADJUST' => 'adjustment',
     ];
 
     /** Old document key => the ERP's document kind, in the order the old product page printed them. */
@@ -55,6 +65,7 @@ class ProductImporter extends Importer
     {
         $images = $this->grouped($context->export->rows('ProductImage'));
         $specs = $this->grouped($context->export->rows('ProductSpec'));
+        $movements = $this->groupedBy($context->export->rows('StockMovement'), 'productId');
         $featured = [];
 
         foreach ($context->export->rows('Product') as $row) {
@@ -93,10 +104,10 @@ class ProductImporter extends Importer
                 }
             }
 
-            $made = ['image' => 0, 'spec' => 0, 'document' => 0];
+            $made = ['image' => 0, 'spec' => 0, 'document' => 0, 'stock_movement' => 0];
 
-            $product = $this->create($context, $id, function () use ($context, $row, $id, $name, $slug, $images, $specs, &$made): Product {
-                return $this->make($context, $row, $id, $name, $slug, $images[$id] ?? [], $specs[$id] ?? [], $made);
+            $product = $this->create($context, $id, function () use ($context, $row, $id, $name, $slug, $images, $specs, $movements, &$made): Product {
+                return $this->make($context, $row, $id, $name, $slug, $images[$id] ?? [], $specs[$id] ?? [], $movements[$id] ?? [], $made);
             });
 
             if ($product === null) {
@@ -104,6 +115,12 @@ class ProductImporter extends Importer
             }
 
             foreach ($made as $part => $count) {
+                if ($part === 'stock_movement') {
+                    $context->report->count('stock_movement', ImportReport::CREATED, $count);
+
+                    continue;
+                }
+
                 $context->report->count('product_'.$part, ImportReport::CREATED, $count);
             }
 
@@ -121,9 +138,10 @@ class ProductImporter extends Importer
      * @param  array<string, mixed>  $row
      * @param  list<array<string, mixed>>  $images
      * @param  list<array<string, mixed>>  $specs
+     * @param  list<array<string, mixed>>  $movements  the old stock ledger of this product, oldest first
      * @param  array<string, int>  $made  what was made besides the product itself
      */
-    private function make(ImportContext $context, array $row, string $id, string $name, string $slug, array $images, array $specs, array &$made): Product
+    private function make(ImportContext $context, array $row, string $id, string $name, string $slug, array $images, array $specs, array $movements, array &$made): Product
     {
         $price = max(0, (int) ($row['priceBdt'] ?? 0));
         $showPrice = ($row['showPrice'] ?? false) === true;
@@ -177,7 +195,22 @@ class ProductImporter extends Importer
             $product->created_at = Carbon::parse((string) $row['createdAt']);
         }
 
+        // The staff app's stock fields: the unit, the buying price and the low-stock limit have a home in the ERP.
+        if (filled($row['stockUnit'] ?? null)) {
+            $product->unit = $this->text($row['stockUnit'], 50);
+        }
+
+        if (is_numeric($row['costPriceBdt'] ?? null)) {
+            $product->cost_price = max(0, (int) $row['costPriceBdt']);
+        }
+
+        if (is_numeric($row['lowStockAt'] ?? null)) {
+            $product->reorder_level = max(0, (int) $row['lowStockAt']);
+        }
+
         $product->save();
+
+        $this->stock($context, $product, $row, $movements, $made);
 
         foreach ($specs as $spec) {
             $label = trim((string) ($spec['label'] ?? ''));
@@ -275,6 +308,11 @@ class ProductImporter extends Importer
     /** @param array<string, mixed> $row */
     private function availability(array $row, string $name, ImportContext $context): string
     {
+        // The old "automatic" stock mode follows the real stock and shows "On request" when it is empty.
+        if (strtoupper(trim((string) ($row['websiteStockMode'] ?? ''))) === 'AUTO') {
+            return Product::AVAILABILITY_AUTO_ON_REQUEST;
+        }
+
         $status = strtoupper(trim((string) ($row['stockStatus'] ?? '')));
 
         if (isset(self::AVAILABILITY[$status])) {
@@ -284,6 +322,99 @@ class ProductImporter extends Importer
         $context->report->note($this->entity(), __('Product ":name" has the stock status ":status", which is not known: set to "on request".', ['name' => $name, 'status' => $status]));
 
         return Product::AVAILABILITY_ON_REQUEST;
+    }
+
+    /**
+     * The old stock ledger becomes the ERP's stock movements (purchase, sale, return, adjustment), each with its own
+     * date, so the ERP's stock is what the old site counted. The old table's customer, price and staff name have no
+     * column of their own here: they are kept in the movement's note. When the ledger does not add up to the old
+     * stock count (or there is no ledger at all), one opening movement (or a negative adjustment) closes the gap.
+     * Only a product made by this import gets any of it: the stock of a product that was already here is never touched.
+     *
+     * @param  array<string, mixed>  $row
+     * @param  list<array<string, mixed>>  $movements
+     * @param  array<string, int>  $made
+     */
+    private function stock(ImportContext $context, Product $product, array $row, array $movements, array &$made): void
+    {
+        if (! array_key_exists('stockQty', $row) && $movements === []) {
+            return;
+        }
+
+        $target = (int) ($row['stockQty'] ?? 0);
+        $sum = 0;
+        $earliest = $this->dateOf($row['createdAt'] ?? null) ?? now();
+        $latest = $earliest;
+        $ready = [];
+
+        foreach ($movements as $movement) {
+            $type = self::MOVEMENT_TYPES[strtoupper(trim((string) ($movement['type'] ?? '')))] ?? null;
+            $quantity = (int) ($movement['quantity'] ?? 0);
+
+            if ($type === null || $quantity === 0) {
+                $context->report->count('stock_movement', ImportReport::SKIPPED);
+
+                continue;
+            }
+
+            $at = $this->dateOf($movement['createdAt'] ?? null) ?? $earliest;
+            $earliest = $at->lt($earliest) ? $at : $earliest;
+            $latest = $at->gt($latest) ? $at : $latest;
+            $sum += $type === 'sale' ? -abs($quantity) : ($type === 'adjustment' ? $quantity : abs($quantity));
+            $ready[] = [$type, $quantity, $at, $this->movementNote($movement), $this->text($movement['note'] ?? null, 500)];
+        }
+
+        $gap = $target - $sum;
+
+        if ($gap > 0) {
+            $this->saveMovement($product, 'opening', $gap, $earliest->copy()->subSecond(), 'Stock carried over from the old website.', null);
+            $made['stock_movement']++;
+        }
+
+        foreach ($ready as [$type, $quantity, $at, $note, $reason]) {
+            $this->saveMovement($product, $type, $quantity, $at, $note, $reason);
+            $made['stock_movement']++;
+        }
+
+        if ($gap < 0) {
+            $this->saveMovement($product, 'adjustment', $gap, $latest->copy()->addSecond(), 'The old website counted less stock than its own ledger adds up to.', 'Matched to the old website\'s stock count');
+            $made['stock_movement']++;
+            $context->report->note($this->entity(), __('Product ":name": the old stock ledger added up to :ledger but the old stock count was :count: one adjustment of :gap matches it.', ['name' => $product->name, 'ledger' => $sum, 'count' => $target, 'gap' => $gap]));
+        }
+    }
+
+    private function saveMovement(Product $product, string $type, int $quantity, Carbon $at, string $note, ?string $reason): void
+    {
+        $movement = new StockMovement([
+            'product_id' => $product->getKey(),
+            'type' => $type,
+            'quantity' => $quantity,
+            // An adjustment has to say why; the old ledger asked for the same.
+            'reason' => $type === 'adjustment' ? ($reason ?? 'Imported from the old website') : null,
+            'note' => Str::limit($note, 1000, ''),
+        ]);
+        // What happened on the old website already happened: it is recorded, not re-checked against today's stock.
+        $movement->allowNegativeStock = true;
+        $movement->created_at = $at;
+        $movement->updated_at = $at;
+        $movement->save();
+    }
+
+    /**
+     * The movement's note: the old note, who it was for, the price, and who recorded it.
+     *
+     * @param  array<string, mixed>  $movement
+     */
+    private function movementNote(array $movement): string
+    {
+        $who = collect([$this->text($movement['customerName'] ?? null, 120), $this->text($movement['customerPhone'] ?? null, 30)])->filter()->implode(', ');
+
+        return collect([
+            $this->text($movement['note'] ?? null, 500),
+            $who !== '' ? 'Customer: '.$who : null,
+            is_numeric($movement['unitPriceBdt'] ?? null) ? 'Unit price: BDT '.number_format((int) $movement['unitPriceBdt']) : null,
+            $this->text($movement['actor'] ?? null, 120) !== null ? 'Recorded by '.$this->text($movement['actor'], 120).' on the old website' : null,
+        ])->filter()->implode(' · ');
     }
 
     /** @param array<string, mixed> $row */

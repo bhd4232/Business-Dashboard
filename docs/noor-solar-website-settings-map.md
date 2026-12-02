@@ -55,7 +55,10 @@ Photo slot names: `warehouse`, `pallet_stock`, `container_unloading`, `delivery`
 | Old field | In the ERP |
 | --- | --- |
 | `model` | `model_number` |
-| `stockStatus` IN_STOCK / INCOMING / ON_REQUEST | `availability_mode` `in_stock` / `incoming` / `on_request` (`auto` follows the stock) |
+| `stockStatus` IN_STOCK / INCOMING / ON_REQUEST / OUT_OF_STOCK | `availability_mode` `in_stock` / `incoming` / `on_request` / `out_of_stock` (`auto` follows the stock) |
+| `websiteStockMode` AUTO / MANUAL / PINNED | AUTO → `availability_mode` `auto_on_request` (follow the stock, "On request" when empty); MANUAL and PINNED → the label above |
+| `stockQty`, `StockMovement` (IN / SALE / RETURN / ADJUST) | `products.stock` through ERP stock movements (purchase / sale / return / adjustment; the ledger is imported, a gap becomes an opening or adjustment movement) |
+| `stockUnit`, `lowStockAt`, `costPriceBdt` | `unit`, `reorder_level`, `cost_price` |
 | `leadTime` / `leadTimeBn` | `lead_time` (+ Bangla) |
 | `showPrice` (default **off** in the old site, default **on** in the ERP) | `show_price` — the import must set it explicitly for every product |
 | `shortDescription`, `description`, `metaTitle`, `metaDescription` (+ Bn) | `short_description`, `description`, `meta_title`, `meta_description` (+ Bangla) |

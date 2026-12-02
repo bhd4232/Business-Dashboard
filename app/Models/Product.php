@@ -31,9 +31,12 @@ class Product extends Model
 
     /**
      * How the Next.js website labels a product's availability. `auto` (the default, and every product that existed
-     * before) follows the stock ledger: a product with no stock and no pre-order is not shown. The other three are
-     * the owner's own label: the product stays on the website with no stock and the website shows that label (a
-     * product sold by quotation, or one that is on its way). The label never changes stock or what checkout allows.
+     * before) follows the stock ledger: a product with no stock and no pre-order is not shown. `in_stock`,
+     * `incoming`, `on_request` and `out_of_stock` are the owner's own label: the product stays on the website with
+     * no stock and the website shows that label (a product sold by quotation, one that is on its way, or one that is
+     * sold out but kept listed). `auto_on_request` follows the stock while there is some and shows "On request" when
+     * there is none, instead of hiding the product (the old website's "automatic" stock mode, Noor Solar move,
+     * step 8). The label never changes stock or what checkout allows.
      */
     public const AVAILABILITY_AUTO = 'auto';
 
@@ -43,11 +46,17 @@ class Product extends Model
 
     public const AVAILABILITY_ON_REQUEST = 'on_request';
 
+    public const AVAILABILITY_OUT_OF_STOCK = 'out_of_stock';
+
+    public const AVAILABILITY_AUTO_ON_REQUEST = 'auto_on_request';
+
     public const AVAILABILITY_MODES = [
         self::AVAILABILITY_AUTO => 'Follow the stock',
+        self::AVAILABILITY_AUTO_ON_REQUEST => 'Follow the stock, "On request" when empty',
         self::AVAILABILITY_IN_STOCK => 'In stock',
         self::AVAILABILITY_INCOMING => 'Incoming',
         self::AVAILABILITY_ON_REQUEST => 'On request',
+        self::AVAILABILITY_OUT_OF_STOCK => 'Out of stock',
     ];
 
     /** Columns that change what a visitor sees on the website's product page; a change to one tells the website to refresh. */
@@ -222,14 +231,33 @@ class Product extends Model
         return $this->hasMany(ProductDocument::class)->orderBy('sort_order')->orderBy('id');
     }
 
-    /** The owner labelled the availability by hand (in stock / incoming / on request) instead of following the stock. */
+    /** The owner labelled the availability by hand (in stock / incoming / on request / out of stock) instead of following the stock. */
     public function hasManualAvailability(): bool
     {
         return in_array($this->availability_mode, [
             self::AVAILABILITY_IN_STOCK,
             self::AVAILABILITY_INCOMING,
             self::AVAILABILITY_ON_REQUEST,
+            self::AVAILABILITY_OUT_OF_STOCK,
         ], true);
+    }
+
+    /**
+     * The label the website API sends as `availability`: the owner's own label, or null while the product follows the
+     * stock (then `stock_status` is the answer). In "follow the stock, On request when empty" mode it is null while
+     * there is stock or a pre-order, and "on_request" otherwise, so the product stays listed instead of being hidden.
+     */
+    public function effectiveAvailability(): ?string
+    {
+        if ($this->hasManualAvailability()) {
+            return $this->availability_mode;
+        }
+
+        if ($this->availability_mode === self::AVAILABILITY_AUTO_ON_REQUEST) {
+            return (int) $this->stock > 0 || $this->is_preorder ? null : self::AVAILABILITY_ON_REQUEST;
+        }
+
+        return null;
     }
 
     /** False when the owner turned "Show the price on the website" off: no price is sent and the product is quotation-only. */

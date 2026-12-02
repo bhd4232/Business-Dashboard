@@ -3,6 +3,7 @@
 namespace App\Services\NoorImport;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Throwable;
@@ -47,6 +48,45 @@ abstract class Importer
         }
 
         return $limit !== null ? Str::limit($text, $limit, '') : $text;
+    }
+
+    /** An ISO date of the old database as a Carbon date; null when it is empty or cannot be read. */
+    protected function dateOf(mixed $value): ?Carbon
+    {
+        if (blank($value)) {
+            return null;
+        }
+
+        try {
+            return Carbon::parse((string) $value);
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * Rows of one old table gathered by the column that points at their owner, oldest first (by `$order`: a number
+     * compares as a number, text such as an ISO date as text).
+     *
+     * @param  list<array<string, mixed>>  $rows
+     * @return array<string, list<array<string, mixed>>>
+     */
+    protected function groupedBy(array $rows, string $key, string $order = 'createdAt'): array
+    {
+        usort($rows, function (array $a, array $b) use ($order): int {
+            $left = $a[$order] ?? '';
+            $right = $b[$order] ?? '';
+
+            return is_numeric($left) && is_numeric($right) ? $left <=> $right : strcmp((string) $left, (string) $right);
+        });
+
+        $grouped = [];
+
+        foreach ($rows as $row) {
+            $grouped[(string) ($row[$key] ?? '')][] = $row;
+        }
+
+        return $grouped;
     }
 
     /**

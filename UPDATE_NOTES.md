@@ -1,5 +1,24 @@
 # Update Notes
 
+## 2026-12-02 (a) — The staff app's stock fields of the website come into the ERP: two availability modes, stock, unit, limit, buying price and the stock ledger (Noor Solar move)
+
+The website's `main` of 2026-12-01 (staff app, PR #7 and others) added columns and tables to its database. Owner: bring every new column and field into the ERP. This is the first slice (product stock); the lead tracking, the unfinished-form log and the blog engagement follow as their own entries.
+
+What the website added to `Product`: `stockQty`, `stockUnit`, `lowStockAt`, `costPriceBdt`, `websiteStockMode` (`MANUAL` | `AUTO` | `PINNED`), the new `stockStatus` value `OUT_OF_STOCK`, and the table `StockMovement` (IN, SALE, RETURN, ADJUST, with the balance, price, customer, quote and staff name).
+
+What the ERP already had: stock (a ledger of stock movements, `products.stock` is its sum), `unit`, `reorder_level`, `cost_price`. What it did not have: the website's two ways of showing the stock label. So:
+- `Product::AVAILABILITY_OUT_OF_STOCK` (`out_of_stock`, a label like "In stock": the product stays listed with no stock) and `Product::AVAILABILITY_AUTO_ON_REQUEST` (`auto_on_request`: follow the stock; with none the product stays listed as "On request"). `Product::effectiveAvailability()` is the one rule; the storefront API's `availability` uses it. The form's *Availability on the website* offers both; its ⓘ text says so. No migration (the column is a string).
+- `ProductImporter` reads the five columns: unit, reorder level, cost price, and `AUTO` → `auto_on_request`, otherwise the label of `stockStatus` (`OUT_OF_STOCK` included). The old ledger becomes stock movements in date order (purchase, sale, return, adjustment); the row's customer, price and staff name are kept in the movement's note as plain English text; an adjustment keeps its reason. A ledger that does not add up to `stockQty`, or a count with no ledger, gets one opening movement (before the first row) or one negative adjustment (after the last), and the notes say it. Only a product made by the import gets stock; **an existing product's stock is never touched**. An export without the new columns imports as before (stock 0).
+- `Importer` has two small shared helpers (`dateOf`, `groupedBy`) the next importers use.
+- `docs/api/storefront-api.md`, `docs/noor-solar-import.md` and the settings map say so.
+
+Verification:
+- `NoorImportCatalogTest` has 8 new tests (kept unit/limit/cost, the two modes, the ledger with dates and notes, opening movement, gap adjustment and its note, existing product untouched, second run creates nothing, an old export, a dry run writes none); the fixture has the new columns and six ledger rows. `StorefrontApiProductWebsiteFieldsTest` and `ProductWebsiteFieldsFormTest` have 3 new tests for the two modes. 167 import tests and the translation, ⓘ and product tests pass; Pint passes on the files changed.
+- Full suite: run once after the last slice (see the last entry of this series).
+- Not checked: a real production ledger; MySQL.
+
+Commit status: committed to branch `claude/funny-lamport-a3a61v`; not pushed to `main` (the owner has not asked for it).
+
 ## 2026-11-28 (later) — Investor import: bank account columns
 
 Owner asked whether the import can match bank account details (the INV 1 sheet has A/C Name, Bank, Branch, A/C Number, Routing). It could not: the five columns were "ignored". Answer chosen by the owner: **approved at once**. Done: `config/investor_import.php` aliases + sample CSV, `investor_drafts.bank_*` columns (migration `2026_11_28_110000_add_bank_account_to_investor_drafts`), `InvestorDraft::bankIssues()` (all five or none; 9-digit routing) in `blockingIssues()`, `InvestorImportService` (routing padded to 9 digits with a note, Excel-rounded account numbers flagged, notes for an existing investor, account made in `confirm()`), `InvestorBankAccountService::addImported()` / `hasAccountNumber()` / `defaultAccount()` and `approve($account, $by, $makeDefault)`, a **Bank account** section and toggleable columns on the draft review, "Import" as a source label on the Payment accounts tab.

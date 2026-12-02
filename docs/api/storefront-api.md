@@ -131,9 +131,10 @@ collection_kinds, rating{average,count}, created_at`. `key_specs` is the first t
   `model` is the maker's model / part number. `short_description`, `lead_time` and `moq_text` are plain text in the visitor's
   language (see §2.1). `moq_text` is the minimum order as the owner words it ("31 pcs (1 Pallet)"), only text for the page and
   the card: `null` when none was written; `moq` stays the whole number the cart enforces. `availability` is `null` while the product follows the stock (then `stock_status` is the
-  answer) or the owner's own label `in_stock`, `incoming` or `on_request`. A labelled product **stays in every list
-  with no stock** (a quotation-only product); a product that follows the stock is hidden at zero stock and no
-  pre-order, as before. The label never changes `stock` or `orderable`: a product with no stock is not orderable
+  answer) or the owner's own label `in_stock`, `incoming`, `on_request` or `out_of_stock`. A labelled product **stays
+  in every list with no stock** (a quotation-only product, or a sold-out one kept visible); a product that follows the
+  stock is hidden at zero stock and no pre-order, as before. A fifth mode, *follow the stock, "On request" when empty*, is
+  `null` while there is stock or a pre-order and `on_request` otherwise, and the product stays listed either way. The label never changes `stock` or `orderable`: a product with no stock is not orderable
   whatever its label says.
 * **Show the price** (admin: *Show the price on the website*, on by default). With it off, `price_visible` is
   `false`; `price`, `sale_price` and `selling_price` are `null`, `has_discount` is `false`, `discount_percent` is

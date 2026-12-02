@@ -104,7 +104,21 @@ class ProductWebsiteFieldsFormTest extends TestCase
         $this->assertNull($product->translationFor('meta_description', 'bn'), 'a Bangla version nobody wrote stays empty');
     }
 
-    public function test_an_availability_that_is_not_one_of_the_four_is_refused(): void
+    public function test_the_two_new_availability_modes_can_be_chosen(): void
+    {
+        $product = $this->product();
+
+        foreach ([Product::AVAILABILITY_OUT_OF_STOCK, Product::AVAILABILITY_AUTO_ON_REQUEST] as $mode) {
+            Livewire::test(EditProduct::class, ['record' => $product->getKey()])
+                ->fillForm(['availability_mode' => $mode])
+                ->call('save')
+                ->assertHasNoFormErrors();
+
+            $this->assertSame($mode, $product->fresh()->availability_mode);
+        }
+    }
+
+    public function test_an_availability_that_is_not_one_of_the_six_is_refused(): void
     {
         $product = $this->product();
 

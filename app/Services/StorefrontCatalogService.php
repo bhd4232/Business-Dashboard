@@ -113,9 +113,9 @@ class StorefrontCatalogService
                 $product->isLowStock() => 'low_stock',
                 default => 'in_stock',
             },
-            // The owner's own label (in_stock | incoming | on_request), or null while the product follows the stock
+            // The owner's own label (in_stock | incoming | on_request | out_of_stock), or null while the product follows the stock
             // (then `stock_status` above is the answer).
-            'availability' => $product->hasManualAvailability() ? $product->availability_mode : null,
+            'availability' => $product->effectiveAvailability(),
             'lead_time' => $product->translated('lead_time'),
             // The first rows of the specification table, for the key facts a listing card prints under the name.
             'key_specs' => $product->specs->take(self::CARD_SPEC_COUNT)->map(fn (ProductSpec $spec): array => [
