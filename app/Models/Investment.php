@@ -25,7 +25,7 @@ class Investment extends Model
 
     public const STATUSES = [self::STATUS_PENDING => 'Waiting for the money', self::STATUS_ACTIVE => 'Active', self::STATUS_WITHDRAWN => 'Withdrawn'];
 
-    protected $fillable = ['company_id', 'project_id', 'group_member_id', 'investor_id', 'amount', 'status', 'withdrawn_at', 'withdrawal_voucher_id', 'withdrawal_note', 'payment_method', 'payment_reference', 'invested_at', 'override_reason', 'received_by', 'voucher_id', 'tenor_months', 'maturity_date', 'confirmed_at', 'confirmed_by'];
+    protected $fillable = ['company_id', 'project_id', 'group_member_id', 'investor_id', 'co_investor_id', 'amount', 'status', 'withdrawn_at', 'withdrawal_voucher_id', 'withdrawal_note', 'payment_method', 'payment_reference', 'invested_at', 'override_reason', 'received_by', 'voucher_id', 'tenor_months', 'maturity_date', 'confirmed_at', 'confirmed_by'];
 
     protected $attributes = ['status' => self::STATUS_ACTIVE];
 
@@ -102,6 +102,9 @@ class Investment extends Model
             }
 
             $investment->company_id = $project->company_id;
+
+            // A joint (second) investor (owner 2026-11-28): another investor of the same company.
+            self::checkJointInvestor($investment->investor_id, $investment->co_investor_id, $project->company_id);
 
             // Money goes into a GROUP, not into one of its projects
             // (16_INVESTOR_GROUPS_PLAN.md). A project of a group holds only the
@@ -195,6 +198,38 @@ class Investment extends Model
     public function scopePending($query)
     {
         return $query->where('status', self::STATUS_PENDING);
+    }
+
+    /** The second investor who holds this investment together with `investor` (one amount, one payout to the main investor). */
+    public function coInvestor()
+    {
+        return $this->belongsTo(Investor::class, 'co_investor_id');
+    }
+
+    /** "A & B" when the investment is held jointly, otherwise just the main investor's name. */
+    public function holderNames(): string
+    {
+        return collect([$this->investor?->name, $this->coInvestor?->name])->filter()->implode(' & ');
+    }
+
+    /**
+     * The joint investor must be another investor of the same company. Shared by an investment and a group member.
+     */
+    public static function checkJointInvestor(mixed $investorId, mixed $coInvestorId, mixed $companyId): void
+    {
+        if (blank($coInvestorId)) {
+            return;
+        }
+
+        if ((int) $coInvestorId === (int) $investorId) {
+            throw ValidationException::withMessages(['co_investor_id' => __('The joint investor must be a different person from the main investor.')]);
+        }
+
+        $co = Investor::query()->withoutGlobalScopes()->find($coInvestorId);
+
+        if (! $co || (int) $co->company_id !== (int) $companyId) {
+            throw ValidationException::withMessages(['co_investor_id' => __('The joint investor must belong to the same company.')]);
+        }
     }
 
     public function scopeActive($query)

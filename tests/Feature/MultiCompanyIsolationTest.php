@@ -102,6 +102,7 @@ use App\Models\OrderExtraShipment;
 use App\Models\OrderExtraShipmentItem;
 use App\Models\OrderItem;
 use App\Models\OrderPayment;
+use App\Models\OrderSample;
 use App\Models\PayoutBatch;
 use App\Models\PayoutBatchItem;
 use App\Models\Product;
@@ -191,7 +192,7 @@ class MultiCompanyIsolationTest extends TestCase
             CourierProvider::class, CourierStatusLog::class, CourierWebhookLog::class, CourierReturn::class,
             Customer::class, CustomerPayment::class, Expense::class, ExpenseCategory::class,
             CustomerRiskProfile::class, CustomerRiskEvent::class, CustomerRiskReview::class, FraudCheck::class,
-            Order::class, OrderItem::class, OrderPayment::class, OrderCost::class,
+            Order::class, OrderItem::class, OrderPayment::class, OrderCost::class, OrderSample::class,
             DeliveryChallan::class, DeliveryChallanItem::class, LcFile::class, LandedCostLine::class, MachineSerial::class,
             Product::class, Warehouse::class, ProductVariantWarehouseStock::class, ProductVideo::class, Purchase::class, PurchaseItem::class, PurchaseReceipt::class, PurchaseReceiptItem::class,
             PurchaseStatusTransition::class, SupplierImport::class, SupplierImportMedia::class, SupplierImportToken::class,

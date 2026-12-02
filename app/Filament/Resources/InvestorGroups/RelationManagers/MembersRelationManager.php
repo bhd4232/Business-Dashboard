@@ -73,6 +73,13 @@ class MembersRelationManager extends RelationManager
                 ->preload()
                 ->disabledOn('edit')
                 ->required(),
+            Select::make('co_investor_id')
+                ->label(__('Joint investor (optional)'))
+                ->relationship('coInvestor', 'name')
+                ->searchable(['name', 'phone'])
+                ->preload()
+                ->different('investor_id')
+                ->infoTip(__('Fill this when two investors hold this deposit together. It is one amount and one payout, paid to the main investor above; the joint investor\'s name is printed beside theirs.')),
             TextInput::make('amount')->label(__('Amount'))->numeric()->prefix('৳')->minValue(0.01)->required(),
             Select::make('payment_method')->label(__('Payment Method'))
                 ->options(collect(Investment::PAYMENT_METHODS)->map(fn (string $label): string => __($label))->all())->required(),
@@ -94,12 +101,13 @@ class MembersRelationManager extends RelationManager
     public function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn ($query) => $this->trashQuery($query)->with(['investor', 'voucher'])->withCount('investments'))
+            ->modifyQueryUsing(fn ($query) => $this->trashQuery($query)->with(['investor', 'coInvestor', 'voucher'])->withCount('investments'))
             // A member has no name of its own: the Delete confirmation asks for the investor's name.
             ->recordTitle(fn (InvestorGroupMember $record): string => $record->investor?->name ?? __('Member').' #'.$record->getKey())
             ->defaultSort('id')
             ->columns([
                 TextColumn::make('investor.name')->label(__('Investor'))->searchable(),
+                TextColumn::make('coInvestor.name')->label(__('Joint investor'))->placeholder('-')->toggleable(),
                 TextColumn::make('amount')->label(__('Amount'))->moneyWithoutTrailingZeroes('BDT')
                     ->summarize(Sum::make()->label(__('Total'))->moneyWithoutTrailingZeroes('BDT')),
                 TextColumn::make('invested_at')->label(__('Invested on'))->date(),

@@ -72,8 +72,12 @@ class ProfitShareReportService
      */
     public function lines(InvestmentProject $project, int $rate, ?int $onlyInvestorId = null): Collection
     {
-        $investments = $project->investments()->active()->with('investor.bankAccounts')
-            ->when($onlyInvestorId, fn ($query) => $query->where('investor_id', $onlyInvestorId))
+        // A joint investment (owner 2026-11-28) is one line under the main investor, who is paid; the joint
+        // investor's own report is that same line.
+        $investments = $project->investments()->active()->with(['investor.bankAccounts', 'coInvestor'])
+            ->when($onlyInvestorId, fn ($query) => $query->where(fn ($query) => $query
+                ->where('investor_id', $onlyInvestorId)
+                ->orWhere('co_investor_id', $onlyInvestorId)))
             ->get()
             ->groupBy('investor_id');
 
@@ -91,7 +95,7 @@ class ProfitShareReportService
 
             return [
                 'investor_id' => (int) $investorId,
-                'name' => $investor->reportName(),
+                'name' => collect([$investor->reportName(), ...$rows->map(fn (Investment $row): ?string => $row->coInvestor?->reportName())->filter()->unique()->values()->all()])->implode(' & '),
                 'amount' => $amount,
                 'lakhs' => $lakhs,
                 'profit' => round($lakhs * $rate, 2),

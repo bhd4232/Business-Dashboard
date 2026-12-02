@@ -34,6 +34,7 @@ class InvestmentsRelationManager extends RelationManager
             TextColumn::make('project.project_code')->label(__('Project')),
             TextColumn::make('project.name')->label(__('Project Name')),
             TextColumn::make('amount')->moneyWithoutTrailingZeroes('BDT'),
+            TextColumn::make('coInvestor.name')->label(__('Joint investor'))->placeholder('-')->toggleable(),
             TextColumn::make('invested_at')->date(),
             TextColumn::make('status')
                 ->label(__('Status'))
