@@ -59,6 +59,9 @@ Photo slot names: `warehouse`, `pallet_stock`, `container_unloading`, `delivery`
 | `websiteStockMode` AUTO / MANUAL / PINNED | AUTO → `availability_mode` `auto_on_request` (follow the stock, "On request" when empty); MANUAL and PINNED → the label above |
 | `stockQty`, `StockMovement` (IN / SALE / RETURN / ADJUST) | `products.stock` through ERP stock movements (purchase / sale / return / adjustment; the ledger is imported, a gap becomes an opening or adjustment movement) |
 | `stockUnit`, `lowStockAt`, `costPriceBdt` | `unit`, `reorder_level`, `cost_price` |
+| `QuoteRequest.lastContactAt/By`, `contactAttempts`, `followUpAt`, `followUpNotified` | `leads.last_contacted_at/by`, `contact_attempts`, `next_follow_up_at`, `follow_up_reminded_at`; the lead page's *Record contact* |
+| `ContactLog` | lead history lines (an e-mail that was sent is not copied: the history has it) |
+| `FormLead` (unsubmitted forms) | `website_form_captures` (CRM → *Unfinished forms*); the website posts to `POST /form-captures` |
 | `leadTime` / `leadTimeBn` | `lead_time` (+ Bangla) |
 | `showPrice` (default **off** in the old site, default **on** in the ERP) | `show_price` — the import must set it explicitly for every product |
 | `shortDescription`, `description`, `metaTitle`, `metaDescription` (+ Bn) | `short_description`, `description`, `meta_title`, `meta_description` (+ Bangla) |

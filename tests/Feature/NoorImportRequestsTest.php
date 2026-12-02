@@ -12,6 +12,7 @@ use App\Models\LeadAttachment;
 use App\Models\LeadItem;
 use App\Models\Product;
 use App\Models\StorefrontSetting;
+use App\Models\WebsiteFormCapture;
 use App\Services\CompanyContext;
 use App\Services\CompanyStorageService;
 use App\Services\Crm\AttentionQueueService;
@@ -21,6 +22,7 @@ use App\Services\NoorImport\Importers\AccountImporter;
 use App\Services\NoorImport\ImportReport;
 use App\Services\NoorImport\NoorImportService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
@@ -40,7 +42,7 @@ class NoorImportRequestsTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const PARTS = ['category', 'product', 'account', 'quote_request', 'contact_log'];
+    private const PARTS = ['category', 'product', 'account', 'quote_request', 'form_capture', 'contact_log'];
 
     protected Company $company;
 
@@ -445,8 +447,8 @@ class NoorImportRequestsTest extends TestCase
 
         // The e-mail that was SENT is not copied (the request's own history has it), the others have no history here.
         $this->assertFalse($first->keys()->contains(fn (string $note): bool => str_contains($note, 'Your quotation')));
-        $this->assertSame(3, $report->total('contact_log', ImportReport::CREATED));
-        $this->assertSame(4, $report->total('contact_log', ImportReport::SKIPPED));
+        $this->assertSame(5, $report->total('contact_log', ImportReport::CREATED), 'two calls/messages, a failed e-mail, and two lines about unfinished forms');
+        $this->assertSame(5, $report->total('contact_log', ImportReport::SKIPPED), 'the sent e-mail, an unknown request, an unknown form, an account and a thread');
         $this->assertStringContainsString('2 contact log lines were not imported', implode("\n", $report->notes()['contact_log']));
     }
 
@@ -479,6 +481,69 @@ class NoorImportRequestsTest extends TestCase
         $this->assertNull($lead->next_follow_up_at);
         $this->assertNull($lead->last_contacted_at);
         $this->assertSame(0, $lead->contact_attempts);
+    }
+
+    // ------------------------------------------------------------ the unfinished-form log (Noor Solar move, step 8)
+
+    public function test_unfinished_forms_come_in_with_their_status_dates_links_and_campaign(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-02 12:00:00'));
+
+        $report = $this->import(dryRun: false);
+
+        $this->assertSame(5, $report->total('form_capture', ImportReport::CREATED));
+        $this->assertSame(1, $report->total('form_capture', ImportReport::SKIPPED), 'older than 90 days and never a request');
+        $this->assertStringContainsString('1 unfinished forms older than 90 days', implode("\n", $report->notes()['form_capture']));
+
+        $converted = WebsiteFormCapture::query()->where('capture_key', 'capture-key-0001')->sole();
+        $this->assertSame('converted', $converted->status);
+        $this->assertSame(Lead::query()->where('reference', 'Q-2026-000001')->value('id'), $converted->lead_id, 'linked to the request it became');
+        $this->assertSame(Product::query()->where('slug', 'jinko-620w')->value('id'), $converted->product_id);
+        $this->assertSame('Jinko 620W', $converted->product_name);
+        $this->assertSame('2026-11-30', $converted->created_at->utc()->format('Y-m-d'));
+
+        $abandoned = WebsiteFormCapture::query()->where('capture_key', 'capture-key-0002')->sole();
+        $this->assertSame('abandoned', $abandoned->status);
+        $this->assertSame('01833333333', $abandoned->phone, 'the phone is written the way the ERP writes it');
+        $this->assertSame(['facebook', 'cpc', 'winter'], [$abandoned->utm_source, $abandoned->utm_medium, $abandoned->utm_campaign]);
+        $this->assertNotNull($abandoned->notified_at);
+        $this->assertSame('2026-12-01 05:10', $abandoned->updated_at->utc()->format('Y-m-d H:i'));
+
+        $this->assertSame('captured', WebsiteFormCapture::query()->where('capture_key', 'capture-key-0003')->value('status'));
+        $dismissed = WebsiteFormCapture::query()->where('capture_key', 'capture-key-0004')->sole();
+        $this->assertSame(['dismissed', 'sales@noorsolaren.com', 'Not interested'], [$dismissed->status, $dismissed->contacted_by, $dismissed->note]);
+        $this->assertNull(WebsiteFormCapture::query()->where('capture_key', 'capture-key-0005')->first());
+    }
+
+    public function test_the_contact_log_of_an_unfinished_form_goes_to_its_lead_or_into_its_note(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-02 12:00:00'));
+
+        $this->import(dryRun: false);
+
+        $lead = Lead::query()->where('reference', 'Q-2026-000001')->sole()->activities()->pluck('type', 'note');
+        $this->assertTrue($lead->has('Call to 01711111111 (opened on the staff app) [sales@noorsolaren.com]'), 'the form became this request: the line is in its history');
+
+        $note = WebsiteFormCapture::query()->where('capture_key', 'capture-key-0002')->value('note');
+        $this->assertSame('WhatsApp to +8801833333333 (opened on the staff app) [sales@noorsolaren.com]', $note, 'the form is still a form: the line is in its note');
+    }
+
+    public function test_a_second_run_copies_no_unfinished_form_twice_and_an_old_export_still_imports(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-02 12:00:00'));
+
+        $this->import(dryRun: false);
+        $count = WebsiteFormCapture::query()->count();
+        $again = $this->import(dryRun: false);
+
+        $this->assertSame($count, WebsiteFormCapture::query()->count());
+        $this->assertSame(0, $again->total('form_capture', ImportReport::CREATED));
+
+        $path = $this->export(function (array &$document): void {
+            unset($document['tables']['FormLead']);
+        });
+        $this->import(dryRun: false, path: $path, company: $this->makeCompany('Other Co', 'other-co'));
+        $this->assertSame($count, WebsiteFormCapture::query()->withoutGlobalScopes()->count(), 'an export without the table brings none');
     }
 
     public function test_the_internal_note_of_a_request_is_kept_as_a_note_in_its_history(): void

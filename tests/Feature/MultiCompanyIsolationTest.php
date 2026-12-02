@@ -174,6 +174,7 @@ use App\Models\User;
 use App\Models\Voucher;
 use App\Models\VoucherAttachment;
 use App\Models\Warehouse;
+use App\Models\WebsiteFormCapture;
 use App\Models\WhatsAppContact;
 use App\Scopes\CompanyScope;
 use App\Services\CompanyContext;
@@ -207,7 +208,7 @@ class MultiCompanyIsolationTest extends TestCase
             VoucherAttachment::class, FundTransfer::class,
             StorefrontSlide::class, StorefrontTestimonial::class, StorefrontFaq::class, StorefrontStat::class, StorefrontCertification::class, StorefrontPartner::class, StorefrontProject::class, StorefrontBlogPost::class, ImportRecord::class, SmsTemplate::class, SmsLog::class, EmailLog::class, EmailTemplate::class,
             EmailMailbox::class, EmailThread::class, EmailMessage::class, EmailAttachment::class, EmailLabel::class, EmailRule::class, EmailAiRun::class, EmailImport::class,
-            Lead::class, LeadItem::class, LeadAttachment::class, ProductSpec::class, ProductDocument::class, Quotation::class, QuotationItem::class,
+            Lead::class, LeadItem::class, LeadAttachment::class, WebsiteFormCapture::class, ProductSpec::class, ProductDocument::class, Quotation::class, QuotationItem::class,
             AiInstructionVersion::class, AttentionItem::class, Conversation::class, ConversationChannel::class, ConversationModeEvent::class,
             ChaseMark::class, ChatOrderLink::class, CompanyFaq::class, KnowledgeDocument::class, QuickReply::class,
             CompanyApiKey::class, StorefrontCustomerToken::class, SupportChatThread::class, SupportChatMessage::class,

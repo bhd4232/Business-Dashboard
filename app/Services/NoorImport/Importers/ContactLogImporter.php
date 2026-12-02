@@ -4,6 +4,7 @@ namespace App\Services\NoorImport\Importers;
 
 use App\Models\Lead;
 use App\Models\LeadActivity;
+use App\Models\WebsiteFormCapture;
 use App\Services\NoorImport\ImportContext;
 use App\Services\NoorImport\Importer;
 use App\Services\NoorImport\ImportReport;
@@ -16,8 +17,10 @@ use Illuminate\Support\Str;
  *
  *  - an e-mail that was SENT is not copied: the request's own history already has its "e-mail sent" line (the old site
  *    wrote both) and a second one would count it twice;
+ *  - a line about an unfinished form goes to the lead that form became (when it became one), otherwise into the form's
+ *    own note, so what staff tried is not lost;
  *  - a line about something the ERP has no history for (a customer account, an affiliate, an e-mail thread) is counted
- *    and listed, not imported; a line about an unfinished form follows the form (see FormCaptureImporter);
+ *    and listed, not imported;
  *  - a request that was not imported (so it has no lead here) takes its lines with it.
  */
 class ContactLogImporter extends Importer
@@ -56,7 +59,7 @@ class ContactLogImporter extends Importer
             $channel = strtoupper(trim((string) ($row['channel'] ?? '')));
             $status = strtoupper(trim((string) ($row['status'] ?? '')));
 
-            if ($target !== 'QUOTE') {
+            if (! in_array($target, ['QUOTE', 'FORM_LEAD'], true)) {
                 $others++;
                 $context->report->count($this->entity(), ImportReport::SKIPPED);
 
@@ -69,7 +72,36 @@ class ContactLogImporter extends Importer
                 continue;
             }
 
-            $lead = $this->lead($context, (string) ($row['targetId'] ?? ''));
+            $capture = null;
+
+            if ($target === 'FORM_LEAD') {
+                $known = $context->known('form_capture', (string) ($row['targetId'] ?? ''));
+                $capture = $known !== null ? WebsiteFormCapture::query()->find($known->record_id) : null;
+
+                if ($capture === null) {
+                    $context->report->count($this->entity(), ImportReport::SKIPPED);
+
+                    continue;
+                }
+
+                // Not a lead (yet): the line goes into the form's own note.
+                if ($capture->lead_id === null) {
+                    $this->create($context, $id, function () use ($capture, $row, $channel, $status): WebsiteFormCapture {
+                        $capture->note = trim(($capture->note !== null ? $capture->note."\n" : '').$this->note($row, $channel, $status));
+                        // A line added to the note is not the visitor typing again: "last typed" stays what it was.
+                        $capture->timestamps = false;
+                        $capture->save();
+
+                        return $capture;
+                    });
+
+                    continue;
+                }
+            }
+
+            $lead = $capture !== null
+                ? Lead::query()->withTrashed()->find($capture->lead_id)
+                : $this->lead($context, (string) ($row['targetId'] ?? ''));
 
             if ($lead === null) {
                 $context->report->count($this->entity(), ImportReport::SKIPPED);
@@ -92,7 +124,7 @@ class ContactLogImporter extends Importer
         }
 
         if ($others > 0) {
-            $context->report->note($this->entity(), __(':count contact log lines were not imported: they are about customer accounts, affiliates, e-mail threads or unfinished forms, which have no history here.', ['count' => $others]));
+            $context->report->note($this->entity(), __(':count contact log lines were not imported: they are about customer accounts, affiliates or e-mail threads, which have no history here.', ['count' => $others]));
         }
     }
 

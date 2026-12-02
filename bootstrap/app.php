@@ -109,6 +109,7 @@ return Application::configure(basePath: dirname(__DIR__))
             ->withoutOverlapping()
             ->onOneServer();
         $schedule->command('crm:process-sales-follow-ups')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
+        $schedule->command('crm:process-form-captures')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
         $schedule->command('crm:revert-conversations')->everyMinute()->withoutOverlapping()->onOneServer();
         $schedule->command('email:send-due')->everyMinute()->withoutOverlapping()->onOneServer();
         $schedule->command('email:wake-snoozed')->everyMinute()->withoutOverlapping()->onOneServer();

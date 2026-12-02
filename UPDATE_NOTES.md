@@ -1,5 +1,23 @@
 # Update Notes
 
+## 2026-12-02 (c) — The website's unfinished-form log comes into the ERP: CRM → Unfinished forms, API, 15-minute rule, alerts, import (Noor Solar move)
+
+Third slice of the website's staff-app tables of 2026-12-01: `FormLead` ("unsubmitted form capture"). The ERP had nothing like it, so it gets a table, an API call, a screen and a scheduled job, with the old site's rules kept as they were.
+
+What was added:
+- Table `website_form_captures` (migration `2026_12_02_100000`, company-owned, short written-out index names for MySQL's 64 characters; in `MultiCompanyIsolationTest`) and model `WebsiteFormCapture` (statuses captured, abandoned, contacted, converted, dismissed, spam; the seven form ids of the website).
+- `FormCaptureService`: `capture()` (trap field ignored, form id and tab key checked, phone written the ERP's way, an e-mail lower-cased and checked; one row per tab and form; later calls add and never wipe; a handled row is not reopened; a request sent in the last 30 minutes by the same phone or e-mail makes it "became a lead"), `markConverted()`, `process()` (15 minutes → needs follow-up; the person is flagged as known when a lead or customer has the phone or e-mail and then nobody is alerted; the others alert staff with `crm.view` through the existing bell and push; rows that are not leads are deleted after 90 days) and `convertToLead()` (a website lead with the product as its item and a history line).
+- `POST /api/v1/storefront/form-captures` (always 204, limiter `storefront-capture`: 30 in 10 minutes per visitor) and an optional `capture_key` on `POST /quote-requests` so sending the form ends the rows. `crm:process-form-captures` every five minutes, per company. Documented in `docs/api/storefront-api.md`.
+- CRM → **Unfinished forms** (`WebsiteFormCaptureResource`: tabs with Needs follow-up first, a view page, Create lead / Mark contacted / Dismiss / Spam; a sidebar badge for the ones that need a call and are not known; no Delete, no Edit). The Gate opens it with `crm.view` and lets `crm.manage` act, like leads. 24 bilingual keys.
+- `FormCaptureImporter` (entity `form_capture`, after the requests): status, dates, product and request links, campaign; rows older than 90 days that never became a request are skipped and counted; `ContactLogImporter` now sends a line about a form to the lead it became, or into the form's note.
+
+Verification:
+- `FormCaptureTest` (14 tests: what is kept, the same tab, a handled row, bots and bad input, a late beacon, sending the quote form, per-company, the 15-minute rule and one alert, known people, retention, the lead, the screen and its actions, rights, all companies); `NoorImportRequestsTest` (3 new: rows and links, the contact log of a form, second run and an old export); `MultiCompanyIsolationTest`, ⓘ, translation, badge and migration-name guards pass. Pint on my files (shared files only got my own lines).
+- Full suite: run once after the last slice.
+- Not checked: a real browser sending the beacon (the website side comes with its wiring); MySQL.
+
+Commit status: committed to branch `claude/funny-lamport-a3a61v`; not pushed to `main` (the owner has not asked for it).
+
 ## 2026-12-02 (b) — Lead "reached out" tracking comes into the ERP: last contact, tries with no answer, Record contact, contact log import (Noor Solar move)
 
 Second slice of the website's staff-app columns of 2026-12-01. The website's `QuoteRequest` got `lastContactAt`, `lastContactBy`, `contactAttempts`, `followUpAt`, `followUpNotified` and a table `ContactLog`; its history got four new types (`CONTACT_REACHED`, `CONTACT_NO_ANSWER`, `FOLLOW_UP_SET`, `FOLLOW_UP_CLEARED`).

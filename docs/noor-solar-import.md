@@ -174,6 +174,12 @@ them.
     is about (channel, who was written to, the subject, whether it failed, who did it). An e-mail that was SENT is not
     copied (the request's history already has it); lines about customer accounts, affiliates, e-mail threads and unfinished
     forms are counted and listed. An export from before these columns still imports.
+  - **Unfinished forms (staff app, website main of 2026-12-01):** the old `FormLead` rows (a form a visitor started and
+    did not send) become CRM → *Unfinished forms* with their phone (written the ERP's way), e-mail, name, place, form,
+    product (linked when it was imported), page, campaign, status and dates. A row the old staff turned into a request is
+    linked to that request's lead. A row still "captured" stays so (the ERP moves it to "needs follow-up" after its 15
+    minutes). A row older than 90 days that never became a request is **not imported** (the old site deletes those too).
+    Contact-log lines about a form go to the lead it became, or into the form's own note.
   - **Files** (the buyer's file and the staff's quotation PDFs) are copied to the company's **private** storage, like a
     file sent through the new site.
   - **Needs attention:** a request still **new** is put on the list with its real age, so an old one shows as late; a

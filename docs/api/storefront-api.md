@@ -513,6 +513,7 @@ Body (only `name` and `phone` are required):
 | `message?` | Free text (max 4000). Becomes the lead's note. |
 | `items?` | Up to 50 lines: `{ "product_slug"?, "name"?, "model"?, "quantity"?, "unit_note"? }`. A line needs a `product_slug` or a `name`. |
 | `source_page?`, `utm_source?`, `utm_medium?`, `utm_campaign?` | Where on the site it was sent from and the campaign that brought the buyer. |
+| `capture_key?` | The browser tab's id that the website sent to `POST /form-captures` (below). When the request is sent, the unfinished-form rows of that tab, and of the same phone or e-mail within a week, become "became a lead" and are not chased. |
 | `external_reference?` | Any unique string the website makes per form submit. Sending it again returns the request already received (`200`, not a second lead, and its file is not stored again). |
 | `attachment?` | One file (a BOQ, datasheet or photo), sent as `multipart/form-data` instead of JSON. PDF, `xlsx`, `xls`, `csv`, `jpg`, `jpeg`, `png` or `webp`, up to 10 MB, and the first bytes must match the type. |
 | `client_ip` | The visitor's address. The limiter (`storefront-lead`, 10 a minute) counts per visitor, not per website server. |
@@ -571,6 +572,24 @@ staff who may use CRM get a bell notification. It does **not** make the lead *wo
 into an order (Quotations → Accepted → Convert to Order), and that is what wins the lead. The old site marked a
 request WON on accept; here the website should show the quotation as accepted and the request as still being
 prepared until `tracking` appears.
+
+### `POST /form-captures` (a form the visitor started and did not send)
+The website's server sends what a visitor has typed into a form **while it is still open** (the old site's "form
+capture", Noor Solar move). Body: `capture_key` (the browser tab's random id, 8-64 letters, digits or hyphens),
+`form_id` (`quote`, `contact`, `closing-cta`, `advisor`, `affiliate`, `register` or `footer`), at least one of `phone`
+and `email`, and optional `name`, `location`, `product_slug`, `product_name`, `page_path`, `locale`, `utm_source`,
+`utm_medium`, `utm_campaign`, `client_ip`, `client_user_agent`, and the spam-trap field `website` (leave it empty: a
+filled one is ignored). Send **only contact fields and page context, never a password or message text.** It always
+answers `204` with no body, whether the row was kept or ignored (a trap field, an unknown form, nothing to ring back, a
+row staff already handled), so a browser or a bot learns nothing. One row per tab and form: later calls add what the
+visitor typed since and never wipe a field; a row staff handled is not reopened; a request sent in the last 30 minutes
+by the same phone or e-mail makes the row "became a lead" at once (a late call after a send). Limit: 30 in 10 minutes
+per visitor (`client_ip`).
+
+In the ERP (CRM → *Unfinished forms*): a row nobody sent within 15 minutes becomes **Needs follow-up** and staff with
+the CRM view right get a bell alert, unless the phone or e-mail already belongs to a lead or a customer (then it is
+only flagged). Staff create a lead from it, mark it contacted, dismiss it or call it spam. A row that is not a lead is
+deleted after 90 days.
 
 ### `POST /reviews` (a review without an account)
 A visitor who is not a customer reviews a product. **Off** until the owner turns on *Visitors can review

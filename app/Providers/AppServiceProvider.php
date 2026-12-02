@@ -55,6 +55,7 @@ use App\Models\Purchase;
 use App\Models\PurchaseItem;
 use App\Models\QuickReply;
 use App\Models\Quotation;
+use App\Models\WebsiteFormCapture;
 use App\Models\ResellerDepositEntry;
 use App\Models\SettlementPayout;
 use App\Models\StockMovement;
@@ -204,6 +205,12 @@ class AppServiceProvider extends ServiceProvider
         // like sign-in, so one visitor cannot flood the sales team and use up the website's key.
         RateLimiter::for('storefront-lead', fn (Request $request): Limit => Limit::perMinute(10)->by(
             'storefront-lead:'.sha1((string) $request->bearerToken()).':'.($request->input('client_ip') ?: $request->ip())
+        ));
+
+        // What a visitor typed into a website form and did not send: 30 in 10 minutes per VISITOR (client_ip), the limit
+        // the Noor Solar website had before it moved onto the ERP.
+        RateLimiter::for('storefront-capture', fn (Request $request): Limit => Limit::perMinutes(10, 30)->by(
+            'storefront-capture:'.sha1((string) $request->bearerToken()).':'.($request->input('client_ip') ?: $request->ip())
         ));
 
         // A product review from a visitor with no account: 5 in 10 minutes per VISITOR (client_ip), the limit the
@@ -406,7 +413,7 @@ class AppServiceProvider extends ServiceProvider
             // Leads and quotations: CRM view to open, CRM manage to add or change. FAQs and quick
             // replies: CRM manage. Media Hub sits in Settings: Settings manage.
             $openModelPermission = match (true) {
-                in_array($modelClass, [Lead::class, LeadActivity::class, Quotation::class], true) => in_array($ability, ['view', 'viewAny'], true) ? 'crm.view' : 'crm.manage',
+                in_array($modelClass, [Lead::class, LeadActivity::class, Quotation::class, WebsiteFormCapture::class], true) => in_array($ability, ['view', 'viewAny'], true) ? 'crm.view' : 'crm.manage',
                 in_array($modelClass, [CompanyFaq::class, QuickReply::class], true) => 'crm.manage',
                 $modelClass === Media::class => 'settings.manage',
                 default => null,

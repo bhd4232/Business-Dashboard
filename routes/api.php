@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\V1\StorefrontBlogController;
 use App\Http\Controllers\Api\V1\StorefrontCheckoutController;
 use App\Http\Controllers\Api\V1\StorefrontContentController;
 use App\Http\Controllers\Api\V1\StorefrontController;
+use App\Http\Controllers\Api\V1\StorefrontFormCaptureController;
 use App\Http\Controllers\Api\V1\StorefrontOrderTrackingController;
 use App\Http\Controllers\Api\V1\StorefrontQuoteRequestController;
 use App\Http\Controllers\Api\V1\StorefrontReviewController;
@@ -150,6 +151,9 @@ Route::prefix('v1/storefront')
 
         // Quotation requests from the site's quote form: a CRM Lead with the products the buyer listed.
         Route::post('quote-requests', [StorefrontQuoteRequestController::class, 'store'])->middleware('throttle:storefront-lead');
+
+        // What a visitor typed into a form and did not send (Noor Solar move: the website's form capture).
+        Route::post('form-captures', [StorefrontFormCaptureController::class, 'store'])->middleware('throttle:storefront-capture');
 
         // A product review from a visitor with no account (off until the owner allows it; always moderated).
         Route::post('reviews', [StorefrontReviewController::class, 'store'])->middleware('throttle:storefront-review');

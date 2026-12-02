@@ -14,6 +14,7 @@ use App\Services\BusinessNotificationService;
 use App\Services\CompanyContext;
 use App\Services\CompanyStorageService;
 use App\Services\Crm\AttentionQueueService;
+use App\Services\Crm\FormCaptureService;
 use App\Services\QuoteRequestEmailService;
 use App\Services\StorefrontCustomerSession;
 use App\Services\StorefrontOrderTrackingService;
@@ -63,6 +64,8 @@ class StorefrontQuoteRequestController extends Controller
     {
         $data = $request->validate([
             'external_reference' => ['nullable', 'string', 'max:190'],
+            // The browser tab's id from the website's form capture: its unfinished-form rows are done once this is sent.
+            'capture_key' => ['nullable', 'string', 'max:64'],
             'name' => ['required', 'string', 'max:255'],
             'phone' => ['required', 'string', 'max:40'],
             'email' => ['nullable', 'email', 'max:255'],
@@ -135,6 +138,13 @@ class StorefrontQuoteRequestController extends Controller
 
         if ($file instanceof UploadedFile) {
             $this->storeAttachment($lead, $file);
+        }
+
+        // The visitor really sent the form: what they typed earlier is no longer an unfinished form to chase.
+        try {
+            app(FormCaptureService::class)->markConverted($lead, $data['capture_key'] ?? null);
+        } catch (\Throwable $exception) {
+            Log::warning('Website form captures could not be marked as sent.', ['lead_id' => $lead->getKey(), 'error' => $exception->getMessage()]);
         }
 
         // A website lead is a person to answer, so it goes on the Needs attention list. A failure
