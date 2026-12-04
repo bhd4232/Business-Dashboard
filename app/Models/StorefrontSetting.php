@@ -661,6 +661,7 @@ class StorefrontSetting extends Model
         'footer_menu' => 'array',
         'footer_blocks' => 'array',
         'home_sections' => 'array',
+        'home_sections_updated_at' => 'datetime',
         'site_design' => 'array',
         'reseller_program_enabled' => 'boolean',
         'reseller_cost_per_unit' => 'decimal:2',
@@ -972,6 +973,14 @@ class StorefrontSetting extends Model
             $setting->reseller_guide_show_figures ??= false;
             $setting->reseller_announcement_enabled ??= false;
             $setting->reseller_subdomain_setup_minutes ??= 10;
+        });
+
+        // When the Home Page Builder last changed: the Next.js site lets ERP banners saved after a design release
+        // win over the design's bundled pictures (owner request 2026-12-04, "code provides the default, ERP overrides").
+        static::saving(function (StorefrontSetting $setting): void {
+            if ($setting->isDirty('home_sections')) {
+                $setting->home_sections_updated_at = now();
+            }
         });
 
         static::saved(function (StorefrontSetting $setting): void {

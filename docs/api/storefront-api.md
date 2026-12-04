@@ -105,7 +105,7 @@ support, claim}`, the three sentences the product page shows under a product's w
 visitor's language (§2.1). Where each old Noor Solar setting went: [`../noor-solar-website-settings-map.md`](../noor-solar-website-settings-map.md).
 
 ### `GET /categories`
-Active categories: `id, name, slug, description, tagline, image_url, icon, products_count` (visible products). `icon` is a Heroicon name such as `heroicon-o-speaker-wave`; `tagline` is the short line shown under the name on the category cards.
+Active categories: `id, name, slug, description, tagline, image_url, icon, products_count` (visible products), `updated_at` (ISO 8601, when the category was last saved: the website shows its own bundled design picture until a category is saved after that design's release — "code provides the default, ERP overrides", 2026-12-04). `icon` is a Heroicon name such as `heroicon-o-speaker-wave`; `tagline` is the short line shown under the name on the category cards.
 
 ### `GET /products`
 Paginated product **cards**. Query:
@@ -162,7 +162,8 @@ inject), `description_text` (the same text on one line; a plain text with a "<" 
 
 ### `GET /slides`
 The Hero Slides for the company's active theme/template (schedule respected):
-`id, image_url, image_mobile_url, fit_to_frame, eyebrow, heading, subheading, cta_label, cta_url, product{slug,name}`.
+`id, image_url, image_mobile_url, fit_to_frame, eyebrow, heading, subheading, cta_label, cta_url, product{slug,name}, updated_at`.
+`updated_at` (ISO 8601) is when the slide was last saved: the website shows the design slides it ships with until a slide is saved after that design's release (2026-12-04).
 A link to a product that is no longer visible comes back as `product: null`.
 `cta_url` is stored by the admin and may be a Blade path (`/products`, `/category/x`, `/product/x`,
 `/pages/x`) — the website mirrors those routes.
@@ -255,6 +256,8 @@ unsafe links). A site with nothing saved gets the defaults below; the default la
 **`home_sections`** — the sections to show, in the admin's order, as `[{ "type", "data" }]`. Sections the admin switched
 off, a row for a category that is gone, banners without a usable image and text sections without any words are left out.
 A `null` title means "use the website's own default heading".
+**`home_sections_updated_at`** (ISO 8601 or `null`) — when the sections last changed (not any other save of the row); the
+website shows its bundled promo banners until the builder is saved after that design's release (2026-12-04).
 
 | `type` | `data` |
 | --- | --- |
