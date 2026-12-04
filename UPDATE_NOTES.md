@@ -8,7 +8,8 @@ Owner brief: the website redesign (website PR #1, merged and deployed 2026-12-04
 - Until this ERP change is deployed, the website sees no timestamps and shows its bundled pictures everywhere a bundled one exists; after the deploy, the team overrides any slot by saving it in the ERP.
 Verification: `NextjsSiteDesignTest` (new test for the timestamps) passes; website built and run against a mock ERP: stale ERP → bundled slides/banners/category pictures, fresh ERP → ERP wins; `/category/solar`, `/category/solar-fan`, a product in Solar Fan and a product with "solar" in its slug answer 307 to Noor Solaren, other categories 200. Live zamzamint.com check (before deploy): `/category/solar` 404, `/category/solar-fan` 200 with a client-side refresh to Noor Solaren.
 Deploy: `php artisan migrate`. Needs Bangla review (website `src/i18n/messages.ts`): the 15 `design.*` slide / banner texts.
-Commit status: committed and pushed on `claude/youthful-lovelace-i43ads` (ERP) and `feature/code-default-erp-override` (website); not on `main` — waiting for the owner's approval.
+Full suite: 5536 passed, 2 skipped; `npm run build` passed.
+Commit status: committed on `claude/youthful-lovelace-i43ads` (ERP) and `feature/code-default-erp-override` (website); merged into `main` of both repositories on 2026-12-04 on the owner's instruction (both `main`s had no new commits, so fast-forward).
 
 ## 2026-11-28 (later) — Investor import: bank account columns
 
