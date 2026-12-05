@@ -208,6 +208,7 @@
     "Documentation": "Documentation",
     "Documents": "Documents",
     "Download": "Download",
+    "Download :file": "Download :file",
     "Download image": "Download image",
     "Due": "Due",
     "Duration": "Duration",
@@ -9260,5 +9261,15 @@
     "This withdrawal request has no voucher waiting to be approved.": "This withdrawal request has no voucher waiting to be approved.",
     "Enter the transaction ID or add a screenshot of the payment before approving this voucher.": "Enter the transaction ID or add a screenshot of the payment before approving this voucher.",
     "Enter the transaction ID or add a screenshot of the payment before verifying this voucher.": "Enter the transaction ID or add a screenshot of the payment before verifying this voucher.",
-    "When a reseller asks to withdraw, a payout voucher is made for this person. They pay the reseller and approve the voucher, and the reseller's request then shows as paid. Only people who can verify and approve vouchers are listed. If nobody is chosen, the voucher goes to the first super admin.": "When a reseller asks to withdraw, a payout voucher is made for this person. They pay the reseller and approve the voucher, and the reseller's request then shows as paid. Only people who can verify and approve vouchers are listed. If nobody is chosen, the voucher goes to the first super admin."
+    "When a reseller asks to withdraw, a payout voucher is made for this person. They pay the reseller and approve the voucher, and the reseller's request then shows as paid. Only people who can verify and approve vouchers are listed. If nobody is chosen, the voucher goes to the first super admin.": "When a reseller asks to withdraw, a payout voucher is made for this person. They pay the reseller and approve the voucher, and the reseller's request then shows as paid. Only people who can verify and approve vouchers are listed. If nobody is chosen, the voucher goes to the first super admin.",
+    "Worker variables": "Worker variables",
+    "Step 1: make the forwarding address": "Step 1: make the forwarding address",
+    "Press \"New token\" above. The address it makes is the value of INBOX_URL. It is shown only once and the old address stops working. When it is made, the variables to copy appear here.": "Press \"New token\" above. The address it makes is the value of INBOX_URL. It is shown only once and the old address stops working. When it is made, the variables to copy appear here.",
+    "Step 2: in Cloudflare open the Worker → Settings → Variables and Secrets → Add. For each row: copy the name into \"Variable name\", copy the value into \"Value\", choose the type shown, then press Deploy. Keep the forwarding address secret.": "Step 2: in Cloudflare open the Worker → Settings → Variables and Secrets → Add. For each row: copy the name into \"Variable name\", copy the value into \"Value\", choose the type shown, then press Deploy. Keep the forwarding address secret.",
+    "Secret": "Secret",
+    "Copy name": "Copy name",
+    "Copy value": "Copy value",
+    "Required. The forwarding address of this mailbox.": "Required. The forwarding address of this mailbox.",
+    "Recommended. Your verified fallback address (for example your Gmail), set in Cloudflare Email Routing → Destination addresses.": "Recommended. Your verified fallback address (for example your Gmail), set in Cloudflare Email Routing → Destination addresses.",
+    "Optional. A verified address that also gets a copy of every mail.": "Optional. A verified address that also gets a copy of every mail."
 }

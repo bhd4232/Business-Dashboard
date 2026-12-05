@@ -1,5 +1,27 @@
 # Update Notes
 
+## 2026-12-05 (latest) — Email attachments open with the device's viewer or apps
+
+Owner report: a file received in the inbox does not open. Cause: `EmailAttachmentDownloadController` sent every file as `application/octet-stream` download; the ERP Android app had no download listener at all.
+
+What changed: the controller (real type by file ending from a fixed list; inline for PDF/pictures/text; `?download=1` and Android WebViews always download), `email-inbox-message.blade.php` (open in new tab + Download button), `theme.css`, key `Download :file`, `AttachmentDownloader` / `AttachmentDownloads` (open chooser when the download finishes), `MainActivity` (listener in both apps), native strings, PHP and JUnit tests.
+
+Verified before commit: `npm run build` ok; filtered mail/translation tests 107 passed, 1 failed locally (`zbateson/mail-mime-parser` missing from the local vendor). Android code not compiled here (CI). Not checked on a phone, in a browser or on the live ERP. A new APK is needed for the phone part.
+
+Commit status: committed; owner ordered the push to main on 2026-12-05.
+
+## 2026-11-22 (latest) — Worker variables card with one-click copy (inbox settings)
+
+Owner request: guide for adding Cloudflare Worker variables in the dashboard; first tell how to generate, then, once generated, offer copy of the variables.
+
+What changed: `resources/views/filament/pages/email-inbox-settings.blade.php`: new "Worker variables" card under the Connection buttons. No forwarding address yet → "Step 1: make the forwarding address". Address made → "Step 2" text plus rows `INBOX_URL` (Secret, Copy name + Copy value), `FALLBACK` and `COPY_TO` (Text, Copy name only: they are the owner's own addresses). 9 new keys in `lang/en.json` / `lang/bn.json`. Test lines added to `EmailInboxSettingsPageTest` (Step 2 shown after New token; Step 1 shown again on a fresh view).
+
+Verified locally: the new page assertions and TranslationParityTest pass. The two tests that post a raw mail (this one included, after the new assertions) fail locally because `zbateson/mail-mime-parser` is missing from the local vendor (needs CI). Not seen in a browser.
+
+Needs Bangla review: the 9 new keys (Worker variables, Step 1/Step 2 texts, "Secret (গোপন)", Copy name, Copy value, three hints).
+
+Commit status: committed; owner ordered the push to main on 2026-12-05.
+
 ## 2026-11-21 (latest) — Withdrawal voucher handled from the request list: Verify (ID or screenshot), Approve (account window)
 
 Owner report: after Verify, Approve warned about the missing account; Edit on the voucher gave a white screen. Owner request: the voucher shows and is handled in the withdrawal request list; Verify opens a window (transaction ID or screenshot); Approve opens a window to choose the account when none is set.

@@ -208,6 +208,7 @@
     "Documentation": "ডকুমেন্টেশন",
     "Documents": "কাগজপত্র",
     "Download": "ডাউনলোড",
+    "Download :file": ":file ডাউনলোড করুন",
     "Download image": "ছবি ডাউনলোড করুন",
     "Due": "বাকি",
     "Duration": "দৈর্ঘ্য",
@@ -9260,5 +9261,15 @@
     "This withdrawal request has no voucher waiting to be approved.": "এই উত্তোলনের অনুরোধের অনুমোদনের অপেক্ষায় থাকা কোনো ভাউচার নেই।",
     "Enter the transaction ID or add a screenshot of the payment before approving this voucher.": "এই ভাউচার অনুমোদনের আগে ট্রানজেকশন আইডি লিখুন অথবা পেমেন্টের স্ক্রিনশট দিন।",
     "Enter the transaction ID or add a screenshot of the payment before verifying this voucher.": "এই ভাউচার যাচাইয়ের আগে ট্রানজেকশন আইডি লিখুন অথবা পেমেন্টের স্ক্রিনশট দিন।",
-    "When a reseller asks to withdraw, a payout voucher is made for this person. They pay the reseller and approve the voucher, and the reseller's request then shows as paid. Only people who can verify and approve vouchers are listed. If nobody is chosen, the voucher goes to the first super admin.": "রিসেলার উত্তোলনের অনুরোধ করলে এই ব্যক্তির জন্য একটা পেআউট ভাউচার তৈরি হয়। তিনি রিসেলারকে টাকা পাঠিয়ে ভাউচার যাচাই ও অনুমোদন করলে রিসেলারের অনুরোধ পরিশোধিত দেখায়। শুধু যারা ভাউচার যাচাই ও অনুমোদন করতে পারেন তাদের তালিকা আসে। কাউকে না বাছলে ভাউচার প্রথম সুপার অ্যাডমিনের কাছে যায়।"
+    "When a reseller asks to withdraw, a payout voucher is made for this person. They pay the reseller and approve the voucher, and the reseller's request then shows as paid. Only people who can verify and approve vouchers are listed. If nobody is chosen, the voucher goes to the first super admin.": "রিসেলার উত্তোলনের অনুরোধ করলে এই ব্যক্তির জন্য একটা পেআউট ভাউচার তৈরি হয়। তিনি রিসেলারকে টাকা পাঠিয়ে ভাউচার যাচাই ও অনুমোদন করলে রিসেলারের অনুরোধ পরিশোধিত দেখায়। শুধু যারা ভাউচার যাচাই ও অনুমোদন করতে পারেন তাদের তালিকা আসে। কাউকে না বাছলে ভাউচার প্রথম সুপার অ্যাডমিনের কাছে যায়।",
+    "Worker variables": "ওয়ার্কারের ভেরিয়েবল",
+    "Step 1: make the forwarding address": "ধাপ ১: ফরওয়ার্ডিং ঠিকানা বানান",
+    "Press \"New token\" above. The address it makes is the value of INBOX_URL. It is shown only once and the old address stops working. When it is made, the variables to copy appear here.": "উপরের \"New token\" চাপুন। যে ঠিকানা তৈরি হবে সেটাই INBOX_URL-এর মান। এটি শুধু একবারই দেখানো হয় এবং আগের ঠিকানা বন্ধ হয়ে যায়। ঠিকানা তৈরি হলে কপি করার ভেরিয়েবলগুলো এখানে আসবে।",
+    "Step 2: in Cloudflare open the Worker → Settings → Variables and Secrets → Add. For each row: copy the name into \"Variable name\", copy the value into \"Value\", choose the type shown, then press Deploy. Keep the forwarding address secret.": "ধাপ ২: Cloudflare-এ ওয়ার্কার খুলে Settings → Variables and Secrets → Add চাপুন। প্রতিটি সারির জন্য: নাম কপি করে \"Variable name\"-এ, মান কপি করে \"Value\"-তে বসান, দেখানো ধরনটি বাছুন, তারপর Deploy চাপুন। ফরওয়ার্ডিং ঠিকানা গোপন রাখুন।",
+    "Secret": "Secret (গোপন)",
+    "Copy name": "নাম কপি",
+    "Copy value": "মান কপি",
+    "Required. The forwarding address of this mailbox.": "আবশ্যক। এই মেইলবক্সের ফরওয়ার্ডিং ঠিকানা।",
+    "Recommended. Your verified fallback address (for example your Gmail), set in Cloudflare Email Routing → Destination addresses.": "প্রস্তাবিত। আপনার যাচাই করা ফলব্যাক ঠিকানা (যেমন আপনার Gmail), যা Cloudflare Email Routing → Destination addresses-এ দেওয়া।",
+    "Optional. A verified address that also gets a copy of every mail.": "ঐচ্ছিক। একটি যাচাই করা ঠিকানা, যেখানে প্রতিটি মেইলের একটি কপিও যায়।"
 }
