@@ -212,7 +212,8 @@
                     </x-slot:footer>
                 @endif
             </x-filament::callout>
-        @elseif ($selectedChannel && $selectedChannel->provider === 'whatsapp' && $selectedChannel->diagnosticStatus() !== 'Inbound confirmed')
+        {{-- A QR-linked (web) channel has no Meta webhook, so the Cloud API setup help below never applies to it. --}}
+        @elseif ($selectedChannel && $selectedChannel->provider === 'whatsapp' && ! $selectedChannel->isWeb() && $selectedChannel->diagnosticStatus() !== 'Inbound confirmed')
             <x-filament::callout
                 color="warning"
                 icon="heroicon-o-exclamation-circle"

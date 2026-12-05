@@ -1,5 +1,15 @@
 # Update Notes
 
+## 2026-12-05 — Inbox: no Cloud API webhook warning on a QR-linked WhatsApp channel
+
+Owner (Bangla, with a phone screenshot): the Inbox shows "Inbound setup is not complete — Connected. Verify the callback, enable the messages webhook field in Meta, and run Test & Subscribe" on a WhatsApp number that is connected from the WhatsApp Business **app**, not the Business API; an app number should not get an API error.
+- **Cause.** `inbox.blade.php` shows the warning for any WhatsApp channel whose `diagnosticStatus()` is not "Inbound confirmed". For a QR (web) channel `diagnosticStatus()` returns the bridge state ("Connected", …) and returns before it ever reaches "Inbound confirmed", so the warning could never go away, and its text (webhook callback, Meta `messages` field, Test & Subscribe) is Cloud API setup that a QR channel does not have. The screenshot's status word "Connected" and the "Phone app" labels on the messages match a QR channel.
+- **Fix.** The warning now also requires `! $selectedChannel->isWeb()`. Cloud API and Coexistence channels still get it. No new text, no migration, nothing to deploy beyond the code.
+- Not changed: the red "This channel needs attention" callout (shows a channel's `last_error`) is unchanged for every channel type.
+- Check on the owner's data: the channel's **Connection type** on the Conversation Channels page. "WhatsApp Web (QR login archive)" means this fix is the whole answer. "WhatsApp Business App (Coexistence)" means it really goes through Meta (Embedded Signup): then the banner is correct and the Meta app needs the `messages`, `smb_message_echoes`, `smb_app_state_sync` and `history` webhook fields subscribed and **Test & Subscribe** pressed on the channel.
+Verification: `WhatsAppWebArchiveTest` 37 passed (2 new: QR channel gets no banner, fails without the fix; Coexistence channel without inbound still gets it).
+Commit status: committed on `ccr-0ee48860-ck52qv`; not merged into `main`.
+
 ## 2026-12-04 — Code provides the default, ERP overrides (zamzamint.com redesign)
 
 Owner brief: the website redesign (website PR #1, merged and deployed 2026-12-04 18:40) did not show its pictures because they waited for an ERP upload, and the solar redirect never fired because the live ERP has no `solar` category. Rule asked for: the website's code provides the default, the ERP overrides; no manual ERP upload step.

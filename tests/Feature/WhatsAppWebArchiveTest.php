@@ -524,6 +524,42 @@ class WhatsAppWebArchiveTest extends TestCase
             ->assertDontSee('নাম পাওয়া যায়নি');
     }
 
+    public function test_the_inbox_does_not_show_cloud_api_webhook_help_for_a_qr_linked_channel(): void
+    {
+        $this->postEvent('messages', ['history' => false, 'messages' => [$this->message('SB1')]])->assertOk();
+
+        $admin = User::factory()->create(['role' => 'super_admin', 'is_active' => true]);
+        $this->actingAs($admin)->withSession(['current_company_id' => $this->company->id]);
+        app(CompanyContext::class)->set($this->company);
+
+        // A QR channel has no Meta webhook to verify or subscribe, so picking it must not show that setup help.
+        Livewire::test(Inbox::class)
+            ->set('channelId', $this->channel->id)
+            ->assertDontSee('Inbound setup is not complete')
+            ->assertDontSee('Test & Subscribe');
+    }
+
+    public function test_the_inbox_still_shows_webhook_help_for_a_cloud_api_channel_without_inbound(): void
+    {
+        $cloud = ConversationChannel::withoutGlobalScopes()->create([
+            'company_id' => $this->company->id,
+            'provider' => 'whatsapp',
+            'connection_type' => 'coexistence',
+            'external_id' => 'cloud-phone-id',
+            'waba_id' => 'cloud-waba-id',
+            'display_name' => 'Cloud WhatsApp',
+            'is_active' => true,
+        ]);
+
+        $admin = User::factory()->create(['role' => 'super_admin', 'is_active' => true]);
+        $this->actingAs($admin)->withSession(['current_company_id' => $this->company->id]);
+        app(CompanyContext::class)->set($this->company);
+
+        Livewire::test(Inbox::class)
+            ->set('channelId', $cloud->id)
+            ->assertSee('Inbound setup is not complete');
+    }
+
     public function test_a_live_message_is_saved_while_the_bridge_waits_but_history_is_queued(): void
     {
         // With the queue faked, a job sent through the "sync" connection is the one that runs inline.
