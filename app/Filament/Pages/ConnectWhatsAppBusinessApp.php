@@ -31,6 +31,16 @@ class ConnectWhatsAppBusinessApp extends Page
 
     public array $settings = [];
 
+    public static function getNavigationLabel(): string
+    {
+        return __('Connect WhatsApp App');
+    }
+
+    public function getTitle(): string
+    {
+        return __('Connect WhatsApp Business App');
+    }
+
     public static function canAccess(): bool
     {
         return Auth::user()?->isSuperAdmin() ?? false;

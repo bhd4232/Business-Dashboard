@@ -8,6 +8,7 @@ use App\Filament\Resources\ProductCarousels\Pages\CreateProductCarousel;
 use App\Filament\Resources\ProductCarousels\Pages\EditProductCarousel;
 use App\Filament\Resources\ProductCarousels\Pages\ListProductCarousels;
 use App\Filament\Resources\ProductCarousels\Pages\TrashedProductCarousels;
+use App\Models\Product;
 use App\Models\ProductCarousel;
 use App\Services\CompanyContext;
 use BackedEnum;
@@ -21,8 +22,9 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
-use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
+use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
@@ -42,16 +44,32 @@ class ProductCarouselResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'title';
 
-    protected static ?string $navigationLabel = 'Homepage Carousels';
+    public static function getNavigationLabel(): string
+    {
+        return __('Homepage Carousels');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('Homepage carousel');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Homepage Carousels');
+    }
 
     public static function form(Schema $schema): Schema
     {
         return $schema->columns(1)->components([
             Section::make(__('Carousel'))
+                ->icon('heroicon-o-rectangle-group')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                 ->columnSpanFull()
                 ->infoTip(__('Curated, titled product sections shown on the storefront homepage. Products are hand-picked; only active, available products are shown publicly.'))
                 ->schema([
                     Select::make('company_id')
+                        ->label(__('Company'))
                         ->relationship('company', 'name')
                         ->required(fn (): bool => app(CompanyContext::class)->isAllCompanies())
                         ->visible(fn (): bool => app(CompanyContext::class)->isAllCompanies())
@@ -64,25 +82,28 @@ class ProductCarouselResource extends Resource
                         ->default(true)
                         ->infoTip(__('Inactive carousels are hidden from the storefront.')),
                     TextInput::make('title')
+                        ->label(__('Title'))
                         ->required()
                         ->maxLength(255)
                         ->infoTip(__('Shown as the section heading, e.g. "Best Sellers".')),
                     TextInput::make('subtitle')
+                        ->label(__('Subtitle'))
                         ->maxLength(255)
                         ->infoTip(__('Optional short line under the heading.')),
                     TextInput::make('sort_order')
+                        ->label(__('Sort order'))
                         ->numeric()
                         ->default(0)
                         ->minValue(0)
                         ->infoTip(__('Lower numbers appear first on the homepage.')),
-                ])
-                ->columns(2),
+                ])->columns(['default' => 1, 'md' => 2]),
 
             Section::make(__('Products'))
                 ->columnSpanFull()
                 ->infoTip(__('Hand-pick the products for this carousel. Only products of the selected company are listed.'))
                 ->schema([
                     Select::make('products')
+                        ->label(__('Products'))
                         ->relationship(
                             name: 'products',
                             titleAttribute: 'name',
@@ -94,6 +115,8 @@ class ProductCarouselResource extends Resource
                         ->multiple()
                         ->searchable()
                         ->preload()
+                        ->getOptionLabelFromRecordUsing(fn (Product $record): string => $record->name)
+                        ->getOptionLabelsUsing(fn (array $values): array => Product::query()->withoutGlobalScopes()->whereIn('id', $values)->pluck('name', 'id')->all())
                         ->required()
                         ->columnSpanFull()
                         ->infoTip(__('Pick at least one product. Out-of-scope company products are never shown publicly.')),
@@ -104,37 +127,67 @@ class ProductCarouselResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with('company'))
             ->columns([
                 TextColumn::make('title')
+                    ->label(__('Carousel'))
                     ->searchable()
-                    ->sortable(),
+                    ->sortable()
+                    ->description(fn (ProductCarousel $record): ?string => $record->subtitle ?: null),
+
                 TextColumn::make('company.name')
                     ->label(__('Company'))
+                    ->badge()
+                    ->color('primary')
                     ->searchable()
                     ->sortable(),
+
                 TextColumn::make('products_count')
                     ->counts('products')
-                    ->label(__('Products')),
-                IconColumn::make('is_active')
-                    ->label(__('Active'))
-                    ->boolean()
+                    ->label(__('Products'))
+                    ->badge()
+                    ->color(fn (int|string $state): string => (int) $state > 0 ? 'primary' : 'gray'),
+
+                TextColumn::make('is_active')
+                    ->label(__('Status'))
+                    ->badge()
+                    ->formatStateUsing(fn (bool $state): string => $state ? __('Active') : __('Inactive'))
+                    ->color(fn (bool $state): string => $state ? 'success' : 'gray')
                     ->sortable(),
+
                 TextColumn::make('sort_order')
+                    ->label(__('Sort order'))
+                    ->numeric()
                     ->sortable(),
+
                 TextColumn::make('updated_at')
+                    ->label(__('Updated'))
                     ->dateTime()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
+
+                ViewColumn::make('phone_card')
+                    ->view('filament.product-carousels.list-card')
+                    ->label('')
+                    ->hiddenFrom('md')
+                    ->extraAttributes(['class' => 'zz-carousel-card-cell']),
+            ])
+            ->filters([
+                TernaryFilter::make('is_active')->label(__('Active status')),
             ])
             ->defaultSort('sort_order')
             ->recordActions([
-                EditAction::make(),
+                EditAction::make()
+                    ->button()
+                    ->color('primary'),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
                 ]),
-            ]);
+            ])
+            ->emptyStateHeading(__('No homepage carousels yet'))
+            ->emptyStateDescription(__('Add a curated product row to the storefront homepage.'));
     }
 
     public static function canViewAny(): bool

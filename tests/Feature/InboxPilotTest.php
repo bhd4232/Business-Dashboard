@@ -1,0 +1,108 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Filament\Pages\Inbox;
+use App\Models\Company;
+use App\Models\Conversation;
+use App\Models\ConversationChannel;
+use App\Models\ConversationMessage;
+use App\Models\User;
+use App\Services\CompanyContext;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\File;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+/**
+ * Inbox is a layout exception: the chat grid, messages, composer and Livewire
+ * workflow stay as they are. This covers the compact shared header, the quiet
+ * selected conversation row, the phone-safe thread heading and the Bangla
+ * labels added around that existing workspace.
+ */
+class InboxPilotTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_inbox_keeps_the_chat_workspace_with_compact_header_and_bangla_labels(): void
+    {
+        $company = Company::query()->create([
+            'name' => 'Inbox Pilot Co',
+            'slug' => 'inbox-pilot-co',
+            'invoice_prefix' => 'IPC',
+            'currency' => 'BDT',
+            'timezone' => 'Asia/Dhaka',
+            'is_active' => true,
+        ]);
+        app(CompanyContext::class)->set($company);
+
+        $admin = User::factory()->create(['role' => 'super_admin', 'is_active' => true]);
+        $this->actingAs($admin);
+
+        $channel = ConversationChannel::query()->create([
+            'provider' => 'whatsapp',
+            'external_id' => 'pilot-1001',
+            'display_name' => 'Pilot WhatsApp',
+            'access_token' => 'pilot-token',
+            'app_secret' => 'pilot-secret',
+            'verify_token' => 'pilot-verify',
+            'is_active' => true,
+        ]);
+
+        $conversation = Conversation::query()->create([
+            'channel_id' => $channel->getKey(),
+            'provider' => 'whatsapp',
+            'contact_name' => 'Inbox Pilot Contact',
+            'contact_phone' => '01700000001',
+            'status' => 'open',
+            'assigned_to' => $admin->getKey(),
+            'last_message_at' => now(),
+        ]);
+
+        ConversationMessage::query()->create([
+            'conversation_id' => $conversation->getKey(),
+            'direction' => 'incoming',
+            'type' => 'text',
+            'body' => 'Is the pilot order ready?',
+            'delivery_status' => 'delivered',
+            'sent_at' => now(),
+        ]);
+
+        $this->app->setLocale('bn');
+
+        Livewire::test(Inbox::class)
+            ->call('selectConversation', $conversation->getKey())
+            ->assertSee(__('Inbox'))
+            ->assertSee(__('All channels'))
+            ->assertSee(__('Conversations'))
+            ->assertSee(__('Conversation Tools'))
+            ->assertSee(__('Conversation state'))
+            ->assertSee(__('Internal note'))
+            ->assertSee(__('Enter to send · Shift+Enter for a new line'))
+            ->assertSeeHtml('zz-inbox-thread-panel')
+            ->assertSeeHtml('zz-inbox-conversation-card')
+            ->assertSeeHtml('is-selected')
+            ->assertSeeHtml('data-selected="true"')
+            ->assertActionVisible('filterAllChannels')
+            ->assertActionVisible('useAiSuggestion');
+
+        $this->app->setLocale('en');
+    }
+
+    public function test_inbox_thread_heading_has_a_phone_layout_rule_without_changing_the_chat_grid(): void
+    {
+        $view = File::get(resource_path('views/filament/pages/inbox.blade.php'));
+        $theme = File::get(resource_path('css/filament/admin/theme.css'));
+
+        $this->assertStringContainsString('zz-inbox-thread-panel', $view);
+        $this->assertStringContainsString('zz-inbox-tools-panel', $view);
+        $this->assertStringContainsString("'is-selected' => \$isSelected", $view);
+        $this->assertStringContainsString('data-selected="{{ $isSelected ? \'true\' : \'false\' }}"', $view);
+        $this->assertStringContainsString('.zz-inbox-thread-panel > .fi-section-header {', $theme);
+        $this->assertStringContainsString('.zz-inbox-thread-panel > .fi-section-header > .fi-section-header-text-ctn {', $theme);
+        $this->assertStringContainsString('.zz-inbox-thread-panel > .fi-section-header > .fi-section-header-after-ctn {', $theme);
+        $this->assertStringContainsString('.zz-inbox-conversation-card.is-selected {', $theme);
+        $this->assertStringContainsString('h-[calc(100dvh-9rem)] min-h-0', $view);
+        $this->assertStringContainsString('class="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto pe-1"', $view);
+    }
+}

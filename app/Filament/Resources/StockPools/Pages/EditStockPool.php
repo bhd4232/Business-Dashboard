@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\StockPools\Pages;
 
+use App\Filament\Concerns\HasStickyHeaderFormActions;
 use App\Filament\Resources\StockPools\StockPoolResource;
 use App\Models\Product;
 use Filament\Actions\DeleteAction;
@@ -9,7 +10,14 @@ use Filament\Resources\Pages\EditRecord;
 
 class EditStockPool extends EditRecord
 {
+    use HasStickyHeaderFormActions;
+
     protected static string $resource = StockPoolResource::class;
+
+    public function getTitle(): string
+    {
+        return __('Edit shared stock pool');
+    }
 
     /** @var list<int> */
     protected array $memberProductIds = [];
@@ -17,6 +25,7 @@ class EditStockPool extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            $this->getStickySaveFormAction(),
             // Moving the pool to Trash takes its products out of the pool (StockPool::booted()).
             DeleteAction::make(),
         ];

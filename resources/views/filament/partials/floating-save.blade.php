@@ -47,6 +47,7 @@
         let form = null;
         let initial = '';
         let submitting = false;
+        let formObserver = null;
         let savePendingUntil = 0;
 
         /*
@@ -54,6 +55,24 @@
          * attribute, so FormData can be empty. Read the actual form controls
          * and use their `name`, `wire:model…` or id as the stable key.
          */
+        /*
+         * Filament's Select, Toggle, date picker, rich editor, tags and the like keep their
+         * value in Livewire state (Alpine writes it to `$wire`) and fire no `input` /
+         * `change` event, so the page's own `data` is part of the snapshot too
+         * (owner report 2026-11-28: choosing an e-mail mailbox on the user edit page
+         * never brought the Save bar up).
+         */
+        const livewireState = (formElement) => {
+            try {
+                const id = formElement.closest('[wire\\:id]')?.getAttribute('wire:id');
+                const data = id && window.Livewire ? window.Livewire.find(id)?.$get('data') : undefined;
+
+                return data === undefined ? '' : JSON.stringify(data);
+            } catch (error) {
+                return '';
+            }
+        };
+
         const serialize = (formElement) => {
             const parts = [];
 
@@ -82,7 +101,7 @@
                 parts.push(`${key}=${element.value}`);
             });
 
-            return parts.join('&');
+            return parts.join('&') + '|' + livewireState(formElement);
         };
 
         const hide = () => {
@@ -128,6 +147,10 @@
                 return;
             }
 
+            formObserver?.disconnect();
+            formObserver = new MutationObserver(scheduleUpdate);
+            formObserver.observe(form, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-checked', 'aria-selected', 'value', 'checked'] });
+
             label.textContent = source.textContent.trim();
             button.setAttribute('form', formId);
             initial = serialize(form);
@@ -157,6 +180,28 @@
                 update();
             }
         }, true);
+
+        /* Selects, toggles and pickers change Livewire state without an input event: look again
+           a moment after a click or key press inside the form, and after any change of the form's markup
+           (a chosen option appears as a badge, a switch flips). */
+        let recheck = null;
+        const scheduleUpdate = () => {
+            clearTimeout(recheck);
+            recheck = setTimeout(update, 120);
+        };
+
+        document.addEventListener('click', (event) => {
+            if (form?.contains(event.target) || event.target.closest?.('[role="listbox"], [role="option"]')) {
+                scheduleUpdate();
+            }
+        }, true);
+
+        document.addEventListener('keyup', (event) => {
+            if (form?.contains(event.target)) {
+                scheduleUpdate();
+            }
+        }, true);
+
 
         /* The floating button submits natively. Hide while the request runs;
            a validation error brings it back, a success notification makes the

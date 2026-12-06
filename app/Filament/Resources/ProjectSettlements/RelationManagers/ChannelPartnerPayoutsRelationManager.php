@@ -15,6 +15,7 @@ use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Table;
 use Illuminate\Validation\ValidationException;
 
@@ -45,7 +46,11 @@ class ChannelPartnerPayoutsRelationManager extends RelationManager
                 ->placeholder('-')
                 ->url(fn (ChannelPartnerPayout $record): ?string => $record->voucher_id ? ImsPanelLinks::voucher($record->voucher_id) : null),
             PayoutProofAction::column(),
-        ])->recordActions([
+            ViewColumn::make('phone_card')
+                ->view('filament.project-settlements.relation-channel-payout-card')
+                ->label('')
+                ->hiddenFrom('md'),
+        ])->extraAttributes(['class' => 'zz-project-relation'])->recordActions([
             Action::make('markPaid')->label(__('Mark as Paid'))->icon('heroicon-o-check-circle')->color('success')
                 ->visible(fn ($record): bool => $this->getOwnerRecord()->status === 'confirmed' && $record->payment_status === 'pending' && (auth()->user()?->hasPermission('investments.settle') ?? false))
                 ->schema([

@@ -27,6 +27,9 @@ class CompanyApiKey extends Model
 
     public const SCOPE_WEBSITE = 'website';
 
+    /** Publishes blog articles and nothing else (the daily article automation, Noor Solar move step 5c). */
+    public const SCOPE_BLOG_PUBLISH = 'blog_publish';
+
     /**
      * The old IMS data-sync keys (business feed, and the investor feed with NID,
      * phone and bank details). Their API was turned off on 2026-10-19 (see
@@ -40,12 +43,13 @@ class CompanyApiKey extends Model
     /** Every key type, for showing a key's type in the list. */
     public const SCOPES = [
         self::SCOPE_WEBSITE => 'Website (products, orders, leads)',
+        self::SCOPE_BLOG_PUBLISH => 'Blog publishing (articles only)',
         self::SCOPE_SYNC => 'Data sync (old IMS, turned off)',
         self::SCOPE_INVESTOR_SYNC => 'Investor sync (old IMS, turned off)',
     ];
 
     /** The key types a new key can still be made for. */
-    public const CREATABLE_SCOPES = [self::SCOPE_WEBSITE];
+    public const CREATABLE_SCOPES = [self::SCOPE_WEBSITE, self::SCOPE_BLOG_PUBLISH];
 
     protected $fillable = [
         'company_id',

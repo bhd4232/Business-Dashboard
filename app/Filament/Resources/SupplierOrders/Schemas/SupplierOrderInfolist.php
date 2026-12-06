@@ -7,6 +7,7 @@ use App\Models\SupplierOrderItem;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use App\Support\Lang;
 
@@ -17,7 +18,12 @@ class SupplierOrderInfolist
         return $schema
             ->columns(1)
             ->components([
+                View::make('filament.supplier-orders.view-head')->columnSpanFull(),
+                View::make('filament.supplier-orders.view-facts')->columnSpanFull(),
+
                 Section::make(__('Order'))
+                    ->icon('heroicon-o-clipboard-document-list')
+                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                     ->columnSpanFull()
                     ->schema([
                         TextEntry::make('order_number')->label(__('Order Number')),
@@ -35,6 +41,8 @@ class SupplierOrderInfolist
                     ->columns(3),
 
                 Section::make(__('Goods'))
+                    ->icon('heroicon-o-cube')
+                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                     ->columnSpanFull()
                     ->schema([
                         RepeatableEntry::make('items')
@@ -61,6 +69,8 @@ class SupplierOrderInfolist
                     ]),
 
                 Section::make(__('Totals'))
+                    ->icon('heroicon-o-calculator')
+                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                     ->columnSpanFull()
                     ->schema([
                         TextEntry::make('total_pieces')

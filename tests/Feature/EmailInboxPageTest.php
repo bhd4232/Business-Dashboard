@@ -85,6 +85,22 @@ class EmailInboxPageTest extends TestCase
         Livewire::test(EmailInbox::class)->assertSee('Add a mailbox');
     }
 
+    public function test_page_title_help_and_the_phone_toolbar_are_bilingual_and_wrapped(): void
+    {
+        $page = Livewire::test(EmailInbox::class);
+        $this->assertSame('Email inbox', $page->instance()->getTitle());
+        $page->assertSeeHtml('zz-mail-page')->assertSee('info@shop.test');
+
+        $css = file_get_contents(resource_path('css/filament/admin/theme.css'));
+        $this->assertStringContainsString('.zz-mail-read > .zz-mail-bar', $css);
+        $this->assertStringContainsString('flex-wrap: wrap', $css);
+
+        $this->app->setLocale('bn');
+        $this->assertSame(__('Email inbox'), $page->instance()->getTitle());
+        $this->assertNotSame('Email inbox', $page->instance()->getTitle());
+        $this->app->setLocale('en');
+    }
+
     public function test_a_company_without_a_mailbox_is_told_so(): void
     {
         app(CompanyContext::class)->set($this->makeCompany('Empty Co', 'empty-co'));

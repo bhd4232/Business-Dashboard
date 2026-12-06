@@ -10,11 +10,13 @@ use App\Filament\Resources\Products\ProductResource;
 use App\Services\CompanyContext;
 use App\Services\Crm\AiSettingsService;
 use App\Services\Crm\AiSetupChecklistService;
+use App\Support\InfoTip;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Contracts\Support\Htmlable;
 
 /**
  * What is still missing before the AI can talk to real customers
@@ -39,6 +41,14 @@ class AiSetupChecklist extends Page
     public function getTitle(): string
     {
         return __('Setup checklist');
+    }
+
+    public function getHeading(): string|Htmlable
+    {
+        return InfoTip::heading(
+            __('Setup checklist'),
+            __('Finish these steps in any order. Each turns done by itself when the required data exists; Go live is the last switch.'),
+        );
     }
 
     public static function canAccess(): bool

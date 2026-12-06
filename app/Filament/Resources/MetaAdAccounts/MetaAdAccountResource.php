@@ -15,6 +15,7 @@ use App\Services\MetaMarketingApiClient;
 use App\Support\MoneyFormatter;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -29,6 +30,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
@@ -56,12 +58,29 @@ class MetaAdAccountResource extends Resource
 
     protected static ?int $navigationSort = 1;
 
+    public static function getNavigationLabel(): string
+    {
+        return __('Ad Accounts');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('ad account');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('ad accounts');
+    }
+
     protected static ?string $recordTitleAttribute = 'name';
 
     public static function form(Schema $schema): Schema
     {
         return $schema->columns(1)->components([
             Section::make(__('Meta Ads Account'))
+                ->icon('heroicon-o-key')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                 ->columnSpanFull()
                 ->schema([
                     Select::make('company_id')
@@ -89,10 +108,12 @@ class MetaAdAccountResource extends Resource
                         ->infoTip(__('The Meta Ads dashboard opens to this account when a company has more than one. Only one account per company can be default.'))
                         ->default(false),
                 ])
-                ->columns(2)
+                ->columns(['default' => 1, 'md' => 2])
                 ->collapsible(),
 
             Section::make(__('API Credentials'))
+                ->icon('heroicon-o-lock-closed')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                 ->columnSpanFull()
                 ->infoTip(__('From Meta Business Settings > System Users (or an app you control) with ads_management/ads_read permission on this ad account.'))
                 ->schema([
@@ -131,10 +152,12 @@ class MetaAdAccountResource extends Resource
                         ->maxLength(64)
                         ->infoTip(fn (): string => __('business.facebook.com/settings → Accounts > Pages → select the Page. The Page ID is shown under its name. (Or on the Page itself: About → Page Transparency.)').' '.__('Only needed to create new ads (Meta Business Settings > Accounts > Pages). Not required for viewing/syncing/pausing existing campaigns.')),
                 ])
-                ->columns(2)
+                ->columns(['default' => 1, 'md' => 2])
                 ->collapsible(),
 
             Section::make(__('Currency'))
+                ->icon('heroicon-o-currency-dollar')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                 ->columnSpanFull()
                 ->schema([
                     TextInput::make('currency')
@@ -149,11 +172,13 @@ class MetaAdAccountResource extends Resource
                         ->minValue(0)
                         ->infoTip(__('Only needed when the ad account currency differs from the company currency.')),
                 ])
-                ->columns(2)
+                ->columns(['default' => 1, 'md' => 2])
                 ->collapsible()
                 ->collapsed(),
 
             Section::make(__('AI Marketing Assistant Guardrails'))
+                ->icon('heroicon-o-sparkles')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                 ->columnSpanFull()
                 ->infoTip(__('Phase D: the AI assistant only ever proposes drafts (never spends on its own — see the Ads > AI Assistant page), but it is switched off entirely for this account until a Max Daily Budget is set here. There is no default spending ceiling.'))
                 ->schema([
@@ -190,7 +215,7 @@ class MetaAdAccountResource extends Resource
                         ->default(30)
                         ->infoTip(__('Advisory only — shown to you as guidance, not enforced on Meta (there is no scheduling field yet).')),
                 ])
-                ->columns(3)
+                ->columns(['default' => 1, 'md' => 3])
                 ->collapsible()
                 ->collapsed(),
         ]);
@@ -199,55 +224,77 @@ class MetaAdAccountResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->defaultSort('name')
             ->columns([
-                TextColumn::make('name')->searchable()->sortable(),
-                TextColumn::make('currency')->placeholder('-'),
-                IconColumn::make('is_active')->label(__('Active'))->boolean(),
-                IconColumn::make('is_default')->label(__('Default'))->boolean(),
+                TextColumn::make('name')
+                    ->label(__('Ad account'))
+                    ->searchable()
+                    ->sortable()
+                    ->description(fn (MetaAdAccount $record): string => $record->currency ?: __('No currency set')),
+
+                TextColumn::make('is_active')
+                    ->label(__('Status'))
+                    ->badge()
+                    ->formatStateUsing(fn (bool $state): string => $state ? __('Active') : __('Inactive'))
+                    ->color(fn (bool $state): string => $state ? 'success' : 'gray'),
+
+                TextColumn::make('is_default')
+                    ->label(__('Default'))
+                    ->badge()
+                    ->formatStateUsing(fn (bool $state): string => $state ? __('Yes') : __('No'))
+                    ->color(fn (bool $state): string => $state ? 'warning' : 'gray'),
+
                 TextColumn::make('last_synced_at')
-                    ->label(__('Last Sync'))
+                    ->label(__('Last sync'))
                     ->dateTime()
                     ->placeholder(__('Never'))
-                    ->toggleable(),
+                    ->sortable(),
+
                 TextColumn::make('sync_failure_count')
-                    ->label(__('Sync Failures'))
+                    ->label(__('Sync failures'))
                     ->badge()
                     ->color(fn (?int $state): string => ($state ?? 0) > 0 ? 'danger' : 'success')
                     ->tooltip(fn (MetaAdAccount $record): ?string => $record->last_sync_error)
                     ->toggleable(),
-                TextColumn::make('created_at')
-                    ->dateTime()
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: true),
+
+                ViewColumn::make('phone_card')
+                    ->view('filament.meta-ad-accounts.list-card')
+                    ->label('')
+                    ->hiddenFrom('md'),
             ])
             ->recordActions([
-                Action::make('testConnection')
-                    ->label(__('Test Connection'))
-                    ->icon(Heroicon::OutlinedSignal)
-                    ->action(function (MetaAdAccount $record, MetaMarketingApiClient $client): void {
-                        try {
-                            $result = $client->verifyCredentials($record);
+                EditAction::make()->button()->color('primary'),
+                ActionGroup::make([
+                    Action::make('testConnection')
+                        ->label(__('Test Connection'))
+                        ->icon(Heroicon::OutlinedSignal)
+                        ->action(function (MetaAdAccount $record, MetaMarketingApiClient $client): void {
+                            try {
+                                $result = $client->verifyCredentials($record);
 
-                            $record->forceFill([
-                                'currency' => $result['currency'] ?? $record->currency,
-                            ])->save();
+                                $record->forceFill([
+                                    'currency' => $result['currency'] ?? $record->currency,
+                                ])->save();
 
-                            Notification::make()
-                                ->title(__('Connection successful'))
-                                ->body(($result['name'] ?? 'Ad account').' — '.($result['currency'] ?? '?').' — status '.($result['account_status'] ?? '?'))
-                                ->success()
-                                ->send();
-                        } catch (Throwable $exception) {
-                            Notification::make()
-                                ->title(__('Connection failed'))
-                                ->body($exception instanceof ValidationException
-                                    ? collect($exception->errors())->flatten()->implode(' ')
-                                    : $exception->getMessage())
-                                ->danger()
-                                ->send();
-                        }
-                    }),
-                EditAction::make(),
+                                Notification::make()
+                                    ->title(__('Connection successful'))
+                                    ->body(($result['name'] ?? __('Ad account')).' — '.($result['currency'] ?? '?').' — '.__('status').' '.($result['account_status'] ?? '?'))
+                                    ->success()
+                                    ->send();
+                            } catch (Throwable $exception) {
+                                Notification::make()
+                                    ->title(__('Connection failed'))
+                                    ->body($exception instanceof ValidationException
+                                        ? collect($exception->errors())->flatten()->implode(' ')
+                                        : $exception->getMessage())
+                                    ->danger()
+                                    ->send();
+                            }
+                        }),
+                ])
+                    ->icon('heroicon-o-ellipsis-horizontal')
+                    ->color('gray')
+                    ->iconButton(),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

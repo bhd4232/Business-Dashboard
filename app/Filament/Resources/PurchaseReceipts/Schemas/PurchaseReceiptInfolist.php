@@ -7,6 +7,7 @@ use App\Models\PurchaseReceiptItem;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 
 class PurchaseReceiptInfolist
@@ -16,7 +17,12 @@ class PurchaseReceiptInfolist
         return $schema
             ->columns(1)
             ->components([
+                View::make('filament.purchase-receipts.view-head')->columnSpanFull(),
+                View::make('filament.purchase-receipts.view-facts')->columnSpanFull(),
+
                 Section::make(__('Receipt'))
+                    ->icon('heroicon-o-inbox-arrow-down')
+                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                     ->columnSpanFull()
                     ->schema([
                         TextEntry::make('receipt_number')->label(__('Receipt Number')),
@@ -32,6 +38,8 @@ class PurchaseReceiptInfolist
                     ->columns(3),
 
                 Section::make(__('Goods Received'))
+                    ->icon('heroicon-o-cube')
+                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                     ->columnSpanFull()
                     ->schema([
                         RepeatableEntry::make('items')
@@ -57,6 +65,8 @@ class PurchaseReceiptInfolist
                     ]),
 
                 Section::make(__('Totals'))
+                    ->icon('heroicon-o-calculator')
+                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                     ->columnSpanFull()
                     ->schema([
                         TextEntry::make('total_pieces')

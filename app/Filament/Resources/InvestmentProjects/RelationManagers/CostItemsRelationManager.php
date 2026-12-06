@@ -23,6 +23,7 @@ use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\Summarizers\Sum;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Grouping\Group;
 use Filament\Tables\Table;
 use App\Support\Lang;
@@ -145,7 +146,11 @@ class CostItemsRelationManager extends RelationManager
                     : (($record->documents_count ?? 0) > 0 ? 'Receipt attached' : 'Missing'))
                 ->color(fn (string $state): string => $state === 'Missing' ? 'danger' : 'success'),
             TextColumn::make('remarks')->limit(40)->placeholder('-'),
-        ])->groups([
+            ViewColumn::make('phone_card')
+                ->view('filament.investment-projects.relation-cost-card')
+                ->label('')
+                ->hiddenFrom('md'),
+        ])->extraAttributes(['class' => 'zz-project-relation'])->groups([
             Group::make('category')
                 ->label(__('Cost Category'))
                 ->getTitleFromRecordUsing(fn (ProjectCostItem $record): string => Lang::map(ProjectCostItem::CATEGORIES)[$record->category])

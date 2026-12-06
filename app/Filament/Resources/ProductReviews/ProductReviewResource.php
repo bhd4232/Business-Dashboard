@@ -9,6 +9,7 @@ use App\Filament\Resources\ProductReviews\Pages\TrashedProductReviews;
 use App\Models\ProductReview;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
@@ -16,9 +17,11 @@ use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
@@ -36,13 +39,27 @@ class ProductReviewResource extends Resource
 
     protected static ?int $navigationSort = 5;
 
-    protected static ?string $navigationLabel = 'Reviews';
-
     protected static ?string $recordTitleAttribute = 'customer_name';
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Reviews');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('Product review');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Product Reviews');
+    }
 
     public static function table(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['product', 'order']))
             ->columns([
                 TextColumn::make('product.name')
                     ->label(__('Product'))
@@ -50,18 +67,29 @@ class ProductReviewResource extends Resource
                     ->sortable(),
                 TextColumn::make('customer_name')
                     ->label(__('Customer'))
-                    ->searchable(),
+                    ->searchable()
+                    // The order number (shop reviews) and the reviewer's role and company (website reviews, Noor Solar move).
+                    ->description(fn (ProductReview $record): ?string => collect([
+                        collect([$record->author_role, $record->company_name])->filter()->implode(', ') ?: null,
+                        $record->order?->order_number ? __('Order').' #'.$record->order->order_number : null,
+                    ])->filter()->implode(' · ') ?: null),
+                TextColumn::make('title')
+                    ->label(__('Review title'))
+                    ->limit(40)
+                    ->placeholder('-')
+                    ->toggleable(),
                 TextColumn::make('rating')
+                    ->label(__('Rating'))
                     ->formatStateUsing(fn (int $state): string => str_repeat('★', $state).str_repeat('☆', 5 - $state))
+                    ->color('warning')
                     ->sortable(),
                 TextColumn::make('comment')
-                    ->limit(60)
-                    ->placeholder('-')
+                    ->label(__('Comment'))
+                    ->limit(80)
+                    ->placeholder('—')
                     ->wrap(),
-                TextColumn::make('order.order_number')
-                    ->label(__('Order'))
-                    ->placeholder('-'),
                 TextColumn::make('status')
+                    ->label(__('Status'))
                     ->badge()
                     ->formatStateUsing(fn (?string $state): string => Lang::map(ProductReview::STATUSES)[$state] ?? (string) $state)
                     ->color(fn (?string $state): string => match ($state) {
@@ -74,25 +102,40 @@ class ProductReviewResource extends Resource
                     ->label(__('Submitted'))
                     ->since()
                     ->sortable(),
+
+                ViewColumn::make('phone_card')
+                    ->view('filament.product-reviews.list-card')
+                    ->label('')
+                    ->hiddenFrom('md')
+                    ->extraAttributes(['class' => 'zz-review-card-cell']),
             ])
             ->filters([
-                SelectFilter::make('status')->options(Lang::map(ProductReview::STATUSES)),
+                SelectFilter::make('status')
+                    ->label(__('Status'))
+                    ->options(Lang::map(ProductReview::STATUSES)),
             ])
             ->defaultSort('created_at', 'desc')
             ->recordActions([
                 Action::make('approve')
                     ->label(__('Approve'))
                     ->icon(Heroicon::OutlinedCheckCircle)
-                    ->color('success')
+                    ->color('primary')
+                    ->button()
                     ->visible(fn (ProductReview $record): bool => $record->status !== ProductReview::STATUS_APPROVED)
                     ->action(fn (ProductReview $record) => $record->update(['status' => ProductReview::STATUS_APPROVED])),
-                Action::make('reject')
-                    ->label(__('Reject'))
-                    ->icon(Heroicon::OutlinedXCircle)
-                    ->color('danger')
-                    ->visible(fn (ProductReview $record): bool => $record->status !== ProductReview::STATUS_REJECTED)
-                    ->requiresConfirmation()
-                    ->action(fn (ProductReview $record) => $record->update(['status' => ProductReview::STATUS_REJECTED])),
+                ActionGroup::make([
+                    Action::make('reject')
+                        ->label(__('Reject'))
+                        ->icon(Heroicon::OutlinedXCircle)
+                        ->color('danger')
+                        ->visible(fn (ProductReview $record): bool => $record->status !== ProductReview::STATUS_REJECTED)
+                        ->requiresConfirmation()
+                        ->action(fn (ProductReview $record) => $record->update(['status' => ProductReview::STATUS_REJECTED])),
+                ])
+                    ->icon('heroicon-o-ellipsis-horizontal')
+                    ->color('gray')
+                    ->iconButton()
+                    ->visible(fn (ProductReview $record): bool => $record->status !== ProductReview::STATUS_REJECTED),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
@@ -119,7 +162,9 @@ class ProductReviewResource extends Resource
                         ->deselectRecordsAfterCompletion(),
                     DeleteBulkAction::make(),
                 ]),
-            ]);
+            ])
+            ->emptyStateHeading(__('No product reviews yet'))
+            ->emptyStateDescription(__('Customer reviews from completed orders appear here for approval.'));
     }
 
     public static function canViewAny(): bool

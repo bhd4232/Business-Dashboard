@@ -10,6 +10,7 @@ use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Filters\SelectFilter;
@@ -44,6 +45,12 @@ class WarehouseTransferHistory extends Page implements HasTable
         return __('Transfer history');
     }
 
+    /** @return array<int, string> */
+    public function getPageClasses(): array
+    {
+        return [...parent::getPageClasses(), 'zz-list-page', 'zz-transfer-history-page'];
+    }
+
     public static function canAccess(): bool
     {
         return Auth::user()?->hasPermission('inventory.view') ?? false;
@@ -72,13 +79,14 @@ class WarehouseTransferHistory extends Page implements HasTable
                     ->label(__('Product'))
                     ->searchable()
                     ->sortable()
-                    ->wrap(),
+                    ->wrap()
+                    ->description(fn (StockMovement $record): ?string => $record->productVariant?->label() ?: $record->product?->sku),
 
                 TextColumn::make('productVariant')
                     ->label(__('Variation'))
                     ->state(fn (StockMovement $record): ?string => $record->productVariant?->label())
                     ->placeholder('-')
-                    ->toggleable(),
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('warehouse.name')
                     ->label(__('From warehouse'))
@@ -99,6 +107,12 @@ class WarehouseTransferHistory extends Page implements HasTable
                     ->limit(60)
                     ->wrap()
                     ->toggleable(),
+
+                ViewColumn::make('phone_card')
+                    ->view('filament.warehouse-transfer-history.card')
+                    ->label('')
+                    ->hiddenFrom('md')
+                    ->extraAttributes(['class' => 'zz-transfer-card-cell']),
             ])
             ->filters([
                 SelectFilter::make('warehouse_id')
@@ -118,6 +132,8 @@ class WarehouseTransferHistory extends Page implements HasTable
                     ->searchable(),
             ])
             ->defaultSort('created_at', 'desc')
-            ->paginated([25, 50, 100]);
+            ->paginated([25, 50, 100])
+            ->emptyStateHeading(__('No transfers yet'))
+            ->emptyStateDescription(__('Stock transfers between warehouses will appear here.'));
     }
 }

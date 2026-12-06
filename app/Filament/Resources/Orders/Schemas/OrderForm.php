@@ -20,6 +20,7 @@ use App\Models\Warehouse;
 use App\Services\CompanyContext;
 use App\Services\ExternalCourierFraudService;
 use App\Services\OrderAutofill\OrderAutofillService;
+use App\Services\OrderPopupDraftService;
 use App\Services\ResellerOrderAssignmentService;
 use App\Services\ShippingFeeService;
 use App\Support\FraudCheckReport;
@@ -47,6 +48,7 @@ use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Unique;
 use RuntimeException;
 
 class OrderForm
@@ -387,7 +389,15 @@ class OrderForm
                         ->label(__('Invoice Number'))
                         ->default(fn (): string => Order::nextOrderNumber())
                         ->required()
-                        ->unique(ignoreRecord: true)
+                        // The phone "Create New Order" popup keeps a draft of itself under this very number while it is
+                        // filled in (OrderPopupDraftService); that draft is replaced by the order made on Create.
+                        ->unique(ignoreRecord: true, modifyRuleUsing: function (Unique $rule, $livewire): Unique {
+                            $draftId = is_object($livewire) && property_exists($livewire, 'autosavedOrderId')
+                                ? app(OrderPopupDraftService::class)->find($livewire->autosavedOrderId)?->getKey()
+                                : null;
+
+                            return $draftId ? $rule->ignore($draftId) : $rule;
+                        })
                         ->maxLength(255),
 
                     DatePicker::make('order_date')

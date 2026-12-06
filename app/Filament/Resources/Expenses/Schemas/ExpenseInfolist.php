@@ -2,9 +2,6 @@
 
 namespace App\Filament\Resources\Expenses\Schemas;
 
-use App\Models\Expense;
-use Filament\Infolists\Components\TextEntry;
-use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 
@@ -12,25 +9,16 @@ class ExpenseInfolist
 {
     public static function configure(Schema $schema): Schema
     {
-        return $schema->columns(1)->components([
-            Section::make(__('Expense'))->columnSpanFull()->schema([
-                TextEntry::make('expense_number')->label(__('Expense Number')),
-                TextEntry::make('category.name')->label(__('Category')),
-                TextEntry::make('account.name')->label(__('Account')),
-                TextEntry::make('expense_date')->date(),
-                TextEntry::make('amount')->moneyWithoutTrailingZeroes('BDT'),
-                TextEntry::make('reference'),
-            ])->columns(2),
-            TextEntry::make('note')->columnSpanFull(),
-            Section::make(__('Scanned source'))
-                ->infoTip(__('This expense was read by Smart Scan from the photo or pasted text below.'))
-                ->columnSpanFull()
-                ->collapsible()
-                ->visible(fn (Expense $record): bool => $record->expense_scan_id !== null)
-                ->schema([
-                    View::make('filament.expense-scans.images')
-                        ->viewData(fn (Expense $record): array => ['scan' => $record->scan]),
-                ]),
-        ]);
+        return $schema
+            ->columns(1)
+            ->components([
+                View::make('filament.expenses.view-head')->columnSpanFull(),
+                View::make('filament.expenses.view-facts')->columnSpanFull(),
+                View::make('filament.expenses.view-details')->columnSpanFull(),
+                View::make('filament.expense-scans.images')
+                    ->viewData(fn ($record): array => ['scan' => $record->scan])
+                    ->visible(fn ($record): bool => $record->expense_scan_id !== null)
+                    ->columnSpanFull(),
+            ]);
     }
 }

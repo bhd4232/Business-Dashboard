@@ -75,6 +75,7 @@ class UserTrashService
         'meta_audiences' => ['created_by_user_id'],
         'order_extra_shipments' => ['recorded_by'],
         'order_payments' => ['received_by'],
+        'order_samples' => ['recorded_by'],
         'order_status_transitions' => ['changed_by'],
         'purchase_status_transitions' => ['changed_by'],
         'supplier_import_tokens' => ['user_id'],
@@ -97,6 +98,7 @@ class UserTrashService
         'app_update_deliveries.user_id',
         'audit_logs.user_id',
         'company_user.user_id',
+        'email_mailbox_user.user_id',
         'push_devices.user_id',
         // The person Reseller Settings names to pay withdrawals (owner request 2026-11-20): a setting, not something the user did.
         // A user in Trash or without the right is skipped and the voucher goes to the first super admin.

@@ -10,11 +10,13 @@ use App\Services\Investment\PayoutBatchService;
 use App\Support\CompanyMedia;
 use App\Support\MoneyFormatter;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\ValidationException;
@@ -57,29 +59,44 @@ class ItemsRelationManager extends RelationManager
                     })
                     ->description(fn (PayoutBatchItem $record): ?string => $record->failure_reason),
                 PayoutProofAction::column(fn (PayoutBatchItem $record) => $record->payable),
+                ViewColumn::make('phone_card')
+                    ->view('filament.payout-batches.relation-item-card')
+                    ->label('')
+                    ->hiddenFrom('md'),
             ])
+            ->extraAttributes(['class' => 'zz-project-relation zz-batch-items'])
             ->recordActions([
                 PayoutProofAction::uploadAction(fn () => CompanyMedia::require($this->getOwnerRecord()), fn (PayoutBatchItem $record) => $record->payable),
-                Action::make('remove')
-                    ->label(__('Take out'))
-                    ->icon(Heroicon::OutlinedMinusCircle)
-                    ->color('danger')
-                    ->visible(fn (): bool => $this->getOwnerRecord()->status === PayoutBatch::STATUS_DRAFT && $can())
-                    ->requiresConfirmation()
-                    ->action(function (PayoutBatchItem $record): void {
-                        $this->step(fn (PayoutBatchService $service) => $service->removeItem($record, auth()->user()), __('Payout taken out of the batch'));
-                    }),
-                Action::make('failed')
-                    ->label(__('Mark failed'))
-                    ->icon(Heroicon::OutlinedExclamationTriangle)
-                    ->color('danger')
-                    ->visible(fn (PayoutBatchItem $record): bool => in_array($this->getOwnerRecord()->status, [PayoutBatch::STATUS_APPROVED, PayoutBatch::STATUS_EXPORTED], true)
-                        && $record->status === PayoutBatchItem::STATUS_PENDING && $can())
-                    ->modalDescription(__('The payout goes back to pending and can join a new batch.'))
-                    ->schema([Textarea::make('failure_reason')->label(__('Why did the payment fail?'))->required()->maxLength(2000)])
-                    ->action(function (PayoutBatchItem $record, array $data): void {
-                        $this->step(fn (PayoutBatchService $service) => $service->markItemFailed($record, auth()->user(), (string) $data['failure_reason']), __('Payout marked failed'));
-                    }),
+                ActionGroup::make([
+                    Action::make('remove')
+                        ->label(__('Take out'))
+                        ->icon(Heroicon::OutlinedMinusCircle)
+                        ->color('danger')
+                        ->visible(fn (): bool => $this->getOwnerRecord()->status === PayoutBatch::STATUS_DRAFT && $can())
+                        ->requiresConfirmation()
+                        ->action(function (PayoutBatchItem $record): void {
+                            $this->step(fn (PayoutBatchService $service) => $service->removeItem($record, auth()->user()), __('Payout taken out of the batch'));
+                        }),
+                    Action::make('failed')
+                        ->label(__('Mark failed'))
+                        ->icon(Heroicon::OutlinedExclamationTriangle)
+                        ->color('danger')
+                        ->visible(fn (PayoutBatchItem $record): bool => in_array($this->getOwnerRecord()->status, [PayoutBatch::STATUS_APPROVED, PayoutBatch::STATUS_EXPORTED], true)
+                            && $record->status === PayoutBatchItem::STATUS_PENDING && $can())
+                        ->modalDescription(__('The payout goes back to pending and can join a new batch.'))
+                        ->schema([Textarea::make('failure_reason')->label(__('Why did the payment fail?'))->required()->maxLength(2000)])
+                        ->action(function (PayoutBatchItem $record, array $data): void {
+                            $this->step(fn (PayoutBatchService $service) => $service->markItemFailed($record, auth()->user(), (string) $data['failure_reason']), __('Payout marked failed'));
+                        }),
+                ])
+                    ->icon('heroicon-o-ellipsis-horizontal')
+                    ->color('gray')
+                    ->iconButton()
+                    ->visible(fn (PayoutBatchItem $record): bool => $can() && in_array($this->getOwnerRecord()->status, [PayoutBatch::STATUS_DRAFT, PayoutBatch::STATUS_APPROVED, PayoutBatch::STATUS_EXPORTED], true)
+                        && (
+                            $this->getOwnerRecord()->status === PayoutBatch::STATUS_DRAFT
+                            || $record->status === PayoutBatchItem::STATUS_PENDING
+                        )),
             ]);
     }
 

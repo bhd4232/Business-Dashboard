@@ -26,6 +26,8 @@ class SupplierForm
             ->columns(1)
             ->components([
                 Section::make(__('Supplier Information'))
+                    ->icon('heroicon-o-building-storefront')
+                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                     ->columnSpanFull()
                     ->schema([
                         TextInput::make('name')
@@ -47,6 +49,8 @@ class SupplierForm
                     ->columns(2),
 
                 Section::make(__('Balance'))
+                    ->icon('heroicon-o-banknotes')
+                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                     ->columnSpanFull()
                     ->schema([
                         TextInput::make('opening_balance')
@@ -66,6 +70,8 @@ class SupplierForm
                     ->columns(2),
 
                 Section::make(__('Address'))
+                    ->icon('heroicon-o-map-pin')
+                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                     ->columnSpanFull()
                     ->schema([
                         Textarea::make('address')
@@ -81,6 +87,8 @@ class SupplierForm
                     ->columns(2),
 
                 Section::make(__('Trade & Banking Details'))
+                    ->icon('heroicon-o-building-library')
+                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                     ->infoTip(__('Printed as the Seller/Beneficiary block on this supplier\'s Purchase PI/CI/Packing List documents.'))
                     ->columnSpanFull()
                     ->schema([
@@ -129,7 +137,8 @@ class SupplierForm
                             ->openable(),
                     ])
                     ->columns(2)
-                    ->collapsible(),
+                    ->collapsible()
+                    ->collapsed(fn (?Supplier $record): bool => blank($record?->bank_name) && blank($record?->bank_account_number)),
             ]);
     }
 }

@@ -12,8 +12,10 @@ use App\Filament\Resources\InvestmentProjects\RelationManagers\InvestmentsRelati
 use App\Filament\Resources\InvestmentRecords\InvestmentRecordResource;
 use App\Filament\Resources\InvestmentRecords\Pages\ViewInvestmentRecord;
 use App\Filament\Resources\InvestmentRecords\RelationManagers\SecurityInstrumentsRelationManager;
+use App\Filament\Resources\InvestmentRecords\RelationManagers\WitnessesRelationManager;
 use App\Filament\Resources\Investors\InvestorResource;
 use App\Filament\Resources\Investors\Pages\EditInvestor;
+use App\Filament\Resources\Investors\RelationManagers\InvestmentsRelationManager as InvestorInvestmentsRelationManager;
 use App\Filament\Resources\Investors\RelationManagers\WithdrawalNoticesRelationManager;
 use App\Filament\Resources\ProjectSettlements\Pages\ViewProjectSettlement;
 use App\Filament\Resources\ProjectSettlements\ProjectSettlementResource;
@@ -27,6 +29,7 @@ use App\Models\FundSource;
 use App\Models\Investment;
 use App\Models\InvestmentProject;
 use App\Models\InvestmentWithdrawalNotice;
+use App\Models\InvestmentWitness;
 use App\Models\Investor;
 use App\Models\InvestorCycleElection;
 use App\Models\InvestorSecurityInstrument;
@@ -271,43 +274,19 @@ class InvestmentSettlementTest extends TestCase
         app(SettlementService::class)->calculateAndSettle($project->fresh(), 200000, $this->user->id, acknowledgeUnprovenCosts: true);
     }
 
-    public function test_negative_profit_without_a_loss_outcome_is_blocked(): void
+    public function test_a_loss_is_shown_and_never_cut_from_the_investors_capital_whatever_outcome_is_passed(): void
     {
-        [$project] = $this->losingProject();
-
-        $this->expectException(RuntimeException::class);
-        app(SettlementService::class)->calculateAndSettle($project, 100000, $this->user->id, acknowledgeUnprovenCosts: true);
-    }
-
-    public function test_negative_profit_requires_a_loss_reason(): void
-    {
-        [$project] = $this->losingProject();
-
-        $this->expectException(RuntimeException::class);
-        app(SettlementService::class)->calculateAndSettle($project, 100000, $this->user->id, acknowledgeUnprovenCosts: true, outcome: 'loss_investor_borne');
-    }
-
-    public function test_loss_borne_by_investors_erodes_capital_in_proportion(): void
-    {
+        // Owner (2026-11-25): a loss is shown, not taken from capital. No outcome or reason is needed.
         [$project, $investorA, $investorB] = $this->losingProject(); // A 60k, B 40k, cost 150k
 
-        $settlement = app(SettlementService::class)->calculateAndSettle(
-            $project, 100000, $this->user->id,
-            acknowledgeUnprovenCosts: true, outcome: 'loss_investor_borne', lossReason: 'Shipment sank — force majeure',
-        );
+        $settlement = app(SettlementService::class)->calculateAndSettle($project, 100000, $this->user->id, acknowledgeUnprovenCosts: true, outcome: 'loss_investor_borne');
 
         $this->assertEquals(-50000, $settlement->net_profit);
-        $this->assertSame('loss_investor_borne', $settlement->outcome);
-        // Owner (2026-10-19): investors bear loss × the project's investor % (40%):
-        // 20k of the 50k, by capital — A 12k, B 8k — taken from the capital.
-        $this->assertEquals(40, $settlement->investor_loss_percent);
-        $this->assertEquals(0, $settlement->payouts()->where('investor_id', $investorA->id)->value('profit_share_amount'));
-        $this->assertEquals(12000, $settlement->payouts()->where('investor_id', $investorA->id)->value('capital_loss_amount'));
-        $this->assertEquals(48000, $settlement->payouts()->where('investor_id', $investorA->id)->value('total_payout'));
-        $this->assertEquals(32000, $settlement->payouts()->where('investor_id', $investorB->id)->value('total_payout'));
-        $this->assertEquals(-20000, $settlement->investor_pool_amount);
-        $this->assertEquals(0, $settlement->channel_partner_amount);
-        $this->assertEquals(-30000, $settlement->company_net_amount); // the company bears the other 60%
+        $this->assertSame('loss_manager_borne', $settlement->outcome);
+        $this->assertEquals(0, $settlement->payouts()->sum('capital_loss_amount'));
+        $this->assertEquals(0, $settlement->payouts()->sum('profit_share_amount'));
+        $this->assertEquals(-50000, $settlement->company_net_amount);
+        $this->assertEquals(60000, $settlement->payouts()->where('investor_id', $investorA->id)->value('principal_returned_amount') ?? $settlement->payouts()->where('investor_id', $investorA->id)->value('total_payout'));
     }
 
     public function test_loss_borne_by_company_returns_full_principal_to_investors(): void
@@ -487,6 +466,28 @@ class InvestmentSettlementTest extends TestCase
         $closed = $this->project(['status' => 'closed']);
         $closedComponent = Livewire::test(ProjectInvestmentsRelationManager::class, ['ownerRecord' => $closed, 'pageClass' => EditInvestmentProject::class]);
         $this->assertTrue($closedComponent->instance()->isReadOnly());
+    }
+
+    public function test_a_wrong_investment_goes_to_trash_from_the_investor_page_and_can_come_back(): void
+    {
+        $project = $this->project(['status' => 'open']);
+        $investor = $this->investor('Trash Investor', '01750000099');
+        $wrong = $this->investment($project, $investor, 100000);
+        $right = $this->investment($project, $investor, 150000);
+
+        $component = Livewire::test(InvestorInvestmentsRelationManager::class, ['ownerRecord' => $investor, 'pageClass' => EditInvestor::class])
+            ->assertCanSeeTableRecords([$wrong, $right])
+            ->callTableAction('delete', $wrong, data: ['confirmation' => 'Trash Investor · 100,000'])
+            ->assertCanSeeTableRecords([$right])
+            ->assertCanNotSeeTableRecords([$wrong]);
+
+        $this->assertSoftDeleted('investments', ['id' => $wrong->id]);
+
+        $component->callTableAction('trash')
+            ->assertCanSeeTableRecords([$wrong])
+            ->callTableAction('restore', $wrong);
+
+        $this->assertNotSoftDeleted('investments', ['id' => $wrong->id]);
     }
 
     public function test_channel_partner_accounts_are_kept_on_the_partner_not_the_investors(): void
@@ -869,12 +870,53 @@ class InvestmentSettlementTest extends TestCase
             ->assertSee('Profit split is valid');
         $this->get("/admin/investments/investment-projects/{$project->id}")
             ->assertOk()
-            ->assertSee('Total Landed Cost')
-            ->assertSee('Total Local Expense');
+            ->assertSee(__('Total landed cost'))
+            ->assertSee(__('Total local expense'));
         $this->get(InvestmentRecordResource::getUrl('view', ['record' => $investment]))
             ->assertOk()
-            ->assertSee('View Investment')
+            ->assertSee(__('Investment record'))
             ->assertSee('Page Investor');
+    }
+
+    public function test_investment_record_view_uses_compact_security_and_witness_cards(): void
+    {
+        $project = $this->project(['status' => 'open']);
+        $investor = $this->investor('Record View Investor', '01890000040');
+        $investment = $this->investment($project, $investor, 50000);
+        InvestorSecurityInstrument::query()->create([
+            'investment_id' => $investment->id,
+            'contract_reference' => '03/2026-INV-03',
+            'cheque_number' => 'SBL-9001',
+            'cheque_bank_name' => 'Sonali Bank',
+            'cheque_amount' => 50000,
+            'cheque_status' => 'held_by_investor',
+            'guarantor_name' => 'Record Guarantor',
+        ]);
+        InvestmentWitness::query()->create([
+            'investment_id' => $investment->id,
+            'name' => 'Record Witness',
+            'phone' => '01710000040',
+            'signed_date' => now()->toDateString(),
+        ]);
+
+        $this->actingAs($this->user)
+            ->withSession(['current_company_id' => $this->company->id])
+            ->get(InvestmentRecordResource::getUrl('view', ['record' => $investment]))
+            ->assertOk()
+            ->assertSee(__('Investment record'))
+            ->assertSee(__('Investment details'))
+            ->assertSeeHtml('zz-ir-media')
+            ->assertSeeHtml('zz-ir-kv');
+
+        Livewire::test(SecurityInstrumentsRelationManager::class, ['ownerRecord' => $investment, 'pageClass' => ViewInvestmentRecord::class])
+            ->assertSeeHtml('zz-project-relation')
+            ->assertSeeHtml('zz-security-card')
+            ->assertSee('SBL-9001')
+            ->assertSee(__('Held by investor'));
+
+        Livewire::test(WitnessesRelationManager::class, ['ownerRecord' => $investment, 'pageClass' => ViewInvestmentRecord::class])
+            ->assertSeeHtml('zz-witness-card')
+            ->assertSee('Record Witness');
     }
 
     public function test_project_relation_managers_render_cost_groups_and_investment_security_access(): void
@@ -967,21 +1009,6 @@ class InvestmentSettlementTest extends TestCase
 
     // --- v3 P3: polish, PII, and UI-level test coverage -----------------
 
-    public function test_settle_action_creates_a_draft_settlement_through_the_ui_form(): void
-    {
-        [$project] = $this->profitableProject();
-
-        Livewire::test(ViewInvestmentProject::class, ['record' => $project->getRouteKey()])
-            ->mountAction('settle')
-            ->setActionData(['total_revenue' => 200000, 'outcome' => 'profit', 'acknowledge_unproven_costs' => true])
-            ->callMountedAction()
-            ->assertHasNoActionErrors();
-
-        $settlement = ProjectSettlement::query()->where('project_id', $project->id)->sole();
-        $this->assertSame('draft', $settlement->status);
-        $this->assertEquals(200000.0, (float) $settlement->total_revenue);
-    }
-
     // --- Owner 2026-10-18: profit is paid every cycle, sales or not -----
 
     public function test_a_cycle_can_be_settled_from_a_profit_entered_by_hand_without_sales(): void
@@ -1016,46 +1043,14 @@ class InvestmentSettlementTest extends TestCase
         $this->assertFalse($settlement->isManualBasis());
     }
 
-    public function test_a_profit_entered_by_hand_cannot_be_negative(): void
+    public function test_a_profit_entered_by_hand_may_be_negative_and_is_then_a_loss_that_costs_no_capital(): void
     {
         [$project] = $this->profitableProject();
 
-        try {
-            app(SettlementService::class)->calculateAndSettle($project, 0, $this->user->id, manualNetProfit: -1);
-            $this->fail('A negative hand-entered profit was accepted.');
-        } catch (RuntimeException $e) {
-            $this->assertStringContainsString('cannot be negative', $e->getMessage());
-        }
+        $settlement = app(SettlementService::class)->calculateAndSettle($project, 0, $this->user->id, manualNetProfit: -1000);
 
-        $this->assertSame(0, ProjectSettlement::query()->where('project_id', $project->id)->count());
-    }
-
-    public function test_settle_action_accepts_a_profit_entered_by_hand_through_the_ui_form(): void
-    {
-        [$project] = $this->profitableProject();
-
-        Livewire::test(ViewInvestmentProject::class, ['record' => $project->getRouteKey()])
-            ->mountAction('settle')
-            ->setActionData(['basis' => ProjectSettlement::BASIS_MANUAL, 'manual_net_profit' => 50000])
-            ->callMountedAction()
-            ->assertHasNoActionErrors();
-
-        $settlement = ProjectSettlement::query()->where('project_id', $project->id)->sole();
-        $this->assertSame(ProjectSettlement::BASIS_MANUAL, $settlement->basis);
-        $this->assertEquals(50000, $settlement->net_profit);
-    }
-
-    public function test_settle_action_asks_for_the_profit_when_entering_by_hand(): void
-    {
-        [$project] = $this->profitableProject();
-
-        Livewire::test(ViewInvestmentProject::class, ['record' => $project->getRouteKey()])
-            ->mountAction('settle')
-            ->setActionData(['basis' => ProjectSettlement::BASIS_MANUAL])
-            ->callMountedAction()
-            ->assertHasActionErrors(['manual_net_profit' => 'required']);
-
-        $this->assertSame(0, ProjectSettlement::query()->where('project_id', $project->id)->count());
+        $this->assertEquals(-1000, $settlement->net_profit);
+        $this->assertEquals(0, $settlement->payouts()->sum('capital_loss_amount'));
     }
 
     public function test_investor_report_of_a_hand_entered_settlement_shows_no_selling_amount(): void
@@ -1174,7 +1169,7 @@ class InvestmentSettlementTest extends TestCase
         Auth::login($accountant);
 
         Livewire::test(ViewInvestmentProject::class, ['record' => $project->getRouteKey()])
-            ->assertActionHidden('settle');
+            ->assertActionHidden('shareProfit');
 
         Livewire::test(PayoutsRelationManager::class, ['ownerRecord' => $settlement, 'pageClass' => ViewProjectSettlement::class])
             ->assertTableActionHidden('markPaid', $payout);

@@ -42,7 +42,12 @@ class EmailTemplateService
 
     public const GROUP_CUSTOM = 'custom';
 
+    public const GROUP_QUOTE = 'quote';
+
     public const ORDER_PLACED = 'order.placed';
+
+    /** The acknowledgment mailed to a customer whose quotation request arrived from the website. */
+    public const QUOTE_RECEIVED = 'quote.received';
 
     public const LOGIN_CODE = 'code.customer_login';
 
@@ -65,6 +70,12 @@ class EmailTemplateService
     public const SUGGESTED_ORDER_PLACED = [
         'We received your order :order',
         "Dear :name,\n\nThank you for your order. We received order :order.\n\nItems: :items\nTotal: Tk :total\nStill to pay: Tk :due\n\nWe will keep you updated by email.\n\n:company",
+    ];
+
+    /** Suggested wording of the quotation acknowledgment: short and plain, the owner reads it and saves or edits it. */
+    public const SUGGESTED_QUOTE_RECEIVED = [
+        'We received your quotation request :reference',
+        "Dear :name,\n\nThank you for your request. We received quotation request :reference.\n\nItems: :items\n\nOur team will contact you soon with a quotation.\n\n:company",
     ];
 
     public const SUGGESTED_ORDER = [
@@ -109,6 +120,16 @@ class EmailTemplateService
         foreach (SmsTemplateService::ORDER_STAGES as $stage) {
             $definitions[self::orderKey($stage)] = $this->definition(self::GROUP_ORDER, __(Order::WORKFLOW_STAGES[$stage]), $order, [], null, null, self::SUGGESTED_ORDER[$stage]);
         }
+
+        $definitions[self::QUOTE_RECEIVED] = $this->definition(
+            self::GROUP_QUOTE,
+            __('Quotation request received'),
+            $this->quotePlaceholders(),
+            [],
+            null,
+            null,
+            self::SUGGESTED_QUOTE_RECEIVED,
+        );
 
         $definitions[self::LOGIN_CODE] = $this->definition(
             self::GROUP_CODE,
@@ -194,6 +215,17 @@ class EmailTemplateService
             'default_subject' => $subject,
             'default_body' => $body,
             'suggested' => $suggested ?? ($subject !== null && $body !== null ? [$subject, $body] : null),
+        ];
+    }
+
+    /** What the quotation acknowledgment can use. @return array<string, string> */
+    public function quotePlaceholders(): array
+    {
+        return [
+            'name' => __('The buyer\'s name'),
+            'reference' => __('The request number, for example Q-2026-000123'),
+            'items' => __('The products the buyer asked for'),
+            'company' => __('Company name'),
         ];
     }
 
@@ -393,6 +425,7 @@ class EmailTemplateService
         $samples = [
             'name' => 'Rahim Uddin',
             'order' => 'ZZ-10245',
+            'reference' => 'Q-2026-000123',
             'status' => __('Confirmed'),
             'items' => 'Wireless earbuds x2, Phone case x1',
             'total' => '3,450',

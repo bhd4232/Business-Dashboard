@@ -10,10 +10,23 @@ class ViewStockMovement extends ViewRecord
 {
     protected static string $resource = StockMovementResource::class;
 
+    public function getTitle(): string
+    {
+        return __('Stock movement').' #'.$this->getRecord()->getKey();
+    }
+
+    /** @return array<int, string> */
+    public function getPageClasses(): array
+    {
+        return [...parent::getPageClasses(), 'zz-stock-movement-page'];
+    }
+
     protected function getHeaderActions(): array
     {
         return [
-            EditAction::make(),
+            EditAction::make()
+                ->button()
+                ->color('primary'),
         ];
     }
 }

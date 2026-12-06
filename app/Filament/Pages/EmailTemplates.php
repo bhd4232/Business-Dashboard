@@ -28,6 +28,7 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\View;
 use Illuminate\Validation\ValidationException;
@@ -64,6 +65,19 @@ class EmailTemplates extends Page
     public function getTitle(): string
     {
         return __('Email Templates');
+    }
+
+    public function getHeading(): string|Htmlable
+    {
+        return InfoTip::heading(
+            __('Email Templates'),
+            __('Write the emails the system sends to customers and investors. Leave a message empty to send nothing or the built-in mail; preview and test before saving.'),
+        );
+    }
+
+    public function getPageClasses(): array
+    {
+        return [...parent::getPageClasses(), 'zz-templates-page'];
     }
 
     public static function canAccess(): bool
@@ -146,6 +160,12 @@ class EmailTemplates extends Page
                             ->schema([
                                 InfoTip::note(__('Mailed to the customer when their order is placed and when it reaches a stage. A message you leave empty sends nothing, so write only the ones you want. Not sent for imported past orders, reseller store orders, or customers with no email address.')),
                                 ...$this->sectionsFor($templates, EmailTemplateService::GROUP_ORDER),
+                            ]),
+                        Tab::make(__('Quotation emails'))
+                            ->icon(Heroicon::OutlinedClipboardDocumentList)
+                            ->schema([
+                                InfoTip::note(__('Mailed to the buyer when a quotation request arrives from the website. A message you leave empty sends nothing, so write it only if you want it. Not sent when the buyer left no email address or asked not to be contacted. The email that tells your staff about a new request is switched on by listing their addresses on the website row in Storefront Settings.')),
+                                ...$this->sectionsFor($templates, EmailTemplateService::GROUP_QUOTE),
                             ]),
                         Tab::make(__('Codes & password reset'))
                             ->icon(Heroicon::OutlinedKey)

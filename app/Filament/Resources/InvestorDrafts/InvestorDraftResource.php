@@ -19,8 +19,10 @@ use App\Services\Investment\InvestorImportService;
 use App\Services\InvestorOnboardingService;
 use App\Support\ImsPanelLinks;
 use App\Support\InvestorIdentity;
+use App\Support\MoneyFormatter;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
@@ -40,8 +42,10 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\ValidationException;
@@ -96,6 +100,8 @@ class InvestorDraftResource extends Resource
     {
         return $schema->columns(1)->components([
             Section::make(__('Review before confirming'))
+                ->icon('heroicon-o-clipboard-document-check')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                 ->infoTip(__('Check every field against the original. Nothing is added to the investor list until you confirm.'))
                 ->schema([
                     TextEntry::make('blocking_issues')
@@ -137,76 +143,134 @@ class InvestorDraftResource extends Resource
                         ->infoTip(__('Pick an investor who already exists to add only the investment below to them. Their details are not changed. Leave empty to create a new investor.')),
                 ]),
             Section::make(__('Investment'))
+                ->icon('heroicon-o-banknotes')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                 ->infoTip(__('Filled in when a project and amount are set. Confirming then records the investment, with the stamp and cheque numbers as its security instrument.'))
                 ->schema(static::investmentFields(withAmount: true))
-                ->columns(2),
-            Section::make(__('Investor Identity'))->visible(fn (Get $get): bool => blank($get('existing_investor_id')))->schema([
-                TextInput::make('name')->label(__('Name'))->maxLength(255),
-                TextInput::make('display_name')->label(__('Display / Pseudonym'))->maxLength(255),
-                TextInput::make('guardian_name')->label(__('Father / Spouse Name'))->maxLength(255),
-                DatePicker::make('date_of_birth')->label(__('Date of Birth'))->maxDate(now()),
-                TextInput::make('phone')->label(__('Phone'))->tel()->maxLength(255),
-                TextInput::make('email')->label(__('Email'))->email()->maxLength(255),
-                TextInput::make('nid_number')->label(__('NID / Passport')),
-                Select::make('channel_partner_id')
-                    ->label(__('Channel Partner'))
-                    ->relationship('channelPartner', 'name')
-                    ->searchable()->preload(),
-                Textarea::make('address')->label(__('Address'))->columnSpanFull(),
-            ])->columns(2),
-            Section::make(__('Nominee'))->visible(fn (Get $get): bool => blank($get('existing_investor_id')))->schema([
-                TextInput::make('nominee_name')->label(__('Nominee Name'))->maxLength(255),
-                TextInput::make('nominee_nid_or_passport')->label(__('Nominee NID / Passport')),
-                TextInput::make('nominee_phone')->label(__('Nominee Phone'))->tel()->maxLength(255),
-                TextInput::make('nominee_relation')->label(__('Relation to Investor'))->maxLength(255),
-                Textarea::make('nominee_address')->label(__('Nominee Address'))->columnSpanFull(),
-            ])->columns(2)->collapsible(),
-            Section::make(__('Security Documents'))->schema([
-                TextInput::make('stamp_number')->label(__('Stamp No.'))->maxLength(255),
-                TextInput::make('cheque_number')->label(__('Cheque No.'))->maxLength(255),
-            ])->columns(2)->collapsible(),
+                ->columns(['default' => 1, 'md' => 2]),
+            Section::make(__('Investor Identity'))
+                ->icon('heroicon-o-identification')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
+                ->visible(fn (Get $get): bool => blank($get('existing_investor_id')))
+                ->schema([
+                    TextInput::make('name')->label(__('Name'))->maxLength(255),
+                    TextInput::make('display_name')->label(__('Display / Pseudonym'))->maxLength(255),
+                    TextInput::make('guardian_name')->label(__('Father / Spouse Name'))->maxLength(255),
+                    DatePicker::make('date_of_birth')->label(__('Date of Birth'))->maxDate(now()),
+                    TextInput::make('phone')->label(__('Phone'))->tel()->maxLength(255),
+                    TextInput::make('email')->label(__('Email'))->email()->maxLength(255),
+                    TextInput::make('nid_number')->label(__('NID / Passport')),
+                    Select::make('channel_partner_id')
+                        ->label(__('Channel Partner'))
+                        ->relationship('channelPartner', 'name')
+                        ->searchable()->preload(),
+                    Textarea::make('address')->label(__('Address'))->columnSpanFull(),
+                ])->columns(['default' => 1, 'md' => 2]),
+            Section::make(__('Nominee'))
+                ->icon('heroicon-o-users')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
+                ->visible(fn (Get $get): bool => blank($get('existing_investor_id')))
+                ->schema([
+                    TextInput::make('nominee_name')->label(__('Nominee Name'))->maxLength(255),
+                    TextInput::make('nominee_nid_or_passport')->label(__('Nominee NID / Passport')),
+                    TextInput::make('nominee_phone')->label(__('Nominee Phone'))->tel()->maxLength(255),
+                    TextInput::make('nominee_relation')->label(__('Relation to Investor'))->maxLength(255),
+                    Textarea::make('nominee_address')->label(__('Nominee Address'))->columnSpanFull(),
+                ])->columns(['default' => 1, 'md' => 2])->collapsible(),
+            Section::make(__('Bank account'))
+                ->icon('heroicon-o-building-library')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
+                ->infoTip(__('Read from the file\'s A/C Name, Bank, Branch, A/C Number and Routing columns. Confirming makes an approved payment account for the investor. Fill in all five or clear them all; the routing number has 9 digits.'))
+                ->schema([
+                    TextInput::make('bank_account_name')->label(__('Account name'))->maxLength(255),
+                    TextInput::make('bank_name')->label(__('Bank name'))->maxLength(255),
+                    TextInput::make('bank_branch')->label(__('Branch name'))->maxLength(255),
+                    TextInput::make('bank_account_number')->label(__('Account number')),
+                    TextInput::make('bank_routing_number')->label(__('Routing number'))->maxLength(20),
+                ])->columns(['default' => 1, 'md' => 2])->collapsible(),
+            Section::make(__('Security Documents'))
+                ->icon('heroicon-o-shield-check')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
+                ->schema([
+                    TextInput::make('stamp_number')->label(__('Stamp No.'))->maxLength(255),
+                    TextInput::make('cheque_number')->label(__('Cheque No.'))->maxLength(255),
+                ])->columns(['default' => 1, 'md' => 2])->collapsible(),
         ]);
     }
 
     public static function table(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with([
+                'existingInvestor:id,name,phone',
+                'project:id,project_code,name',
+                'group:id,group_code,name',
+            ]))
             ->columns([
-                TextColumn::make('name')->label(__('Name'))->placeholder(__('Missing'))->searchable()->sortable(),
-                TextColumn::make('phone')->label(__('Phone'))->placeholder(__('Missing'))->searchable(),
-                TextColumn::make('nid_number')
-                    ->label(__('NID / Passport'))
-                    ->formatStateUsing(fn (?string $state): ?string => InvestorIdentity::normalize($state))
+                TextColumn::make('name')
+                    ->label(__('Name'))
                     ->placeholder(__('Missing'))
-                    ->toggleable(),
-                TextColumn::make('address')->label(__('Address'))->placeholder('-')->toggleable(isToggledHiddenByDefault: true)->wrap(),
-                TextColumn::make('guardian_name')->label(__('Father / Spouse Name'))->placeholder('-')->toggleable(),
-                TextColumn::make('nominee_name')->label(__('Nominee Name'))->placeholder('-')->toggleable(),
-                TextColumn::make('nominee_nid_or_passport')
-                    ->label(__('Nominee NID / Passport'))
-                    ->formatStateUsing(fn (?string $state): ?string => InvestorIdentity::normalize($state))
-                    ->placeholder('-')
-                    ->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('nominee_phone')->label(__('Nominee Phone'))->placeholder('-')->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('stamp_number')->label(__('Stamp No.'))->placeholder('-')->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('cheque_number')->label(__('Cheque No.'))->placeholder('-')->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('existingInvestor.name')
-                    ->label(__('Existing investor'))
-                    ->badge()->color('info')
-                    ->placeholder(__('New investor')),
-                TextColumn::make('project.project_code')->label(__('Project'))->placeholder('-'),
-                TextColumn::make('investment_amount')->label(__('Investment'))->moneyWithoutTrailingZeroes('BDT')->placeholder('-'),
+                    ->searchable(['name', 'phone'])
+                    ->sortable()
+                    ->description(fn (InvestorDraft $record): string => $record->phone ?: '—'),
                 TextColumn::make('review_status')
                     ->label(__('Review'))
                     ->badge()
                     ->state(fn (InvestorDraft $record): string => $record->blockingIssues() === [] ? __('Ready to confirm') : __('Needs fixing'))
                     ->color(fn (InvestorDraft $record): string => $record->blockingIssues() === [] ? 'success' : 'danger')
                     ->tooltip(fn (InvestorDraft $record): ?string => implode("\n", [...$record->blockingIssues(), ...$record->importNoteMessages()]) ?: null),
+                TextColumn::make('existingInvestor.name')
+                    ->label(__('Existing investor'))
+                    ->badge()
+                    ->state(fn (InvestorDraft $record): string => $record->existingInvestor?->name ?: __('New investor'))
+                    ->color(fn (InvestorDraft $record): string => $record->existing_investor_id ? 'info' : 'gray'),
+                TextColumn::make('investment_target')
+                    ->label(__('Investment'))
+                    ->state(function (InvestorDraft $record): string {
+                        if ($record->group) {
+                            return $record->group->group_code ?: $record->group->name;
+                        }
+
+                        if ($record->project) {
+                            return $record->project->project_code ?: $record->project->name;
+                        }
+
+                        return '—';
+                    })
+                    ->description(fn (InvestorDraft $record): ?string => (float) $record->investment_amount > 0 ? MoneyFormatter::currency((float) $record->investment_amount, 'BDT') : null),
                 TextColumn::make('source')
                     ->label(__('Imported from'))
-                    ->state(fn (InvestorDraft $record): string => static::sourceDescription($record))
-                    ->wrap(),
+                    ->state(fn (InvestorDraft $record): string => InvestorDraft::sourceLabel($record->source))
+                    ->description(fn (InvestorDraft $record): ?string => collect([
+                        $record->source_name,
+                        $record->source_row ? __('Row :row', ['row' => $record->source_row]) : null,
+                    ])->filter()->implode(' · ') ?: null),
                 TextColumn::make('created_at')->label(__('Imported at'))->dateTime()->sortable(),
+                TextColumn::make('nid_number')
+                    ->label(__('NID / Passport'))
+                    ->formatStateUsing(fn (?string $state): ?string => InvestorIdentity::normalize($state))
+                    ->placeholder(__('Missing'))
+                    ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('address')->label(__('Address'))->placeholder('-')->toggleable(isToggledHiddenByDefault: true)->wrap(),
+                TextColumn::make('guardian_name')->label(__('Father / Spouse Name'))->placeholder('-')->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('nominee_name')->label(__('Nominee Name'))->placeholder('-')->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('nominee_nid_or_passport')
+                    ->label(__('Nominee NID / Passport'))
+                    ->formatStateUsing(fn (?string $state): ?string => InvestorIdentity::normalize($state))
+                    ->placeholder('-')
+                    ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('nominee_phone')->label(__('Nominee Phone'))->placeholder('-')->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('bank_name')->label(__('Bank name'))->placeholder('-')->toggleable(isToggledHiddenByDefault: true)
+                    ->description(fn (InvestorDraft $record): ?string => $record->bank_branch),
+                TextColumn::make('bank_account_number')->label(__('Account number'))->placeholder('-')->toggleable(isToggledHiddenByDefault: true)
+                    // Only the last four digits in the list; the review form has the whole number.
+                    ->formatStateUsing(fn (?string $state): ?string => filled($state) ? '••••'.substr((string) preg_replace('/\D+/', '', $state), -4) : null),
+                TextColumn::make('stamp_number')->label(__('Stamp No.'))->placeholder('-')->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('cheque_number')->label(__('Cheque No.'))->placeholder('-')->toggleable(isToggledHiddenByDefault: true),
+                ViewColumn::make('phone_card')
+                    ->view('filament.investor-drafts.list-card')
+                    ->label('')
+                    ->hiddenFrom('md'),
             ])
             ->filters([
                 SelectFilter::make('source')->label(__('Imported from'))->options([
@@ -217,28 +281,33 @@ class InvestorDraftResource extends Resource
                 ]),
             ])
             ->recordActions([
-                EditAction::make()->label(__('Review')),
-                Action::make('confirm')
-                    ->label(__('Confirm'))
-                    ->icon(Heroicon::OutlinedCheckCircle)
-                    ->color('success')
-                    ->requiresConfirmation()
-                    ->modalHeading(__('Add this investor to the investor list?'))
-                    ->action(function (InvestorDraft $record, InvestorImportService $imports): void {
-                        $message = static::confirmedMessage($record);
+                EditAction::make()->label(__('Review'))->button()->color('primary'),
+                ActionGroup::make([
+                    Action::make('confirm')
+                        ->label(__('Confirm'))
+                        ->icon(Heroicon::OutlinedCheckCircle)
+                        ->color('success')
+                        ->requiresConfirmation()
+                        ->modalHeading(__('Add this investor to the investor list?'))
+                        ->action(function (InvestorDraft $record, InvestorImportService $imports): void {
+                            $message = static::confirmedMessage($record);
 
-                        try {
-                            $imports->confirm($record);
-                        } catch (ValidationException $exception) {
-                            Notification::make()->title(__('Could not confirm this draft'))->body(implode("\n", $exception->validator->errors()->all()))->danger()->send();
+                            try {
+                                $imports->confirm($record);
+                            } catch (ValidationException $exception) {
+                                Notification::make()->title(__('Could not confirm this draft'))->body(implode("\n", $exception->validator->errors()->all()))->danger()->send();
 
-                            return;
-                        }
+                                return;
+                            }
 
-                        Notification::make()->title($message)->success()->send();
-                    }),
-                static::rejectApplicationAction(),
-                DeleteAction::make()->label(__('Discard'))->visible(fn (InvestorDraft $record): bool => $record->source !== InvestorDraft::SOURCE_PORTAL),
+                            Notification::make()->title($message)->success()->send();
+                        }),
+                    static::rejectApplicationAction(),
+                    DeleteAction::make()->label(__('Discard'))->visible(fn (InvestorDraft $record): bool => $record->source !== InvestorDraft::SOURCE_PORTAL),
+                ])
+                    ->icon('heroicon-o-ellipsis-horizontal')
+                    ->color('gray')
+                    ->iconButton(),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

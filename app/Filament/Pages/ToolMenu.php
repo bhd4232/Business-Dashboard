@@ -7,6 +7,7 @@ use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\Auth;
 
 /**
@@ -69,6 +70,21 @@ class ToolMenu extends Page
             'page' => null,
         ],
     ];
+
+    public function getPageClasses(): array
+    {
+        return [...parent::getPageClasses(), 'zz-ai-tools-page'];
+    }
+
+    public function getTitle(): string|Htmlable
+    {
+        return __('AI Tools');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Tool Menu');
+    }
 
     public static function canAccess(): bool
     {

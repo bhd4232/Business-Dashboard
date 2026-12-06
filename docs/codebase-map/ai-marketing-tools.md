@@ -1,4 +1,5 @@
 # AI & Marketing Tools
+> Last checked: 2026-11-22, branch `feature/erp-pages-pilot` (Offers list/form/Trash use compact cards and phone cards; no pricing, collection/Next.js, AI, schedule or permission change)
 > Last checked: 2026-11-06, branch `claude/upbeat-franklin-hy6fhr` (T7a: Meta ad accounts are soft-deleted); before it: 2026-11-01 (offers: soft deletes and Trash, T3); before it: 2026-10-20, commit 0e5316d
 
 ## What it does
@@ -176,3 +177,97 @@ The AI & Marketing Tools module provides a suite of generative AI and digital ad
 - `12_AI_TOOL_MENU_VIDEO_GENERATION_PLAN.md` — Video generation provider architecture and Google Drive export rules.
 - `14_AI_TOOL_MENU_CONTENT_CREATION_PLAN.md` — Ad creative generation and prompt enhancement architecture.
 - `07_OFFERS_COMBO_LANDING_PAGE_PLAN.md` — Architecture for combo promotional offers and AI-generated landing pages.
+
+
+## Meta Ad Accounts pilot (2026-11-18)
+
+- `app/Filament/Resources/MetaAdAccounts/MetaAdAccountResource.php` — compact account list, Edit primary, Test Connection under `⋯`; create/edit open-card folds.
+- `resources/views/filament/meta-ad-accounts/list-card.blade.php` and shared list/trash layers; encrypted credential handling and default-account/sync/AI rules unchanged.
+
+
+## Meta Ads Dashboard pilot (2026-11-18)
+
+- `app/Filament/Pages/MetaAdsDashboard.php` adds the `zz-meta-ads-page` page class and bilingual labels; the dedicated view remains free of page-local CSS.
+- The dashboard form uses a two-column schema so Ad Account and Sync Window stay in one row on phones and desktop.
+- Phone stat/card styling in `resources/css/filament/admin/theme.css`; Campaigns/Ad Sets/Ads render as cards on phones while the desktop table remains compact. Account/drill/sync/write-back/permission rules unchanged.
+
+
+## Meta Ads AI Assistant pilot (2026-11-18)
+
+- `app/Filament/Pages/MetaAdsAiAssistant.php` adds the page class/title/status labels; phone cards in `resources/views/filament/meta-ads-ai-assistant/row-card.blade.php` with card CSS in the shared theme.
+- Review & Launch primary, Reasoning/Dismiss under `⋯`; generation, guardrails, PAUSED-on-create handoff and permissions unchanged.
+
+
+## Meta Events Manager pilot (2026-11-18)
+
+- `app/Filament/Pages/MetaEventsManager.php` adds page title/classes and translated labels; phone audience cards in `resources/views/filament/meta-events-manager/row-card.blade.php`; Pixel Health card and responsive table/card CSS in the shared theme.
+- `sendLogRows()` now returns an Eloquent collection when no Pixel is selected; the always-visible Pixel Health empty state no longer throws.
+- Sync, New Audience, delete (Meta-first), permissions and the two never-merged Pixel Health sources are unchanged. One existing `callAction('newAudience')` test hits the qroot/libc crash locally; code path unchanged.
+
+
+## Create Meta Ad Campaign pilot (2026-11-18)
+
+- `app/Filament/Pages/CreateMetaAdCampaign.php` adds page title/classes, translated labels and section card classes; `resources/views/filament/pages/create-meta-ad-campaign.blade.php` adds the AI prefill note and phone footer.
+- Phone footer CSS is scoped to `zz-mac-page`; desktop retains the header action. Account/product eligibility, validation, PAUSED Meta writes, proposal handoff and permissions are unchanged.
+
+
+## Ads landing pilot (2026-11-18)
+
+- `app/Filament/Clusters/Ads.php` now renders a real `/admin/ads` view (no-op mount, translated title/breadcrumb, empty subnavigation, page class).
+- `resources/views/filament/clusters/ads.blade.php` is a permission-gated card launcher for Dashboard, Ad Accounts, AI Assistant, Events Manager and New Campaign; CSS is scoped to `zz-ads-landing-page`.
+- Destinations, URLs, permissions, data and sync behaviour are unchanged; the page adds no counts or KPIs.
+
+
+## AI Tools menu pilot (2026-11-18)
+
+- `ToolMenu` adds the page class/title/nav and translated card labels/descriptions; `AiTools` supplies the translated cluster label and breadcrumb.
+- `resources/views/filament/pages/tool-menu.blade.php` renders available and coming-soon cards with scoped CSS under `zz-ai-tools-page`.
+- Permissions, cluster redirect, governance links and provider pages are unchanged.
+
+
+## Image Generation pilot (2026-11-18)
+
+- `ImageGeneration` adds page title/subheading/classes/nav, translated form options and compact reference-preview behaviour; `resources/views/filament/pages/image-generation.blade.php` uses the approved Option A workspace.
+- The form/card styling, FilePond reference-preview row and result thumbnail/icon-action styling live under `zz-image-gen-page` in the shared theme. The header actions remain available to Filament/tests but are hidden in favour of the Generate button in the composer.
+- Provider resolution, generation jobs, caps, review gating, attach/regenerate/remove-background actions and permissions are unchanged.
+
+
+## Video Generation pilot (2026-11-18)
+
+- `VideoGeneration` adds page title/subheading/classes/nav, translated form labels/options and compact starting-image preview styling.
+- `resources/views/filament/pages/video-generation.blade.php` uses the compact composer/history workspace with poster-style result rows and icon actions; CSS is scoped to `zz-video-gen-page`.
+- Shared `SelectFromMediaHub` labels are translated. Provider resolution, async generation/polling, caps, review gating, attachment, Drive actions and permissions are unchanged.
+
+
+## Video Library gallery pilot (2026-11-18)
+
+- `VideoLibrary` adds custom search/status/context/filter query state and a `library_card` ViewColumn; the existing table still provides records, pagination, filters and actions.
+- `filament.pages.video-library` renders the compact toolbar; `filament/video-library/card.blade.php` renders poster cards and invokes Play/Reuse/favourite/Drive/review table actions. Table chrome is hidden by scoped CSS.
+- Filters, Play, Reuse, Download, Google Drive, reviewer actions and permissions are unchanged.
+
+
+## Video Governance pilot (2026-11-18)
+
+- `VideoGovernance` adds page classes/subheading and translated role labels; `video-governance.blade.php` organises caps, approval roles and usage into compact cards.
+- Scoped `zz-video-governance-page` CSS adds the desktop split, usage KPIs/tables and the phone Save footer. Cap/review saves, usage calculations and super-admin access are unchanged.
+
+
+## Image Library gallery pilot (2026-11-18)
+
+- `ImageLibrary` adds custom search/status/context/kind/favourites/video-reference/review/attached/user query state and a `library_card` ViewColumn; the existing table still supplies records, filters and actions.
+- `filament.pages.image-library` renders the compact toolbar and `filament/image-library/card.blade.php` renders image cards that invoke existing Reuse/favourite/video-reference/review actions.
+- Generation/review rules, storage and permissions are unchanged.
+
+
+## Image Governance pilot (2026-11-18)
+
+- `ImageGovernance` adds page title/subheading/classes, translated role labels and compact cap/approval cards; `image-governance.blade.php` adds the usage summary and phone Save footer.
+- Scoped `zz-image-governance-page` CSS mirrors the Video Governance layout. Cap/review saves, usage calculations and super-admin access are unchanged.
+
+## Offers pilot (2026-11-22)
+
+- `OfferResource`, `ListOffers`, `TrashedOffers` — shared list layer, pinned New offer, Type/Status filters, compact offer rows and phone cards; Restore primary and permanent delete under the menu in Trash.
+- `OffersTable` — offer/type/company identity, status, price, product count, optional collection end, Edit primary and Preview/Open under the menu; phone `ViewColumn`.
+- `OfferForm` — Offer, Components, Pricing, Landing page and SEO cards with responsive columns and translated labels/options; existing fields, dynamic visibility and pricing preview.
+- `CreateOffer`/`EditOffer` — shared sticky save action; Preview, Open Page and AI generation actions unchanged.
+- `resources/views/filament/offers/list-card.blade.php` and scoped `zz-offer-*` CSS. No model, service, route, pricing, collection/Next.js, AI, schedule, checkout, delete/restore or permission change.

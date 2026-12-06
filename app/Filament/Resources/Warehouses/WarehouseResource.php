@@ -11,6 +11,7 @@ use App\Filament\Resources\Warehouses\Pages\TrashedWarehouses;
 use App\Models\Warehouse;
 use App\Support\CompanyScopedUnique;
 use BackedEnum;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Textarea;
@@ -20,8 +21,8 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
-use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Contracts\Support\Htmlable;
@@ -75,6 +76,8 @@ class WarehouseResource extends Resource
     {
         return $schema->columns(1)->components([
             Section::make(__('Warehouse details'))
+                ->icon('heroicon-o-building-storefront')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                 ->infoTip(__('A warehouse is a physical place where this company keeps stock. Add every place you receive goods; one warehouse is the default and is preselected on purchases and orders.'))
                 ->schema([
                     TextInput::make('name')
@@ -119,8 +122,7 @@ class WarehouseResource extends Resource
                         ->integer()
                         ->default(0)
                         ->minValue(0),
-                ])
-                ->columns(2),
+                ])->columns(['default' => 1, 'md' => 2]),
         ]);
     }
 
@@ -130,41 +132,57 @@ class WarehouseResource extends Resource
             ->defaultSort('name')
             ->columns([
                 TextColumn::make('name')
-                    ->label(__('Name'))
+                    ->label(__('Warehouse'))
+                    ->icon('heroicon-o-building-storefront')
+                    ->iconColor('gray')
+                    ->weight('medium')
                     ->searchable()
-                    ->sortable(),
+                    ->sortable()
+                    ->description(fn (Warehouse $record): ?string => filled($record->address)
+                        ? Str::limit((string) $record->address, 60)
+                        : null),
 
                 TextColumn::make('code')
                     ->label(__('Code'))
                     ->badge()
                     ->searchable(),
 
+                TextColumn::make('contact_person')
+                    ->label(__('Contact'))
+                    ->searchable()
+                    ->description(fn (Warehouse $record): ?string => filled($record->phone) ? (string) $record->phone : null),
+
+                TextColumn::make('is_default')
+                    ->label(__('Default'))
+                    ->badge()
+                    ->formatStateUsing(fn (bool $state): string => $state ? __('Default') : '—')
+                    ->color(fn (bool $state): string => $state ? 'success' : 'gray'),
+
+                TextColumn::make('is_active')
+                    ->label(__('Status'))
+                    ->badge()
+                    ->formatStateUsing(fn (bool $state): string => $state ? __('Active') : __('Inactive'))
+                    ->color(fn (bool $state): string => $state ? 'success' : 'gray'),
+
                 TextColumn::make('address')
                     ->label(__('Address'))
                     ->limit(40)
                     ->toggleable(isToggledHiddenByDefault: true),
 
-                TextColumn::make('contact_person')
-                    ->label(__('Contact person'))
-                    ->searchable()
-                    ->toggleable(),
-
                 TextColumn::make('phone')
                     ->label(__('Phone'))
                     ->toggleable(isToggledHiddenByDefault: true),
-
-                IconColumn::make('is_default')
-                    ->label(__('Default'))
-                    ->boolean(),
-
-                IconColumn::make('is_active')
-                    ->label(__('Active'))
-                    ->boolean(),
 
                 TextColumn::make('sort_order')
                     ->label(__('Sort order'))
                     ->numeric()
                     ->toggleable(isToggledHiddenByDefault: true),
+
+                ViewColumn::make('phone_card')
+                    ->view('filament.warehouses.list-card')
+                    ->label('')
+                    ->hiddenFrom('md')
+                    ->extraAttributes(['class' => 'zz-warehouse-card-cell']),
             ])
             ->filters([
                 TernaryFilter::make('is_default')
@@ -174,9 +192,19 @@ class WarehouseResource extends Resource
                     ->label(__('Active')),
             ])
             ->recordActions([
-                EditAction::make(),
-                DeleteAction::make(),
-            ]);
+                EditAction::make()
+                    ->button()
+                    ->color('primary'),
+                ActionGroup::make([
+                    DeleteAction::make(),
+                ])
+                    ->icon('heroicon-o-ellipsis-horizontal')
+                    ->color('gray')
+                    ->iconButton()
+                    ->visible(fn (Warehouse $record): bool => self::canDelete($record)),
+            ])
+            ->emptyStateHeading(__('No warehouses'))
+            ->emptyStateDescription(__('Add the places where this company keeps stock.'));
     }
 
     public static function canDelete(Model $record): bool

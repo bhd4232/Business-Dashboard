@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Offers\Pages;
 
+use App\Filament\Concerns\HasStickyHeaderFormActions;
 use App\Filament\Forms\BanglaCompanion;
 use App\Filament\Resources\Offers\OfferResource;
 use App\Models\Offer;
@@ -14,12 +15,15 @@ use Filament\Support\Icons\Heroicon;
 
 class EditOffer extends EditRecord
 {
+    use HasStickyHeaderFormActions;
+
     protected static string $resource = OfferResource::class;
 
     protected function getHeaderActions(): array
     {
         return [
             BanglaCompanion::translateAllAction(),
+            $this->getStickySaveFormAction(),
             Action::make('previewLandingPage')
                 ->label(__('Preview'))
                 ->icon('heroicon-o-eye')
@@ -28,14 +32,14 @@ class EditOffer extends EditRecord
                 ->openUrlInNewTab()
                 ->visible(fn (): bool => ! $this->record->isCollection()),
             Action::make('openLandingPage')
-                ->label(__('Open Page'))
+                ->label(__('Open page'))
                 ->icon('heroicon-o-arrow-top-right-on-square')
                 ->color('gray')
                 ->url(fn (): string => OfferResource::publicUrl($this->record))
                 ->openUrlInNewTab()
                 ->visible(fn (): bool => ! $this->record->isCollection() && $this->record->status === Offer::STATUS_PUBLISHED && filled($this->record->company?->domain)),
             Action::make('generateLandingPage')
-                ->label(__('Generate Landing Page with AI'))
+                ->label(__('Generate landing page with AI'))
                 ->icon(Heroicon::OutlinedSparkles)
                 ->color('gray')
                 ->visible(fn (): bool => ! $this->record->isCollection() && $this->record->items()->exists())

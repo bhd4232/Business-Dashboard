@@ -76,6 +76,8 @@ class CourierProviderResource extends Resource
     {
         return $schema->columns(1)->components([
             Section::make(__('Delivery Partner'))
+                ->icon('heroicon-o-truck')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                 ->columnSpanFull()
                 ->schema([
                     Select::make('company_id')
@@ -157,6 +159,8 @@ class CourierProviderResource extends Resource
                 ->collapsible(),
 
             Section::make(__('Set Delivery Fees'))
+                ->icon('heroicon-o-banknotes')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                 ->columnSpanFull()
                 ->schema([
                     Select::make('settings.delivery_fee_mode')
@@ -187,6 +191,8 @@ class CourierProviderResource extends Resource
                 ->collapsible(),
 
             Section::make(__('Courier Return Cost'))
+                ->icon('heroicon-o-arrow-uturn-left')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                 ->columnSpanFull()
                 ->schema([
                     TextInput::make('settings.return_costs.inside')
@@ -214,6 +220,8 @@ class CourierProviderResource extends Resource
                 ->collapsible(),
 
             Section::make(__('API Integration'))
+                ->icon('heroicon-o-key')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                 ->columnSpanFull()
                 ->schema([
                     TextInput::make('settings.base_url')
@@ -345,9 +353,14 @@ class CourierProviderResource extends Resource
                 ])
                 ->columns(2)
                 ->visible(fn (Get $get): bool => in_array($get('driver'), CourierProvider::API_DRIVERS, true))
-                ->collapsible(),
+                ->collapsible()
+                ->collapsed(fn (?CourierProvider $record): bool => blank($record?->credentials['api_key'] ?? null)
+                    && blank($record?->credentials['client_id'] ?? null)
+                    && blank($record?->credentials['access_token'] ?? null)),
 
             Section::make(__('External Fraud Check (Merchant Panel Login)'))
+                ->icon('heroicon-o-shield-check')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                 ->columnSpanFull()
                 ->infoTip(__('Optional. Lets staff look up a phone number\'s delivery success/cancel history on this courier\'s own merchant panel before booking. These are the courier\'s website login credentials, separate from the API keys above.'))
                 ->schema([
@@ -370,6 +383,8 @@ class CourierProviderResource extends Resource
                 ->collapsed(),
 
             Section::make(__('Monitoring & Alerts'))
+                ->icon('heroicon-o-bell')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                 ->columnSpanFull()
                 ->schema([
                     TextInput::make('settings.stale_after_days')
@@ -405,80 +420,31 @@ class CourierProviderResource extends Resource
 
     public static function table(Table $table): Table
     {
-        return $table
-            ->columns([
-                TextColumn::make('name')->searchable()->sortable(),
-                TextColumn::make('driver')
-                    ->label(__('Partner'))
-                    ->badge()
-                    ->formatStateUsing(fn (?string $state): string => __(CourierProvider::DRIVERS[$state ?? ''] ?? str($state)->headline()->toString())),
-                TextColumn::make('settings.contact_person')
-                    ->label(__('Contact Person'))
-                    ->placeholder('-'),
-                TextColumn::make('settings.phone')
-                    ->label(__('Phone Number'))
-                    ->placeholder('-'),
-                TextColumn::make('settings.warehouse')
-                    ->label(__('Warehouse'))
-                    ->placeholder('-'),
-                IconColumn::make('is_active')
-                    ->label(__('Active'))
-                    ->boolean(),
-                IconColumn::make('is_default')
-                    ->label(__('Default'))
-                    ->boolean(),
-                TextColumn::make('last_synced_at')
-                    ->label(__('Last Sync'))
-                    ->dateTime()
-                    ->placeholder('-')
-                    ->toggleable(),
-                TextColumn::make('sync_failure_count')
-                    ->label(__('Sync Failures'))
-                    ->badge()
-                    ->color(fn (?int $state): string => ($state ?? 0) > 0 ? 'danger' : 'success')
-                    ->tooltip(fn (CourierProvider $record): ?string => $record->last_sync_error)
-                    ->toggleable(),
-                TextColumn::make('created_at')
-                    ->dateTime()
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: true),
-            ])
-            ->recordActions([
-                Action::make('checkBalance')
-                    ->label(__('Balance'))
-                    ->icon(Heroicon::OutlinedBanknotes)
-                    ->visible(fn (CourierProvider $record): bool => $record->driver === CourierProvider::DRIVER_STEADFAST
-                        && filled($record->credentials['api_key'] ?? null)
-                        && filled($record->credentials['secret_key'] ?? null))
-                    ->action(function (CourierProvider $record): void {
-                        try {
-                            $response = app(SteadfastCourierClient::class)->balance($record);
-                            $balance = $response['current_balance'] ?? null;
+        return \App\Filament\Resources\CourierProviders\Tables\CourierProvidersTable::configure($table);
+    }
 
-                            if ($balance === null) {
-                                throw new \RuntimeException($response['message'] ?? 'Steadfast did not return a balance.');
-                            }
+    public static function checkProviderBalance(CourierProvider $record): void
+    {
+        try {
+            $response = app(SteadfastCourierClient::class)->balance($record);
+            $balance = $response['current_balance'] ?? null;
 
-                            Notification::make()
-                                ->title(__('Steadfast balance'))
-                                ->body('Current balance: '.MoneyFormatter::screenCurrency((float) $balance))
-                                ->success()
-                                ->send();
-                        } catch (\Throwable $exception) {
-                            Notification::make()
-                                ->title(__('Balance check failed'))
-                                ->body(self::steadfastFailureMessage($record, $exception))
-                                ->danger()
-                                ->send();
-                        }
-                    }),
-                EditAction::make(),
-            ])
-            ->toolbarActions([
-                BulkActionGroup::make([
-                    DeleteBulkAction::make(),
-                ]),
-            ]);
+            if ($balance === null) {
+                throw new \RuntimeException($response['message'] ?? 'Steadfast did not return a balance.');
+            }
+
+            Notification::make()
+                ->title(__('Steadfast balance'))
+                ->body('Current balance: '.MoneyFormatter::screenCurrency((float) $balance))
+                ->success()
+                ->send();
+        } catch (\Throwable $exception) {
+            Notification::make()
+                ->title(__('Balance check failed'))
+                ->body(self::steadfastFailureMessage($record, $exception))
+                ->danger()
+                ->send();
+        }
     }
 
     /**

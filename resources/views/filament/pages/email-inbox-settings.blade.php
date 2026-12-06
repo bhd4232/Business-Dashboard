@@ -7,7 +7,7 @@
     $mailbox = $this->mailbox();
     $palette = ['blue' => '#2a78d6', 'green' => '#0ca30c', 'orange' => '#ec835a', 'purple' => '#8a5cd6', 'amber' => '#fab219', 'red' => '#d03b3b', 'gray' => '#898781'];
 @endphp
-<x-filament-panels::page>
+<x-filament-panels::page class="zz-mail-settings-page">
     @if ($mailbox === null)
         <x-filament::section>
             <div class="flex flex-col items-center gap-2 py-6 text-center">
@@ -22,7 +22,7 @@
             $sending = $this->sending;
             $receiving = $mailbox->receive_mode === \App\Models\EmailMailbox::RECEIVE_WEBHOOK;
         @endphp
-        <div class="space-y-6">
+        <div class="zz-mail-settings">
             @if ($this->mailboxes->count() > 1)
                 <div class="max-w-md">
                     <label for="mailbox-picker" class="mb-1 block text-sm font-medium">{{ __('Mailbox') }}</label>
@@ -85,6 +85,7 @@
                                     <p class="mt-1 text-xs">{{ __('Press "New token" above. The address it makes is the value of INBOX_URL. It is shown only once and the old address stops working. When it is made, the variables to copy appear here.') }}</p>
                                 </div>
                             @else
+                                {{-- info-tip:keep (step-by-step guide the owner asked to see) --}}
                                 <p class="text-xs text-gray-600 dark:text-gray-300">{{ __('Step 2: in Cloudflare open the Worker → Settings → Variables and Secrets → Add. For each row: copy the name into "Variable name", copy the value into "Value", choose the type shown, then press Deploy. Keep the forwarding address secret.') }}</p>
                                 @php
                                     $workerVars = [
@@ -170,7 +171,7 @@
 
             {{ $this->form }}
 
-            <div>
+            <div class="zz-mail-settings-save">
                 <x-filament::button wire:click="save" wire:loading.attr="disabled" wire:target="save">{{ __('Save changes') }}</x-filament::button>
             </div>
 
@@ -184,7 +185,7 @@
                                 <span class="truncate font-medium">{{ $label->name }}</span>
                                 <span class="text-xs text-gray-500 dark:text-gray-400">{{ trans_choice(':count conversation|:count conversations', $label->threads_count) }}</span>
                             </span>
-                            <span class="flex shrink-0 gap-1">
+                            <span class="zz-mail-settings-row-actions">
                                 <x-filament::button color="gray" size="xs" wire:click="editLabel({{ $label->id }})">{{ __('Edit') }}</x-filament::button>
                                 <x-filament::button color="danger" size="xs" wire:click="deleteLabel({{ $label->id }})" wire:confirm="{{ __('Delete the label :name? It is taken off its conversations; the mail itself stays.', ['name' => $label->name]) }}">{{ __('Delete') }}</x-filament::button>
                             </span>
@@ -239,7 +240,7 @@
                                     ])->filter()->implode(', ') }}
                                 </span>
                             </span>
-                            <span class="flex shrink-0 flex-wrap gap-1">
+                            <span class="zz-mail-settings-row-actions is-rule">
                                 <x-filament::button color="gray" size="xs" wire:click="moveRule({{ $rule->id }}, -1)" :disabled="$loop->first" :aria-label="__('Move up')">↑</x-filament::button>
                                 <x-filament::button color="gray" size="xs" wire:click="moveRule({{ $rule->id }}, 1)" :disabled="$loop->last" :aria-label="__('Move down')">↓</x-filament::button>
                                 <x-filament::button color="gray" size="xs" wire:click="toggleRule({{ $rule->id }})">{{ $rule->is_active ? __('Turn off') : __('Turn on') }}</x-filament::button>

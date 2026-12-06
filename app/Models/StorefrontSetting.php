@@ -37,6 +37,35 @@ class StorefrontSetting extends Model
         'offer_title',
         'meta_title',
         'meta_description',
+        'contact_hours',
+        'tagline',
+        'contact_address',
+        'hero_secondary_cta_label',
+        'process_headline',
+        'process_subheadline',
+        'closing_cta_headline',
+        'closing_cta_subheadline',
+        'about_headline',
+        'about_body',
+        'warranty_manufacturer_text',
+        'warranty_support_text',
+        'warranty_claim_text',
+    ];
+
+    /**
+     * The named photo slots of the website's business photos (admin: Website Content → Business photos). The key is
+     * what `/site` sends as `content.photos.<key>`; the label is only for the admin.
+     */
+    public const BUSINESS_PHOTO_SLOTS = [
+        'warehouse' => 'Warehouse',
+        'pallet_stock' => 'Pallet stock',
+        'container_unloading' => 'Container unloading',
+        'delivery' => 'Delivery',
+        'inverter_inventory' => 'Inverter inventory',
+        'battery_racks' => 'Battery racks',
+        'product_inspection' => 'Product inspection',
+        'team' => 'Team',
+        'completed_projects' => 'Completed projects',
     ];
 
     /**
@@ -359,6 +388,25 @@ class StorefrontSetting extends Model
         'translation_engine',
         'translation_model',
         'translation_base_url',
+        'tagline',
+        'contact_address',
+        'contact_lines',
+        'hero_secondary_cta_label',
+        'process_headline',
+        'process_subheadline',
+        'process_steps',
+        'closing_cta_headline',
+        'closing_cta_subheadline',
+        'about_headline',
+        'about_body',
+        'business_photos',
+        'google_business_profile_url',
+        'google_review_url',
+        'google_maps_url',
+        'google_place_id',
+        'warranty_manufacturer_text',
+        'warranty_support_text',
+        'warranty_claim_text',
         'storefront_theme',
         'homepage_template',
         'marketplace_announcement_enabled',
@@ -422,6 +470,8 @@ class StorefrontSetting extends Model
         'logo_dark',
         'favicon',
         'customer_accounts_enabled',
+        'guest_reviews_enabled',
+        'quote_alert_emails',
         'whatsapp_number',
         'phone_number',
         'contact_email',
@@ -544,6 +594,7 @@ class StorefrontSetting extends Model
         'nextjs_site_enabled' => 'boolean',
         'nextjs_site_domain_verified' => 'boolean',
         'customer_accounts_enabled' => 'boolean',
+        'guest_reviews_enabled' => 'boolean',
         'marketplace_announcement_enabled' => 'boolean',
         'marketplace_quote_enabled' => 'boolean',
         'marketplace_business_accounts_enabled' => 'boolean',
@@ -610,6 +661,7 @@ class StorefrontSetting extends Model
         'footer_menu' => 'array',
         'footer_blocks' => 'array',
         'home_sections' => 'array',
+        'home_sections_updated_at' => 'datetime',
         'site_design' => 'array',
         'reseller_program_enabled' => 'boolean',
         'reseller_cost_per_unit' => 'decimal:2',
@@ -623,6 +675,9 @@ class StorefrontSetting extends Model
         'reseller_guide_show_figures' => 'boolean',
         'reseller_announcement_enabled' => 'boolean',
         'social_links' => 'array',
+        'contact_lines' => 'array',
+        'process_steps' => 'array',
+        'business_photos' => 'array',
         'typography_base_size' => 'integer',
         'typography_heading_weight' => 'integer',
         'typography_body_weight' => 'integer',
@@ -636,6 +691,28 @@ class StorefrontSetting extends Model
     public function riskPaymentCustomerMessage(): string
     {
         return trim((string) $this->risk_payment_customer_message) ?: self::DEFAULT_RISK_PAYMENT_CUSTOMER_MESSAGE;
+    }
+
+    /** The most addresses the owner can list for the new-quotation alert. */
+    public const MAX_QUOTE_ALERT_EMAILS = 5;
+
+    /**
+     * The valid, distinct addresses written in `quote_alert_emails` (separated by commas, semicolons or spaces), at
+     * most MAX_QUOTE_ALERT_EMAILS. Anything that is not an address is ignored, so a typo never stops the others.
+     *
+     * @return list<string>
+     */
+    public function quoteAlertAddresses(): array
+    {
+        $parts = preg_split('/[\s,;]+/', (string) $this->quote_alert_emails, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+        return collect($parts)
+            ->map(fn (string $address): string => mb_strtolower(trim($address)))
+            ->filter(fn (string $address): bool => filter_var($address, FILTER_VALIDATE_EMAIL) !== false)
+            ->unique()
+            ->take(self::MAX_QUOTE_ALERT_EMAILS)
+            ->values()
+            ->all();
     }
 
     public function whatsappGroupUrl(): string
@@ -896,6 +973,14 @@ class StorefrontSetting extends Model
             $setting->reseller_guide_show_figures ??= false;
             $setting->reseller_announcement_enabled ??= false;
             $setting->reseller_subdomain_setup_minutes ??= 10;
+        });
+
+        // When the Home Page Builder last changed: the Next.js site lets ERP banners saved after a design release
+        // win over the design's bundled pictures (owner request 2026-12-04, "code provides the default, ERP overrides").
+        static::saving(function (StorefrontSetting $setting): void {
+            if ($setting->isDirty('home_sections')) {
+                $setting->home_sections_updated_at = now();
+            }
         });
 
         static::saved(function (StorefrontSetting $setting): void {

@@ -19,7 +19,9 @@ class StockMovementForm
         return $schema
             ->columns(1)
             ->components([
-                Section::make(__('Movement Details'))
+                Section::make(__('Movement details'))
+                    ->icon('heroicon-o-arrows-right-left')
+                    ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                     ->columnSpanFull()
                     ->schema([
                         Select::make('warehouse_id')
@@ -39,7 +41,7 @@ class StockMovementForm
 
                         Select::make('type')
                             ->label(__('Type'))
-                            ->options(StockMovement::userSelectableTypes())
+                            ->options(collect(StockMovement::userSelectableTypes())->map(fn (string $label): string => __($label))->all())
                             ->live()
                             ->required(),
 
@@ -73,7 +75,7 @@ class StockMovementForm
                             ->infoTip(__('Pick "Customer return damage" for pieces a customer sent back damaged and "Shipment damage" for pieces found damaged when a shipment was opened.')),
 
                         TextInput::make('reference_type')
-                            ->label(__('Reference Type'))
+                            ->label(__('Reference type'))
                             ->maxLength(255),
 
                         TextInput::make('reference_id')
@@ -85,8 +87,7 @@ class StockMovementForm
                             ->label(__('Note'))
                             ->rows(3)
                             ->columnSpanFull(),
-                    ])
-                    ->columns(2),
+                    ])->columns(['default' => 1, 'md' => 2]),
             ]);
     }
 }

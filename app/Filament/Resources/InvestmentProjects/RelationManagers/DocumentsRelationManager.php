@@ -20,6 +20,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -103,7 +104,11 @@ class DocumentsRelationManager extends RelationManager
                 TextColumn::make('label')->label(__('Label'))->limit(40)->placeholder('-'),
                 TextColumn::make('uploadedBy.name')->label(__('Uploaded by'))->placeholder('-'),
                 TextColumn::make('created_at')->label(__('Uploaded at'))->dateTime()->sortable(),
-            ])->headerActions([
+                ViewColumn::make('phone_card')
+                    ->view('filament.investment-projects.relation-document-card')
+                    ->label('')
+                    ->hiddenFrom('md'),
+            ])->extraAttributes(['class' => 'zz-project-relation'])->headerActions([
                 $this->trashToggleAction(),
                 CreateAction::make()->hidden(fn (): bool => $this->showTrash)->mutateDataUsing(fn (array $data): array => [
                     ...$data,

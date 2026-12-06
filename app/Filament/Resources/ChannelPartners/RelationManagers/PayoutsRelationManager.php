@@ -10,6 +10,7 @@ use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\Summarizers\Sum;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
 
@@ -49,7 +50,12 @@ class PayoutsRelationManager extends RelationManager
                     ->label(__('Voucher'))
                     ->placeholder('-')
                     ->url(fn (ChannelPartnerPayout $record): ?string => $record->voucher_id ? ImsPanelLinks::voucher($record->voucher_id) : null),
+                ViewColumn::make('phone_card')
+                    ->view('filament.channel-partners.relation-payout-card')
+                    ->label('')
+                    ->hiddenFrom('md'),
             ])
+            ->extraAttributes(['class' => 'zz-project-relation'])
             ->recordActions([
                 Action::make('settlement')
                     ->label(__('Settlement'))

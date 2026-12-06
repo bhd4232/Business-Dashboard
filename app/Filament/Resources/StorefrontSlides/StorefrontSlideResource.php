@@ -32,10 +32,11 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
-use Filament\Tables\Columns\IconColumn;
-use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
+use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 
@@ -53,12 +54,29 @@ class StorefrontSlideResource extends Resource
 
     protected static ?int $navigationSort = 0;
 
-    protected static ?string $navigationLabel = 'Hero Slides';
+    protected static ?string $recordTitleAttribute = 'heading';
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Hero Slides');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('Hero slide');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Hero Slides');
+    }
 
     public static function form(Schema $schema): Schema
     {
         return $schema->columns(1)->components([
             Section::make(__('Slide'))
+                ->icon('heroicon-o-photo')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                 ->columnSpanFull()
                 ->schema([
                     Select::make('company_id')
@@ -106,6 +124,19 @@ class StorefrontSlideResource extends Resource
                     Toggle::make('is_active')
                         ->label(__('Active'))
                         ->default(true),
+                    TextInput::make('sort_order')
+                        ->label(__('Sort order'))
+                        ->numeric()
+                        ->default(0)
+                        ->minValue(0),
+                ])
+                ->columns(['default' => 1, 'md' => 2]),
+
+            Section::make(__('Images'))
+                ->icon('heroicon-o-photo')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
+                ->columnSpanFull()
+                ->schema([
                     FileUpload::make('image')
                         ->label(__('Image (desktop)'))
                         ->infoTip(fn (Get $get): string => static::bannerHelperText($get('theme'), 'desktop'))
@@ -144,6 +175,14 @@ class StorefrontSlideResource extends Resource
                         ->label(__('Fit to frame (never crop the image)'))
                         ->infoTip(__('On: the whole banner image is always shown, with a small strip of the banner background above/below if it is not the exact ratio — nothing is ever cut off. Off (default): the image fills the banner edge to edge and is cropped to fit.'))
                         ->default(false),
+                ])
+                ->columns(['default' => 1, 'md' => 2]),
+
+            Section::make(__('Content'))
+                ->icon('heroicon-o-document-text')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
+                ->columnSpanFull()
+                ->schema([
                     ...BanglaCompanion::pair(
                         TextInput::make('eyebrow')
                             ->label(__('Small label above the heading'))
@@ -194,72 +233,106 @@ class StorefrontSlideResource extends Resource
                                 : [];
                         })
                         ->getOptionLabelUsing(fn ($value): ?string => Product::withoutGlobalScopes()->find($value)?->name),
-                    TextInput::make('sort_order')
-                        ->numeric()
-                        ->default(0)
-                        ->minValue(0),
+                ])
+                ->columns(['default' => 1, 'md' => 2]),
+
+            Section::make(__('Schedule'))
+                ->icon('heroicon-o-calendar-days')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
+                ->columnSpanFull()
+                ->schema([
                     DateTimePicker::make('starts_at')
                         ->infoTip(__('Optional. Slide is hidden before this time.')),
                     DateTimePicker::make('ends_at')
                         ->infoTip(__('Optional. Slide is hidden after this time.')),
                 ])
-                ->columns(2),
+                ->columns(['default' => 1, 'md' => 2]),
         ]);
     }
 
     public static function table(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['company', 'storefrontSetting', 'product']))
             ->columns([
-                ImageColumn::make('image')
-                    ->label(__('Image'))
-                    ->state(fn (StorefrontSlide $record): ?string => CompanyMedia::publicUrl($record->image, $record)),
+                ViewColumn::make('cover')
+                    ->view('filament.storefront-slides.table-cover')
+                    ->label(__('Image')),
+
+                TextColumn::make('heading')
+                    ->label(__('Slide'))
+                    ->placeholder('—')
+                    ->searchable()
+                    ->sortable()
+                    ->description(fn (StorefrontSlide $record): ?string => collect([$record->eyebrow, $record->subheading])->filter()->implode(' · ') ?: null),
+
                 TextColumn::make('destination')
                     ->label(__('Opens'))
                     ->state(fn (StorefrontSlide $record): string => $record->cta_url
-                        ?: ($record->product_id ? "Linked product #{$record->product_id}" : 'Image only'))
+                        ?: ($record->product?->name ? __('Product').': '.$record->product->name : __('Image only')))
                     ->limit(40),
-                TextColumn::make('company.name')
-                    ->label(__('Company'))
-                    ->searchable()
-                    ->sortable(),
+
                 TextColumn::make('show_on')
-                    ->label(__('Show on'))
-                    ->state(fn (StorefrontSlide $record): string => $record->storefrontSetting?->siteTypeLabel() ?? __('All sites'))
+                    ->label(__('Site'))
                     ->badge()
+                    ->state(fn (StorefrontSlide $record): string => $record->storefrontSetting?->siteTypeLabel() ?? __('All sites'))
+                    ->description(fn (StorefrontSlide $record): ?string => $record->company?->name)
                     ->color(fn (StorefrontSlide $record): string => match (true) {
                         $record->storefront_setting_id === null => 'gray',
                         (bool) $record->storefrontSetting?->isNextjs() => 'success',
                         default => 'info',
                     }),
+
                 TextColumn::make('theme')
                     ->label(__('Theme'))
+                    ->badge()
                     ->formatStateUsing(fn (?string $state): string => $state === null
-                        ? 'Any theme (legacy)'
-                        : StorefrontThemeRegistry::themeOptions()[StorefrontThemeRegistry::normalizeTheme($state)])
-                    ->badge(),
-                IconColumn::make('is_active')
+                        ? __('Any theme')
+                        : (StorefrontThemeRegistry::themeOptions()[StorefrontThemeRegistry::normalizeTheme($state)] ?? $state)),
+
+                TextColumn::make('is_active')
                     ->label(__('Active'))
-                    ->boolean()
+                    ->badge()
+                    ->formatStateUsing(fn (bool $state): string => $state ? __('Active') : __('Inactive'))
+                    ->color(fn (bool $state): string => $state ? 'success' : 'gray')
                     ->sortable(),
+
                 TextColumn::make('sort_order')
+                    ->label(__('Sort order'))
                     ->sortable(),
+
                 TextColumn::make('starts_at')
+                    ->label(__('Starts at'))
                     ->dateTime()
                     ->toggleable(isToggledHiddenByDefault: true),
+
                 TextColumn::make('ends_at')
+                    ->label(__('Ends at'))
                     ->dateTime()
                     ->toggleable(isToggledHiddenByDefault: true),
+
+                ViewColumn::make('phone_card')
+                    ->view('filament.storefront-slides.list-card')
+                    ->label('')
+                    ->hiddenFrom('md')
+                    ->extraAttributes(['class' => 'zz-slide-card-cell']),
+            ])
+            ->filters([
+                TernaryFilter::make('is_active')->label(__('Active status')),
             ])
             ->defaultSort('sort_order')
             ->recordActions([
-                EditAction::make(),
+                EditAction::make()
+                    ->button()
+                    ->color('primary'),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
                 ]),
-            ]);
+            ])
+            ->emptyStateHeading(__('No hero slides yet'))
+            ->emptyStateDescription(__('Add a banner image to the storefront homepage.'));
     }
 
     /** The company selected in the header's active theme, or the built-in default when none is set yet. */

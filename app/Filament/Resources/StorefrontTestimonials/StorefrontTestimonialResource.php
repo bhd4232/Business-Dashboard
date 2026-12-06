@@ -1,0 +1,148 @@
+<?php
+
+namespace App\Filament\Resources\StorefrontTestimonials;
+
+use App\Filament\Clusters\Storefront;
+use App\Filament\Concerns\ManagesWebsiteContent;
+use App\Filament\Forms\BanglaCompanion;
+use App\Filament\Resources\StorefrontTestimonials\Pages\CreateStorefrontTestimonial;
+use App\Filament\Resources\StorefrontTestimonials\Pages\EditStorefrontTestimonial;
+use App\Filament\Resources\StorefrontTestimonials\Pages\ListStorefrontTestimonials;
+use App\Filament\Resources\StorefrontTestimonials\Pages\TrashedStorefrontTestimonials;
+use App\Models\StorefrontTestimonial;
+use App\Support\StorefrontApi\Media;
+use BackedEnum;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Resources\Resource;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\ImageColumn;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Table;
+
+/**
+ * Site → Website content → Testimonials (Noor Solar move, step 5a): what customers say about the company, shown on the
+ * Next.js website and served by `GET /api/v1/storefront/testimonials`.
+ */
+class StorefrontTestimonialResource extends Resource
+{
+    use ManagesWebsiteContent;
+
+    protected static ?string $model = StorefrontTestimonial::class;
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedChatBubbleLeftRight;
+
+    protected static ?string $cluster = Storefront::class;
+
+    protected static ?int $navigationSort = 12;
+
+    protected static ?string $recordTitleAttribute = 'author_name';
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Testimonials');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('Testimonial');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Testimonials');
+    }
+
+    public static function form(Schema $schema): Schema
+    {
+        return $schema->columns(1)->components([
+            Section::make(__('Testimonial'))
+                ->columnSpanFull()
+                ->infoTip(__('What a customer says about the company. Write it as the customer said it, and add it only with their agreement.'))
+                ->schema([
+                    static::companyField(__('testimonial')),
+                    ...static::listingFields(),
+                    ...BanglaCompanion::pair(
+                        Textarea::make('quote')
+                            ->label(__('Quote'))
+                            ->required()
+                            ->rows(4)
+                            ->maxLength(1500)
+                            ->columnSpanFull(),
+                        'quote',
+                    ),
+                    ...BanglaCompanion::pair(
+                        TextInput::make('author_name')
+                            ->label(__('Name'))
+                            ->required()
+                            ->maxLength(191),
+                        'author_name',
+                    ),
+                    ...BanglaCompanion::pair(
+                        TextInput::make('author_role')
+                            ->label(__('Job title'))
+                            ->maxLength(191),
+                        'author_role',
+                    ),
+                    ...BanglaCompanion::pair(
+                        TextInput::make('author_company')
+                            ->label(__('Customer\'s company'))
+                            ->maxLength(191),
+                        'author_company',
+                    ),
+                    static::pictureUpload('photo', __('Photo'), 'storefront/testimonials', __('A portrait or the company\'s logo, shown beside the quote. Optional.'))
+                        ->columnSpanFull(),
+                ])
+                ->columns(2),
+        ]);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table
+            ->columns([
+                ImageColumn::make('photo')
+                    ->label(__('Photo'))
+                    ->getStateUsing(fn (StorefrontTestimonial $record): ?string => Media::url($record->photo, $record->company))
+                    ->circular(),
+                TextColumn::make('author_name')
+                    ->label(__('Name'))
+                    ->searchable()
+                    ->sortable(),
+                TextColumn::make('author_company')
+                    ->label(__('Customer\'s company'))
+                    ->searchable(),
+                TextColumn::make('quote')
+                    ->label(__('Quote'))
+                    ->limit(60)
+                    ->toggleable(),
+                static::companyColumn(),
+                static::activeColumn(),
+                static::sortOrderColumn(),
+            ])
+            ->defaultSort('sort_order')
+            ->recordActions([
+                EditAction::make(),
+            ])
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make(),
+                ]),
+            ]);
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => ListStorefrontTestimonials::route('/'),
+            'trash' => TrashedStorefrontTestimonials::route('/trash'),
+            'create' => CreateStorefrontTestimonial::route('/create'),
+            'edit' => EditStorefrontTestimonial::route('/{record}/edit'),
+        ];
+    }
+}

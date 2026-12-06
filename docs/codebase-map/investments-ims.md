@@ -1,5 +1,8 @@
 # Investments & IMS v2
-> Last checked: 2026-11-07, branch `claude/upbeat-franklin-hy6fhr` (T8: exchange rates are soft-deleted — migration `2026_11_07_110000_add_soft_deletes_to_exchange_rates_table`, Trash page `TrashedExchangeRates`; `ExchangeRate::rateOn()` ignores rows in Trash); before it (T6d: investment projects, investments, milestones, cost items, documents, security instruments, witnesses, group members, drafts and reports are soft-deleted — migration `2026_11_07_100000_add_soft_deletes_to_ims_tables`; Trash pages `TrashedInvestmentProjects`, `TrashedInvestorDrafts`, `TrashedProjectReports`; the seven relation managers use `HasTrashView`); before it 2026-11-06 (T6: `LinkedRecordsGuard` refuses to delete an investment project that has money, costs, a settlement, a report, an update or a request, and an investment booked by a voucher or in a settled project; see `accounts-finance.md`); before it: 2026-11-06 (T7a: draft agreement templates are soft-deleted); before it: 2026-11-01, branch `claude/upbeat-franklin-hy6fhr` (Office Feed got a Trash page); before it 2026-10-25, claude/focused-davinci-ltfifx (group backfill renames the project to its group code; `investments:undo-backfill-groups` takes a backfilled group out again); before it 2026-10-24, feature/ims-fund-source-accounts (fund-source pickers list Finance money accounts via `FundSourceSelect`)
+> Last checked: 2026-11-28 (investor import reads bank columns: `investor_drafts.bank_*`, `InvestorDraft::bankIssues()`, `InvestorImportService` makes an approved account on confirm through `InvestorBankAccountService::addImported()`; company investors: `investors.investor_type`, `trade_licence_number`, `tin_number`, `representative_*`, `Investor::checkCompanyDetails()`, `nomineeList()`; joint investors: `investments.co_investor_id` / `investor_group_members.co_investor_id`, `Investment::coInvestor()`/`checkJointInvestor()`; several nominees on the investor form via `NomineeService`), before it 2026-11-21 (Investment record View, Security Instruments and Deed Witnesses use compact cards; no model, workflow, permission or money rule changed)
+> Last checked: 2026-11-21, branch `feature/erp-pages-pilot` (Portal Agreements and Exchange Rates list/forms/Trash now use compact cards; before it 2026-11-20 Investor Portal Settings, Payout Batches, Investor Requests, Investor Drafts and Channel Partners use compact cards; no model, service, route or permission changes). Before it 2026-11-07, branch `claude/upbeat-franklin-hy6fhr` (T8: exchange rates are soft-deleted — migration `2026_11_07_110000_add_soft_deletes_to_exchange_rates_table`, Trash page `TrashedExchangeRates`; `ExchangeRate::rateOn()` ignores rows in Trash); before it (T6d: investment projects, investments, milestones, cost items, documents, security instruments, witnesses, group members, drafts and reports are soft-deleted — migration `2026_11_07_100000_add_soft_deletes_to_ims_tables`; Trash pages `TrashedInvestmentProjects`, `TrashedInvestorDrafts`, `TrashedProjectReports`; the seven relation managers use `HasTrashView`); before it 2026-11-06 (T6: `LinkedRecordsGuard` refuses to delete an investment project that has money, costs, a settlement, a report, an update or a request, and an investment booked by a voucher or in a settled project; see `accounts-finance.md`); before it: 2026-11-06 (T7a: draft agreement templates are soft-deleted); before it: 2026-11-01, branch `claude/upbeat-franklin-hy6fhr` (Office Feed got a Trash page); before it 2026-10-25, claude/focused-davinci-ltfifx (group backfill renames the project to its group code; `investments:undo-backfill-groups` takes a backfilled group out again); before it 2026-10-24, feature/ims-fund-source-accounts (fund-source pickers list Finance money accounts via `FundSourceSelect`)
+
+> Last checked: 2026-11-25 (`ProjectProfitReport` + `ProfitShareReportService`: hand-typed profit share report, per-investor report, settle from report; `project_profit_reports` table), before it 2026-11-24 (`EmergencyWithdrawalService`, `investors.emergency_withdrawal_allowed`; `GroupPendingSettlementService`: pending drafts for old cycles; `GroupDepositCorrectionService`; Investors list group filter), before it 2026-11-23 (`ProjectProfitShareService`: one-click profit share), before it 2026-11-07, branch `claude/upbeat-franklin-hy6fhr` (T8: exchange rates are soft-deleted — migration `2026_11_07_110000_add_soft_deletes_to_exchange_rates_table`, Trash page `TrashedExchangeRates`; `ExchangeRate::rateOn()` ignores rows in Trash); before it (T6d: investment projects, investments, milestones, cost items, documents, security instruments, witnesses, group members, drafts and reports are soft-deleted — migration `2026_11_07_100000_add_soft_deletes_to_ims_tables`; Trash pages `TrashedInvestmentProjects`, `TrashedInvestorDrafts`, `TrashedProjectReports`; the seven relation managers use `HasTrashView`); before it 2026-11-06 (T6: `LinkedRecordsGuard` refuses to delete an investment project that has money, costs, a settlement, a report, an update or a request, and an investment booked by a voucher or in a settled project; see `accounts-finance.md`); before it: 2026-11-06 (T7a: draft agreement templates are soft-deleted); before it: 2026-11-01, branch `claude/upbeat-franklin-hy6fhr` (Office Feed got a Trash page); before it 2026-10-25, claude/focused-davinci-ltfifx (group backfill renames the project to its group code; `investments:undo-backfill-groups` takes a backfilled group out again); before it 2026-10-24, feature/ims-fund-source-accounts (fund-source pickers list Finance money accounts via `FundSourceSelect`)
 
 ## What it does
 The Investments & IMS v2 module manages Islamic Mudarabah investment partnerships, syndicated investor pools, commercial project funding, and comprehensive investor relations. Built natively into the application following the retirement of the legacy external IMS, it provides two dedicated Filament 5 panels: the IMS Office back-office panel (`/office`) for investment managers, and the Investor Portal (`/investor`) for self-service investor access. It automates investor onboarding with NID OCR verification, digital agreement acceptance, syndicated investor group lifecycles, and automated daily profit proposals. Additionally, it features an investor transparency feed, scheduled monthly statement generation, capital return queues, bank statement reconciliation, and channel partner commission settlements.
@@ -19,9 +22,9 @@ The Investments & IMS v2 module manages Islamic Mudarabah investment partnership
 ### Models
 | Path | What it does |
 | --- | --- |
-| `app/Models/Investor.php` | Investor profile storing identity details, tax IDs, KYC status, and cumulative balances. |
+| `app/Models/Investor.php` | Investor profile storing identity details, tax IDs, KYC status, and cumulative balances. A person or a company (`investor_type`; a company is identified by trade licence + TIN and acts through an authorised representative, validated in `checkCompanyDetails()`). |
 | `app/Models/InvestmentProject.php` | Commercial import/trading project funded by investor capital. Soft-deleted (T6d): the project, its investments, milestones, cost items, documents, security instruments, witnesses, group members, drafts and reports all go to Trash first; Restore is guarded for costs (frozen), investments (settled) and group members (closed group). |
-| `app/Models/Investment.php` | Individual capital placement record linking an investor to a project or syndicated group. |
+| `app/Models/Investment.php` | Individual capital placement record linking an investor to a project or syndicated group. Optional `co_investor_id`: a second (joint) investor, one amount and one payout to the main investor. |
 | `app/Models/InvestorGroup.php` | Syndicated investment pool with predefined cycle duration, target capital, and status. |
 | `app/Models/InvestorGroupMember.php` | Membership record tracking an investor's fractional ownership units in a group. |
 | `app/Models/ProjectSettlement.php` | Financial settlement closing a project, calculating net profit and manager shares. |
@@ -37,7 +40,7 @@ The Investments & IMS v2 module manages Islamic Mudarabah investment partnership
 | `app/Models/InvestorPortalAccount.php` | Authentication credentials for investors logging into `/investor`. |
 | `app/Models/InvestorInvite.php` | Unique invitation tokens generated to invite new investors to the portal. |
 | `app/Models/InvestorKycDocument.php` | Scanned NID cards, passports, and utility bills uploaded for identity verification. |
-| `app/Models/InvestorNominee.php` | Registered beneficiary/nominee contact details and percentage allocations per investor. |
+| `app/Models/InvestorNominee.php` | Registered beneficiary/nominee contact details and percentage allocations per investor (one to five; `Investor::nomineeList()` returns all, or the old single nominee). |
 | `app/Models/InvestmentDocument.php` | Legal instruments, trade licenses, and certificates attached to projects. |
 | `app/Models/InvestmentWithdrawalNotice.php` | Formal 30/60-day notice submitted by an investor to withdraw matured capital. |
 | `app/Models/InvestmentWitness.php` | Witness records signed on physical or digital investment contracts. |
@@ -66,11 +69,15 @@ The Investments & IMS v2 module manages Islamic Mudarabah investment partnership
 | `app/Ims/Settings/ImsSettings.php` | Value object containing company IMS preferences, domains, and notification toggles. |
 | `app/Ims/Support/SupportService.php` | Handles customer support tickets and live chat between investors and managers. |
 | `app/Ims/Transparency/ProjectUpdateService.php` | Publishes photographic updates and milestones for ongoing projects. |
+| `app/Services/Investment/GroupDepositCorrectionService.php` | Removes a wrong deposit from a running group: Trash, and the money reversed by an opposite voucher. |
+| `app/Services/Investment/ProjectProfitShareService.php` | One-click profit share: closes an ended project, settles by entered profit and confirms. |
 | `app/Services/Investment/SettlementService.php` | Calculates Mudarabah profit shares and executes project settlement disbursements. |
 | `app/Services/Investment/InvestorGroupBackfillService.php` | Moves ungrouped projects into groups (one group per project, project renamed to its group code, old code kept in the audit log). |
 | `app/Services/Investment/InvestorGroupBackfillUndoService.php` | The way back from the backfill: ungroups the project, keeps its investments, deletes the group and member copies, restores the old code; only for a group still in the backfill's state. |
 | `app/Services/Investment/PayoutProofService.php` | Attaches banking transaction receipts to completed payout batches. |
 | `app/Services/Investment/InvestmentWithdrawalService.php` | Coordinates formal capital withdrawal requests and ledger deductions. |
+| `app/Services/Investment/InvestorImportService.php` | Reads investors (and, from the INV sheets, their investment and bank account) from Excel/CSV/pasted text into `InvestorDraft` rows; `confirm()` makes the investor, the investment and an approved payment account. |
+| `app/Services/InvestorBankAccountService.php` | Investor / channel partner payment accounts: add, approve (default), reject, and `addImported()` for the import (approved, no duplicates, keeps an existing default). |
 | `app/Services/InvestorPortalService.php` | General portal business service resolving company contexts and dashboards. |
 | `app/Services/InvestorPortalAccountService.php` | Manages investor portal credentials, password updates, and phone changes. |
 | `app/Services/ImsOfficeCompanies.php` | Plan 18 §3.1–3.2: which companies a staff member may open in the office (Super Admin / `ims.all_companies` = every company, else their own), the chosen company (session `ims_office_company_id`, link `?office_company=`), `mayEnter()` for `User::canAccessPanel('office')`. |
@@ -85,15 +92,20 @@ The Investments & IMS v2 module manages Islamic Mudarabah investment partnership
 | `app/Providers/Filament/InvestorPanelProvider.php` | Panel configuration for the `/investor` self-service portal. |
 | `app/Filament/Clusters/Investments.php` | Admin panel cluster grouping core investment records. |
 | `app/Filament/Resources/Investors/InvestorResource.php` | Admin resource for investor directory, capital balances, and KYC reviews. |
+| `app/Filament/Resources/ChannelPartners/ChannelPartnerResource.php` | Admin resource for channel partners, their payment account, referral capital and commission records. |
 | `app/Filament/Resources/InvestmentProjects/InvestmentProjectResource.php` | Admin resource for projects, cost sheets, linked purchases, and settlements. |
 | `app/Filament/Resources/InvestmentRecords/InvestmentRecordResource.php` | Admin resource for individual capital placement contracts. |
 | `app/Filament/Resources/InvestorGroups/InvestorGroupResource.php` | Admin resource for managing syndicated pools, cycles, and member lists. |
 | `app/Filament/Forms/Components/FundSourceSelect.php` | Shared "fund source" picker for IMS forms and actions: lists the company's active Cash / Bank / Mobile Banking accounts and saves the picked account as its fund source (`FundSource::forAccount()`, made on first use). |
 | `app/Filament/Resources/InvestorDrafts/InvestorDraftResource.php` | Admin queue for reviewing new investor applications. |
 | `app/Filament/Resources/InvestorRequests/InvestorRequestResource.php` | Admin queue for capital withdrawal and reinvestment requests. |
+| `app/Filament/Resources/ExchangeRates/ExchangeRateResource.php` | Admin daily USD/CNY rates, their create/edit forms and Trash. |
+| `app/Filament/Resources/AgreementTemplates/AgreementTemplateResource.php` | Admin drafts and published portal agreements; publish, new version and draft-only Trash. |
+| `app/Filament/Resources/PayoutBatches/PayoutBatchResource.php` | Admin queue for investor and channel-partner payout batches; create, approve, export and record paid. |
 | `app/Filament/Ims/Office/Pages/Home.php` | IMS Office dashboard with daily KPIs, pending actions, and financial charts. |
 | `app/Filament/Ims/Office/Pages/AllCompanies.php` | `/office/all-companies`: money, waiting items, companies, projects and new investors of every company the person may open; each line opens that company's own page. |
 | `app/Filament/Ims/Office/Pages/ImsSettings.php` | Office configuration for automated schedules, notification rules, and statements. |
+| `app/Filament/Pages/InvestorPortalSettings.php` | Admin settings for the investor portal, custom portal domain, IMS/central domains, SMS message pointer and portal account counts. |
 | `app/Filament/Ims/Office/Pages/PendingMoney.php` | Reconciliation queue for incoming bank transfers awaiting verification. |
 | `app/Filament/Ims/Office/Resources/CapitalReturns/CapitalReturnResource.php` | Queue for approving and disbursing matured capital repayments. |
 | `app/Filament/Ims/Office/Resources/FeedPosts/FeedPostResource.php` | Content editor for publishing project updates to the investor feed. |
@@ -214,7 +226,7 @@ The Investments & IMS v2 module manages Islamic Mudarabah investment partnership
   - `GET|HEAD admin/investor-portal/channel-partners/{partner}/open` (name `investor-portal.open-partner`) -> `App\Http\Controllers\Admin\InvestorPortalOpenController@partner`
 
 ## Data
-- `investors`: Primary investor records. Key columns: `id`, `company_id`, `name`, `display_name`, `guardian_name`, `phone`, `email`, `address`, `nid_number`, `date_of_birth`, `channel_partner_id`, `is_channel_partner`, `nominee_name`, `nominee_nid_or_passport`, `nominee_phone`, `nominee_relation`, `nominee_address`, `stamp_number`, `cheque_number`, `kyc_status`, `kyc_submitted_at`, `kyc_reviewed_at`, `kyc_reviewed_by`, `kyc_note`, `created_at`, `updated_at`.
+- `investors`: Primary investor records. Key columns: `id`, `company_id`, `name`, `display_name`, `guardian_name`, `phone`, `email`, `address`, `nid_number`, `date_of_birth`, `channel_partner_id`, `is_channel_partner`, `nominee_name`, `nominee_nid_or_passport`, `nominee_phone`, `nominee_relation`, `nominee_address`, `investor_type` (`individual`/`company`), `trade_licence_number`, `tin_number`, `representative_name`, `representative_designation`, `representative_nid` (encrypted), `representative_phone`, `stamp_number`, `cheque_number`, `kyc_status`, `kyc_submitted_at`, `kyc_reviewed_at`, `kyc_reviewed_by`, `kyc_note`, `created_at`, `updated_at`.
 - `investment_projects`: Commercial investment projects. Key columns: `id`, `company_id`, `project_code`, `name`, `description`, `deal_reference`, `purchase_id`, `group_id`, `duration_type` (`2_month`, `6_month`, `12_month`, `custom_days`), `trade_cycle_days`, `start_date`, `end_date`, `target_amount`, `investor_share_percent`, `channel_partner_share_percent`, `company_share_percent`, `status` (`open`, `running`, `closed`, `settled`), `receiving_fund_source_id`, `payout_fund_source_id`, `company_contribution_amount`, `company_contribution_note`, `investment_opens_at`, `investment_closes_at`, `created_at`, `updated_at`.
 - `investor_groups`: Syndicated investor pools. Key columns: `id`, `company_id`, `group_code`, `name`, `status`, `opened_on`, `running_since`, `closed_on`, `close_reason`, `cycle_months`, `auto_cycle`, `investor_share_percent`, `channel_partner_share_percent`, `company_share_percent`, `receiving_fund_source_id`, `payout_fund_source_id`, `notes`, `created_by`, `created_at`, `updated_at`.
 - `investor_group_members`: Pool units. Key columns: `id`, `company_id`, `group_id`, `investor_id`, `amount`, `invested_at`, `payment_method`, `payment_reference`, `received_by`, `voucher_id`, `status`, `withdrawn_at`, `withdrawal_voucher_id`, `withdrawal_note`, `notes`, `paperwork`, `created_at`, `updated_at`.
@@ -248,3 +260,42 @@ The Investments & IMS v2 module manages Islamic Mudarabah investment partnership
 - `16_INVESTOR_GROUPS_PLAN.md` — Syndicated investor group cycles and group rollover mechanics.
 - `docs/IMS-MAJOR-SYSTEMS-VERIFIED.md` — Verification test report of all core IMS systems.
 - `docs/api/ims-sync-api.md` — Historical documentation of the retired v1 sync API.
+
+
+## Investment Projects pilot (2026-11-17)
+
+- `app/Filament/Resources/InvestmentProjects/InvestmentProjectResource.php` — compact project list and translated record labels; View/Edit actions.
+- `app/Filament/Resources/InvestmentProjects/Schemas/InvestmentProjectInfolist.php` and `resources/views/filament/investment-projects/{view-head,view-facts,view-warning,view-details}.blade.php` — project identity/facts, capital-gap warning and details.
+- `resources/views/filament/investment-projects/relation-*.blade.php` and ViewColumns in the five relation managers — compact phone cards while keeping the existing relation workflows.
+- Create/edit sticky form and `TrashedInvestmentProjects` shared list layer. No migration; settlement, permissions and project calculations unchanged.
+
+
+## Investors pilot (2026-11-17)
+
+- `app/Filament/Resources/Investors/InvestorResource.php` — compact investor list, project picker retained, View/Edit actions.
+- `app/Filament/Resources/Investors/Schemas/InvestorInfolist.php` and `resources/views/filament/investors/{view-head,view-facts,view-details}.blade.php` — identity/facts/details view with paper-copy checklist.
+- `resources/views/filament/investors/relation-*.blade.php` and ViewColumns in the investor relation managers — compact phone cards; shared Documents cards.
+- Create/edit sticky forms; no Trash page. Portal actions, filters, paper-copy storage and permissions unchanged.
+
+
+## Investor Groups pilot (2026-11-17)
+
+- `app/Filament/Resources/InvestorGroups/InvestorGroupResource.php` — compact group list, status/amount/member facts, View/Edit actions.
+- `app/Filament/Resources/InvestorGroups/Schemas/InvestorGroupInfolist.php` and `resources/views/filament/investor-groups/{view-head,view-facts,view-warning,view-details}.blade.php` — identity/facts/cycle-warning/details view.
+- `resources/views/filament/investor-groups/relation-*.blade.php` and ViewColumns for Members/Projects — compact phone cards while keeping the existing cycle and deposit workflows.
+- Create/edit sticky forms. No Trash page; start/close/cycle actions, calculations and permissions unchanged.
+
+
+## Project Settlements pilot (2026-11-17)
+
+- `app/Filament/Resources/ProjectSettlements/ProjectSettlementResource.php` — compact settlement list, translated record title and View action.
+- `app/Filament/Resources/ProjectSettlements/Schemas/ProjectSettlementInfolist.php` and `resources/views/filament/project-settlements/{view-head,view-facts,view-details}.blade.php` — settlement summary and distribution cards.
+- Payout relation ViewColumns and `relation-payout-card`/`relation-channel-payout-card`; confirmation/void and payout workflows unchanged. No Trash page.
+
+## Investment record / Security Instruments pilot (2026-11-21)
+
+- `app/Filament/Resources/InvestmentRecords/Schemas/InvestmentRecordInfolist.php` and `resources/views/filament/investment-records/view-{head,facts,details}.blade.php` — compact identity, amount/payment/date/security facts, two-column details and the withdrawn-principal voucher card.
+- `app/Filament/Resources/InvestmentRecords/Pages/ViewInvestmentRecord.php` — page title "Investment record" and page class for the compact relation area; the page still opens from a project or investor investment row and is not in the sidebar.
+- `SecurityInstrumentsRelationManager` — translated title/columns/form/modal headings, compact rows, phone cheque cards and card-styled create/edit sections. Create/edit/delete/Trash, private contract upload/download and permissions are unchanged.
+- `WitnessesRelationManager` — translated title/columns/form/modal headings, compact rows, phone witness cards and a card-styled form. Create/edit/delete/Trash and permissions are unchanged.
+- `resources/views/filament/investment-records/{security-card,witness-card}.blade.php` and scoped `zz-ir-*` CSS — phone cards and page layout.

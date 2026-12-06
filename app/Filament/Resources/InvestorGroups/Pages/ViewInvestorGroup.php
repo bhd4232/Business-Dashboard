@@ -22,7 +22,11 @@ class ViewInvestorGroup extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
-            EditAction::make()->visible(fn (): bool => InvestorGroupResource::canEdit($this->record)),
+            EditAction::make()
+                ->button()
+                ->color('primary')
+                ->extraAttributes(['data-header-pinned' => true])
+                ->visible(fn (): bool => InvestorGroupResource::canEdit($this->record)),
             Action::make('startGroup')
                 ->label(__('Start group'))
                 ->icon('heroicon-o-play')

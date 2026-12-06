@@ -13,6 +13,7 @@ use App\Models\Product;
 use App\Models\StockPool;
 use App\Services\StockPoolMembership;
 use BackedEnum;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
@@ -22,6 +23,7 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Table;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Collection;
@@ -46,7 +48,20 @@ class StockPoolResource extends Resource
 
     protected static ?int $navigationSort = 4;
 
-    protected static ?string $navigationLabel = 'Shared Stock Pools';
+    public static function getNavigationLabel(): string
+    {
+        return __('Shared Stock Pools');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('Shared stock pool');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Shared Stock Pools');
+    }
 
     // A pool has no name of its own: it is known by the product that holds its real stock. The Delete
     // confirmation asks for this name (owner request 2026-11-01).
@@ -64,6 +79,8 @@ class StockPoolResource extends Resource
     {
         return $schema->columns(1)->components([
             Section::make(__('Shared Stock'))
+                ->icon('heroicon-o-squares-2x2')
+                ->extraAttributes(['class' => 'zz-pv zz-pf-card'])
                 ->columnSpanFull()
                 ->infoTip(__('Link products across companies that physically share one warehouse\'s stock. Selling in any linked company updates the same live quantity everywhere — no company ever shows a stale or double-counted number.'))
                 ->schema([
@@ -85,14 +102,14 @@ class StockPoolResource extends Resource
                         ->required()
                         ->minItems(1)
                         ->infoTip(__('Other companies\' products that sell the exact same physical units. Simple (non-variant) products only.')),
-                ])
-                ->columns(1),
+                ])->columns(['default' => 1, 'md' => 2]),
         ]);
     }
 
     public static function table(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn ($query) => $query->with('sourceProduct.company'))
             ->columns([
                 TextColumn::make('sourceProduct.name')
                     ->label(__('Source product'))
@@ -126,17 +143,32 @@ class StockPoolResource extends Resource
                     ->label(__('Live shared stock'))
                     ->state(fn (StockPool $record): int => (int) $record->sourceProduct?->stock)
                     ->badge()
-                    ->color('success'),
+                    ->color(fn (StockPool $record): string => ((int) $record->sourceProduct?->stock) > 0 ? 'success' : 'gray'),
                 TextColumn::make('created_at')
                     ->dateTime()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
+
+                ViewColumn::make('phone_card')
+                    ->view('filament.stock-pools.list-card')
+                    ->label('')
+                    ->hiddenFrom('md')
+                    ->extraAttributes(['class' => 'zz-pool-card-cell']),
             ])
             ->recordActions([
-                EditAction::make(),
-                // Moving the pool to Trash takes its products out of the pool (StockPool::booted()).
-                DeleteAction::make(),
-            ]);
+                EditAction::make()
+                    ->button()
+                    ->color('primary'),
+                ActionGroup::make([
+                    // Moving the pool to Trash takes its products out of the pool (StockPool::booted()).
+                    DeleteAction::make(),
+                ])
+                    ->icon('heroicon-o-ellipsis-horizontal')
+                    ->color('gray')
+                    ->iconButton(),
+            ])
+            ->emptyStateHeading(__('No shared stock pools'))
+            ->emptyStateDescription(__('Link products across companies that physically share one warehouse\'s stock.'));
     }
 
     /** @return Collection<int, Product> */

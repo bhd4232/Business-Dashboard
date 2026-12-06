@@ -5,7 +5,6 @@ namespace App\Filament\Resources\Products\Tables;
 use App\Filament\Concerns\PersistsProductFormData;
 use App\Models\Product;
 use App\Services\ProductTrashService;
-use App\Support\CompanyMedia;
 use App\Support\TypeToConfirmDelete;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
@@ -17,7 +16,6 @@ use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Filament\Support\Enums\Width;
 use Filament\Tables\Columns\IconColumn;
-use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\Filter;
@@ -43,11 +41,9 @@ class ProductsTable
                 'stockPool.products' => fn ($query) => $query->withoutGlobalScopes()->with('company'),
             ]))
             ->columns([
-                ImageColumn::make('image')
+                ViewColumn::make('image')
+                    ->view('filament.products.table-thumbnail')
                     ->label(__('Image'))
-                    ->state(fn (Product $record): ?string => CompanyMedia::filamentPublicUrl($record->image, $record))
-                    ->height(48)
-                    ->square()
                     ->toggleable(),
 
                 TextColumn::make('name')
@@ -127,6 +123,7 @@ class ProductsTable
                 ViewColumn::make('phone_card')
                     ->view('filament.products.list-card')
                     ->label('')
+                    ->hiddenFrom('md')
                     ->extraAttributes(['class' => 'zz-product-card-cell']),
             ])
             ->filters([

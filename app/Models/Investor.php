@@ -28,6 +28,13 @@ class Investor extends Model
 
     public const KYC_REJECTED = 'rejected';
 
+    /** Owner request 2026-11-28: an investor is a person or a company. */
+    public const TYPE_INDIVIDUAL = 'individual';
+
+    public const TYPE_COMPANY = 'company';
+
+    public const TYPES = [self::TYPE_INDIVIDUAL => 'Individual', self::TYPE_COMPANY => 'Company'];
+
     public const KYC_STATUSES = [
         self::KYC_NOT_SUBMITTED => 'Not sent yet',
         self::KYC_PENDING => 'Waiting for review',
@@ -35,14 +42,14 @@ class Investor extends Model
         self::KYC_REJECTED => 'Not accepted',
     ];
 
-    protected $fillable = ['company_id', 'name', 'display_name', 'guardian_name', 'date_of_birth', 'phone', 'email', 'address', 'nid_number', 'stamp_number', 'cheque_number', 'channel_partner_id', 'channel_partner_change_reason', 'nominee_name', 'nominee_nid_or_passport', 'nominee_phone', 'nominee_relation', 'nominee_address'];
+    protected $fillable = ['company_id', 'name', 'display_name', 'guardian_name', 'date_of_birth', 'phone', 'email', 'address', 'nid_number', 'stamp_number', 'cheque_number', 'channel_partner_id', 'channel_partner_change_reason', 'nominee_name', 'nominee_nid_or_passport', 'nominee_phone', 'nominee_relation', 'nominee_address', 'emergency_withdrawal_allowed', 'investor_type', 'trade_licence_number', 'tin_number', 'representative_name', 'representative_designation', 'representative_nid', 'representative_phone'];
 
-    protected $attributes = ['kyc_status' => self::KYC_NOT_SUBMITTED];
+    protected $attributes = ['kyc_status' => self::KYC_NOT_SUBMITTED, 'investor_type' => self::TYPE_INDIVIDUAL];
 
     // nid_number / nominee_nid_or_passport are encrypted at rest (v3 P3) --
     // same `encrypted` cast this app already uses for other sensitive
     // columns (ConversationChannel tokens, StorefrontCartRecord email).
-    protected $casts = ['date_of_birth' => 'date', 'nid_number' => 'encrypted', 'nominee_nid_or_passport' => 'encrypted', 'kyc_submitted_at' => 'datetime', 'kyc_reviewed_at' => 'datetime', 'kyc_check' => 'array', 'email_verified_at' => 'datetime'];
+    protected $casts = ['emergency_withdrawal_allowed' => 'boolean', 'date_of_birth' => 'date', 'nid_number' => 'encrypted', 'nominee_nid_or_passport' => 'encrypted', 'representative_nid' => 'encrypted', 'kyc_submitted_at' => 'datetime', 'kyc_reviewed_at' => 'datetime', 'kyc_check' => 'array', 'email_verified_at' => 'datetime'];
 
     protected static function booted(): void
     {
@@ -63,6 +70,10 @@ class Investor extends Model
                 if ($owner) {
                     throw ValidationException::withMessages(['nid_number' => __('This NID / passport number already belongs to investor :name.', ['name' => $owner->name])]);
                 }
+            }
+
+            if ($investor->isCompany()) {
+                $investor->checkCompanyDetails();
             }
 
             if ($investor->channel_partner_id) {
@@ -100,6 +111,12 @@ class Investor extends Model
     public function investments()
     {
         return $this->hasMany(Investment::class);
+    }
+
+    /** Investments this investor holds together with another, as the joint (second) investor. */
+    public function jointInvestments()
+    {
+        return $this->hasMany(Investment::class, 'co_investor_id');
     }
 
     /** The groups this investor is in (or was in), one row per group. */
@@ -199,10 +216,114 @@ class Investor extends Model
         return $query->where('nid_hash', InvestorIdentity::hash($number) ?? '-');
     }
 
-    /** The NID / passport number shown as the investor ID. */
+    /** The NID / passport number shown as the investor ID; a company's is its trade licence number. */
     public function investorId(): ?string
     {
+        if ($this->isCompany()) {
+            return filled($this->trade_licence_number) ? (string) $this->trade_licence_number : null;
+        }
+
         return InvestorIdentity::normalize($this->nid_number);
+    }
+
+    public function isCompany(): bool
+    {
+        return $this->investor_type === self::TYPE_COMPANY;
+    }
+
+    public static function typeLabel(?string $type): string
+    {
+        return __(self::TYPES[$type ?? self::TYPE_INDIVIDUAL] ?? (string) $type);
+    }
+
+    /** A licence / TIN is compared and kept without spaces' noise and letter case. */
+    public static function cleanCode(?string $value): ?string
+    {
+        $value = strtoupper(trim((string) preg_replace('/\s+/', ' ', (string) $value)));
+
+        return $value === '' ? null : $value;
+    }
+
+    /**
+     * A company investor (owner 2026-11-28) is identified by its trade licence and TIN, both required, and
+     * acts through an authorised representative whose name, designation, NID and phone are required too.
+     * Each licence / TIN belongs to one investor per company.
+     */
+    public function checkCompanyDetails(): void
+    {
+        $this->trade_licence_number = self::cleanCode($this->trade_licence_number);
+        $this->tin_number = self::cleanCode($this->tin_number);
+
+        $labels = [
+            'trade_licence_number' => 'Trade licence number',
+            'tin_number' => 'TIN number',
+            'representative_name' => 'Representative name',
+            'representative_designation' => 'Representative designation',
+            'representative_nid' => 'Representative NID / passport number',
+            'representative_phone' => 'Representative phone',
+        ];
+        $errors = [];
+
+        foreach ($labels as $field => $label) {
+            if (blank($this->{$field})) {
+                $errors[$field] = __(':field is required for a company investor.', ['field' => __($label)]);
+            }
+        }
+
+        foreach (['trade_licence_number', 'tin_number'] as $field) {
+            if (isset($errors[$field]) || ($this->exists && ! $this->isDirty($field))) {
+                continue;
+            }
+
+            $owner = self::query()
+                ->where('company_id', $this->company_id)
+                ->where($field, $this->{$field})
+                ->when($this->exists, fn ($query) => $query->whereKeyNot($this->getKey()))
+                ->first();
+
+            if ($owner) {
+                $errors[$field] = __('This :field already belongs to investor :name.', ['field' => __($labels[$field]), 'name' => $owner->name]);
+            }
+        }
+
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
+        }
+    }
+
+    /**
+     * Every nominee, for screens and reports: the nominee rows (one to five, owner 2026-11-28 shows them all),
+     * or the single nominee kept on the investor's own fields when there are no rows yet.
+     *
+     * @return \Illuminate\Support\Collection<int, array{name: string, relation: ?string, phone: ?string, nid: ?string, address: ?string, share: ?float}>
+     */
+    public function nomineeList(): \Illuminate\Support\Collection
+    {
+        $rows = $this->relationLoaded('nominees') ? $this->nominees : $this->nominees()->get();
+
+        if ($rows->isNotEmpty()) {
+            return $rows->map(fn (InvestorNominee $nominee): array => [
+                'name' => (string) $nominee->name,
+                'relation' => $nominee->relation,
+                'phone' => $nominee->phone,
+                'nid' => $nominee->nid,
+                'address' => $nominee->address,
+                'share' => $rows->count() > 1 ? (float) $nominee->share_percent : null,
+            ])->values();
+        }
+
+        if (blank($this->nominee_name)) {
+            return collect();
+        }
+
+        return collect([[
+            'name' => (string) $this->nominee_name,
+            'relation' => $this->nominee_relation,
+            'phone' => $this->nominee_phone,
+            'nid' => $this->nominee_nid_or_passport,
+            'address' => $this->nominee_address,
+            'share' => null,
+        ]]);
     }
 
     /**
@@ -216,10 +337,20 @@ class Investor extends Model
     public function documentChecklist(): array
     {
         $categories = $this->documents()->pluck('category')->all();
-        $checklist = [__('NID / passport copy') => in_array(InvestmentDocument::CATEGORY_INVESTOR_NID, $categories, true)];
 
-        if (filled($this->nominee_name)) {
-            $checklist[__('Nominee NID / passport copy')] = in_array(InvestmentDocument::CATEGORY_NOMINEE_NID, $categories, true);
+        if ($this->isCompany()) {
+            // A company: its trade licence, its TIN certificate and the representative's NID (no nominee).
+            $checklist = [
+                __('Trade licence copy') => in_array(InvestmentDocument::CATEGORY_TRADE_LICENCE, $categories, true),
+                __('TIN certificate') => in_array(InvestmentDocument::CATEGORY_TIN_CERTIFICATE, $categories, true),
+                __('Representative NID / passport copy') => in_array(InvestmentDocument::CATEGORY_REPRESENTATIVE_NID, $categories, true),
+            ];
+        } else {
+            $checklist = [__('NID / passport copy') => in_array(InvestmentDocument::CATEGORY_INVESTOR_NID, $categories, true)];
+
+            if (filled($this->nominee_name)) {
+                $checklist[__('Nominee NID / passport copy')] = in_array(InvestmentDocument::CATEGORY_NOMINEE_NID, $categories, true);
+            }
         }
 
         if ($this->investments()->exists()) {
@@ -233,11 +364,19 @@ class Investor extends Model
     /** Investors missing at least one paper copy from documentChecklist(). */
     public function scopeMissingDocuments(Builder $query): Builder
     {
+        $lacks = fn (string $category) => fn (Builder $query) => $query
+            ->whereDoesntHave('documents', fn ($documents) => $documents->where('category', $category));
+
         return $query->where(fn (Builder $query) => $query
-            ->whereDoesntHave('documents', fn ($documents) => $documents->where('category', InvestmentDocument::CATEGORY_INVESTOR_NID))
-            ->orWhere(fn (Builder $query) => $query
+            ->where(fn (Builder $person) => $person->where('investor_type', '!=', self::TYPE_COMPANY)
+                ->whereDoesntHave('documents', fn ($documents) => $documents->where('category', InvestmentDocument::CATEGORY_INVESTOR_NID)))
+            ->orWhere(fn (Builder $person) => $person->where('investor_type', '!=', self::TYPE_COMPANY)
                 ->whereNotNull('nominee_name')->where('nominee_name', '!=', '')
                 ->whereDoesntHave('documents', fn ($documents) => $documents->where('category', InvestmentDocument::CATEGORY_NOMINEE_NID)))
+            ->orWhere(fn (Builder $company) => $company->where('investor_type', self::TYPE_COMPANY)->where(fn (Builder $papers) => $papers
+                ->where($lacks(InvestmentDocument::CATEGORY_TRADE_LICENCE))
+                ->orWhere($lacks(InvestmentDocument::CATEGORY_TIN_CERTIFICATE))
+                ->orWhere($lacks(InvestmentDocument::CATEGORY_REPRESENTATIVE_NID))))
             ->orWhere(fn (Builder $query) => $query
                 ->whereDoesntHave('documents', fn ($documents) => $documents->where('category', 'signed_contract'))
                 ->whereHas('investments', fn ($investments) => $investments->whereDoesntHave('project.documents', fn ($documents) => $documents->where('category', InvestmentDocument::CATEGORY_PROJECT_CONTRACT)))));

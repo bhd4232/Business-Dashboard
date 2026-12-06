@@ -142,6 +142,19 @@ class ResellerProductPriceToolTest extends TestCase
         $this->assertSame(750.0, $this->mug->fresh()->resellerSuggestedPrice());
     }
 
+    public function test_the_phone_card_uses_compact_markup_and_updates_prices(): void
+    {
+        Livewire::test(ListResellerProductPrices::class)
+            ->assertSeeHtml('zz-list-page')
+            ->assertSeeHtml('zz-price-card')
+            ->call('updatePhonePrice', $this->cap->getKey(), 'reseller_wholesale_rate', '275.5')
+            ->call('updatePhonePrice', $this->cap->getKey(), 'reseller_suggested_price', '599.5');
+
+        $this->assertSame(275.5, (float) $this->cap->fresh()->reseller_wholesale_rate);
+        $this->assertSame(599.5, $this->cap->fresh()->resellerSuggestedPrice());
+        $this->assertSame(300.0, $this->cap->fresh()->baseSellingPrice());
+    }
+
     public function test_the_reseller_side_suggests_the_admins_price_and_falls_back_to_the_sale_price(): void
     {
         $service = app(ResellerOrderPlacementService::class);
